@@ -151,7 +151,7 @@ const copiesOf = name => {
   return found;
 };
 
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'wekan-bundle-bump-'));
+let tmpRoot;
 const bumped = [];
 const skipped = [];
 
@@ -168,8 +168,13 @@ for (const [key, minimum] of Object.entries(manifest.minimums)) {
     continue;
   }
 
-  const prefix = path.join(tmpRoot, key.replace(/[\/@]/g, '+') + '-' + minimum);
+  let prefix;
   if (!dryRun) {
+    if (!tmpRoot) {
+      tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'wekan-bundle-bump-'));
+      process.once('exit', () => fs.rmSync(tmpRoot, { recursive: true, force: true }));
+    }
+    prefix = path.join(tmpRoot, key.replace(/[\/@]/g, '+') + '-' + minimum);
     fs.mkdirSync(prefix, { recursive: true });
     // A prefix with no package.json is what we want: npm installs the one
     // package and its dependencies, and nothing of the bundle's is consulted.
@@ -226,8 +231,6 @@ for (const [key, minimum] of Object.entries(manifest.minimums)) {
   }
   bumped.push(`${name}@${minimum} x${outdated.length}`);
 }
-
-if (!dryRun) fs.rmSync(tmpRoot, { recursive: true, force: true });
 
 console.log(`bump-bundle-npm-deps: ${dryRun ? 'would bump' : 'bumped'} `
   + `${bumped.length} package(s) in ${serverDir}`);

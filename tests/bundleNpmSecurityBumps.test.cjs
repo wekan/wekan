@@ -159,6 +159,49 @@ test('body-parser 1.x and 2.x are each raised inside their own major', () => {
   assert.ok(has(/nodemailer 8\.0\.11 -> 10\.3\.1/));
 });
 
+test('dependency checks leave no install workspace after a preview, a failed npm install, or a retry', () => {
+  const { spawnSync } = require('node:child_process');
+  const { tmpdir } = require('node:os');
+  const scratch = fs.mkdtempSync(path.join(tmpdir(), 'bundle-bump-cleanup-'));
+  try {
+    const bundle = path.join(scratch, 'bundle');
+    const pkg = path.join(bundle, 'programs/server/node_modules/uuid');
+    const npm = path.join(scratch, 'npm-fixture.js');
+    const tmp = path.join(scratch, 'tmp');
+    fs.mkdirSync(pkg, { recursive: true });
+    fs.mkdirSync(tmp);
+    fs.writeFileSync(path.join(pkg, 'package.json'), JSON.stringify({ name: 'uuid', version: '8.3.2' }));
+    const run = (...args) => spawnSync(process.execPath,
+      [path.join(repoRoot, 'releases/bump-bundle-npm-deps.mjs'), bundle, ...args], {
+        env: { ...process.env, TMPDIR: tmp, TMP: tmp, TEMP: tmp, npm_execpath: npm }, encoding: 'utf8',
+      });
+    fs.writeFileSync(npm, 'console.error("install fixture failed"); process.exit(17);');
+    const preview = run('--dry-run');
+    assert.equal(preview.status, 0, preview.stderr);
+    assert.match(preview.stdout, /would bump 1/);
+    assert.deepEqual(fs.readdirSync(tmp), []);
+    const failed = run();
+    assert.notEqual(failed.status, 0, failed.stderr);
+    assert.match(failed.stderr, /install fixture failed/);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(pkg, 'package.json'))).version, '8.3.2');
+    assert.deepEqual(fs.readdirSync(tmp), []);
+    fs.writeFileSync(npm, `
+      const fs = require('node:fs');
+      const path = require('node:path');
+      const prefix = process.argv[process.argv.indexOf('--prefix') + 1];
+      const moduleDir = path.join(prefix, 'node_modules', 'uuid');
+      fs.mkdirSync(moduleDir, { recursive: true });
+      fs.writeFileSync(path.join(moduleDir, 'package.json'), JSON.stringify({ name: 'uuid', version: '11.1.1' }));
+    `);
+    const retried = run();
+    assert.equal(retried.status, 0, retried.stderr);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(pkg, 'package.json'))).version, '11.1.1');
+    assert.deepEqual(fs.readdirSync(tmp), []);
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
 test('a fix that needs a new major its dependents cannot take is recorded in notFixable (negative)', () => {
   const reason = (manifest.notFixable['postcss-selector-parser'] || []).join(' ');
   assert.ok(/major/.test(reason) && /CVE-2026-104844/.test(reason));
