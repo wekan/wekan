@@ -378,6 +378,15 @@ as writable.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3b787c5f8ca398fa964b6f6215bae6625a0b0401">Recognize absolute OpenProject people links in List Sync</a>. Thanks to xet7.</summary>
+
+List Sync resolves assignees, responsible users, and watchers when the
+configured OpenProject server returns absolute links. Incomplete watcher
+lists remain distinct from lists confirmed to be empty.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
