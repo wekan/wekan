@@ -185,6 +185,12 @@ details; WeKan's are below.
   published ARMHF bundle and its checksum are staged in
   `.tools/recovery/v13.57-armhf-appimage-input/`. The ZIP passed SHA-256
   and CRC verification, and its bundled Node.js is v26.15.0.
+- Verify hosted Dependabot closure for ferretdb-test alerts 99–101 and
+  review alert 96 against the legacy driver alias. On December 15 the
+  published Node, Bun and Deno lockfiles no longer contained `css-what`.
+  The published Node lockfile resolved the modern MongoDB driver to
+  7.10.0 and retained 4.17.2 for the MongoDB 3.2 fixture, which uses a
+  direct loopback URI. Keep DNS SRV connections on the modern driver.
 - Verify CodeQL closure for caddy-wekan-plugin alerts 176–179 after hosted
   scans cover the local history selector and date-picker fixes. The
   December 14 18:41 alert snapshot still lists all four as open, and
