@@ -111,6 +111,12 @@ MongoDB driver, WebSocket driver, and CSS parser security updates.
 
 This release improves List Sync previews and tests:
 
+- [Resolve OpenProject workflow choices under URL prefixes](https://github.com/wekan/wekan/commit/c46b5034b63236112768f576b69c5aa07de4d52b).
+  API export and List Sync resolve status, priority, and type through the
+  destination's form and catalogs. Prefixed form responses can confirm
+  completion and workflow transitions.
+  Thanks to xet7.
+
 - [Resolve OpenProject budget choices under URL prefixes](https://github.com/wekan/wekan/commit/bcfcbc33805943f75836d71a163db9705c8187f0).
   Export and List Sync use the destination form's allowed budgets and
   confirm the saved assignment when the server uses a URL prefix.
