@@ -172,7 +172,10 @@ The event records the signed-in caller and does not lock the account.
 for a completed login without recording the credential or verifier.
 
 [The Caddy plugin’s History view shows legacy attachment filenames and standalone dates](https://github.com/wekan/caddy-wekan-plugin/commit/c1e428bf7ba983287d8e1d9193fa9e1ef5933b43).
-The History and time-correction tests passed locally.
+The History and time-correction tests passed locally. The
+[History view regressions](https://github.com/wekan/caddy-wekan-plugin/commit/91978f25850cb3b6e40ba51c5215097428f534ad)
+use distinct edit timestamps and check the translated Planning Poker label and
+a stored lifecycle date. The suite passed three consecutive runs.
 
 This release fixes the source audit on development checkouts:
 
