@@ -217,6 +217,10 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Preserve same-named observed versions during OpenProject label edits](https://github.com/wekan/wekan/commit/43acb6d6ff85e4e75adcd98dd4310cb40a35f9d5).
+  Sync retains each existing version by ID when the saved references match
+  and the destination form still permits those assignments. Thanks to xet7.
+
 - [Enable independent Microsoft To Do and Planka label write-back](https://github.com/wekan/wekan/commit/5d65a5f64560ab0beaa176f3a1528eb343ef5142).
   Card and swimlane Sync establish a baseline before sending category or
   label changes to either service. Thanks to xet7.
