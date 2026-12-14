@@ -107,6 +107,10 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- [Use consistent workspace links for OpenProject saved queries](https://github.com/wekan/wekan/commit/a1417eaddd3da59e58f5474a54a34a10bf0baac4).
+  Board Settings and List Sync verify query ownership using links from the
+  configured OpenProject instance, including URL prefixes. Thanks to xet7.
+
 - [Preserve OpenProject program and portfolio source paths](https://github.com/wekan/wekan/commit/ce2559edd19334d4425496ef42c844331435b3f4).
   Import, JSON export, and List Sync retain these work package references
   in the source workspace field. Import and Sync also look up missing
