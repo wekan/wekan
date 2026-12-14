@@ -217,3 +217,53 @@ test('Plane state-scoped Sync follows offset pagination without losing the state
   fault = 'style';
   await assert.rejects(read(), /inconsistent pagination style/);
 });
+
+test('Plane live check verifies both states before and after a move with limited visibility', async () => {
+  const { default: run } = await import('../releases/live-tests/planeapi-import.mjs');
+  const env = {
+    WEKAN_LIVE_PLANE_URL: credentials.url + '/',
+    WEKAN_LIVE_PLANE_TOKEN: credentials.token,
+    WEKAN_LIVE_PLANE_LIMITED_TOKEN: 'restricted',
+    WEKAN_LIVE_PLANE_PROJECT: project,
+    WEKAN_LIVE_PLANE_WORK_ITEM: child,
+    WEKAN_LIVE_PLANE_STATE: state,
+    WEKAN_LIVE_PLANE_OTHER_STATE: label,
+  };
+  const info = { id: project, name: 'Roadmap' };
+  const states = [{ id: state, name: 'Review' }, { id: label, name: 'Ready' }];
+  const item = (id, state_id) => ({ id, state_id, project_id: project, name: 'Work item' });
+  let rows = [item(child, state), item(parent, state), item(label, label)];
+  let failure;
+  const readRequest = async (address, { method, headers }) => {
+    const url = new URL(address);
+    assert.equal(method, 'GET');
+    assert.equal(url.origin, 'https://plane.example.test');
+    assert.ok(url.pathname.startsWith('/service/api/v2/workspaces/our-team/projects/'));
+    if (failure === 'v1') throw Object.assign(new Error('HTTP 404'), { status: 404 });
+    if (url.pathname.endsWith('/projects/')) return page([info]);
+    if (url.pathname.endsWith('/' + project + '/')) return info;
+    if (url.pathname.endsWith('/states/')) return page(states);
+    assert.ok(url.pathname.endsWith('/work-items/'));
+    const target = url.searchParams.get('state_id');
+    let selected = rows.filter(row => !target || row.state_id === target);
+    if (headers['X-Api-Key'] === 'restricted' && failure !== 'visibility') selected = selected.filter(row => row.id !== child);
+    if (target && failure === 'drift') selected = [];
+    return page(selected);
+  };
+  const log = line => assert.ok(!line.includes(credentials.token));
+  const check = () => run({ env, readRequest, log });
+  assert.equal(await run({ env: {}, readRequest, log }), 'skipped');
+  assert.equal(await check(), 'passed');
+  states[1].name = 'Published';
+  rows = [item(child, label), item(parent, state), item(label, label)];
+  await assert.rejects(check(), /expected current state/);
+  env.WEKAN_LIVE_PLANE_STATE = label;
+  env.WEKAN_LIVE_PLANE_OTHER_STATE = state;
+  assert.equal(await check(), 'passed');
+  failure = 'visibility';
+  await assert.rejects(check(), /limited token/);
+  failure = 'drift';
+  await assert.rejects(check(), /scoped read differs/);
+  failure = 'v1';
+  await assert.rejects(check(), /configured API v2 workspace/);
+});

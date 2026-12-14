@@ -167,6 +167,38 @@ the project and column reads.
    Sync for either list again does not create another card. Remove the
    task's column and verify that column Sync leaves its card in place.
 
+## Plane import and Sync
+
+Use a test API v2 project with two workflow states. Choose a work item with
+a parent and a second token that can see other items in both states but
+cannot see the selected work item. Set these environment variables:
+
+| Variable | Value |
+| --- | --- |
+| `WEKAN_LIVE_PLANE_URL` | HTTPS API server URL followed by the workspace slug |
+| `WEKAN_LIVE_PLANE_TOKEN` | API key with access to the project and selected work item |
+| `WEKAN_LIVE_PLANE_LIMITED_TOKEN` | API key with the restricted view |
+| `WEKAN_LIVE_PLANE_PROJECT` | Project UUID |
+| `WEKAN_LIVE_PLANE_WORK_ITEM` | Selected work item UUID |
+| `WEKAN_LIVE_PLANE_STATE` | UUID of the work item's current state |
+| `WEKAN_LIVE_PLANE_OTHER_STATE` | UUID of the other state |
+
+Run `node releases/live-tests/run.mjs planeapi-import`. The read-only check
+compares both state reads with the project import and verifies that the
+restricted read can see an item in the current state without seeing the
+selected work item. Keep the project stable during each run.
+
+1. In WeKan, map two lists to the two states and enable **Subtasks**.
+   Start the work item and its parent in the same state so the first Sync
+   links them. Record the card URL and add a local edit.
+2. Rename the destination state and move the work item there in Plane. Swap
+   the two environment state values and rerun the read-only check. Confirm
+   WeKan still offers the renamed state under its original UUID.
+3. Sync the old list first and confirm the card stays in place. Sync the
+   destination with the limited token and check again. Restore the full
+   token and sync the destination. Verify the same card URL, local edit,
+   and parent link. Sync both lists again and check for duplicates.
+
 ## Fizzy import and Sync
 
 Use a test board with open, closed and postponed cards, a populated custom
