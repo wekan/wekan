@@ -688,6 +688,15 @@ when the link identifies the expected parent on the configured server.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0401c6f6088799e5cad6a2dffecb69346723d2eb">Verify OpenProject attachment receipts before rewriting links</a>. Thanks to xet7.</summary>
+
+Export accepts absolute work package links on the configured server.
+A receipt whose self link identifies a different attachment leaves the
+original file link in the exported description or comment.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
