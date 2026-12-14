@@ -372,7 +372,8 @@ test('OpenProject label coverage distinguishes converted, partial and cleared as
 
 test('OpenProject coverage counts preserved custom field objects without exposing values', () => {
   const raw = { _embedded: { elements: [
-    { id: 1, customField1: { private: 'source-private' }, customField2: { raw: 'Notes' } },
+    { id: 1, customField1: { private: 'source-private' }, customField2: { raw: 'Notes' },
+      customField3Errors: [{ code: 'ERROR_MATHEMATICAL', message: 'source-private' }] },
     { id: 2, customField1: { text: 'a'.repeat(10001) } },
   ] } };
   const path = '/_embedded/elements/*/customField1';
@@ -380,6 +381,7 @@ test('OpenProject coverage counts preserved custom field objects without exposin
   const result = report('openproject', raw, ['customFieldObjects'], null, mappings);
   assert.equal(row(result, path, 'converted').count, 1);
   assert.equal(row(result, path, 'unmapped').count, 1);
+  assert.equal(row(result, '/_embedded/elements/*/customField3Errors', 'converted').count, 1);
   assert.equal(row(report('openproject', raw, [], null, mappings), path, 'excluded').count, 1);
   assert.doesNotMatch(JSON.stringify(result), /source-private/);
   const portablePath = '/_embedded/elements/*/customFieldObjects';

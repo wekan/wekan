@@ -699,9 +699,10 @@ async function main() {
       customField4: ['Red', 'Blue'],
       customField5: { raw: '42.00', currency: 'EUR' },
       customField6: { raw: 'Formatted notes', format: 'markdown', html: '<p>Formatted notes</p>' },
+      customField7: null, customField7Errors: [{ code: 'ERROR_MATHEMATICAL', message: 'Cannot calculate' }],
     }]);
     assert.deepEqual(objectFields.unsupported, []);
-    const objectRecord = '{"customField1":{"amount":12,"unit":"USD"},"customField3":[{"quantity":3},{"quantity":1}],"customField5":{"currency":"EUR","raw":"42.00"}}';
+    const objectRecord = '{"customField1":{"amount":12,"unit":"USD"},"customField3":[{"quantity":3},{"quantity":1}],"customField5":{"currency":"EUR","raw":"42.00"},"customField7Errors":[{"code":"ERROR_MATHEMATICAL","message":"Cannot calculate"}]}';
     assert.equal(objectFields.tasks[0].custom_fields['OpenProject source custom field objects'], objectRecord);
     assert.equal(objectFields.tasks[0].custom_fields.customField3, undefined);
     assert.deepEqual(objectFields.tasks[0].custom_fields.customField4, ['Red', 'Blue']);
@@ -714,6 +715,10 @@ async function main() {
       objectRecord);
     assert.equal(parseOpenProject(pruneImportDocument(structuredClone(exportedObjects), ['title'], 'openproject'))
       .tasks[0].custom_fields['OpenProject source custom field objects'], undefined);
+    const withoutDiagnostic = pruneImportDocument({ _embedded: { elements: [{
+      id: 21, subject: 'Excluded diagnostic', customField7Errors: [{ code: 'ERROR_MATHEMATICAL', message: 'Cannot calculate' }],
+    }] } }, ['title'], 'openproject');
+    assert.equal(withoutDiagnostic._embedded.elements[0].customField7Errors, undefined);
     const partial = parseOpenProject([{
       id: 22, subject: 'Unknown object field', customField1: { amount: 12 }, customField0: { amount: 1 },
     }]);

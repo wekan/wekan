@@ -1,5 +1,5 @@
 'use strict';
-const { hasOpenProjectScalarType, openProjectBacklogPosition } = require('./openProjectDurations');
+const { hasOpenProjectScalarType, openProjectBacklogPosition, clearedOpenProjectCustomFieldObjects } = require('./openProjectDurations');
 const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, validOpenProjectWorkValue, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_TEXT_FIELDS, openProjectTextValue } = require('./openProjectDurations');
 const { isCalendarDate } = require('./listSyncIssueDueDates');
 const { cardSyncEstimate, estimateChanges } = require('./listSyncEstimate');
@@ -183,8 +183,7 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
           continue;
         }
         if (field === 'customFieldObjects' && item) {
-          const cleared = Object.keys(item).filter(key => /^customField[1-9]\d{0,15}$/.test(key) &&
-            (item[key] === null || (Array.isArray(item[key]) && item[key].length === 0)));
+          const cleared = clearedOpenProjectCustomFieldObjects(item);
           if (cleared.length) result.clearedOpenProjectCustomFieldObjects = cleared;
         }
         const value = field === 'position' ? openProjectBacklogPosition(item)

@@ -744,6 +744,12 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     const portableObjects = !forSync && openProjectTextValue({ customFieldObjects: wp.customFieldObjects }, 'customFieldObjects');
     const preservedObjects = portableObjects || openProjectTextValue(objectSource, 'customFieldObjects');
     const preservedObjectFields = preservedObjects ? JSON.parse(preservedObjects) : {};
+    for (const [key, value] of Object.entries(wp)) {
+      if (/^customField[1-9]\d{0,15}Errors$/.test(key) &&
+          !(Array.isArray(value) && value.length === 0) && !Object.hasOwn(preservedObjectFields, key)) {
+        unsupported.push({ path: at + '/' + key, reason: 'Unsupported OpenProject calculated field errors.' });
+      }
+    }
     customKeys(wp).forEach(key => {
       const value = wp[key];
       const property = schema?.[key];

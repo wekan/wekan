@@ -2055,11 +2055,13 @@ objects and collections there as JSON keyed by their source custom field
 IDs. OpenProject JSON export preserves the same record. List Sync uses the
 field as a read-only source mapping. Sync updates objects by field ID and
 keeps previously saved objects when the API omits those fields. An explicit
-null or empty collection clears that field's saved object.
+null or empty collection clears that field's saved object. This mapping also
+preserves the error codes and messages returned for calculated custom fields.
+A numeric result without errors clears the previous errors for that field.
 
 To verify on a live workspace, pick a work package whose API response
 includes an object-valued custom field without a supported WeKan
-representation. Set `WEKAN_LIVE_OPENPROJECT_URL`,
+representation or a calculated field with an error. Set `WEKAN_LIVE_OPENPROJECT_URL`,
 `WEKAN_LIVE_OPENPROJECT_TOKEN` and `WEKAN_LIVE_OPENPROJECT_PROJECT`
 (the numeric project ID), then run
 `node releases/live-tests/run.mjs openproject-custom-field-objects`.

@@ -742,6 +742,19 @@ test('OpenProject Sync maps unknown custom field objects as read-only text', () 
     '{"customField1":{"currency":"EUR","raw":6},"customField2":{"amount":9}}');
   assert.equal(merge({ customField1: null, customField2: [] }).tasks[0].customFieldObjects, '{}');
   assert.equal(merge({}).tasks[0].customFieldObjects, undefined);
+  const errors = [{ code: 'ERROR_MATHEMATICAL', message: 'Cannot calculate' }];
+  const errorRecord = JSON.stringify({ customField7Errors: errors });
+  const errored = read({ customField7: null, customField7Errors: errors });
+  assert.equal(errored.customFieldObjects, errorRecord);
+  const oldError = { ...card, customFieldObjects: errorRecord,
+    syncLastSource: { ...card.syncLastSource, customFieldObjects: errorRecord } };
+  const recover = fields => planSyncTextMerge([read(fields)], [oldError], null, mappings).tasks[0].customFieldObjects;
+  assert.equal(recover({ customField7: 0 }), '{}');
+  assert.equal(recover({ customField7Errors: [] }), '{}');
+  assert.equal(recover({ customField7: null }), undefined);
+  assert.equal(recover({ customField7: 0, customField7Errors: [{ code: 'BROKEN' }] }), undefined);
+  assert.equal(recover({ customField7Errors: [{ ...errors[0], message: 'New diagnostic' }] }),
+    JSON.stringify({ customField7Errors: [{ ...errors[0], message: 'New diagnostic' }] }));
   const local = { ...card, customFieldObjects: '{"customField1":{"amount":11},"customField2":{"amount":9}}' };
   const conflict = planSyncTextMerge([read({ customField1: { amount: 4 } })], [local], null, mappings);
   assert.deepEqual(conflict.conflicts, [{ cardId: 'card', externalId: '16', field: 'customFieldObjects' }]);

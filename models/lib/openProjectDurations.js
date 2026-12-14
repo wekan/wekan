@@ -629,13 +629,30 @@ function isOpenProjectCustomFieldObject(value) {
   return !formattable;
 }
 
+function isOpenProjectCustomFieldObjectRecord(key, value) {
+  if (/^customField[1-9]\d{0,15}$/.test(key)) return isOpenProjectCustomFieldObject(value);
+  return /^customField[1-9]\d{0,15}Errors$/.test(key) && Array.isArray(value) && value.length > 0 &&
+    value.every(error => typeof error?.code === 'string' && error.code.trim() &&
+      typeof error.message === 'string' && error.message.trim());
+}
+
+function clearedOpenProjectCustomFieldObjects(item) {
+  return Object.entries(item || {}).flatMap(([key, value]) => {
+    if (/^customField[1-9]\d{0,15}Errors$/.test(key) && Array.isArray(value) && value.length === 0) return [key];
+    if (!/^customField[1-9]\d{0,15}$/.test(key)) return [];
+    if (value === null || (Array.isArray(value) && value.length === 0)) return [key];
+    // On successful calculation the API returns the number and omits the errors.
+    const errors = key + 'Errors';
+    return Number.isFinite(value) && !Object.hasOwn(item, errors) ? [errors] : [];
+  });
+}
+
 function validOpenProjectCustomFieldObjects(value) {
   if (typeof value !== 'string' || value.length > OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT) return false;
   try {
     const records = JSON.parse(value);
     return Boolean(records && typeof records === 'object' && !Array.isArray(records) &&
-      Object.entries(records).every(([key, record]) => /^customField[1-9]\d{0,15}$/.test(key) &&
-        isOpenProjectCustomFieldObject(record)));
+      Object.entries(records).every(([key, record]) => isOpenProjectCustomFieldObjectRecord(key, record)));
   } catch {
     return false;
   }
@@ -658,7 +675,7 @@ function openProjectTextValue(workPackage, field, { allowSingleCategoryCollectio
   if (field === 'statusMetadata') return readOpenProjectStatusMetadata(workPackage?.statusMetadata);
   if (field === 'customFieldObjects') {
     const records = Object.entries(workPackage || {}).filter(([key, value]) =>
-      /^customField[1-9]\d{0,15}$/.test(key) && isOpenProjectCustomFieldObject(value));
+      isOpenProjectCustomFieldObjectRecord(key, value));
     try {
       const value = records.length ? JSON.stringify(Object.fromEntries(records)) : workPackage?.customFieldObjects;
       return validOpenProjectCustomFieldObjects(value) ? stableStringify(JSON.parse(value)) : undefined;
@@ -860,4 +877,4 @@ function openProjectBacklogPosition(workPackage) {
 }
 
 module.exports = { openProjectStatusMetadata, hasOpenProjectScalarType, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity, openProjectBacklogPosition, openProjectHasClearedMappedValue, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectCustomActionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, isKnownOpenProjectRelationType, openProjectRelationRows, openProjectHasClearedLink, isOpenProjectCustomFieldObject, mergeOpenProjectCustomFieldObjects, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, sameOpenProjectEffort, validOpenProjectTimestamp, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectCustomActionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, isKnownOpenProjectRelationType, openProjectRelationRows, openProjectHasClearedLink, isOpenProjectCustomFieldObject, isOpenProjectCustomFieldObjectRecord, clearedOpenProjectCustomFieldObjects, mergeOpenProjectCustomFieldObjects, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, sameOpenProjectEffort, validOpenProjectTimestamp, validOpenProjectWorkValue };
