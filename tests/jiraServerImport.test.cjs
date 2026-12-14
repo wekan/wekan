@@ -3003,6 +3003,27 @@ require('node:test').test('editing Jira Cloud text preserves external media in i
   assert.doesNotMatch(markdown, /assets\.example\.test/);
   const updated = jiraCloudDescription(markdown.replaceAll('Review', 'Check'), doc);
   assert.deepEqual(updated, JSON.parse(JSON.stringify(doc).replaceAll('Review', 'Check')));
+  const { default: liveCheck } = await import('../releases/live-tests/jira-cloud-description.mjs');
+  const env = {
+    WEKAN_LIVE_JIRA_URL: 'https://fixture.atlassian.net',
+    WEKAN_LIVE_JIRA_TOKEN: 'fixture',
+    WEKAN_LIVE_JIRA_USERNAME: 'maintainer@example.test',
+    WEKAN_LIVE_JIRA_DESCRIPTION_ISSUE: 'test-1',
+    WEKAN_LIVE_JIRA_EXTERNAL_MEDIA_ISSUE: 'test-6',
+  };
+  const read = async target => {
+    assert.equal(target, 'https://fixture.atlassian.net/rest/api/3/issue/TEST-6?fields=description');
+    return { key: 'TEST-6', fields: { description: doc } };
+  };
+  const logs = [];
+  const log = line => logs.push(line);
+  assert.equal(await liveCheck({ env, read, log }), 'passed');
+  assert.match(logs[0], /preserves external media/);
+  assert.doesNotMatch(logs.join(' '), /assets\.example\.test/);
+  const missingTableSample = { ...doc, content: doc.content.slice(0, -1) };
+  await assert.rejects(liveCheck({ env, log, read: async () => ({
+    key: 'TEST-6', fields: { description: missingTableSample },
+  }) }), /expandable section and in a table cell/);
   assert.throws(() => jiraCloudDescription(markdown.replace('`[Jira media 1]`', ''), doc), /formatting|does not support/);
   const invalid = structuredClone(doc);
   invalid.content[1].content[0].attrs.url = 'javascript:example';

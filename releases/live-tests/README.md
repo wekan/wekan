@@ -277,7 +277,13 @@ both optional issue keys are set.
 Set `WEKAN_LIVE_JIRA_PANEL_ISSUE` to check panels separately. Include a
 code block, divider, and block link card in panels both inside and outside
 a table. Include a divider in a table cell’s expandable section. The panel
-issue takes precedence over the other issue keys when set.
+issue takes precedence over the alignment, indentation, and main description keys.
+
+Set `WEKAN_LIVE_JIRA_EXTERNAL_MEDIA_ISSUE` to check external media separately.
+Use an issue with an external media block inside an expandable section and
+another inside a table cell. The check compares the original media blocks
+and their positions after preparing the edit. The external media issue takes
+precedence over the other issue keys.
 
 To verify Jira accepts the write, separately use a scratch issue and run
 the write-back from WeKan.
