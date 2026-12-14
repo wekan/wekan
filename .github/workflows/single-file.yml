@@ -301,7 +301,9 @@ jobs:
           if [ "${MATRIX_SMOKE}" = none ]; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "::notice::GitHub has no runner for $TARGET: the single file is published without being started (its bundle was tested where it was built)."
-            mkdir -p ok && echo "$TARGET untested" > "ok/$TARGET"; exit 0
+            mkdir -p sf/ok
+            cp "$exe.sha256sum" "sf/ok/$TARGET"
+            exit 0
           fi
           chmod +x "$exe"
           echo "exe=$PWD/$exe" >> "$GITHUB_OUTPUT"
@@ -342,7 +344,7 @@ jobs:
               if curl -fsS --max-time 3 -o /dev/null http://127.0.0.1:3456/healthz &&
                  curl -fsS --max-time 3 -o /dev/null http://127.0.0.1:3456/sign-in; then
                 mkdir -p ok
-                echo "freebsd-arm64 started" > ok/freebsd-arm64
+                cp "$exe.sha256sum" ok/freebsd-arm64
                 exit 0
               fi
               sleep 3
@@ -410,15 +412,14 @@ jobs:
           "$EXE" stop || true
           "$EXE" status || true
           [ -f wekan-files/logs/wekan.log ] && tail -n 60 wekan-files/logs/wekan.log || true
-          mkdir -p ok && echo "$TARGET started" > "ok/$TARGET"
+          mkdir -p ok
+          cp "$EXE.sha256sum" "ok/$TARGET"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: success() && (steps.what.outputs.run == 'true' || matrix.smoke == 'none')
         with:
           name: single-file-ok-${{ matrix.target }}
-          path: |
-            ok
-            sf/ok
+          path: sf/ok/
           if-no-files-found: ignore
           retention-days: 3
 
@@ -450,7 +451,8 @@ jobs:
             case "$target" in ok-*) continue ;; esac
             # Not built, and its build job said why in a notice already.
             [ -f "$dir/single-file-skipped-$target.txt" ] && continue
-            if [ ! -d "artifacts/single-file-ok-$target" ]; then
+            checked="artifacts/single-file-ok-$target/$target"
+            if [ ! -s "$checked" ]; then
               echo "::warning::$target: not published - it did not start on its runner."
               continue
             fi
@@ -458,7 +460,11 @@ jobs:
             case "$target" in win*) ext=.exe ;; esac
             name="wekan-${TAG#v}-${target}-single-file${ext}"
             f="$dir/$name"
-            (cd "$dir" && [ "$(sha256sum "$name")" = "$(cat "$name.sha256sum")" ])
+            if ! cmp -s "$checked" "$f.sha256sum" ||
+               ! (cd "$dir" && [ "$(sha256sum "$name")" = "$(cat "$name.sha256sum")" ]); then
+              echo "::error::$target: the single file does not match the checksum from its verification job."
+              exit 1
+            fi
             bash releases/github-release-upload.sh "$GITHUB_REPOSITORY" "$TAG" "$f" "$f.sha256sum"
             published=$((published + 1))
           done
