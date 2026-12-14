@@ -500,6 +500,27 @@ async function readCustomActionRecords(get, links, servicePath, cache) {
   return rows;
 }
 
+function legacyGitHubMergeRequests(rows) {
+  return rows?.map(row => {
+    if (row?._type !== 'GithubPullRequest' || !Number.isSafeInteger(row.number) || row.number < 1) return row;
+    const author = row._embedded?.githubUser;
+    return {
+      _type: 'RepositoryMergeRequest',
+      id: row.id,
+      displayId: String(row.number),
+      title: row.title,
+      description: row.body,
+      state: row.merged === true ? 'merged' : row.state,
+      projectName: row.repository,
+      webUrl: row.htmlUrl,
+      externalUpdatedAt: row.githubUpdatedAt,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      author: author && { username: author.login, avatarUrl: author.avatarUrl },
+    };
+  });
+}
+
 async function readWorkPackageDetails(get, workPackage, fields, { requireComplete, servicePath, actionCache }) {
   if (!/^[1-9]\d*$/.test(String(workPackage.id))) throw new Error('Invalid OpenProject work package ID');
   const path = `/api/v3/work_packages/${workPackage.id}`;
@@ -589,9 +610,12 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
     if (nested) continue;
     const selected = !fields?.length || fields.includes(requireComplete ? field : 'custom-fields');
     if (!selected && !(fetchPipelines && field === 'repositoryMergeRequestRecords')) continue;
-    const endpoint = path + '/' + resource;
-    if ([endpoint, servicePath + endpoint].includes(workPackage._links?.[key]?.href)) {
-      const rows = await optionalCollection(get, endpoint);
+    const legacyGitHub = field === 'repositoryMergeRequestRecords' && !Object.hasOwn(workPackage._links || {}, key);
+    const endpoint = path + '/' + (legacyGitHub ? 'github_pull_requests' : resource);
+    const link = legacyGitHub ? 'github_pull_requests' : key;
+    if ([endpoint, servicePath + endpoint].includes(workPackage._links?.[link]?.href)) {
+      const records = await optionalCollection(get, endpoint);
+      const rows = legacyGitHub ? legacyGitHubMergeRequests(records) : records;
       const wrongBranch = resource === 'repository_branches' && rows?.some(row => {
         const owner = row._links?.workPackage?.href;
         return owner !== undefined && owner !== path && owner !== servicePath + path;

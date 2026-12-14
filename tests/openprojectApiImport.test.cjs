@@ -2064,6 +2064,36 @@ test('OpenProject repository merge requests, branches and commits round-trip ind
   assert.equal(wrongBranch._embedded.repositoryBranchesUnavailable, true);
 });
 
+test('OpenProject preserves linked legacy GitHub pull requests as merge-request records', async () => {
+  const { readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const endpoint = '/api/v3/work_packages/16/github_pull_requests';
+  const source = { id: 16, subject: 'Deploy', _links: { github_pull_requests: { href: endpoint } } };
+  const pull = { _type: 'GithubPullRequest', id: 7, number: 31, title: 'Deployment checks', state: 'closed',
+    merged: true, repository: 'org/repo', htmlUrl: 'https://github.com/org/repo/pull/31',
+    body: { format: 'markdown', raw: 'Keep this description', html: '<p>Keep this description</p>' },
+    _embedded: { githubUser: { login: 'reviewer', avatarUrl: 'https://github.com/reviewer.png' } } };
+  const get = async address => {
+    assert.equal(new URL(address, 'https://fixture.example').pathname, endpoint);
+    return { total: 1, count: 1, _embedded: { elements: [pull] } };
+  };
+  const [detail] = await readOpenProjectWorkPackageDetails(get, [source], ['repositoryMergeRequestRecords'], { requireComplete: true });
+  const field = 'OpenProject source repository merge requests';
+  const customFields = parseOpenProject([detail]).tasks[0].custom_fields;
+  assert.deepEqual(JSON.parse(customFields[field]), [{
+    _type: 'RepositoryMergeRequest', id: 7, displayId: '31', title: 'Deployment checks', state: 'merged',
+    projectName: 'org/repo', webUrl: pull.htmlUrl, description: { format: 'markdown', raw: 'Keep this description' },
+    author: { username: 'reviewer', avatarUrl: 'https://github.com/reviewer.png' },
+  }]);
+  const output = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
+  assert.equal(parseOpenProject(output).tasks[0].custom_fields[field], customFields[field]);
+  const [wrong] = await readOpenProjectWorkPackageDetails(() => assert.fail('Unexpected request'), [
+    { ...source, _links: { github_pull_requests: { href: '/api/v3/work_packages/17/github_pull_requests' } } },
+  ], ['repositoryMergeRequestRecords'], { requireComplete: true });
+  assert.equal(wrong._embedded.repositoryMergeRequests, undefined);
+});
+
 test('OpenProject imports and exports pipeline records from complete merge request collections', async () => {
   const { readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
