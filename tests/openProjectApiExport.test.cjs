@@ -439,9 +439,9 @@ test('exports imported user-valued fields using writable destination schemas and
       return { _type: 'Form', _embedded: { schema, payload: options.body, validationErrors } };
     }
     if (path === principals) return { _type: 'Collection', total: 3, _embedded: { elements: [
-      { _links: { self: { href: '/api/v3/users/16', title: 'Casey Patel - casey' } } },
-      { _links: { self: { href: '/api/v3/groups/24', title: 'QA' } } },
-      { _links: { self: { href: '/api/v3/users/98', title: 'QA' } } },
+      { id: 16, _links: { self: { href: credentials.url + '/api/v3/users/16/', title: 'Casey Patel - casey' } } },
+      { id: 24, _links: { self: { href: '/api/v3/groups/24', title: 'QA' } } },
+      { id: 98, _links: { self: { href: '/api/v3/users/99', title: 'Casey Patel - casey' } } },
     ] } };
     const result = packageResponse(++created);
     return { ...result, _links: { ...result._links, customField40: options.body._links.customField40,
