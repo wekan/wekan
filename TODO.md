@@ -242,8 +242,9 @@ Completed import, export and sync changes are recorded in the
     [live synced list](docs/Features/Board-Sidebar/Board-Settings/Import-Export/ZenKit/README.md#sync-a-collection-with-a-wekan-list).
   - **YouTrack** needs live verification of project discovery, issue
     pagination, label updates, resolved and reopened issues, issue renames,
-    comment import and updates, and workflow mappings for same-name states
-    and explicitly empty state fields on an account with limited visibility.
+    comment import and updates, and card moves between same-name states and
+    explicitly empty values of one workflow field. Check separate workflow
+    fields and repeat with an account that has limited visibility.
     Use the [read-only YouTrack check](releases/live-tests/README.md#youtrack-import-and-sync).
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See

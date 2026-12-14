@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Move YouTrack cards between values of the same workflow field](https://github.com/wekan/wekan/commit/a1ccfda589458acfa1141d850ab7e42e624f6b36).
+  Sync preserves the card when a destination confirms the new state, including
+  an explicitly empty value. Lists mapped to separate workflow fields keep
+  their own cards. Thanks to xet7.
+
 - [Preserve TickTick cards across column moves and import task completion](https://github.com/wekan/wekan/commit/298022a291f98c7a9bbeb7be78ac9dd84a06a540).
   Sync moves the same card when the destination column confirms a task's
   move. A task missing from a column response keeps its card in place.
