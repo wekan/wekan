@@ -1217,7 +1217,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   }
   const base = source.url.replace(/\/+$/, '');
   const servicePath = new URL(base).pathname.replace(/\/+$/, '');
-  const normalize = item => normalizeOpenProjectWorkPackagePaths(item, servicePath);
+  const normalize = item => normalizeOpenProjectWorkPackagePaths(item, servicePath, base);
   workPackage = normalize(workPackage);
   const warnings = [];
   if (workPackage.readonly === true) {
@@ -1713,7 +1713,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     const proposed = linked ? { ...payload, _links: { ...payload._links, [key]: value } } : { ...payload, [key]: value };
     const clears = linked ? (Array.isArray(value) ? !value.length : value.href === null) : value === null;
     const matches = (item, expected = value) => linked
-      ? sameCustomChoice(item?._links?.[key], expected ?? { href: null }, servicePath)
+      ? sameCustomChoice(normalize(item)?._links?.[key], expected ?? { href: null }, servicePath)
       : sameScalarWorkValue(item?.[key], expected, type);
     let form;
     try {
@@ -1909,7 +1909,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
       if (workPackageIds.has(key)) throw new Error('OpenProject returned a repeated work package ID');
       workPackageIds.add(key);
     }
-    elements.push(...rows.map(row => normalizeOpenProjectWorkPackagePaths(row, servicePath)));
+    elements.push(...rows.map(row => normalizeOpenProjectWorkPackagePaths(row, servicePath, base)));
     if (elements.length > total) throw new Error('Invalid OpenProject result count');
     if (elements.length === total) {
       const needsLookup = (item, link, kind) => link?.href === undefined && Boolean(openProjectTitleKey(link?.title)) &&

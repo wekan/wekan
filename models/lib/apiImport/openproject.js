@@ -591,6 +591,7 @@ const openProjectWorkPackageLinkGroups = Object.entries({
 
 export function normalizeOpenProjectWorkPackagePaths(workPackage, servicePath, base) {
   if ((!servicePath && !base) || !workPackage?._links) return workPackage;
+  const resourcePath = href => base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
   const links = {};
   for (const [field, { sourceLink = field, valid, sameWorkPackage }] of openProjectWorkPackagePathFields) {
     const link = workPackage._links[sourceLink];
@@ -608,7 +609,7 @@ export function normalizeOpenProjectWorkPackagePaths(workPackage, servicePath, b
     if (!value) continue;
     const path = openProjectDurations.OPENPROJECT_LINK_COLLECTION_PATHS[field];
     const normalize = link => {
-      const href = openProjectApiPath(link?.href, servicePath);
+      const href = resourcePath(link?.href);
       return href !== link?.href && path.test(href) ? { ...link, href } : link;
     };
     if (Array.isArray(value)) {
@@ -621,16 +622,16 @@ export function normalizeOpenProjectWorkPackagePaths(workPackage, servicePath, b
   }
   for (const [field, { valid }] of Object.entries(openProjectDurations.OPENPROJECT_PEOPLE_FIELDS)) {
     const link = workPackage._links[field];
-    const href = openProjectApiPath(link?.href, servicePath);
+    const href = resourcePath(link?.href);
     if (href !== link?.href && valid(href)) links[field] = { ...link, href };
   }
   const sprint = workPackage._links.sprint;
-  const sprintHref = openProjectApiPath(sprint?.href, servicePath);
+  const sprintHref = resourcePath(sprint?.href);
   if (sprintHref !== sprint?.href && /^\/api\/v3\/sprints\/[1-9]\d{0,15}$/.test(sprintHref)) {
     links.sprint = { ...sprint, href: sprintHref };
   }
   const normalizeChoice = link => {
-    const href = base ? openProjectResourcePath(link?.href, base) : openProjectApiPath(link?.href, servicePath);
+    const href = resourcePath(link?.href);
     return href !== link?.href && (customChoicePath.test(href) || openProjectChoicePath(href)?.startsWith('/api/v3/custom_field_items/'))
       ? { ...link, href } : link;
   };

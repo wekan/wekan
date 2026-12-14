@@ -997,10 +997,10 @@ test('exports target and observed versions from a complete paginated destination
           total, count: rows.length, _embedded: { elements: rows } };
       }
       sent.push(body._links);
-      const confirmed = mode === 'prefixed' ? {
+      const confirmed = ['prefixed', 'absolute'].includes(mode) ? {
         project: { href: '/subpath/api/v3/projects/5' },
         ...Object.fromEntries(Object.entries(body._links).map(([field, links]) =>
-          [field, links.map(link => ({ href: '/subpath' + link.href }))])),
+          [field, links.map(link => ({ href: (mode === 'absolute' ? credentials.url : '/subpath') + link.href }))])),
       } : body._links;
       return { _type: 'WorkPackage', id: sent.length, _links: confirmed };
     });

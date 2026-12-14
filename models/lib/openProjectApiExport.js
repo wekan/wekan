@@ -655,12 +655,12 @@ function confirmedVersionLinks(workPackage, field) {
   return openProjectVersions.openProjectVersionReferenceLinks(workPackage, { observed: field === 'observedInVersions' });
 }
 
-async function confirmedVersionAssignments(request, formUrl, headers, body, field, servicePath) {
+async function confirmedVersionAssignments(request, formUrl, headers, body, field, servicePath, base) {
   try {
     const form = await request(formUrl, { method: 'POST', headers, body });
     if (form?._type !== 'Form') return [];
     const { validationErrors, payload } = form._embedded || {};
-    const confirmed = confirmedVersionLinks(normalizeOpenProjectWorkPackagePaths(payload, servicePath), field);
+    const confirmed = confirmedVersionLinks(normalizeOpenProjectWorkPackagePaths(payload, servicePath, base), field);
     if (Object.keys(validationErrors || {}).length || !Array.isArray(confirmed)) return [];
     const submitted = body._links[field];
     const hrefs = new Set(confirmed.map(link => link?.href));
@@ -1614,12 +1614,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const versions = body._links?.[field];
         if (!versions || versions.length < 2) continue;
         const formUrl = `${target}/form`;
-        const accepted = await confirmedVersionAssignments(request, formUrl, headers, body, field, servicePath);
+        const accepted = await confirmedVersionAssignments(request, formUrl, headers, body, field, servicePath, credentials.url);
         if (accepted.length === versions.length) continue;
         skippedVersionFields.add(field);
         const reduced = { ...body, _links: { ...body._links, [field]: accepted } };
         const confirmed = accepted.length
-          ? await confirmedVersionAssignments(request, formUrl, headers, reduced, field, servicePath) : [];
+          ? await confirmedVersionAssignments(request, formUrl, headers, reduced, field, servicePath, credentials.url) : [];
         if (confirmed.length && confirmed.length === accepted.length) body._links[field] = confirmed;
         else delete body._links[field];
         if (!Object.keys(body._links).length) delete body._links;
@@ -1645,7 +1645,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     if (sprint && !sprintLink) skippedSprints += 1;
     let result;
     try {
-      result = normalizeOpenProjectWorkPackagePaths(await postToCollection('', body), servicePath);
+      result = normalizeOpenProjectWorkPackagePaths(await postToCollection('', body), servicePath, credentials.url);
     } catch (error) {
       // A transport failure can happen after the work package was created.
       // Return the confirmed progress for failures with an uncertain outcome.

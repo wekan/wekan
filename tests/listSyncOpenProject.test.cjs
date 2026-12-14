@@ -2183,15 +2183,18 @@ test('OpenProject validates and confirms observed version write-back without dis
     _links: { project: { href: '/api/v3/workspaces/5' }, observedInVersions: [{ title: name }] },
     _embedded: { observedInVersions: [{ id, name }] },
   });
-  for (const mode of ['add', 'catalog', 'prefixed-catalog', 'clear', 'ambiguous', 'denied', 'foreign', 'unconfirmed', 'concurrent', 'embedded', 'embedded-concurrent']) {
+  for (const mode of ['add', 'catalog', 'prefixed-catalog', 'absolute-catalog', 'clear', 'ambiguous', 'denied', 'foreign', 'unconfirmed', 'concurrent', 'embedded', 'embedded-concurrent']) {
     const names = mode === 'clear' ? [] : ['New'];
     const links = mode === 'clear' ? [] : [{ href: '/api/v3/versions/2' }];
     const allowedValues = [{ href: '/api/v3/versions/2', title: 'New' }];
     if (mode === 'ambiguous') allowedValues.push({ href: '/api/v3/versions/3', title: 'New' });
-    const prefix = mode === 'prefixed-catalog' ? '/tracker' : '';
-    const confirmedCatalog = ['catalog', 'prefixed-catalog'].includes(mode);
+    const prefix = ['prefixed-catalog', 'absolute-catalog'].includes(mode) ? '/tracker' : '';
+    const source = { ...config, url: new URL(prefix || '/', config.url).href };
+    const linkPrefix = mode === 'absolute-catalog' ? source.url : prefix;
+    const reportedLinks = mode === 'absolute-catalog' ? links.map(({ href }) => ({ href: source.url + href })) : links;
+    const confirmedCatalog = ['catalog', 'prefixed-catalog', 'absolute-catalog'].includes(mode);
     const catalog = confirmedCatalog || mode === 'foreign';
-    const choices = catalog ? { href: `${prefix}/api/v3/workspaces/${confirmedCatalog ? 5 : 6}/versions` } : allowedValues;
+    const choices = catalog ? { href: `${linkPrefix}/api/v3/workspaces/${confirmedCatalog ? 5 : 6}/versions` } : allowedValues;
     const wroteVersions = !['ambiguous', 'denied', 'foreign'].includes(mode);
     const usesEmbedded = mode.startsWith('embedded');
     const concurrent = ['concurrent', 'embedded-concurrent'].includes(mode);
@@ -2206,20 +2209,20 @@ test('OpenProject validates and confirms observed version write-back without dis
         schema: { observedInVersions: { writable: true, required: false, _links: { allowedValues: choices } } },
       } } },
       ...(confirmedCatalog ? [{ body: { _type: 'Collection', total: 1, count: 1, _embedded: {
-        elements: [{ id: 2, name: 'New', _links: { self: { href: prefix + '/api/v3/versions/2' } } }],
+        elements: [{ id: 2, name: 'New', _links: { self: { href: linkPrefix + '/api/v3/versions/2' } } }],
       } } }] : []),
-      ...(wroteVersions ? [{ body: { _type: 'Form', _embedded: { payload: usesEmbedded ? embedded(2, 'New') : patch } } },
+      ...(wroteVersions ? [{ body: { _type: 'Form', _embedded: { payload: usesEmbedded ? embedded(2, 'New') : { ...patch, _links: { observedInVersions: reportedLinks } } } } },
         { body: concurrent ? { ...workPackage, ...embedded(3, 'Old') } : workPackage }] : []),
       { body: { id: 41, subject: title,
-        ...(usesEmbedded ? embedded(2, 'New') : { _links: { observedInVersions: mode === 'unconfirmed' ? [] : links } }) } },
+        ...(usesEmbedded ? embedded(2, 'New') : { _links: { observedInVersions: mode === 'unconfirmed' ? [] : reportedLinks } }) } },
     ];
     const { context, calls } = harness(responses, { allowedWorkLink, sameCustomChoice, readOpenProjectVersionChoices });
-    const result = await context.updateOpenProjectWorkPackage({ ...config, url: new URL(prefix || '/', config.url).href }, { token: 'fixture' }, workPackage, { title, observedInVersions: names });
+    const result = await context.updateOpenProjectWorkPackage(source, { token: 'fixture' }, workPackage, { title, observedInVersions: names });
     assert.equal(calls.length, (wroteVersions ? 4 : 2) + Number(confirmedCatalog));
     if (confirmedCatalog) assert.equal(new URL(calls[1].url).pathname, prefix + '/api/v3/workspaces/5/versions');
     assert.deepEqual(JSON.parse(calls.at(-1).options.body), concurrent ? { lockVersion: 7, subject: title } : patch);
     if (concurrent) assert.match(result, /remote assignments were preserved/);
-    else if (['add', 'catalog', 'prefixed-catalog', 'clear', 'embedded'].includes(mode)) assert.equal(result, undefined);
+    else if (['add', 'catalog', 'prefixed-catalog', 'absolute-catalog', 'clear', 'embedded'].includes(mode)) assert.equal(result, undefined);
     else assert.match(result, /could not resolve|did not confirm/);
   }
 });
