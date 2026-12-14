@@ -111,7 +111,8 @@ This release improves List Sync previews and tests:
   WeKan preserves the spent units and supplied unit names for each cost
   type and keeps the saved summary when the report is denied or incomplete.
   Chromium verified that WeKan exports the saved units and clears them after
-  a complete empty read.
+  a complete empty read. Cost reports also work when OpenProject runs under
+  a URL prefix.
   [Implementation](https://github.com/wekan/wekan/commit/cc92ff7b8834246061ce55cf12eeaa1f5e034556).
   Thanks to xet7.
 

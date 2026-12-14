@@ -31,6 +31,8 @@ function harness(responses, extras = {}) {
       (await import('../models/lib/apiImport/openproject.js')).readOpenProjectProject(...args),
     readOpenProjectLinkTitles: async (...args) =>
       (await import('../models/lib/apiImport/openproject.js')).readOpenProjectLinkTitles(...args),
+    readOpenProjectWorkPackageDetails: async (...args) =>
+      (await import('../models/lib/apiImport/openproject.js')).readOpenProjectWorkPackageDetails(...args),
     readOpenProjectPlanning: async (...args) =>
       (await import('../models/lib/apiImport/openproject.js')).readOpenProjectPlanning(...args),
     ...require('../models/lib/openProjectVersions.js'), ...require('../models/lib/listSyncPlanning.js'), ...extras,
@@ -418,10 +420,12 @@ test('OpenProject List Sync maps source paths from the work package without requ
     costsByType: { href: '/api/v3/work_packages/7/summarized_costs_by_type' },
   };
   const items = [7, 8, 9].map(id => ({
-    ...wp(id, 'Task'), _links: id === 9 ? {} : links,
+    ...wp(id, 'Task'), _links: id === 9 ? {} : {
+      ...links, costsByType: { href: '/op' + links.costsByType.href },
+    },
   }));
   const { context, calls } = harness([{ body: { total: 3, _embedded: { elements: items } } }]);
-  const source = { ...config, type: 'openproject', fields };
+  const source = { ...config, url: config.url + 'op', type: 'openproject', fields };
   const definitions = fields.map(field => ({ _id: field, name: OPENPROJECT_TEXT_FIELDS[field].name, type: 'text' }));
   const mappings = syncTimeMappings(source, definitions);
   assert.deepEqual(Object.keys(mappings), fields);
@@ -2804,7 +2808,9 @@ test('OpenProject live cost-summary check compares distinct permissions without 
     assert.equal(url.pathname, '/op' + report);
     const costs = auth === 'apikey:full-secret' ? { 8: 12.5, 9: 6 } : { 8: 3 };
     const elements = Object.entries(costs).map(([id, spentUnits]) => ({
-      _type: 'AggregatedCostEntry', spentUnits, _links: { costType: { href: '/api/v3/cost_types/' + id } },
+      _type: 'AggregatedCostEntry', spentUnits, _links: { costType: { href: '/op/api/v3/cost_types/' + id } },
+      _embedded: { costType: { _type: 'CostType', id, unit: 'hour',
+        _links: { self: { href: '/op/api/v3/cost_types/' + id } } } },
     }));
     return { _type: 'Collection', total: elements.length, count: elements.length,
       _links: { self: { href: '/op' + report } }, _embedded: { elements } };

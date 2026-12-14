@@ -533,6 +533,11 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
   if (!/^[1-9]\d*$/.test(String(workPackage.id))) throw new Error('Invalid OpenProject work package ID');
   const path = `/api/v3/work_packages/${workPackage.id}`;
   const embedded = { ...workPackage._embedded };
+  const costsPath = path + '/summarized_costs_by_type';
+  const costsLink = workPackage._links?.costsByType;
+  if (servicePath && costsLink?.href === servicePath + costsPath) {
+    workPackage = { ...workPackage, _links: { ...workPackage._links, costsByType: { ...costsLink, href: costsPath } } };
+  }
   const revisionsPath = path + '/revisions';
   const revisions = workPackage._links?.revisions;
   if (servicePath && revisions?.href === servicePath + revisionsPath) {
@@ -567,19 +572,30 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
     } else if (requireComplete && key === 'attachments') delete embedded[key];
   }
   if (!fields?.length || fields.includes(requireComplete ? 'costSummaryRecords' : 'custom-fields')) {
-    const endpoint = path + '/summarized_costs_by_type';
-    const href = workPackage._links?.costsByType?.href;
     delete embedded.costsByType;
     embedded.costsByTypeUnavailable = true;
-    if (href === endpoint || (servicePath && href === servicePath + endpoint)) {
+    if (workPackage._links?.costsByType?.href === costsPath) {
       try {
-        const summary = await get(endpoint);
+        const summary = await get(costsPath);
         const rows = summary?._embedded?.elements;
         const self = summary?._links?.self?.href;
-        if ((self === endpoint || (servicePath && self === servicePath + endpoint)) &&
+        if ((self === costsPath || (servicePath && self === servicePath + costsPath)) &&
             summary._type === 'Collection' && Array.isArray(rows) &&
             summary.count === rows.length && summary.total === rows.length) {
-          embedded.costsByType = rows;
+          const normalizeTypeLink = link => {
+            const prefix = servicePath + '/api/v3/cost_types/';
+            return servicePath && typeof link?.href === 'string' && link.href.startsWith(prefix)
+              ? { ...link, href: link.href.slice(servicePath.length) } : link;
+          };
+          embedded.costsByType = servicePath ? rows.map(row => {
+            if (!row?._links?.costType) return row;
+            const costType = row._embedded?.costType;
+            const selfLink = costType?._links?.self;
+            return { ...row, _links: { ...row._links, costType: normalizeTypeLink(row._links.costType) },
+              ...(selfLink ? { _embedded: { ...row._embedded,
+                costType: { ...costType, _links: { ...costType._links, self: normalizeTypeLink(selfLink) } },
+              } } : {}) };
+          }) : rows;
           delete embedded.costsByTypeUnavailable;
         }
       } catch (error) {
