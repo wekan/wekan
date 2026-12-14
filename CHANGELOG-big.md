@@ -840,6 +840,15 @@ instances remain unconfirmed.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/799be1aed0028c43e1b85d5996930270c77dfd0d">Report uncertain OpenProject release status updates</a>. Thanks to xet7.</summary>
+
+When OpenProject returns a mismatched version or omits its status after
+a close or lock request, export reports the update as uncertain and stops
+sending further release status updates.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
