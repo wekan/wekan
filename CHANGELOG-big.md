@@ -196,6 +196,10 @@ This release improves API import and verification:
   checklist and label changes can write back through the destination mapping.
   Thanks to xet7.
 
+- [Move KanbanFlow cards between mapped columns](https://github.com/wekan/wekan/commit/305aff7be8b72807ef8e38a200e435172dd9669a).
+  The destination sync keeps the card and its local checklist, including
+  moves between source columns that share a title. Thanks to xet7.
+
 - [Keep Microsoft Graph pagination on the configured origin](https://github.com/wekan/wekan/commit/573ad888c654be911d3c50d09edc307a7c24f1f4).
   Microsoft To Do now uses the shared Graph pagination check, which also
   rejects next-page links with a different HTTPS port.
@@ -6997,41 +7001,3 @@ and updates the following documentation:
 - [Recommend the WeKan AppImage for QNAP NAS](https://github.com/wekan/wekan/commit/d3ed540730b8a72d12193c4ae3a9e38d47d33c04). Thanks to xet7.
 - [Remove a broken Vultr documentation link](https://github.com/wekan/wekan/commit/d884bec804387257e7d8760b1f66e8a45fd3f6e6). Thanks to xet7.
 - [Remove obsolete SaaS hosting links](https://github.com/wekan/wekan/commit/5e009701a84540c3e5cca8915f932b0115572a4b). Thanks to xet7.
-
-# v13.45 2026-12-05 WeKan ® release
-
-**In short:** Card attachment tiles show previews for **DXF drawings** and
-**legacy Word, Excel and PowerPoint files**. Previews follow the board's
-attachment settings and the original file's access rules. The release also
-updates **DOMPurify** to address a template sanitization advisory.
-
-This release adds the following new features:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/0f17b7b00bccd237ebaf3598358e427182ba83e0">Show DXF and legacy Office thumbnails on cards</a>. Thanks to SylcoDev and xet7.</summary>
-
-ASCII DXF tiles show outlines of supported 2D model-space geometry. Legacy
-Office tiles show the opening Word text, the first rows and columns of the
-Excel worksheet, or text from the first PowerPoint slide. WeKan caches the
-WebP previews and shows an extension tile when conversion is unavailable.
-
-[Issue #6997](https://github.com/wekan/wekan/issues/6997) and
-[Issue #6996](https://github.com/wekan/wekan/issues/6996).
-
-</details>
-
-and fixes the following bugs:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/e6edeadc5759bd4ad1c6ea856efc8f27f7bfd2d6">Separate personal API token lookup and audit digests</a>. Thanks to xet7.</summary>
-
-The personal API audit groups requests by metadata such as IP address and
-country. Its grouping key is computed separately from the lookup digest for
-random bearer tokens, addressing CodeQL alert 621. Existing tokens and stored
-audit groups retain their keys.
-
-</details>
-
-and updates the following dependencies:
-
-- [Update DOMPurify to 3.5.1](https://github.com/wekan/wekan/commit/2428d2833894ec4b7dd93763e2504632c7419b3d). Fixes [CVE-2026-144292](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j). Thanks to dependabot and xet7.

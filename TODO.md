@@ -283,6 +283,9 @@ Completed import, export and sync changes are recorded in the
   - **Planka** needs live verification of moves between mapped lists.
     Check checklist item IDs and pending comment, checklist and label
     edits through the destination mapping after a move.
+  - **KanbanFlow** needs live verification of moves between mapped columns.
+    Check a board with multiple swimlanes and a paginated destination
+    column. Verify that the card keeps its ID and local checklist.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
