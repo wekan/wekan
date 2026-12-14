@@ -183,8 +183,19 @@ test('the release manifest reports staged v13.56 FreeBSD ARM64 assets and incomp
     'bsd freebsd-arm64 wekan-13.56-freebsd-arm64.zip sums',
     'single-file freebsd-arm64 wekan-13.56-freebsd-arm64-single-file sums',
   ]);
-  assert.deepEqual(expected('13.57', 'wekan-13.57-openbsd-arm64.zip.sha256sum\n'), [
-    'bsd openbsd-arm64 wekan-13.57-openbsd-arm64.zip sums',
+  assert.deepEqual(expected('13.57', ''), [
+    'bsd freebsd-arm64 wekan-13.57-freebsd-arm64.zip sums',
+    'single-file freebsd-arm64 wekan-13.57-freebsd-arm64-single-file sums',
   ]);
-  assert.deepEqual(expected('13.57', 'wekan-13.57-bun-freebsd-arm64.zip\n'), []);
+  assert.deepEqual(expected('13.55', 'wekan-13.55-openbsd-arm64.zip.sha256sum\n'), [
+    'bsd openbsd-arm64 wekan-13.55-openbsd-arm64.zip sums',
+  ]);
+  assert.deepEqual(expected('13.55', 'wekan-13.55-bun-freebsd-arm64.zip\n'), []);
+});
+
+test('Release All Missing selects missing BSD targets before planning single-file recovery', () => {
+  const recover = read('.github/workflows/release-all-missing.yml');
+  assert.match(recover, /for kind in extra appimage android bsd /);
+  assert.match(recover, /name: Missing BSD bundles[\s\S]*?needs.plan.outputs.bsd != '\[\]'[\s\S]*?uses: \.\/\.github\/workflows\/bsd.yml[\s\S]*?only: \$\{\{ needs.plan.outputs.bsd \}\}/);
+  assert.match(recover, /name: Missing single-file WeKan\n    needs: \[plan, extra-arches, android, bsd\]/);
 });

@@ -132,9 +132,11 @@ for item in json.load(open(sys.argv[2])):
     target = item['target']
     print(f'bun {target} wekan-{sys.argv[1]}-bun-{target}.zip sums')
 PYBUN
-# The standard FreeBSD ARM64 v13.56 bundle and SEA were rebuilt and
-# smoke-tested after the full release. Track both until they are attached.
-if [ "$v" = 13.56 ]; then
+# These releases have an exact Node.js build staged for FreeBSD ARM64.
+# Their hosted jobs skipped this target before that runtime was available.
+staged_freebsd_arm64=false
+if [ "$v" = 13.56 ] || [ "$v" = 13.57 ]; then
+    staged_freebsd_arm64=true
     echo "bsd freebsd-arm64 wekan-${v}-freebsd-arm64.zip sums"
     echo "single-file freebsd-arm64 wekan-${v}-freebsd-arm64-single-file sums"
 fi
@@ -150,12 +152,12 @@ if [ "${2:-}" = --published-assets ]; then
 import json
 import sys
 
-version, catalog = sys.argv[1:]
+version, catalog, staged_freebsd_arm64 = sys.argv[1:]
 published = set(sys.stdin.read().splitlines())
 with open(catalog, encoding="utf-8") as source:
     for row in json.load(source):
         target = row["target"]
-        if (version, target) == ("13.56", "freebsd-arm64"):
+        if staged_freebsd_arm64 == "true" and target == "freebsd-arm64":
             continue
         prefix = f"wekan-{version}-{target}"
         archive = prefix + ".zip"
@@ -163,25 +165,25 @@ with open(catalog, encoding="utf-8") as source:
         names = {archive, executable, archive + ".sha256sum", executable + ".sha256sum"}
         if names & published:
             print(f"bsd {target} {archive} sums")
-' "$v" "$(dirname "$0")/bsd/targets.json"
+' "$v" "$(dirname "$0")/bsd/targets.json" "$staged_freebsd_arm64"
     # Node SEA builds may be skipped for an unsupported binary. Count a
     # published single file or checksum as a commitment to publish its pair.
     printf '%s\n' "$published" | python3 -c '
 import json
 import sys
 
-version, catalog = sys.argv[1:]
+version, catalog, staged_freebsd_arm64 = sys.argv[1:]
 published = set(sys.stdin.read().splitlines())
 with open(catalog, encoding="utf-8") as source:
     for row in json.load(source):
         target = row["target"]
         extension = ".exe" if target.startswith("win") else ""
         name = f"wekan-{version}-{target}-single-file{extension}"
-        if (version, target) == ("13.56", "freebsd-arm64"):
+        if staged_freebsd_arm64 == "true" and target == "freebsd-arm64":
             continue
         if name in published or name + ".sha256sum" in published:
             print(f"single-file {target} {name} sums")
-' "$v" "$(dirname "$0")/single-file/targets.json"
+' "$v" "$(dirname "$0")/single-file/targets.json" "$staged_freebsd_arm64"
 fi
 
 # Termux and musl bundles use the same target catalogs as their workflows.

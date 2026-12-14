@@ -142,6 +142,7 @@ jobs:
       extra: ${{ steps.plan.outputs.extra }}
       appimage: ${{ steps.plan.outputs.appimage }}
       android: ${{ steps.plan.outputs.android }}
+      bsd: ${{ steps.plan.outputs.bsd }}
       musl: ${{ steps.plan.outputs.musl }}
       bun: ${{ steps.plan.outputs.bun }}
       mac: ${{ steps.plan.outputs.mac }}
@@ -205,7 +206,7 @@ jobs:
 
           total="$(wc -l < missing.txt | tr -d ' ')"
 
-          for kind in extra appimage android musl mac flatpak windows bun variant snap; do
+          for kind in extra appimage android bsd musl mac flatpak windows bun variant snap; do
             sels="$(awk -v k="$kind" '$1 == k { print $2 }' missing.txt)"
             if [ "$kind" = variant ]; then
               ready=""
@@ -218,6 +219,13 @@ jobs:
                 fi
               done
               sels="$ready"
+            fi
+            if [ "$kind" = bsd ] && [ -n "$sels" ]; then
+              zip="wekan-${V}-amd64.zip"
+              if ! grep -qxF "$zip" existing.txt || ! grep -qxF "$zip.sha256sum" existing.txt; then
+                echo "::warning::v$V cannot rebuild BSD bundles until $zip and its SHA256 checksum are published."
+                sels=""
+              fi
             fi
             if [ "$kind" = windows ] && [ -n "$sels" ]; then
               zip="wekan-${V}-win64.zip"
@@ -233,7 +241,7 @@ jobs:
           done
 
           # The ones this workflow cannot make. Named, not silently skipped.
-          manual="$(awk '$1 == "meteor" || $1 == "repack" || $1 == "bsd" || $1 == "snap" || $1 == "sandstorm" { printf "%s/%s ", $1, $2 }' missing.txt)"
+          manual="$(awk '$1 == "meteor" || $1 == "repack" || $1 == "snap" || $1 == "sandstorm" { printf "%s/%s ", $1, $2 }' missing.txt)"
           echo "manual=${manual% }" >> "$GITHUB_OUTPUT"
 
           {
@@ -493,13 +501,25 @@ jobs:
       publish: true
       only: ${{ needs.plan.outputs.android }}
 
+  bsd:
+    name: Missing BSD bundles
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.bsd != '[]' }}
+    uses: ./.github/workflows/bsd.yml
+    permissions:
+      contents: write
+    with:
+      tag: v${{ needs.plan.outputs.version }}
+      publish: true
+      only: ${{ needs.plan.outputs.bsd }}
+
   # A single file per platform, for every platform whose bundle the release
   # has and whose single file it does not (docs/Platforms/Single-File.md).
   # The inventory requires both halves of a published single file or checksum.
-  # Run after extra-arches and Android, which may have just published bundles.
+  # Wait for the bundle recovery jobs to publish their ZIPs.
   single-file:
     name: Missing single-file WeKan
-    needs: [plan, extra-arches, android]
+    needs: [plan, extra-arches, android, bsd]
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     uses: ./.github/workflows/single-file.yml
     permissions:
@@ -700,7 +720,7 @@ jobs:
   done:
     timeout-minutes: 15
     name: what is still missing
-    needs: [plan, extra-arches, appimage, android, musl, mac, flatpak, windows-exe, charts, single-file, bun, bun-single-file, variants, snap-store]
+    needs: [plan, extra-arches, appimage, android, bsd, musl, mac, flatpak, windows-exe, charts, single-file, bun, bun-single-file, variants, snap-store]
     if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
@@ -743,7 +763,7 @@ jobs:
             if [ "$missing_target" = true ]; then
               still="$still $kind/$selector"
               case "$kind" in
-                meteor|repack|bsd|snap|sandstorm) full_release="$full_release $kind/$selector" ;;
+                meteor|repack|snap|sandstorm) full_release="$full_release $kind/$selector" ;;
                 *) recovery="$recovery $kind/$selector" ;;
               esac
             fi
