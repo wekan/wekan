@@ -111,6 +111,11 @@ MongoDB driver, WebSocket driver, and CSS parser security updates.
 
 This release improves List Sync previews and tests:
 
+- [Resolve OpenProject budget choices under URL prefixes](https://github.com/wekan/wekan/commit/bcfcbc33805943f75836d71a163db9705c8187f0).
+  Export and List Sync use the destination form's allowed budgets and
+  confirm the saved assignment when the server uses a URL prefix.
+  Thanks to xet7.
+
 - [Support OpenProject category catalogs under URL prefixes](https://github.com/wekan/wekan/commit/e849023eb9742bb217cfe42664efd27b443a9d8b).
   API export and List Sync use the destination workspace's allowed categories.
   Chromium confirmed that adding and removing category labels preserves
