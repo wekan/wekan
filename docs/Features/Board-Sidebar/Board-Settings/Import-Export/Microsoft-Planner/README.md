@@ -8,11 +8,9 @@ exports boards in Planner's layout, as the Excel workbook (`.xlsx`) that
 Planner writes when it exports a plan. Buckets become lists and tasks become
 cards, with their assignees, dates, labels, checklist and description.
 
-WeKan works with this file only. It does not connect to Planner through the
-[Microsoft Graph API](https://learn.microsoft.com/graph/api/resources/planner-overview),
-so there is no live import or sync: the Graph API needs credentials, a
-Microsoft Entra app registration and a signed-in Microsoft 365 user, which a
-WeKan server does not have.
+For a shared basic plan, WeKan also supports API import, List Sync, and
+export to a Planner bucket through Microsoft Graph. Use a delegated token
+from a Microsoft work or school account.
 
 ## Read more
 
@@ -22,7 +20,7 @@ WeKan server does not have.
 - [plannr](https://github.com/program--/plannr): the real Planner export used
   as test data (`tests/fixtures/planner/`)
 - [Planner API overview](https://learn.microsoft.com/graph/api/resources/planner-overview):
-  the Microsoft Graph API, which needs credentials and is not used
+  the Microsoft Graph resources that represent plans, buckets, and tasks
 
 See also the [format coverage](../Format-Coverage.md) and
 [all formats](../External-Tools.md).
