@@ -343,8 +343,10 @@ not have:
   content types Teamwork accepts and how it clears dates before enabling
   write-back for those fields. Docker Firefox passed the project import,
   subtask Sync, and title and completion write-back cases with the API fixture.
-  Verify task-list mappings on a live project with duplicate list names
-  and tasks that move between lists. See the
+  Verify task-list mappings on a live project with duplicate list names.
+  Move a task with subtasks and sync the old list first. Confirm that the
+  destination keeps the card IDs and links and handles later write-back.
+  See the
   [Teamwork live checklist](releases/live-tests/README.md#teamwork-import-and-sync).
 - Verify MeisterTask API import and List Sync against a live account with
   multiple projects, sections, completed tasks, nested subtasks, labels,

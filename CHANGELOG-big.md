@@ -217,6 +217,10 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Move existing Teamwork cards between mapped task lists](https://github.com/wekan/wekan/commit/25a92a8635778bde6db5827d72d547a4da9e8662).
+  A confirmed move preserves card IDs, parent links, and local edits.
+  Later write-back uses the destination list mapping. Thanks to xet7.
+
 - [Move existing OneNote cards between mapped sections by page ID](https://github.com/wekan/wekan/commit/435f5a9caa752edfdc2c97c460cd12abfb393150).
   When Graph returns the same page ID in another mapped section, Sync
   preserves the card and local edits. A page with a new ID gets its own
