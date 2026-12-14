@@ -85,7 +85,10 @@ function jiraCustomFieldValue(value, target, cloud) {
   if (type === 'number') return Number.isFinite(value) ? value : undefined;
   if (type === 'date') return isCalendarDate(value) ? value : undefined;
   if (type === 'jiraDateTime') {
-    return validJiraResolutionTimestamp(value) ? new Date(value).toISOString().replace(/Z$/, '+0000') : undefined;
+    if (!validJiraResolutionTimestamp(value)) return undefined;
+    const utc = new Date(value).toISOString();
+    const fraction = value.match(/\.\d{4,9}/)?.[0];
+    return (fraction ? utc.replace(/\.\d{3}Z$/, fraction + 'Z') : utc).replace(/Z$/, '+0000');
   }
   if (type === 'jiraCascade') {
     if (value === null) return required === false ? null : undefined;

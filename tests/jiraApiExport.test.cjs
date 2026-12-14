@@ -1678,17 +1678,19 @@ test('Jira export verifies the full precision of saved DateTime fields', async (
     fieldId: 'customfield_10', name: 'Scheduled', operations: ['set'],
     schema: { type: 'datetime', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:datetime' },
   };
-  const customFieldValues = [{ name: 'Scheduled', type: 'jiraDateTime', value: '2026-12-15T10:00:00.123Z' }];
   for (const [url, metadataKey] of [['https://example.atlassian.net', 'fields'], ['https://jira.example.test/jira', 'values']]) {
-    for (const [saved, skippedWorkFields] of [
-      ['2026-12-15T12:00:00.123000000+0200', 0],
-      ['2026-12-15T10:00:00.123000001Z', 1],
+    for (const [value, outbound, saved, skippedWorkFields] of [
+      ['2026-12-15T10:00:00.123Z', '2026-12-15T10:00:00.123+0000', '2026-12-15T12:00:00.123000000+0200', 0],
+      ['2026-12-15T10:00:00.123Z', '2026-12-15T10:00:00.123+0000', '2026-12-15T10:00:00.123000001Z', 1],
+      ['2026-12-15T00:30:00.123456789+0200', '2026-12-14T22:30:00.123456789+0000', '2026-12-14T22:30:00.123456789Z', 0],
+      ['2026-12-15T00:30:00.123456789+0200', '2026-12-14T22:30:00.123456789+0000', '2026-12-14T22:30:00.123Z', 1],
     ]) {
+      const customFieldValues = [{ name: 'Scheduled', type: 'jiraDateTime', value }];
       const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
         [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
           if (target.includes('/createmeta/')) return { startAt: 0, total: 1, [metadataKey]: [field] };
           if (options.method === 'POST') {
-            assert.equal(options.body.fields.customfield_10, '2026-12-15T10:00:00.123+0000');
+            assert.equal(options.body.fields.customfield_10, outbound);
             return { id: '101', key: 'PROJ-9' };
           }
           return { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, customfield_10: saved } };
