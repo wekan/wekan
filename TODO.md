@@ -377,9 +377,10 @@ not have:
   a live board with duplicate column names and cards in several swimlanes.
 - Verify OneNote section mappings on a live notebook with nested section
   groups, duplicate section names, and pages moved between sections.
-- Verify Notion status mappings on a live data source with renamed
-  statuses, pages that move between statuses, and page relations across
-  mapped lists.
+- Verify Notion status mappings on a live data source with renamed statuses.
+  Move a page between mapped statuses and sync the old status first.
+  Check the card ID, local edits, and relations from both mapped lists.
+  Repeat with a connection that cannot see the page.
 - Verify Wrike status mappings on a live account with account-wide and
   space-specific workflows. Move a descendant task between mapped statuses
   and sync the old status first. Check that the destination keeps its card

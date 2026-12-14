@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Move existing Notion cards between mapped statuses](https://github.com/wekan/wekan/commit/1c300cfd11614b28bc30b2647c225d5614548787).
+  Sync preserves the card ID, local edits, and page relations when the
+  destination confirms a status change. A missing page stays in place.
+  Thanks to xet7.
+
 - [Move existing Wrike cards between mapped workflow statuses](https://github.com/wekan/wekan/commit/583e66d2fa5a52b7e9e29cb3bd474db3cc945698).
   A confirmed status change keeps the card ID, parent link, and local edits.
   This also works for tasks in descendant folders. A separate mapping for
