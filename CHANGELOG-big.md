@@ -753,6 +753,15 @@ before using them in a write-back.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7bc03aea8a58e59b183fe5895ec7909469cdcb32">Verify automatic scheduling previews in OpenProject export</a>. Thanks to xet7.</summary>
+
+Export skips the automatic scheduling update if the preview keeps
+manual scheduling or identifies another work package. It also checks
+the work package identity in the saved response.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
