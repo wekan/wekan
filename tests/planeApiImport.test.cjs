@@ -186,3 +186,29 @@ test('Plane Board Sync maps workflow states on v2 and Community Edition', async 
     await assert.rejects(fetchForSync(credentials, project + '/' + state, request), /did not confirm the selected state/);
   }
 });
+
+test('Plane state-scoped Sync follows offset pagination without losing the state filter', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/planeapi.js');
+  const offsets = [];
+  let fault;
+  const request = async address => {
+    const url = new URL(address);
+    if (url.pathname.endsWith('/' + project + '/')) return { id: project, name: 'Project' };
+    if (url.pathname.endsWith('/states/')) return page([{ id: state, name: 'Review' }]);
+    assert.ok(url.pathname.endsWith('/work-items/'));
+    assert.equal(url.searchParams.get('state_id'), state);
+    const offset = url.searchParams.get('offset');
+    offsets.push(offset);
+    const row = { id: offset ? child : parent, project_id: project, state_id: state, name: 'Task' };
+    if (offset && fault === 'style') return page([row]);
+    assert.equal(url.searchParams.get('paginate'), offset ? null : 'cursor');
+    return { data: [row], next: offset ? null : fault === 'offset' ? 2 : 1, pagination: { style: 'offset' } };
+  };
+  const read = () => fetchForSync(credentials, project + '/' + state, request);
+  assert.deepEqual((await read()).tasks.map(task => task.id), [parent, child]);
+  assert.deepEqual(offsets, [null, '1']);
+  fault = 'offset';
+  await assert.rejects(read(), /invalid next offset/);
+  fault = 'style';
+  await assert.rejects(read(), /inconsistent pagination style/);
+});

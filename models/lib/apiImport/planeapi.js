@@ -56,10 +56,17 @@ async function collect(get, version, path, limit, parameters, first) {
   const ids = new Set();
   const cursors = new Set();
   const query = pageQuery(version, parameters);
+  let style;
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const result = page === 0 && first !== undefined ? first : await get(path, query);
+    const responseStyle = version === 1 ? 'legacy' : result?.pagination?.style ?? 'cursor';
+    if ((style && responseStyle !== style) || (version === 2 && !['cursor', 'offset'].includes(responseStyle))) {
+      throw new Error('Plane returned an inconsistent pagination style.');
+    }
+    style = responseStyle;
     const data = version === 1 ? result?.results : result?.data;
-    const more = version === 1 ? result?.next_page_results : result?.has_more;
+    const more = style === 'offset' ? result.next !== null
+      : version === 1 ? result?.next_page_results : result?.has_more;
     if (!Array.isArray(data) || data.length > PAGE_SIZE || typeof more !== 'boolean' || (more && !data.length)) {
       throw new Error('Plane returned an incomplete collection.');
     }
@@ -70,6 +77,12 @@ async function collect(get, version, path, limit, parameters, first) {
       if (rows.length > limit) throw new Error('Plane returned too many records.');
     }
     if (!more) return rows;
+    if (style === 'offset') {
+      if (result.next !== rows.length || result.next > 10000) throw new Error('Plane returned an invalid next offset.');
+      query.delete('paginate');
+      query.set('offset', String(result.next));
+      continue;
+    }
     const cursor = result.next_cursor;
     if (typeof cursor !== 'string' || !cursor || cursor.length > 2048 || cursors.has(cursor)) {
       throw new Error('Plane returned an invalid or repeated cursor.');
