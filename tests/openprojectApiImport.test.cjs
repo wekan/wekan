@@ -1907,6 +1907,16 @@ test('OpenProject combines selected people roles and keeps partial snapshots', a
     ['4', { emails: [], complete: true }],
   ]));
   assert.deepEqual(lookups, ['/api/v3/users/23', responsible.href]);
+  const origin = 'https://projects.example.test';
+  const base = origin + servicePath;
+  const [first, , , unassigned] = rows;
+  const absolute = { ...first, _links: { ...first._links, assignee: { href: origin + assigned.href } } };
+  const snapshots = await readOpenProjectMemberSnapshots(get, [absolute, unassigned],
+    ['assignee', 'responsible'], servicePath, base);
+  assert.deepEqual(snapshots, new Map([
+    ['1', { emails: ['23@example.test', '24@example.test'], complete: true }],
+    ['4', { emails: [], complete: true }],
+  ]));
   assert.deepEqual(await readOpenProjectMemberSnapshots(get, rows.slice(0, 1), ['responsible'], servicePath), new Map([
     ['1', { emails: ['24@example.test'], complete: true }],
   ]));
@@ -1915,10 +1925,11 @@ test('OpenProject combines selected people roles and keeps partial snapshots', a
 test('OpenProject watcher snapshots distinguish empty, partial and unavailable lists', async () => {
   const { readOpenProjectWatcherSnapshots } = await import('../models/lib/apiImport/openproject.js');
   const servicePath = '/tracker';
+  const base = 'https://projects.example.test' + servicePath;
   const watchPath = id => `/api/v3/work_packages/${id}/watchers`;
-  const watcher = (id, email) => ({ _type: 'User', id, email, _links: { self: { href: `${servicePath}/api/v3/users/${id}` } } });
+  const watcher = (id, email) => ({ _type: 'User', id, email, _links: { self: { href: `${base}/api/v3/users/${id}` } } });
   const workPackages = [1, 2, 3, 4].map(id => ({
-    id, _links: { watchers: { href: (id === 4 ? '/other' : servicePath) + watchPath(id) } },
+    id, _links: { watchers: { href: (id === 4 ? 'https://foreign.example.test/tracker' : base) + watchPath(id) } },
   }));
   const requests = [];
   const snapshots = await readOpenProjectWatcherSnapshots(async url => {
@@ -1929,8 +1940,13 @@ test('OpenProject watcher snapshots distinguish empty, partial and unavailable l
       const row = new URLSearchParams(query).get('offset') === '1' ? watcher(11, ' Known@Example.test ') : watcher(12);
       return { total: 2, _embedded: { elements: [row] } };
     }
+    if (path === '/api/v3/users/12') {
+      return { ...watcher(12, 'foreign@example.test'), _links: {
+        self: { href: 'https://foreign.example.test/tracker/api/v3/users/12' },
+      } };
+    }
     throw Object.assign(new Error('Unavailable'), { status: 403 });
-  }, workPackages, servicePath);
+  }, workPackages, servicePath, base);
   assert.deepEqual(snapshots, new Map([
     ['1', { emails: [], complete: true }],
     ['2', { emails: ['known@example.test'], complete: false }],

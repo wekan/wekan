@@ -1985,9 +1985,9 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
       const memberRoles = [];
       if (fields.includes('openProjectPeople')) memberRoles.push('assignee');
       if (fields.includes('openProjectResponsiblePeople')) memberRoles.push('responsible');
-      const memberSnapshots = memberRoles.length ? await readOpenProjectMemberSnapshots(get, withCompletion, memberRoles, servicePath) : undefined;
+      const memberSnapshots = memberRoles.length ? await readOpenProjectMemberSnapshots(get, withCompletion, memberRoles, servicePath, base) : undefined;
       const watcherSnapshots = fields.includes('openProjectWatchers')
-        ? await readOpenProjectWatcherSnapshots(get, withCompletion, servicePath) : undefined;
+        ? await readOpenProjectWatcherSnapshots(get, withCompletion, servicePath, base) : undefined;
       return { _type: 'WorkPackageCollection', total, count: total, ...hierarchyWarnings,
         ...(watcherSnapshots ? { watcherSnapshots } : {}), ...(memberSnapshots ? { memberSnapshots } : {}), ...(timeEntries ? { timeEntries } : {}),
         ...(timeEntries === null ? { timeEntriesUnavailable: true } : {}),

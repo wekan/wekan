@@ -1026,41 +1026,44 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields, { sin
 }
 
 // Keep email addresses out of the parsed work packages and board import data.
-export async function readOpenProjectWatcherSnapshots(get, workPackages, servicePath = '') {
+export async function readOpenProjectWatcherSnapshots(get, workPackages, servicePath = '', base) {
   const sources = [];
   for (let at = 0; at < workPackages.length; at += 4) {
     sources.push(...await Promise.all(workPackages.slice(at, at + 4).map(async item => {
       if (!Number.isSafeInteger(item.id) || item.id < 1) return null;
       const path = `/api/v3/work_packages/${item.id}/watchers`;
-      if (openProjectApiPath(item._links?.watchers?.href, servicePath) !== path) return null;
+      const href = item._links?.watchers?.href;
+      const watchersPath = base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
+      if (watchersPath !== path) return null;
       const watchers = await optionalCollection(get, path);
       if (!watchers) return null;
       return { id: item.id, _embedded: { watchers } };
     })));
   }
-  return readOpenProjectMemberSnapshots(get, sources.filter(Boolean), [], servicePath);
+  return readOpenProjectMemberSnapshots(get, sources.filter(Boolean), [], servicePath, base);
 }
 
-export async function readOpenProjectMemberSnapshots(get, workPackages, roles = ['assignee'], servicePath = '') {
+export async function readOpenProjectMemberSnapshots(get, workPackages, roles = ['assignee'], servicePath = '', base) {
   const userPath = /^\/api\/v3\/users\/([1-9]\d{0,15})$/;
+  const resourcePath = href => base && href !== null ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
   const requests = new Map();
   const snapshots = new Map();
   const emailFor = (user, href, id) => user?._type === 'User' && String(user.id) === id &&
-    openProjectApiPath(user._links?.self?.href, servicePath) === href && typeof user.email === 'string' && user.email.trim().toLowerCase();
+    resourcePath(user._links?.self?.href) === href && typeof user.email === 'string' && user.email.trim().toLowerCase();
   for (const workPackage of workPackages) {
     const key = String(workPackage?.id);
     if (!/^[1-9]\d{0,15}$/.test(key)) continue;
     const watchers = workPackage._embedded?.watchers;
     const people = Array.isArray(watchers) && roles.length === 0
       ? watchers.map(user => {
-        const href = openProjectApiPath(user?._links?.self?.href, servicePath);
+        const href = resourcePath(user?._links?.self?.href);
         return { href: user?._type === 'User' && href === `/api/v3/users/${user.id}` ? href : undefined, user };
       })
       : roles.map(role => ({ href: workPackage._links?.[role]?.href, user: workPackage._embedded?.[role] }));
     const snapshot = { emails: [], resolved: 0, expected: people.length };
     snapshots.set(key, snapshot);
     for (const { href: sourceHref, user } of people) {
-      const href = openProjectApiPath(sourceHref, servicePath);
+      const href = resourcePath(sourceHref);
       if (href === null || (typeof href === 'string' && /^\/api\/v3\/(?:groups|placeholder_users)\/[1-9]\d{0,15}$/.test(href))) {
         snapshot.resolved += 1;
         continue;
