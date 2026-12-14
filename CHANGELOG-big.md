@@ -1424,6 +1424,16 @@ to the bundled runtime libraries, as the WeKan launcher does.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4280d550b269342a3b3a86fbebdd5904a8a775dc">Verify embedded v13.56 Bun recovery bundles</a>. Thanks to xet7.</summary>
+
+Verified the embedded ZIP of each staged macOS and Linux Bun single-file
+replacement against the corresponding ZIP's SHA-256. The executable
+headers match ARM64 and x64, and the Linux interpreters match the glibc
+and musl targets.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
