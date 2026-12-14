@@ -132,12 +132,11 @@ details; WeKan's are below.
   with its verified checksum. Finish packaging Ondra and verify strict
   startup for both RISC-V variants before attaching them. Keep newer
   builds in the Store.
-- Finish the v13.55 RISC-V WeKan and Ondra Snaps. Neither was present in
-  the [GitHub assets](https://github.com/wekan/wekan/releases/expanded_assets/v13.55)
-  on December 13. The [RISC-V release job](https://github.com/wekan/wekan/actions/runs/49132832433/job/151149634991)
-  was cancelled. The [Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-f5253184d96895fd363bf5885325081b/+build/3386092)
-  was still queued on December 13. Recover the source Snap before building
-  the Ondra variant.
+- Verify strict snapd startup for the v13.55 RISC-V WeKan and Ondra Snaps
+  staged with SHA-256 files in `.tools/recovery/v13.55-riscv64-snap/`.
+  Attach both packages and their checksums to the
+  [v13.55 release](https://github.com/wekan/wekan/releases/tag/v13.55)
+  after verification.
 - Verify strict snapd startup for the v13.56 RISC-V WeKan and Ondra Snaps
   staged with SHA-256 files in `.tools/recovery/v13.56-riscv64-snap/`.
   Attach both pairs of files to the
