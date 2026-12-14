@@ -472,6 +472,15 @@ still checks the selected project's phase and sprint choices.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5d747b4b998510ad3aa720cfdd02eeee01c6005a">Preserve Jira Cloud media captions during description write-back</a>. Thanks to xet7.</summary>
+
+Editing description text around Jira Cloud images preserves their
+captions, including text formatting and line breaks. This also applies
+to images inside expandable sections and table cells.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
