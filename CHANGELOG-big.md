@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Move existing OneNote cards between mapped sections by page ID](https://github.com/wekan/wekan/commit/435f5a9caa752edfdc2c97c460cd12abfb393150).
+  When Graph returns the same page ID in another mapped section, Sync
+  preserves the card and local edits. A page with a new ID gets its own
+  card. Thanks to xet7.
+
 - [Move existing Notion cards between mapped statuses](https://github.com/wekan/wekan/commit/1c300cfd11614b28bc30b2647c225d5614548787).
   Sync preserves the card ID, local edits, and page relations when the
   destination confirms a status change. A missing page stays in place.

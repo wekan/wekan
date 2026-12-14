@@ -376,7 +376,10 @@ not have:
   and Sync of parent cards and dependencies. Verify column mappings on
   a live board with duplicate column names and cards in several swimlanes.
 - Verify OneNote section mappings on a live notebook with nested section
-  groups, duplicate section names, and pages moved between sections.
+  groups and duplicate section names. Record the Graph page ID before and
+  after a user-interface move. If Graph keeps the ID, verify the same WeKan
+  card moves with its local edits. Verify a copy with a new ID gets its own
+  card and that a missing page stays in place.
 - Verify Notion status mappings on a live data source with renamed statuses.
   Move a page between mapped statuses and sync the old status first.
   Check the card ID, local edits, and relations from both mapped lists.
