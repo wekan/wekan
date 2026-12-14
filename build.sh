@@ -1212,6 +1212,15 @@ function playwright_specs_matching(){
 
 # Start the test server the way run_all_tests does, unless one answers already.
 # Sets SPEC_SERVER_PID / SPEC_MONGOD_PID for the processes it started.
+function install_test_bundle_dependencies(){
+	local bundle="$1"
+	local node_bin="$2"
+	chmod u+w "$bundle/programs/server/package.json" &&
+		"$node_bin" "$WEKAN_DIR/releases/prepare-bundle-npm.mjs" "$bundle" &&
+		"$node_bin" "$WEKAN_DIR/releases/bump-bundle-node-gyp.mjs" "$bundle" &&
+		( cd "$bundle/programs/server" && meteor npm install )
+}
+
 function start_spec_test_server(){
 	local logdir="$1" build="$2"
 	local base_url="${WEKAN_BASE_URL:-http://localhost:3000}"
@@ -1241,7 +1250,7 @@ function start_spec_test_server(){
 	[ -x "$MONGOD_BIN" ] || MONGOD_BIN="$(command -v mongod)"
 	[ -x "$NODE_BIN" ] || NODE_BIN="$(command -v node)"
 	if [ ! -d "$BUNDLE_DIR/programs/server/node_modules" ]; then
-		( cd "$BUNDLE_DIR/programs/server" && meteor npm install ) >> "$logdir/wekan-test-server.log" 2>&1 || {
+		install_test_bundle_dependencies "$BUNDLE_DIR" "$NODE_BIN" >> "$logdir/wekan-test-server.log" 2>&1 || {
 			echo "ERROR: npm install in $BUNDLE_DIR/programs/server failed (see $logdir/wekan-test-server.log)."; return 1; }
 	fi
 	local port="${WEKAN_TEST_DB_PORT:-3001}"
@@ -1778,7 +1787,7 @@ function run_all_tests(){
 	# Install the bundle server's npm deps once (native modules compiled for NODE_BIN).
 	if [ ! -d "$BUNDLE_DIR/programs/server/node_modules" ]; then
 		echo "==> Installing $BUNDLE_DIR/programs/server npm deps (one-time, for the bundle server). Live output:"
-		( cd "$BUNDLE_DIR/programs/server" && meteor npm install ) 2>&1 | tee -a "$RUN_LOGDIR/wekan-test-server.log"
+		install_test_bundle_dependencies "$BUNDLE_DIR" "$NODE_BIN" 2>&1 | tee -a "$RUN_LOGDIR/wekan-test-server.log"
 		if [ "${PIPESTATUS[0]}" -ne 0 ]; then
 			echo "ERROR: npm install in $BUNDLE_DIR/programs/server failed (see $RUN_LOGDIR/wekan-test-server.log)."; rm -rf "$STATDIR"; return 1
 		fi

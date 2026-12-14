@@ -68,9 +68,9 @@ const meteorServerPkg = () => ({
 
   await test('the minimum node-gyp is one that detects Visual Studio 2026', () => {
     assert.match(MIN_NODE_GYP, /^\d+\.\d+\.\d+$/);
-    // 12.1.0 added VS 2026; 13.0.1 and 13.0.2 fixed its version detection.
-    assert.ok(!isBelow(MIN_NODE_GYP, '13.0.1'),
-      `MIN_NODE_GYP ${MIN_NODE_GYP} is older than the VS 2026 detection fix in 13.0.1`);
+    // 13.2.0 keeps VS 2026 support and upgrades the tar dependency.
+    assert.ok(!isBelow(MIN_NODE_GYP, '13.2.0'),
+      `MIN_NODE_GYP ${MIN_NODE_GYP} must include the updated tar dependency`);
   });
 
   await test('isBelow compares versions numerically, not as strings', () => {

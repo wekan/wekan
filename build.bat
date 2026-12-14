@@ -2075,9 +2075,14 @@ if not exist "%MONGOD_BIN%" (
 REM 3) Install the bundle server's npm deps once (native modules built for NODE_BIN).
 if not exist "%REPO%\.build\bundle\programs\server\node_modules" (
 	echo ==^> Installing .build\bundle\programs\server npm deps ^(one-time, for the bundle server^)...
-	pushd "%REPO%\.build\bundle\programs\server"
+	attrib -R "%REPO%\.build\bundle\programs\server\package.json"
+	"%NODE_BIN%" "%REPO%\releases\prepare-bundle-npm.mjs" "%REPO%\.build\bundle" || exit /b 1
+	"%NODE_BIN%" "%REPO%\releases\bump-bundle-node-gyp.mjs" "%REPO%\.build\bundle" || exit /b 1
+	pushd "%REPO%\.build\bundle\programs\server" || exit /b 1
 	call meteor npm install
+	set "BUNDLE_NPM_EXIT=!errorlevel!"
 	popd
+	if not "!BUNDLE_NPM_EXIT!"=="0" exit /b !BUNDLE_NPM_EXIT!
 )
 
 REM 4) MongoDB on :3001 - reuse one already listening, else start Meteor's mongod.

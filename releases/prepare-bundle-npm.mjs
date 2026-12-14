@@ -4,6 +4,9 @@
 import { readFileSync, writeFileSync, existsSync, chmodSync, statSync, accessSync, constants } from 'node:fs';
 import { resolve, join, relative, isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { isBelow } from './bump-bundle-node-gyp.mjs';
+
+const securityMinimums = JSON.parse(readFileSync(new URL('./bundle-npm-security-bumps.json', import.meta.url), 'utf8')).minimums;
 
 // Meteor writes some bundle files read-only. Only the OWNER may chmod, so a
 // build whose user does not own the bundle - Termux's system user on the
@@ -21,7 +24,8 @@ export function makeWritable(file) {
 
 export function prepareBundleNpm(bundle) {
   const server = join(bundle, 'programs/server');
-  const pkg = JSON.parse(readFileSync(join(server, 'package.json'), 'utf8'));
+  const serverManifest = join(server, 'package.json');
+  const pkg = JSON.parse(readFileSync(serverManifest, 'utf8'));
   if (pkg.name !== 'meteor-dev-bundle') throw new Error('Expected a Meteor server bundle');
   const remote = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies })
     .filter(([, value]) => /^https?:/.test(value));
@@ -31,10 +35,28 @@ export function prepareBundleNpm(bundle) {
       throw new Error(`Review unexpected bundle URL dependency: ${name}`);
     }
   }
+  let changed = false;
+  const underscore = pkg.dependencies?.underscore;
+  if (/^\d+\.\d+\.\d+$/.test(underscore) && isBelow(underscore, securityMinimums.underscore)) {
+    pkg.dependencies.underscore = securityMinimums.underscore;
+    changed = true;
+  }
+  // This node-pre-gyp release still declares tar 7, whose latest version
+  // is affected. Its package and install commands use tar.create/extract.
+  const preGyp = '@mapbox/node-pre-gyp@2.0.3';
+  const tarOverride = pkg.overrides?.[preGyp];
+  if (pkg.dependencies?.['@mapbox/node-pre-gyp'] === '2.0.3' &&
+      (tarOverride === undefined || (tarOverride && typeof tarOverride === 'object' && tarOverride.tar === undefined))) {
+    (pkg.overrides ||= {})[preGyp] = { ...tarOverride, tar: '8.1.8' };
+    changed = true;
+  }
+  if (changed) {
+    makeWritable(serverManifest);
+    writeFileSync(serverManifest, JSON.stringify(pkg, null, 2) + '\n');
+  }
   // Meteor passes a node-pre-gyp option to npm itself. npm 12 rejects that
   // unknown CLI option before rebuilding anything. Keep npm rebuild and its
   // lifecycle scripts; remove only Meteor's obsolete default argument.
-  let changed = false;
   const rebuildFile = join(server, 'npm-rebuild-args.js');
   if (existsSync(rebuildFile)) {
     const before = readFileSync(rebuildFile, 'utf8');

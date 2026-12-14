@@ -41,9 +41,10 @@
 
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'node:url';
 
-// The oldest node-gyp that detects Visual Studio 2026 (18.x) correctly.
-export const MIN_NODE_GYP = '13.0.2';
+// Keep Visual Studio 2026 support and use the updated tar dependency.
+export const MIN_NODE_GYP = '13.2.0';
 
 const parse = v => String(v).split('.').map(n => parseInt(n, 10) || 0);
 export const isBelow = (have, want) => {
@@ -83,7 +84,7 @@ export function bumpNodeGyp(serverPkgPath, { dryRun = false, min = MIN_NODE_GYP 
 }
 
 const isMain = process.argv[1] &&
-  path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isMain) {
   const args = process.argv.slice(2);
