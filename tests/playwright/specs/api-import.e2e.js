@@ -2168,6 +2168,48 @@ for (const provider of ['OpenProject', 'Jira']) test(`${provider} API exports li
   }
 });
 
+test('Microsoft Lists API export submits the selected card and SharePoint list', async ({ boardPage: page, board }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const listId = '12345678-1234-1234-1234-123456789abc';
+  await page.evaluate(({ source, listId }) => {
+    window.msListsExportCalls = [];
+    const call = Meteor.callAsync;
+    const apply = Meteor.applyAsync;
+    Meteor.callAsync = function (method, ...args) {
+      if (method !== 'apiExportListMicrosoftLists') return call.call(this, method, ...args);
+      window.msListsExportCalls.push([method, ...args]);
+      return Promise.resolve([{ id: listId, name: 'Release list' }]);
+    };
+    Meteor.applyAsync = function (method, args, options) {
+      if (method !== 'apiExportMicrosoftLists') return apply.call(this, method, args, options);
+      window.msListsExportCalls.push([method, ...args, options.noRetry]);
+      return Promise.resolve({ created: [{ id: '32' }], skippedDescriptions: 0, skippedDates: 2 });
+    };
+    Popup.open('exportCard', { dataContext: source })({
+      currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+    });
+  }, { source: card, listId });
+
+  const summary = page.getByText('Microsoft Lists API', { exact: true });
+  await summary.click();
+  const form = page.locator('details').filter({ has: summary }).locator('form');
+  const url = 'https://contoso.sharepoint.com/sites/Projects';
+  await form.locator('[name="url"]').fill(url);
+  await form.locator('[name="token"]').fill('fixture');
+  await form.locator('[value="list"]').click();
+  await form.locator('[name="project"]').selectOption(listId);
+  await form.locator('[value="export"]').click();
+  await expect(form.getByText('Completed 1')).toBeVisible();
+  await expect(form.getByText('Dates (Created, Received, Start, Due, End) — Skipped 2')).toBeVisible();
+  await expect(form.locator('[name="token"]')).toHaveValue('');
+  const scope = { cardId: card._id, listId: card.listId };
+  expect(await page.evaluate(() => window.msListsExportCalls)).toEqual([
+    ['apiExportListMicrosoftLists', board.boardId, scope, { url, token: 'fixture' }],
+    ['apiExportMicrosoftLists', board.boardId, scope, { url, token: 'fixture' }, listId,
+      expect.arrayContaining(['title', 'description', 'dates']), true],
+  ]);
+});
+
 test('Planner API export submits the selected card and destination bucket', async ({ boardPage: page, board }) => {
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   await page.evaluate(source => {

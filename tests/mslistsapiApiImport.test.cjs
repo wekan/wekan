@@ -108,3 +108,83 @@ test('export creates items in the chosen list and stops at an ambiguous response
   assert.equal(denied.outcome, 'rejected');
   assert.equal(posts.length, 2);
 });
+
+test('Microsoft Lists export authorizes its scope and rechecks access before each creation', async () => {
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const services = require('../models/lib/apiImportServices');
+  const { externalExportScope } = require('../models/lib/exportFields');
+  const client = await import('../models/lib/apiImport/mslistsapi.js');
+  const scope = { listId: 'local-list' };
+  const expectedSelector = { boardId: 'board', listId: scope.listId };
+  const user = { _id: 'board-member', profile: {} };
+  let methods;
+  let authorized = true;
+  let requests = 0;
+  let settingChecks = 0;
+
+  class Exporter {
+    constructor(boardId, _id, options) {
+      assert.equal(boardId, 'board');
+      assert.equal(options.scope.listId, scope.listId);
+      assert.equal(options.excludeArchived, true);
+    }
+    async canExport(actor) {
+      return actor === user && authorized;
+    }
+    async _scopedCardSelector() {
+      return expectedSelector;
+    }
+  }
+
+  const source = fs.readFileSync(require.resolve('../server/apiImport.js'), 'utf8').replace(/^import .*;$/gm, '');
+  vm.runInNewContext(source, {
+    ...Object.fromEntries(services.API_IMPORT_SERVICES.map(({ key }) => [key, {}])),
+    mslistsapi: client,
+    Meteor: { Error, methods(value) { methods = value; } },
+    DDPRateLimiter: { addRule() {} }, check() {}, Match: { Any: Symbol('any') },
+    require: () => services, externalExportScope, Exporter,
+    assertExportEnabled: async () => { settingChecks += 1; },
+    anonymizeExportIdentities: async () => {}, secureTransfer: value => value,
+    ReactiveCache: {
+      getUser: async id => id === user._id ? user : null,
+      getCards: async selector => {
+        assert.equal(selector, expectedSelector);
+        return [{ _id: 'one', title: 'First' }, { _id: 'two', title: 'Second' }];
+      },
+      getCard: async selector => {
+        assert.equal(selector.$and[0], expectedSelector);
+        assert.equal(selector.$and[1]._id, 'one');
+        return { _id: 'one' };
+      },
+    },
+    apiImportRequest: async (url, options) => {
+      requests += 1;
+      if (url === siteLookup) return { id: 'site-id' };
+      if (url === selected + '?$select=id,displayName,list') {
+        return { id: listId, displayName: 'Work', list: { template: 'genericList' } };
+      }
+      if (url === selected + '/columns') return { value: [
+        { name: 'Title', displayName: 'Title', readOnly: false, text: {} },
+      ] };
+      assert.equal(url, selected + '/items');
+      assert.equal(options.method, 'POST');
+      assert.equal(options.body.fields.Title, 'First');
+      authorized = false;
+      return { id: '32' };
+    },
+  });
+  const list = (userId, value) => methods.apiExportListMicrosoftLists.call({ userId }, 'board', value, credentials);
+  const write = userId => methods.apiExportMicrosoftLists.call({ userId }, 'board', scope, credentials, listId, []);
+  await assert.rejects(list(null, scope), /notAuthorized/);
+  await assert.rejects(write('outside-board'), /notAuthorized/);
+  await assert.rejects(list(user._id, { checklistId: 'foreign' }), /invalid-export-scope/);
+  assert.equal(requests, 0);
+  const result = await write(user._id);
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), {
+    created: [{ cardId: 'one', id: '32' }], skippedDescriptions: 0, skippedDates: 0,
+    stoppedAt: 'two', status: 403, outcome: 'rejected', remaining: 0,
+  });
+  assert.equal(requests, 4);
+  assert.equal(settingChecks, 5);
+});
