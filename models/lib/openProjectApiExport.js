@@ -1451,7 +1451,17 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           const typeProperty = form?._type === 'Form' ? await addWorkspaceChoices(form._embedded?.schema?.type, 'types', 'Type') : null;
           if (!applyWorkField(body, 'type', type, { type: typeProperty }, credentials.url)) skipped += 1;
           else if (milestone || completionStatus || workKeys.length || principalFields.length || scalarFields.length || choiceFields.length || wantsAuthor) {
-            form = await postToCollection('/form', formBody());
+            const selectedType = await postToCollection('/form', formBody());
+            const { payload: preview, validationErrors } = selectedType?._embedded || {};
+            const typeHref = preview?._links?.type?.href;
+            if (selectedType?._type === 'Form' && !Object.hasOwn(validationErrors || {}, 'type') &&
+                (typeHref === undefined || openProjectDurations.openProjectResourcePath(typeHref, credentials.url) === body._links.type.href)) {
+              form = selectedType;
+            } else {
+              delete body._links.type;
+              if (!Object.keys(body._links).length) delete body._links;
+              skipped += 1;
+            }
           }
         }
       } catch (error) {

@@ -982,6 +982,26 @@ test('uses the matched work package type to resolve the rest of the create schem
   assert.deepEqual(result, { created: [{ cardId: 'bug', id: 1 }], remaining: 0 });
 });
 
+test('OpenProject export uses the original schema when the type preview selects a different type', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const status = id => ({ writable: true, _links: { allowedValues: [{ title: 'Open', href: `/api/v3/statuses/${id}` }] } });
+  const result = await createOpenProjectWorkPackages(credentials, '5', [
+    { cardId: 'bug', title: 'Bug', workFields: { type: 'Bug', status: 'Open' } },
+  ], async (url, { body }) => {
+    if (!url.endsWith('/form')) {
+      assert.deepEqual(body._links, { status: { href: '/api/v3/statuses/2' } });
+      return { ...packageResponse(1), _links: body._links };
+    }
+    return body._links?.type ? { _type: 'Form', _embedded: {
+      schema: { status: status(9) }, payload: { _links: { type: { href: '/api/v3/types/4' } } },
+    } } : { _type: 'Form', _embedded: { schema: {
+      type: { writable: true, _links: { allowedValues: [{ title: 'Bug', href: '/api/v3/types/3' }] } }, status: status(2),
+    } } };
+  });
+  assert.equal(result.skippedWorkFields, 1);
+  assert.deepEqual(result.created, [{ cardId: 'bug', id: 1 }]);
+});
+
 test('exports types advertised through the destination collection and rejects a different workspace', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   for (const workspace of [5, 6]) {
