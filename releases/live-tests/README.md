@@ -113,6 +113,8 @@ reads can be compared.
 
 1. Import the project through the WeKan import wizard and check that each
    work item lands in its state list with the expected completion flag.
+   The read-only check also verifies that distinct type and state pairs
+   use separate imported list names.
 2. On a separate WeKan test board, map the whole project to a single list
    through Board Settings → Sync. Select Dates and Labels in List Sync and
    run Sync to create the cards. Record the ID of one card to verify it

@@ -40,11 +40,15 @@ function calendarDate(value, imported, synced) {
   return { [imported]: date, [synced]: date };
 }
 
+export function azureWorkflowName(value) {
+  return typeof value === 'string' && value.trim() ? value : undefined;
+}
+
 export function azureWorkItemTypes(rows) {
   const types = new Map();
   if (!Array.isArray(rows) || rows.length > 500) return types;
   for (const row of rows) {
-    if (typeof row?.name !== 'string' || !row.name.trim()) continue;
+    if (!azureWorkflowName(row?.name)) continue;
     if (types.has(row.name)) {
       // An ambiguous type must not change completion on an existing card.
       types.set(row.name, new Map());
@@ -53,7 +57,7 @@ export function azureWorkItemTypes(rows) {
     const states = new Map();
     if (Array.isArray(row.states) && row.states.length <= 200) {
       for (const state of row.states) {
-        if (typeof state?.name !== 'string' || !state.name.trim()) continue;
+        if (!azureWorkflowName(state?.name)) continue;
         const category = typeof state.category === 'string' ? state.category : undefined;
         states.set(state.name, states.has(state.name) && states.get(state.name) !== category ? undefined : category);
       }
@@ -63,11 +67,46 @@ export function azureWorkItemTypes(rows) {
   return types;
 }
 
+function importColumnTitles(workItems) {
+  const typesByState = new Map();
+  let needsDefault = false;
+  for (const item of workItems) {
+    const state = azureWorkflowName(item?.fields?.['System.State']);
+    if (!state) {
+      needsDefault = true;
+      continue;
+    }
+    const types = typesByState.get(state) || new Set();
+    types.add(azureWorkflowName(item.fields['System.WorkItemType']) || '');
+    typesByState.set(state, types);
+  }
+
+  // Reserve literal state names before allocating labels for shared states.
+  // Sort the pairs so response order cannot change their assigned labels.
+  const used = new Set(typesByState.keys());
+  const allocate = title => {
+    let candidate = title;
+    for (let suffix = 2; used.has(candidate); suffix += 1) candidate = `${title} (${suffix})`;
+    used.add(candidate);
+    return candidate;
+  };
+  const shared = new Map();
+  for (const state of [...typesByState.keys()].sort()) {
+    const types = typesByState.get(state);
+    if (types.size < 2) continue;
+    shared.set(state, new Map([...types].sort().map(type => [
+      type, allocate(`${type || 'Unknown work item type'} · ${state}`),
+    ])));
+  }
+  return { shared, fallback: needsDefault ? allocate('Default') : 'Default' };
+}
+
 export function parseAzureDevOpsApi(data) {
   const project = data?.project;
   if (!azureProjectId(project?.id) || typeof project.name !== 'string' || !project.name.trim() ||
       !Array.isArray(data.workItems) || data.workItems.length > 20000) throw new Error('Invalid Azure DevOps project snapshot.');
   const kinds = azureWorkItemTypes(data.workItemTypes);
+  const { shared, fallback } = importColumnTitles(data.workItems);
   const seen = new Set();
   const tasks = data.workItems.map(item => {
     const fields = item?.fields;
@@ -75,8 +114,8 @@ export function parseAzureDevOpsApi(data) {
     if (!azureWorkItemId(item?.id) || seen.has(item.id) || typeof title !== 'string' || !title.trim() ||
         fields['System.TeamProject'] !== project.name) throw new Error('Invalid Azure DevOps work item.');
     seen.add(item.id);
-    const kind = fields['System.WorkItemType'];
-    const state = fields['System.State'];
+    const kind = azureWorkflowName(fields['System.WorkItemType']);
+    const state = azureWorkflowName(fields['System.State']);
     const category = kinds.get(kind)?.get(state);
     const complete = category === 'Completed' ? true : ['Proposed', 'InProgress', 'Resolved'].includes(category) ? false : undefined;
     const description = fields['System.Description'];
@@ -86,7 +125,7 @@ export function parseAzureDevOpsApi(data) {
     const dateCreated = fields['System.CreatedDate'];
     return {
       externalId: String(item.id), ref: String(item.id), title,
-      column_name: typeof state === 'string' && state.trim() ? state : 'Default',
+      column_name: shared.get(state)?.get(kind || '') || state || fallback,
       swimlane_name: 'Default',
       ...(typeof description === 'string' || description === null
         ? { description: htmlToText(description || '').replace(/[\\`*_[\]~<>]/g, '\\$&') } : {}),

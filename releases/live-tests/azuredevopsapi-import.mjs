@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
-import { fetch as fetchProject, fetchForSync, list, listSyncAzureStates } from '../../models/lib/apiImport/azuredevopsapi.js';
+import { fetch as fetchProject, fetchForSync, list, listSyncAzureStates, azureStateKey } from '../../models/lib/apiImport/azuredevopsapi.js';
 import { azureProjectId, parseAzureDevOpsApi } from '../../models/lib/azureDevOpsApiFormat.js';
 
 // Azure DevOps uses read-only POSTs for WIQL and batched work item reads.
@@ -59,14 +59,23 @@ export default async function run({ log = console.log, read = request, env = pro
     throw new Error('No completed work item was recognized. Check that the project contains one and the token can read its workflow metadata.');
   }
   const states = await listSyncAzureStates(credentials, id, read);
-  const itemsByTarget = new Map(states.map(({ id, name }) => [name, { id, items: [] }]));
-  for (const { id, fields } of snapshot.workItems) {
+  const itemsByTarget = new Map(states.map(({ id }) => [id, { id, items: [] }]));
+  for (const { id: itemId, fields } of snapshot.workItems) {
     const type = fields['System.WorkItemType'];
     const state = fields['System.State'];
-    itemsByTarget.get(type + ' · ' + state)?.items.push({ id, type, state });
+    itemsByTarget.get(id + '/' + azureStateKey(type, state))?.items.push({ id: itemId, state });
   }
   const populated = [...itemsByTarget.values()].filter(target => target.items.length);
   assert.ok(populated.length, 'Use a project containing a work item with readable workflow metadata.');
+  const columnByItem = new Map(board.tasks.map(task => [task.externalId, task.column_name]));
+  const importedColumns = new Set();
+  for (const { items } of populated) {
+    const matchingColumns = new Set(items.map(item => columnByItem.get(String(item.id))));
+    assert.equal(matchingColumns.size, 1, 'A work item state must import into a single list.');
+    const [column] = matchingColumns;
+    assert.ok(!importedColumns.has(column), 'Different work item type/state pairs must import into separate lists.');
+    importedColumns.add(column);
+  }
   // Check two disjoint targets with the same state name when the fixture has them.
   let pair;
   const byState = new Map();

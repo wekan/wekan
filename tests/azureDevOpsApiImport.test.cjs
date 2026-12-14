@@ -153,6 +153,29 @@ test('Azure DevOps preserves known states when other workflow metadata is incomp
   assert.equal(Object.hasOwn(tasks[1], 'dueComplete'), false);
 });
 
+test('Azure DevOps API import gives shared states distinct, stable list names', async () => {
+  const { parseAzureDevOpsApi } = await import('../models/lib/azureDevOpsApiFormat.js');
+  const item = (id, type, state) => ({
+    id, fields: { 'System.Title': 'Item ' + id, 'System.TeamProject': project.name,
+      'System.WorkItemType': type, 'System.State': state },
+  });
+  const workItems = [
+    item(1, 'Bug', 'Active'), item(2, 'Task', 'Active'), item(3, 'Task', 'Active'),
+    item(4, 'Bug', 'Task · Active'), item(5, 'Bug', 'Default'), item(6),
+  ];
+  const workItemTypes = [
+    { name: 'Bug', states: [{ name: 'Active', category: 'InProgress' }] },
+    { name: 'Task', states: [{ name: 'Active', category: 'Completed' }] },
+  ];
+  const { tasks, columns } = parseAzureDevOpsApi({ project, workItems, workItemTypes });
+  const names = ['Bug · Active', 'Task · Active (2)', 'Task · Active (2)', 'Task · Active', 'Default', 'Default (2)'];
+  assert.deepEqual(tasks.map(task => task.column_name), names);
+  assert.deepEqual(columns.map(column => column.title), [...new Set(names)]);
+  assert.deepEqual(tasks.slice(0, 3).map(task => task.dueComplete), [false, true, true]);
+  const reversed = parseAzureDevOpsApi({ project, workItems: [...workItems].reverse(), workItemTypes });
+  assert.deepEqual(reversed.tasks.map(task => task.column_name), [...names].reverse());
+});
+
 test('Azure DevOps List Sync maps the same state name separately for each work item type', async () => {
   const { fetchForSync, listSyncAzureStates } = await import('../models/lib/apiImport/azuredevopsapi.js');
   const { normalizeSyncSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity.js');
@@ -185,6 +208,16 @@ test('Azure DevOps List Sync maps the same state name separately for each work i
     assert.equal(syncSourceKey(source), syncSourceKey({ ...source, projectKey: project.id }));
   }
   assert.deepEqual((await fetchForSync(credentials, project.id, request)).workItems, workItems);
+  for (const classification of ['System.WorkItemType', 'System.State']) {
+    const incomplete = async address => {
+      if (!address.includes('/workitemsbatch?')) return request(address);
+      const fields = { ...workItems[1].fields };
+      delete fields[classification];
+      return { value: [workItems[0], { ...workItems[1], fields }, workItems[2]] };
+    };
+    assert.equal((await fetchForSync(credentials, project.id, incomplete)).workItems.length, 3);
+    await assert.rejects(() => fetchForSync(credentials, task.id, incomplete), /without a type or state/);
+  }
   await assert.rejects(() => fetchForSync(credentials, project.id + '/' + '0'.repeat(64), request), /did not confirm/);
   await assert.rejects(() => fetchForSync(credentials, project.id + '/bogus', () => assert.fail('Unexpected request')), /Choose an Azure DevOps/);
 

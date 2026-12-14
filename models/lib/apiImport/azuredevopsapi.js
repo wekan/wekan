@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { azureOrganizationUrl, azureProjectId, azureSyncTarget, azureWorkItemId, azureWorkItemTypes, azureApiTimestamp } from '../azureDevOpsApiFormat.js';
+import { azureOrganizationUrl, azureProjectId, azureSyncTarget, azureWorkItemId, azureWorkItemTypes, azureApiTimestamp, azureWorkflowName } from '../azureDevOpsApiFormat.js';
 
 const MAX_PROJECTS = 10000;
 const MAX_WORK_ITEMS = 20000;
@@ -100,7 +100,7 @@ export function fetch(credentials, id, request) {
   return fetchProject(credentials, id, request);
 }
 
-function stateKey(type, state) {
+export function azureStateKey(type, state) {
   return createHash('sha256').update(JSON.stringify([type, state])).digest('hex');
 }
 
@@ -110,7 +110,7 @@ export async function listSyncAzureStates(credentials, id, request) {
   const send = client(credentials, request);
   const types = azureWorkItemTypes(resultRows(await send(projectId + '/_apis/wit/workitemtypes'), 500, 'work item type list'));
   return [...types].flatMap(([type, states]) => [...states.keys()].map(state => ({
-    id: projectId + '/' + stateKey(type, state),
+    id: projectId + '/' + azureStateKey(type, state),
     name: type + ' · ' + state,
   })));
 }
@@ -123,8 +123,12 @@ export async function fetchForSync(credentials, id, request) {
   if (!state) return snapshot;
   const types = azureWorkItemTypes(snapshot.workItemTypes);
   const match = [...types].flatMap(([type, states]) => [...states.keys()].map(name => [type, name]))
-    .find(([type, name]) => stateKey(type, name) === state);
+    .find(([type, name]) => azureStateKey(type, name) === state);
   if (!match) throw new Error('Azure DevOps did not confirm the requested work item state.');
+  if (snapshot.workItems.some(({ fields }) =>
+    !azureWorkflowName(fields['System.WorkItemType']) || !azureWorkflowName(fields['System.State']))) {
+    throw new Error('Azure DevOps returned work items without a type or state in the scoped snapshot.');
+  }
   const [type, name] = match;
   const workItems = snapshot.workItems.filter(({ fields }) =>
     fields['System.WorkItemType'] === type && fields['System.State'] === name);

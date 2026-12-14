@@ -417,9 +417,13 @@ test('Azure DevOps API snapshot imports cards, workflow states, and parents', as
     data: { membersMode: 'me', board: { project, workItems: [
       makeItem(1, 'Parent item', 'Closed', { 'System.Description': '<p>Review issue</p>', 'System.Tags': 'Release; Build' }),
       makeItem(2, 'Child item', 'Active', { 'System.Parent': 1 }),
-    ], workItemTypes: [{ name: 'Task', states: [
-      { name: 'Closed', category: 'Completed' }, { name: 'Active', category: 'InProgress' },
-    ] }] } },
+      makeItem(3, 'Bug item', 'Active', { 'System.WorkItemType': 'Bug' }),
+      makeItem(4, 'Literal state name', 'Task · Active', {}),
+    ], workItemTypes: [
+      { name: 'Task', states: [{ name: 'Closed', category: 'Completed' }, { name: 'Active', category: 'InProgress' },
+        { name: 'Task · Active', category: 'Proposed' }] },
+      { name: 'Bug', states: [{ name: 'Active', category: 'Completed' }] },
+    ] } },
   });
   expect(response.status()).toBe(200);
   const { _id: boardId } = await response.json();
@@ -430,7 +434,12 @@ test('Azure DevOps API snapshot imports cards, workflow states, and parents', as
     expect(parent).toMatchObject({ description: 'Review issue', dueComplete: true });
     expect(child).toMatchObject({ parentId: parent._id, dueComplete: false });
     expect(db.findOne('lists', { _id: parent.listId }).title).toBe('Closed');
-    expect(db.findOne('lists', { _id: child.listId }).title).toBe('Active');
+    expect(db.findOne('lists', { _id: child.listId }).title).toBe('Task · Active (2)');
+    const bug = db.findOne('cards', { boardId, title: 'Bug item' });
+    expect(bug.dueComplete).toBe(true);
+    expect(db.findOne('lists', { _id: bug.listId }).title).toBe('Bug · Active');
+    const literal = db.findOne('cards', { boardId, title: 'Literal state name' });
+    expect(db.findOne('lists', { _id: literal.listId }).title).toBe('Task · Active');
   } finally {
     db.cleanup({ boardIds: [boardId] });
   }
