@@ -599,12 +599,18 @@ async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
   return applied;
 }
 
-async function confirmedLinkAssignments(request, formUrl, headers, body, field) {
+function confirmedVersionLinks(workPackage, field) {
+  const links = workPackage?._links?.[field];
+  if (field === 'version' || !Array.isArray(links)) return links;
+  return openProjectVersions.openProjectVersionReferenceLinks(workPackage, { observed: field === 'observedInVersions' });
+}
+
+async function confirmedVersionAssignments(request, formUrl, headers, body, field) {
   try {
     const form = await request(formUrl, { method: 'POST', headers, body });
     if (form?._type !== 'Form') return [];
     const { validationErrors, payload } = form._embedded || {};
-    const confirmed = payload?._links?.[field];
+    const confirmed = confirmedVersionLinks(payload, field);
     if (Object.keys(validationErrors || {}).length || !Array.isArray(confirmed)) return [];
     const submitted = body._links[field];
     const hrefs = new Set(confirmed.map(link => link?.href));
@@ -1528,12 +1534,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const versions = body._links?.[field];
         if (!versions || versions.length < 2) continue;
         const formUrl = `${target}/form`;
-        const accepted = await confirmedLinkAssignments(request, formUrl, headers, body, field);
+        const accepted = await confirmedVersionAssignments(request, formUrl, headers, body, field);
         if (accepted.length === versions.length) continue;
         skippedVersionFields.add(field);
         const reduced = { ...body, _links: { ...body._links, [field]: accepted } };
         const confirmed = accepted.length
-          ? await confirmedLinkAssignments(request, formUrl, headers, reduced, field) : [];
+          ? await confirmedVersionAssignments(request, formUrl, headers, reduced, field) : [];
         if (confirmed.length && confirmed.length === accepted.length) body._links[field] = confirmed;
         else delete body._links[field];
         if (!Object.keys(body._links).length) delete body._links;
@@ -1597,7 +1603,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     }
     for (const field of ['version', 'targetVersions', 'observedInVersions']) {
       const expected = body._links?.[field];
-      if (expected && !sameCustomChoice(result._links?.[field], expected)) {
+      if (expected && !sameCustomChoice(confirmedVersionLinks(result, field), expected)) {
         skippedVersionFields.add(field === 'version' ? 'targetVersions' : field);
       }
     }

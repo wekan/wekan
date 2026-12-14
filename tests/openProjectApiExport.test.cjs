@@ -1251,17 +1251,26 @@ for (const field of ['targetVersions', 'observedInVersions']) {
   test(`exports multiple ${field} only when the create form confirms them`, async () => {
     const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
     const links = [{ href: '/api/v3/versions/4' }, { href: '/api/v3/versions/8' }];
-    for (const mode of ['accepted', 'rejected', 'truncated', 'unstable', 'substituted', 'reordered', 'missing-on-create', 'truncated-on-create']) {
+    const titleLinks = [{ title: 'Next' }, { title: 'Later' }];
+    const embeddedVersions = [{ id: 4, name: 'Next' }, { id: 8, name: 'Later' }];
+    const titles = (versions = embeddedVersions) => ({
+      _links: { [field]: titleLinks }, _embedded: { [field]: versions },
+    });
+    for (const mode of ['accepted', 'rejected', 'truncated', 'unstable', 'substituted', 'reordered', 'missing-on-create', 'truncated-on-create', 'embedded', 'ambiguous-embedded']) {
       let checked = 0;
       const result = await createOpenProjectWorkPackages(credentials, '5', [
         { cardId: 'one', title: 'First', workFields: { [field]: ['Next', 'Later'] } },
       ], async (url, { body }) => {
         if (!url.endsWith('/form')) {
-          const expected = ['accepted', 'reordered', 'missing-on-create', 'truncated-on-create'].includes(mode) ? links : mode === 'truncated' ? links.slice(0, 1) : null;
+          const expected = ['accepted', 'reordered', 'missing-on-create', 'truncated-on-create', 'embedded', 'ambiguous-embedded'].includes(mode) ? links : mode === 'truncated' ? links.slice(0, 1) : null;
           assert.deepEqual(body._links, expected ? { [field]: expected } : undefined);
           const saved = mode === 'missing-on-create' ? undefined
             : mode === 'truncated-on-create' ? links.slice(0, 1)
               : expected && [...expected].reverse();
+          if (mode === 'embedded' || mode === 'ambiguous-embedded') {
+            const versions = mode === 'embedded' ? embeddedVersions : [...embeddedVersions, { id: 9, name: 'Next' }];
+            return { _type: 'WorkPackage', id: 1, ...titles(versions) };
+          }
           return { _type: 'WorkPackage', id: 1, _links: saved ? { [field]: saved } : undefined };
         }
         if (!body._links) return { _type: 'Form', _embedded: { schema: {
@@ -1274,11 +1283,11 @@ for (const field of ['targetVersions', 'observedInVersions']) {
           ? submitted.slice(0, 1) : mode === 'substituted' ? [{ href: '/api/v3/versions/99' }] : mode === 'reordered' ? [...submitted].reverse() : submitted;
         return { _type: 'Form', _embedded: {
           validationErrors: mode === 'rejected' || (mode === 'unstable' && checked === 2) ? { [field]: {} } : {},
-          payload: { _links: { [field]: confirmed } },
+          payload: mode === 'embedded' ? titles() : { _links: { [field]: confirmed } },
         } };
       });
       assert.equal(checked, ['truncated', 'unstable'].includes(mode) ? 2 : 1);
-      assert.equal(result.skippedWorkFields, ['accepted', 'reordered'].includes(mode) ? undefined : 1);
+      assert.equal(result.skippedWorkFields, ['accepted', 'reordered', 'embedded'].includes(mode) ? undefined : 1);
     }
   });
 }
