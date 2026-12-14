@@ -1292,6 +1292,11 @@ The plugin's OpenProject parser preserves a status ID for a list when every
 work package in the list agrees and no other imported list uses that ID.
 [Plugin status mapping](https://github.com/wekan/caddy-wekan-plugin/commit/33475ef87f1d28625f73b7d07de9f6b405136baf).
 
+OpenProject imports retain the display names and source links of selected
+dropdown options. Local selections resolve by source link, so two options
+with the same display name remain distinct.
+[Plugin choice metadata](https://github.com/wekan/caddy-wekan-plugin/commit/aa084c989af80ebecec3b0f171b5b8c63473df5b).
+
 </details>
 
 Thanks to above GitHub users for their contributions.
