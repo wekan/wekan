@@ -17,20 +17,20 @@ export function validOpenProjectCustomLink(value) {
   }
 }
 
-export function openProjectWorkspaceResourceChoices(page, type, resource) {
+export function openProjectWorkspaceResourceChoices(page, type, resource, servicePath = '') {
   const rows = page?._embedded?.elements;
   if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length !== page.total ||
       rows.length !== page.count || rows.length > 10000) return undefined;
   const ids = new Set();
   for (const row of rows) {
     if (row?._type !== type || !Number.isSafeInteger(row.id) || row.id < 1 || ids.has(row.id) ||
-        row._links?.self?.href !== `/api/v3/${resource}/${row.id}`) return undefined;
+        openProjectApiPath(row._links?.self?.href, servicePath) !== `/api/v3/${resource}/${row.id}`) return undefined;
     ids.add(row.id);
   }
   return rows;
 }
 
-export function openProjectCompletionStatus(property, catalog, complete, name) {
+export function openProjectCompletionStatus(property, catalog, complete, name, servicePath = '') {
   if (property?.writable !== true || !catalog) return undefined;
   const links = property._links?.allowedValues;
   const embedded = property._embedded?.allowedValues;
@@ -38,16 +38,16 @@ export function openProjectCompletionStatus(property, catalog, complete, name) {
     ...(Array.isArray(links) ? links.map(link => link?.href) : []),
     ...(Array.isArray(embedded) ? embedded.map(value => value?._links?.self?.href) : []),
   ];
-  const byHref = new Map(catalog.map(status => [status._links.self.href, status]));
-  const allowed = links?.href === '/api/v3/statuses' && !advertised.length
-    ? catalog : [...new Set(advertised)].map(href => byHref.get(href));
+  const byHref = new Map(catalog.map(status => [openProjectApiPath(status._links.self.href, servicePath), status]));
+  const allowed = openProjectApiPath(links?.href, servicePath) === '/api/v3/statuses' && !advertised.length
+    ? catalog : [...new Set(advertised.map(href => openProjectApiPath(href, servicePath)))].map(href => byHref.get(href));
   if (!allowed.every(status => typeof status?.isClosed === 'boolean')) return undefined;
   const matches = allowed.filter(status => status.isClosed === complete && (name === undefined || status.name === name));
-  return matches.length === 1 ? { href: matches[0]._links.self.href } : undefined;
+  return matches.length === 1 ? { href: openProjectApiPath(matches[0]._links.self.href, servicePath) } : undefined;
 }
 
-export function openProjectPriorityChoices(page) {
-  return openProjectWorkspaceResourceChoices(page, 'Priority', 'priorities')
+export function openProjectPriorityChoices(page, servicePath = '') {
+  return openProjectWorkspaceResourceChoices(page, 'Priority', 'priorities', servicePath)
     ?.filter(row => row.isActive === true);
 }
 

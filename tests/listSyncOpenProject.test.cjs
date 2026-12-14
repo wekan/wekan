@@ -1193,6 +1193,37 @@ test('OpenProject confirms a linked status collection choice through the version
   }
 });
 
+test('OpenProject Sync confirms prefixed status and type choices', async () => {
+  const { openProjectWorkspaceResourceChoices, openProjectPriorityChoices } = await import('../models/lib/apiImport/openproject.js');
+  const prefix = '/tracker';
+  const source = { ...config, url: new URL(prefix, config.url).href };
+  const workPackage = { id: 41, lockVersion: 7, _links: { project: { href: prefix + '/api/v3/workspaces/10' } } };
+  for (const [field, resource, kind, path] of [
+    ['status', 'statuses', 'Status', '/api/v3/statuses'],
+    ['priority', 'priorities', 'Priority', '/api/v3/priorities'],
+    ['type', 'types', 'Type', '/api/v3/workspaces/10/types'],
+  ]) {
+    const href = '/api/v3/' + resource + '/4';
+    const links = { [field]: { href: prefix + href } };
+    const initial = { body: { _type: 'Form', _embedded: { schema: {
+      [field]: { writable: true, _links: { allowedValues: { href: prefix + path } } },
+    } } } };
+    const catalog = { body: { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
+      { _type: kind, id: 4, name: 'Selected', isActive: true, _links: { self: links[field] } },
+    ] } } };
+    const preview = { body: { _type: 'Form', _embedded: {
+      schema: { dueDate: { type: 'Date' } }, payload: { _links: links }, validationErrors: {},
+    } } };
+    const { context, calls } = harness([initial, catalog, ...(field === 'priority' ? [] : [preview]),
+      ...(field === 'type' ? [] : [{ body: workPackage }]), { body: { id: 41, _links: links } }],
+    { openProjectWorkspaceResourceChoices, openProjectPriorityChoices });
+    assert.equal(await context.updateOpenProjectWorkPackage(source, { token: 'fixture' }, workPackage,
+      { [field]: 'Selected' }), undefined, field);
+    assert.equal(new URL(calls[1].url).pathname, prefix + path);
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), { lockVersion: 7, _links: { [field]: { href } } });
+  }
+});
+
 test('OpenProject priority write-back ignores choices outside the priority resource', async () => {
   const credential = { token: 'fixture' };
   const workPackage = { id: 41, lockVersion: 7 };

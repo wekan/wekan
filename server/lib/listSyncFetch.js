@@ -1376,7 +1376,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       if (field === 'status' && completion) {
         if (form?._type === 'Form' && property?.writable === true) {
           const catalog = await fetchJson(base + '/api/v3/statuses', { ...auth, Accept: 'application/hal+json' })
-            .then(({ body }) => openProjectWorkspaceResourceChoices(body, 'Status', 'statuses'))
+            .then(({ body }) => openProjectWorkspaceResourceChoices(body, 'Status', 'statuses', servicePath))
             .catch(error => {
               if (error?.rateLimited) throw error;
               const status = error?.status;
@@ -1384,7 +1384,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
               throw error;
             });
           if (stillCurrent && !await stillCurrent()) return;
-          const link = openProjectCompletionStatus(property, catalog, fields.dueComplete, fields.status);
+          const link = openProjectCompletionStatus(property, catalog, fields.dueComplete, fields.status, servicePath);
           if (link) {
             (payload._links ||= {}).status = link;
             previewStatus = true;
@@ -1394,29 +1394,29 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         warnings.push('OpenProject does not report a unique allowed status for the requested completion.');
         continue;
       }
-      if (field === 'status' && property?.writable === true && links?.href === '/api/v3/statuses') {
+      if (field === 'status' && property?.writable === true && openProjectApiPath(links?.href, servicePath) === '/api/v3/statuses') {
         const choices = await fetchJson(base + '/api/v3/statuses', { ...auth, Accept: 'application/hal+json' })
-          .then(({ body }) => openProjectWorkspaceResourceChoices(body, 'Status', 'statuses')).catch(() => undefined);
+          .then(({ body }) => openProjectWorkspaceResourceChoices(body, 'Status', 'statuses', servicePath)).catch(() => undefined);
         if (stillCurrent && !await stillCurrent()) return;
         if (choices) {
           embedded = choices;
           previewStatus = true;
         }
       }
-      if (field === 'priority' && property?.writable === true && links?.href === '/api/v3/priorities') {
+      if (field === 'priority' && property?.writable === true && openProjectApiPath(links?.href, servicePath) === '/api/v3/priorities') {
         const choices = await fetchJson(base + '/api/v3/priorities', { ...auth, Accept: 'application/hal+json' })
-          .then(({ body }) => openProjectPriorityChoices(body)).catch(() => undefined);
+          .then(({ body }) => openProjectPriorityChoices(body, servicePath)).catch(() => undefined);
         if (stillCurrent && !await stillCurrent()) return;
         if (choices) embedded = choices;
       }
       if (field === 'type' && property?.writable === true) {
         const project = workPackage._links?.project?.href;
         const projectId = typeof project === 'string' && /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d*)$/.exec(project)?.[1];
-        const typesPath = links?.href;
+        const typesPath = openProjectApiPath(links?.href, servicePath);
         if (projectId && (typesPath === `/api/v3/projects/${projectId}/types` ||
             typesPath === `/api/v3/workspaces/${projectId}/types`)) {
           const choices = await fetchJson(base + typesPath, { ...auth, Accept: 'application/hal+json' })
-            .then(({ body }) => openProjectWorkspaceResourceChoices(body, 'Type', 'types')).catch(() => undefined);
+            .then(({ body }) => openProjectWorkspaceResourceChoices(body, 'Type', 'types', servicePath)).catch(() => undefined);
           if (stillCurrent && !await stillCurrent()) return;
           if (choices) embedded = choices;
         }
@@ -1425,9 +1425,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         ...(Array.isArray(links) ? links : []),
         ...(Array.isArray(embedded) ? embedded.map(value => ({ title: field === 'budget' ? value?.subject : value?.name, href: value?._links?.self?.href })) : []),
       ];
-      const choiceServicePath = field === 'budget' || field === 'category' ? servicePath : '';
       const eligible = candidates.flatMap(link => {
-        const href = openProjectApiPath(link?.href, choiceServicePath);
+        const href = openProjectApiPath(link?.href, servicePath);
         return typeof href === 'string' && path.test(href) ? [{ ...link, href }] : [];
       });
       const hasTitle = link => typeof link.title === 'string' && !!link.title.trim();
@@ -1437,12 +1436,12 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         const choices = await readOpenProjectLinkTitles(
           async href => {
             const { body } = await fetchJson(base + href, { ...auth, Accept: 'application/hal+json' });
-            const self = openProjectApiPath(body?._links?.self?.href, choiceServicePath);
+            const self = openProjectApiPath(body?._links?.self?.href, servicePath);
             return self === href && !(field === 'priority' && body.active === false)
               ? body : undefined;
           },
           unnamed.map(href => ({ _links: { [field]: { href } } })),
-          [field], { servicePath: choiceServicePath },
+          [field], { servicePath },
         );
         if (stillCurrent && !await stillCurrent()) return;
         for (const choice of choices) {
@@ -1542,7 +1541,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       });
     if (stillCurrent && !await stillCurrent()) return;
     const { payload: preview, validationErrors } = form?._embedded || {};
-    if (form?._type !== 'Form' || preview?._links?.status?.href !== status.href ||
+    if (form?._type !== 'Form' || openProjectApiPath(preview?._links?.status?.href, servicePath) !== status.href ||
         Object.keys(validationErrors || {}).length) {
       delete payload._links.status;
       if (!Object.keys(payload._links).length) delete payload._links;
@@ -1558,7 +1557,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     const { schema, payload: preview, validationErrors } = form?._embedded || {};
     const compatibleDates = dueField === 'date' ? schema?.date?.type === 'Date'
       : schema?.dueDate?.type === 'Date' && !schema.date;
-    if (form?._type !== 'Form' || !compatibleDates || preview?._links?.type?.href !== type.href ||
+    if (form?._type !== 'Form' || !compatibleDates || openProjectApiPath(preview?._links?.type?.href, servicePath) !== type.href ||
         Object.keys(validationErrors || {}).length) {
       delete payload._links.type;
       if (!Object.keys(payload._links).length) delete payload._links;

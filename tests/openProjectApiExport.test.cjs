@@ -1570,6 +1570,39 @@ test('OpenProject API export confirms same-server type, status and priority IDs'
   }
 });
 
+test('OpenProject export resolves prefixed type and priority catalogs and completion status', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const prefix = '/subpath';
+  const choices = [
+    ['type', '/api/v3/workspaces/5/types', 'Type', 'types', 'Bug'],
+    ['priority', '/api/v3/priorities', 'Priority', 'priorities', 'High'],
+    ['status', '/api/v3/statuses', 'Status', 'statuses', 'Completed'],
+  ];
+  const schema = Object.fromEntries(choices.map(([field, path]) =>
+    [field, { writable: true, _links: { allowedValues: { href: prefix + path } } }]));
+  const expected = Object.fromEntries(choices.map(([field, , , resource]) =>
+    [field, { href: '/api/v3/' + resource + '/4' }]));
+  let submitted;
+  const result = await createOpenProjectWorkPackages(credentials, '5', [
+    { cardId: 'one', title: 'Done', dueComplete: true, workFields: { type: 'Bug', priority: 'High' } },
+  ], async (url, { method, body }) => {
+    if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema, payload: { _links: body._links?.status
+      ? { status: { href: prefix + body._links.status.href } } : {} }, validationErrors: {} } };
+    if (method === 'GET') {
+      const [field, , kind, , name] = choices.find(([, path]) => new URL(url).pathname === prefix + path);
+      return { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
+        { _type: kind, id: 4, name, isActive: true, isClosed: true, _links: { self: { href: prefix + expected[field].href } } },
+      ] } };
+    }
+    submitted = body._links;
+    return { ...packageResponse(1), _links: Object.fromEntries(Object.entries(expected)
+      .map(([field, { href }]) => [field, { href: prefix + href }])) };
+  });
+  assert.deepEqual(submitted, expected);
+  assert.equal(result.created.length, 1);
+  assert.equal(result.skippedWorkFields, undefined);
+});
+
 test('resolves budgets only from a complete collection for the selected project', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const path = '/api/v3/projects/5/budgets';
