@@ -445,6 +445,15 @@ edit form returns absolute links under the configured OpenProject URL.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2a81624042b51f6cd5ed77765661e317124085b1">Confirm absolute OpenProject status, label and sprint links</a>. Thanks to xet7.</summary>
+
+API export recognizes status, label and sprint links from the configured
+OpenProject server in create-form responses. List Sync uses the same
+source URL when confirming status and type changes.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
