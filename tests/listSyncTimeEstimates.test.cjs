@@ -745,6 +745,11 @@ test('OpenProject Sync maps unknown custom field objects as read-only text', () 
     assert.equal(merge({ customField1: value }).tasks[0].customFieldObjects, '{"customField2":{"amount":9}}');
   }
   assert.equal(merge({ customField1: undefined }).tasks[0].customFieldObjects, undefined);
+  const stalePortable = '{"customField1":{"amount":99},"customField3":{"amount":6}}';
+  assert.equal(read({ customField1: 'new value', customFieldObjects: stalePortable }).customFieldObjects,
+    '{"customField3":{"amount":6}}');
+  assert.equal(merge({ customField1: 'new value', customFieldObjects: stalePortable }).tasks[0].customFieldObjects,
+    '{"customField2":{"amount":9},"customField3":{"amount":6}}');
   assert.equal(merge({ customField1: { raw: 6, currency: 'EUR' } }).tasks[0].customFieldObjects,
     '{"customField1":{"currency":"EUR","raw":6},"customField2":{"amount":9}}');
   assert.equal(merge({ customField1: null, customField2: [] }).tasks[0].customFieldObjects, '{}');

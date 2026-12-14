@@ -411,10 +411,11 @@ test('OpenProject coverage counts preserved custom field objects without exposin
   const mixed = { _embedded: { elements: [
     { id: 1, customField1: { amount: 12 }, customFieldObjects: '{"customField2":{"amount":9}}' },
     { id: 2, customField1: 'Normal text', customFieldObjects: '{"customField1":{"amount":9}}' },
+    { id: 3, customFieldObjects: '{"customField1":{"amount":9}}' },
   ] } };
   const mixedResult = report('openproject', mixed, ['customFieldObjects'], null, mappings);
   assert.equal(row(mixedResult, portablePath, 'converted').count, 1);
-  assert.equal(row(mixedResult, portablePath, 'unmapped').count, 1);
+  assert.equal(row(mixedResult, portablePath, 'unmapped').count, 2);
   assert.equal(row(mixedResult, path, 'converted').count, 1);
   assert.equal(row(mixedResult, path, 'unmapped').count, 1);
 });
