@@ -738,13 +738,13 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
       delete embedded.meetingAgendaItems;
       embedded.meetingAgendaItemsUnavailable = true;
     }
-    if (meetings === tab || (servicePath && meetings === servicePath + tab)) {
+    if (base ? resourcePath(meetings) === tab : [tab, servicePath + tab].includes(meetings)) {
       try {
         const response = await get(endpoint);
         const rows = response?._embedded?.elements;
-        if (response?._type === 'Collection' && [endpoint, servicePath + endpoint].includes(response._links?.self?.href) &&
+        if (response?._type === 'Collection' && resourcePath(response._links?.self?.href) === endpoint &&
             Array.isArray(rows) && rows.length === response.count && rows.length === response.total) {
-          const records = openProjectMeetingAgendaRecords(rows, workPackage.id, servicePath);
+          const records = openProjectMeetingAgendaRecords(rows, workPackage.id, resourcePath);
           if (records) {
             embedded.meetingAgendaItems = JSON.parse(records);
             delete embedded.meetingAgendaItemsUnavailable;

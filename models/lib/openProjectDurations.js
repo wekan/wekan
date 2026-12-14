@@ -268,12 +268,12 @@ const openProjectAgendaPaths = {
   workPackage: OPENPROJECT_PACKAGE_PATH,
 };
 
-function openProjectAgendaLinks(row, paths, servicePath) {
+function openProjectAgendaLinks(row, paths, readPath) {
   return Object.fromEntries(Object.entries(paths).flatMap(([key, pattern]) => {
     const link = row._links?.[key];
     const raw = link?.href;
     if (typeof raw !== 'string') return [];
-    const href = servicePath && raw.startsWith(servicePath + '/') ? raw.slice(servicePath.length) : raw;
+    const href = readPath(raw);
     return pattern.test(href) ? [[key, { href, ...(validLinkTitle(link.title) ? { title: link.title } : {}) }]] : [];
   }));
 }
@@ -289,7 +289,7 @@ function openProjectAgendaFields(row) {
   };
 }
 
-function openProjectMeetingAgendaRecords(rows, workPackageId, servicePath = '') {
+function openProjectMeetingAgendaRecords(rows, workPackageId, readPath = href => href) {
   if (!Array.isArray(rows) || rows.length > 100) return undefined;
   const records = [];
   const ids = new Set();
@@ -297,8 +297,8 @@ function openProjectMeetingAgendaRecords(rows, workPackageId, servicePath = '') 
     if (row?._type !== 'MeetingAgendaItem' || !Number.isSafeInteger(row.id) || row.id < 1 ||
         ids.has(row.id) || !['simple', 'work_package'].includes(row.itemType)) return undefined;
     const agendaHref = `/api/v3/meeting_agenda_items/${row.id}`;
-    const links = openProjectAgendaLinks(row, openProjectAgendaPaths, servicePath);
-    if (![agendaHref, servicePath + agendaHref].includes(row._links?.self?.href) || !links.meeting) return undefined;
+    const links = openProjectAgendaLinks(row, openProjectAgendaPaths, readPath);
+    if (readPath(row._links?.self?.href) !== agendaHref || !links.meeting) return undefined;
     const outcomes = row._embedded?.outcomes;
     if (outcomes !== undefined && (!Array.isArray(outcomes) || outcomes.length > 100)) return undefined;
     const recordsForItem = [];
@@ -307,9 +307,9 @@ function openProjectMeetingAgendaRecords(rows, workPackageId, servicePath = '') 
       if (outcome?._type !== 'MeetingOutcome' || !Number.isSafeInteger(outcome.id) || outcome.id < 1 ||
           outcomeIds.has(outcome.id) || !['information', 'work_package'].includes(outcome.kind)) return undefined;
       const outcomeHref = `/api/v3/meeting_outcomes/${outcome.id}`;
-      const outcomeLinks = openProjectAgendaLinks(outcome, { workPackage: OPENPROJECT_PACKAGE_PATH }, servicePath);
-      if (![outcomeHref, servicePath + outcomeHref].includes(outcome._links?.self?.href) ||
-          ![agendaHref, servicePath + agendaHref].includes(outcome._links?.agendaItem?.href)) return undefined;
+      const outcomeLinks = openProjectAgendaLinks(outcome, { workPackage: OPENPROJECT_PACKAGE_PATH }, readPath);
+      if (readPath(outcome._links?.self?.href) !== outcomeHref ||
+          readPath(outcome._links?.agendaItem?.href) !== agendaHref) return undefined;
       recordsForItem.push({ _type: outcome._type, id: outcome.id, kind: outcome.kind, ...openProjectAgendaFields(outcome),
         _links: { self: { href: outcomeHref }, agendaItem: { href: agendaHref }, ...outcomeLinks } });
       outcomeIds.add(outcome.id);

@@ -3023,12 +3023,13 @@ test('OpenProject imports agenda items linked directly or through meeting outcom
   const page = elements => ({ _type: 'Collection', total: elements.length, count: elements.length,
     _links: { self: { href: prefix + endpoint } }, _embedded: { elements } });
   let response = page([agenda, outcomeAgenda]);
-  const read = async (source = issue, requireComplete = true) => (await readOpenProjectWorkPackageDetails(async path => {
+  const origin = 'https://projects.example.test';
+  const read = async (source = issue, requireComplete = true, base) => (await readOpenProjectWorkPackageDetails(async path => {
     if (!requireComplete && path === owner + '/activities_emoji_reactions') return page([]);
     assert.equal(path, endpoint);
     if (!response) throw Object.assign(new Error('Forbidden'), { status: 403 });
     return response;
-  }, [source], [requireComplete ? 'meetingAgendaRecords' : 'custom-fields'], { requireComplete, servicePath: prefix }))[0];
+  }, [source], [requireComplete ? 'meetingAgendaRecords' : 'custom-fields'], { requireComplete, servicePath: prefix, base }))[0];
   const row = await read();
   const saved = openProjectTextValue(row, 'meetingAgendaRecords');
   const [direct, indirect] = JSON.parse(saved);
@@ -3046,6 +3047,21 @@ test('OpenProject imports agenda items linked directly or through meeting outcom
     [{ _id: 'agenda-field', name, type: 'text' }]);
   const value = row => addSyncTimeEstimates([{ externalId: '7' }], { _embedded: { elements: [row] } }, mappings)[0].meetingAgendaRecords;
   assert.equal(value(row), saved);
+  const absolute = record => ({
+    ...record, _links: Object.fromEntries(Object.entries(record._links)
+      .map(([key, link]) => [key, { ...link, href: origin + link.href }])),
+  });
+  const absoluteResponse = absolute(page([absolute(agenda), {
+    ...absolute(outcomeAgenda), _embedded: { outcomes: [absolute(outcome)] },
+  }]));
+  response = absoluteResponse;
+  for (const requireComplete of [true, false]) {
+    assert.equal(value(await read(absolute(issue), requireComplete, origin + prefix)), saved);
+  }
+  for (const service of ['https://foreign.example.test/openproject', origin + '/other']) {
+    response = { ...absoluteResponse, _links: { self: { href: service + endpoint } } };
+    assert.equal(value(await read(absolute(issue), true, origin + prefix)), undefined);
+  }
   const foreign = { ...agenda, _links: { ...agenda._links, workPackage: { href: '/api/v3/work_packages/8' } } };
   for (const invalid of [null, { ...page([agenda]), total: 3 }, page([foreign]), page([agenda, agenda])]) {
     response = invalid;
