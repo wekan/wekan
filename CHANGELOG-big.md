@@ -690,6 +690,8 @@ when the link identifies the expected parent on the configured server.
 before attaching dependency records to cards.
 [Import keeps valid dependencies and warns when a relation is malformed](https://github.com/wekan/wekan/commit/9ed21fd29b07bdb3555e30f235a4c97b85da5415).
 [Invalid relation pagination leaves the board import running with a warning](https://github.com/wekan/wekan/commit/be32894447508fbde65e014848c28714718b62d4).
+[Invalid watcher pagination also produces an import warning](https://github.com/wekan/wekan/commit/e218e50261c3ec98798b4d7e20107481dc8394d0)
+while the other board data is imported.
 List Sync still rejects the incomplete snapshot to preserve saved links.
 
 </details>
