@@ -660,6 +660,16 @@ test('OpenProject retains fetched relation records with the configured installat
     },
   }]);
   assert.equal(relation._links.from.href, '/tracker/api/v3/work_packages/1');
+  const origin = 'https://projects.example.test';
+  const base = origin + '/tracker';
+  const absolute = { ...relation, _links: {
+    from: { href: origin + relation._links.from.href }, to: { href: origin + relation._links.to.href },
+  } };
+  const absoluteResult = await readOpenProjectRelations(async () => page(absolute), source, { base });
+  assert.deepEqual(absoluteResult, result);
+  await assert.rejects(() => readOpenProjectRelations(async () => page({
+    ...absolute, _links: { ...absolute._links, to: { href: 'https://foreign.example.test' + relation._links.to.href } },
+  }), source, { base }), /Invalid OpenProject work package relation/);
   const denied = await readOpenProjectRelations(async () => {
     throw Object.assign(new Error('Forbidden'), { status: 403 });
   }, result, { optional: true, servicePath: '/tracker' });
@@ -680,9 +690,12 @@ test('OpenProject imports embedded relation metadata from a subpath installation
     from: { href: '/tracker/api/v3/work_packages/1' },
     to: { href: '/tracker/api/v3/work_packages/3' },
   } };
+  const absolute = { ...relation, _links: Object.fromEntries(Object.entries(relation._links)
+    .map(([key, { href }]) => [key, { href: 'https://example.test' + href }])) };
+  const foreign = { ...relation, _links: { ...relation._links, to: { href: 'https://foreign.example.test' + relation._links.to.href } } };
   const page = elements => ({ total: elements.length, _embedded: { elements } });
   const partial = { total: 2, _embedded: { elements: [relation] } };
-  for (const relations of [[relation], { total: 1, elements: [relation] }, page([relation]), partial]) {
+  for (const relations of [[relation], [absolute], [foreign], { total: 1, elements: [relation] }, page([relation]), partial]) {
     let checkedFullCollection = false;
     const raw = await fetch({ url: 'https://example.test/tracker', token: 'fixture' }, '5', async url => {
       const { pathname } = new URL(url);
@@ -696,6 +709,13 @@ test('OpenProject imports embedded relation metadata from a subpath installation
         _links: { relations: { href: '/tracker/api/v3/work_packages/1/relations' } } }]);
     }, ['dependencies']);
     const { tasks: [task], warnings } = parseOpenProject(raw);
+    if (relations[0] === foreign) {
+      assert.equal(checkedFullCollection, true);
+      assert.deepEqual(task.dependencies, []);
+      assert.equal(task.custom_fields?.['OpenProject source relation records'], undefined);
+      assert.match(warnings[0].reason, /did not provide all work package relations/);
+      continue;
+    }
     assert.deepEqual(task.dependencies, [{ ref: '3', type: 'blocks' }]);
     assert.equal(checkedFullCollection, relations === partial);
     if (relations === partial) {

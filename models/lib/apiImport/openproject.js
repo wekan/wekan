@@ -1130,10 +1130,9 @@ export async function readOpenProjectCompletion(get, workPackages, { includeComp
   });
 }
 
-function relationWorkPackageId(link, servicePath) {
+function relationWorkPackageId(link, servicePath, base) {
   const href = link?.href;
-  if (typeof href !== 'string') return undefined;
-  const path = servicePath && href.startsWith(servicePath + '/') ? href.slice(servicePath.length) : href;
+  const path = base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
   return /^\/api\/v3\/work_packages\/([1-9]\d*)\/?$/.exec(path)?.[1];
 }
 
@@ -1145,22 +1144,24 @@ function normalizeRelationLinks(relation, from, to) {
   } };
 }
 
-function normalizeEmbeddedRelations(workPackage, servicePath) {
+function normalizeEmbeddedRelations(workPackage, servicePath, base) {
   const collection = workPackage._embedded?.relations;
   const rows = openProjectDurations.openProjectRelationRows(collection);
-  if (!rows || !servicePath) return workPackage;
-  const normalized = rows.map(relation => {
-    const from = relationWorkPackageId(relation?._links?.from, servicePath);
-    const to = relationWorkPackageId(relation?._links?.to, servicePath);
-    return from && to ? normalizeRelationLinks(relation, from, to) : relation;
+  if (!rows) return workPackage;
+  const id = String(workPackage.id);
+  const normalized = rows.flatMap(relation => {
+    const from = relationWorkPackageId(relation?._links?.from, servicePath, base);
+    const to = relationWorkPackageId(relation?._links?.to, servicePath, base);
+    return from && to && (from === id || to === id) ? [normalizeRelationLinks(relation, from, to)] : [];
   });
   const relations = Array.isArray(collection) ? normalized
     : Array.isArray(collection.elements) ? { ...collection, elements: normalized }
       : { ...collection, _embedded: { ...collection._embedded, elements: normalized } };
-  return { ...workPackage, _embedded: { ...workPackage._embedded, relations } };
+  return { ...workPackage, _embedded: { ...workPackage._embedded, relations,
+    ...(normalized.length !== rows.length ? { relationsUnavailable: true } : {}) } };
 }
 
-export async function readOpenProjectRelations(get, workPackages, { optional = false, servicePath = '' } = {}) {
+export async function readOpenProjectRelations(get, workPackages, { optional = false, servicePath = '', base } = {}) {
   const relationsById = new Map();
   for (const workPackage of workPackages) {
     const id = String(workPackage?.id);
@@ -1179,8 +1180,8 @@ export async function readOpenProjectRelations(get, workPackages, { optional = f
       continue;
     }
     for (const relation of relations) {
-      const from = relationWorkPackageId(relation._links?.from, servicePath);
-      const to = relationWorkPackageId(relation._links?.to, servicePath);
+      const from = relationWorkPackageId(relation._links?.from, servicePath, base);
+      const to = relationWorkPackageId(relation._links?.to, servicePath, base);
       if (!batch.has(from) || !to || typeof relation.type !== 'string') {
         throw new Error('Invalid OpenProject work package relation');
       }
@@ -1354,14 +1355,14 @@ export async function fetch(credentials, id, request, fields) {
   const servicePath = new URL(credentials.url).pathname.replace(/\/+$/, '');
   const rows = await collection(get, `${path}/work_packages`, [],
     includeCustomFields ? rememberSchemas : undefined, undefined, `/api/v3/workspaces/${id}/work_packages`);
-  const workPackages = rows.map(workPackage => normalizeEmbeddedRelations(workPackage, servicePath));
+  const workPackages = rows.map(workPackage => normalizeEmbeddedRelations(workPackage, servicePath, credentials.url));
   const pendingRelations = (!fields?.length || fields.includes('dependencies')) ? workPackages.filter(workPackage => {
     const embedded = workPackage._embedded?.relations;
     const rows = openProjectDurations.openProjectRelationRows(embedded);
-    return workPackage._links?.relations?.href && !Array.isArray(embedded) &&
-      (rows === undefined || embedded.total !== rows.length);
+    return workPackage._links?.relations?.href && (workPackage._embedded?.relationsUnavailable ||
+      (!Array.isArray(embedded) && (rows === undefined || embedded.total !== rows.length)));
   }) : [];
-  const fetchedRelations = await readOpenProjectRelations(get, pendingRelations, { optional: true, servicePath });
+  const fetchedRelations = await readOpenProjectRelations(get, pendingRelations, { optional: true, servicePath, base: credentials.url });
   const withRelations = new Map(fetchedRelations.map(workPackage => [workPackage.id, workPackage]));
   const details = await readOpenProjectWorkPackageDetails(get,
     workPackages.map(workPackage => withRelations.get(workPackage.id) || workPackage), fields,

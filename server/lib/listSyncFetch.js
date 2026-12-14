@@ -1943,7 +1943,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
           ? readOpenProjectPlanning(get, elements, 'version', { onlyUntitled: !fields.includes('releases') }) : [],
         (fields.includes('dependencies') || fields.includes('relationRecords'))
           ? readOpenProjectRelations(get, elements, {
-            optional: !fields.includes('dependencies'), servicePath,
+            optional: !fields.includes('dependencies'), servicePath, base,
           }) : elements,
         readTimeEntries(),
         catalogEligible ? readOpenProjectPlanningCatalog(get, projectId, fields, servicePath) : undefined,
