@@ -5,12 +5,8 @@
 #
 # writes <out-dir>/<new-name>_<version>_<arch>.snap.
 #
-# The variants ARE wekan under another snap name: release-all.yml's
-# snap-variants job builds them from the release tag with only `name:` and
-# `title:` of snapcraft.yaml changed. So a variant a release is missing - one
-# its snap-variants job did not attach (every release before v13.21), or an
-# architecture that job does not build - is the release's own wekan snap with
-# those two lines of meta/snap.yaml changed, byte for byte the same program.
+# The variant uses the release's own WeKan snap with its Store identity and
+# desktop launcher commands updated. The application payload stays the same.
 # "Release all missing" uses this to fill them in.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/tools-env.sh"   # temporary files go to .tools/tmp
@@ -57,6 +53,13 @@ if grep -q '^title:' "$yaml"; then
   sed -i.bak "s/^title: .*/title: ${title}/" "$yaml"
 fi
 rm -f "$yaml.bak"
+
+# snapd validates the Exec command against the installed Snap's app wrappers.
+for desktop in "$work/root/meta/gui/"*.desktop "$work/root/usr/share/applications/"*.desktop; do
+  [ -f "$desktop" ] || continue
+  sed -E -i.bak "s/^Exec=wekan\\.open([[:blank:]]|$)/Exec=${new_name}.open\\1/" "$desktop"
+  rm -f "$desktop.bak"
+done
 grep -qx "name: ${new_name}" "$yaml" || { echo "::error::meta/snap.yaml was not renamed to ${new_name}." >&2; exit 1; }
 
 mkdir -p "$out_dir"

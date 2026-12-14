@@ -270,7 +270,7 @@ test('a complete release lists every snap, and Release All Missing makes the mis
   assert.match(missing, /still lacks what only release-all\.yml builds/);
 });
 
-test('snap-rename.sh turns a wekan snap into a variant, name and title only; negative: anything else is refused', () => {
+test('snap-rename.sh turns a wekan snap into a variant, updates package identity and desktop launchers; negative: other packages are refused', () => {
   const dir = fs.mkdtempSync(path.join(ROOT, '.tools', 'tmp', 'snaprename-'));
   const bin = path.join(dir, 'bin');
   fs.mkdirSync(bin);
@@ -283,6 +283,11 @@ test('snap-rename.sh turns a wekan snap into a variant, name and title only; neg
   fs.mkdirSync(path.join(root, 'meta'), { recursive: true });
   fs.writeFileSync(path.join(root, 'meta/snap.yaml'), "name: wekan\ntitle: WeKan\nversion: '13.21'\narchitectures:\n- amd64\n");
   fs.writeFileSync(path.join(root, 'program'), 'the same bytes');
+  for (const folder of ['meta/gui', 'usr/share/applications']) {
+    fs.mkdirSync(path.join(root, folder), { recursive: true });
+    fs.writeFileSync(path.join(root, folder, 'wekan.desktop'),
+      '[Desktop Entry]\nExec=wekan.open %U\n[Desktop Action Other]\nExec=wekan.open-other\n');
+  }
   const snap = path.join(dir, 'wekan_13.21_amd64.snap');
   spawnSync('tar', ['-cf', snap, '-C', root, '.']);
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
@@ -296,6 +301,10 @@ test('snap-rename.sh turns a wekan snap into a variant, name and title only; neg
   spawnSync('tar', ['-xf', made, '-C', back]);
   assert.strictEqual(fs.readFileSync(path.join(back, 'meta/snap.yaml'), 'utf8'), "name: wekan-ondra\ntitle: Wekan Ondra\nversion: '13.21'\narchitectures:\n- amd64\n");
   assert.strictEqual(fs.readFileSync(path.join(back, 'program'), 'utf8'), 'the same bytes');
+  for (const folder of ['meta/gui', 'usr/share/applications']) {
+    assert.equal(fs.readFileSync(path.join(back, folder, 'wekan.desktop'), 'utf8'),
+      '[Desktop Entry]\nExec=wekan-ondra.open %U\n[Desktop Action Other]\nExec=wekan.open-other\n');
+  }
   const refused = (args, why) => {
     const x = spawnSync('bash', [path.join(ROOT, 'releases/snap-rename.sh'), ...args], { env, encoding: 'utf8' });
     assert.notStrictEqual(x.status, 0, why);

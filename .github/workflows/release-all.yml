@@ -5733,6 +5733,9 @@ jobs:
             sed -i "s/^name: wekan$/name: ${MATRIX_SNAPNAME}/" "$f"
             sed -i "s/^title: .*/title: ${MATRIX_TITLE}/" "$f"
           done
+          if [ -f snap/gui/wekan.desktop ]; then
+            sed -i "s/^Exec=wekan\\.open$/Exec=${MATRIX_SNAPNAME}.open/" snap/gui/wekan.desktop
+          fi
           if ! grep -qxF "name: ${MATRIX_SNAPNAME}" snapcraft.yaml; then
             echo "::error::snapcraft.yaml was not renamed to ${MATRIX_SNAPNAME} ($(grep -m1 '^name:' snapcraft.yaml)) - it would publish itself as the default wekan snap."
             exit 1

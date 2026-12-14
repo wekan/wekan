@@ -76,6 +76,10 @@ for file in snapcraft.yaml snapcraft-core26.yaml; do
   sed_compat "s|^source-code: https://github.com/wekan/wekan$|source-code: https://github.com/wekan/$VARIANT_NAME|" "$file"
 done
 
+if [ -f snap/gui/wekan.desktop ]; then
+  sed_compat "s/^Exec=wekan\\.open$/Exec=$VARIANT_NAME.open/" snap/gui/wekan.desktop
+fi
+
 # npm package identity. Only the root package carries this exact name in these
 # files; dependency names such as @wekan/... remain untouched.
 sed_compat "s/\"name\": \"wekan\"/\"name\": \"$VARIANT_NAME\"/g" package.json package-lock.json

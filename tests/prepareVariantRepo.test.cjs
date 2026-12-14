@@ -43,6 +43,7 @@ for (const [variant, title] of [
   const snap = `name: wekan\ntitle: Wekan\nsource-code: https://github.com/wekan/wekan\n`;
   write(source, 'snapcraft.yaml', snap);
   write(source, 'snapcraft-core26.yaml', snap);
+  write(source, 'snap/gui/wekan.desktop', '[Desktop Entry]\nExec=wekan.open\n');
   write(source, 'package.json', '{"name": "wekan", "repository": "https://github.com/wekan/wekan.git"}\n');
   write(source, 'package-lock.json', '{"name": "wekan", "packages": {"": {"name": "wekan"}}}\n');
   write(source, 'Dockerfile', 'LABEL org.opencontainers.image.source="https://github.com/wekan/wekan"\n');
@@ -73,6 +74,8 @@ for (const [variant, title] of [
   assert.match(fs.readFileSync(path.join(target, 'snapcraft-core26.yaml'), 'utf8'), new RegExp(`^name: ${variant}$`, 'm'));
   assert.match(fs.readFileSync(path.join(target, 'package.json'), 'utf8'), new RegExp(`"name": "${variant}"`));
   assert.match(fs.readFileSync(path.join(target, 'Dockerfile'), 'utf8'), new RegExp(`github.com/wekan/${variant}`));
+  assert.equal(fs.readFileSync(path.join(target, 'snap/gui/wekan.desktop'), 'utf8'),
+    '[Desktop Entry]\nExec='+variant+'.open\n');
   const compose = fs.readFileSync(path.join(target, 'docker-compose.yml'), 'utf8');
   assert.match(compose, new RegExp(`ghcr.io/wekan/${variant}:`));
   assert.match(compose, new RegExp(`quay.io/wekan/${variant}:`));
