@@ -213,6 +213,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Confirm embedded sprint records during OpenProject export](https://github.com/wekan/wekan/commit/ad67ff9f50395f292f9ef79da077784976443059).
+  Export can verify a title-only sprint link when the form or creation
+  response embeds the matching sprint ID. A title alone remains unconfirmed.
+  Thanks to xet7.
+
 - [Require confirmed assignments before finalizing OpenProject versions](https://github.com/wekan/wekan/commit/6b29bd9a65641bc18b45f22860e7d901d1b64222).
   Newly exported versions stay open when a work package assignment was omitted
   from the create request or the destination response cannot confirm it.
