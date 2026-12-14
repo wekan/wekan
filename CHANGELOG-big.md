@@ -1203,6 +1203,15 @@ language catalogs.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a49d9b959ad13212040db3e1033369cf485de3ab">Allow the Basecamp account URL in the release audit</a>. Thanks to xet7.</summary>
+
+The release audit accepts the documented Basecamp List Sync URL examples
+in the two source files that use them. The audit still flags unexpected
+URLs in those files.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
