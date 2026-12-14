@@ -229,7 +229,7 @@ test('release recovery plans every Android bundle and waits before building sing
   assert.match(job, /needs: \[plan, extra-arches\]/);
   assert.match(job, /uses: \.\/\.github\/workflows\/android\.yml/);
   assert.match(job, /only: \$\{\{ needs\.plan\.outputs\.android \}\}/);
-  assert.match(recovery, /single-file:\n[^\n]+\n    needs: \[plan, extra-arches, android\]/);
+  assert.match(recovery, /single-file:\n[^\n]+\n    needs: \[plan, extra-arches, android, bsd\]/);
   assert.match(recovery, /name: what is still missing\n    needs: \[[^\n]+\bandroid\b/);
 });
 

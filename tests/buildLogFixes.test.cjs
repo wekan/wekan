@@ -52,24 +52,40 @@ echo metadata-preserved
   assert.notEqual(runAndroid(control).status, 0, 'Docker -e alone must reproduce the lost environment');
 
   // The i386 bundle was attached 13 minutes before AppImage incorrectly skipped it.
+  executable(path.join(tmp, 'releases/list-release-assets.sh'), read('releases/list-release-assets.sh'));
+  executable(path.join(tmp, 'releases/tools-env.sh'), read('releases/tools-env.sh'));
   executable(path.join(tmp, 'bin/gh'), `#!/usr/bin/env python3
-import os, sys
+import os, pathlib, sys
 assert sys.argv.count('--repo') == 1
 if os.environ['ASSET_CASE'] == 'error': sys.exit(9)
-if os.environ['ASSET_CASE'] == 'present': print('wekan-12.37-i386.zip', flush=True)
+asset = 'wekan-12.37-i386.zip'
+if sys.argv[2] == 'download':
+    dest = pathlib.Path(sys.argv[sys.argv.index('--dir') + 1])
+    (dest / asset).write_text('bundle')
+    (dest / (asset + '.sha256sum')).write_text('checksum')
+    sys.exit(0)
+assert sys.argv[2] == 'view'
+if os.environ['ASSET_CASE'] == 'present':
+    print(asset, flush=True)
+    print(asset + '.sha256sum', flush=True)
 # Large multi-write response catches early-closing grep/pipefail regressions.
 for i in range(20000): print('other-asset-' + str(i))
 `);
-  const gate = step('.github/workflows/AppImage.yml', 'Skip this arch if its release bundle is not published yet');
-  // The step's env: block, as the runner would set it (the values reach the
-  // script through env since the workflow hardening).
+  const gate = step('.github/workflows/AppImage.yml', 'Fetch the release bundle for this architecture')
+    .split('if [ ! -f "$zip.sha256sum" ]')[0];
   const gateEnv = { NEEDS_RELEASE_VERSION: '12.37', NEEDS_RELEASE_TAG: 'v12.37',
-    MATRIX_BUNDLE_ARCH: 'i386', GITHUB_CTX_REPOSITORY: 'wekan/wekan' };
+    MATRIX_BUNDLE_ARCH: 'i386', GITHUB_CTX_REPOSITORY: 'wekan/wekan', TMPDIR: tmp };
   for (const kind of ['present', 'missing', 'error']) {
     fs.writeFileSync(env.GITHUB_ENV, '');
-    const result = spawnSync('bash', ['-ec', gate], { cwd: tmp, env: { ...env, ...gateEnv, ASSET_CASE: kind }, encoding: 'utf8' });
+    const result = spawnSync('bash', ['-ec', 'sleep() { :; }\n' + gate], {
+      cwd: tmp, env: { ...env, ...gateEnv, ASSET_CASE: kind }, encoding: 'utf8',
+    });
     assert.equal(result.status === 0, kind !== 'error', result.stdout + result.stderr);
     assert.equal(fs.readFileSync(env.GITHUB_ENV, 'utf8').includes('BUILD_THIS=false'), kind === 'missing');
+    if (kind === 'present') {
+      assert.equal(fs.readFileSync(path.join(tmp, 'wekan-12.37-i386.zip'), 'utf8'), 'bundle');
+      assert.equal(fs.readFileSync(path.join(tmp, 'wekan-12.37-i386.zip.sha256sum'), 'utf8'), 'checksum');
+    }
   }
 
   // Probes must exit after a successful require, rebuild on load errors and

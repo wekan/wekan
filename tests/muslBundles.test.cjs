@@ -66,7 +66,7 @@ test('the musl AppImages are named apart and started inside Alpine', () => {
   // The matrix value reaches the script through env (template-injection
   // hardening, tests/workflowHardening.test.cjs).
   assert.match(wf, /MATRIX_MUSL: \$\{\{ matrix\.musl \}\}/);
-  assert.match(wf, /if \[ "\$\{MATRIX_MUSL\}" = true \]; then\n\s+docker run --rm --network host[^\n]*alpine:3\.23/);
+  assert.match(wf, /if \[ "\$\{MATRIX_MUSL\}" = true \]; then\n\s+docker run --rm -v[^\n]*alpine:3\.23/);
   assert.match(wf, /if \[ "\$\{MATRIX_MUSL\}" = true \]; then\n\s+required="\$required bundle\/node-runtime\/libstdc\+\+\.so\.6 bundle\/node-runtime\/libgcc_s\.so\.1"\n\s+else\n\s+required="\$required bundle\/node-runtime\/libatomic\.so\.1"/);
 });
 
