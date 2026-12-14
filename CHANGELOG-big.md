@@ -160,6 +160,15 @@ during that interval is preserved and can be selected in conflict preview.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/70ceda3358f11e0563adcb2bde0fcee4c8af98ee">Stop OpenProject type write-back when the remote type changes</a>. Thanks to xet7.</summary>
+
+When a type edit has passed the OpenProject form preview, List Sync
+checks the work package type again. A concurrent type change stops
+the pending update because it may change the workflow or form fields.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
