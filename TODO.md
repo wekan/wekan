@@ -138,12 +138,11 @@ details; WeKan's are below.
   was cancelled. The [Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-f5253184d96895fd363bf5885325081b/+build/3386092)
   was still queued on December 13. Recover the source Snap before building
   the Ondra variant.
-- Finish the v13.56 RISC-V WeKan and Ondra Snaps. Neither was present in
-  the [GitHub assets](https://github.com/wekan/wekan/releases/expanded_assets/v13.56)
-  on December 13. The [RISC-V release job](https://github.com/wekan/wekan/actions/runs/49150430507/job/151204089183)
-  was waiting for [Launchpad build 3386176](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-3424c36549a550e3f3237fa29581d172/+build/3386176).
-  Launchpad listed it as queued on December 13. Its source recipe names
-  v13.56 and specifies RISC-V for the build and the package.
+- Verify strict snapd startup for the v13.56 RISC-V WeKan and Ondra Snaps
+  staged with SHA-256 files in `.tools/recovery/v13.56-riscv64-snap/`.
+  Attach both pairs of files to the
+  [v13.56 release](https://github.com/wekan/wekan/releases/tag/v13.56)
+  after verification.
 - Verify and replace the published v13.55 and v13.56 LoongArch single-file
   executables. Both crashed at startup under QEMU. The replacements and
   SHA-256 files are staged in `.tools/recovery/v13.55-loong64/` and

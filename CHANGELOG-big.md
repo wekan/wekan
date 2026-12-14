@@ -213,6 +213,11 @@ This release records the v13.54 Snap recovery:
 
 This release records completed build verification:
 
+- Rebuilt the v13.56 RISC-V WeKan and Ondra Snaps using the verified v13.56
+  application bundle and the matching RISC-V core24 Snap recipe. Both
+  package manifests identify RISC-V and v13.56, and both packages matched
+  their staged SHA-256 files. Thanks to xet7.
+
 - [Preserve protection on Excel notes when reading XLSX files](https://github.com/wekan/wekan/commit/cb14d6a01634081509992bf3345c64f675bcac5d).
   The vendored workbook reader preserves VML note protection and positioning
   while continuing to accept prefixed HAN CELL worksheet tags.
