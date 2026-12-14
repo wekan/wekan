@@ -109,6 +109,15 @@ CalDAV collections.
 
 This release improves List Sync previews and tests:
 
+- Calculate CalDAV due dates when a task provides a start and duration.
+  Calendar days follow the task's time zone, and hours use elapsed time.
+  Radicale verified both cases across a daylight-saving transition.
+  Chromium confirmed that Sync updates the existing card, keeps its due
+  date when a duration is invalid, and clears the due date when the source
+  removes it.
+  [Implementation](https://github.com/wekan/wekan/commit/21bd60e1327a24bfb98be8d21de5edcbb28ab2fd).
+  Thanks to xet7.
+
 - Set up Tasks.org CalDAV from Board Settings → Sync. Select the collection
   for a WeKan list and save its credentials. Chromium verified authenticated
   lookup, saving and syncing with a password that contains leading and
