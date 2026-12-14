@@ -350,6 +350,15 @@ Each response must identify the action that WeKan requested.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7faa97bbc5a46d3ef65aa419955c9bfa9331e5d1">Preserve OpenProject dependencies with absolute work package links</a>. Thanks to xet7.</summary>
+
+Import and List Sync recognize dependency links from the configured
+OpenProject server, including installations under a URL prefix. Import
+can retry an incomplete embedded relation collection through the source API.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
