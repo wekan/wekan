@@ -1014,6 +1014,14 @@ either service.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b1e9ce9ad5b61e9ddfeefdc2dc84ed2f98b1613d">Compare mapped Basecamp columns and to-do lists in the live check</a>. Thanks to xet7.</summary>
+
+The read-only Basecamp check can compare a mapped card-table column or
+to-do list with the corresponding items from a full project import.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
