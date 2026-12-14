@@ -1362,11 +1362,11 @@ test('OpenProject Sync writes prefixed assignee and responsible choices only aft
   const source = { ...config, url: new URL(prefix, config.url).href };
   const assignee = { href: '/api/v3/users/9' };
   const responsible = { href: '/api/v3/groups/10' };
-  const form = (field, href, id = 41) => ({ body: { _type: 'Form', _embedded: {
-    schema: { [field]: { writable: true } }, payload: { id, _links: { [field]: { href } } },
+  const form = (field, href, id = 41, project = 5) => ({ body: { _type: 'Form', _embedded: {
+    schema: { [field]: { writable: true } }, payload: { id, _links: { [field]: { href }, project: { href: source.url + '/api/v3/workspaces/' + project } } },
   } } });
-  const upstream = { id: 41, lockVersion: 7, _links: { assignee: null, responsible: { href: null } } };
-  for (const mode of ['allowed', 'absolute', 'foreign', 'rejected', 'changed', 'wrong-preview']) {
+  const upstream = { id: 41, lockVersion: 7, _links: { assignee: null, responsible: { href: null }, project: { href: '/api/v3/projects/5' } } };
+  for (const mode of ['allowed', 'absolute', 'foreign', 'rejected', 'changed', 'wrong-preview', 'wrong-project']) {
     const allowed = ['allowed', 'absolute'].includes(mode);
     const receiptBase = mode === 'absolute' ? source.url : prefix;
     const current = { ...upstream, _links: { ...upstream._links,
@@ -1376,7 +1376,7 @@ test('OpenProject Sync writes prefixed assignee and responsible choices only aft
     if (allowed) saved.responsible = { href: receiptBase + responsible.href };
     const { context, calls } = harness([
       form('assignee', receiptBase + assignee.href),
-      form('responsible', (mode === 'rejected' ? '/other' : mode === 'foreign' ? 'https://other.example.test/tracker' : receiptBase) + responsible.href, mode === 'wrong-preview' ? 42 : 41),
+      form('responsible', (mode === 'rejected' ? '/other' : mode === 'foreign' ? 'https://other.example.test/tracker' : receiptBase) + responsible.href, mode === 'wrong-preview' ? 42 : 41, mode === 'wrong-project' ? 6 : 5),
       { body: current },
       { body: { id: 41, _links: saved } },
     ]);

@@ -1539,8 +1539,11 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       delete payload[field];
     }
   }
+  const projectId = openProjectWriteBackProjectId(workPackage, base);
   const matchesFormWorkPackage = preview => {
-    if (!preview || (preview.id !== undefined && preview.id !== id)) return false;
+    if (!preview || (preview.id !== undefined && preview.id !== id) ||
+        (projectId && preview._links?.project?.href !== undefined &&
+          openProjectWriteBackProjectId(preview, base) !== projectId)) return false;
     try {
       validateOpenProjectWorkPackageIdentity({ ...preview, id }, base);
       return true;
