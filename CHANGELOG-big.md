@@ -213,6 +213,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Require confirmed assignments before finalizing OpenProject versions](https://github.com/wekan/wekan/commit/6b29bd9a65641bc18b45f22860e7d901d1b64222).
+  Newly exported versions stay open when a work package assignment was omitted
+  from the create request or the destination response cannot confirm it.
+  Thanks to xet7.
+
 - [Report unconfirmed OpenProject effort and progress on export](https://github.com/wekan/wekan/commit/4714624563c5b80c5a2974162c46dfd4988cd4e8).
   API export checks whether the work package retained its estimated and
   remaining effort, progress, and story points. Live OpenProject 18.0.2
