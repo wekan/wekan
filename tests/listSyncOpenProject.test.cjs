@@ -2774,3 +2774,39 @@ test('OpenProject reads selected cost summaries without treating denied or incom
   assert.equal(openProjectTextValue(await read(foreign), 'costSummaryRecords'), undefined);
   assert.deepEqual(reads, [href, href, href, href]);
 });
+
+test('OpenProject live cost-summary check compares distinct permissions without logging cost values', async () => {
+  const { default: run } = await import('../releases/live-tests/openproject-cost-summary.mjs');
+  const endpoint = '/api/v3/work_packages/7';
+  const report = endpoint + '/summarized_costs_by_type';
+  const env = {
+    WEKAN_LIVE_OPENPROJECT_URL: 'https://openproject.example.test/op',
+    WEKAN_LIVE_OPENPROJECT_TOKEN: 'full-secret',
+    WEKAN_LIVE_OPENPROJECT_OWN_COST_TOKEN: 'own-secret',
+    WEKAN_LIVE_OPENPROJECT_COST_WORK_PACKAGE: '7',
+    WEKAN_LIVE_OPENPROJECT_EXPECTED_COSTS: '{"8":12.5,"9":6}',
+    WEKAN_LIVE_OPENPROJECT_EXPECTED_OWN_COSTS: '{"8":3}',
+  };
+  const log = [];
+  const readRequest = async (address, headers) => {
+    const url = new URL(address);
+    assert.equal(url.origin, 'https://openproject.example.test');
+    assert.match(headers.Authorization, /^Basic /);
+    const auth = Buffer.from(headers.Authorization.slice(6), 'base64').toString();
+    if (url.pathname === '/op' + endpoint) {
+      return { id: 7, subject: 'Costs', _links: { costsByType: { href: '/op' + report } } };
+    }
+    assert.equal(url.pathname, '/op' + report);
+    const costs = auth === 'apikey:full-secret' ? { 8: 12.5, 9: 6 } : { 8: 3 };
+    const elements = Object.entries(costs).map(([id, spentUnits]) => ({
+      _type: 'AggregatedCostEntry', spentUnits, _links: { costType: { href: '/api/v3/cost_types/' + id } },
+    }));
+    return { _type: 'Collection', total: elements.length, count: elements.length,
+      _links: { self: { href: '/op' + report } }, _embedded: { elements } };
+  };
+  const options = { env, readRequest, log: message => log.push(message) };
+  assert.equal(await run(options), 'passed');
+  assert.doesNotMatch(log.join('\n'), /secret|12\.5|example\.test/);
+  await assert.rejects(run({ ...options, env: { ...env, WEKAN_LIVE_OPENPROJECT_EXPECTED_OWN_COSTS: '{"8":5}' } }),
+    /differ from the expected amounts/);
+});
