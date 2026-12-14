@@ -696,7 +696,11 @@ function normalizeCustomChoiceSchema(schema, servicePath, base) {
 export function confirmsOpenProjectComment(comment, text, base, workPackageId) {
   const parent = comment?._links?.workPackage?.href;
   if (!Number.isSafeInteger(comment?.id) || comment.id < 1 || comment.internal === true ||
-      comment.comment?.raw !== text || typeof parent !== 'string') return false;
+      comment.comment?.raw !== text || typeof parent !== 'string' ||
+      (comment._type !== undefined && !['Activity', 'Activity::Comment'].includes(comment._type))) return false;
+  const self = comment._links?.self?.href;
+  if (self !== undefined && ![`/api/v3/activities/${comment.id}`, `/api/v3/activity/${comment.id}`]
+    .includes(openProjectResourcePath(self, base))) return false;
   const { origin, pathname } = new URL(base);
   const path = `/api/v3/work_packages/${workPackageId}`;
   const prefixed = pathname.replace(/\/+$/, '') + path;

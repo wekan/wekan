@@ -107,7 +107,7 @@ test('OpenProject worklog export marks repeated IDs and mismatched self links as
 test('exports comments after work package creation and reports unconfirmed writes separately', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const sent = [];
-  const notes = ['Draft **ready**', 'Rejected', 'Connection lost', 'Wrong link', 'Wrong prefix'];
+  const notes = ['Draft **ready**', 'Rejected', 'Connection lost', 'Wrong link', 'Wrong prefix', 'Wrong activity', 'Wrong type'];
   const result = await createOpenProjectWorkPackages(credentials, '5', [
     { ...cards[0], comments: notes.map(text => ({ text })) }, cards[1],
   ], async (url, options) => {
@@ -118,14 +118,15 @@ test('exports comments after work package creation and reports unconfirmed write
     sent.push(text);
     if (text === 'Rejected') throw Object.assign(new Error(), { status: 403 });
     if (text === 'Connection lost') throw new Error();
-    return { id: 17, comment: { raw: text }, _links: {
+    return { id: 17, _type: text === 'Wrong type' ? 'WorkPackage' : 'Activity::Comment', comment: { raw: text }, _links: {
+      self: { href: credentials.url + '/api/v3/activities/' + (text === 'Wrong activity' ? 18 : 17) },
       workPackage: { href: (text === 'Wrong prefix' ? '/other' : '/subpath') +
         (text === 'Wrong link' ? '/api/v3/work_packages/99' : '/api/v3/work_packages/1') },
     } };
   });
   assert.deepEqual(sent, notes);
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }, { cardId: 'two', id: 2 }],
-    remaining: 0, skippedComments: 1, unknownComments: 3 });
+    remaining: 0, skippedComments: 1, unknownComments: 5 });
 });
 
 test('OpenProject descriptions and comments keep WeKan attachment links when files are omitted', async () => {
