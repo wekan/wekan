@@ -711,6 +711,8 @@ whose ID conflicts with their self link.
 before any watcher is added.
 [Paginated export catalogs with inconsistent row counts are rejected](https://github.com/wekan/wekan/commit/e4a8395486339c6bf6db70a61d68544ca5bae27c)
 before selecting destination values.
+[User and group choices for custom fields accept same-server absolute links](https://github.com/wekan/wekan/commit/7f00ef84e41c6a859d6af712954c1b7462e6a75c)
+and reject records whose ID conflicts with their self link.
 
 </details>
 
