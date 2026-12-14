@@ -1497,7 +1497,10 @@ to use weight or time estimate. Save the scope again after replacing a
 mapped field.
 When the scope uses a different provider or the list has no saved source,
 a board admin can enable supported write-back and archival in the scope
-itself.
+itself. For an independent OpenProject source, select **Time by day**,
+enable write-back, and enter the time-entry activity ID in the card or
+swimlane Sync settings. Sync sends manual entries logged after activation
+under the scope's credential. Changing the activity ID starts a new window.
 
 #### Recent Sync runs
 

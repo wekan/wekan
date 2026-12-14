@@ -856,6 +856,9 @@ template(name="scopedSyncSettingsPopup")
             input(type="checkbox" name="writeBack" checked=scopeWriteBackSelected disabled=busy)
             |  {{_ 'sync-write-back'}}
         if canSetCredential
+          if scopeOpenProjectTimeActivity
+            label {{_ 'time-entries'}} · {{_ 'activity'}} #
+              input(type="text" name="openProjectTimeActivityId" inputmode="numeric" pattern="[1-9][0-9]*" maxlength="16" value=scopeOpenProjectTimeActivityId disabled=busy)
           fieldset
             legend {{_ 'list-sync-credential'}}
             input(type="text" name="username" autocomplete="off" placeholder="{{_ 'list-sync-username-placeholder'}}" aria-label="{{_ 'list-sync-username-placeholder'}}" disabled=busy)

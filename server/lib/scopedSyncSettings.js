@@ -39,6 +39,7 @@ export function scopedSourcePolicy(parent, independent, definitions = [], savedM
     }
   }).map(({ _id, name }) => ({ _id, name })) : [];
   return {
+    ...(independent?.type === 'openproject' && fields.includes('timeEntries') ? { openProjectTimeActivity: true } : {}),
     ...(estimateFields.length ? { estimateFields, ...(type === 'gitlab' ? { gitlabEstimate: true } : {}) } : {}),
     fields: independent ? fields.filter(field => {
       if (!usesListPolicy && !canApplyScopedSync({ type, fields: [field] })) return false;
@@ -77,6 +78,13 @@ export function applyScopedSyncSettings(source, settings) {
   const base = independent ? { ...independent, ...(policy.usesListPolicy ? {
     enabled: source.enabled, issueDetails: source.issueDetails,
   } : {}), ...settings.estimateSettings, writeBackSince: settings.writeBackSince } : source;
+  const timeSettings = settings.openProjectTimeSettings;
+  if (independent?.type === 'openproject' && fields.includes('timeEntries') &&
+      Number.isSafeInteger(timeSettings?.activityId) && timeSettings.activityId > 0 && timeSettings.since instanceof Date) {
+    base.openProjectTimeActivityId = timeSettings.activityId;
+    base.openProjectTimeSince = policy.usesListPolicy && source.writeBackSince > timeSettings.since
+      ? source.writeBackSince : timeSettings.since;
+  }
   return { ...base, fields,
     writeBack: policy.canWriteBack && (independent ? settings.writeBack === true : settings.writeBack !== false),
     archiveCards: policy.canArchive && settings.archiveCards,
@@ -84,10 +92,10 @@ export function applyScopedSyncSettings(source, settings) {
       .filter(([field]) => fields.includes(field))) };
 }
 
-export async function writeScopedSyncSettings(key, { fields, archiveCards, writeBack, credential, sourceKey, writeBackSince, timeMappingIdentities, estimateSettings }) {
+export async function writeScopedSyncSettings(key, { fields, archiveCards, writeBack, credential, sourceKey, writeBackSince, timeMappingIdentities, estimateSettings, openProjectTimeSettings }) {
   const version = randomUUID();
   await ScopedSyncSettings.upsertAsync(key, {
-    $set: { fields, archiveCards, version, timeMappingIdentities, estimateSettings, ...(writeBack === undefined ? {} : { writeBack }),
+    $set: { fields, archiveCards, version, timeMappingIdentities, estimateSettings, openProjectTimeSettings, ...(writeBack === undefined ? {} : { writeBack }),
       ...(credential ? { credential } : {}), ...(sourceKey ? { sourceKey } : {}),
       ...(writeBackSince ? { writeBackSince } : {}) },
     ...((credential === null || sourceKey === null || writeBackSince === null) ? { $unset: {

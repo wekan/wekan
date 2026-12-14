@@ -1060,6 +1060,8 @@ const listSyncMethods = {
         sourceKey,
       } : {}),
         estimateSettings: current?.estimateSettings || {},
+        ...(canSetCredential && current?.openProjectTimeSettings?.activityId
+          ? { openProjectTimeActivityId: current.openProjectTimeSettings.activityId } : {}),
         listId: list._id, title: list.title, key: scopedSyncSettingsKey(list, type, id),
         version: current?.version || null, availableFields: policy.fields,
         fields: current ? policy.fields.filter(field => current.fields.includes(field)) : policy.fields,
@@ -1078,7 +1080,7 @@ const listSyncMethods = {
     check(settings, { key: String, version: Match.OneOf(String, null), fields: [String], archiveCards: Boolean,
       writeBack: Match.Optional(Boolean), token: Match.Optional(Match.OneOf(String, null)),
       username: Match.Optional(String), sourceKey: Match.Optional(String),
-      estimateCustomFieldId: Match.Optional(String),
+      estimateCustomFieldId: Match.Optional(String), openProjectTimeActivityId: Match.Optional(String),
       estimateSourceField: Match.Optional(Match.OneOf('weight', 'time_estimate')) });
     const readList = async () => (await scopedSettingsLists(this.userId, type, id)).find(({ list }) => list._id === listId);
     if (!await readList()) throw new Meteor.Error('not-authorized');
@@ -1109,7 +1111,14 @@ const listSyncMethods = {
       let credential;
       const changingIndependentWrites = alternate && !policy.usesListPolicy &&
         ((settings.writeBack && !current?.writeBack) || (settings.archiveCards && !current?.archiveCards));
-      if (settings.token !== undefined || changingSource || changingIndependentWrites) {
+      const previousTime = changingSource ? undefined : current?.openProjectTimeSettings;
+      const activity = settings.openProjectTimeActivityId?.trim();
+      const activityId = activity === undefined ? previousTime?.activityId : activity ? Number(activity) : undefined;
+      const changingActivity = settings.openProjectTimeActivityId !== undefined && activityId !== previousTime?.activityId;
+      if (activity && (!policy.openProjectTimeActivity || !/^[1-9]\d{0,15}$/.test(activity) || !Number.isSafeInteger(activityId))) {
+        throw new Meteor.Error('invalid-sync-source', 'Enter a valid OpenProject time entry activity ID.');
+      }
+      if (settings.token !== undefined || changingSource || changingIndependentWrites || changingActivity) {
         const board = await assertListWriteAccess(this.userId, list);
         if (!board.hasAdmin(this.userId) || Meteor.settings?.public?.sandstorm) throw new Meteor.Error('not-authorized');
         if (changingSource && alternate) {
@@ -1135,6 +1144,11 @@ const listSyncMethods = {
       const writeBackSince = alternate && (writeBack ?? current?.writeBack)
         ? (!changingSource && current?.writeBackSince) || new Date() : null;
       const selectedFields = fields.filter(field => settings.fields.includes(field));
+      const openProjectTimeSettings = policy.openProjectTimeActivity && activityId &&
+        writeBackSince && selectedFields.includes('timeEntries') ? {
+          activityId,
+          since: previousTime?.activityId === activityId && previousTime.since ? previousTime.since : new Date(),
+        } : {};
       let estimateSettings = {};
       let mappings = {};
       if (alternate) {
@@ -1156,7 +1170,7 @@ const listSyncMethods = {
       await assertCurrent();
       return writeScopedSyncSettings(key, {
         fields: selectedFields, archiveCards: settings.archiveCards, timeMappingIdentities: timeMappingIdentities(mappings), estimateSettings,
-        writeBack, writeBackSince, credential,
+        writeBack, writeBackSince, credential, openProjectTimeSettings,
         sourceKey: changingSource ? nextSourceKey || null : undefined,
       });
     });

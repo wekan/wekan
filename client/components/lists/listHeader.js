@@ -987,6 +987,13 @@ Template.scopedSyncSettingsPopup.helpers({
     const choice = scopedDraftChoice(Template.instance(), this);
     return (!choice || choice.key === this.sourceKey || choice.usesListPolicy) && this.writeBack;
   },
+  scopeOpenProjectTimeActivity() {
+    return scopedDraftChoice(Template.instance(), this)?.openProjectTimeActivity === true;
+  },
+  scopeOpenProjectTimeActivityId() {
+    const choice = scopedDraftChoice(Template.instance(), this);
+    return choice?.key === this.sourceKey ? this.openProjectTimeActivityId ?? '' : '';
+  },
   scopeEstimateFields() {
     const choice = scopedDraftChoice(Template.instance(), this);
     return choice?.estimateFields?.map(field => ({ ...field,
@@ -1025,6 +1032,7 @@ Template.scopedSyncSettingsPopup.events({
     const sourceKey = entries.get('sourceKey');
     const estimateCustomFieldId = entries.get('estimateCustomFieldId');
     const estimateSourceField = entries.get('estimateSourceField');
+    const openProjectTimeActivityId = entries.get('openProjectTimeActivityId');
     const archiveCards = entries.has('archiveCards');
     const writeBack = entries.has('writeBack');
     const token = entries.has('removeCredential') ? null : entries.get('token') || undefined;
@@ -1037,6 +1045,7 @@ Template.scopedSyncSettingsPopup.events({
         ...(sourceKey === null ? {} : { sourceKey }),
         ...(estimateCustomFieldId === null ? {} : { estimateCustomFieldId }),
         ...(estimateSourceField ? { estimateSourceField } : {}),
+        ...(openProjectTimeActivityId === null ? {} : { openProjectTimeActivityId }),
         ...(token === undefined ? {} : { token, ...(username ? { username } : {}) }),
       });
       if (tpl.view.isDestroyed) return;

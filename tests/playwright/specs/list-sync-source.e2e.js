@@ -3598,6 +3598,61 @@ test('OpenProject List Sync preserves read-only scheduling and sends other edits
   }
 });
 
+for (const scopeType of ['card', 'swimlane']) {
+  test(`OpenProject independent ${scopeType} Sync writes new time entries`, async ({ page, user, board }) => {
+    const [listId, otherListId] = board.listIds;
+    openProjectTimePosts = [];
+    const entry = { date: '2026-11-30', hours: 1.25, note: 'Scoped work in WeKan' };
+    const source = { type: 'openproject', url: base, projectKey: '927', statusId: '7', token: 'fixture',
+      fields: ['title', 'timeEntries'], writeBack: true, openProjectTimeActivityId: '3' };
+    try {
+      await loginWithToken(page, user.id, user.token);
+      await openBoard(page, board.boardId, board.slug);
+      await call(page, 'setListSyncSource', otherListId, source);
+      expect(await call(page, 'syncListNow', otherListId)).toMatchObject({ created: 1 });
+      const card = db.findOne('cards', { listId: otherListId, syncExternalId: '1' });
+      db.updateOne('cards', { _id: card._id }, { $set: { listId } });
+      const old = await call(page, 'timeEntryAdd', card._id, entry);
+      db.updateOne('timeEntries', { _id: old }, { $set: { createdAt: new Date(0) } });
+
+      const scopeId = scopeType === 'card' ? card._id : card.swimlaneId;
+      if (scopeType === 'card') {
+        await navigateInApp(page, `/b/${board.boardId}/${board.slug}/${card._id}`);
+        await page.locator('.js-open-card-details-menu:visible').first().click();
+        await page.locator('.js-card-sync-settings').click();
+        const form = page.locator('.js-scoped-sync-settings');
+        await form.locator('[name="sourceKey"]').selectOption(card.syncSourceKey);
+        await form.locator('[name="fields"][value="timeEntries"]').check();
+        await form.locator('[name="writeBack"]').check();
+        await form.locator('[name="openProjectTimeActivityId"]').fill('4');
+        await form.locator('[name="token"]').fill('scope-token');
+        await form.getByRole('button', { name: 'Save' }).click();
+        await expect(page.locator('.js-pop-over')).toContainText('Saved.');
+      } else {
+        const [settings] = await call(page, 'getScopedSyncSettings', scopeType, scopeId);
+        await call(page, 'setScopedSyncSettings', scopeType, scopeId, listId, {
+          key: settings.key, version: settings.version, sourceKey: card.syncSourceKey, token: 'scope-token',
+          fields: ['title', 'timeEntries'], archiveCards: false, writeBack: true, openProjectTimeActivityId: '4',
+        });
+      }
+      const [saved] = await call(page, 'getScopedSyncSettings', scopeType, scopeId);
+      expect(saved).toMatchObject({ openProjectTimeActivityId: 4 });
+      const sent = await call(page, 'timeEntryAdd', card._id, entry);
+      const sync = () => call(page, scopeType === 'card' ? 'syncCardNow' : 'syncSwimlaneNow', scopeId);
+      await sync();
+      await sync();
+      expect(db.findOne('timeEntries', { _id: old }).openProjectSentTimeEntryId).toBeUndefined();
+      expect(db.findOne('timeEntries', { _id: sent })).toMatchObject({
+        openProjectTimeSourceKey: card.syncSourceKey, openProjectTimeSentActivityId: 4, openProjectSentTimeEntryId: '401',
+      });
+      expect(openProjectTimePosts).toHaveLength(1);
+      expect(openProjectTimePosts[0]._links.activity.href).toBe('/api/v3/time_entries/activities/4');
+    } finally {
+      openProjectTimePosts = undefined;
+    }
+  });
+}
+
 test('OpenProject List Sync sends new time entries once', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   openProjectTimeMode = 'scoped';
