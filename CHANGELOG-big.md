@@ -341,6 +341,15 @@ in OpenProject retain the installation prefix.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/15a1fab55e471bfce472de6eaf6f072a90dc8051">Read OpenProject custom action descriptions from absolute API links</a>. Thanks to xet7.</summary>
+
+Import and List Sync preserve read-only custom action descriptions when
+the source advertises them with absolute links under its configured URL.
+Each response must identify the action that WeKan requested.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
