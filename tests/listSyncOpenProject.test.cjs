@@ -2721,3 +2721,40 @@ test('OpenProject writes same-name native labels only when the mapped source IDs
   assert.deepEqual(calls.map(call => call.options.method || 'GET'), ['POST', 'GET', 'PATCH']);
   assert.deepEqual(JSON.parse(calls.at(-1).options.body), payload);
 });
+
+test('OpenProject reads selected cost summaries without treating denied or incomplete reports as empty', async () => {
+  const { readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { openProjectTextValue } = require('../models/lib/openProjectDurations.js');
+  const href = '/api/v3/work_packages/7/summarized_costs_by_type';
+  const issue = { id: 7, subject: 'Costs', _links: { costsByType: { href } } };
+  const entry = { _type: 'AggregatedCostEntry', spentUnits: 1.25, budgetId: 8,
+    _links: { costType: { href: '/api/v3/cost_types/8', title: 'Travel' }, staticPath: { href: '/budgets/8' } } };
+  const reads = [];
+  let state = 'complete';
+  const get = async path => {
+    reads.push(path);
+    if (state === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+    return { _type: 'Collection', total: state === 'incomplete' ? 2 : 1, count: 1,
+      _links: { self: { href } }, _embedded: { elements: [entry] } };
+  };
+  const read = async source => (await readOpenProjectWorkPackageDetails(get, [source], ['costSummaryRecords'],
+    { requireComplete: true }))[0];
+  const result = await read(issue);
+  const field = 'OpenProject summarized costs by type';
+  const summary = openProjectTextValue(result, 'costSummaryRecords');
+  assert.deepEqual(JSON.parse(summary), [{ _type: entry._type, spentUnits: 1.25,
+    _links: { costType: entry._links.costType } }]);
+  assert.equal(parseOpenProject([result]).tasks[0].custom_fields[field], summary);
+  const output = formatters.openproject({ items: [{ cardId: 'card', title: 'Costs', customFields: { [field]: summary } }] });
+  assert.equal(parseOpenProject(output).tasks[0].custom_fields[field], summary);
+
+  for (state of ['denied', 'incomplete']) {
+    const stale = await read({ ...issue, costSummaryRecords: summary, _embedded: { costsByType: [entry] } });
+    assert.equal(openProjectTextValue(stale, 'costSummaryRecords'), undefined);
+  }
+  const foreign = { ...issue, _links: { costsByType: { href: href.replace('/7/', '/8/') } } };
+  assert.equal(openProjectTextValue(await read(foreign), 'costSummaryRecords'), undefined);
+  assert.deepEqual(reads, [href, href, href]);
+});

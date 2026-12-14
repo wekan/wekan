@@ -13,7 +13,7 @@ const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_REPOSITO
 const { validOpenProjectBacklogPosition } = require('../../models/lib/openProjectDurations');
 const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field => OPENPROJECT_TEXT_FIELDS[field].linked);
 const openProjectEmbeddedText = {
-  revisions: 'revisionRecords', fileLinks: 'fileLinkRecords', activityEmojiReactions: 'activityReactionRecords', customActions: 'customActionRecords',
+  costsByType: 'costSummaryRecords', revisions: 'revisionRecords', fileLinks: 'fileLinkRecords', activityEmojiReactions: 'activityReactionRecords', customActions: 'customActionRecords',
   ...Object.fromEntries(Object.entries(OPENPROJECT_REPOSITORY_FIELDS).map(([field, { key }]) => [key, field])),
 };
 
@@ -160,9 +160,12 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       } : undefined,
       storyPoints: { ...mapped(estimateMapping?.provider === 'openproject' ? 'estimate' : 'custom_fields'),
         includeEmpty: estimateMapping?.provider === 'openproject' && issue.storyPoints === null },
+      costSummaryRecords: openProjectTextValue(issue, 'costSummaryRecords') === undefined ? { reason: 'unmapped' }
+        : { ...mapped(timeMappings.costSummaryRecords ? 'costSummaryRecords' : 'custom_fields', true), includeEmpty: true },
       relationRecords: timeMappings.relationRecords ? mapped('relationRecords', true) : mapped('custom_fields'),
       _embedded: {
         revisionsUnavailable: unusedFallback,
+        costsByTypeUnavailable: unusedFallback,
         relationsUnavailable: unusedFallback,
         attachments: openProjectSyncAttachmentSnapshot(issue._embedded?.attachments, issue.id) === undefined
           ? { reason: 'unmapped' } : { ...mapped('attachments', true), includeEmpty: true },

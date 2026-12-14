@@ -2080,6 +2080,18 @@ workflow status and is only read from OpenProject. Test a categorized status
 and a status without a category, then change the source status and verify
 that Sync updates the existing card's field.
 
+## OpenProject summarized costs by type
+
+Select **OpenProject summarized costs by type** in List Sync and map it
+to a text custom field. Each row keeps the source cost type and its spent
+units. The units are specific to their cost type. OpenProject determines
+which rows the Sync credential can read.
+
+WeKan reads the work package's advertised cost report. If the read is
+denied or the report is incomplete, Sync keeps the saved value. A complete
+empty report updates the field to an empty list. OpenProject JSON exports
+preserve the field for reimport.
+
 ## OpenProject source custom field objects
 
 Select **OpenProject source custom field objects** in List Sync and map it

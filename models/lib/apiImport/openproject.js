@@ -566,6 +566,27 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
       embedded.revisionsUnavailable = true;
     } else if (requireComplete && key === 'attachments') delete embedded[key];
   }
+  if (!fields?.length || fields.includes(requireComplete ? 'costSummaryRecords' : 'custom-fields')) {
+    const endpoint = path + '/summarized_costs_by_type';
+    const href = workPackage._links?.costsByType?.href;
+    delete embedded.costsByType;
+    embedded.costsByTypeUnavailable = true;
+    if (href === endpoint || (servicePath && href === servicePath + endpoint)) {
+      try {
+        const summary = await get(endpoint);
+        const rows = summary?._embedded?.elements;
+        const self = summary?._links?.self?.href;
+        if ((self === endpoint || (servicePath && self === servicePath + endpoint)) &&
+            summary._type === 'Collection' && Array.isArray(rows) &&
+            summary.count === rows.length && summary.total === rows.length) {
+          embedded.costsByType = rows;
+          delete embedded.costsByTypeUnavailable;
+        }
+      } catch (error) {
+        if (![403, 404, 410].includes(error.status)) throw error;
+      }
+    }
+  }
   if (!fields?.length || fields.includes(requireComplete ? 'fileLinkRecords' : 'custom-fields')) {
     const endpoint = path + '/file_links';
     if (workPackage._links?.fileLinks?.href === endpoint) {

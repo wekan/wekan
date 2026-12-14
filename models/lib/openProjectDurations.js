@@ -590,6 +590,32 @@ function readOpenProjectStatusMetadata(value) {
   }
 }
 
+function openProjectCostSummary(rows) {
+  if (!Array.isArray(rows) || rows.length > 1000) return undefined;
+  const byType = new Map();
+  for (const row of rows) {
+    const { spentUnits } = row || {};
+    const { href, title } = row?._links?.costType || {};
+    const validUnits = Number.isFinite(spentUnits) || (typeof spentUnits === 'string' &&
+      spentUnits.length <= 64 && /^-?\d+(?:\.\d+)?$/.test(spentUnits));
+    if (row?._type !== 'AggregatedCostEntry' || !validUnits || typeof href !== 'string' ||
+        !/^\/api\/v3\/cost_types\/[1-9]\d{0,15}$/.test(href) || byType.has(href)) return undefined;
+    byType.set(href, { _type: 'AggregatedCostEntry', spentUnits,
+      _links: { costType: { href, ...(validLinkTitle(title) ? { title } : {}) } } });
+  }
+  const value = JSON.stringify([...byType.keys()].sort().map(href => byType.get(href)));
+  return value.length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? value : undefined;
+}
+
+function readOpenProjectCostSummary(value) {
+  if (typeof value !== 'string' || value.length > OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT) return undefined;
+  try {
+    return openProjectCostSummary(JSON.parse(value));
+  } catch {
+    return undefined;
+  }
+}
+
 const OPENPROJECT_TEXT_FIELDS = {
   statusMetadata: { name: 'OpenProject source status metadata', valid: value => Boolean(readOpenProjectStatusMetadata(value)) },
   ...Object.fromEntries(Object.entries(OPENPROJECT_VERSION_REFERENCE_FIELDS).map(([field, { name }]) =>
@@ -627,6 +653,7 @@ const OPENPROJECT_TEXT_FIELDS = {
   costsByTypeReference: { name: 'OpenProject source summarized costs path', linked: true,
     sourceHrefProperty: 'wekanSourceCostsByType', sourceLink: 'costsByType', sameWorkPackage: true,
     valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/summarized_costs_by_type$/.test(value) },
+  costSummaryRecords: { name: 'OpenProject summarized costs by type', valid: value => Boolean(readOpenProjectCostSummary(value)) },
   relationRecords: { name: 'OpenProject source relation records', valid: value => Boolean(readOpenProjectRelationRecords(value)) },
   ...Object.fromEntries(Object.entries(OPENPROJECT_REPOSITORY_FIELDS).map(([field, { name }]) =>
     [field, { name, valid: value => Boolean(readOpenProjectRepositoryRecords(value, field)) }])),
@@ -793,6 +820,12 @@ function openProjectTextValue(workPackage, field, { allowSingleCategoryCollectio
       return !link.title && validLinkTitle(title) ? { ...link, title } : link;
     }) : links);
     return value.length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? value : undefined;
+  }
+  if (field === 'costSummaryRecords') {
+    if (workPackage?._embedded?.costsByTypeUnavailable) return undefined;
+    const records = workPackage?._embedded?.costsByType;
+    if (records !== undefined) return openProjectCostSummary(records);
+    return readOpenProjectCostSummary(workPackage?.costSummaryRecords);
   }
   if (field === 'relationRecords') {
     if (workPackage?._embedded?.relationsUnavailable === true) return undefined;

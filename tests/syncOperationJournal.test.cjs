@@ -188,6 +188,7 @@ test('durable OpenProject Sync accepts mapped text and retains its duration iden
     availableWatchersReference: '/api/v3/work_packages/41/available_watchers',
     availableRelationCandidatesReference: '/api/v3/work_packages/41/available_relation_candidates',
     costsByTypeReference: '/api/v3/work_packages/41/summarized_costs_by_type',
+    costSummaryRecords: '[]',
     revisions: '/api/v3/work_packages/41/revisions',
     revisionRecords: '[]',
     fileLinks: '/api/v3/work_packages/41/file_links',
