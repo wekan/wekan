@@ -423,6 +423,7 @@ async function main() {
     assert.equal(extras.parentKey, parentKey);
     assert.deepEqual(extras.custom_fields, {
       Pressure: 42, Room: 'B12', 'Jira source creation time': '2026-09-01T00:00:00.000Z', 'Jira source status': 'Done',
+      'Jira resolution timestamp': collected.items[1].endAt,
     });
     assert.deepEqual(extras.checklists[0].items, [{ title: 'Check valve', done: true }, { title: 'Test pump', done: false }]);
     const checklists = [...collected.items[1].checklists, {
@@ -435,6 +436,7 @@ async function main() {
     }] });
     const [withChecklists] = portable.issues;
     assert.equal(withChecklists.fields.subtasks.length, 3);
+    assert.equal(withChecklists.fields.resolutiondate, collected.items[1].endAt);
     const appearance = jiraIssueExtras(withChecklists, { markdown: true });
     assert.equal(appearance.color, '#a0beff');
     assert.equal(appearance.blocked, true);

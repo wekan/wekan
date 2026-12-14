@@ -1162,6 +1162,7 @@ export const formatters = {
           worklog: jiraWorklogs(i),
           ...(has(i.createdAt) ? { created: i.createdAt } : {}),
           ...(has(i.modifiedAt) ? { updated: i.modifiedAt } : {}),
+          ...(has(i.endAt) ? { resolutiondate: i.endAt } : {}),
           ...timestampsOf(i),
           ...computedTimeOf(i),
           ...(validJiraResolution(i.customFields?.[JIRA_CREATOR_FIELD])
