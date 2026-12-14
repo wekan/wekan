@@ -15,6 +15,7 @@
 //   WEKAN_LIVE_BASECAMP_COMPARE_SYNC=1 compares a separate project Sync read
 //   WEKAN_LIVE_BASECAMP_SYNC_MAPPING   optional column ID or todos/<list ID>
 //   WEKAN_LIVE_BASECAMP_ATTACHMENT_TASK   optional task ID whose attachment metadata is compared
+//   WEKAN_LIVE_BASECAMP_COMMENT_TASK   optional task ID whose discussion is compared
 //   WEKAN_LIVE_BASECAMP_CHECKLIST_TASK   optional task ID whose checklist is compared
 //   WEKAN_LIVE_BASECAMP_MEMBER_TASK   optional task ID whose assignee visibility is checked
 //   WEKAN_LIVE_BASECAMP_MEMBER_VISIBILITY   visible, partial (mixed), or empty
@@ -48,7 +49,8 @@ export default async function run({ log = console.log, env = process.env, reques
   const memberTask = (env.WEKAN_LIVE_BASECAMP_MEMBER_TASK || '').trim();
   const memberVisibility = (env.WEKAN_LIVE_BASECAMP_MEMBER_VISIBILITY || 'visible').trim();
   const checklistTask = (env.WEKAN_LIVE_BASECAMP_CHECKLIST_TASK || '').trim();
-  const compareSync = Boolean(mapping || attachmentTask || memberTask || checklistTask) || env.WEKAN_LIVE_BASECAMP_COMPARE_SYNC === '1';
+  const commentTask = (env.WEKAN_LIVE_BASECAMP_COMMENT_TASK || '').trim();
+  const compareSync = Boolean(mapping || attachmentTask || memberTask || checklistTask || commentTask) || env.WEKAN_LIVE_BASECAMP_COMPARE_SYNC === '1';
   if (!account || !token) {
     log('SKIP basecamp-import: set WEKAN_LIVE_BASECAMP_ACCOUNT and WEKAN_LIVE_BASECAMP_TOKEN');
     return 'skipped';
@@ -60,6 +62,7 @@ export default async function run({ log = console.log, env = process.env, reques
   if (mapping) check(/^(?:todos\/)?[1-9]\d{0,19}$/.test(mapping), 'the mapping is a column ID or todos/<list ID>');
   if (attachmentTask) check(/^[1-9]\d{0,19}$/.test(attachmentTask), 'the attachment task is a numeric ID');
   if (checklistTask) check(/^[1-9]\d{0,19}$/.test(checklistTask), 'the checklist task is a numeric ID');
+  if (commentTask) check(/^[1-9]\d{0,19}$/.test(commentTask), 'the comment task is a numeric ID');
   if (memberTask) {
     check(/^[1-9]\d{0,19}$/.test(memberTask), 'the assignee task is a numeric ID');
     check(['visible', 'partial', 'empty'].includes(memberVisibility), 'the expected assignee visibility is configured');
@@ -111,6 +114,7 @@ export default async function run({ log = console.log, env = process.env, reques
     if (attachmentTask) fields.push('attachments');
     if (memberTask) fields.push('basecampPeople');
     if (checklistTask) fields.push('checklists');
+    if (commentTask) fields.push('comments');
     const syncData = await client.fetchForSync(credentials, syncTarget, request, fields);
     const sync = parseBasecampApi(syncData);
     const byId = new Map(sync.tasks.map(task => [task.externalId, task]));
@@ -133,6 +137,16 @@ export default async function run({ log = console.log, env = process.env, reques
       check(imported.attachments.length === revisions.size &&
         imported.attachments.every(file => revisions.get(file.externalId) === file.revision),
       'import and List Sync agree on attachment IDs and metadata');
+    }
+    if (commentTask) {
+      const imported = expected.find(task => task.externalId === commentTask)?.comments;
+      const synced = byId.get(commentTask)?.comments;
+      check(imported?.length > 0 && synced?.length > 0, 'both reads provide comments for the selected task');
+      const contents = comments => comments.map(comment => JSON.stringify([comment.text, comment.date])).sort();
+      const left = contents(imported);
+      const right = contents(synced);
+      check(left.length === right.length && left.every((comment, index) => comment === right[index]),
+        'import and List Sync agree on comment text and dates');
     }
     if (checklistTask) {
       const imported = expected.find(task => task.externalId === checklistTask)?.checklists?.[0]?.items;

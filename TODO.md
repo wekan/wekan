@@ -496,7 +496,8 @@ not have:
   to a column ID or `todos/<list ID>` to compare a mapped list. Use
   `WEKAN_LIVE_BASECAMP_MEMBER_TASK` and `WEKAN_LIVE_BASECAMP_MEMBER_VISIBILITY`
   to check visible, mixed or empty assignee snapshots without printing addresses.
-  Check comment pages, edits, removals and restricted discussions. Check card
+  Use `WEKAN_LIVE_BASECAMP_COMMENT_TASK` to compare comment pages. Check
+  edits, removals and restricted discussions in the running app. Check card
   and to-do step reordering, due-date clears, and preservation of local
   checklist edits. Use `WEKAN_LIVE_BASECAMP_CHECKLIST_TASK` to compare
   the source reads before checking local checklist edits in WeKan.

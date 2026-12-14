@@ -368,6 +368,23 @@ async function main() {
     const [card, empty, todo, unconfirmed] = parsed.tasks;
     assert.deepEqual(card.comments.map(row => row.externalId), ['basecamp:1', 'basecamp:2']);
     assert.deepEqual(empty.comments, []);
+    const { default: run } = await import('../releases/live-tests/basecamp-import.mjs');
+    const env = {
+      WEKAN_LIVE_BASECAMP_ACCOUNT: credentials.account,
+      WEKAN_LIVE_BASECAMP_TOKEN: credentials.token,
+      WEKAN_LIVE_BASECAMP_PROJECT: '77',
+      WEKAN_LIVE_BASECAMP_COMMENT_TASK: '501',
+    };
+    const logs = [];
+    assert.equal(await run({ env, request: fixture.request, log: message => logs.push(message) }), 'passed');
+    assert.doesNotMatch(logs.join('\n'), /Looks good|Ben Jones/);
+    let reads = 0;
+    await assert.rejects(run({ env, log() {}, async request(url, options) {
+      const rows = await fixture.request(url, options);
+      if (url === cardPath + '?page=1' && ++reads === 2) rows[0].content = 'Edited';
+      return rows;
+    } }), /agree on comment text and dates/);
+
     assert.deepEqual(todo.comments, [{ externalId: 'basecamp:8', text: 'To-do note', author: '', date: undefined }]);
     assert.equal(unconfirmed.comments, undefined);
     assert.ok(fixture.calls.every(({ url }) => url.startsWith(ROOT + '/')));
