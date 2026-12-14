@@ -341,8 +341,10 @@ Completed import, export and sync changes are recorded in the
   against a live OpenProject workspace. Start with
   `node releases/live-tests/run.mjs openproject-custom-field-objects`, then
   follow the [List Sync verification steps](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#openproject-source-custom-field-objects)
-  in the running app. Include a calculated field that returns an error,
-  then correct the calculation and confirm Sync clears its saved error.
+  in the running app. For the calculated-field case, use the
+  [read-only recovery check](releases/live-tests/README.md#openproject-calculation-recovery)
+  before correcting a live calculation. Confirm that the next List Sync
+  clears the error on the existing card.
   Verify summarized cost import with
   `node releases/live-tests/run.mjs openproject-cost-summary`. Set the
   expected project and own costs to JSON maps from cost type ID to spent

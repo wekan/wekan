@@ -396,3 +396,35 @@ test('OpenProject meeting agenda records sync and export from the same work pack
     db.deleteMany('customFields', { _id: fieldId });
   }
 });
+
+test('OpenProject calculated-field recovery removes only the corrected error', async ({ page, user, board }) => {
+  const listId = board.listIds[0], fieldId = db.uid('openproject-objects');
+  const errors = [{ code: 'ERROR_MATHEMATICAL', message: 'Cannot calculate' }];
+  const other = { amount: 12, unit: 'EUR' };
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text',
+    name: 'OpenProject source custom field objects' });
+  openProjectFields = { customField7: null, customField7Errors: errors, customField8: other };
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'time',
+      token: 'local-test-token', fields: ['title', 'customFieldObjects'] });
+    expect((await call(page, 'syncListNow', listId)).error).toBeFalsy();
+    const card = db.findOne('cards', { listId, syncExternalId: '14' });
+    const readCard = () => db.findOne('cards', { _id: card._id });
+    const saved = () => JSON.parse(readCard().customFields.find(item => item._id === fieldId).value);
+    expect(saved()).toEqual({ customField7Errors: errors, customField8: other });
+
+    openProjectFields = { customField7: null };
+    expect((await call(page, 'syncListNow', listId)).error).toBeFalsy();
+    expect(saved()).toEqual({ customField7Errors: errors, customField8: other });
+
+    openProjectFields = { customField7: 0 };
+    expect((await call(page, 'syncListNow', listId)).error).toBeFalsy();
+    expect(saved()).toEqual({ customField8: other });
+    expect(JSON.parse(readCard().syncLastSource.customFieldObjects)).toEqual({ customField8: other });
+  } finally {
+    openProjectFields = undefined;
+    db.deleteMany('customFields', { _id: fieldId });
+  }
+});

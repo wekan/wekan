@@ -2134,7 +2134,9 @@ representation or a calculated field with an error. Set `WEKAN_LIVE_OPENPROJECT_
 (the numeric project ID), then run
 `node releases/live-tests/run.mjs openproject-custom-field-objects`.
 The check reads the workspace and runs import, JSON round-trip, and Sync
-planning locally. In the running app, compare the field's ID and value
+planning locally. The [calculation recovery check](../../../../../releases/live-tests/README.md#openproject-calculation-recovery)
+can compare the same work package before and after a correction. In the
+running app, compare the field's ID and value
 with the JSON on the imported card. Export the card as OpenProject JSON and re-import it into a
 test board, then compare the record again. On a synced test list, change
 the value in OpenProject and confirm that the next sync updates the record

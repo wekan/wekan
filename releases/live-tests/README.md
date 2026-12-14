@@ -27,7 +27,7 @@ repository, for example in your shell's profile.
 | `jira-cloud-attachment-visibility` | compares authenticated and anonymous one-byte reads of public and restricted Jira Cloud attachment controls | `WEKAN_LIVE_JIRA_URL`, `WEKAN_LIVE_JIRA_USERNAME`, `WEKAN_LIVE_JIRA_TOKEN`, `WEKAN_LIVE_JIRA_ATTACHMENT_ISSUE`, `WEKAN_LIVE_JIRA_PUBLIC_ATTACHMENT`, `WEKAN_LIVE_JIRA_RESTRICTED_ATTACHMENT` |
 | `jira-cloud-description` | reads a real issue and checks an in-memory ADF edit around embedded links, inline media, managed link metadata and block links in expandable sections and tables | `WEKAN_LIVE_JIRA_URL`, `WEKAN_LIVE_JIRA_TOKEN`, `WEKAN_LIVE_JIRA_USERNAME`, `WEKAN_LIVE_JIRA_DESCRIPTION_ISSUE` |
 | `jira-data-center-description` | checks a linked image in Jira’s rendered table and preserves its wiki markup in a local edit | `WEKAN_LIVE_JIRA_URL`, `WEKAN_LIVE_JIRA_TOKEN` (Data Center personal access token), `WEKAN_LIVE_JIRA_DC_DESCRIPTION_ISSUE` |
-| `openproject-custom-field-objects` | checks an object-valued custom field through API import, JSON export and re-import, List Sync planning, and the coverage report | `WEKAN_LIVE_OPENPROJECT_URL`, `WEKAN_LIVE_OPENPROJECT_TOKEN`, `WEKAN_LIVE_OPENPROJECT_PROJECT` (numeric project ID) |
+| `openproject-custom-field-objects` | checks object-valued custom fields through API import, JSON reimport and Sync planning, with an optional [calculation recovery check](#openproject-calculation-recovery) | `WEKAN_LIVE_OPENPROJECT_URL`, `WEKAN_LIVE_OPENPROJECT_TOKEN`, `WEKAN_LIVE_OPENPROJECT_PROJECT` (numeric project ID) |
 | `openproject-cost-summary` | compares project-wide and own cost units on one work package and verifies JSON reimport | `WEKAN_LIVE_OPENPROJECT_URL`, `WEKAN_LIVE_OPENPROJECT_TOKEN`, `WEKAN_LIVE_OPENPROJECT_OWN_COST_TOKEN`, `WEKAN_LIVE_OPENPROJECT_COST_WORK_PACKAGE`, `WEKAN_LIVE_OPENPROJECT_EXPECTED_COSTS`, `WEKAN_LIVE_OPENPROJECT_EXPECTED_OWN_COSTS` |
 | `jira-project-metadata` | verifies the selected custom avatar, Cloud classification and JSON export | `WEKAN_LIVE_JIRA_URL`, `WEKAN_LIVE_JIRA_PROJECT`, `WEKAN_LIVE_JIRA_TOKEN`, `WEKAN_LIVE_JIRA_USERNAME` (Cloud account email, optional for Data Center bearer authentication) |
 | `teamworkapi-import` | checks subtasks, assignee data and two same-name task-list mappings | `WEKAN_LIVE_TEAMWORK_URL`, `WEKAN_LIVE_TEAMWORK_TOKEN` (API key), `WEKAN_LIVE_TEAMWORK_PROJECT` (numeric project ID) |
@@ -54,6 +54,21 @@ The check asks for one byte from each attachment with and without the
 credential. It discards the response bodies and rejects redirects.
 This verifies the controls for anonymous access. A denial alone cannot
 distinguish a private project from a private comment.
+
+## OpenProject calculation recovery
+
+Use a test work package whose calculated field returns an error. Add
+`WEKAN_LIVE_OPENPROJECT_CALCULATION_WORK_PACKAGE` (numeric work package ID)
+and `WEKAN_LIVE_OPENPROJECT_CALCULATED_FIELD` (for example `customField7`)
+to the variables for `openproject-custom-field-objects`. Run the check and
+wait for its prompt before correcting the calculation in OpenProject.
+
+The check reads that work package every five seconds, up to 300 seconds by
+default. Set `WEKAN_LIVE_OPENPROJECT_CALCULATION_WAIT_SECONDS` to an integer
+from 1 to 900 to change the wait. When OpenProject returns a numeric value
+without a calculation error, the check verifies that List Sync planning
+clears the saved error on the same WeKan card and keeps unrelated records
+the response still omits.
 
 ## YouTrack import and Sync
 

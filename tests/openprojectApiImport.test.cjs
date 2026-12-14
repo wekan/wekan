@@ -2502,6 +2502,7 @@ test('OpenProject preserves read-only status details through import, JSON export
 test('OpenProject object live check runs the real clients, serializers and planner without logging values', async () => {
   const { default: run } = await import('../releases/live-tests/openproject-custom-field-objects.mjs');
   const log = [];
+  const recoveryReads = [];
   const env = {
     WEKAN_LIVE_OPENPROJECT_URL: 'https://workspace.example',
     WEKAN_LIVE_OPENPROJECT_TOKEN: 'fixture-secret',
@@ -2517,6 +2518,10 @@ test('OpenProject object live check runs the real clients, serializers and plann
     if (url.pathname === '/api/v3/work_packages/21/activities_emoji_reactions') {
       throw Object.assign(new Error('Unavailable'), { status: 404 });
     }
+    if (url.pathname === '/api/v3/work_packages/21') {
+      assert.equal(options.headers.Authorization, 'Basic ' + Buffer.from('apikey:fixture-secret').toString('base64'));
+      return recoveryReads.shift();
+    }
     assert.equal(url.pathname, '/api/v3/projects/7/work_packages');
     return { total: elements.length, count: elements.length, _embedded: { elements } };
   };
@@ -2527,6 +2532,19 @@ test('OpenProject object live check runs the real clients, serializers and plann
     customField1Errors: [{ code: 'ERROR_MATHEMATICAL', message: 'private value' }] }];
   assert.equal(await run(options), 'passed');
   assert.doesNotMatch(log.join('\n'), /private value|ERROR_MATHEMATICAL/);
+  elements[0].customField2 = { unit: 'EUR', amount: 10 };
+  const recover = { ...options, env: { ...env, WEKAN_LIVE_OPENPROJECT_CALCULATION_WORK_PACKAGE: '21',
+    WEKAN_LIVE_OPENPROJECT_CALCULATED_FIELD: 'customField1', WEKAN_LIVE_OPENPROJECT_CALCULATION_WAIT_SECONDS: '10' },
+    wait: async () => {} };
+  recoveryReads.push({ id: 21, ...elements[0] }, { id: 21, customField1: 0 });
+  assert.equal(await run(recover), 'passed');
+  assert.equal(recoveryReads.length, 0);
+  assert.match(log.join('\n'), /cleared the saved error on the same card/);
+  assert.doesNotMatch(log.join('\n'), /fixture-secret|workspace\.example|private value|ERROR_MATHEMATICAL/);
+  recoveryReads.push({ id: 22, customField1: 0 });
+  await assert.rejects(run(recover), /different work package/);
+  recoveryReads.push({ id: 21 }, { id: 21, customField1: null });
+  await assert.rejects(run(recover), /did not return a numeric result/);
   elements = [{ id: 21, subject: 'No object', customField1: { raw: 'ordinary text' } }];
   await assert.rejects(run(options), /visible object-valued custom field/);
   assert.equal(await run({ ...options, env: {} }), 'skipped');
