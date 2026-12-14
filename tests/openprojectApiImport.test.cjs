@@ -2225,23 +2225,37 @@ test('OpenProject preserves file links from an installation under a URL prefix',
   const wireRecord = { ...record, _links: Object.fromEntries(Object.entries(record._links)
     .map(([key, { href }]) => [key, { href: base + href }])) };
   const page = elements => ({ count: elements.length, total: elements.length, _embedded: { elements } });
-  const get = async address => {
+  const get = row => async address => {
     if (address.endsWith('/activities_emoji_reactions')) throw Object.assign(new Error('Unavailable'), { status: 404 });
     assert.equal(address.split('?')[0], path);
-    return page([wireRecord]);
+    return page([row]);
   };
   const field = 'OpenProject source file link records';
   const pathField = 'OpenProject source file links path';
-  for (const [fields, requireComplete] of [[['custom-fields'], false], [['fileLinkRecords'], true]]) {
-    const [detail] = await readOpenProjectWorkPackageDetails(get, [workPackage], fields, {
-      requireComplete, servicePath: base,
+  const origin = 'https://projects.example.test';
+  for (const host of ['', origin]) {
+    const source = { ...workPackage, _links: { fileLinks: { href: host + base + path } } };
+    const row = { ...wireRecord, _links: Object.fromEntries(Object.entries(wireRecord._links)
+      .map(([key, { href }]) => [key, { href: host + href }])) };
+    for (const [fields, requireComplete] of [[['custom-fields'], false], [['fileLinkRecords'], true]]) {
+      const [detail] = await readOpenProjectWorkPackageDetails(get(row), [source], fields, {
+        requireComplete, servicePath: base, ...(host ? { base: host + base } : {}),
+      });
+      const customFields = parseOpenProject([detail]).tasks[0].custom_fields;
+      assert.equal(customFields[pathField], path);
+      assert.deepEqual(JSON.parse(customFields[field]), [record]);
+      const output = formatters.openproject({ items: [{ cardId: 'card', title: workPackage.subject, customFields }] });
+      assert.deepEqual(output._embedded.elements[0]._embedded.fileLinks, [record]);
+      assert.equal(parseOpenProject(output).tasks[0].custom_fields[field], customFields[field]);
+    }
+  }
+  for (const address of ['https://foreign.example.test/tracker', origin + '/other']) {
+    const row = { ...wireRecord, _links: { container: { href: address + workPackagePath } } };
+    const [detail] = await readOpenProjectWorkPackageDetails(get(row), [workPackage], ['fileLinkRecords'], {
+      requireComplete: true, servicePath: base, base: origin + base,
     });
-    const customFields = parseOpenProject([detail]).tasks[0].custom_fields;
-    assert.equal(customFields[pathField], path);
-    assert.deepEqual(JSON.parse(customFields[field]), [record]);
-    const output = formatters.openproject({ items: [{ cardId: 'card', title: workPackage.subject, customFields }] });
-    assert.deepEqual(output._embedded.elements[0]._embedded.fileLinks, [record]);
-    assert.equal(parseOpenProject(output).tasks[0].custom_fields[field], customFields[field]);
+    assert.equal(detail._embedded.fileLinksUnavailable, true);
+    assert.equal(parseOpenProject([detail]).tasks[0].custom_fields[field], undefined);
   }
   assert.equal(workPackage._links.fileLinks.href, base + path);
   assert.equal(wireRecord._links.self.href, base + path + '/1');

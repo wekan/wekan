@@ -665,13 +665,14 @@ export function normalizeOpenProjectTimeEntryLinks(entry, servicePath) {
   return normalizeOpenProjectApiRecordLinks([entry], servicePath)[0];
 }
 
-function normalizeOpenProjectApiRecordLinks(rows, servicePath) {
-  if (!servicePath) return rows;
+function normalizeOpenProjectApiRecordLinks(rows, servicePath, normalize) {
+  if (!servicePath && !normalize) return rows;
+  const readPath = normalize || (href => openProjectApiPath(href, servicePath));
   return rows.map(row => {
     if (!row?._links) return row;
     const links = Object.fromEntries(Object.entries(row._links).map(([key, link]) => {
-      const href = openProjectApiPath(link?.href, servicePath);
-      return [key, href === link?.href ? link : { ...link, href }];
+      const href = readPath(link?.href, key);
+      return [key, href === undefined || href === link?.href ? link : { ...link, href }];
     }));
     return { ...row, _links: links };
   });
@@ -787,23 +788,40 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
     }
   }
   const fileLinksPath = path + '/file_links';
+  const fileLinks = workPackage._links?.fileLinks;
+  const advertised = fileLinks?.href;
+  const fileLinksAvailable = resourcePath(advertised) === fileLinksPath;
+  if (fileLinksAvailable && advertised !== fileLinksPath) {
+    workPackage = { ...workPackage, _links: { ...workPackage._links, fileLinks: { ...fileLinks, href: fileLinksPath } } };
+  }
   if (!fields?.length || fields.includes(requireComplete ? 'fileLinkRecords' : 'custom-fields')) {
-    if (workPackage._links?.fileLinks?.href === fileLinksPath) {
+    if (fileLinksAvailable) {
       const rows = await optionalCollection(get, fileLinksPath);
       // OpenProject may identify the container with either spelling.
       const wrongContainer = rows?.some(row => {
-        const container = openProjectApiPath(row._links?.container?.href, servicePath);
-        return container !== undefined &&
+        const owner = row._links?.container?.href;
+        const container = resourcePath(owner);
+        return owner !== undefined &&
           container !== path && container !== `/api/v3/work_package/${workPackage.id}`;
       });
       if (rows && !wrongContainer) {
-        embedded.fileLinks = normalizeOpenProjectApiRecordLinks(rows, servicePath);
+        embedded.fileLinks = normalizeOpenProjectApiRecordLinks(rows, servicePath, (href, key) => {
+          const query = '?location=true';
+          if (key !== 'staticOriginOpenLocation' || typeof href !== 'string' || !href.endsWith(query)) {
+            return resourcePath(href);
+          }
+          const target = resourcePath(href.slice(0, -query.length));
+          return target && target + query;
+        });
         delete embedded.fileLinksUnavailable;
       } else {
         delete embedded.fileLinks;
         embedded.fileLinksUnavailable = true;
       }
-    } else if (requireComplete) delete embedded.fileLinks;
+    } else if (requireComplete || advertised !== undefined) {
+      delete embedded.fileLinks;
+      if (advertised !== undefined) embedded.fileLinksUnavailable = true;
+    }
   }
   if (!fields?.length || fields.includes(requireComplete ? 'activityReactionRecords' : 'custom-fields')) {
     if (requireComplete || !embedded.activityEmojiReactions) {
