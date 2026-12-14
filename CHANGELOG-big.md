@@ -500,6 +500,15 @@ selected choices individually.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0aace407577bdd6226b38e2ae23dd44f5cd05e86">Verify OpenProject sprint and version detail links against the source</a>. Thanks to xet7.</summary>
+
+Import and List Sync verify that sprint and version details identify a
+record on the configured OpenProject server, including servers installed
+under a URL prefix.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
