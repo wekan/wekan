@@ -112,13 +112,11 @@ details; WeKan's are below.
   and its checksum are in `.tools/recovery/v13.52-android-armv7-native/`.
   The ZIP passed CRC and SHA-256 verification again on December 12.
   Attach both to the GitHub release.
-- Finish the v13.53 RISC-V WeKan and Ondra Snaps. Neither was present in
-  the [GitHub assets](https://github.com/wekan/wekan/releases/expanded_assets/v13.53)
-  on December 13. The [RISC-V release job](https://github.com/wekan/wekan/actions/runs/48941507513/job/150534327365)
-  stopped waiting for Launchpad and skipped all three publishing steps.
-  The [Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-7847d20cbda88e1eb06d39e705521daf/+build/3384432)
-  was still queued on December 13. Recover it and publish both packages
-  when available.
+- Verify strict snapd startup for the v13.53 RISC-V WeKan and Ondra Snaps
+  staged with SHA-256 files in `.tools/recovery/v13.53-riscv64-snap/`.
+  Attach both packages and their checksums to the
+  [v13.53 release](https://github.com/wekan/wekan/releases/tag/v13.53)
+  after verification.
 - Publish the staged v13.54 AppImages, LoongArch ZIP and single-file
   executable, and their checksums from `.tools/recovery/v13.54-appimage-output/`
   and `.tools/recovery/v13.54-loong64/`. The
@@ -129,9 +127,9 @@ details; WeKan's are below.
   The six rebuilt ARMHF, PowerPC and s390x Snaps and their checksums are
   staged in `.tools/recovery/v13.54-snap/`. All six passed strict snapd
   startup and can be attached. The standard RISC-V Snap is staged there
-  with its verified checksum. Finish packaging Ondra and verify strict
-  startup for both RISC-V variants before attaching them. Keep newer
-  builds in the Store.
+  with its verified checksum and passed strict startup. The Ondra RISC-V
+  Snap is built. Finish strict startup verification and staging for Ondra,
+  then attach the RISC-V pair and checksums. Keep newer builds in the Store.
 - Verify strict snapd startup for the v13.55 RISC-V WeKan and Ondra Snaps
   staged with SHA-256 files in `.tools/recovery/v13.55-riscv64-snap/`.
   Attach both packages and their checksums to the
