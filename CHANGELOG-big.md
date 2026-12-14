@@ -997,6 +997,14 @@ runtime. New or changed dependency entries still produce advisory hints.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4a5928d856793a2004e81b202d3a9f59d1795290">Target a populated Basecamp project in the live import check</a>. Thanks to xet7.</summary>
+
+The read-only Basecamp import check accepts a project ID and can require
+both card-table cards and to-dos before reporting success.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
