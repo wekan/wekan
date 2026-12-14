@@ -1357,6 +1357,9 @@ Windows Bun package checks now test drawing and PNG encoding with Canvas
 when the addon is present. The same probe passed using the staged macOS
 ARM64 Bun runtime and Canvas addon.
 
+[Recovery checks include Canvas in older Windows ZIPs](https://github.com/wekan/wekan/commit/5d17ad050fb3e47df4e1f1de944fb80640ed4d7e)
+when the addon is present and the ZIP's native-package manifest omits it.
+
 </details>
 
 Thanks to above GitHub users for their contributions.

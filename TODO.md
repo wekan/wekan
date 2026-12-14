@@ -181,7 +181,8 @@ details; WeKan's are below.
   are staged for native tests in `.tools/recovery/v13.56-bun-windows-native-test/`.
   The staged Bun, bcrypt, argon2, Sharp, and Canvas binaries have PE
   machine headers matching their respective Windows targets.
-  Run the Windows native addon and startup checks, package the tested
+  Run the Windows native addon checker from the current checkout so it
+  includes Canvas for the staged ZIPs. Run the startup checks, package the tested
   bundles, then build and test their single-file executables before upload.
 - Verify publication of the v13.57 WeKan and Ondra RISC-V Snaps. Both
   were absent from the December 14 GitHub asset inventory while the
