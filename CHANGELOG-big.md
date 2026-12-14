@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Enable Jira label write-back for independent Sync scopes](https://github.com/wekan/wekan/commit/04967e4d711398367d46b3ce89371c3d8e11f71e).
+  Card and swimlane Sync establish a label baseline before sending edits
+  to Jira. Re-enabling label write-back starts a fresh baseline.
+  Thanks to xet7.
+
 - [Write back OpenProject time entries from independent Sync scopes](https://github.com/wekan/wekan/commit/2eb58a9bd813c6a4c06ffe82082d09bb6451e920).
   Cards and swimlanes with their own OpenProject source can use a separate
   activity ID and credential. Chromium verified that both scopes send new
