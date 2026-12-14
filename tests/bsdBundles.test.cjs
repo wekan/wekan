@@ -67,7 +67,9 @@ test('the workflow: skip without a Node.js, verify every download, build and sta
   if (fs.existsSync(np)) {
     assert.match(fs.readFileSync(np, 'utf8'), new RegExp(`uses: vmactions/freebsd-vm@${pin[1]}`), 'node-patches uses the same commit');
   }
-  assert.match(workflow, /sha256sum -c "wekan-\$\{version\}-amd64\.zip\.sha256sum"/, 'the release bundle is verified');
+  assert.match(workflow, /asset="wekan-\$\{version\}-amd64\.zip"/);
+  assert.match(workflow, /download_release_asset_pair "\$GITHUB_REPOSITORY" "\$TAG" "\$asset"[\s\S]*?sha256sum -c "\$asset\.sha256sum"[\s\S]*?unzip -q "\$asset"/,
+    'stage both release assets with retries and verify the checksum before extracting');
   assert.match(workflow, /echo "\$NODE_SHA256  bsd-tools\/bin\/node" \| sha256sum -c -/, 'Node.js is verified');
   // FerretDB (the SQLite-only ferretdb-sqlite-<bsd>-<arch>, or the full one
   // until a release has it) is downloaded and checksum-verified by the helper.

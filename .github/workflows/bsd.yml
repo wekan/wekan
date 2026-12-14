@@ -130,9 +130,14 @@ jobs:
         run: |
           set -euo pipefail
           version="${TAG#v}"
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "wekan-${version}-amd64.zip" --pattern "wekan-${version}-amd64.zip.sha256sum"
-          sha256sum -c "wekan-${version}-amd64.zip.sha256sum"
-          unzip -q "wekan-${version}-amd64.zip"
+          asset="wekan-${version}-amd64.zip"
+          . releases/list-release-assets.sh
+          if ! download_release_asset_pair "$GITHUB_REPOSITORY" "$TAG" "$asset"; then
+            echo "::error::$TARGET: could not stage the published $asset and its checksum."
+            exit 1
+          fi
+          sha256sum -c "$asset.sha256sum"
+          unzip -q "$asset"
           mkdir -p bsd-tools/bin
           bash releases/fetch.sh -o bsd-tools/bin/node "$NODE_URL"
           [ -z "$NODE_SHA256" ] || echo "$NODE_SHA256  bsd-tools/bin/node" | sha256sum -c -
