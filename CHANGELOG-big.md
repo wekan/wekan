@@ -134,6 +134,14 @@ save responses and preserves assignments changed upstream.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7501cbe5906c7487793544e1380f8fdcdd8b521b">Load OpenProject List Sync status choices under URL prefixes</a>. Thanks to xet7.</summary>
+
+The List Sync status picker accepts links under the configured OpenProject
+prefix and still checks that each returned ID matches its status link.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
