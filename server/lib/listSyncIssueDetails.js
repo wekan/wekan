@@ -71,7 +71,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const byExternalId = new Map((tasks || []).map(t => [String(t.externalId), t]));
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...byExternalId.keys()] },
-  }, { fields: { _id: 1, syncExternalId: 1, labelIds: 1, syncLabelIds: 1, jiraLabelBaseline: 1, msTodoLabelBaseline: 1, plankaLabelBaseline: 1, syncIssueState: 1 } }).fetchAsync();
+  }, { fields: { _id: 1, syncExternalId: 1, syncChecklistSourceKey: 1, labelIds: 1, syncLabelIds: 1, jiraLabelBaseline: 1, msTodoLabelBaseline: 1, plankaLabelBaseline: 1, syncIssueState: 1 } }).fetchAsync();
   const assertCardCurrent = async card => {
     await assertCurrent();
     if ((cardScope || openProjectAttachments || basecampAttachments) && !await Cards.findOneAsync({ ...scope, _id: card._id,

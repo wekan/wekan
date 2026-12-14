@@ -404,6 +404,7 @@ Cards.attachSchema(
     // matches an already-imported card back to its external item on the next
     // run, instead of creating a duplicate.
     syncSourceKey: { type: String, optional: true },
+    syncChecklistSourceKey: { type: String, optional: true },
     // "Comments, labels, state and files" (models/lib/listSyncIssueDetails.js):
     // the labels sync put on the card - the only ones it ever takes off - and
     // the issue's state upstream, which Board View / Version Control shows.
@@ -1581,6 +1582,7 @@ Cards.helpers({
     delete cardData.syncExternalId;
     delete cardData.syncSourceType;
     delete cardData.syncSourceKey;
+    delete cardData.syncChecklistSourceKey;
     delete cardData.syncLastSource;
     delete cardData.jiraLabelBaseline;
     delete cardData.plankaLabelBaseline;

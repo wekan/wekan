@@ -57,7 +57,7 @@ function planSyncConflictResolution(conflicts, cards, tasks, list, sourceKey, re
   const preview = conflict && describeSyncConflict(conflict, card, task, list, sourceKey, cards);
   if (preview?.duplicate || preview?.archive) {
     if (preview.fingerprint !== resolution.fingerprint || resolution.choice !== 'detach') return null;
-    return { card, changes: {}, unset: { syncExternalId: '', syncSourceType: '', syncSourceKey: '', syncLastSource: '' } };
+    return { card, changes: {}, unset: { syncExternalId: '', syncSourceType: '', syncSourceKey: '', syncChecklistSourceKey: '', syncLastSource: '' } };
   }
   if (!preview?.fingerprint || preview.fingerprint !== resolution.fingerprint ||
       !['local', 'source'].includes(resolution.choice)) return null;

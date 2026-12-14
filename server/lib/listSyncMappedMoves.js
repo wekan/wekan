@@ -7,6 +7,7 @@ import Swimlanes from '/models/swimlanes';
 import { computeCardMoveModifier } from '/models/lib/cardMoveModifier';
 import { allowIsBoardMemberWithWriteAccess } from '/server/lib/utils';
 import { withListSyncLease } from '/server/lib/listSyncLease';
+import { sourceChecklistSync } from '/server/lib/listSyncChecklists';
 import { assertNoPendingListSyncOperation } from '/server/lib/listSyncOperations';
 
 const { assignedOnlyCardScope } = require('/models/lib/boardCardScope');
@@ -30,6 +31,7 @@ const projectLeasePrefixes = {
   meistertaskapi: 'meistertask-project:',
   businessmapapi: 'businessmap-board:',
   quireapi: 'quire-project:',
+  plannerapi: 'planner-plan:',
 };
 
 function mappedTarget(source) {
@@ -83,7 +85,7 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
     syncExternalId: { $in: tasks.map(task => String(task.externalId)) }, deletedAt: null,
   };
   const tracked = await Cards.find(position, { fields: {
-    title: 1, syncExternalId: 1, syncSourceKey: 1, listId: 1, swimlaneId: 1, archived: 1, sort: 1,
+    title: 1, syncExternalId: 1, syncSourceKey: 1, syncChecklistSourceKey: 1, listId: 1, swimlaneId: 1, archived: 1, sort: 1,
   } }).fetchAsync();
   const byExternalId = new Map();
   for (const card of tracked) {
@@ -149,10 +151,14 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
           throw new Meteor.Error('sync-settings-changed', 'The destination swimlane changed. Retry Sync.');
         }
         const selector = { ...position, _id: card._id, listId: from._id, archived: { $ne: true },
-          syncExternalId: card.syncExternalId, syncSourceKey: card.syncSourceKey, ...exactFieldSelector(card, ['swimlaneId', 'sort']) };
+          syncExternalId: card.syncExternalId, syncSourceKey: card.syncSourceKey, ...exactFieldSelector(card, ['swimlaneId', 'sort', 'syncChecklistSourceKey']) };
         const fields = computeCardMoveModifier(card, { listId: list._id, swimlaneId: swimlane._id, sort: -1 });
         await assertOrigin();
         await assertCurrent();
+        // Checklist IDs were derived from the source key used before the move.
+        if (card.syncSourceKey !== sourceKey && sourceChecklistSync[list.syncSource.type] && !card.syncChecklistSourceKey) {
+          fields.syncChecklistSourceKey = card.syncSourceKey;
+        }
         if (!await Cards.updateAsync(selector, { $set: { ...fields, syncSourceKey: sourceKey, lastMoveReason: '', dateLastActivity: new Date() } })) {
           throw new Meteor.Error('sync-settings-changed', 'A synced card changed while moving. Retry Sync.');
         }
