@@ -3170,6 +3170,16 @@ require('node:test').test('editing Jira Cloud text preserves external media in i
   await assert.rejects(liveCheck({ env, log, read: async () => ({
     key: 'TEST-6', fields: { description: missingTableSample },
   }) }), /expandable section and in a table cell/);
+  const captionEnv = { ...env, WEKAN_LIVE_JIRA_CAPTION_ISSUE: 'test-7' };
+  const captionRead = async target => {
+    assert.equal(target, 'https://fixture.atlassian.net/rest/api/3/issue/TEST-7?fields=description');
+    return { key: 'TEST-7', fields: { description: doc } };
+  };
+  assert.equal(await liveCheck({ env: captionEnv, log, read: captionRead }), 'passed');
+  assert.match(logs.at(-1), /preserves captioned images/);
+  await assert.rejects(liveCheck({ env: captionEnv, log, read: async () => ({
+    key: 'TEST-7', fields: { description: missingTableSample },
+  }) }), /captioned images at the top level/);
   assert.throws(() => jiraCloudDescription(markdown.replace('`[Jira media 1]`', ''), doc), /formatting|does not support/);
   const invalid = structuredClone(doc);
   invalid.content[2].content[1].attrs.url = 'invalid-url';

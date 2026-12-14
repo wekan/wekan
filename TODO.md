@@ -292,6 +292,8 @@ Completed import, export and sync changes are recorded in the
     Use its external media issue option to verify the outgoing media blocks
     in an expandable section and a table cell before testing the write.
     Include a media group with an external image and an uploaded file.
+    Use the caption issue option to verify a captioned image at the top
+    level, in an expandable section, and in a table cell before live write-back.
     For Data Center,
     [Atlassian documents multiline quotes and complex markup](https://confluence.atlassian.com/spaces/JIRA042/pages/231932484/Editing%2BRich-Text%2BFields).
     Nested multiline quote macros still need a Data Center renderer test

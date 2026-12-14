@@ -306,7 +306,12 @@ Set `WEKAN_LIVE_JIRA_EXTERNAL_MEDIA_ISSUE` to check external media separately.
 Use an issue with an external media block inside an expandable section and
 another inside a table cell. The check compares the original media blocks
 and their positions after preparing the edit. The external media issue takes
-precedence over the other issue keys.
+precedence over the panel, indentation, alignment, and main description keys.
+
+Set `WEKAN_LIVE_JIRA_CAPTION_ISSUE` to check captioned images. Use an issue
+with captioned images at the top level, in an expandable section, and in
+a table cell. The check compares the entire image and caption at their
+original positions. This issue key takes precedence over the other keys.
 
 To verify Jira accepts the write, separately use a scratch issue and run
 the write-back from WeKan.
