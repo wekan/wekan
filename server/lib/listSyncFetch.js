@@ -27,7 +27,7 @@ import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudg
 import { JIRA_SPRINT_FIELDS, jiraSprintCatalogValues, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
 import { allowedWorkLink, sameScalarWorkValue, sameCustomChoice } from '/models/lib/openProjectApiExport';
 import { openProjectSprintAssignment, openProjectVersionReferenceLinks, openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, OPENPROJECT_VERSION_PATH, OPENPROJECT_CATEGORY_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
-import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, isoDurationHours, sameOpenProjectDuration, sameOpenProjectEffort } from '/models/lib/openProjectDurations';
+import { openProjectQueryWorkspaceId, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, isoDurationHours, sameOpenProjectDuration, sameOpenProjectEffort } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraSyncWebLinks, readJiraCloudIssueHistories, readJiraDataCenterIssueHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
 import { jiraProjectComponents } from '/models/lib/jiraProjectComponents';
 import { JIRA_COMPUTED_TIME_FIELDS } from '/models/lib/jiraVotes';
@@ -1840,8 +1840,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
     let body;
     if (filterId) {
       const query = await get(`/api/v3/queries/${filterId}?${paging}`);
-      const href = query?._links?.project?.href;
-      const owner = typeof href === 'string' && /\/api\/v3\/(?:projects|workspaces)\/(\d+)\/?$/.exec(href)?.[1];
+      const owner = openProjectQueryWorkspaceId(query?._links?.project?.href, base);
       if (String(query?.id) !== filterId || owner !== projectId) throw new Error('The OpenProject query must belong to the configured project');
       body = query._embedded?.results;
     } else {

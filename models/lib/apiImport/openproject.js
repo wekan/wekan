@@ -2,7 +2,7 @@ import openProjectDurations from '../openProjectDurations.js';
 
 import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectPlanningAssignmentId, matchesOpenProjectPlanningResource, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from '../openProjectVersions.js';
 
-const { OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_WORKSPACE_PATH } = openProjectDurations;
+const { OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_WORKSPACE_PATH, openProjectQueryWorkspaceId } = openProjectDurations;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
 
@@ -1017,9 +1017,8 @@ export async function listSyncSavedFilters(credentials, projectId, request) {
   const filters = [{ project_id: { operator: '=', values: [String(project.id)] } }];
   const queries = await collection(get, '/api/v3/queries', filters);
   return queries.filter(query => {
-    const href = query._links?.project?.href;
-    const owner = typeof href === 'string' && /\/api\/v3\/(?:projects|workspaces)\/([1-9]\d*)$/.exec(href);
-    return query._type === 'Query' && owner && owner[1] === String(project.id);
+    const owner = openProjectQueryWorkspaceId(query._links?.project?.href, credentials.url);
+    return query._type === 'Query' && owner === String(project.id);
   }).map(({ id, name }) => {
     if (typeof name !== 'string' || !name.trim()) throw new Error('Invalid OpenProject saved query');
     return { id: String(id), name };

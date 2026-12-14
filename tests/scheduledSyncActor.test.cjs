@@ -708,18 +708,19 @@ test('Jira saved filter lookup reads Cloud pages and Data Center favorites', asy
 
 test('OpenProject saved query lookup uses the resolved project ID and excludes unrelated queries', async () => {
   const { listSyncSavedFilters } = await import('../models/lib/apiImport/openproject.js');
-  const credentials = { url: 'https://openproject.example', token: 'fixture' };
+  const credentials = { url: 'https://openproject.example/op', token: 'fixture' };
   const query = (id, name, href) => ({ _type: 'Query', id, name, _links: { project: { href } } });
   assert.deepEqual(await listSyncSavedFilters(credentials, 'demo', async address => {
     const url = new URL(address);
-    if (url.pathname === '/api/v3/projects/demo') return { id: 8, identifier: 'demo' };
-    assert.equal(url.pathname, '/api/v3/queries');
+    if (url.pathname === '/op/api/v3/projects/demo') return { id: 8, identifier: 'demo' };
+    assert.equal(url.pathname, '/op/api/v3/queries');
     assert.deepEqual(JSON.parse(url.searchParams.get('filters')), [{ project_id: { operator: '=', values: ['8'] } }]);
-    return { total: 4, count: 4, _embedded: { elements: [
+    return { total: 5, count: 5, _embedded: { elements: [
       query(10, 'Ready', '/api/v3/projects/8'),
-      query(11, 'Done', '/api/v3/workspaces/8'),
+      query(11, 'Done', 'https://openproject.example/op/api/v3/workspaces/8/'),
       query(12, 'Other', '/api/v3/projects/9'),
       query(13, 'Global', null),
+      query(14, 'Other instance', 'https://other.example/op/api/v3/workspaces/8'),
     ] } };
   }), [{ id: '10', name: 'Ready' }, { id: '11', name: 'Done' }]);
 });
