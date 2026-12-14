@@ -465,7 +465,7 @@ jobs:
                   echo "::error::The ARMHF shell started under QEMU, but binfmt cannot run its ARM subprocesses."
                   exit 1
                 fi
-                if ! /bundle/node --version; then
+                if ! LD_LIBRARY_PATH="/bundle/node-runtime${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" /bundle/node --version; then
                   echo "::error::The ARMHF shell started, but the bundled Node.js could not run in the smoke-test userspace."
                   exit 1
                 fi
