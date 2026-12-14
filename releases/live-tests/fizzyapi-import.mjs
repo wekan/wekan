@@ -29,6 +29,8 @@ export default async function run({ log = console.log, readRequest = request, en
   const boards = await read(list(credentials, readRequest));
   if (!boards.some(board => board.id === id)) throw new Error('Fizzy discovery did not return the configured board.');
   const fields = ['title', 'checklists', 'comments', 'people'];
+  const attachmentCardId = env.WEKAN_LIVE_FIZZY_ATTACHMENT_CARD?.trim();
+  if (attachmentCardId) fields.push('attachments');
   const verifyCapped = env.WEKAN_LIVE_FIZZY_VERIFY_CAPPED_ASSIGNEES === '1';
   const snapshot = await read(verifyCapped
     ? fetchForSync(credentials, id, readRequest, [...fields, 'fizzyPeople'])
@@ -51,14 +53,31 @@ export default async function run({ log = console.log, readRequest = request, en
     throw new Error('Use a card with more than five visible assignees and confirm that the token can read board access and assignee filters.');
   }
   if (verifyCapped) log('  ok - capped assignees are discovered while the member snapshot remains incomplete');
-  const column = snapshot.columns.find(column => snapshot.tasks.some(card => card.column?.id === column.id));
+  const attachmentCard = attachmentCardId && snapshot.tasks.find(card => card.id === attachmentCardId);
+  if (attachmentCardId && (!attachmentCard?.column?.id ||
+      !parsed.tasks.find(task => task.externalId === attachmentCardId)?.attachments?.length)) {
+    throw new Error('Use an attached Fizzy card in a mapped column of the configured board.');
+  }
+  const column = snapshot.columns.find(column => attachmentCard
+    ? column.id === attachmentCard.column.id
+    : snapshot.tasks.some(card => card.column?.id === column.id));
   const choices = await read(listSyncFizzyColumns(credentials, id, readRequest));
   const target = column && id + '/' + column.id;
   if (!choices.some(choice => choice.id === target)) throw new Error('Column discovery did not return the populated column.');
-  const scoped = await read(fetchForSync(credentials, target, readRequest, ['title']));
+  const scoped = await read(fetchForSync(credentials, target, readRequest, attachmentCardId ? ['title', 'attachments'] : ['title']));
   const matches = new Set(snapshot.tasks.filter(card => card.column?.id === column.id).map(card => card.id));
   if (scoped.tasks.length !== matches.size || scoped.tasks.some(card => !matches.has(card.id))) {
     throw new Error('The scoped read differed from the board snapshot. Retry with a stable board.');
+  }
+  if (attachmentCard) {
+    const scopedCard = scoped.tasks.find(card => card.id === attachmentCardId);
+    const paths = card => (card?.attachments || []).map(file => file.path).sort();
+    const expected = paths(attachmentCard);
+    const actual = paths(scopedCard);
+    if (expected.length !== actual.length || expected.some((path, index) => path !== actual[index])) {
+      throw new Error('The scoped read differed from the board attachment inventory. Retry with a stable card.');
+    }
+    log('  ok - board and mapped column reads returned the same attachment inventory');
   }
   log('PASS fizzyapi-import: verified card states, steps, comments, assignees and a column-scoped read');
   return 'passed';

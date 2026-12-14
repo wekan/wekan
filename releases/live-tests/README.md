@@ -240,8 +240,11 @@ snapshot as incomplete.
    reports the new name for the same ID and that the scoped API reads report
    the moved card only in the destination.
 3. Repeat with published cards containing attachments on both disk-backed
-   and CDN-backed Fizzy test installations. Check that the imported and
-   synced files open in WeKan and match the original files.
+   and CDN-backed Fizzy test installations. Set
+   `WEKAN_LIVE_FIZZY_ATTACHMENT_CARD` to a Fizzy card ID to verify the board
+   and mapped column reads return the same attachment inventory. Run it
+   before and after the move. Check in WeKan that the original card ID and
+   steps survive, and that the copied files open and match the originals.
 
 ## Microsoft Lists import and Sync
 
