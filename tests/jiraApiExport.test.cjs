@@ -417,6 +417,7 @@ test('exports dated Jira worklogs without adjusting estimates or retrying uncert
     { date: '2026-03-01', hours: 1.25, note: 'Private note', author: 'Somebody' },
     { date: '2026-03-02', hours: 1 },
     { date: '2026-03-03', hours: 0.5 },
+    { date: '2026-03-04', hours: 0.25 },
     { date: '2026-02-30', hours: 0.5 },
   ];
   for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
@@ -436,9 +437,10 @@ test('exports dated Jira worklogs without adjusting estimates or retrying uncert
       { started: '2026-03-01T00:00:00.000+0000', timeSpentSeconds: 4500 },
       { started: '2026-03-02T00:00:00.000+0000', timeSpentSeconds: 3600 },
       { started: '2026-03-03T00:00:00.000+0000', timeSpentSeconds: 1800 },
+      { started: '2026-03-04T00:00:00.000+0000', timeSpentSeconds: 900 },
     ]);
     assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
-      skippedWorklogs: 2, unknownWorklogs: 1 });
+      skippedWorklogs: 2, unknownWorklogs: 2 });
   }
 });
 

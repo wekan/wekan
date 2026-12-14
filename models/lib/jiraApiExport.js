@@ -562,15 +562,17 @@ async function exportIssueWorklogs(client, base, key, issueId, entries, spentTim
   }
   let skipped = entries.length - worklogs.length;
   let unknown = 0;
+  const receivedIds = new Set();
   const path = `${base}/issue/${key}/worklog?adjustEstimate=leave${client.cloud ? '&notifyUsers=false' : ''}`;
   for (const body of worklogs) {
     try {
       const result = await client.post(path, body);
-      if (typeof result?.id !== 'string' || !/^[1-9]\d{0,19}$/.test(result.id) ||
+      if (typeof result?.id !== 'string' || !/^[1-9]\d{0,19}$/.test(result.id) || receivedIds.has(result.id) ||
           result.issueId !== issueId || result.timeSpentSeconds !== body.timeSpentSeconds ||
           typeof result.started !== 'string' || Date.parse(result.started) !== Date.parse(body.started)) {
         unknown++;
       }
+      if (typeof result?.id === 'string' && /^[1-9]\d{0,19}$/.test(result.id)) receivedIds.add(result.id);
     } catch (error) {
       if (error?.status >= 400 && error.status < 500 && error.status !== 408) skipped++;
       else unknown++;
