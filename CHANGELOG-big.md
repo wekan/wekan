@@ -1212,6 +1212,16 @@ URLs in those files.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/11053d7aac73f9c20981545a555bbdced01114c4">Complete the Caddy plugin query audit</a>. Thanks to xet7.</summary>
+
+The Caddy plugin applies explicit database comparisons to board, lane, label,
+checklist and user query values. The local selector audit passes and now
+distinguishes stored documents and response payloads from query filters.
+[Plugin change](https://github.com/wekan/caddy-wekan-plugin/commit/96d515e6130de1649a3bd9846bc83ef5c9d4fade).
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
