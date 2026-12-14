@@ -272,6 +272,9 @@ Completed import, export and sync changes are recorded in the
     Check a board with multiple swimlanes and a paginated destination
     column. Use the [read-only destination check](releases/live-tests/README.md#kanbanflow-mapped-columns),
     then verify that the card keeps its ID and local checklist in WeKan.
+  - **Tasks.org CalDAV** needs a live check against Tasks.org Cloud using
+    an authorized account with shared and recurring tasks. Verify the
+    reported local times and the card IDs after renames and reduced access.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
