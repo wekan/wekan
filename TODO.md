@@ -496,8 +496,6 @@ not have:
   and check Jira’s behavior when clearing a sprint date.
 - Verify behavior when time tracking fields are unavailable on Jira Cloud
   and when tracking is disabled on Jira Data Center.
-- Verify Jira assignee List Sync against live Cloud and Data Center projects,
-  including Cloud accounts with hidden email addresses.
 - Verify scalar custom-field write-back against a live OpenProject form
   that exposes a read-only field. The unit test covers a read-only field
   alongside a permitted edit. A calculated field seeded in a disposable

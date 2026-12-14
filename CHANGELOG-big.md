@@ -107,6 +107,12 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Verify Jira assignee List Sync mapping against live [Cloud](https://ecosystem.atlassian.net/browse/AMPS-536)
+  and [Data Center](https://jira.atlassian.com/browse/JRASERVER-9) issue data.
+  Cloud used account IDs when the API withheld email addresses. Data Center
+  used usernames. Both mapped unassigned issues to an empty field.
+  Thanks to xet7.
+
 - Verify Jira Cloud status category timestamps against [a live issue's history](https://ecosystem.atlassian.net/browse/AMPS-536).
   Import and List Sync preserved the timestamp of the move from New to
   Resolved. Jira kept that timestamp through four later transitions within
