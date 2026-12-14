@@ -9,7 +9,12 @@ function pendingTodoistOccurrence(card, source) {
     card.syncTodoistOccurrence?.since?.getTime() === since.getTime() && Boolean(card.syncTodoistOccurrence.date);
 }
 
-const SCOPED_ARCHIVE_SOURCES = ['todoistapi', 'googletasks'];
+const completionFields = {
+  todoistapi: 'todoistCompletionSince',
+  googletasks: 'googleTasksCompletionSince',
+  mstodo: 'msTodoCompletionSince',
+};
+const SCOPED_ARCHIVE_SOURCES = Object.keys(completionFields);
 
 function isLocallyArchivedSyncTask(card) {
   return card?.archived === true && !card.deletedAt && SCOPED_ARCHIVE_SOURCES.includes(card.syncSourceType) &&
@@ -21,7 +26,7 @@ function isLocallyArchivedSyncTask(card) {
 function pendingScopedTaskArchive(card, source) {
   if (pendingTodoistOccurrence(card, source)) return true;
   if (!isLocallyArchivedSyncTask(card) || card.syncSourceType !== source?.type || source.writeBack !== true) return false;
-  const since = source.type === 'googletasks' ? source.googleTasksCompletionSince : source.todoistCompletionSince;
+  const since = source[completionFields[source.type]];
   return since instanceof Date && card.archivedAt >= since && !card.syncTodoistOccurrence;
 }
 

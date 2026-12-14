@@ -506,30 +506,45 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
       msTodoLabelSnapshots.set(card._id, { localIds, patch });
     }
   }
-  const stateSince = cardScope ? undefined : source.mstodoStateSince;
+  const stateSince = cardScope ? source.msTodoCompletionSince : source.mstodoStateSince;
   const openStatuses = ['notStarted', 'inProgress', 'waitingOnOthers', 'deferred'];
   for (const card of stateSince ? cards : []) {
     if (writes >= MAX_WRITES_PER_RUN) break;
     const { listId, task } = targets.get(card.syncExternalId);
-    if (task.recurrence) continue;
+    if (task.recurrence || (cardScope && !task['@odata.etag'])) continue;
     const close = card.archived === true && openStatuses.includes(task.status) && card.archivedAt >= stateSince &&
       card.archivedAt?.getTime() !== card.syncArchivedFromSourceAt?.getTime();
     const previous = card.syncMsTodoPreviousStatus;
     const restore = card.archived !== true && openStatuses.includes(previous) &&
-      (task.status === 'completed' || openStatuses.includes(task.status));
+      (task.status === 'completed' || openStatuses.includes(task.status)) &&
+      (!cardScope || card.archivedAt >= stateSince);
     if (!close && !restore) continue;
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
       ['syncExternalId', 'archived', 'archivedAt', 'syncMsTodoPreviousStatus', 'syncArchivedFromSourceAt']) };
     await assertCurrent();
     // Save the previous status before PATCH so a lost response does not
     // prevent a later restore. A fresh Graph read verifies the current status.
-    const stillCurrent = close && previous !== task.status
+    const claimClose = close && previous !== task.status;
+    const stillCurrent = claimClose
       ? await Cards.updateAsync(selector, { $set: { syncMsTodoPreviousStatus: task.status } })
       : await Cards.findOneAsync(selector, { fields: { _id: 1 } });
     if (!stillCurrent) continue;
     if (close || task.status === 'completed') {
       await assertCurrent();
-      await patchMicrosoftTask(credential, listId, task, request, { status: close ? 'completed' : previous });
+      try {
+        await patchMicrosoftTask(credential, listId, task, request, { status: close ? 'completed' : previous });
+      } catch (error) {
+        if (claimClose && error.status === 412) {
+          // A rejected precondition leaves the original close receipt intact.
+          await assertCurrent();
+          await Cards.updateAsync({ boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
+            _id: card._id, syncExternalId: card.syncExternalId, archivedAt: card.archivedAt,
+            syncMsTodoPreviousStatus: task.status }, previous === undefined
+            ? { $unset: { syncMsTodoPreviousStatus: '' } }
+            : { $set: { syncMsTodoPreviousStatus: previous } });
+        }
+        throw error;
+      }
       writes += 1;
     }
     await assertCurrent();

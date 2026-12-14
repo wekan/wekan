@@ -864,6 +864,10 @@ template(name="scopedSyncSettingsPopup")
             label
               input(type="checkbox" name="googleTasksCompletionWriteBack" checked=scopeGoogleTasksCompletionSelected disabled=busy)
               |  WeKan → Google Tasks ({{_ 'archive-card'}}, {{_ 'restore'}})
+          if scopeMsTodoCompletionWriteBack
+            label
+              input(type="checkbox" name="msTodoCompletionWriteBack" checked=scopeMsTodoCompletionSelected disabled=busy)
+              |  WeKan → Microsoft To Do ({{_ 'archive-card'}}, {{_ 'restore'}})
           if scopeTodoistCompletionWriteBack
             label
               input(type="checkbox" name="todoistCompletionWriteBack" checked=scopeTodoistCompletionSelected disabled=busy)

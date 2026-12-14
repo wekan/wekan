@@ -28,6 +28,7 @@ describe('List Sync Microsoft To Do write-back', function () {
     const other = { id: 'T2', title: 'Valve', status: 'notStarted', isReminderOn: false, '@odata.etag': '"version-1"' };
     const remoteTasks = () => [...(task.removed ? [] : [{ ...task }]), { ...other }];
     const writes = [];
+    let conflictOnCompletion = false;
     const request = async (url, options) => {
       const { pathname } = new URL(url);
       if (pathname.endsWith('/todo/lists')) return { value: [{ id: 'L1', displayName: 'Pumps' }] };
@@ -35,6 +36,10 @@ describe('List Sync Microsoft To Do write-back', function () {
       assert.equal(pathname, '/v1.0/me/todo/lists/L1/tasks/T1');
       assert.equal(options.method, 'PATCH');
       assert.equal(options.headers['If-Match'], '"version-1"');
+      if (conflictOnCompletion && options.body.status === 'completed') {
+        task.status = 'completed';
+        throw Object.assign(new Error('Graph precondition failed'), { status: 412 });
+      }
       writes.push(options.body);
       Object.assign(task, options.body);
       return { ...task };
@@ -42,7 +47,7 @@ describe('List Sync Microsoft To Do write-back', function () {
     const fetchers = { mstodo: async () => ({ mstodo: true, lists: [{ id: 'L1', displayName: 'Pumps', tasks: remoteTasks() }] }) };
     const run = (options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, writeBackIo: { request }, ...options }));
     const card = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
-    let scopeKey;
+    const scopeKeys = [];
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: `mstodo-${actor}`, profile: {} });
       await Boards.rawCollection().insertOne({ _id: boardId, title: 'Pumps', permission: 'private', archived: false,
@@ -134,9 +139,9 @@ describe('List Sync Microsoft To Do write-back', function () {
       const label = { _id: Random.id(), name: 'Ready', color: 'blue' };
       await Boards.rawCollection().updateOne({ _id: boardId }, { $push: { labels: label } });
       const [settings] = await as(() => Meteor.server.method_handlers.getScopedSyncSettings.apply(context, ['card', local._id]));
-      scopeKey = settings.key;
+      scopeKeys.push(settings.key);
       await as(() => Meteor.server.method_handlers.setScopedSyncSettings.apply(context, ['card', local._id, listId, {
-        key: scopeKey, version: settings.version, sourceKey: local.syncSourceKey, token: 'fixture',
+        key: settings.key, version: settings.version, sourceKey: local.syncSourceKey, token: 'fixture',
         fields: ['title', 'labels'], archiveCards: false, writeBack: true,
       }]));
       assert.equal((await runCard()).error, undefined);
@@ -148,8 +153,63 @@ describe('List Sync Microsoft To Do write-back', function () {
       assert.equal(writes.length, 4);
       assert.deepEqual((await card('T1')).msTodoLabelBaseline.categories, ['Ready']);
       assert.equal((await card('T2')).msTodoLabelBaseline, undefined);
+
+      const runSwimlane = () => run({
+        targetSwimlane: { swimlaneId, sourceKey: local.syncSourceKey },
+        assertConflictAccess: async () => null,
+      });
+      const archive = at => Cards.rawCollection().updateOne({ _id: local._id }, { $set: { archived: true, archivedAt: at } });
+      const restore = () => Cards.rawCollection().updateOne({ _id: local._id }, { $set: { archived: false } });
+      const originalArchive = new Date(Date.now() - 60000);
+      for (const [type, id, runScope] of [['card', local._id, runCard], ['swimlane', swimlaneId, runSwimlane]]) {
+        const [current] = await as(() => Meteor.server.method_handlers.getScopedSyncSettings.apply(context, [type, id]));
+        if (!scopeKeys.includes(current.key)) scopeKeys.push(current.key);
+        await as(() => Meteor.server.method_handlers.setScopedSyncSettings.apply(context, [type, id, listId, {
+          key: current.key, version: current.version, sourceKey: local.syncSourceKey, token: 'fixture',
+          fields: ['title'], archiveCards: false, writeBack: true, msTodoCompletionWriteBack: true,
+        }]));
+        const before = writes.length;
+        await archive(originalArchive);
+        await runScope();
+        assert.equal(writes.length, before);
+
+        await archive(new Date());
+        const canRun = () => as(() => Meteor.server.method_handlers.canRunScopedSync.call(context, type, id));
+        assert.equal(await canRun(), true);
+        task.recurrence = { pattern: { type: 'daily', interval: 1 }, range: { type: 'noEnd', startDate: '2026-12-10' } };
+        assert.equal((await runScope()).error, undefined);
+        assert.equal(writes.length, before);
+        delete task.recurrence;
+        const etag = task['@odata.etag'];
+        delete task['@odata.etag'];
+        assert.equal((await runScope()).error, undefined);
+        assert.equal(writes.length, before);
+        task['@odata.etag'] = etag;
+
+        conflictOnCompletion = true;
+        assert.match((await runScope()).error, /precondition failed/);
+        conflictOnCompletion = false;
+        assert.equal((await card('T1')).syncMsTodoPreviousStatus, undefined);
+        await restore();
+        assert.equal((await runScope()).error, undefined);
+        assert.equal(task.status, 'completed');
+        assert.equal(writes.length, before);
+
+        const priorStatus = type === 'card' ? 'waitingOnOthers' : 'deferred';
+        task.status = priorStatus;
+        await archive(new Date());
+        assert.equal((await runScope()).error, undefined);
+        assert.equal((await runScope()).error, undefined);
+        assert.equal((await card('T1')).syncMsTodoPreviousStatus, priorStatus);
+        await restore();
+        assert.equal((await runScope()).error, undefined);
+        assert.equal((await runScope()).error, undefined);
+        assert.deepEqual(writes.slice(before), [{ status: 'completed' }, { status: priorStatus }]);
+        assert.equal((await card('T1')).syncMsTodoPreviousStatus, undefined);
+        assert.equal(other.status, 'notStarted');
+      }
     } finally {
-      if (scopeKey) await Cards.rawDatabase().collection('scopedSyncSettings').deleteOne({ _id: scopeKey });
+      await Cards.rawDatabase().collection('scopedSyncSettings').deleteMany({ _id: { $in: scopeKeys } });
       await ListSyncTargets.rawCollection().deleteMany({ listId });
       await ListSyncCredentials.rawCollection().deleteMany({ listId });
       await Cards.rawCollection().deleteMany({ boardId });

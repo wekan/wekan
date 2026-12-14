@@ -855,8 +855,10 @@ precedence. Categories already seen on tasks can be assigned with
 defined in Outlook.
 The separate archive and restore option completes non-recurring tasks
 when their cards are archived in WeKan. Restoring a card returns a task
-that WeKan completed to its previous status. Select **Due date** to
-synchronize the timestamp in UTC, including changes and removals.
+that WeKan completed to its previous status. A board admin can also enable
+this option for an independent card or swimlane source. Those scopes use
+the task's ETag and send archive actions made after activation.
+Select **Due date** to synchronize the timestamp in UTC, including changes and removals.
 WeKan resolves IANA zones and the world-default CLDR mappings for
 Windows zones. An ambiguous or nonexistent local time needs an explicit
 UTC offset.

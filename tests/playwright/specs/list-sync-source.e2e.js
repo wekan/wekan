@@ -8284,6 +8284,7 @@ test('OpenProject List Sync conflict preview distinguishes repeated hierarchy ch
 for (const [provider, type, option] of [
   ['Todoist', 'todoistapi', 'todoistCompletionWriteBack'],
   ['Google Tasks', 'googletasks', 'googleTasksCompletionWriteBack'],
+  ['Microsoft To Do', 'mstodo', 'msTodoCompletionWriteBack'],
 ]) {
   test(`independent ${provider} completion stays available after archiving a linked card`, async ({ boardPage: page, board }) => {
     const [listId] = board.listIds;
