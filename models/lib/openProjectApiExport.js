@@ -1550,7 +1550,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const preview = await postToCollection('/form', proposed).catch(() => undefined);
         const { schema, payload, validationErrors } = preview?._embedded || {};
         if (preview?._type === 'Form' && schema?.sprint?.writable === true &&
-            !Object.keys(validationErrors || {}).length && payload?._links?.sprint?.href === link.href) {
+            !Object.keys(validationErrors || {}).length && openProjectVersions.openProjectSprintAssignment(payload) === link.href) {
           sprintLink = link;
           body._links = proposed._links;
         }
@@ -1571,7 +1571,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           projectPath !== `/api/v3/workspaces/${projectId}`)) {
       return { created, stoppedAt: cardId, outcome: 'unknown', status: 0, remaining: requests.length - position - 1, ...omissions() };
     }
-    if (sprintLink && result._links?.sprint?.href !== sprintLink.href) skippedSprints += 1;
+    if (sprintLink && openProjectVersions.openProjectSprintAssignment(result) !== sprintLink.href) skippedSprints += 1;
     if (completionStatus && (!body._links?.status || result._links?.status?.href !== body._links.status.href)) {
       skippedDueComplete += 1;
     }
