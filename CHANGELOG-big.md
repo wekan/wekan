@@ -109,6 +109,13 @@ CalDAV collections.
 
 This release improves List Sync previews and tests:
 
+- Report CalDAV recurrence exceptions during task import. A series with
+  excluded, additional, or rescheduled occurrences keeps its UID on one
+  card and is flagged in the import report. Chromium verified that a series
+  with an excluded occurrence has no automatic card recurrence.
+  [Implementation](https://github.com/wekan/wekan/commit/4daef103f8b9c8f4844b5e4897e5cdc641300c69).
+  Thanks to xet7.
+
 - Calculate CalDAV due dates when a task provides a start and duration.
   Calendar days follow the task's time zone, and hours use elapsed time.
   Radicale verified both cases across a daylight-saving transition.
