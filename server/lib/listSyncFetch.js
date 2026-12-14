@@ -23,7 +23,7 @@ import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, repositoryMemberSnapshots, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
-import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, openProjectApiPath, confirmsOpenProjectComment, matchesOpenProjectPhase, matchesOpenProjectSchema, normalizeOpenProjectTimeEntryLinks, normalizeOpenProjectWorkPackagePaths, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails, readOpenProjectVersionChoices } from '/models/lib/apiImport/openproject';
+import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, confirmsOpenProjectComment, matchesOpenProjectPhase, matchesOpenProjectSchema, normalizeOpenProjectTimeEntryLinks, normalizeOpenProjectWorkPackagePaths, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails, readOpenProjectVersionChoices } from '/models/lib/apiImport/openproject';
 import { JIRA_SPRINT_FIELDS, jiraSprintCatalogValues, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
 import { allowedWorkLink, sameScalarWorkValue, sameCustomChoice } from '/models/lib/openProjectApiExport';
 import { openProjectSprintAssignment, openProjectVersionReferenceLinks, openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, OPENPROJECT_VERSION_PATH, OPENPROJECT_CATEGORY_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
@@ -1440,7 +1440,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       const phaseProject = field === 'projectPhase' ? openProjectWriteBackProjectId(workPackage, base) : undefined;
       const candidates = [
         ...(Array.isArray(links) ? links : []),
-        ...(Array.isArray(embedded) ? embedded.map(value => {
+        ...(Array.isArray(embedded) ? embedded.flatMap(value => {
+          if (field === 'priority' && (value?.isActive === false || value?.active === false)) return [];
           const href = value?._links?.self?.href;
           const title = field === 'budget' ? value?.subject : value?.name;
           if (field === 'projectPhase' &&
@@ -1465,7 +1466,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
               return matchesOpenProjectPhase(body, href, phaseProject, servicePath, base) ? body : undefined;
             }
             const self = openProjectResourcePath(body?._links?.self?.href, base);
-            return self === href && !(field === 'priority' && body.active === false)
+            return self === href && !(field === 'priority' && (body.isActive === false || body.active === false))
               ? body : undefined;
           },
           unnamed.map(href => ({ _links: { [field]: { href } } })),

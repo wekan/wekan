@@ -1424,6 +1424,22 @@ test('OpenProject priority write-back uses the advertised collection and skips i
   assert.match(await inactive.context.updateOpenProjectWorkPackage(config, credential, workPackage, { priority: 'High' }),
     /unique allowed value/);
   assert.equal(inactive.calls.length, 2);
+
+  const inactivePriority = catalog(false).body._embedded.elements[0];
+  const embedded = harness([{ body: { _embedded: { schema: {
+    priority: { writable: true, _embedded: { allowedValues: [inactivePriority] } },
+  } } } }]);
+  assert.match(await embedded.context.updateOpenProjectWorkPackage(config, credential, workPackage, { priority: 'High' }),
+    /unique allowed value/);
+  assert.equal(embedded.calls.length, 1);
+
+  const { readOpenProjectLinkTitles } = await import('../models/lib/apiImport/openproject.js');
+  const unnamed = harness([{ body: { _embedded: { schema: {
+    priority: { writable: true, _links: { allowedValues: [{ href }] } },
+  } } } }, { body: inactivePriority }], { readOpenProjectLinkTitles });
+  assert.match(await unnamed.context.updateOpenProjectWorkPackage(config, credential, workPackage, { priority: 'High' }),
+    /unique allowed value/);
+  assert.equal(unnamed.calls.length, 2);
 });
 
 test('OpenProject writes a work package type only after the versioned form confirms it', async () => {
