@@ -338,9 +338,10 @@ Completed import, export and sync changes are recorded in the
   follow the [List Sync verification steps](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#openproject-source-custom-field-objects)
   in the running app. Include a calculated field that returns an error,
   then correct the calculation and confirm Sync clears its saved error.
-  Verify summarized costs on a workspace that grants access to the cost
-  report. The public workspace supplied the source path and returned HTTP
-  403 when reading the report itself.
+  Verify summarized cost import and Sync on a workspace that grants access
+  to the cost report. Compare the units for two cost types and compare a
+  credential that can see all project costs with one that can see only its
+  own. The public workspace returned HTTP 403 for the report.
   Add typed API export and write-back for remaining fields whose destination
   forms permit edits.
 
