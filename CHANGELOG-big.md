@@ -136,8 +136,9 @@ This release improves List Sync previews and tests:
 - Remove stale OpenProject object values from List Sync when the API
   explicitly returns a number, checkbox, plain or formatted text, or a
   list of scalar values for the same custom field, even when the response
-  also contains a saved copy of the object. Omitted values and unrelated
-  fields keep their saved objects. Thanks to xet7.
+  also contains a saved copy of the object. Sync keeps saved objects for
+  unrelated fields even when the response contains newer objects elsewhere.
+  Thanks to xet7.
 
 - Preserve Jira worklog durations to the second when importing time
   entries. Short entries no longer accumulate rounding differences or

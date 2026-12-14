@@ -768,17 +768,14 @@ function openProjectTextValue(workPackage, field, { allowSingleCategoryCollectio
     const records = Object.entries(workPackage || {}).filter(([key, value]) =>
       isOpenProjectCustomFieldObjectRecord(key, value));
     try {
-      if (records.length) {
-        const value = stableStringify(Object.fromEntries(records));
-        return validOpenProjectCustomFieldObjects(value) ? value : undefined;
-      }
       const portable = workPackage?.customFieldObjects;
-      if (!validOpenProjectCustomFieldObjects(portable)) return undefined;
-      const fallback = JSON.parse(portable);
-      const cleared = clearedOpenProjectCustomFieldObjects(workPackage);
-      const remaining = Object.entries(fallback).filter(([key]) => !cleared.includes(key));
-      return remaining.length || !Object.keys(fallback).length
-        ? stableStringify(Object.fromEntries(remaining)) : undefined;
+      const hasFallback = validOpenProjectCustomFieldObjects(portable);
+      const fallback = hasFallback ? Object.entries(JSON.parse(portable)) : [];
+      const cleared = new Set(clearedOpenProjectCustomFieldObjects(workPackage));
+      const remaining = fallback.filter(([key]) => !cleared.has(key));
+      if (!records.length && !remaining.length && (!hasFallback || fallback.length)) return undefined;
+      const value = stableStringify(Object.fromEntries([...remaining, ...records]));
+      return validOpenProjectCustomFieldObjects(value) ? value : undefined;
     } catch {
       return undefined;
     }
