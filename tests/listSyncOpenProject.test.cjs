@@ -1294,16 +1294,17 @@ test('OpenProject Sync writes prefixed assignee and responsible choices only aft
     schema: { [field]: { writable: true } }, payload: { _links: { [field]: { href } } },
   } } });
   const upstream = { id: 41, lockVersion: 7, _links: { assignee: null, responsible: { href: null } } };
-  for (const mode of ['allowed', 'rejected', 'changed']) {
-    const allowed = mode === 'allowed';
+  for (const mode of ['allowed', 'absolute', 'foreign', 'rejected', 'changed']) {
+    const allowed = ['allowed', 'absolute'].includes(mode);
+    const receiptBase = mode === 'absolute' ? source.url : prefix;
     const current = { ...upstream, _links: { ...upstream._links,
       responsible: mode === 'changed' ? { href: prefix + '/api/v3/users/11' } : null,
     } };
-    const saved = { assignee: { href: prefix + assignee.href } };
-    if (allowed) saved.responsible = { href: prefix + responsible.href };
+    const saved = { assignee: { href: receiptBase + assignee.href } };
+    if (allowed) saved.responsible = { href: receiptBase + responsible.href };
     const { context, calls } = harness([
-      form('assignee', prefix + assignee.href),
-      form('responsible', (mode === 'rejected' ? '/other' : prefix) + responsible.href),
+      form('assignee', receiptBase + assignee.href),
+      form('responsible', (mode === 'rejected' ? '/other' : mode === 'foreign' ? 'https://other.example.test/tracker' : receiptBase) + responsible.href),
       { body: current },
       { body: { id: 41, _links: saved } },
     ]);

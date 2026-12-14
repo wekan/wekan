@@ -1530,8 +1530,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     if (stillCurrent && !await stillCurrent()) return;
     const { schema, payload: preview, validationErrors } = form?._embedded || {};
     const property = schema?.[field];
-    const confirmedLink = preview?._links?.[field];
-    const confirmedValue = confirmedLink === null ? null : openProjectApiPath(confirmedLink?.href, servicePath);
+    const confirmedLink = normalize(preview)?._links?.[field];
+    const confirmedValue = confirmedLink === null ? null : confirmedLink?.href;
     if (form?._type === 'Form' && property?.writable === true && (value !== null || property.required === false) &&
         confirmedValue === value && !Object.keys(validationErrors || {}).length) {
       (payload._links ||= {})[field] = link;
