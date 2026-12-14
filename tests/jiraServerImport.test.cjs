@@ -2563,6 +2563,8 @@ require('node:test').test('the Jira Cloud live check verifies expandable and tab
   assert.equal(reads, 0);
   assert.equal(await liveCheck({ env, log, read }), 'passed');
   assert.equal(reads, 1);
+  const aligned = { ...env, WEKAN_LIVE_JIRA_ALIGNMENT_ISSUE: 'test-5' };
+  await assert.rejects(liveCheck({ env: aligned, log, read }), /centered and end-aligned text/);
   const table = doc.content.pop();
   await assert.rejects(liveCheck({ env, log, read }), /block link card inside a table cell/);
   doc.content.push(table);
@@ -2806,4 +2808,18 @@ require('node:test').test('Jira Cloud aligned text survives sanitized Markdown e
   assert.deepEqual(jiraCloudDescription(sanitized, doc), expected);
   assert.throws(() => jiraCloudDescription(markdown.replace('data-jira-text-align="end"', 'data-jira-text-align="center"'), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(markdown.replace('data-jira-text-align="end"', 'data-jira-text-align="justify"'), doc), /formatting/);
+
+  const { default: liveCheck } = await import('../releases/live-tests/jira-cloud-description.mjs');
+  const log = [];
+  const env = {
+    WEKAN_LIVE_JIRA_URL: 'https://fixture.atlassian.net',
+    WEKAN_LIVE_JIRA_TOKEN: 'fixture',
+    WEKAN_LIVE_JIRA_USERNAME: 'maintainer@example.test',
+    WEKAN_LIVE_JIRA_ALIGNMENT_ISSUE: 'test-8',
+  };
+  assert.equal(await liveCheck({ env, log: message => log.push(message), read: async target => {
+    assert.equal(new URL(target).pathname, '/rest/api/3/issue/TEST-8');
+    return { key: 'TEST-8', fields: { description: doc } };
+  } }), 'passed');
+  assert.match(log[0], /preserves aligned headings, paragraphs and table text/);
 });
