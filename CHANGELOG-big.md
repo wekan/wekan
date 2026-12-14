@@ -104,6 +104,7 @@ assignments on servers installed under a URL prefix. Export resolves
 assignees and responsible users from the destination catalog, and List
 Sync checks that the edit form and saved work package confirm the change.
 Export also preserves workspace label IDs when labels share a name.
+Docker Compose includes an optional Amazon DocumentDB example through FerretDB.
 
 This release fixes the following import, export and Sync behavior:
 
@@ -1310,6 +1311,16 @@ Caddy test suite and Go vet passed.
 </details>
 
 Thanks to above GitHub users for their contributions.
+
+This release updates Docker Compose:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2d22673f3789ef6374b2a4704947dba820ecfbf1">Document the Amazon DocumentDB proxy in Docker Compose</a>. Thanks to xet7.</summary>
+
+The commented example shows the FerretDB proxy, the AWS CA bundle mount,
+and the WeKan connection settings for an existing cluster.
+
+</details>
 
 # v13.57 2026-12-14 WeKan ® release
 
