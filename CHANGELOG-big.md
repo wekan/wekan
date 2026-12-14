@@ -491,6 +491,15 @@ OpenProject supplies absolute status links under its configured URL.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/186003f52323e3e173bb7055630df5e698d25198">Reject mismatched OpenProject hierarchy catalog identities</a>. Thanks to xet7.</summary>
+
+Import and List Sync reject a hierarchy catalog with duplicate choices
+or links outside the configured server URL. WeKan can still look up the
+selected choices individually.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
