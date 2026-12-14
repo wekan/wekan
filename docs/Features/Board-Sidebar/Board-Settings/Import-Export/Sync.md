@@ -2032,8 +2032,13 @@ null or empty collection clears that field's saved object.
 
 To verify on a live workspace, pick a work package whose API response
 includes an object-valued custom field without a supported WeKan
-representation. Compare that field's ID and value with the JSON on the
-imported card. Export the card as OpenProject JSON and re-import it into a
+representation. Set `WEKAN_LIVE_OPENPROJECT_URL`,
+`WEKAN_LIVE_OPENPROJECT_TOKEN` and `WEKAN_LIVE_OPENPROJECT_PROJECT`
+(the numeric project ID), then run
+`node releases/live-tests/run.mjs openproject-custom-field-objects`.
+The check reads the workspace and runs import, JSON round-trip, and Sync
+planning locally. In the running app, compare the field's ID and value
+with the JSON on the imported card. Export the card as OpenProject JSON and re-import it into a
 test board, then compare the record again. On a synced test list, change
 the value in OpenProject and confirm that the next sync updates the record
 on the existing card. Check the Sync coverage report for the source path

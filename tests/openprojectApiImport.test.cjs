@@ -2406,3 +2406,32 @@ test('OpenProject preserves read-only status details through import, JSON export
     ...workPackage, statusMetadata: '{"privateValue":true}',
   }] } }).tasks[0].custom_fields[field], undefined);
 });
+
+test('OpenProject object live check runs the real clients, serializers and planner without logging values', async () => {
+  const { default: run } = await import('../releases/live-tests/openproject-custom-field-objects.mjs');
+  const log = [];
+  const env = {
+    WEKAN_LIVE_OPENPROJECT_URL: 'https://workspace.example',
+    WEKAN_LIVE_OPENPROJECT_TOKEN: 'fixture-secret',
+    WEKAN_LIVE_OPENPROJECT_PROJECT: '7',
+  };
+  let elements = [{ id: 21, subject: 'Private work package',
+    customField1: { raw: 'private value', unit: 'USD' } }];
+  const readRequest = async (address, options) => {
+    const url = new URL(address);
+    assert.equal(url.origin, env.WEKAN_LIVE_OPENPROJECT_URL);
+    assert.equal(options.method, 'GET');
+    if (url.pathname === '/api/v3/projects/7') return { id: 7, name: 'Private project' };
+    if (url.pathname === '/api/v3/work_packages/21/activities_emoji_reactions') {
+      throw Object.assign(new Error('Unavailable'), { status: 404 });
+    }
+    assert.equal(url.pathname, '/api/v3/projects/7/work_packages');
+    return { total: elements.length, count: elements.length, _embedded: { elements } };
+  };
+  const options = { env, readRequest, log: message => log.push(message) };
+  assert.equal(await run(options), 'passed');
+  assert.doesNotMatch(log.join('\n'), /fixture-secret|workspace\.example|Private|private value/);
+  elements = [{ id: 21, subject: 'No object', customField1: { raw: 'ordinary text' } }];
+  await assert.rejects(run(options), /visible object-valued custom field/);
+  assert.equal(await run({ ...options, env: {} }), 'skipped');
+});
