@@ -1535,9 +1535,10 @@ the current work queue.
 
 **Preview changes** fetches the saved source and uses the same merge, operation
 selection and conflict checks as Sync now. It shows create/update/archive
-counts and up to 100 card summaries. A status-only difference is not counted as
-an update because automatic moves between lists are not implemented. Changed
-comparison baselines are included in the write plan and named in the preview.
+counts and up to 100 card summaries. When a provider supports moves between
+mapped lists, the preview shows the incoming card's move and field changes
+together. Changed comparison baselines are included in the write plan and
+named in the preview.
 Conflicts prevent a ready plan; existing conflict choices remain available.
 
 The preview does not change cards, configuration or the shared Sync status,

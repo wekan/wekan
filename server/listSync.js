@@ -648,11 +648,13 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   const discussionId = source.type === 'todoistapi' && !source.projectKey.includes('/')
     ? todoistDiscussionId(source.projectKey) : null;
   const discussionMissing = discussionId && !parsed.tasks.some(task => String(task.externalId) === discussionId);
-  let existingCards = (
-    await Cards.find({ boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey,
-      ...(targetCard ? { syncExternalId: targetCard.externalId } : {}),
-      ...(conflictScope || {}) }).fetchAsync()
-  ).filter(card => (!discussionMissing || card.syncExternalId !== discussionId) &&
+  const listCards = await Cards.find({
+    boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey,
+    ...(targetCard ? { syncExternalId: targetCard.externalId } : {}), ...(conflictScope || {}),
+  }).fetchAsync();
+  const localExternalIds = new Set(listCards.map(card => card.syncExternalId));
+  const incomingCards = (mappedMoves?.previewCards || []).filter(card => !localExternalIds.has(card.syncExternalId));
+  let existingCards = [...listCards, ...incomingCards].filter(card => (!discussionMissing || card.syncExternalId !== discussionId) &&
     !omittedSubtasks.has(card.syncExternalId)).map(c => ({
     _id: c._id,
     ...(scoped ? { swimlaneId: c.swimlaneId } : {}),
@@ -988,7 +990,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }).countAsync()) return { error: 'Cards moved or changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, listMoves: mappedMoves?.previewCards, openProjectEntries, issueLabels, openProjectLabelWrites, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, jiraCollectionUpdates, attachmentUpdates, repositoryDetailUpdates, hierarchy, releaseMetadataUpdates, sprintMetadataUpdates, sprintWriteBack,
+    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, listMoves: incomingCards, openProjectEntries, issueLabels, openProjectLabelWrites, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, jiraCollectionUpdates, attachmentUpdates, repositoryDetailUpdates, hierarchy, releaseMetadataUpdates, sprintMetadataUpdates, sprintWriteBack,
       coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => {
         const card = cardsById.get(conflict.cardId);

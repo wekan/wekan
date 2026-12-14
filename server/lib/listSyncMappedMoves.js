@@ -161,7 +161,15 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
   if (byOriginList.size && !dryRun) await assertNoPendingListSyncOperation(list._id);
   for (const [from, cards] of byOriginList) {
     if (dryRun) {
-      result.previewCards.push(...cards);
+      const current = new Map((await Cards.find({
+        ...position, listId: from._id, archived: { $ne: true }, syncSourceKey: syncSourceKey(from.syncSource),
+        _id: { $in: cards.map(card => card._id) },
+      }).fetchAsync()).map(card => [card._id, card]));
+      for (const card of cards) {
+        const snapshot = current.get(card._id);
+        if (snapshot?.syncExternalId === card.syncExternalId) result.previewCards.push(snapshot);
+        else result.retained.add(card.syncExternalId);
+      }
       continue;
     }
     await withListSyncLease(from._id, async ({ assertCurrent: assertOrigin }) => {

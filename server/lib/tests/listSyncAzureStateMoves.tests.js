@@ -121,7 +121,9 @@ describe('Azure DevOps mapped state List Sync', function () {
 
       const preview = await sync(doneList, { dryRun: true });
       assert.equal(preview.preview.created, 0);
-      assert.deepEqual(preview.preview.items.map(({ action, fields }) => ({ action, fields })), [{ action: 'update', fields: ['list'] }]);
+      assert.equal(preview.preview.items.length, 1);
+      assert.equal(preview.preview.items[0].action, 'update');
+      for (const field of ['list', 'title', 'dueDate', 'labels']) assert.ok(preview.preview.items[0].fields.includes(field), field);
       assert.equal((await one(10)).listId, activeList);
 
       let unblock;

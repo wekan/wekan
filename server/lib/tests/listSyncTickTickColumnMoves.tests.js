@@ -62,7 +62,10 @@ describe('TickTick mapped column List Sync', function () {
       moving.status = 2;
       const preview = await run(doneList, { dryRun: true });
       assert.equal(preview.preview.created, 0);
-      assert.deepEqual(preview.preview.items.map(row => row.fields), [['list']]);
+      assert.equal(preview.preview.items.length, 1);
+      assert.ok(preview.preview.items[0].fields.includes('list'));
+      assert.ok(preview.preview.items[0].fields.includes('dueComplete'));
+      assert.ok(!preview.preview.items[0].fields.includes('description'));
       assert.equal((await card(moving.id)).listId, readyList);
       const moved = await run(doneList);
       assert.equal(moved.error, undefined, JSON.stringify(moved));
