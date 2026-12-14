@@ -1830,7 +1830,10 @@ read that follows finds both sides agreeing:
   nothing is written: it stays a [conflict to resolve](#resolve-field-conflicts).
 - **Archiving** a card closes its issue, if the issue is open. **Restoring**
   a card WeKan closed this way reopens it. An issue closed in GitLab is not
-  reopened by WeKan.
+  reopened by WeKan. For an independent card or swimlane source, a board
+  admin can enable **WeKan → GitLab (Move Card to Archive, Restore)**.
+  That scope sends archives made after activation and rechecks the issue
+  state before closing or reopening it.
 - **Comments** written on the card become notes on the issue, with the text
   as written. The note is written by the account of the Sync token. With
   **Comments, labels, state and files** on too, the note is recognised by its

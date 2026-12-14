@@ -67,6 +67,7 @@ let kanboardTask;
 let kanboardTaskWrites, kanboardMemberProfile;
 let taigaMemberRows, taigaStoryAssignment;
 let taigaStoryTitle, taigaTaskParent, taigaHistory, taigaFile, taigaFileError;
+let gitlabScopedIssue;
 test.beforeAll(async () => {
   requests = [];
   dueDates = new Map();
@@ -76,6 +77,33 @@ test.beforeAll(async () => {
   heldResponses = [];
   server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
+    const gitlabPath = '/api/v4/projects/team%2Fapp/issues';
+    if (gitlabScopedIssue && [gitlabPath, gitlabPath + '/7'].includes(url.pathname)) {
+      if (!['fixture', 'lane-fixture'].includes(req.headers['private-token'])) {
+        res.writeHead(401).end();
+        return;
+      }
+      const { issue, calls } = gitlabScopedIssue;
+      calls.push([req.method, url.pathname, req.headers['private-token']]);
+      const respond = body => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
+      if (req.method === 'GET') return respond(url.pathname === gitlabPath ? [issue] : issue);
+      if (req.method !== 'PUT' || url.pathname === gitlabPath) {
+        res.writeHead(405).end();
+        return;
+      }
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        const { state_event: event } = JSON.parse(raw);
+        if (!['close', 'reopen'].includes(event)) {
+          res.writeHead(400).end();
+          return;
+        }
+        issue.state = event === 'close' ? 'closed' : 'opened';
+        respond(issue);
+      });
+      return;
+    }
     const attachmentMount = openProjectAttachmentFixture?.mount;
     const servedUnderMount = attachmentMount && url.pathname.startsWith(attachmentMount + '/');
     if (servedUnderMount) url.pathname = url.pathname.slice(attachmentMount.length);
@@ -8286,16 +8314,20 @@ for (const [provider, type, option, projectKey = 'P1'] of [
   ['Google Tasks', 'googletasks', 'googleTasksCompletionWriteBack'],
   ['Microsoft To Do', 'mstodo', 'msTodoCompletionWriteBack'],
   ['Trello', 'trellolist', 'trelloArchiveWriteBack', '111111111111111111111111'],
+  ['GitLab', 'gitlab', 'gitlabArchiveWriteBack', 'team/app'],
 ]) {
   test(`independent ${provider} completion stays available after archiving a linked card`, async ({ boardPage: page, board }) => {
     const [listId] = board.listIds;
     const { _id: swimlaneId } = db.findOne('swimlanes', { boardId: board.boardId });
     const cardId = db.uid('scoped-completion');
-    const sourceKey = syncSourceKey({ type, projectKey });
-    const externalId = type === 'trellolist' ? '222222222222222222222222' : 'T1';
+    const sourceKey = syncSourceKey({ type, projectKey, ...(type === 'gitlab' ? { url: base } : {}) });
+    const externalId = { trellolist: '222222222222222222222222', gitlab: '7' }[type] || 'T1';
+    const gitlabBaseline = { title: 'Linked task', description: 'Source: #7' };
     db.insertOne('cards', { _id: cardId, boardId: board.boardId, listId, swimlaneId, title: 'Linked task',
-      archived: false, sort: 0, syncSourceType: type, syncSourceKey: sourceKey, syncExternalId: externalId });
+      archived: false, sort: 0, syncSourceType: type, syncSourceKey: sourceKey, syncExternalId: externalId,
+      ...(type === 'gitlab' ? { description: gitlabBaseline.description, syncLastSource: gitlabBaseline } : {}) });
     const settingsKeys = [];
+    if (type === 'gitlab') gitlabScopedIssue = { issue: { iid: 7, id: 70, title: 'Linked task', description: '', state: 'opened' }, calls: [] };
     try {
       settingsKeys.push((await call(page, 'getScopedSyncSettings', 'card', cardId))[0].key);
       await navigateInApp(page, `/b/${board.boardId}/${board.slug}/${cardId}`);
@@ -8323,7 +8355,7 @@ for (const [provider, type, option, projectKey = 'P1'] of [
       settingsKeys.push(laneSettings.key);
       await call(page, 'setScopedSyncSettings', 'swimlane', swimlaneId, listId, {
         key: laneSettings.key, version: laneSettings.version, sourceKey, fields: ['title'],
-        archiveCards: false, writeBack: true, [option]: true, token: 'fixture',
+        archiveCards: false, writeBack: true, [option]: true, token: type === 'gitlab' ? 'lane-fixture' : 'fixture',
         ...(type === 'trellolist' ? { username: 'scope-key' } : {}),
       });
       db.updateOne('cards', { _id: cardId }, { $set: { archived: true, archivedAt: new Date() } });
@@ -8335,7 +8367,22 @@ for (const [provider, type, option, projectKey = 'P1'] of [
       await navigateInApp(page, `/b/${board.boardId}/${board.slug}/${cardId}`);
       await page.locator('.js-open-card-details-menu:visible').first().click();
       await expect(page.locator('.js-preview-card-sync')).toBeVisible();
+      if (type === 'gitlab') {
+        expect((await call(page, 'syncCardNow', cardId)).error).toBeUndefined();
+        expect(gitlabScopedIssue.issue.state).toBe('closed');
+        db.updateOne('cards', { _id: cardId }, { $set: { archived: false } });
+        const [laneRun] = await call(page, 'syncSwimlaneNow', swimlaneId);
+        expect(laneRun.error).toBeUndefined();
+        expect(gitlabScopedIssue.issue.state).toBe('opened');
+        expect(gitlabScopedIssue.calls.filter(([, path]) => path.endsWith('/7'))).toEqual([
+          ['GET', '/api/v4/projects/team%2Fapp/issues/7', 'fixture'],
+          ['PUT', '/api/v4/projects/team%2Fapp/issues/7', 'fixture'],
+          ['GET', '/api/v4/projects/team%2Fapp/issues/7', 'lane-fixture'],
+          ['PUT', '/api/v4/projects/team%2Fapp/issues/7', 'lane-fixture'],
+        ]);
+      }
     } finally {
+      if (type === 'gitlab') gitlabScopedIssue = undefined;
       db.deleteMany('scopedSyncSettings', { _id: { $in: settingsKeys } });
       db.deleteMany('cards', { _id: cardId });
     }

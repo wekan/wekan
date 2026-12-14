@@ -60,8 +60,10 @@ const time = value => {
  * Returns { operations, skipped }: operations in order, at most
  * MAX_WRITES_PER_RUN, each { kind: 'text' | 'close' | 'reopen' | 'comment', cardId, iid, ... }.
  */
-function planGitlabWriteBack({ issues, cards, comments = [], since, fields = ['title', 'description'], writeState = true }) {
+function planGitlabWriteBack({ issues, cards, comments = [], since, fields = ['title', 'description'], writeState = true, stateSince = since, restoreSince }) {
   const start = time(since);
+  const stateStart = writeState ? time(stateSince) : null;
+  const restoreStart = restoreSince === undefined ? null : time(restoreSince);
   const operations = [];
   let skipped = 0;
   const push = operation => { if (operations.length < MAX_WRITES_PER_RUN) operations.push(operation); else skipped += 1; };
@@ -90,11 +92,13 @@ function planGitlabWriteBack({ issues, cards, comments = [], since, fields = ['t
       }
       if (Object.keys(set).length) push({ kind: 'text', cardId: card._id, iid, set, card: { title: card.title, description: card.description } });
     }
-    if (!writeState) continue;
+    if (stateStart === null) continue;
     const archivedAt = time(card.archivedAt);
-    if (card.archived === true && issue.state === 'opened' && archivedAt !== null && archivedAt >= start) {
+    if (card.archived === true && issue.state === 'opened' && archivedAt !== null && archivedAt >= stateStart &&
+        archivedAt !== time(card.syncArchivedFromSourceAt)) {
       push({ kind: 'close', cardId: card._id, iid });
-    } else if (card.archived !== true && issue.state === 'closed' && card.syncClosedByWeKan === true) {
+    } else if (card.archived !== true && issue.state === 'closed' && card.syncClosedByWeKan === true &&
+        (restoreStart === null || (archivedAt !== null && archivedAt >= restoreStart))) {
       push({ kind: 'reopen', cardId: card._id, iid });
     }
   }

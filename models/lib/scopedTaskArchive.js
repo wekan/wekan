@@ -14,6 +14,7 @@ const completionFields = {
   googletasks: 'googleTasksCompletionSince',
   mstodo: 'msTodoCompletionSince',
   trellolist: 'trelloCompletionSince',
+  gitlab: 'gitlabCompletionSince',
 };
 const SCOPED_ARCHIVE_SOURCES = Object.keys(completionFields);
 

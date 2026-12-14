@@ -48,7 +48,7 @@ import { planningUnavailable } from '/server/lib/listSyncPlanning';
 import Boards from '/models/boards';
 import CardComments from '/models/cardComments';
 import TimeEntries from '/models/timeEntries';
-import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, transitionJiraIssue, moveJiraIssueSprint, updateJiraCatalogSprint, updateSyncCatalogVersion, updateJiraIssueLabels, updateJiraIssuePriority, updateJiraIssueOptions, addJiraIssueComment, updateJiraIssueComment, addJiraServiceRequestComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry, updateOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
+import { fetchGitlabIssues, fetchGitlabIssue, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, transitionJiraIssue, moveJiraIssueSprint, updateJiraCatalogSprint, updateSyncCatalogVersion, updateJiraIssueLabels, updateJiraIssuePriority, updateJiraIssueOptions, addJiraIssueComment, updateJiraIssueComment, addJiraServiceRequestComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry, updateOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
 
 const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
@@ -68,21 +68,24 @@ const { planGoogleTaskParentMove } = require('/models/lib/googleTaskParentWriteB
  * Returns { text, closed, reopened, comments, skipped }.
  */
 export async function writeBackToGitlab({ list, source, sourceKey, credential, assertCurrent, cardScope,
-  readIssues = fetchGitlabIssues, write = gitlabWrite }) {
+  readIssues = fetchGitlabIssues, readIssue = fetchGitlabIssue, write = gitlabWrite }) {
   const counts = { text: 0, closed: 0, reopened: 0, comments: 0, skipped: 0 };
   if (!source || source.writeBack !== true || source.type !== 'gitlab' || !source.writeBackSince) return counts;
   // The write-back comparison uses issue fields. Resolve profiles on the
   // subsequent read, when Sync can apply the memberships.
   const issues = await readIssues({ ...source, issueDetails: false,
     fields: source.fields?.filter(field => field !== 'repositoryPeople') }, credential);
-  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
+  const listScope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
+  const scope = { ...listScope, ...cardScope };
   const cards = await Cards.find({ ...scope, syncExternalId: { $exists: true } },
-    { fields: { _id: 1, syncExternalId: 1, title: 1, description: 1, archived: 1, archivedAt: 1, syncLastSource: 1, syncClosedByWeKan: 1 } }).fetchAsync();
+    { fields: { _id: 1, syncExternalId: 1, title: 1, description: 1, archived: 1, archivedAt: 1, syncLastSource: 1, syncClosedByWeKan: 1, syncArchivedFromSourceAt: 1 } }).fetchAsync();
   if (!cards.length) return counts;
-  const comments = await CardComments.find({ cardId: { $in: cards.map(card => card._id) }, syncCommentId: { $exists: false },
+  const commentCards = cardScope ? cards.filter(card => !card.archived) : cards;
+  const comments = await CardComments.find({ cardId: { $in: commentCards.map(card => card._id) }, syncCommentId: { $exists: false },
     createdAt: { $gte: new Date(source.writeBackSince) } }, { fields: { _id: 1, cardId: 1, text: 1, createdAt: 1 } }).fetchAsync();
   const { operations, skipped } = planGitlabWriteBack({ issues, cards, comments, since: source.writeBackSince,
-    ...(cardScope ? { fields: source.fields, writeState: false } : {}) });
+    ...(cardScope ? { fields: source.fields, writeState: source.gitlabCompletionSince instanceof Date,
+      stateSince: source.gitlabCompletionSince, restoreSince: source.gitlabCompletionSince } : {}) });
   counts.skipped = skipped;
   const cardById = new Map(cards.map(card => [card._id, card]));
   for (const operation of operations) {
@@ -90,8 +93,20 @@ export async function writeBackToGitlab({ list, source, sourceKey, credential, a
     const [method, path, body] = gitlabRequest(operation);
     const cardIdentity = { ...scope, _id: card._id, syncExternalId: card.syncExternalId };
     const textSelector = { ...cardIdentity, ...exactFieldSelector(card, ['title', 'description', 'syncLastSource']) };
+    const stateWrite = operation.kind === 'close' || operation.kind === 'reopen';
+    const receiptSelector = { ...listScope, _id: card._id, syncExternalId: card.syncExternalId, deletedAt: null,
+      ...exactFieldSelector(card, ['archivedAt', 'syncArchivedFromSourceAt', 'syncClosedByWeKan']) };
     if (cardScope) {
-      const selector = operation.kind === 'text' ? textSelector : cardIdentity;
+      if (stateWrite) {
+        await assertCurrent();
+        const currentIssue = await readIssue(source, credential, operation.iid);
+        const expected = operation.kind === 'close' ? 'opened' : 'closed';
+        if (Number(currentIssue?.iid) !== operation.iid || currentIssue.state !== expected) {
+          throw new Error('GitLab issue changed while preparing write-back.');
+        }
+      }
+      const selector = stateWrite ? { ...scope, ...receiptSelector, archived: card.archived }
+        : operation.kind === 'text' ? textSelector : cardIdentity;
       if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) continue;
       if (operation.kind === 'comment' && !await CardComments.findOneAsync({ _id: operation.commentId,
         cardId: card._id, text: operation.body, syncCommentId: { $exists: false } }, { fields: { _id: 1 } })) continue;
@@ -99,7 +114,17 @@ export async function writeBackToGitlab({ list, source, sourceKey, credential, a
     await assertCurrent();
     // eslint-disable-next-line no-await-in-loop
     const answer = await write(source, credential, method, path, body);
-    if (operation.kind === 'text') {
+    if (cardScope && stateWrite) {
+      const expected = operation.kind === 'close' ? 'closed' : 'opened';
+      if (Number(answer?.iid) !== operation.iid || answer.state !== expected) {
+        throw new Error('GitLab did not confirm the issue state.');
+      }
+      await assertCurrent();
+      // A restore made while the close was in flight keeps the same archive timestamp.
+      await Cards.updateAsync(receiptSelector, operation.kind === 'close'
+        ? { $set: { syncClosedByWeKan: true } } : { $unset: { syncClosedByWeKan: '' } });
+      counts[operation.kind === 'close' ? 'closed' : 'reopened'] += 1;
+    } else if (operation.kind === 'text') {
       // The text both sides agree on now, as the next fetch will parse it.
       const parsed = parseGitlab([answer]).tasks[0] || {};
       const baseline = { ...(card.syncLastSource || {}) };

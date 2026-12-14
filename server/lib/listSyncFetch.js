@@ -562,6 +562,13 @@ export async function fetchGitlabIssues(syncSource, credential) {
   return withRepositoryMembers(syncSource, withNotes, readProfile);
 }
 
+export async function fetchGitlabIssue(syncSource, credential, iid) {
+  if (!Number.isSafeInteger(iid) || iid < 1) throw new Error('Invalid GitLab issue ID.');
+  const base = String(syncSource.url || 'https://gitlab.com').replace(/\/+$/, '');
+  const project = encodeURIComponent(syncSource.projectKey);
+  return (await fetchJson(`${base}/api/v4/projects/${project}/issues/${iid}`, { 'PRIVATE-TOKEN': credential.token })).body;
+}
+
 // #2698 write-back: one JSON request to a GitLab project's API, PUT or POST,
 // through the same address checks as the reads (no redirects, bounded in time
 // and size). Not from a Sandstorm grain: its egress bridge only reads.

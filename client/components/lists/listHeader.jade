@@ -872,6 +872,10 @@ template(name="scopedSyncSettingsPopup")
             label
               input(type="checkbox" name="trelloArchiveWriteBack" checked=scopeTrelloArchiveSelected disabled=busy)
               |  WeKan → Trello ({{_ 'archive-card'}}, {{_ 'restore'}})
+          if scopeGitlabArchiveWriteBack
+            label
+              input(type="checkbox" name="gitlabArchiveWriteBack" checked=scopeGitlabArchiveSelected disabled=busy)
+              |  WeKan → GitLab ({{_ 'archive-card'}}, {{_ 'restore'}})
           if scopeTodoistCompletionWriteBack
             label
               input(type="checkbox" name="todoistCompletionWriteBack" checked=scopeTodoistCompletionSelected disabled=busy)

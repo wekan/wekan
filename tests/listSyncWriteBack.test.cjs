@@ -61,6 +61,7 @@ const BEFORE = '2026-10-14T09:00:00Z';
   assert.deepEqual(plan([{ ...card, archived: true, archivedAt: AFTER }]), [{ kind: 'close', cardId: 'c7', iid: 7 }]);
   // Negative: archived before write-back was switched on, or without a date.
   assert.deepEqual(plan([{ ...card, archived: true, archivedAt: BEFORE }]), []);
+  assert.deepEqual(plan([{ ...card, archived: true, archivedAt: AFTER, syncArchivedFromSourceAt: AFTER }]), []);
   assert.deepEqual(plan([{ ...card, archived: true }]), []);
   // Negative: already closed.
   assert.deepEqual(plan([{ ...card, archived: true, archivedAt: AFTER }], [], [{ ...issue, state: 'closed' }]), []);
