@@ -159,14 +159,6 @@ details; WeKan's are below.
   are staged for native tests in `.tools/recovery/v13.56-bun-windows-native-test/`.
   Run the Windows native addon and startup checks, package the tested
   bundles, then build and test their single-file executables before upload.
-- Restore the v13.56 Helm chart on GitHub Pages. The
-  [Pages deployment](https://github.com/wekan/charts/actions/runs/49154294034/job/151208250741)
-  timed out while syncing files. The charts repository’s gh-pages branch
-  contains the v13.56.0 chart and a matching index SHA-256. The public
-  Helm index still lists v13.55.0 first, and the v13.56.0 archive URL
-  returns HTTP 404. Release All Missing now preserves the existing package
-  on gh-pages in this case. Redeploy Pages and run
-  `python3 releases/verify-published-chart.py 13.56` to verify both public URLs.
 - Verify and attach the v13.57 ARMHF AppImage and its checksums. The
   [hosted job](https://github.com/wekan/wekan/actions/runs/49358681827/job/151923779144)
   packed the AppImage, but the smoke-test container could not execute its
