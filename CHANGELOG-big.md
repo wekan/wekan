@@ -172,7 +172,8 @@ This release improves Jira Cloud verification:
   tests whether the marks stay in place after a local edit.
   [Preserve Jira Cloud paragraph and heading indentation](https://github.com/wekan/wekan/commit/8691e15918cbf51d05fc1c5e8bae58919449875b)
   retains indentation levels one through six, including in table cells.
-  Thanks to xet7.
+  [The indentation check](https://github.com/wekan/wekan/commit/1d7c4aed25b84a6eec6ce3330b5d570e1c702230)
+  compares the original and outgoing ADF blocks. Thanks to xet7.
 
 
 - [Check Jira Cloud attachment visibility without copying files](https://github.com/wekan/wekan/commit/ef4e53248053c1fbc36a4ec24a00227990d3b43e).
