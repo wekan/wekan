@@ -1162,7 +1162,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const { parents } = planImportedLinks(cards.map(({ cardId }, index) => ({
     ref: cardId, parent_ref: parentIds[index].find(id => id !== cardId && selectedIds.has(id)),
   })));
-  const skippedParents = parentIds.reduce((count, ids) => count + ids.length, 0) - parents.length;
+  let skippedParents = parentIds.reduce((count, ids) => count + ids.length, 0) - parents.length;
   const parentOf = new Map(parents.map(({ index, parent }) => [index, parent]));
   const order = new Set();
   for (const index of requests.keys()) {
@@ -1652,6 +1652,10 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         (projectPath !== undefined && projectPath !== `/api/v3/projects/${projectId}` &&
           projectPath !== `/api/v3/workspaces/${projectId}`)) {
       return { created, stoppedAt: cardId, outcome: 'unknown', status: 0, remaining: requests.length - position - 1, ...omissions() };
+    }
+    if (parentId !== undefined &&
+        openProjectApiPath(result._links?.parent?.href, servicePath) !== `/api/v3/work_packages/${parentId}`) {
+      skippedParents += 1;
     }
     if (sprintLink && openProjectVersions.openProjectSprintAssignment(result) !== sprintLink.href) skippedSprints += 1;
     if (completionStatus && (!body._links?.status || result._links?.status?.href !== body._links.status.href)) {

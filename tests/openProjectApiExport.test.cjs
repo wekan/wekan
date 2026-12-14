@@ -487,13 +487,33 @@ test('creates parents before children and reports relationships outside the sele
     { cardId: 'parent', title: 'Parent' },
     { cardId: 'outside', title: 'Outside', parentId: 'missing' },
     { cardId: 'cyclic', title: 'Cyclic', parentId: 'cyclic' },
-  ], async (url, { body }) => { sent.push(body); return packageResponse(sent.length); });
+  ], async (url, { body }) => {
+    sent.push(body);
+    const created = packageResponse(sent.length);
+    if (body._links?.parent) created._links.parent = { href: '/subpath' + body._links.parent.href };
+    return created;
+  });
   assert.deepEqual(sent, [
     { subject: 'Parent' },
     { subject: 'Child', _links: { parent: { href: '/api/v3/work_packages/1' } } },
     { subject: 'Outside' }, { subject: 'Cyclic' },
   ]);
   assert.equal(result.skippedParents, 3);
+});
+
+test('reports an OpenProject parent that the destination omits or changes', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const cards = [{ cardId: 'parent', title: 'Parent' }, { cardId: 'child', title: 'Child', parentId: 'parent' }];
+  for (const href of [undefined, '/subpath/api/v3/work_packages/9', '/other/api/v3/work_packages/1']) {
+    const result = await createOpenProjectWorkPackages(credentials, '5', cards, async (url, { body }) => {
+      if (body.subject === 'Parent') return packageResponse(1);
+      const child = packageResponse(2);
+      if (href !== undefined) child._links.parent = { href };
+      return child;
+    });
+    assert.deepEqual(result, { created: [{ cardId: 'parent', id: 1 }, { cardId: 'child', id: 2 }],
+      remaining: 0, skippedParents: 1 });
+  }
 });
 
 test('creates each selected dependency once and preserves confirmed work packages on a relation failure', async () => {
@@ -728,7 +748,7 @@ test('restores automatic scheduling after relationships and retains rejected pac
     const path = new URL(url).pathname.replace(/^\/subpath/, '');
     calls.push({ method, path, body });
     if (path === '/api/v3/projects/5/work_packages') {
-      return { _type: 'WorkPackage', id: calls.length };
+      return { _type: 'WorkPackage', id: calls.length, _links: body._links };
     }
     const id = Number(path.split('/')[4]);
     if (method === 'GET') return { _type: 'WorkPackage', id, lockVersion: 4, scheduleManually: true };
