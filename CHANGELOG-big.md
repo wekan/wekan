@@ -1058,6 +1058,14 @@ they do in List Sync.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0789d1fb567eab5a2de8f2282d6baf0dfd8aef60">Deduplicate overlapping Basecamp import comments</a>. Thanks to xet7.</summary>
+
+Board import keeps one copy per Basecamp comment ID and reports an
+incomplete discussion when comment pages overlap.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
