@@ -217,6 +217,10 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Enable independent Microsoft To Do and Planka label write-back](https://github.com/wekan/wekan/commit/5d65a5f64560ab0beaa176f3a1528eb343ef5142).
+  Card and swimlane Sync establish a baseline before sending category or
+  label changes to either service. Thanks to xet7.
+
 - [Write back Google Tasks parent and order changes from independent scopes](https://github.com/wekan/wekan/commit/4305f79dd939d58274b630d428689ce3121038cc).
   Independent card and swimlane Sync establish their own baselines.
   A scoped reorder checks all siblings and moves only selected cards.
