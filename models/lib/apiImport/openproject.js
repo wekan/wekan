@@ -1222,7 +1222,8 @@ export async function listSyncStatuses(credentials, projectId, request) {
   if (!project || (String(project.id) !== projectId && project.identifier !== projectId)) {
     throw new Error('Invalid OpenProject project');
   }
-  const catalog = openProjectWorkspaceResourceChoices(await get('/api/v3/statuses'), 'Status', 'statuses');
+  const servicePath = new URL(credentials.url).pathname.replace(/\/+$/, '');
+  const catalog = openProjectWorkspaceResourceChoices(await get('/api/v3/statuses'), 'Status', 'statuses', servicePath);
   if (!catalog || catalog.some(row => typeof row.name !== 'string' || !row.name.trim())) {
     throw new Error('Invalid OpenProject status catalog');
   }

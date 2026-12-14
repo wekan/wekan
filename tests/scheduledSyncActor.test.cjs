@@ -680,6 +680,24 @@ test('Jira and OpenProject status lookup returns stable IDs from their catalogs'
     /Invalid OpenProject project/);
 });
 
+test('OpenProject status lookup validates the exact status identity under a URL prefix', async () => {
+  const { listSyncStatuses } = await import('../models/lib/apiImport/openproject.js');
+  const credentials = { url: 'https://openproject.example/op', token: 'fixture' };
+  const lookup = href => listSyncStatuses(credentials, 'demo', async address => {
+    const { pathname } = new URL(address);
+    if (pathname === '/op/api/v3/projects/demo') return { id: 8, identifier: 'demo' };
+    assert.equal(pathname, '/op/api/v3/statuses');
+    return { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
+      { _type: 'Status', id: 17, name: 'Ready', _links: { self: { href } } },
+    ] } };
+  });
+  assert.deepEqual(await lookup('/op/api/v3/statuses/17'), [{ id: '17', name: 'Ready' }]);
+  for (const href of ['/op/api/v3/statuses/18', '/other/api/v3/statuses/17',
+    'https://other.example/op/api/v3/statuses/17']) {
+    await assert.rejects(lookup(href), /Invalid OpenProject status catalog/);
+  }
+});
+
 test('Jira saved filter lookup reads Cloud pages and Data Center favorites', async () => {
   const { listSyncSavedFilters } = await import('../models/lib/apiImport/jira.js');
   const cloud = { url: 'https://work.atlassian.net', username: 'test@example.org', token: 'fixture' };
