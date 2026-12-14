@@ -115,6 +115,16 @@ This release fixes List Sync test coverage:
   The inventory records that card emails omit this internal Sync field.
   Thanks to xet7.
 
+This release improves API import and verification:
+
+- [Keep Microsoft Graph pagination on the configured origin](https://github.com/wekan/wekan/commit/573ad888c654be911d3c50d09edc307a7c24f1f4).
+  Microsoft To Do now uses the shared Graph pagination check, which also
+  rejects next-page links with a different HTTPS port.
+- [Verify moved checklist identity in native import and regex audits](https://github.com/wekan/wekan/commit/6072141c0debadb8fa5beaf9a5747bcd6aa59aa1).
+  Native board import omits the original checklist Sync key. The regex audit
+  checks that the pattern uses an escaped prefix and fixed provider suffixes.
+  Thanks to xet7.
+
 This release updates import and export documentation:
 
 - [Document the Planner and monday.com API import options](https://github.com/wekan/wekan/commit/6bd369f9b2a0df1b800ea0e08adbc42a5165bb08).
