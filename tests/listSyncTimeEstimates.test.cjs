@@ -801,3 +801,21 @@ test('OpenProject Sync stores relation records with lag and preserves unknown da
   assert.equal(read(undefined), undefined);
   assert.equal(read({ total: 2, elements: [row] }), undefined);
 });
+
+test('OpenProject Sync reads author and reporter paths without assigning users', () => {
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['authorReference', 'reporterReference'] }, [
+    { _id: 'author', name: 'OpenProject source author path', type: 'text' },
+    { _id: 'reporter', name: 'OpenProject source reporter path', type: 'text' },
+  ]);
+  const read = fields => time.addSyncTimeEstimates([{ externalId: '16' }], {
+    _embedded: { elements: [{ id: 16, ...fields }] },
+  }, mappings)[0];
+  const task = read({ _links: { author: { href: '/api/v3/users/1' }, reporter: { href: '/api/v3/users/2' } } });
+  assert.equal(task.authorReference, '/api/v3/users/1');
+  assert.equal(task.reporterReference, '/api/v3/users/2');
+  assert.equal(read({ _links: { reporter: { href: null } } }).reporterReference, null);
+  assert.equal(read({ wekanSourceReporter: null }).reporterReference, null);
+  assert.equal(read({ _links: { reporter: { title: 'Same name' } } }).reporterReference, undefined);
+  assert.equal(read({ _links: { reporter: { href: '/api/v3/groups/2' } } }).reporterReference, undefined);
+  assert.equal(read({}).reporterReference, undefined);
+});

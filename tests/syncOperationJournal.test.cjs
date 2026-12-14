@@ -173,6 +173,7 @@ test('durable OpenProject Sync accepts mapped text and retains its duration iden
     displayId: 'DEMO-41', duration: 'PT48H', assignee: '/api/v3/users/1', responsible: '/api/v3/users/2',
     ancestors: '[{"href":"/api/v3/work_packages/9","title":"Parent"}]', children: '[]',
     allocatedPrincipals: '[{"href":"/api/v3/users/9"}]',
+    authorReference: '/api/v3/users/7', reporterReference: '/api/v3/users/8',
     customActions: '[{"href":"/api/v3/custom_actions/2"}]',
     self: '/api/v3/work_packages/41',
     markdown: '/work_packages/41.md',

@@ -477,3 +477,15 @@ test('OpenProject coverage reports source version references independently of la
   });
   assert.doesNotMatch(JSON.stringify(result), /without a path|api\/v3/);
 });
+
+test('OpenProject coverage attributes source person paths to the read-only reference mappings', () => {
+  const raw = { _embedded: { elements: [
+    { id: 1, _links: { author: { href: '/api/v3/users/4', title: 'Source name' } }, wekanSourceReporter: '/api/v3/users/5' },
+    { id: 2, _links: { author: { href: null } }, wekanSourceReporter: null },
+  ] } };
+  const mappings = { authorReference: {}, reporterReference: {} };
+  const result = report('openproject', raw, Object.keys(mappings), null, mappings);
+  assert.equal(row(result, '/_embedded/elements/*/_links/author/href', 'converted').target, 'authorReference');
+  assert.equal(row(result, '/_embedded/elements/*/wekanSourceReporter', 'converted').target, 'reporterReference');
+  assert.doesNotMatch(JSON.stringify(result), /users\/|Source name/);
+});

@@ -148,6 +148,11 @@ const FIDELITY = {
         'Estimated time (hours)': 3, 'Progress (%)': 40, 'Story points': 0,
         'OpenProject assignee reference': '/api/v3/users/5',
         'OpenProject author name': 'op-author',
+        'OpenProject source author path': '/api/v3/users/7',
+        'OpenProject source attachments path': '/api/v3/work_packages/1/attachments',
+        'OpenProject source priority path': '/api/v3/priorities/8',
+        'OpenProject source status path': '/api/v3/statuses/1',
+        'OpenProject source type path': '/api/v3/types/1',
         'OpenProject responsible reference': '/api/v3/users/6',
         'OpenProject source ancestors': JSON.stringify(openProjectAncestors),
         'OpenProject allocated people': JSON.stringify(allocatedPrincipals),
@@ -376,6 +381,8 @@ for (const [source, want] of Object.entries(FIDELITY)) {
         expect(people.status()).toBe(200);
         const { _embedded: { elements: [withPeople] } } = await people.json();
         expect(withPeople).not.toHaveProperty('storyPoints');
+        expect(workPackage).not.toHaveProperty('wekanSourceAuthor');
+        expect(withPeople.wekanSourceAuthor).toBe('/api/v3/users/7');
         expect(withPeople._links).toMatchObject({ allocatedPrincipals,
           assignee: { href: '/api/v3/users/5' }, responsible: { href: '/api/v3/users/6' }, author: { title: 'op-author' } });
         const clearedFields = [

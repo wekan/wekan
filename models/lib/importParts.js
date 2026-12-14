@@ -77,6 +77,8 @@ function pruneOpenProject(doc, wanted) {
       delete row.relationRecords;
     }
     if (!wanted.has('people')) {
+      delete row.wekanSourceAuthor;
+      delete row.wekanSourceReporter;
       if (details) delete details.watchers;
       if (wanted.has('custom-fields')) {
         const path = openProjectTextValue(row, 'watchersReference');

@@ -71,10 +71,17 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     }));
     const sourceReferences = Object.fromEntries(Object.entries(OPENPROJECT_TEXT_FIELDS)
       .filter(([, spec]) => spec.sourceHrefProperty)
-      .map(([field, { sourceHrefProperty, sourceLink, preferSourceHref, valid }]) => [sourceHrefProperty,
-        !preferSourceHref && valid(issue._links?.[sourceLink || field]?.href) ? unusedFallback : !valid(openProjectTextValue(issue, field)) ? { reason: 'unmapped' }
-          : link(timeMappings[field] ? field : 'custom_fields')]));
-    const phaseReferences = Object.fromEntries(['projectPhase', 'projectPhaseDefinition'].flatMap(field => {
+      .map(([field, { sourceHrefProperty, sourceLink, preferSourceHref, nullableSourceLink, valid }]) => {
+        const value = openProjectTextValue(issue, field);
+        const live = issue._links?.[sourceLink || field];
+        const cleared = nullableSourceLink && value === null;
+        const liveClear = nullableSourceLink && (live === null || live?.href === null);
+        const rule = !preferSourceHref && (valid(live?.href) || liveClear) ? unusedFallback
+          : cleared || valid(value) ? { ...link(timeMappings[field] ? field : 'custom_fields'), includeEmpty: cleared }
+            : { reason: 'unmapped' };
+        return [sourceHrefProperty, rule];
+      }));
+    const metadataReferences = Object.fromEntries(['projectPhase', 'projectPhaseDefinition', 'author', 'reporter'].flatMap(field => {
       const reference = field + 'Reference';
       const value = issue._links?.[field];
       const href = value?.href;
@@ -172,7 +179,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
         version: hasTargets ? unusedFallback : versions,
         ...(Array.isArray(issue._links?.targetVersions) ? { targetVersions: versions } : {}),
         projectPhase: timeMappings.projectPhase ? linkedText.projectPhase : planning('labels', link('tags')), observedInVersions: planning('labels', link('tags')), labels: planning('labels', link('tags')), categories: categoryCollection,
-        ...phaseReferences, sprint: planning('sprint', undefined), parent: Object.hasOwn(issue._links?.parent || {}, 'displayId') ? {
+        ...metadataReferences, sprint: planning('sprint', undefined), parent: Object.hasOwn(issue._links?.parent || {}, 'displayId') ? {
           href: parentHref,
           displayId: Object.hasOwn(issue, 'parentDisplayId') ? unusedFallback
             : OPENPROJECT_TEXT_FIELDS.parentDisplayId.valid(parentIdentifier) ? parentDisplayId : { reason: 'unmapped' },

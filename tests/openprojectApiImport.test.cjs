@@ -1579,7 +1579,7 @@ test('OpenProject custom versions read all pages of the linked workspace catalog
   }
 });
 
-test('OpenProject preserves the reporter name independently of the author and respects People selection', async () => {
+test('OpenProject preserves distinct source author and reporter references and respects People selection', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { readOpenProjectLinkTitles } = await import('../models/lib/apiImport/openproject.js');
   const { pruneImportDocument } = await import('../models/lib/importParts.js');
@@ -1588,15 +1588,30 @@ test('OpenProject preserves the reporter name independently of the author and re
   const issues = await readOpenProjectLinkTitles(async href => {
     assert.equal(href, path);
     return { _type: 'User', id: 17, name: 'Source Reporter', _links: { self: { href } } };
-  }, [{ id: 1, subject: 'Issue', _links: { author: { title: 'Source Author' }, reporter: { href: path } } }], ['reporter']);
+  }, [{ id: 1, subject: 'Issue', _links: { author: { title: 'Source Author', href: '/api/v3/users/12' }, reporter: { href: path } } }], ['reporter']);
   const document = { _embedded: { elements: issues } };
   const [task] = parseOpenProject(document).tasks;
   assert.equal(task.custom_fields['OpenProject reporter name'], 'Source Reporter');
   assert.equal(task.custom_fields['OpenProject author name'], 'Source Author');
   const exported = formatters.openproject({ items: [{ cardId: 'card', title: 'Issue', customFields: task.custom_fields }] });
   assert.equal(exported._embedded.elements[0]._links.reporter.title, 'Source Reporter');
+  assert.equal(exported._embedded.elements[0].wekanSourceAuthor, '/api/v3/users/12');
+  assert.equal(exported._embedded.elements[0].wekanSourceReporter, '/api/v3/users/17');
+  const roundTrip = parseOpenProject(exported).tasks[0].custom_fields;
+  assert.equal(roundTrip['OpenProject source author path'], '/api/v3/users/12');
+  assert.equal(roundTrip['OpenProject source reporter path'], '/api/v3/users/17');
+  const invalid = parseOpenProject([{ id: 2, subject: 'Invalid references',
+    _links: { author: { href: '//other.example/api/v3/users/12' }, reporter: { href: path + '?key=secret' } },
+  }]).tasks[0].custom_fields;
+  assert.equal(invalid['OpenProject source author path'], undefined);
+  assert.equal(invalid['OpenProject source reporter path'], undefined);
   const [excluded] = parseOpenProject(pruneImportDocument(structuredClone(exported), ['custom-fields'], 'openproject')).tasks;
   assert.equal(excluded.custom_fields['OpenProject reporter name'], undefined);
+  assert.equal(excluded.custom_fields['OpenProject source author path'], undefined);
+  assert.equal(excluded.custom_fields['OpenProject source reporter path'], undefined);
+  const [peopleOnly] = parseOpenProject(pruneImportDocument(structuredClone(exported), ['people'], 'openproject')).tasks;
+  assert.equal(peopleOnly.custom_fields['OpenProject source author path'], '/api/v3/users/12');
+  assert.equal(peopleOnly.custom_fields['OpenProject source reporter path'], '/api/v3/users/17');
 });
 
 test('OpenProject workspace descriptions honor the Description selection', async () => {

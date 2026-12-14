@@ -1205,7 +1205,10 @@ revision returned by OpenProject for optimistic locking.
 Select **OpenProject author name** to mirror the displayed source author in
 a single board-visible text field of that name. A link without a title leaves
 the field intact, and an explicit clear removes it. JSON import and export
-carry the name with the work package.
+carry the name with the work package. **OpenProject source author path**
+and **OpenProject source reporter path** carry the original user references
+as read-only text. Import and export include those paths with **People**.
+The paths do not change the WeKan card's author or members.
 
 Select **OpenProject source budget path** to mirror the original budget
 reference into a board text field. JSON import and export preserve this path

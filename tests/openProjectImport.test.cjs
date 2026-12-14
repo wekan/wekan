@@ -49,6 +49,7 @@ async function main() {
     'OpenProject assignee reference': '/api/v3/users/5',
     'OpenProject responsible reference': '/api/v3/users/6',
     'OpenProject author name': 'op-author',
+    'OpenProject source author path': '/api/v3/users/7',
     'OpenProject source attachments path': '/api/v3/work_packages/1/attachments',
     'OpenProject source creation time': '2026-08-01T10:00:00Z',
     'OpenProject workspace name': 'Audit project',
@@ -103,6 +104,7 @@ async function main() {
     { name: 'OpenProject workspace name', type: 'text' },
     { name: 'OpenProject source workspace path', type: 'text' },
     { name: 'OpenProject author name', type: 'text' },
+    { name: 'OpenProject source author path', type: 'text' },
     { name: 'OpenProject work package type', type: 'text' },
     { name: 'OpenProject work package status', type: 'text' },
     { name: 'OpenProject work package priority', type: 'text' },
@@ -110,7 +112,7 @@ async function main() {
     { name: 'OpenProject source status path', type: 'text' },
     { name: 'OpenProject source priority path', type: 'text' },
   ]);
-  assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', '1', 3, 40, '/api/v3/work_packages/1/attachments', '/api/v3/users/5', '/api/v3/users/6', '2026-08-01T10:00:00Z', 'Audit project', '/api/v3/projects/2', 'op-author', 'Task', 'Audit list', 'High',
+  assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', '1', 3, 40, '/api/v3/work_packages/1/attachments', '/api/v3/users/5', '/api/v3/users/6', '2026-08-01T10:00:00Z', 'Audit project', '/api/v3/projects/2', 'op-author', '/api/v3/users/7', 'Task', 'Audit list', 'High',
     '/api/v3/types/1', '/api/v3/statuses/1', '/api/v3/priorities/8']);
   const mixed = planImportedCustomFields([
     { custom_fields: { Points: 3, Done: true, Mixed: 1, Tags: ['a', 'b'], Empty: '', Obj: { name: 'X' } } },
@@ -478,6 +480,7 @@ async function main() {
     const { isImportedPersonField, redactImportedPersonFields } = await import('../models/lib/importExportSecurity.js');
     const personFields = { allocatedPrincipals: 'OpenProject allocated people', author: 'OpenProject author name',
       reporter: 'OpenProject reporter name', assignee: 'OpenProject assignee reference', responsible: 'OpenProject responsible reference',
+      authorReference: 'OpenProject source author path', reporterReference: 'OpenProject source reporter path',
       revisionRecords: 'OpenProject source revisions' };
     const definitionsWithPeople = Object.entries(personFields).map(([_id, name]) => ({ _id, name }));
     const revisionPath = { _id: 'revisions', name: 'OpenProject source revisions path', value: revisions.href };

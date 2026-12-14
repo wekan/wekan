@@ -80,9 +80,11 @@ const OPENPROJECT_PEOPLE_FIELDS = {
   assignee: { name: 'OpenProject assignee reference', linked: true, valid: validPrincipalLink },
   responsible: { name: 'OpenProject responsible reference', linked: true, valid: validPrincipalLink },
 };
-const OPENPROJECT_PERSON_FIELD_KEYS = ['author', 'reporter', 'allocatedPrincipals', ...Object.keys(OPENPROJECT_PEOPLE_FIELDS)];
+const OPENPROJECT_PERSON_FIELD_KEYS = ['author', 'reporter', 'authorReference', 'reporterReference',
+  'allocatedPrincipals', ...Object.keys(OPENPROJECT_PEOPLE_FIELDS)];
 const OPENPROJECT_CLEARABLE_METADATA_LINKS = ['budget', 'category', 'projectPhase'];
-const OPENPROJECT_CLEARABLE_JSON_FIELDS = [...OPENPROJECT_CLEARABLE_METADATA_LINKS, 'parentDisplayId'];
+const OPENPROJECT_CLEARABLE_JSON_FIELDS = [...OPENPROJECT_CLEARABLE_METADATA_LINKS, 'parentDisplayId',
+  'authorReference', 'reporterReference'];
 
 const OPENPROJECT_ORIGIN_FIELDS = {
   originSource: { name: 'OpenProject origin source', valid: validLinkTitle },
@@ -582,6 +584,12 @@ const OPENPROJECT_TEXT_FIELDS = {
     valid: value => typeof value === 'string' && /^\/api\/v3\/(?:projects|workspaces)\/[1-9]\d{0,15}$/.test(value) },
   author: { name: 'OpenProject author name', linked: true, valid: validLinkTitle },
   reporter: { name: 'OpenProject reporter name', linked: true, valid: validLinkTitle },
+  authorReference: { name: 'OpenProject source author path', linked: true, sourceLink: 'author',
+    sourceHrefProperty: 'wekanSourceAuthor', nullableSourceLink: true,
+    valid: value => typeof value === 'string' && /^\/api\/v3\/users\/[1-9]\d{0,15}$/.test(value) },
+  reporterReference: { name: 'OpenProject source reporter path', linked: true, sourceLink: 'reporter',
+    sourceHrefProperty: 'wekanSourceReporter', nullableSourceLink: true,
+    valid: value => typeof value === 'string' && /^\/api\/v3\/users\/[1-9]\d{0,15}$/.test(value) },
   type: { name: 'OpenProject work package type', linked: true, valid: validLinkTitle },
   status: { name: 'OpenProject work package status', linked: true, valid: validLinkTitle },
   priority: { name: 'OpenProject work package priority', linked: true, valid: validLinkTitle },
@@ -779,6 +787,7 @@ function openProjectTextValue(workPackage, field, { allowSingleCategoryCollectio
     const linkedHref = source?.href;
     const sourceHref = workPackage?.[sourceHrefProperty];
     const href = preferSourceHref && Object.hasOwn(workPackage || {}, sourceHrefProperty) ? sourceHref : linkedHref ?? sourceHref;
+    if (href === null && nullableSourceLink) return null;
     if (!valid(href)) return undefined;
     if (sameWorkPackage) {
       // JSON exports may assign new local IDs. The source self reference keeps
