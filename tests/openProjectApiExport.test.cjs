@@ -1334,6 +1334,38 @@ for (const field of ['targetVersions', 'observedInVersions']) {
   });
 }
 
+test('OpenProject exports a phase only when untitled choices resolve to a unique destination phase', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const prefix = '/subpath';
+  const first = '/api/v3/project_phases/9';
+  const second = '/api/v3/project_phases/10';
+  for (const mode of ['unique', 'ambiguous', 'other-project', 'inactive', 'unavailable']) {
+    const calls = [];
+    let links;
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'Review', workFields: { projectPhase: 'Delivery' } },
+    ], async (url, { method, body }) => {
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+        projectPhase: { writable: true, _links: { allowedValues: [{ href: prefix + first, title: 'Delivery' },
+          { href: prefix + second }] } },
+      } } };
+      if (method === 'GET') {
+        calls.push(new URL(url).pathname);
+        if (mode === 'unavailable') throw Object.assign(new Error('Unavailable'), { status: 404 });
+        return { _type: 'ProjectPhase', id: 10, name: mode === 'ambiguous' ? 'Delivery' : 'Review',
+          active: mode !== 'inactive', _links: { self: { href: prefix + second },
+            project: { href: prefix + '/api/v3/projects/' + (mode === 'other-project' ? 8 : 5) } } };
+      }
+      links = body._links;
+      return { ...packageResponse(1), _links: links ? { projectPhase: { href: prefix + first } } : undefined };
+    });
+    assert.deepEqual(calls, [prefix + second], mode);
+    assert.deepEqual(links, mode === 'unique' ? { projectPhase: { href: first } } : undefined, mode);
+    assert.equal(result.created.length, 1, mode);
+    assert.equal(result.skippedWorkFields, mode === 'unique' ? undefined : 1, mode);
+  }
+});
+
 test('OpenProject assignment matches one destination user and rejects ambiguous or missing matches', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const sent = [];

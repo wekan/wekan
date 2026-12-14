@@ -486,6 +486,38 @@ function applyWorkspaceLabels(body, names, catalog, servicePath) {
   return true;
 }
 
+async function resolveOpenProjectPhaseChoices(request, base, headers, projectId, property, servicePath) {
+  const phasePath = labelCollections.projectPhase.path;
+  const offered = property._links.allowedValues.flatMap(link => {
+    const href = openProjectApiPath(link?.href, servicePath);
+    return phasePath.test(href) ? [{ href, title: link.title }] : [];
+  });
+  const embedded = property._embedded?.allowedValues;
+  const known = new Set(offered.filter(link => typeof link.title === 'string' && link.title.trim()).map(link => link.href));
+  if (Array.isArray(embedded)) {
+    for (const row of embedded) {
+      const href = openProjectApiPath(row?._links?.self?.href, servicePath);
+      if (phasePath.test(href) && typeof row.name === 'string' && row.name.trim()) known.add(href);
+    }
+  }
+  const missing = [...new Set(offered.map(link => link.href).filter(href => !known.has(href)))];
+  if (missing.length > 1000) return undefined;
+  const owners = [`/api/v3/projects/${projectId}`, `/api/v3/workspaces/${projectId}`];
+  for (let offset = 0; offset < missing.length; offset += 4) {
+    const rows = await Promise.all(missing.slice(offset, offset + 4).map(async href => {
+      const phase = await request(base + href, { method: 'GET', headers }).catch(() => undefined);
+      if (phase?._type !== 'ProjectPhase' || phase.active === false || href !== '/api/v3/project_phases/' + phase.id ||
+          openProjectApiPath(phase._links?.self?.href, servicePath) !== href ||
+          !owners.includes(openProjectApiPath(phase._links?.project?.href, servicePath)) ||
+          typeof phase.name !== 'string' || !phase.name.trim()) return undefined;
+      return { href, title: phase.name };
+    }));
+    if (rows.some(row => !row)) return undefined;
+    offered.push(...rows);
+  }
+  return offered;
+}
+
 function applyVersionAssignments(body, field, references, schema, servicePath) {
   const { legacy, path } = labelCollections[field];
   const target = legacy && schema?.[field]?.writable !== true ? legacy : field;
@@ -1434,6 +1466,16 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const allowedValues = await readVersionChoices(path);
         if (allowedValues?.every(version => version._type === 'Version' && Number.isSafeInteger(version.id))) {
           schema = { ...schema, [key]: { ...property, _embedded: { ...property._embedded, allowedValues } } };
+        }
+      }
+      if (typeof otherWork.projectPhase?.[0] === 'string' && schema?.projectPhase?.writable === true) {
+        const property = schema.projectPhase;
+        const offered = property._links?.allowedValues;
+        if (Array.isArray(offered) && offered.some(link => !(typeof link?.title === 'string' && link.title.trim()) &&
+            labelCollections.projectPhase.path.test(openProjectApiPath(link?.href, servicePath)))) {
+          const allowedValues = await resolveOpenProjectPhaseChoices(request, credentials.url, headers,
+            projectId, property, servicePath);
+          schema = { ...schema, projectPhase: allowedValues ? { ...property, _links: { allowedValues } } : undefined };
         }
       }
       for (const field of workKeys) {
