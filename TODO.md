@@ -137,6 +137,14 @@ details; WeKan's are below.
 - Publish the v13.56 standard FreeBSD ARM64 ZIP and single-file executable
   from `.tools/recovery/v13.56-standard-freebsd-arm64/` with their SHA-256
   files. Both started with bundled FerretDB on FreeBSD 14.5 ARM64.
+- Publish the native-tested Node.js v26.15.0 `node-freebsd-arm64` and its
+  SHA-256 file from the same directory to the
+  [node-patches release](https://github.com/wekan/node-patches/releases/tag/v26.15.0).
+  The [v13.57 standard BSD job](https://github.com/wekan/wekan/actions/runs/49358681827/job/151908563637)
+  skipped FreeBSD ARM64 because the exact Node.js runtime was unavailable.
+  After publishing the runtime, run the BSD workflow for v13.57 with
+  `["freebsd-arm64"]`, then build and verify its standard single-file
+  executable using the published BSD ZIP.
 - Publish the staged v13.56 Bun ZIPs and single-file executables for macOS
   and Linux ARM64 and x64, plus the Android and FreeBSD ARM64 and x64 ZIPs.
   The [v13.56 release workflow](https://github.com/wekan/wekan/actions/runs/49150430507)
