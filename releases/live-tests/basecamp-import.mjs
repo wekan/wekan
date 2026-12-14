@@ -13,6 +13,7 @@
 //   WEKAN_LIVE_BASECAMP_PROJECT   optional project ID
 //   WEKAN_LIVE_BASECAMP_REQUIRE_BOTH_TOOLS=1 requires cards and to-dos
 //   WEKAN_LIVE_BASECAMP_COMPARE_SYNC=1 compares a separate project Sync read
+//   WEKAN_LIVE_BASECAMP_SYNC_MAPPING   optional column ID or todos/<list ID>
 //
 // Exit 0: passed, 1: failed, 2: skipped (no account or token here).
 import path from 'node:path';
@@ -38,7 +39,8 @@ export default async function run({ log = console.log, env = process.env, reques
   const token = env.WEKAN_LIVE_BASECAMP_TOKEN || '';
   const projectId = (env.WEKAN_LIVE_BASECAMP_PROJECT || '').trim();
   const requireBothTools = env.WEKAN_LIVE_BASECAMP_REQUIRE_BOTH_TOOLS === '1';
-  const compareSync = env.WEKAN_LIVE_BASECAMP_COMPARE_SYNC === '1';
+  const mapping = (env.WEKAN_LIVE_BASECAMP_SYNC_MAPPING || '').trim();
+  const compareSync = Boolean(mapping) || env.WEKAN_LIVE_BASECAMP_COMPARE_SYNC === '1';
   if (!account || !token) {
     log('SKIP basecamp-import: set WEKAN_LIVE_BASECAMP_ACCOUNT and WEKAN_LIVE_BASECAMP_TOKEN');
     return 'skipped';
@@ -47,6 +49,7 @@ export default async function run({ log = console.log, env = process.env, reques
     if (!ok) throw new Error(`FAILED: ${what}`);
     log(`  ok - ${what}`);
   };
+  if (mapping) check(/^(?:todos\/)?[1-9]\d{0,19}$/.test(mapping), 'the mapping is a column ID or todos/<list ID>');
   const client = await import(pathToFileURL(path.join(ROOT, 'models/lib/apiImport/basecamp.js')).href);
   const { parseBasecampApi } = await import(pathToFileURL(path.join(ROOT, 'models/lib/basecampApiFormat.js')).href);
   const credentials = { account, token };
@@ -76,14 +79,27 @@ export default async function run({ log = console.log, env = process.env, reques
   check(board.swimlanes.length >= 1, `${board.swimlanes.length} swimlanes, ${board.columns.length} lists, ${board.tasks.length} cards`);
   check(board.tasks.every(task => board.columns.some(column => column.title === task.column_name)), 'every card has its list');
   if (compareSync) {
-    check(board.tasks.length > 0, 'there are tasks to compare with List Sync');
-    const sync = parseBasecampApi(await client.fetchForSync(credentials, selected.id, request));
+    let expected = board.tasks;
+    if (mapping) {
+      const [kind, listId] = mapping.split('/');
+      const matches = listId
+        ? data.todolists.filter(list => String(list.id) === listId)
+        : data.cardTables.flatMap(table => table.lists).filter(list => String(list.id) === kind);
+      check(matches.length === 1, 'the selected mapping exists once in the imported project');
+      const items = listId ? matches[0].todos : matches[0].cards;
+      const ids = new Set(items.map(item => String(item.id)));
+      expected = board.tasks.filter(task => ids.has(task.externalId));
+      check(items.length === expected.length && ids.size === items.length, 'the mapped import items have unique task IDs');
+    }
+    check(expected.length > 0, 'there are tasks to compare with List Sync');
+    const syncTarget = mapping ? selected.id + '/' + mapping : selected.id;
+    const sync = parseBasecampApi(await client.fetchForSync(credentials, syncTarget, request));
     const byId = new Map(sync.tasks.map(task => [task.externalId, task]));
-    const importIds = new Set(board.tasks.map(task => task.externalId));
-    check(!importIds.has(undefined) && !byId.has(undefined) && importIds.size === board.tasks.length &&
+    const importIds = new Set(expected.map(task => task.externalId));
+    check(!importIds.has(undefined) && !byId.has(undefined) && importIds.size === expected.length &&
       byId.size === sync.tasks.length && importIds.size === byId.size && [...importIds].every(id => byId.has(id)),
     'import and List Sync report the same unique task IDs');
-    check(board.tasks.every(task => {
+    check(expected.every(task => {
       const current = byId.get(task.externalId);
       return current.title === task.title && current.startDate === task.startDate && current.dueDate === task.dueDate &&
         (current.dueComplete === true) === (task.due_complete === true);

@@ -108,6 +108,19 @@ async function main() {
     } }), /agree on titles, dates and completion/);
     await assert.rejects(run({ env: { ...env, WEKAN_LIVE_BASECAMP_PROJECT: '80' }, request, log() {} }),
       /selected project is visible/);
+    for (const [mapping, listId, endpoints] of [
+      ['31', 31, ['/card_tables/lists/31/cards.json?page=1']],
+      ['todos/41', 41, ['/todolists/41/todos.json?page=1', '/todolists/41/todos.json?completed=true&page=1']],
+    ]) {
+      for (const endpoint of endpoints) table[ROOT + endpoint] = table[ROOT + endpoint].map(item => ({
+        ...item, parent: { id: listId }, bucket: { id: 77 },
+      }));
+      assert.equal(await run({ env: { ...env, WEKAN_LIVE_BASECAMP_SYNC_MAPPING: mapping }, request, log() {} }), 'passed');
+    }
+    await assert.rejects(run({ env: { ...env, WEKAN_LIVE_BASECAMP_SYNC_MAPPING: '32/41' }, request, log() {} }),
+      /mapping is a column ID or todos/);
+    await assert.rejects(run({ env: { ...env, WEKAN_LIVE_BASECAMP_SYNC_MAPPING: '99' }, request, log() {} }),
+      /selected mapping exists once/);
     table[ROOT + '/projects/77.json'].dock = table[ROOT + '/projects/77.json'].dock.filter(tool => tool.name !== 'todoset');
     await assert.rejects(run({ env, request, log() {} }), /to-do list contains to-dos/);
   }
