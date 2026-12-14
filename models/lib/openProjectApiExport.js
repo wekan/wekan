@@ -1037,8 +1037,12 @@ async function finalizeVersionStatus(credentials, headers, request, version, sta
     if (!matchesVersion(current) || current.status !== 'open') return false;
     const form = await request(endpoint + '/form', { method: 'POST', headers, body });
     const { validationErrors, payload } = form?._embedded || {};
-    if (form?._type !== 'Form' || Object.keys(validationErrors || {}).length ||
-        !matchesVersion(payload) || payload.status !== status) return false;
+    // The version-scoped form can return only writable fields in its payload.
+    if (form?._type !== 'Form' || Object.keys(validationErrors || {}).length || payload?.status !== status ||
+        (payload._type !== undefined && payload._type !== 'Version') ||
+        (payload.id !== undefined && payload.id !== version.id) ||
+        (Object.hasOwn(payload._links || {}, 'definingProject') && payload._links.definingProject?.href !== owner) ||
+        (Object.hasOwn(payload._links || {}, 'self') && payload._links.self?.href !== version._links.self.href)) return false;
   } catch {
     return false;
   }

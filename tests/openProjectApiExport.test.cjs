@@ -2103,8 +2103,9 @@ test('OpenProject API export finalizes newly created versions only after confirm
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const links = { definingProject: { href: '/api/v3/projects/5' } };
   for (const [status, mode] of [['locked', 'confirmed'], ['closed', 'confirmed'],
-    ['locked', 'missing'], ['locked', 'defaulted'], ['locked', 'malformed']]) {
-    const keepOpen = mode !== 'confirmed';
+    ['locked', 'compact-form'], ['locked', 'wrong-form'], ['locked', 'missing'],
+    ['locked', 'defaulted'], ['locked', 'malformed']]) {
+    const keepOpen = !['confirmed', 'compact-form'].includes(mode);
     let version;
     const writes = [];
     const result = await createOpenProjectWorkPackages(credentials, '5', [
@@ -2133,7 +2134,11 @@ test('OpenProject API export finalizes newly created versions only after confirm
         if (second && mode === 'malformed') targetVersions.push(version._links.self);
         return { _type: 'WorkPackage', id: writes.length + 10, _links: { targetVersions } };
       }
-      if (url.endsWith('/versions/8/form')) return { _type: 'Form', _embedded: { payload: { ...version, ...body } } };
+      if (url.endsWith('/versions/8/form')) {
+        const payload = mode === 'compact-form' ? body : { ...version, ...body };
+        if (mode === 'wrong-form') payload.id = 9;
+        return { _type: 'Form', _embedded: { payload } };
+      }
       if (method === 'GET') return version;
       assert.equal(method, 'PATCH');
       writes.push(body.status);
