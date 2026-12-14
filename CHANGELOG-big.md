@@ -303,7 +303,9 @@ This release adds integration improvements:
   Live OpenProject 18.0.2 import and JSON round-trip checks preserved both
   a categorized status and an explicit empty category. Chromium also
   verified that changing the source status updates the existing WeKan
-  card through List Sync. Thanks to xet7.
+  card through List Sync. The
+  [durable Sync test](https://github.com/wekan/wekan/commit/96aa998c9ff9d003a7f799006eec5b362cc78c7d)
+  covers creating, updating, and clearing the status metadata. Thanks to xet7.
 
 - [Map Azure DevOps work item states from Board Settings](https://github.com/wekan/wekan/commit/eda6f5c1c4a92957bc4fdcfa8115762ede8371d4).
   Assign individual work item types and states to WeKan lists. States with the
