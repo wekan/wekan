@@ -129,11 +129,9 @@ details; WeKan's are below.
   Attach both packages and their checksums to the
   [v13.55 release](https://github.com/wekan/wekan/releases/tag/v13.55)
   after verification.
-- Verify strict snapd startup for the v13.56 RISC-V WeKan and Ondra Snaps
-  staged with SHA-256 files in `.tools/recovery/v13.56-riscv64-snap/`.
-  Attach both pairs of files to the
-  [v13.56 release](https://github.com/wekan/wekan/releases/tag/v13.56)
-  after verification.
+- Attach the strict-tested v13.56 RISC-V WeKan and Ondra Snaps and their
+  SHA-256 files from `.tools/recovery/v13.56-riscv64-snap/` to the
+  [v13.56 release](https://github.com/wekan/wekan/releases/tag/v13.56).
 - Verify and replace the published v13.55 and v13.56 LoongArch single-file
   executables. Both crashed at startup under QEMU. The replacements and
   SHA-256 files are staged in `.tools/recovery/v13.55-loong64/` and
