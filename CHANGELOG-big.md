@@ -124,8 +124,9 @@ This release improves API import and verification:
 
 - [Reuse verified OpenProject label IDs in API export](https://github.com/wekan/wekan/commit/804e04873ad7079d37d667a0e2292396cbd34936).
   Same-instance export preserves same-name assignments whose saved IDs
-  the destination workspace and create form confirm. Verified through the
-  running WeKan app in Chromium. Thanks to xet7.
+  the destination workspace and create form confirm. Chromium verified the
+  same-name fixture. A live OpenProject 18.0.2 workspace confirmed import
+  and re-export of an existing label by its saved ID. Thanks to xet7.
 
 - [Use synced OpenProject label IDs for write-back](https://github.com/wekan/wekan/commit/45082baae1d4bcb5224cbd219e1979e9b1c040e2).
   List Sync can edit labels when multiple assignments share a name and
