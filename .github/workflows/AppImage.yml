@@ -421,6 +421,7 @@ jobs:
           # for WeKan to answer on its port, then stop it - so a broken bundle
           # is caught here rather than by whoever downloads it.
           export WRITABLE_PATH="$PWD/smoke-data" PORT=8080
+          mkdir -p smoke-logs
 
           # A musl AppImage runs its musl Node.js, which an Ubuntu runner cannot,
           # so it is started where it is meant to run: inside Alpine.
@@ -428,7 +429,7 @@ jobs:
             docker run --rm -v "$PWD:/work" -w /work -e APP="$app" alpine:3.23 sh -ec '
               apk add --no-cache curl >/dev/null
               export WRITABLE_PATH=/work/smoke-data PORT=8080
-              APPIMAGE_EXTRACT_AND_RUN=1 "./$APP" > smoke.log 2>&1 &
+              APPIMAGE_EXTRACT_AND_RUN=1 "./$APP" > smoke-logs/wekan.log 2>&1 &
               pid=$!
               for _ in $(seq 1 90); do
                 if curl -fsS --max-time 3 -o /dev/null http://127.0.0.1:8080/healthz 2>/dev/null &&
@@ -442,7 +443,7 @@ jobs:
               done
               kill $pid 2>/dev/null || true
               echo "::error::the musl AppImage did not answer on port 8080 in Alpine; its log follows"
-              tail -n 100 smoke.log
+              tail -n 100 smoke-logs/wekan.log
               exit 1'
             exit 0
           fi
@@ -456,6 +457,7 @@ jobs:
               -v "$PWD/$app:/input/WeKan.AppImage:ro" \
               -v "$(command -v qemu-arm-static):/emulator/qemu-arm-static:ro" \
               -v "$PWD/releases/apt-install.sh:/input/apt-install.sh:ro" \
+              -v "$PWD/smoke-logs:/smoke-logs" \
               --entrypoint /emulator/qemu-arm-static \
               ubuntu:24.04 /bin/bash -ec '
                 if ! /bin/true; then
@@ -465,7 +467,7 @@ jobs:
                 bash /input/apt-install.sh --no-install-recommends curl ca-certificates
                 mkdir -p /smoke/data /smoke/tmp
                 export TMPDIR=/smoke/tmp WRITABLE_PATH=/smoke/data PORT=8080 BIND_IP=127.0.0.1
-                APPIMAGE_EXTRACT_AND_RUN=1 /emulator/qemu-arm-static /input/WeKan.AppImage > /smoke/wekan.log 2>&1 &
+                APPIMAGE_EXTRACT_AND_RUN=1 /emulator/qemu-arm-static /input/WeKan.AppImage > /smoke-logs/wekan.log 2>&1 &
                 pid=$!
                 for _ in $(seq 1 100); do
                   if curl -fsS --max-time 3 -o /dev/null http://127.0.0.1:8080/healthz 2>/dev/null &&
@@ -477,8 +479,8 @@ jobs:
                   sleep 2
                 done
                 echo "::error::The ARMHF AppImage did not start under QEMU."
-                tail -n 100 /smoke/wekan.log
-                exit 1'
+                tail -n 100 /smoke-logs/wekan.log
+                exit 1' 2>&1 | tee smoke-logs/container.log
             exit 0
           fi
 
@@ -489,7 +491,7 @@ jobs:
             exit 0
           fi
 
-          APPIMAGE_EXTRACT_AND_RUN=1 "$app" > smoke.log 2>&1 &
+          APPIMAGE_EXTRACT_AND_RUN=1 "$app" > smoke-logs/wekan.log 2>&1 &
           pid=$!
           ok=false
           for _ in $(seq 1 90); do
@@ -505,7 +507,7 @@ jobs:
           wait "$pid" 2>/dev/null || true
           if [ "$ok" != true ]; then
             echo "::error::the AppImage did not answer on port 8080; its log follows"
-            tail -n 100 smoke.log
+            tail -n 100 smoke-logs/wekan.log
             exit 1
           fi
           echo "WeKan answered on port 8080."
@@ -522,7 +524,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: appimage-unverified-${{ matrix.name_arch || matrix.appimage_arch }}
-          path: dist/
+          path: |
+            dist/
+            smoke-logs/
           if-no-files-found: error
           retention-days: 7
 

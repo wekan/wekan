@@ -43,7 +43,7 @@ test('AppImage smoke test probes the bundled runtime, not only its wrapper', () 
 
 test('a runnable inner Node is still followed by the real HTTP smoke test', () => {
   const probe = workflow.indexOf('AppDir/usr/lib/wekan/bundle/node --version');
-  const launch = workflow.indexOf('APPIMAGE_EXTRACT_AND_RUN=1 "$app" > smoke.log');
+  const launch = workflow.indexOf('APPIMAGE_EXTRACT_AND_RUN=1 "$app" > smoke-logs/wekan.log');
   const curl = workflow.indexOf('http://127.0.0.1:8080/sign-in', launch);
   assert.ok(probe >= 0 && probe < launch && launch < curl);
 });
@@ -197,7 +197,9 @@ test('failed startup keeps a checksummed AppImage available for diagnosis withou
   const diagnostic = workflow.slice(workflow.indexOf('- name: Save the packed AppImage for diagnosis'),
     workflow.indexOf('- name: Attach this AppImage to the release'));
   assert.match(diagnostic, /failure\(\) && steps\.pack\.outcome == 'success' && steps\.smoke\.outcome != 'success'/);
-  assert.match(diagnostic, /name: appimage-unverified-[\s\S]+path: dist\//);
+  assert.match(diagnostic, /name: appimage-unverified-[\s\S]+path: \|\s+dist\/\s+smoke-logs\//);
+  assert.match(workflow, /-v "\$PWD\/smoke-logs:\/smoke-logs"/);
+  assert.match(workflow, /2>&1 \| tee smoke-logs\/container\.log/);
   assert.match(workflow, /Attach this AppImage to the release\s+if: .*steps\.smoke\.outcome == 'success'/);
 });
 
