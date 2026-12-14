@@ -111,6 +111,9 @@ This release fixes List Sync test coverage:
 - [Verify durable List Sync routing through the shared project lease](https://github.com/wekan/wekan/commit/2c9169446ba80751ace925bbc63dff82b2fa09c1).
   The test checks that both manual and scheduled runs use the lease before
   reconciling a list. Thanks to xet7.
+- [Classify the checklist source key in the card email audit](https://github.com/wekan/wekan/commit/28ad1d9cab6952d510ed3027fbd09e4fdfe61da0).
+  The inventory records that card emails omit this internal Sync field.
+  Thanks to xet7.
 
 This release improves Jira Cloud verification:
 
