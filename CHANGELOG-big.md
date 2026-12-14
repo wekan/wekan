@@ -733,6 +733,8 @@ for categories, phases, versions, and other linked fields.
 on the configured server.
 [Export verifies embedded phase choices against the destination project](https://github.com/wekan/wekan/commit/365947caf3afe771358601d27d32fbde7171c2f5)
 before using their names.
+[List Sync also verifies embedded phase choices](https://github.com/wekan/wekan/commit/764a7649997a51e6bac93c483328cdeffddae13a)
+before using them in a write-back.
 
 
 </details>
