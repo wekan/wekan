@@ -185,7 +185,10 @@ A whole-folder mapping blocks its status mappings.
 For monday.com, enter an API token to look up boards.
 Choose a board and look up its groups. Assign each group to a WeKan
 list using its `board/group` ID. A whole-board mapping blocks group
-mappings for the same monday.com board.
+mappings for the same monday.com board. When a destination confirms the
+new group, Sync moves the same card and any linked subitems with
+**Subtasks** enabled. Items missing from a group response stay in their
+current list.
 For OneNote or Teams, use one Microsoft Graph access token to look up
 notebooks or conversations and map them to selected WeKan lists.
 Choose a OneNote notebook and look up its sections, including those

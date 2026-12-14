@@ -211,11 +211,19 @@ function linkedSyncSource(sourceKey, type) {
   }
 }
 
-function mappedWorkflowStateKeyPattern(sourceKey) {
+const mappedListKeySuffixes = new Map([
+  ['planeapi', '[0-9a-f-]{36}'],
+  ['linearapi', '[0-9A-Fa-f-]{36}'],
+  ['mondayapi', '[A-Za-z0-9_-]{1,128}'],
+]);
+
+function mappedListSourceKeyPattern(sourceKey) {
   const source = linkedSyncSource(sourceKey);
-  if (!source || !['planeapi', 'linearapi'].includes(source.type) || !source.projectKey.includes('/')) return;
+  if (!source?.projectKey.includes('/')) return;
+  const suffix = mappedListKeySuffixes.get(source.type);
+  if (!suffix) return;
   const prefix = sourceKey.slice(0, sourceKey.lastIndexOf('/'));
-  return '^' + RegExp.escape(prefix) + '/[0-9A-Fa-f-]{36}"\\]$';
+  return '^' + RegExp.escape(prefix) + '/' + suffix + '"\\]$';
 }
 
 function zenkitCollectionStageKeyPattern(sourceKey) {
@@ -242,4 +250,4 @@ function plannedApiImportSource(type, url, projectKey) {
   catch (_) { return undefined; }
 }
 
-module.exports = { validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource, mappedWorkflowStateKeyPattern, zenkitCollectionStageKeyPattern };
+module.exports = { validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource, mappedListSourceKeyPattern, zenkitCollectionStageKeyPattern };

@@ -52,7 +52,7 @@ import ListSyncTargets from '/server/lib/listSyncTargets';
 import ListSyncRunReports from '/server/lib/listSyncRunReports';
 const { withSyncRunReport } = require('/server/lib/syncRunReport');
 const { canApplyScopedSync, planSyncTextMerge, syncTextSelector, selectSyncTextFields, setSyncDescriptionBaseline } = require('/models/lib/listSyncTextMerge');
-const { syncSourceKey, normalizeSyncSource } = require('/models/lib/listSyncSourceIdentity');
+const { syncSourceKey, normalizeSyncSource, mappedListSourceKeyPattern } = require('/models/lib/listSyncSourceIdentity');
 const { syncPlanningFields, sourcePlanning, resolvePlanningRecords, planningRecords, sourceProjectPlanning, localPlanning,
   planCardPlanning, planJiraCatalogSprintEdits } = require('/models/lib/listSyncPlanning');
 import { planningUnavailable, readBoardPlanningRecords, createPlanningRecords, recordPlanningHistory } from '/server/lib/listSyncPlanning';
@@ -627,7 +627,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   conflictScope = assertConflictAccess ? await assertConflictAccess() : null;
   if ((dryRun || scopedRun) && conflictScope) return { error: 'Full-list write access is required to preview Sync.' };
 
-  const mappedMoves = !scoped && !resolution && !conflictScope && ['azuredevopsapi', 'ticktickapi', 'youtrackapi', 'planeapi', 'linearapi'].includes(source.type)
+  const mappedMoves = !scoped && !resolution && !conflictScope && ['azuredevopsapi', 'ticktickapi', 'youtrackapi', 'planeapi', 'linearapi', 'mondayapi'].includes(source.type)
     ? await syncMappedListMoves({ list, sourceKey, tasks: parsed.tasks, actor: currentSyncActor(), dryRun, assertCurrent })
     : undefined;
 
@@ -758,9 +758,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       const handled = new Set([...mappedMoves.retained, ...mappedMoves.previewCards.map(card => card.syncExternalId)]);
       plan.toCreate = plan.toCreate.filter(task => !handled.has(String(task.externalId)));
     }
-    // A filtered state response cannot distinguish a transition from lost visibility.
-    const stateScope = ['planeapi', 'linearapi'].includes(source.type) && source.projectKey.includes('/');
-    if (source.archiveCards === false || listSyncProvider(source.type)?.archiveMissing === false || stateScope) plan.toArchive = [];
+    // A filtered list response cannot distinguish a move from lost visibility.
+    if (source.archiveCards === false || listSyncProvider(source.type)?.archiveMissing === false || mappedListSourceKeyPattern(sourceKey)) plan.toArchive = [];
     const byId = new Map(existingCards.map(card => [card._id, card]));
     // Inspect before any writes, including for assigned-only review. Do not
     // reveal subtask identifiers/content: only the visible parent is returned.

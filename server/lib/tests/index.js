@@ -162,6 +162,7 @@ import './listSyncAzureStateMoves.tests';
 import './listSyncTickTickColumnMoves.tests';
 import './listSyncPlaneStateMoves.tests';
 import './listSyncLinearStateMoves.tests';
+import './listSyncMondayGroupMoves.tests';
 import './listSyncYouTrackWorkflowMoves.tests';
 import './listSyncChecklists.tests';
 import './listSyncPlannerWriteBack.tests';

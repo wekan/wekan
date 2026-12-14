@@ -1,6 +1,6 @@
 import Cards from '/models/cards';
 import { planSyncedDependencies } from '/models/lib/listSyncDependencies';
-import { linkedSyncSource, syncSourceKey, mappedWorkflowStateKeyPattern, zenkitCollectionStageKeyPattern } from '/models/lib/listSyncSourceIdentity';
+import { linkedSyncSource, syncSourceKey, mappedListSourceKeyPattern, zenkitCollectionStageKeyPattern } from '/models/lib/listSyncSourceIdentity';
 
 function notionDataSourceKey(key) {
   const source = linkedSyncSource(key, 'notionapi');
@@ -89,7 +89,7 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
       for (const target of targets) previousTargets.set(target._id, notionDataSourceKey(target.syncSourceKey));
     }
   }
-  const mappedLinearState = list.syncSource?.type === 'linearapi' && mappedWorkflowStateKeyPattern(sourceKey);
+  const mappedLinearState = list.syncSource?.type === 'linearapi' && mappedListSourceKeyPattern(sourceKey);
   let updated = 0;
   for (const card of cards) {
     const task = taskById.get(card.syncExternalId);

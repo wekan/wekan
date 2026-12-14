@@ -12,7 +12,7 @@ import { assertNoPendingListSyncOperation } from '/server/lib/listSyncOperations
 const { assignedOnlyCardScope } = require('/models/lib/boardCardScope');
 const { listCan } = require('/models/lib/listPermissions');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
-const { normalizeSyncSource, syncSourceKey, mappedWorkflowStateKeyPattern } = require('/models/lib/listSyncSourceIdentity');
+const { normalizeSyncSource, syncSourceKey, mappedListSourceKeyPattern } = require('/models/lib/listSyncSourceIdentity');
 
 const projectLeasePrefixes = {
   azuredevopsapi: 'azure-project:',
@@ -20,6 +20,7 @@ const projectLeasePrefixes = {
   youtrackapi: 'youtrack-project:',
   planeapi: 'plane-project:',
   linearapi: 'linear-team:',
+  mondayapi: 'monday-board:',
 };
 
 function mappedTarget(source) {
@@ -66,8 +67,8 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
   const listGuardForTarget = listGuard(list);
   const group = mappingGroup(list.syncSource.type, target);
   // Scope-specific keys exclude separate whole-project or whole-team cards.
-  const workflowStates = mappedWorkflowStateKeyPattern(sourceKey);
-  const sourceKeyMatch = workflowStates ? { $regex: workflowStates } : sourceKey;
+  const mappedKeys = mappedListSourceKeyPattern(sourceKey);
+  const sourceKeyMatch = mappedKeys ? { $regex: mappedKeys } : sourceKey;
   const position = {
     boardId: list.boardId, syncSourceType: list.syncSource.type, syncSourceKey: sourceKeyMatch,
     syncExternalId: { $in: tasks.map(task => String(task.externalId)) }, deletedAt: null,
