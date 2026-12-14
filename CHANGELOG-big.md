@@ -1288,6 +1288,10 @@ OpenProject imports retain board labels, list colors and work-in-progress
 limits, swimlane colors, and explicit card color inheritance settings.
 [Plugin container settings](https://github.com/wekan/caddy-wekan-plugin/commit/9e2a305ac11c485ddb631cd06bac916fdaf4c8a4).
 
+The plugin's OpenProject parser preserves a status ID for a list when every
+work package in the list agrees and no other imported list uses that ID.
+[Plugin status mapping](https://github.com/wekan/caddy-wekan-plugin/commit/33475ef87f1d28625f73b7d07de9f6b405136baf).
+
 </details>
 
 Thanks to above GitHub users for their contributions.
