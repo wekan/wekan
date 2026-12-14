@@ -1191,7 +1191,7 @@ Template.boardSyncPopup.helpers({
   manualBoardSyncIsPlanka() { return Template.instance().boardSyncSource.get() === 'planka'; },
   manualBoardSyncIsKanbanFlow() { return Template.instance().boardSyncSource.get() === 'kanbanflow'; },
   manualBoardSyncLookupNeedsUrl() {
-    return ['youtrackapi', 'focalboardapi', 'azuredevopsapi', 'teamworkapi', 'basecamp', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'wrikeapi'].includes(Template.instance().boardSyncSource.get());
+    return ['mslistsapi', 'youtrackapi', 'focalboardapi', 'azuredevopsapi', 'teamworkapi', 'basecamp', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'wrikeapi'].includes(Template.instance().boardSyncSource.get());
   },
   manualBoardSyncNeedsServerLogin() {
     return ['deck', 'planka', 'kanboard'].includes(Template.instance().boardSyncSource.get());

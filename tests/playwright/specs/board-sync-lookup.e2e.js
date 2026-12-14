@@ -276,3 +276,53 @@ test('Board Settings saves separate Azure DevOps work item types with the same s
   await expect.poll(() => board.listIds.slice(0, 2).map(_id => db.findOne('lists', { _id })?.syncSource?.projectKey))
     .toEqual(targets.map(({ id }) => id));
 });
+
+test('Board Settings looks up and saves Microsoft Lists choices by source column', async ({ boardPage: page, board }) => {
+  const { listSyncMsListsChoices } = await import('../../../models/lib/apiImport/mslistsapi.js');
+  const site = 'https://contoso.sharepoint.com/sites/Projects';
+  const list = { id: '00000000-0000-4000-8000-000000000001', name: 'Release tasks' };
+  const request = async address => {
+    const { pathname } = new URL(address);
+    if (pathname === '/v1.0/sites/contoso.sharepoint.com:/sites/Projects') return { id: 'test-site' };
+    const path = '/v1.0/sites/test-site/lists/' + list.id;
+    if (pathname === path) return { id: list.id, displayName: list.name, list: { template: 'genericList' } };
+    expect(pathname).toBe(path + '/columns');
+    return { value: [
+      { id: '00000000-0000-4000-8000-000000000002', name: 'Progress', displayName: 'Status',
+        choice: { displayAs: 'dropDownMenu', choices: ['Review', 'review'] } },
+    ] };
+  };
+  const targets = await listSyncMsListsChoices({ url: site, token: 'fixture' }, list.id, request);
+  // SharePoint discovery is fixture-backed. Mapping submission uses the real DDP method.
+  await page.evaluate(({ list, targets }) => {
+    const call = Meteor.callAsync;
+    window.msListsLookups = [];
+    Meteor.callAsync = function (method, ...args) {
+      if (method === 'apiImportList' && args[0] === 'mslistsapi') return Promise.resolve([list]);
+      if (method === 'listBoardSyncColumns' && args[1] === 'mslistsapi') {
+        window.msListsLookups.push(args.slice(0, 3));
+        return Promise.resolve(targets);
+      }
+      return call.call(this, method, ...args);
+    };
+  }, { list, targets });
+  const form = await openSyncSettings(page);
+  await form.locator('select[name="type"]').selectOption('mslistsapi');
+  await fillLookupFields(form, { url: site, token: 'fixture' });
+  const lookup = form.locator('.js-board-sync-find-lists');
+  await lookup.click();
+  await expect(form.locator('#board-sync-lookup-projects option')).toHaveAttribute('value', list.id);
+  await form.locator('input[name="lookupProject"]').fill(list.id);
+  await lookup.click();
+  for (const [index, target] of targets.slice(0, 2).entries()) {
+    await expect(form.locator('#board-sync-source-lists option[label="' + target.name + '"]'))
+      .toHaveAttribute('value', target.id);
+    await form.locator('input[data-list-id="' + board.listIds[index] + '"]').fill(target.id);
+  }
+  expect(await page.evaluate(() => window.msListsLookups)).toEqual([[board.boardId, 'mslistsapi', list.id]]);
+  await expect(form.locator('#board-sync-source-lists option[label="Status / (empty)"]'))
+    .toHaveAttribute('value', targets[2].id);
+  await form.locator('button[type="submit"]').click();
+  await expect.poll(() => board.listIds.slice(0, 2).map(_id => db.findOne('lists', { _id })?.syncSource?.projectKey))
+    .toEqual(targets.slice(0, 2).map(({ id }) => id));
+});
