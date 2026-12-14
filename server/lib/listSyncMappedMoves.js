@@ -169,8 +169,21 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
     moves.push(card);
     byOriginList.set(from, moves);
   }
-  if (byOriginList.size && !dryRun) await assertNoPendingListSyncOperation(list._id);
-  const previewLanes = new Set();
+  const checkedLanes = new Set();
+  const validateDestination = async card => {
+    const lane = list.swimlaneId || card.swimlaneId;
+    if (checkedLanes.has(lane)) return;
+    await mappedDestinationSwimlane(list, card);
+    checkedLanes.add(lane);
+  };
+  if (byOriginList.size && !dryRun) {
+    await assertNoPendingListSyncOperation(list._id);
+    // Reject a batch with an unavailable destination before moving any card.
+    // Each move still rechecks availability after taking the origin lease.
+    for (const cards of byOriginList.values()) {
+      for (const card of cards) await validateDestination(card);
+    }
+  }
   for (const [from, cards] of byOriginList) {
     if (dryRun) {
       const current = new Map((await Cards.find({
@@ -183,11 +196,7 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
           result.retained.add(card.syncExternalId);
           continue;
         }
-        const lane = list.swimlaneId || snapshot.swimlaneId;
-        if (!previewLanes.has(lane)) {
-          await mappedDestinationSwimlane(list, snapshot);
-          previewLanes.add(lane);
-        }
+        await validateDestination(snapshot);
         result.previewCards.push(snapshot);
       }
       continue;

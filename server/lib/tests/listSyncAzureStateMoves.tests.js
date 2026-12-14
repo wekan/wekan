@@ -125,6 +125,18 @@ describe('Azure DevOps mapped state List Sync', function () {
           error.error === 'sync-settings-changed' && /destination swimlane/.test(error.reason));
         assert.equal((await one(10)).listId, activeList);
       }
+      // With no list-specific swimlane, each card falls back to its own.
+      // The first card has an active destination and the second does not.
+      await Lists.rawCollection().updateOne({ _id: doneList }, { $unset: { swimlaneId: '' } });
+      await Cards.rawCollection().updateOne({ _id: originalParent._id }, { $set: { swimlaneId: destinationLane } });
+      parent.fields['System.State'] = 'Ready to ship';
+      await assert.rejects(sync(doneList), error =>
+        error.error === 'sync-settings-changed' && /destination swimlane/.test(error.reason));
+      assert.equal((await one(10)).listId, activeList);
+      assert.equal((await one(11)).listId, activeList);
+      parent.fields['System.State'] = 'Review';
+      await Cards.rawCollection().updateOne({ _id: originalParent._id }, { $set: { swimlaneId: lane } });
+      await Lists.rawCollection().updateOne({ _id: doneList }, { $set: { swimlaneId: destinationLane } });
       await Swimlanes.rawCollection().updateOne({ _id: destinationLane }, { $set: { archived: false } });
 
       const preview = await sync(doneList, { dryRun: true });
