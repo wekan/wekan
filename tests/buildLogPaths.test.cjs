@@ -84,7 +84,7 @@ test('build completion retains the log path and distinguishes compilation and pr
   const base = fs.mkdtempSync(path.join(root, '.tools/tmp/build-completion-'));
   const stageStart = source.indexOf('function build_stage(){');
   const stage = source.slice(stageStart, source.indexOf('\n}\n', stageStart) + 3);
-  const buildStart = source.indexOf('function build_wekan(){');
+  const buildStart = source.indexOf('function build_wekan_locked(){');
   const build = source.slice(buildStart, source.indexOf('\n}\n', buildStart) + 3);
   try {
     for (const mode of ['dev', 'compile-failure', 'release-failure']) {
@@ -99,7 +99,7 @@ meteor() {
   return 0
 }
 bash() { echo preparation-failed >&2; return 8; }
-build_wekan
+build_wekan_locked
 `;
       const result = spawnSync('bash', ['-c', script], {
         cwd, encoding: 'utf8', env: { ...process.env, WEKAN_LOG_ROOT: path.join(base, 'logs'), WEKAN_LOGDIR: '', FIXTURE_MODE: mode, WEKAN_BUILD_RELEASE_BUNDLE: mode === 'release-failure' ? '1' : '0' },

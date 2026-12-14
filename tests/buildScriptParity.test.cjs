@@ -29,7 +29,7 @@ const bat = read('build.bat');
 console.log('buildScriptParity:');
 
 test('build.sh builds before the tests, every time', () => {
-  const at = sh.indexOf('function run_all_tests()');
+  const at = sh.indexOf('function run_all_tests_locked()');
   assert.ok(at !== -1, 'the ALL-tests flow must be there');
   const flow = sh.slice(at, sh.indexOf('\n}\n', at));
   const build = flow.indexOf('build_wekan');
@@ -44,7 +44,7 @@ test('build.sh builds before the tests, every time', () => {
   // comment above the rm happened to be, and it broke the moment build_wekan
   // gained an explanation of where its log goes. What matters is that the
   // function deletes .build, not how far down the line sits.
-  const fnStart = sh.indexOf('function build_wekan()');
+  const fnStart = sh.indexOf('function build_wekan_locked()');
   assert.ok(fnStart > 0, 'build_wekan exists');
   const fnEnd = sh.indexOf('\n}', fnStart);
   const fn = sh.slice(fnStart, fnEnd > 0 ? fnEnd : undefined);
@@ -85,7 +85,7 @@ test('"Run ALL tests" really runs all of them, in both scripts', () => {
   // Trello / OAuth2 .js tests - were in package.json and in no test RUN: the flow
   // ran mocha, import, e2e and the three browsers only. A guard that never runs
   // guards nothing.
-  const flow = sh.slice(sh.indexOf('function run_all_tests()'));
+  const flow = sh.slice(sh.indexOf('function run_all_tests_locked()'));
   assert.ok(/unit\)   NODE_OPTIONS="\$TEST_NODE_OPTIONS" meteor npm run test:unit:all \|\| rc=\$\?/.test(flow),
     'build.sh must have a bounded unit job that runs test:unit:all');
   assert.ok(/launch_job unit/.test(flow), 'and launch it');
@@ -710,7 +710,7 @@ test('EVERYTHING runs every test either script offers', () => {
   // "Tests -> 1" is what a maintainer runs before a release, so a check that is
   // in the Tests menu but not in EVERYTHING is a check that only runs when
   // somebody remembers it. The floating-promises guard was exactly that.
-  const at = sh.indexOf('function run_everything()');
+  const at = sh.indexOf('function run_everything_locked()');
   assert.ok(at !== -1, 'run_everything must be there');
   const flow = sh.slice(at, sh.indexOf('\n}\n', at));
 
@@ -760,7 +760,7 @@ test('the first three Tests options are complete bounded execution modes', () =>
     'EVERYTHING at once',
   ]);
 
-  const start = sh.indexOf('function run_all_tests(){');
+  const start = sh.indexOf('function run_all_tests_locked(){');
   const flow = sh.slice(start, sh.indexOf('\n}\n', start));
   assert.match(flow, /two-worker\) RUN_MODE=sequential; PLAYWRIGHT_WORKERS=2/);
   assert.match(flow, /sequential\) RUN_MODE=sequential/);
@@ -867,7 +867,7 @@ test('a new EVERYTHING run replaces an older complete run before starting', () =
 });
 
 test('test runtimes cannot inherit the build tool half-of-RAM heap', () => {
-  const start = sh.indexOf('function run_all_tests(){');
+  const start = sh.indexOf('function run_all_tests_locked(){');
   const end = sh.indexOf('\n# floating_promises_checks', start);
   const flow = sh.slice(start, end);
 
@@ -906,7 +906,7 @@ test('a Dockerfile Node bump does not hide an already installed test Node', () =
 
 
 test('EVERYTHING bounds FerretDB compilation and skips the redundant dependency preload', () => {
-  const start = sh.indexOf('function run_everything(){');
+  const start = sh.indexOf('function run_everything_locked(){');
   const flow = sh.slice(start, sh.indexOf('\n}\n', start) + 3);
   assert.ok(/FERRET_GO_JOBS=\$\(\( _mem_total_mb \/ 4096 \)\)/.test(flow));
   assert.ok(/FERRET_GO_JOBS.*-lt 1/.test(flow) && /FERRET_GO_JOBS.*-gt 4/.test(flow));

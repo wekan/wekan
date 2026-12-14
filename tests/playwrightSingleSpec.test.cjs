@@ -68,7 +68,8 @@ test('build.sh: the menu entry, its case arm and the server it starts', () => {
   }
   assert.ok(server.indexOf('export WEKAN_TEST_SMTP_PORT=') > server.indexOf('build_wekan'));
   assert.ok(server.includes('MAIL_URL="smtp://127.0.0.1:$WEKAN_TEST_SMTP_PORT"'));
-  const runner = fn('run_playwright_spec');
+  assert.match(fn('run_playwright_spec'), /with_wekan_build_lock run_playwright_spec_locked/);
+  const runner = fn('run_playwright_spec_locked');
   assert.match(runner, /start_spec_test_server[\s\S]*stop_spec_test_server/, 'what it starts, it stops');
   assert.match(runner, /run_playwright_docker "\$b"[\s\S]*"\$\{args\[@\]\}"/, 'the spec reaches the container too');
   assert.match(runner, /--project="\$b"[\s\S]*"\$\{args\[@\]\}"/);
@@ -171,6 +172,8 @@ test('Playwright honors explicit runtime choices and checks daemon readiness in 
 test('single-spec runner skips the server when every browser launch fails', () => {
   const script = [
     fn('run_playwright_spec'),
+    fn('run_playwright_spec_locked'),
+    'with_wekan_build_lock() { "$@"; }',
     'playwright_specs_matching() { echo specs/rest-card-list-fields.e2e.js; }',
     'log_directory() { echo "$TMPDIR"; }',
     'ensure_playwright_test_dependencies() { return 0; }',
@@ -190,5 +193,59 @@ test('single-spec runner skips the server when every browser launch fails', () =
     assert.doesNotMatch(result.stdout, /unexpected server startup/);
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+test('checkout lock keeps another build out until the browser run finishes', { skip: process.platform === 'win32' }, () => {
+  const tempRoot = process.env.TMPDIR || path.join(root, '.tools/tmp');
+  fs.mkdirSync(tempRoot, { recursive: true });
+  const scratch = fs.mkdtempSync(path.join(tempRoot, 'wekan-build-lock.'));
+  const helpers = ['lock_wekan_build_descriptor', 'run_with_wekan_build_descriptor', 'with_wekan_build_lock']
+    .map(fn).join('\n');
+  try {
+    const run = spawnSync('bash', ['-c', `
+      set -e
+      ${helpers}
+      _wekan_build_lock_held=0
+      record() { printf '%s\n' "$1" >> "$WEKAN_TOOLS_DIR/events"; }
+      browser() {
+        with_wekan_build_lock record built
+        touch "$WEKAN_TOOLS_DIR/ready"
+        for attempt in {1..100}; do
+          [ ! -f "$WEKAN_TOOLS_DIR/release" ] || break
+          sleep .02
+        done
+        test -f "$WEKAN_TOOLS_DIR/release"
+        record browser-finished
+      }
+      with_wekan_build_lock browser &
+      owner=$!
+      for attempt in {1..100}; do
+        [ ! -f "$WEKAN_TOOLS_DIR/ready" ] || break
+        sleep .02
+      done
+      test -f "$WEKAN_TOOLS_DIR/ready"
+      if lock_wekan_build_descriptor -n 9>>"$WEKAN_TOOLS_DIR/build.lock"; then exit 90; fi
+      with_wekan_build_lock record next-build > "$WEKAN_TOOLS_DIR/waiter.log" &
+      waiter=$!
+      for attempt in {1..100}; do
+        grep -q 'Waiting for the other WeKan' "$WEKAN_TOOLS_DIR/waiter.log" && break
+        sleep .02
+      done
+      grep -q 'Waiting for the other WeKan' "$WEKAN_TOOLS_DIR/waiter.log"
+      touch "$WEKAN_TOOLS_DIR/release"
+      wait "$owner"
+      wait "$waiter"
+      with_wekan_build_lock false && exit 91
+      with_wekan_build_lock record after-failure
+    `], { env: { ...process.env, WEKAN_TOOLS_DIR: scratch }, encoding: 'utf8', timeout: 10000 });
+    assert.strictEqual(run.status, 0, run.stderr || run.stdout);
+    assert.deepStrictEqual(fs.readFileSync(path.join(scratch, 'events'), 'utf8').trim().split('\n'),
+      ['built', 'browser-finished', 'next-build', 'after-failure']);
+    assert.match(fn('build_wekan'), /with_wekan_build_lock build_wekan_locked/);
+    assert.match(fn('run_all_tests'), /with_wekan_build_lock run_all_tests_locked/);
+    assert.match(fn('run_everything'), /acquire_everything_lock[\s\S]*with_wekan_build_lock run_everything_locked/);
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
   }
 });

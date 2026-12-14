@@ -102,7 +102,7 @@ test('build.sh prefers the repository-local Node and Meteor tools', () => {
 });
 
 test('EVERYTHING and the conformance run both use .tools/w/FerretDB', () => {
-  const at = shCode.indexOf('function run_everything()');
+  const at = shCode.indexOf('function run_everything_locked()');
   const flow = shCode.slice(at, shCode.indexOf('\n}\n', at));
   assert.ok(/ensure_tool_repo FerretDB/.test(flow),
     'the FerretDB stage clones it if this is the first run - EVERYTHING must not '
