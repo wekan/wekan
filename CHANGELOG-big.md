@@ -117,6 +117,13 @@ This release fixes List Sync test coverage:
 
 This release improves API import and verification:
 
+- [Preserve omitted OpenProject custom field objects during Sync](https://github.com/wekan/wekan/commit/4e5f22541728b63c16aa3a444ee7401e928fcdbd).
+  Sync updates objects by field ID and clears a saved object when the source
+  explicitly returns null or an empty collection. Thanks to xet7.
+- [Register Microsoft Lists API in the import coverage checks](https://github.com/wekan/wekan/commit/2f6e7a0a414d0d9c154a865e08f0b28c1db440fe).
+  The import-source and documentation checks now include the API option.
+  Thanks to xet7.
+
 - [Import and sync Microsoft Lists through Microsoft Graph](https://github.com/wekan/wekan/commit/c6e9d15cf03d24d69c537ba8558cba7ce3156f9d).
   Choose a SharePoint list in API import or List Sync. Sync matches cards by
   item ID and refreshes titles, plain-text descriptions and dates while
