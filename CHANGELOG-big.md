@@ -110,7 +110,11 @@ This release improves List Sync previews and tests:
 - Verify REST v2 import against [Atlassian’s public Jira Data Center instance](https://jira.atlassian.com/rest/api/2/serverInfo).
   On December 14, WeKan fetched both issues in the HTTP project from Jira
   10.3.29. The parser also preserved the keys and descriptions of five
-  OAuth 2.0 issues and all 26 comments returned for them. Thanks to xet7.
+  OAuth 2.0 issues and all 26 comments returned for them.
+  Legacy REST v2 checks fetched all five issues in XWiki’s Back To Top project
+  on [Jira 9.3.0](https://jira.xwiki.org/rest/api/2/serverInfo) and parsed five
+  MariaDB issues with all 70 returned comments on
+  [Jira 8.20.16](https://jira.mariadb.org/rest/api/2/serverInfo). Thanks to xet7.
 
 - [Preserve legacy OpenProject GitHub pull-request records](https://github.com/wekan/wekan/commit/f02f311d8a1aa5bdb66d62db215a3ae25584099a).
   OpenProject import, JSON export, and List Sync retain pull requests
