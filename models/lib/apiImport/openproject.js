@@ -1493,9 +1493,14 @@ export async function fetch(credentials, id, request, fields) {
   let timeEntries, timeEntriesUnavailable, timeEntriesSkipped;
   if (!fields?.length || fields.includes('dates')) {
     try {
-      timeEntries = await readOpenProjectTimeEntries(get, id, undefined, credentials.url, skipped => {
+      const entries = await readOpenProjectTimeEntries(get, id, undefined, credentials.url, skipped => {
         timeEntriesSkipped = skipped;
       });
+      const workPackageIds = new Set(elements.map(row => String(row.id)));
+      timeEntries = entries.filter(row => workPackageIds.has(timeEntryWorkPackageId(row, credentials.url)));
+      if (timeEntries.length !== entries.length) {
+        timeEntriesSkipped = (timeEntriesSkipped || 0) + entries.length - timeEntries.length;
+      }
     } catch (error) {
       if (![403, 404].includes(error.status)) throw error;
       timeEntriesUnavailable = true;

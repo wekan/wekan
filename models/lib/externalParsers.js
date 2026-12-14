@@ -680,7 +680,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     const skipped = data.timeEntriesSkipped;
     if (Number.isSafeInteger(skipped) && skipped > 0) warnings.push({
       path: '/_embedded/timeEntries',
-      reason: `Skipped ${skipped} OpenProject time entry records with unexpected project or work package links.`,
+      reason: `Skipped ${skipped} OpenProject time entry records that do not match a work package in this import.`,
     });
   }
   const unavailableWeights = data.customFieldWeightsUnavailable;
@@ -693,6 +693,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     path: '/_embedded/customFieldCatalogs',
     reason: `OpenProject did not provide ${unavailableCatalogs} custom-field choice catalogs.`,
   });
+  const hasProjectTime = Array.isArray(data._embedded?.timeEntries);
   const projectTime = new Map();
   for (const row of embeddedElements(data, 'timeEntries')) {
     const href = row?._links?.entity?.href || row?._links?.workPackage?.href;
@@ -933,8 +934,8 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     }
 
     const id = wp.id !== undefined && wp.id !== null ? String(wp.id) : undefined;
-    const worklogs = openProjectWorklogs(projectTime.get(id) || embeddedElements(wp, 'timeEntries'),
-      `${at}/timeEntries`, unsupported, warnings);
+    const entries = projectTime.get(id) || (hasProjectTime ? [] : embeddedElements(wp, 'timeEntries'));
+    const worklogs = openProjectWorklogs(entries, `${at}/timeEntries`, unsupported, warnings);
     const loggedSeconds = worklogs.reduce((sum, entry) => sum + entry.seconds, 0);
     const logHours = Math.round(loggedSeconds / 3600 * 10000) / 10000;
     const sourceHours = isoDurationHours(wp.spentTime, 10000);

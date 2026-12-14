@@ -432,18 +432,25 @@ test('OpenProject import reports skipped time entries without dropping valid one
   const request = async address => {
     const { pathname } = new URL(address);
     if (pathname === '/tracker/api/v3/projects/1') return { id: 1, name: 'Project' };
-    if (pathname === '/tracker/api/v3/projects/1/work_packages') return page([{ id: 17, subject: 'Task' }]);
+    if (pathname === '/tracker/api/v3/projects/1/work_packages') return page([
+      { id: 17, subject: 'Task' },
+      { id: 18, subject: 'Complete response has no logs', spentTime: 'PT2H',
+        _embedded: { timeEntries: [{ id: 8, hours: 'PT1H' }] } },
+    ]);
     assert.equal(pathname, '/tracker/api/v3/time_entries');
     return page([
       entry(1, { project: project('/tracker/api/v3/projects/1') }),
       entry(2, { project: project('/tracker/api/v3/projects/2') }),
       entry(3, { entity: { href: 'https://foreign.example.test/tracker/api/v3/work_packages/17' } }),
+      entry(4, { entity: { href: '/api/v3/work_packages/99' } }),
     ]);
   };
   const doc = await fetch({ url: 'https://example.test/tracker', token: 'fixture' }, '1', request, ['dates']);
   const parsed = parseOpenProject(doc);
   assert.deepEqual(parsed.tasks[0].worklogs, [{ seconds: 3600, day: undefined, author: undefined, note: undefined }]);
-  assert.match(parsed.warnings[0].reason, /Skipped 2 OpenProject time entry records/);
+  assert.equal(parsed.tasks[1].worklogs, undefined);
+  assert.equal(parsed.tasks[1].spent_hours, 2);
+  assert.match(parsed.warnings[0].reason, /Skipped 3 OpenProject time entry records/);
   assert.deepEqual(parseOpenProject(doc, ['title']).warnings, []);
   assert.equal(pruneImportDocument(structuredClone(doc), ['title'], 'openproject').timeEntriesSkipped, undefined);
 });
