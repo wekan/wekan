@@ -188,7 +188,9 @@ This release improves API import and verification:
 
 - [Move Focalboard cards between mapped property options](https://github.com/wekan/wekan/commit/8ae34c478073bbd5355bd40b00a7e35ded372cab).
   A change to a single mapped option or a mapped empty value keeps the
-  existing card and its checklist items. Thanks to xet7.
+  existing card and its checklist items. Verified both moves on standalone
+  Focalboard 7.11.3, including checklist completion and retention of a local
+  checklist edit. Thanks to xet7.
 
 - [Move Redmine cards between mapped issue statuses](https://github.com/wekan/wekan/commit/76d21f6a00e230f68783c64c855af0760d2a2a61).
   The destination sync keeps the card, its local data, and its links to
