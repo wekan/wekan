@@ -2084,8 +2084,9 @@ that Sync updates the existing card's field.
 
 Select **OpenProject summarized costs by type** in List Sync and map it
 to a text custom field. Each row keeps the source cost type and its spent
-units. The units are specific to their cost type. OpenProject determines
-which rows the Sync credential can read.
+units. When the report embeds the cost type, WeKan also keeps its name and
+singular and plural unit labels. OpenProject determines which rows the
+Sync credential can read.
 
 WeKan reads the work package's advertised cost report. If the read is
 denied or the report is incomplete, Sync keeps the saved value. A complete

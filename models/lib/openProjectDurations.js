@@ -600,8 +600,19 @@ function openProjectCostSummary(rows) {
       spentUnits.length <= 64 && /^-?\d+(?:\.\d+)?$/.test(spentUnits));
     if (row?._type !== 'AggregatedCostEntry' || !validUnits || typeof href !== 'string' ||
         !/^\/api\/v3\/cost_types\/[1-9]\d{0,15}$/.test(href) || byType.has(href)) return undefined;
+    const costType = row._embedded?.costType;
+    const typeId = href.split('/').at(-1);
+    const typeDetails = costType?._type === 'CostType' && String(costType.id) === typeId &&
+      (costType._links?.self?.href === undefined || costType._links.self.href === href)
+      ? { _type: 'CostType', id: costType.id,
+        ...(validLinkTitle(costType.name) ? { name: costType.name } : {}),
+        ...(validLinkTitle(costType.unit) ? { unit: costType.unit } : {}),
+        ...(validLinkTitle(costType.unitPlural) ? { unitPlural: costType.unitPlural } : {}),
+        ...(typeof costType.isDefault === 'boolean' ? { isDefault: costType.isDefault } : {}) }
+      : undefined;
     byType.set(href, { _type: 'AggregatedCostEntry', spentUnits,
-      _links: { costType: { href, ...(validLinkTitle(title) ? { title } : {}) } } });
+      _links: { costType: { href, ...(validLinkTitle(title) ? { title } : {}) } },
+      ...(typeDetails ? { _embedded: { costType: typeDetails } } : {}) });
   }
   const value = JSON.stringify([...byType.keys()].sort().map(href => byType.get(href)));
   return value.length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? value : undefined;

@@ -2731,8 +2731,10 @@ test('OpenProject reads selected cost summaries without treating denied or incom
   const { planListSyncReconcile } = require('../models/lib/listSyncReconcile.js');
   const href = '/api/v3/work_packages/7/summarized_costs_by_type';
   const issue = { id: 7, subject: 'Costs', _links: { costsByType: { href } } };
+  const costType = { _type: 'CostType', id: 8, name: 'Travel', unit: 'mile', unitPlural: 'miles', isDefault: false };
   const entry = { _type: 'AggregatedCostEntry', spentUnits: 1.25, budgetId: 8,
-    _links: { costType: { href: '/api/v3/cost_types/8', title: 'Travel' }, staticPath: { href: '/budgets/8' } } };
+    _links: { costType: { href: '/api/v3/cost_types/8', title: 'Travel' }, staticPath: { href: '/budgets/8' } },
+    _embedded: { costType: { ...costType, unrelated: true } } };
   const reads = [];
   let state = 'complete';
   const get = async path => {
@@ -2748,7 +2750,10 @@ test('OpenProject reads selected cost summaries without treating denied or incom
   const field = 'OpenProject summarized costs by type';
   const summary = openProjectTextValue(result, 'costSummaryRecords');
   assert.deepEqual(JSON.parse(summary), [{ _type: entry._type, spentUnits: 1.25,
-    _links: { costType: entry._links.costType } }]);
+    _links: { costType: entry._links.costType }, _embedded: { costType } }]);
+  const mismatchedType = { ...entry, _embedded: { costType: { ...costType, id: 9 } } };
+  const mismatched = openProjectTextValue({ _embedded: { costsByType: [mismatchedType] } }, 'costSummaryRecords');
+  assert.equal(JSON.parse(mismatched)[0]._embedded, undefined);
   assert.equal(parseOpenProject([result]).tasks[0].custom_fields[field], summary);
   const output = formatters.openproject({ items: [{ cardId: 'card', title: 'Costs', customFields: { [field]: summary } }] });
   assert.equal(parseOpenProject(output).tasks[0].custom_fields[field], summary);
