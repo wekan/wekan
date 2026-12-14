@@ -312,6 +312,16 @@ existing link cards are preserved.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7824a19d6ac05ad9e7f923ec914912664b892288">Preserve OpenProject meeting agenda records with absolute links</a>. Thanks to xet7.</summary>
+
+Import and List Sync preserve agenda items linked to a work package
+directly or through a meeting outcome when OpenProject supplies absolute
+links under its configured URL. Responses from an unexpected server or
+installation path are treated as unavailable.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
