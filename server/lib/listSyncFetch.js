@@ -1539,6 +1539,15 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       delete payload[field];
     }
   }
+  const matchesFormWorkPackage = preview => {
+    if (!preview || (preview.id !== undefined && preview.id !== id)) return false;
+    try {
+      validateOpenProjectWorkPackageIdentity({ ...preview, id }, base);
+      return true;
+    } catch {
+      return false;
+    }
+  };
   for (const [field, { valid }] of Object.entries(OPENPROJECT_PEOPLE_FIELDS)) {
     if (!Object.hasOwn(fields, field)) continue;
     const value = fields[field];
@@ -1557,7 +1566,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     const confirmedLink = normalize(preview)?._links?.[field];
     const confirmedValue = confirmedLink === null ? null : confirmedLink?.href;
     if (form?._type === 'Form' && property?.writable === true && (value !== null || property.required === false) &&
-        confirmedValue === value && !Object.keys(validationErrors || {}).length) {
+        matchesFormWorkPackage(preview) && confirmedValue === value && !Object.keys(validationErrors || {}).length) {
       (payload._links ||= {})[field] = link;
     } else {
       warnings.push('OpenProject did not allow this ' + field + ' assignment.');
@@ -1573,7 +1582,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       });
     if (stillCurrent && !await stillCurrent()) return;
     const { payload: preview, validationErrors } = form?._embedded || {};
-    if (form?._type !== 'Form' || openProjectResourcePath(preview?._links?.status?.href, base) !== status.href ||
+    if (form?._type !== 'Form' || !matchesFormWorkPackage(preview) ||
+        openProjectResourcePath(preview?._links?.status?.href, base) !== status.href ||
         Object.keys(validationErrors || {}).length) {
       delete payload._links.status;
       if (!Object.keys(payload._links).length) delete payload._links;
@@ -1589,22 +1599,14 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     const { schema, payload: preview, validationErrors } = form?._embedded || {};
     const compatibleDates = dueField === 'date' ? schema?.date?.type === 'Date'
       : schema?.dueDate?.type === 'Date' && !schema.date;
-    if (form?._type !== 'Form' || !compatibleDates || openProjectResourcePath(preview?._links?.type?.href, base) !== type.href ||
+    if (form?._type !== 'Form' || !matchesFormWorkPackage(preview) || !compatibleDates ||
+        openProjectResourcePath(preview?._links?.type?.href, base) !== type.href ||
         Object.keys(validationErrors || {}).length) {
       delete payload._links.type;
       if (!Object.keys(payload._links).length) delete payload._links;
       warnings.push('OpenProject did not confirm a compatible work package type.');
     }
   }
-  const matchesFormWorkPackage = preview => {
-    if (!preview || (preview.id !== undefined && preview.id !== id)) return false;
-    try {
-      validateOpenProjectWorkPackageIdentity({ ...preview, id }, base);
-      return true;
-    } catch {
-      return false;
-    }
-  };
   const confirmPlanningLink = async (field, link, matches) => {
     const proposed = { ...payload, _links: { ...payload._links, [field]: link } };
     if (stillCurrent && !await stillCurrent()) return;
