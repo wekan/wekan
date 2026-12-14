@@ -1940,9 +1940,9 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         }
       };
       const [sprints, versions, workPackages, timeEntries, openProjectPlanningCatalog, openProjectPlanningLookup] = await Promise.all([
-        fields.includes('sprint') ? readOpenProjectPlanning(get, elements, 'sprint') : [],
+        fields.includes('sprint') ? readOpenProjectPlanning(get, elements, 'sprint', { base }) : [],
         fields.includes('releases') || fields.includes('labels')
-          ? readOpenProjectPlanning(get, elements, 'version', { onlyUntitled: !fields.includes('releases') }) : [],
+          ? readOpenProjectPlanning(get, elements, 'version', { onlyUntitled: !fields.includes('releases'), base }) : [],
         (fields.includes('dependencies') || fields.includes('relationRecords'))
           ? readOpenProjectRelations(get, elements, {
             optional: !fields.includes('dependencies'), servicePath, base,

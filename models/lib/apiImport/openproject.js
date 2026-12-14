@@ -1293,7 +1293,10 @@ export async function readOpenProjectAssignableSprints(get, projectId, servicePa
   });
 }
 
-export async function readOpenProjectPlanning(get, workPackages, kind, { onlyUntitled = false } = {}) {
+export async function readOpenProjectPlanning(get, workPackages, kind, { onlyUntitled = false, base } = {}) {
+  const matches = (record, id) => matchesOpenProjectPlanningResource(record, id, kind) &&
+    (!base || record._links?.self === undefined ||
+      openProjectResourcePath(record._links.self?.href, base) === `/api/v3/${kind}s/${id}`);
   const records = new Map();
   const fallbackVersions = new Map();
   for (const item of workPackages) {
@@ -1305,9 +1308,9 @@ export async function readOpenProjectPlanning(get, workPackages, kind, { onlyUnt
       const id = openProjectPlanningAssignmentId(item, link, kind);
       if (!id || records.get(id)) continue;
       const observedVersion = observed.find(record =>
-        matchesOpenProjectPlanningResource(record, id, kind) && typeof record.name === 'string' && record.name.trim());
+        matches(record, id) && typeof record.name === 'string' && record.name.trim());
       if (observedVersion) fallbackVersions.set(id, observedVersion);
-      const embeddedRecord = embedded.find(record => matchesOpenProjectPlanningResource(record, id, kind) &&
+      const embeddedRecord = embedded.find(record => matches(record, id) &&
         (!onlyUntitled || (typeof record.name === 'string' && record.name.trim())));
       records.set(id, embeddedRecord || (onlyUntitled && observedVersion) || null);
     }
@@ -1317,7 +1320,7 @@ export async function readOpenProjectPlanning(get, workPackages, kind, { onlyUnt
     await Promise.all(missing.slice(index, index + 4).map(async id => {
       try {
         const record = await get(`/api/v3/${kind}s/${id}`);
-        if (!matchesOpenProjectPlanningResource(record, id, kind)) throw new Error('Invalid OpenProject planning resource');
+        if (!matches(record, id)) throw new Error('Invalid OpenProject planning resource');
         records.set(id, record);
       } catch (error) {
         if (![403, 404].includes(error.status)) throw error;
@@ -1465,8 +1468,8 @@ export async function fetch(credentials, id, request, fields) {
     }
   }
   const [versions, sprints, catalog] = await Promise.all([
-    planning || includeLabels ? readOpenProjectPlanning(get, elements, 'version', { onlyUntitled: !planning }) : [],
-    planning ? readOpenProjectPlanning(get, elements, 'sprint') : [],
+    planning || includeLabels ? readOpenProjectPlanning(get, elements, 'version', { onlyUntitled: !planning, base: credentials.url }) : [],
+    planning ? readOpenProjectPlanning(get, elements, 'sprint', { base: credentials.url }) : [],
     planning ? readOpenProjectPlanningCatalog(get, id, ['sprint', 'releases'], servicePath, credentials.url) : {},
   ]);
   const mergeCatalog = (linked, records = []) => [...new Map([...linked, ...records]

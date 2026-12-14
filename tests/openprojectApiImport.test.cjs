@@ -2269,6 +2269,16 @@ test('OpenProject reads full target planning details when only an observed versi
   assert.deepEqual(await readOpenProjectPlanning(async () => {
     throw Object.assign(new Error('Forbidden'), { status: 403 });
   }, workPackages, 'version'), [summary]);
+  const base = 'https://projects.example.test/tracker';
+  const represented = { ...full, _links: { self: { href: base + href } } };
+  assert.deepEqual(await readOpenProjectPlanning(async () => represented, workPackages, 'version', { base }), [represented]);
+  for (const service of ['https://foreign.example.test/tracker', 'https://projects.example.test/other']) {
+    const foreign = { ...full, _links: { self: { href: service + href } } };
+    await assert.rejects(() => readOpenProjectPlanning(async () => foreign, workPackages, 'version', { base }),
+      /Invalid OpenProject planning resource/);
+    const badEmbedded = [{ ...workPackages[0], _embedded: { targetVersions: [foreign] } }];
+    assert.deepEqual(await readOpenProjectPlanning(async () => represented, badEmbedded, 'version', { base }), [represented]);
+  }
   const mismatches = [
     { ...full, _type: 'Sprint' },
     { ...full, _links: { self: { href: '/api/v3/versions/9' } } },
