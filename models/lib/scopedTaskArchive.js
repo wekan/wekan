@@ -13,6 +13,7 @@ const completionFields = {
   todoistapi: 'todoistCompletionSince',
   googletasks: 'googleTasksCompletionSince',
   mstodo: 'msTodoCompletionSince',
+  trellolist: 'trelloCompletionSince',
 };
 const SCOPED_ARCHIVE_SOURCES = Object.keys(completionFields);
 
@@ -27,7 +28,8 @@ function pendingScopedTaskArchive(card, source) {
   if (pendingTodoistOccurrence(card, source)) return true;
   if (!isLocallyArchivedSyncTask(card) || card.syncSourceType !== source?.type || source.writeBack !== true) return false;
   const since = source[completionFields[source.type]];
-  return since instanceof Date && card.archivedAt >= since && !card.syncTodoistOccurrence;
+  return since instanceof Date && card.archivedAt >= since &&
+    (source.type !== 'todoistapi' || !card.syncTodoistOccurrence);
 }
 
 module.exports = { SCOPED_ARCHIVE_SOURCES, isLocallyArchivedSyncTask, pendingScopedTaskArchive, pendingTodoistOccurrence };

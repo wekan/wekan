@@ -1063,6 +1063,7 @@ const listSyncMethods = {
         ...(canSetCredential && current?.jiraServicePublicCommentsSince ? { jiraServicePublicComments: true } : {}),
         ...(canSetCredential && current?.googleTaskWriteBack?.completionSince ? { googleTasksCompletionWriteBack: true } : {}),
         ...(canSetCredential && current?.msTodoCompletionSince ? { msTodoCompletionWriteBack: true } : {}),
+        ...(canSetCredential && current?.trelloCompletionSince ? { trelloArchiveWriteBack: true } : {}),
         ...(canSetCredential && current?.todoistStateSince ? { todoistOccurrenceWriteBack: true } : {}),
         ...(canSetCredential && current?.todoistCompletionSince ? { todoistCompletionWriteBack: true } : {}),
         ...(canSetCredential && current?.openProjectTimeSettings?.activityId
@@ -1088,7 +1089,7 @@ const listSyncMethods = {
       estimateCustomFieldId: Match.Optional(String), openProjectTimeActivityId: Match.Optional(String),
       todoistOccurrenceWriteBack: Match.Optional(Boolean), todoistCompletionWriteBack: Match.Optional(Boolean),
       jiraServicePublicComments: Match.Optional(Boolean), googleTasksCompletionWriteBack: Match.Optional(Boolean),
-      msTodoCompletionWriteBack: Match.Optional(Boolean),
+      msTodoCompletionWriteBack: Match.Optional(Boolean), trelloArchiveWriteBack: Match.Optional(Boolean),
       estimateSourceField: Match.Optional(Match.OneOf('weight', 'time_estimate')) });
     const readList = async () => (await scopedSettingsLists(this.userId, type, id)).find(({ list }) => list._id === listId);
     if (!await readList()) throw new Meteor.Error('not-authorized');
@@ -1141,6 +1142,11 @@ const listSyncMethods = {
         throw new Meteor.Error('invalid-sync-source', 'Choose an independent Microsoft To Do source.');
       }
       const msTodoCompletion = settings.msTodoCompletionWriteBack ?? previousMsTodoCompletion;
+      const previousTrelloArchive = !changingSource && current?.trelloCompletionSince instanceof Date;
+      if (settings.trelloArchiveWriteBack && !policy.trelloArchiveWriteBack) {
+        throw new Meteor.Error('invalid-sync-source', 'Choose an independent Trello source.');
+      }
+      const trelloArchive = settings.trelloArchiveWriteBack ?? previousTrelloArchive;
       const previousOccurrenceWriteBack = !changingSource && Boolean(current?.todoistStateSince);
       const previousCompletionWriteBack = !changingSource && Boolean(current?.todoistCompletionSince);
       if ((settings.todoistOccurrenceWriteBack || settings.todoistCompletionWriteBack) && !policy.todoistOccurrenceWriteBack) {
@@ -1151,7 +1157,7 @@ const listSyncMethods = {
       if (settings.token !== undefined || changingSource || changingIndependentWrites || changingActivity ||
           publicComments !== previousPublicComments || occurrenceWriteBack !== previousOccurrenceWriteBack ||
           completionWriteBack !== previousCompletionWriteBack || googleCompletion !== previousGoogleCompletion ||
-          msTodoCompletion !== previousMsTodoCompletion) {
+          msTodoCompletion !== previousMsTodoCompletion || trelloArchive !== previousTrelloArchive) {
         const board = await assertListWriteAccess(this.userId, list);
         if (!board.hasAdmin(this.userId) || Meteor.settings?.public?.sandstorm) throw new Meteor.Error('not-authorized');
         if (changingSource && alternate) {
@@ -1202,6 +1208,8 @@ const listSyncMethods = {
       } : {};
       const msTodoCompletionSince = policy.msTodoCompletionWriteBack && msTodoCompletion && writeBackSince
         ? (previousMsTodoCompletion && current.msTodoCompletionSince) || new Date() : null;
+      const trelloCompletionSince = policy.trelloArchiveWriteBack && trelloArchive && writeBackSince
+        ? (previousTrelloArchive && current.trelloCompletionSince) || new Date() : null;
       const todoistStateSince = policy.todoistOccurrenceWriteBack && occurrenceWriteBack && writeBackSince
         ? (previousOccurrenceWriteBack && current.todoistStateSince) || new Date() : null;
       const todoistCompletionSince = policy.todoistCompletionWriteBack && completionWriteBack && writeBackSince
@@ -1228,7 +1236,7 @@ const listSyncMethods = {
       return writeScopedSyncSettings(key, {
         fields: selectedFields, archiveCards: settings.archiveCards, timeMappingIdentities: timeMappingIdentities(mappings), estimateSettings,
         writeBack, writeBackSince, credential, openProjectTimeSettings, labelWriteBack, googleTaskWriteBack, todoistStateSince, todoistCompletionSince,
-        jiraServicePublicCommentsSince, msTodoCompletionSince, sourceKey: changingSource ? nextSourceKey || null : undefined,
+        jiraServicePublicCommentsSince, msTodoCompletionSince, trelloCompletionSince, sourceKey: changingSource ? nextSourceKey || null : undefined,
       });
     });
   },

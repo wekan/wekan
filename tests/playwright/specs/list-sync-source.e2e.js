@@ -8281,18 +8281,20 @@ test('OpenProject List Sync conflict preview distinguishes repeated hierarchy ch
   }
 });
 
-for (const [provider, type, option] of [
+for (const [provider, type, option, projectKey = 'P1'] of [
   ['Todoist', 'todoistapi', 'todoistCompletionWriteBack'],
   ['Google Tasks', 'googletasks', 'googleTasksCompletionWriteBack'],
   ['Microsoft To Do', 'mstodo', 'msTodoCompletionWriteBack'],
+  ['Trello', 'trellolist', 'trelloArchiveWriteBack', '111111111111111111111111'],
 ]) {
   test(`independent ${provider} completion stays available after archiving a linked card`, async ({ boardPage: page, board }) => {
     const [listId] = board.listIds;
     const { _id: swimlaneId } = db.findOne('swimlanes', { boardId: board.boardId });
     const cardId = db.uid('scoped-completion');
-    const sourceKey = syncSourceKey({ type, projectKey: 'P1' });
+    const sourceKey = syncSourceKey({ type, projectKey });
+    const externalId = type === 'trellolist' ? '222222222222222222222222' : 'T1';
     db.insertOne('cards', { _id: cardId, boardId: board.boardId, listId, swimlaneId, title: 'Linked task',
-      archived: false, sort: 0, syncSourceType: type, syncSourceKey: sourceKey, syncExternalId: 'T1' });
+      archived: false, sort: 0, syncSourceType: type, syncSourceKey: sourceKey, syncExternalId: externalId });
     const settingsKeys = [];
     try {
       settingsKeys.push((await call(page, 'getScopedSyncSettings', 'card', cardId))[0].key);
@@ -8306,6 +8308,10 @@ for (const [provider, type, option] of [
         await expect(form.locator('[name="todoistOccurrenceWriteBack"]')).not.toBeChecked();
       }
       await form.locator(`[name="${option}"]`).check();
+      if (type === 'trellolist') {
+        await expect(form.locator('[name="username"]')).toHaveAttribute('placeholder', /Trello API key/);
+        await form.locator('[name="username"]').fill('scope-key');
+      }
       await form.locator('[name="token"]').fill('fixture');
       await form.getByRole('button', { name: 'Save' }).click();
       await expect(page.locator('.js-pop-over')).toContainText('Saved.');
@@ -8318,6 +8324,7 @@ for (const [provider, type, option] of [
       await call(page, 'setScopedSyncSettings', 'swimlane', swimlaneId, listId, {
         key: laneSettings.key, version: laneSettings.version, sourceKey, fields: ['title'],
         archiveCards: false, writeBack: true, [option]: true, token: 'fixture',
+        ...(type === 'trellolist' ? { username: 'scope-key' } : {}),
       });
       db.updateOne('cards', { _id: cardId }, { $set: { archived: true, archivedAt: new Date() } });
       await openBoard(page, board.boardId, board.slug);

@@ -47,6 +47,7 @@ export function scopedSourcePolicy(parent, independent, definitions = [], savedM
   return {
     ...(independent?.type === 'jira' && fields.includes('comments') ? { jiraServicePublicComments: true } : {}),
     ...(independent?.type === 'openproject' && fields.includes('timeEntries') ? { openProjectTimeActivity: true } : {}),
+    ...(independent?.type === 'trellolist' ? { trelloArchiveWriteBack: true } : {}),
     ...(independent?.type === 'mstodo' ? { msTodoCompletionWriteBack: true } : {}),
     ...(independent?.type === 'googletasks' ? { googleTasksCompletionWriteBack: true } : {}),
     ...(independent?.type === 'todoistapi' ? { todoistOccurrenceWriteBack: true, todoistCompletionWriteBack: true } : {}),
@@ -105,9 +106,11 @@ export function applyScopedSyncSettings(source, settings) {
     base.jiraServicePublicCommentsSince = policy.usesListPolicy && source.writeBackSince > publicCommentsSince
       ? source.writeBackSince : publicCommentsSince;
   }
-  if (independent?.type === 'mstodo' && settings.msTodoCompletionSince instanceof Date) {
-    base.msTodoCompletionSince = policy.usesListPolicy && source.writeBackSince > settings.msTodoCompletionSince
-      ? source.writeBackSince : settings.msTodoCompletionSince;
+  const completionField = { mstodo: 'msTodoCompletionSince', trellolist: 'trelloCompletionSince' }[independent?.type];
+  const completionSince = settings[completionField];
+  if (completionSince instanceof Date) {
+    base[completionField] = policy.usesListPolicy && source.writeBackSince > completionSince
+      ? source.writeBackSince : completionSince;
   }
   if (independent?.type === 'googletasks') {
     const completionSince = settings.googleTaskWriteBack?.completionSince;
@@ -139,10 +142,10 @@ export function applyScopedSyncSettings(source, settings) {
 }
 
 export async function writeScopedSyncSettings(key, { fields, archiveCards, writeBack, credential, sourceKey,
-  writeBackSince, timeMappingIdentities, estimateSettings, openProjectTimeSettings, labelWriteBack, googleTaskWriteBack, todoistStateSince, todoistCompletionSince, jiraServicePublicCommentsSince, msTodoCompletionSince }) {
+  writeBackSince, timeMappingIdentities, estimateSettings, openProjectTimeSettings, labelWriteBack, googleTaskWriteBack, todoistStateSince, todoistCompletionSince, jiraServicePublicCommentsSince, msTodoCompletionSince, trelloCompletionSince }) {
   const version = randomUUID();
   await ScopedSyncSettings.upsertAsync(key, {
-    $set: { fields, archiveCards, version, timeMappingIdentities, estimateSettings, openProjectTimeSettings, ...labelWriteBack, googleTaskWriteBack, todoistStateSince, todoistCompletionSince, jiraServicePublicCommentsSince, msTodoCompletionSince, ...(writeBack === undefined ? {} : { writeBack }),
+    $set: { fields, archiveCards, version, timeMappingIdentities, estimateSettings, openProjectTimeSettings, ...labelWriteBack, googleTaskWriteBack, todoistStateSince, todoistCompletionSince, jiraServicePublicCommentsSince, msTodoCompletionSince, trelloCompletionSince, ...(writeBack === undefined ? {} : { writeBack }),
       ...(credential ? { credential } : {}), ...(sourceKey ? { sourceKey } : {}),
       ...(writeBackSince ? { writeBackSince } : {}) },
     ...((credential === null || sourceKey === null || writeBackSince === null) ? { $unset: {

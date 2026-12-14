@@ -25,13 +25,17 @@ describe('List Sync Trello write-back', function () {
     const writes = [];
     let moved = false;
     let missing = false;
+    let closedBeforeWrite = false;
+    let expectedAuth = 'OAuth oauth_consumer_key="fixture-key", oauth_token="fixture"';
+    const scopeKeys = [];
     const request = async (url, options) => {
       const { pathname } = new URL(url);
-      assert.match(options.headers.Authorization, /oauth_consumer_key="fixture-key"/);
+      assert.equal(options.headers.Authorization, expectedAuth);
       if (pathname === `/1/lists/${trelloList}`) return { name: 'Pumps' };
       if (pathname === `/1/lists/${trelloList}/cards`) return remoteCards();
       assert.equal(pathname, `/1/cards/${task.id}`);
-      if (options.method === 'GET') return { ...task, ...(moved ? { idList: '333333333333333333333333' } : {}) };
+      if (options.method === 'GET') return { ...task, ...(moved ? { idList: '333333333333333333333333' } : {}),
+        ...(closedBeforeWrite ? { closed: true } : {}) };
       assert.equal(options.method, 'PUT');
       writes.push(options.body);
       Object.assign(task, options.body);
@@ -68,11 +72,11 @@ describe('List Sync Trello write-back', function () {
       moved = false;
       const unselected = await card(other.id);
       await Cards.rawCollection().updateOne({ _id: unselected._id }, { $set: { title: 'Unselected edit' } });
-      const result = await run({
+      const runCard = () => run({
         targetCard: { cardId: local._id, externalId: task.id, sourceKey: local.syncSourceKey },
         assertConflictAccess: async () => null,
       });
-      assert.equal(result.error, undefined);
+      assert.equal((await runCard()).error, undefined);
       assert.equal(other.name, 'Valve');
       assert.equal((await card(other.id)).title, 'Unselected edit');
       await Cards.rawCollection().updateOne({ _id: unselected._id }, { $set: { title: other.name } });
@@ -93,7 +97,7 @@ describe('List Sync Trello write-back', function () {
       await run();
       assert.deepEqual(writes[1], { closed: true });
       await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { archived: false } });
-      await run();
+      assert.equal((await runCard()).error, undefined);
       assert.deepEqual(writes[2], { closed: false });
 
       missing = true;
@@ -101,7 +105,53 @@ describe('List Sync Trello write-back', function () {
       missing = false;
       await run();
       assert.equal(writes.length, 3);
+
+      await Lists.rawCollection().updateOne({ _id: listId }, { $unset: { syncSource: '' } });
+      expectedAuth = 'OAuth oauth_consumer_key="scope-key", oauth_token="scope-token"';
+      const archive = at => Cards.rawCollection().updateOne({ _id: local._id }, { $set: { archived: true, archivedAt: at } });
+      const restore = () => Cards.rawCollection().updateOne({ _id: local._id }, { $set: { archived: false } });
+      const oldArchive = new Date(Date.now() - 60000);
+      for (const [type, id] of [['card', local._id], ['swimlane', swimlaneId]]) {
+        await restore();
+        const [settings] = await as(() => Meteor.server.method_handlers.getScopedSyncSettings.apply(context, [type, id]));
+        scopeKeys.push(settings.key);
+        await as(() => Meteor.server.method_handlers.setScopedSyncSettings.apply(context, [type, id, listId, {
+          key: settings.key, version: settings.version, sourceKey: local.syncSourceKey, token: 'scope-token', username: 'scope-key',
+          fields: ['title'], archiveCards: false, writeBack: true, trelloArchiveWriteBack: true,
+        }]));
+        const runScope = () => run({
+          ...(type === 'card' ? { targetCard: { cardId: id, externalId: task.id, sourceKey: local.syncSourceKey } }
+            : { targetSwimlane: { swimlaneId: id, sourceKey: local.syncSourceKey } }),
+          assertConflictAccess: async () => null,
+        });
+        const before = writes.length;
+        await archive(oldArchive);
+        await runScope();
+        assert.equal(writes.length, before);
+
+        await archive(new Date());
+        assert.equal(await as(() => Meteor.server.method_handlers.canRunScopedSync.call(context, type, id)), true);
+        moved = true;
+        assert.match((await runScope()).error, /Trello card changed/);
+        moved = false;
+        closedBeforeWrite = true;
+        assert.match((await runScope()).error, /Trello card changed/);
+        closedBeforeWrite = false;
+        assert.equal(writes.length, before);
+        assert.equal((await card(task.id)).syncClosedByWeKan, undefined);
+
+        assert.equal((await runScope()).error, undefined);
+        assert.equal((await runScope()).error, undefined);
+        assert.equal((await card(task.id)).syncClosedByWeKan, true);
+        await restore();
+        assert.equal((await runScope()).error, undefined);
+        assert.equal((await runScope()).error, undefined);
+        assert.deepEqual(writes.slice(before), [{ closed: true }, { closed: false }]);
+        assert.equal((await card(task.id)).syncClosedByWeKan, undefined);
+        assert.equal(other.closed, false);
+      }
     } finally {
+      await Cards.rawDatabase().collection('scopedSyncSettings').deleteMany({ _id: { $in: scopeKeys } });
       await ListSyncTargets.rawCollection().deleteMany({ listId });
       await ListSyncCredentials.rawCollection().deleteMany({ listId });
       await Cards.rawCollection().deleteMany({ boardId });

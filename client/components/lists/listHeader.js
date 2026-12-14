@@ -1008,6 +1008,17 @@ Template.scopedSyncSettingsPopup.helpers({
     const choice = scopedDraftChoice(Template.instance(), this);
     return choice?.key === this.sourceKey && this.msTodoCompletionWriteBack === true;
   },
+  scopeTrelloArchiveWriteBack() {
+    return scopedDraftChoice(Template.instance(), this)?.trelloArchiveWriteBack === true;
+  },
+  scopeTrelloArchiveSelected() {
+    const choice = scopedDraftChoice(Template.instance(), this);
+    return choice?.key === this.sourceKey && this.trelloArchiveWriteBack === true;
+  },
+  scopeUsernameLabel() {
+    return scopedDraftChoice(Template.instance(), this)?.trelloArchiveWriteBack
+      ? 'trello-api-key' : 'list-sync-username-placeholder';
+  },
   scopeTodoistOccurrenceWriteBack() {
     return scopedDraftChoice(Template.instance(), this)?.todoistOccurrenceWriteBack === true;
   },
@@ -1071,6 +1082,7 @@ Template.scopedSyncSettingsPopup.events({
     const publicCommentsOption = form.elements.namedItem('jiraServicePublicComments');
     const googleCompletionOption = form.elements.namedItem('googleTasksCompletionWriteBack');
     const msTodoCompletionOption = form.elements.namedItem('msTodoCompletionWriteBack');
+    const trelloArchiveOption = form.elements.namedItem('trelloArchiveWriteBack');
     const occurrenceOption = form.elements.namedItem('todoistOccurrenceWriteBack');
     const completionOption = form.elements.namedItem('todoistCompletionWriteBack');
     const archiveCards = entries.has('archiveCards');
@@ -1091,6 +1103,7 @@ Template.scopedSyncSettingsPopup.events({
         } : {}),
         ...(googleCompletionOption ? { googleTasksCompletionWriteBack: writeBack && googleCompletionOption.checked } : {}),
         ...(msTodoCompletionOption ? { msTodoCompletionWriteBack: writeBack && msTodoCompletionOption.checked } : {}),
+        ...(trelloArchiveOption ? { trelloArchiveWriteBack: writeBack && trelloArchiveOption.checked } : {}),
         ...(occurrenceOption ? { todoistOccurrenceWriteBack: writeBack && occurrenceOption.checked } : {}),
         ...(completionOption ? { todoistCompletionWriteBack: writeBack && completionOption.checked } : {}),
         ...(token === undefined ? {} : { token, ...(username ? { username } : {}) }),

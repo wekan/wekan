@@ -868,6 +868,10 @@ template(name="scopedSyncSettingsPopup")
             label
               input(type="checkbox" name="msTodoCompletionWriteBack" checked=scopeMsTodoCompletionSelected disabled=busy)
               |  WeKan → Microsoft To Do ({{_ 'archive-card'}}, {{_ 'restore'}})
+          if scopeTrelloArchiveWriteBack
+            label
+              input(type="checkbox" name="trelloArchiveWriteBack" checked=scopeTrelloArchiveSelected disabled=busy)
+              |  WeKan → Trello ({{_ 'archive-card'}}, {{_ 'restore'}})
           if scopeTodoistCompletionWriteBack
             label
               input(type="checkbox" name="todoistCompletionWriteBack" checked=scopeTodoistCompletionSelected disabled=busy)
@@ -881,7 +885,7 @@ template(name="scopedSyncSettingsPopup")
               input(type="text" name="openProjectTimeActivityId" inputmode="numeric" pattern="[1-9][0-9]*" maxlength="16" value=scopeOpenProjectTimeActivityId disabled=busy)
           fieldset
             legend {{_ 'list-sync-credential'}}
-            input(type="text" name="username" autocomplete="off" placeholder="{{_ 'list-sync-username-placeholder'}}" aria-label="{{_ 'list-sync-username-placeholder'}}" disabled=busy)
+            input(type="text" name="username" autocomplete="off" placeholder="{{_ scopeUsernameLabel}}" aria-label="{{_ scopeUsernameLabel}}" disabled=busy)
             input(type="password" name="token" autocomplete="new-password" placeholder="{{_ 'list-sync-credential-placeholder'}}" aria-label="{{_ 'list-sync-credential-placeholder'}}" disabled=busy)
             if hasScopedCredential
               span {{_ 'list-sync-credential-status-set'}}

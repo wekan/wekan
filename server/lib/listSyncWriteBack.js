@@ -799,7 +799,7 @@ export async function writeBackToTrello({ list, source, sourceKey, credential, a
     startDate: card.startAt?.toISOString() || '', dueDate: card.dueAt?.toISOString() || '',
   }));
   const texts = new Map(planTaskTextWriteBack({ tasks, cards: datedCards, fields: source.fields }).map(row => [row.card._id, row.body]));
-  const stateSince = source.trelloStateSince;
+  const stateSince = source.trelloCompletionSince || source.trelloStateSince;
   let writes = 0;
   for (const card of cards) {
     if (writes >= MAX_WRITES_PER_RUN) break;
@@ -813,7 +813,8 @@ export async function writeBackToTrello({ list, source, sourceKey, credential, a
     if (!remote.closed && text?.dueDate !== undefined) payload.due = text.dueDate || null;
     const close = stateSince && card.archived === true && !remote.closed && card.archivedAt >= stateSince &&
       card.archivedAt?.getTime() !== card.syncArchivedFromSourceAt?.getTime();
-    const reopen = stateSince && card.archived !== true && card.syncClosedByWeKan === true;
+    const reopen = stateSince && card.archived !== true && card.syncClosedByWeKan === true &&
+      (!source.trelloCompletionSince || card.archivedAt >= stateSince);
     if (close) payload.closed = true;
     if (reopen && remote.closed) payload.closed = false;
     if (!Object.keys(payload).length && !reopen) continue;

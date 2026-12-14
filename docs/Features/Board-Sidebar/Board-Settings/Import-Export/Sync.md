@@ -1264,8 +1264,12 @@ For Trello, select **Start Date** or **Due Date** to sync dates and times
 in UTC. **WeKan → Trello** sends edits to selected titles, descriptions
 and dates, including date removals. Use a Trello API key and a token with read and write
 access. The separate archive and restore option updates the state of
-cards that members archive or restore in WeKan. Sync checks that each
-card still belongs to the selected list before writing.
+cards that members archive or restore in WeKan. A board admin can also
+enable this option for an independent card or swimlane source. Enter the
+Trello API key and a token for that scope. It sends archives made after
+activation and reopens cards that WeKan recorded closing from those
+archives. Sync checks that each card still belongs to the selected Trello
+list before writing.
 
 Scheduled runs use the account that last saved the Sync settings. The server
 stores that account ID only in the selected private credential version, alongside
