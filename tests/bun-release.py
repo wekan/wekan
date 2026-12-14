@@ -1,5 +1,7 @@
 import importlib.util
 import os
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -69,6 +71,23 @@ class BunReleaseTests(unittest.TestCase):
         names.append('wekan-12.34-bun-windows-arm64-single-file.exe.sha256sum')
         self.release['assets'] = [{'name': name} for name in names]
         self.assertEqual(assets.plan_single_files(self.release, missing=True)['matrix'], {'include': []})
+
+    def test_single_file_inventory_keeps_staged_and_partial_outputs(self):
+        def expected(tag, names):
+            result = subprocess.run(
+                [sys.executable, str(ROOT / 'releases/bun/assets.py'), 'single-file-expected', tag],
+                input='\n'.join(names), capture_output=True, text=True, check=True)
+            return [line.split()[1] for line in result.stdout.splitlines()]
+
+        self.assertEqual(set(expected('v13.56', [])), {
+            'linux-x64', 'linux-arm64', 'linux-x64-musl', 'linux-arm64-musl',
+            'macos-x64', 'macos-arm64',
+        })
+        partial = 'wekan-13.57-bun-windows-arm64-single-file.exe.sha256sum'
+        self.assertEqual(expected('v13.57', [partial]), ['windows-arm64'])
+        self.assertEqual(expected('v13.57', ['wekan-13.57-bun-windows-arm64.zip']), [])
+        self.assertEqual(assets.plan_single_files(
+            {'tag_name': 'v13.57', 'assets': [{'name': partial}]}, missing=True)['count'], 0)
 
     def test_single_file_selector_rejects_malformed_and_unsupported_targets(self):
         for value in ('"windows-x64"', '[]', '{}', '4', 'null', '[4]', '["bogus"]', '["android-arm64"]'):

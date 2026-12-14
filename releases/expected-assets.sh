@@ -142,7 +142,8 @@ if [ "$v" = 13.56 ] || [ "$v" = 13.57 ]; then
 fi
 
 # When the caller supplies the published inventory on stdin, include the
-# single-file outputs whose checksummed Bun ZIP is available.
+# single-file outputs with published inputs, published sidecars or known
+# staged recovery builds.
 if [ "${2:-}" = --published-assets ]; then
     published=$(cat)
     python3 "$(dirname "$0")/bun/assets.py" single-file-expected "v$v" <<< "$published"

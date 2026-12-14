@@ -215,8 +215,15 @@ if __name__ == '__main__':
                 out.write(f'{key}={json.dumps(value, separators=(",", ":")) if isinstance(value, dict) else value}\n')
     elif command == 'single-file-expected':
         tag, = args
-        for item, executable in single_file_assets(tag, set(sys.stdin.read().splitlines())):
-            print(f"bun-single-file {item['target']} {executable} sums")
+        published = set(sys.stdin.read().splitlines())
+        for item, executable in single_file_assets(tag):
+            archive = asset_name(tag, item['target'])
+            # v13.56 has six native or musl executables staged with their
+            # ZIPs after the original hosted jobs failed.
+            staged = tag == 'v13.56' and item['platform'] in ('linux', 'darwin')
+            if (staged or {archive, archive + '.sha256sum'} <= published
+                    or executable in published or executable + '.sha256sum' in published):
+                print(f"bun-single-file {item['target']} {executable} sums")
     elif command == 'fetch':
         fetch_runtime(*args)
     elif command == 'package':
