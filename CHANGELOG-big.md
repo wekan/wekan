@@ -115,6 +115,11 @@ This release fixes List Sync test coverage:
   The inventory records that card emails omit this internal Sync field.
   Thanks to xet7.
 
+This release updates import and export documentation:
+
+- [Document the Planner and monday.com API import options](https://github.com/wekan/wekan/commit/6bd369f9b2a0df1b800ea0e08adbc42a5165bb08).
+  The guides distinguish the API options from Excel import. Thanks to xet7.
+
 This release improves Jira Cloud verification:
 
 <details>
