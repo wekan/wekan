@@ -774,9 +774,7 @@ async function exportWorkPackageTimeEntries(base, headers, id, entries, spentTim
     try {
       const response = await request(base + path, { method: 'POST', headers, body });
       const saved = normalizeOpenProjectTimeEntryLinks(response, servicePath, base);
-      const self = saved?._links?.self?.href;
-      if (!matchesOpenProjectTimeEntry(saved, body) || receivedIds.has(saved.id) ||
-          (self !== undefined && self !== `${path}/${saved.id}`)) {
+      if (!matchesOpenProjectTimeEntry(saved, body) || receivedIds.has(saved.id)) {
         unknown++;
       }
       if (Number.isSafeInteger(saved?.id) && saved.id > 0) receivedIds.add(saved.id);

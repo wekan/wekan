@@ -1073,6 +1073,11 @@ test('OpenProject Sync confirms prefixed time entry receipts and action links', 
   const created = harness([{ body: { ...item, _links: { project } } }, { body: saved }], extras);
   assert.equal(await created.context.addOpenProjectTimeEntry(source, credential, item, entry, 7, async () => true), '8');
   assert.equal(new URL(created.calls.at(-1).url).pathname, prefix + '/api/v3/time_entries');
+  const wrongProjectReceipt = harness([{ body: item }, { body: { ...saved, _links: {
+    ...saved._links, project: { href: '/api/v3/projects/6' },
+  } } }], extras);
+  await assert.rejects(wrongProjectReceipt.context.addOpenProjectTimeEntry(
+    source, credential, item, entry, 7, async () => true), /did not confirm the time entry project/);
   const absolute = { ...saved, _links: Object.fromEntries(Object.entries(saved._links)
     .map(([key, link]) => [key, { ...link, href: new URL(link.href, source.url).href + '/' }])) };
   absolute._links.project.href = new URL(prefix + '/api/v3/projects/5', source.url).href;

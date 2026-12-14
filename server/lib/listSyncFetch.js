@@ -1156,6 +1156,9 @@ export async function addOpenProjectTimeEntry(source, credential, item, entry, a
   validateOpenProjectWorkPackageIdentity(current, base);
   if (!await claim()) return null;
   const saved = await writeSyncJson(`${base}/api/v3/time_entries`, 'POST', auth, payload);
+  if (saved?._links?.project?.href !== undefined && openProjectWriteBackProjectId(saved, base) !== projectId) {
+    throw new Error('OpenProject did not confirm the time entry project.');
+  }
   return confirmedOpenProjectTimeEntry(normalizeOpenProjectTimeEntryLinks(saved, servicePath, base), payload);
 }
 
