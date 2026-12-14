@@ -107,6 +107,14 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Export cards to Tasks.org CalDAV collections. WeKan creates tasks with
+  stable UIDs, preserves selected dates and parent links, and reports a
+  conflict if a destination object already exists. Chromium verified a
+  single synced-card export. Radicale confirmed the created task contents
+  and refused the retry without overwriting them.
+  [Implementation](https://github.com/wekan/wekan/commit/24224f6e621375cc5db7735af8b0e5b086e71495).
+  Thanks to xet7.
+
 - Import Tasks.org CalDAV collections and sync them into WeKan lists. Task
   UIDs keep the same cards when titles change. Sync reads dates, completion
   and parent links and keeps cards when later reports omit their tasks.
