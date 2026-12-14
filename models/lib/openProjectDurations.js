@@ -476,7 +476,35 @@ function readOpenProjectRelationRecords(value) {
   }
 }
 
+const openProjectStatusProperties = {
+  category: value => value === null || ['to_do', 'in_progress', 'closed'].includes(value),
+  color: value => value === null || (typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value)),
+  isDefault: value => typeof value === 'boolean',
+  isReadonly: value => typeof value === 'boolean',
+  excludedFromTotals: value => typeof value === 'boolean',
+  defaultDoneRatio: value => value === null || (Number.isInteger(value) && value >= 0 && value <= 100),
+  position: value => Number.isSafeInteger(value) && value >= 0,
+};
+
+function openProjectStatusMetadata(status) {
+  const values = Object.entries(openProjectStatusProperties)
+    .filter(([key, valid]) => valid(status?.[key])).map(([key]) => [key, status[key]]);
+  return values.length ? JSON.stringify(Object.fromEntries(values)) : undefined;
+}
+
+function readOpenProjectStatusMetadata(value) {
+  if (typeof value !== 'string' || value.length > 512) return undefined;
+  try {
+    const status = JSON.parse(value);
+    const normalized = openProjectStatusMetadata(status);
+    if (normalized && Object.keys(status).length === Object.keys(JSON.parse(normalized)).length) return normalized;
+  } catch {
+    return undefined;
+  }
+}
+
 const OPENPROJECT_TEXT_FIELDS = {
+  statusMetadata: { name: 'OpenProject source status metadata', valid: value => Boolean(readOpenProjectStatusMetadata(value)) },
   ...Object.fromEntries(Object.entries(OPENPROJECT_VERSION_REFERENCE_FIELDS).map(([field, { name }]) =>
     [field, { name, valid: value => Boolean(readOpenProjectLinkCollection(value, field)) }])),
   ancestors: { name: 'OpenProject source ancestors', linked: true, valid: value => Boolean(readOpenProjectLinkCollection(value, 'ancestors')) },
@@ -599,6 +627,7 @@ function validOpenProjectCustomFieldObjects(value) {
 }
 
 function openProjectTextValue(workPackage, field, { allowSingleCategoryCollection = false, projectVersions } = {}) {
+  if (field === 'statusMetadata') return readOpenProjectStatusMetadata(workPackage?.statusMetadata);
   if (field === 'customFieldObjects') {
     const records = Object.entries(workPackage || {}).filter(([key, value]) =>
       /^customField[1-9]\d{0,15}$/.test(key) && isOpenProjectCustomFieldObject(value));
@@ -802,5 +831,5 @@ function openProjectBacklogPosition(workPackage) {
   return original === null || validOpenProjectBacklogPosition(original) ? original : workPackage?.position;
 }
 
-module.exports = { hasOpenProjectScalarType, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity, openProjectBacklogPosition, openProjectHasClearedMappedValue, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
+module.exports = { openProjectStatusMetadata, hasOpenProjectScalarType, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity, openProjectBacklogPosition, openProjectHasClearedMappedValue, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
   OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectCustomActionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, isKnownOpenProjectRelationType, openProjectRelationRows, openProjectHasClearedLink, isOpenProjectCustomFieldObject, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectTimestamp, validOpenProjectWorkValue };

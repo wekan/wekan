@@ -60,6 +60,7 @@ test('OpenProject API import fills untitled links from their matching resources'
       _embedded: { observedInVersions: [{ id: 16, name: 'Embedded release' }],
         targetVersions: [{ id: 17, name: 'Shared release record' }] } },
     ] } };
+    if (pathname === '/api/v3/statuses') throw Object.assign(new Error('Unavailable'), { status: 403 });
     const records = {
       [href]: { _type: 'Category', id: 4, name: 'Operations' },
       [status]: { _type: 'Status', id: 5, name: 'In progress' },
@@ -2361,4 +2362,47 @@ test('OpenProject JSON import preserves version IDs from unambiguous embedded re
   const cleared = parse({ ...task, _links: { ...task._links, targetVersions: [], observedInVersions: [] } });
   assert.equal(cleared[target], '[]');
   assert.equal(cleared[observed], '[]');
+});
+
+test('OpenProject preserves read-only status details through import, JSON export and List Sync', async () => {
+  const { readOpenProjectCompletion } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { pruneImportDocument } = await import('../models/lib/importParts.js');
+  const { addSyncTimeEstimates, syncTimeMappings } = require('../models/lib/listSyncTimeEstimates.js');
+  const metadata = { category: null, color: '#3997AD', isDefault: true, isReadonly: false,
+    excludedFromTotals: false, defaultDoneRatio: 0, position: 1 };
+  const href = '/api/v3/statuses/1';
+  const workPackage = { id: 2, subject: 'Issue', _links: { status: { href, title: 'New' } } };
+  const status = { _type: 'Status', id: 1, name: 'New', isClosed: false, ...metadata,
+    privateValue: 'ignore', _links: { self: { href } } };
+  const readStatuses = async path => {
+    assert.equal(path, '/api/v3/statuses');
+    return { _type: 'Collection', count: 1, total: 1, _embedded: { elements: [status] } };
+  };
+  const rows = await readOpenProjectCompletion(readStatuses, [workPackage],
+    { includeCompletion: false, includeStatusMetadata: true });
+  assert.equal(rows[0].openProjectStatusClosed, undefined);
+  assert.deepEqual(JSON.parse(rows[0].statusMetadata), metadata);
+  const input = { _embedded: { elements: rows } };
+  const field = 'OpenProject source status metadata';
+  const [task] = parseOpenProject(input).tasks;
+  assert.deepEqual(JSON.parse(task.custom_fields[field]), metadata);
+  const portable = formatters.openproject({ items: [{ cardId: 'card', title: 'Issue', customFields: task.custom_fields }] });
+  assert.deepEqual(JSON.parse(portable._embedded.elements[0].statusMetadata), metadata);
+  assert.equal(parseOpenProject(portable).tasks[0].custom_fields[field], task.custom_fields[field]);
+  assert.equal(parseOpenProject(pruneImportDocument(structuredClone(portable), ['title'], 'openproject'))
+    .tasks[0].custom_fields[field], undefined);
+
+  const mappings = syncTimeMappings({ type: 'openproject', fields: ['statusMetadata'], writeBack: true },
+    [{ _id: 'field', type: 'text', name: field }]);
+  assert.equal(mappings.statusMetadata.identity, JSON.stringify(['field', 'statusMetadata', 'text']));
+  assert.equal(addSyncTimeEstimates([{ externalId: '2' }], input, mappings)[0].statusMetadata, rows[0].statusMetadata);
+  const unknown = await readOpenProjectCompletion(readStatuses, [{
+    ...workPackage, _links: { status: { href: '/api/v3/statuses/3' } },
+  }], { includeStatusMetadata: true });
+  assert.equal(unknown[0].statusMetadata, undefined);
+  assert.equal(parseOpenProject({ _embedded: { elements: [{
+    ...workPackage, statusMetadata: '{"privateValue":true}',
+  }] } }).tasks[0].custom_fields[field], undefined);
 });

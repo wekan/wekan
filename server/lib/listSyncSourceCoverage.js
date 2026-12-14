@@ -98,6 +98,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
         ? parentDisplayId : { reason: 'unmapped' },
       ...sourceReferences,
       openProjectStatusClosed: mapped('dueComplete', true),
+      statusMetadata: mapped(timeMappings.statusMetadata ? 'statusMetadata' : 'custom_fields'),
       ...Object.fromEntries(['status', 'type'].map(field => {
         const { valid } = OPENPROJECT_TEXT_FIELDS[field];
         const link = issue._links?.[field];

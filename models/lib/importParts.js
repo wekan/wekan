@@ -23,7 +23,7 @@ const OPENPROJECT_CUSTOM_PROPERTIES = [
   ...Object.keys(OPENPROJECT_DERIVED_DATES),
   ...Object.keys(OPENPROJECT_BOOLEAN_FIELDS),
   ...Object.keys(OPENPROJECT_ORIGIN_FIELDS),
-  'storyPoints', 'duration', 'displayId', 'parentDisplayId', 'position', 'wekanSourceBacklogPosition',
+  'storyPoints', 'duration', 'statusMetadata', 'displayId', 'parentDisplayId', 'position', 'wekanSourceBacklogPosition',
 ];
 
 // selection key -> the arrays it covers, whatever the source calls them

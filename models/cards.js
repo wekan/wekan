@@ -656,6 +656,8 @@ Cards.attachSchema(
     'syncLastSource.customFieldObjectsMapping': { type: String, optional: true },
     'syncLastSource.fileLinkRecords': { type: String, optional: true, max: 10000 },
     'syncLastSource.fileLinkRecordsMapping': { type: String, optional: true },
+    'syncLastSource.statusMetadata': { type: String, optional: true, max: 512 },
+    'syncLastSource.statusMetadataMapping': { type: String, optional: true },
     'syncLastSource.activityReactionRecords': { type: String, optional: true, max: 10000 },
     'syncLastSource.activityReactionRecordsMapping': { type: String, optional: true },
     'syncLastSource.relationRecords': { type: String, optional: true, max: 10000 },

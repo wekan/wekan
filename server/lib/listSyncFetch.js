@@ -1933,8 +1933,11 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
       if (needsHierarchy && !/^[1-9]\d{0,15}$/.test(projectId)) throw new Error('Invalid OpenProject project ID');
       const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = needsHierarchy
         ? await readOpenProjectHierarchyMetadata(get, projectId, withLinkTitles) : {};
-      const withCompletion = fields.includes('dueComplete') || fields.includes('status')
-        ? await readOpenProjectCompletion(get, withLinkTitles, { includeCompletion: fields.includes('dueComplete') })
+      const withCompletion = fields.includes('dueComplete') || fields.includes('status') || fields.includes('statusMetadata')
+        ? await readOpenProjectCompletion(get, withLinkTitles, {
+          includeCompletion: fields.includes('dueComplete'),
+          includeStatusMetadata: fields.includes('statusMetadata'),
+        })
         : withLinkTitles;
       const memberRoles = [];
       if (fields.includes('openProjectPeople')) memberRoles.push('assignee');

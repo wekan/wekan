@@ -797,12 +797,12 @@ export async function readOpenProjectMemberSnapshots(get, workPackages, roles = 
     .map(([key, { emails, resolved, expected }]) => [key, { emails: [...new Set(emails)], complete: resolved === expected }]));
 }
 
-export async function readOpenProjectCompletion(get, workPackages, { includeCompletion = true } = {}) {
+export async function readOpenProjectCompletion(get, workPackages, { includeCompletion = true, includeStatusMetadata = false } = {}) {
   const statusPath = /^\/api\/v3\/statuses\/[1-9]\d{0,15}$/;
   const { valid } = openProjectDurations.OPENPROJECT_TEXT_FIELDS.status;
   const needsName = row => !valid(row._links?.status?.title) && !valid(row.status);
   if (!workPackages.some(row => statusPath.test(row?._links?.status?.href) &&
-      (includeCompletion || needsName(row)))) return workPackages;
+      (includeCompletion || includeStatusMetadata || needsName(row)))) return workPackages;
   let page;
   try {
     page = await get('/api/v3/statuses');
@@ -826,10 +826,12 @@ export async function readOpenProjectCompletion(get, workPackages, { includeComp
     const status = statusesByPath.get(links?.status?.href);
     if (!status) return workPackage;
     const title = needsName(workPackage) && valid(status.name) ? status.name : undefined;
-    if (!includeCompletion && title === undefined) return workPackage;
+    const statusMetadata = includeStatusMetadata && openProjectDurations.openProjectStatusMetadata(status);
+    if (!includeCompletion && title === undefined && !statusMetadata) return workPackage;
     return {
       ...workPackage,
       ...(title === undefined ? {} : { _links: { ...links, status: { ...links.status, title } } }),
+      ...(statusMetadata ? { statusMetadata } : {}),
       ...(includeCompletion ? { openProjectStatusClosed: status.isClosed } : {}),
     };
   });
@@ -1086,6 +1088,7 @@ export async function fetch(credentials, id, request, fields) {
   const withLinkTitles = await readOpenProjectLinkTitles(get, details, linkFields);
   const elements = await readOpenProjectCompletion(get, withLinkTitles, {
     includeCompletion: !fields?.length || fields.includes('dates'),
+    includeStatusMetadata: includeCustomFields,
   });
   const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = includeCustomFields
     ? await readOpenProjectHierarchyMetadata(get, id, elements, schemas) : {};
