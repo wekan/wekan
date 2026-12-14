@@ -669,6 +669,7 @@ prefix. It checks the current work package before sending the write.
 and accept absolute action links on the configured server.
 [Time-entry export accepts absolute links in forms and creation receipts](https://github.com/wekan/wekan/commit/ca0b34625d4e3d20cf771ccf46298e45c5e01030)
 when they resolve to the requested resources on that server.
+[Export reports repeated receipt IDs and mismatched self links as unconfirmed](https://github.com/wekan/wekan/commit/c1bc346e8d1f8af3d910f102b4b09c94cad62418).
 
 </details>
 
