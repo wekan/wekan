@@ -1596,6 +1596,15 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       warnings.push('OpenProject did not confirm a compatible work package type.');
     }
   }
+  const matchesFormWorkPackage = preview => {
+    if (!preview || (preview.id !== undefined && preview.id !== id)) return false;
+    try {
+      validateOpenProjectWorkPackageIdentity({ ...preview, id }, base);
+      return true;
+    } catch {
+      return false;
+    }
+  };
   const confirmPlanningLink = async (field, link, matches) => {
     const proposed = { ...payload, _links: { ...payload._links, [field]: link } };
     if (stillCurrent && !await stillCurrent()) return;
@@ -1607,7 +1616,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
     if (stillCurrent && !await stillCurrent()) return;
     const { payload: preview, validationErrors } = form?._embedded || {};
-    const confirmed = form?._type === 'Form' && !Object.keys(validationErrors || {}).length && matches(normalize(preview));
+    const confirmed = form?._type === 'Form' && !Object.keys(validationErrors || {}).length &&
+      matchesFormWorkPackage(preview) && matches(normalize(preview));
     if (confirmed) payload._links = proposed._links;
     return confirmed;
   };
@@ -1754,7 +1764,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     const property = schema?.[key];
     if (form?._type === 'Form' && property?.type === type && (property.location == null || (linked && property.location === '_links')) &&
         property.writable === true && (!clears || property.required === false) &&
-        !Object.keys(validationErrors || {}).length && matches(preview) &&
+        !Object.keys(validationErrors || {}).length && matchesFormWorkPackage(preview) && matches(preview) &&
         customUpdates.every(update => update.matches(preview))) {
       if (linked) payload._links = proposed._links;
       else payload[key] = value;

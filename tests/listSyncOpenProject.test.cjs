@@ -2363,7 +2363,7 @@ test('OpenProject uses the writable category link shape and rejects ambiguous ch
   const { allowedWorkLink, sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
   const title = 'Independent edit';
   const original = { href: '/api/v3/categories/1', title: 'Old' };
-  for (const mode of ['legacy', 'legacy-clear', 'multiple', 'multiple-clear', 'ambiguous', 'absolute', 'foreign']) {
+  for (const mode of ['legacy', 'legacy-clear', 'multiple', 'multiple-clear', 'ambiguous', 'absolute', 'foreign', 'wrong-preview']) {
     const single = mode.startsWith('legacy');
     const field = single ? 'category' : 'categories';
     const clear = mode.endsWith('clear');
@@ -2376,20 +2376,23 @@ test('OpenProject uses the writable category link shape and rejects ambiguous ch
       allowedValues[0].href = new URL(allowedValues[0].href,
         mode === 'foreign' ? 'https://other.invalid' : config.url).href;
     }
-    const wroteCategory = !['ambiguous', 'foreign'].includes(mode);
+    const offeredCategory = !['ambiguous', 'foreign'].includes(mode);
+    const wroteCategory = offeredCategory && mode !== 'wrong-preview';
     const patch = { lockVersion: 7, subject: title, ...(wroteCategory ? { _links: { [field]: desired } } : {}) };
     const workPackage = { id: 41, lockVersion: 7, _links: { [field]: single ? original : [original] } };
     const responses = [
       { body: { _type: 'Form', _embedded: { schema: { [field]: { writable: true, required: false, _links: { allowedValues } } } } } },
-      ...(wroteCategory ? [{ body: { _type: 'Form', _embedded: { payload: patch } } }, { body: workPackage }] : []),
+      ...(offeredCategory ? [{ body: { _type: 'Form', _embedded: { payload: wroteCategory ? patch
+        : { id: 42, _links: { [field]: desired } } } } }] : []),
+      ...(wroteCategory ? [{ body: workPackage }] : []),
       { body: { id: 41, subject: title, _links: { [field]: mode === 'legacy-clear' ? null : desired } } },
     ];
     const { context, calls } = harness(responses, { allowedWorkLink, sameCustomChoice });
     const result = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage, { title, categoryLabels: names });
-    assert.equal(calls.length, wroteCategory ? 4 : 2);
+    assert.equal(calls.length, wroteCategory ? 4 : offeredCategory ? 3 : 2);
     assert.deepEqual(JSON.parse(calls.at(-1).options.body), patch);
     if (wroteCategory) assert.equal(result, undefined);
-    else assert.match(result, /could not resolve/);
+    else assert.match(result, offeredCategory ? /did not confirm/ : /could not resolve/);
   }
 });
 
