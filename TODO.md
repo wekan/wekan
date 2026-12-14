@@ -490,6 +490,8 @@ not have:
   to compare both mappings and verify restricted visibility.
 - Verify Basecamp List Sync against a live account with card tables and
   to-do lists, including both visible and redacted assignee email addresses.
+  Start with the [read-only Basecamp import check](releases/live-tests/README.md)
+  using the project ID and `WEKAN_LIVE_BASECAMP_REQUIRE_BOTH_TOOLS=1`.
   Check comment pages, edits, removals and restricted discussions. Check card
   step reordering, due-date clears, and preservation of local checklist edits.
   Verify completion Sync for card-table cards and to-dos without due dates,

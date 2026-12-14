@@ -83,6 +83,28 @@ async function main() {
   const credentials = { account: '999999999', token: 'secret-token' };
 
   {
+    const { default: run } = await import('../releases/live-tests/basecamp-import.mjs');
+    const table = routes();
+    table[ROOT + '/projects.json?page=1'].unshift({ id: 76, name: 'Earlier project' });
+    const { request, calls } = fakeRequest(table);
+    const logs = [];
+    const env = {
+      WEKAN_LIVE_BASECAMP_ACCOUNT: credentials.account,
+      WEKAN_LIVE_BASECAMP_TOKEN: credentials.token,
+      WEKAN_LIVE_BASECAMP_PROJECT: '77',
+      WEKAN_LIVE_BASECAMP_REQUIRE_BOTH_TOOLS: '1',
+    };
+    assert.equal(await run({ env, request, log: message => logs.push(message) }), 'passed');
+    assert.ok(calls.some(call => call.url.endsWith('/projects/77.json')));
+    assert.ok(!calls.some(call => call.url.endsWith('/projects/76.json')));
+    assert.doesNotMatch(logs.join('\n'), /Website|999999999|secret-token/);
+    await assert.rejects(run({ env: { ...env, WEKAN_LIVE_BASECAMP_PROJECT: '80' }, request, log() {} }),
+      /selected project is visible/);
+    table[ROOT + '/projects/77.json'].dock = table[ROOT + '/projects/77.json'].dock.filter(tool => tool.name !== 'todoset');
+    await assert.rejects(run({ env, request, log() {} }), /to-do list contains to-dos/);
+  }
+
+  {
     const { request, calls } = fakeRequest();
     const document = await client.fetchForSync(credentials, '77', request);
     const { tasks } = parseBasecampApi(document);

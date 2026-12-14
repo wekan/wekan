@@ -5,11 +5,13 @@
 //   node releases/live-tests/basecamp-import.mjs
 //
 // It lists the account's projects with WeKan's own client
-// (models/lib/apiImport/basecamp.js), fetches the first one and reads it with
+// (models/lib/apiImport/basecamp.js), fetches the selected or first project and reads it with
 // WeKan's parser (models/lib/basecampApiFormat.js). Nothing is written.
 //
 //   WEKAN_LIVE_BASECAMP_ACCOUNT   the account id (the number in the Basecamp address)
 //   WEKAN_LIVE_BASECAMP_TOKEN     an OAuth 2 access token for that account
+//   WEKAN_LIVE_BASECAMP_PROJECT   optional project ID
+//   WEKAN_LIVE_BASECAMP_REQUIRE_BOTH_TOOLS=1 requires cards and to-dos
 //
 // Exit 0: passed, 1: failed, 2: skipped (no account or token here).
 import path from 'node:path';
@@ -19,7 +21,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 // As the import page's request contract: the parsed JSON, or an Error with
 // `.status`. No redirects, so the token never follows one elsewhere.
-async function request(url, { method = 'GET', headers = {}, body } = {}) {
+async function requestJson(url, { method = 'GET', headers = {}, body } = {}) {
   const response = await fetch(url, { method, headers, body, redirect: 'error', signal: AbortSignal.timeout(30000) });
   const text = await response.text();
   if (!response.ok) {
@@ -30,9 +32,11 @@ async function request(url, { method = 'GET', headers = {}, body } = {}) {
   return text ? JSON.parse(text) : null;
 }
 
-export default async function run({ log = console.log } = {}) {
-  const account = (process.env.WEKAN_LIVE_BASECAMP_ACCOUNT || '').trim();
-  const token = process.env.WEKAN_LIVE_BASECAMP_TOKEN || '';
+export default async function run({ log = console.log, env = process.env, request = requestJson } = {}) {
+  const account = (env.WEKAN_LIVE_BASECAMP_ACCOUNT || '').trim();
+  const token = env.WEKAN_LIVE_BASECAMP_TOKEN || '';
+  const projectId = (env.WEKAN_LIVE_BASECAMP_PROJECT || '').trim();
+  const requireBothTools = env.WEKAN_LIVE_BASECAMP_REQUIRE_BOTH_TOOLS === '1';
   if (!account || !token) {
     log('SKIP basecamp-import: set WEKAN_LIVE_BASECAMP_ACCOUNT and WEKAN_LIVE_BASECAMP_TOKEN');
     return 'skipped';
@@ -49,9 +53,14 @@ export default async function run({ log = console.log } = {}) {
   log('basecamp-import: the configured account');
   const projects = await client.list(credentials, request);
   check(Array.isArray(projects) && projects.length > 0, `the account lists projects (${projects.length})`);
-  const first = projects[0];
-  const data = await client.fetch(credentials, first.id, request);
-  check(data.basecamp === true && String(data.project.id) === String(first.id), `project "${first.name}" is fetched`);
+  const selected = projectId ? projects.find(project => String(project.id) === projectId) : projects[0];
+  check(selected, 'the selected project is visible');
+  const data = await client.fetch(credentials, selected.id, request);
+  check(data.basecamp === true && String(data.project.id) === String(selected.id), 'the selected project is fetched');
+  if (requireBothTools) {
+    check(data.cardTables.some(table => table.lists.some(list => list.cards.length > 0)), 'a card table contains cards');
+    check(data.todolists.some(list => list.todos.length > 0), 'a to-do list contains to-dos');
+  }
   let board;
   try {
     board = parseBasecampApi(data);
