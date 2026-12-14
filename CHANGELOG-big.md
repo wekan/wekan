@@ -215,7 +215,9 @@ This release adds integration improvements:
 
 - [Skip conflicting OpenProject assignee names and logins](https://github.com/wekan/wekan/commit/55b4800a2e3d792118e973e1db10e782d1034aa1).
   When an offered login names a different person, API export skips the
-  assignee while preserving other accepted work package fields. Thanks to xet7.
+  assignee while preserving other accepted work package fields. Tested against
+  OpenProject 18.0.2 with two actual destination users. The exact match was
+  assigned and the conflicting assignment was left blank. Thanks to xet7.
 
 - [Keep OpenProject custom field object arrays in the source record](https://github.com/wekan/wekan/commit/f05cdc92f4cbad77086395c9525b418a43efeab0).
   Import stores object arrays once in the source metadata field and still
