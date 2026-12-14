@@ -172,3 +172,15 @@ test('AppImage workflow schedules only requested architectures', () => {
   assert.notEqual(unknown.status, 0);
   assert.match(unknown.stderr, /unknown architecture/);
 });
+
+test('failed startup keeps a checksummed AppImage available for diagnosis without publishing it', () => {
+  const pack = workflow.slice(workflow.indexOf('- name: Pack the AppImage'),
+    workflow.indexOf('- name: Install an explicit ARMHF runtime emulator'));
+  assert.match(pack, /id: pack/);
+  assert.match(pack, /md5sum[\s\S]+sha256sum/);
+  const diagnostic = workflow.slice(workflow.indexOf('- name: Save the packed AppImage for diagnosis'),
+    workflow.indexOf('- name: Attach this AppImage to the release'));
+  assert.match(diagnostic, /failure\(\) && steps\.pack\.outcome == 'success' && steps\.smoke\.outcome != 'success'/);
+  assert.match(diagnostic, /name: appimage-unverified-[\s\S]+path: dist\//);
+  assert.match(workflow, /Attach this AppImage to the release\s+if: .*steps\.smoke\.outcome == 'success'/);
+});

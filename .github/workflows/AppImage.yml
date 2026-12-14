@@ -382,6 +382,7 @@ jobs:
           chmod -R a+rX AppDir
 
       - name: Pack the AppImage
+        id: pack
         if: ${{ env.BUILD_THIS == 'true' }}
         env:
           NEEDS_RELEASE_VERSION: ${{ needs.release.outputs.version }}
@@ -523,6 +524,15 @@ jobs:
           name: appimage-${{ matrix.name_arch || matrix.appimage_arch }}
           path: dist/
           if-no-files-found: error
+
+      - name: Save the packed AppImage for diagnosis
+        if: ${{ failure() && steps.pack.outcome == 'success' && steps.smoke.outcome != 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appimage-unverified-${{ matrix.name_arch || matrix.appimage_arch }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
 
       # Attached HERE, by the job that packed and smoke-tested it, the moment it
       # passed - not by a later job that waited for every architecture and then
