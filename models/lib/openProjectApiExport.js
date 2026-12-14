@@ -1586,14 +1586,14 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     let sprintLink;
     if (sprint?.id || sprint?.name) {
       const get = path => request(credentials.url + path, { method: 'GET', headers });
-      sprintCatalog ??= readOpenProjectAssignableSprints(get, projectId).catch(() => undefined);
+      sprintCatalog ??= readOpenProjectAssignableSprints(get, projectId, servicePath).catch(() => undefined);
       const link = openProjectSprintLink(sprint, await sprintCatalog);
       if (link) {
         const proposed = { ...body, _links: { ...body._links, sprint: link } };
         const preview = await postToCollection('/form', proposed).catch(() => undefined);
         const { schema, payload, validationErrors } = preview?._embedded || {};
         if (preview?._type === 'Form' && schema?.sprint?.writable === true &&
-            !Object.keys(validationErrors || {}).length && openProjectVersions.openProjectSprintAssignment(payload) === link.href) {
+            !Object.keys(validationErrors || {}).length && openProjectVersions.openProjectSprintAssignment(normalizeOpenProjectWorkPackagePaths(payload, servicePath)) === link.href) {
           sprintLink = link;
           body._links = proposed._links;
         }

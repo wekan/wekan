@@ -897,29 +897,31 @@ test('OpenProject sprint planning skips completed targets and unconfirmed remote
 
 test('OpenProject sprint writes require form confirmation and a current card', async () => {
   const { sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
+  const prefix = '/tracker';
+  const source = { ...config, url: new URL(prefix, config.url).href };
   const credential = { token: 'fixture' };
-  const item = { id: 41, lockVersion: 5, _links: { sprint: { href: '/api/v3/sprints/7' } } };
+  const item = { id: 41, lockVersion: 5, _links: { sprint: { href: prefix + '/api/v3/sprints/7' } } };
   for (const sprint of ['/api/v3/sprints/9', null]) {
-    const next = { _links: { sprint: { href: sprint } } };
+    const next = { _links: { sprint: { href: sprint === null ? null : prefix + sprint } } };
     const form = { body: { _type: 'Form', _embedded: { payload: next } } };
     const { context, calls } = harness([form, { body: item }, { body: { id: 41, ...next } }], { sameCustomChoice });
-    assert.equal(await context.updateOpenProjectWorkPackage(config, credential, item, { sprint }), undefined);
+    assert.equal(await context.updateOpenProjectWorkPackage(source, credential, item, { sprint }), undefined);
     assert.deepEqual(calls.map(call => call.options.method ?? 'GET'), ['POST', 'GET', 'PATCH']);
-    assert.deepEqual(JSON.parse(calls[2].options.body), { lockVersion: 5, ...next });
+    assert.deepEqual(JSON.parse(calls[2].options.body), { lockVersion: 5, _links: { sprint: { href: sprint } } });
     const moved = harness([form]);
-    await moved.context.updateOpenProjectWorkPackage(config, credential, item, { sprint }, async () => moved.calls.length === 0);
+    await moved.context.updateOpenProjectWorkPackage(source, credential, item, { sprint }, async () => moved.calls.length === 0);
     assert.deepEqual(moved.calls.map(call => call.options.method), ['POST']);
   }
   const changed = harness([
     { body: { _type: 'Form', _embedded: { payload: { _links: { sprint: { href: null } } } } } },
-    { body: { ...item, _links: { sprint: { href: '/api/v3/sprints/8' } } } },
+    { body: { ...item, _links: { sprint: { href: prefix + '/api/v3/sprints/8' } } } },
   ], { sameCustomChoice });
-  assert.match(await changed.context.updateOpenProjectWorkPackage(config, credential, item, { sprint: null }),
+  assert.match(await changed.context.updateOpenProjectWorkPackage(source, credential, item, { sprint: null }),
     /sprint changed before write-back/);
   assert.deepEqual(changed.calls.map(call => call.options.method ?? 'GET'), ['POST', 'GET']);
 
   const rejected = harness([{ status: 422 }, { body: { id: 41, subject: 'Independent title' } }]);
-  assert.match(await rejected.context.updateOpenProjectWorkPackage(config, credential, item,
+  assert.match(await rejected.context.updateOpenProjectWorkPackage(source, credential, item,
     { sprint: '/api/v3/sprints/9', title: 'Independent title' }), /did not confirm the requested sprint/);
   assert.deepEqual(JSON.parse(rejected.calls[1].options.body), { lockVersion: 5, subject: 'Independent title' });
 });

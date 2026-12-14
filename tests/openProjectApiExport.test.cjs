@@ -2383,14 +2383,16 @@ test('OpenProject API export restores an unambiguous source relation on a select
 
 test('OpenProject export assigns only an unambiguous project sprint confirmed by the create form', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const prefix = '/subpath';
   const sprint = (id, name, project = 5, status = 'active') => ({
     _type: 'Sprint', id, name, _links: {
-      self: { href: `/api/v3/sprints/${id}` },
-      definingWorkspace: { href: `/api/v3/projects/${project}` },
+      self: { href: `${prefix}/api/v3/sprints/${id}` },
+      definingWorkspace: { href: `${prefix}/api/v3/projects/${project}` },
       status: { href: 'urn:openproject-org:api:v3:sprints:status:' + status },
     },
   });
   const href = '/api/v3/sprints/31';
+  const confirmed = { _links: { sprint: { href: prefix + href } } };
   const titleOnly = { _links: { sprint: { title: 'Sprint A' } } };
   const embedded = id => ({ ...titleOnly, _embedded: { sprint: sprint(id, 'Sprint A') } });
   for (const mode of ['named', 'renamed', 'shared', 'ambiguous', 'denied', 'forbidden-catalog', 'unconfirmed',
@@ -2426,7 +2428,7 @@ test('OpenProject export assigns only an unambiguous project sprint confirmed by
         assert.deepEqual(body._links, { sprint: { href } });
         return { _type: 'Form', _embedded: {
           schema: { sprint: { type: 'Sprint', writable: mode !== 'denied' } },
-          payload: mode === 'embedded' ? embedded(31) : mode === 'title-only-form' ? titleOnly : body,
+          payload: mode === 'embedded' ? embedded(31) : mode === 'title-only-form' ? titleOnly : confirmed,
         } };
       }
       assert.equal(target, credentials.url + '/api/v3/projects/5/work_packages');
@@ -2436,7 +2438,7 @@ test('OpenProject export assigns only an unambiguous project sprint confirmed by
         return { ...response, ...embedded(mode === 'embedded' ? 31 : 32) };
       }
       if (mode === 'title-only-receipt') return { ...response, ...titleOnly };
-      if (mode !== 'unconfirmed' && body._links?.sprint) response._links.sprint = body._links.sprint;
+      if (mode !== 'unconfirmed' && body._links?.sprint) response._links.sprint = confirmed._links.sprint;
       return response;
     });
     assert.equal(legacyReads, ['shared', 'forbidden-catalog'].includes(mode) ? 0 : 1);

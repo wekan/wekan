@@ -1903,7 +1903,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
             return undefined;
           }
         }
-        return /^[1-9]\d*$/.test(id) ? readOpenProjectPlanningCatalog(get, id, lookupFields) : undefined;
+        return /^[1-9]\d*$/.test(id) ? readOpenProjectPlanningCatalog(get, id, lookupFields, servicePath) : undefined;
       };
       const readTimeEntries = async () => {
         if (!needsTimeEntries) return undefined;
@@ -1923,7 +1923,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
             optional: !fields.includes('dependencies'), servicePath,
           }) : elements,
         readTimeEntries(),
-        catalogEligible ? readOpenProjectPlanningCatalog(get, projectId, fields) : undefined,
+        catalogEligible ? readOpenProjectPlanningCatalog(get, projectId, fields, servicePath) : undefined,
         readLookup(),
       ]);
       const detailFields = fields.filter(field => ['comments', 'attachments', 'revisions', 'revisionRecords', 'fileLinks', 'fileLinkRecords', 'activityReactionRecords', 'customActionRecords', 'costSummaryRecords', 'costsByTypeReference', 'meetingAgendaRecords'].includes(field) ||

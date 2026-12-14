@@ -592,6 +592,11 @@ export function normalizeOpenProjectWorkPackagePaths(workPackage, servicePath) {
     const href = openProjectApiPath(link?.href, servicePath);
     if (href !== link?.href && valid(href)) links[field] = { ...link, href };
   }
+  const sprint = workPackage._links.sprint;
+  const sprintHref = openProjectApiPath(sprint?.href, servicePath);
+  if (sprintHref !== sprint?.href && /^\/api\/v3\/sprints\/[1-9]\d{0,15}$/.test(sprintHref)) {
+    links.sprint = { ...sprint, href: sprintHref };
+  }
   const normalizeChoice = link => {
     const href = openProjectApiPath(link?.href, servicePath);
     return href !== link?.href && (customChoicePath.test(href) || openProjectChoicePath(href)?.startsWith('/api/v3/custom_field_items/'))
@@ -1133,11 +1138,11 @@ export async function readOpenProjectRelations(get, workPackages, { optional = f
   });
 }
 
-export async function readOpenProjectPlanningCatalog(get, projectId, fields) {
+export async function readOpenProjectPlanningCatalog(get, projectId, fields, servicePath = '') {
   if (!/^[1-9]\d*$/.test(projectId)) throw new Error('Invalid OpenProject catalog project ID');
   const [sprints, versions] = await Promise.all([
     fields.includes('sprint')
-      ? readOpenProjectAssignableSprints(get, projectId)
+      ? readOpenProjectAssignableSprints(get, projectId, servicePath)
       : [],
     fields.includes('releases') ? optionalCollection(get, `/api/v3/projects/${projectId}/versions`, [],
       `/api/v3/workspaces/${projectId}/versions`) : [],
@@ -1149,11 +1154,12 @@ export async function readOpenProjectPlanningCatalog(get, projectId, fields) {
   };
 }
 
-export async function readOpenProjectAssignableSprints(get, projectId) {
+export async function readOpenProjectAssignableSprints(get, projectId, servicePath = '') {
   if (!/^[1-9]\d{0,15}$/.test(projectId)) throw new Error('Invalid OpenProject sprint project ID');
   let receivedPage = false;
   try {
-    return await collection(get, `/api/v3/projects/${projectId}/sprints`, [], () => { receivedPage = true; });
+    const rows = await collection(get, `/api/v3/projects/${projectId}/sprints`, [], () => { receivedPage = true; });
+    return normalizeOpenProjectApiRecordLinks(rows, servicePath);
   } catch (error) {
     if (error.status === 403) return undefined;
     if (receivedPage || ![404, 410].includes(error.status)) throw error;
@@ -1161,7 +1167,7 @@ export async function readOpenProjectAssignableSprints(get, projectId) {
   // Older instances list sprints by their defining project only.
   const rows = await optionalCollection(get, '/api/v3/sprints', [{ definingWorkspace: { operator: '=', values: [projectId] } }]);
   const workspaces = [`/api/v3/projects/${projectId}`, `/api/v3/workspaces/${projectId}`];
-  return rows?.filter(sprint => {
+  return rows && normalizeOpenProjectApiRecordLinks(rows, servicePath).filter(sprint => {
     const href = sprint._links?.definingWorkspace?.href;
     return typeof href === 'string' && workspaces.includes(href.replace(/\/$/, ''));
   });
@@ -1330,7 +1336,7 @@ export async function fetch(credentials, id, request, fields) {
   const [versions, sprints, catalog] = await Promise.all([
     planning || includeLabels ? readOpenProjectPlanning(get, elements, 'version', { onlyUntitled: !planning }) : [],
     planning ? readOpenProjectPlanning(get, elements, 'sprint') : [],
-    planning ? readOpenProjectPlanningCatalog(get, id, ['sprint', 'releases']) : {},
+    planning ? readOpenProjectPlanningCatalog(get, id, ['sprint', 'releases'], servicePath) : {},
   ]);
   const mergeCatalog = (linked, records = []) => [...new Map([...linked, ...records]
     .map(record => [String(record.id), record])).values()];
