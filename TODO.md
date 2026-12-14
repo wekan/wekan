@@ -378,8 +378,8 @@ Completed import, export and sync changes are recorded in the
   `node releases/live-tests/run.mjs openproject-cost-summary`. Set the
   expected project and own costs to JSON maps from cost type ID to spent
   units, such as `{"8":12.5,"9":6}`. Use one work package and two
-  credentials with different cost visibility. Then verify List Sync in
-  WeKan using the same work package. The public workspace returned HTTP 403
+  credentials with different cost visibility. After the read-only check,
+  verify List Sync in the running WeKan app using that work package. The public workspace returned HTTP 403
   for the report.
   Add typed API export and write-back for remaining fields whose destination
   forms permit edits.

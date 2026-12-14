@@ -1310,6 +1310,15 @@ Caddy test suite and Go vet passed.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/450d5fa5ff470cdab607a85c0e175c4fd9fd45d7">Verify OpenProject cost visibility in List Sync planning</a>. Thanks to xet7.</summary>
+
+The read-only OpenProject cost check now compares List Sync plans in both
+directions between project-wide and own cost views. It verifies that the
+new summary updates the existing card without creating or archiving a card.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
