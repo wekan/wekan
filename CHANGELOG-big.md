@@ -206,9 +206,9 @@ This release records the v13.54 Snap recovery:
   [v13.54 bundles](https://github.com/wekan/wekan/releases/tag/v13.54) and
   matching core24 files in the [v13.55 Snaps](https://github.com/wekan/wekan/releases/tag/v13.55).
   All six extracted payloads served `/healthz` and `/sign-in` using FerretDB
-  on emulated Ubuntu 24.04. Both ARMHF packages also passed those requests
-  with strict Snap confinement enforced. The corrected Ondra package
-  registered both desktop shortcuts as `/snap/bin/wekan-ondra.open`.
+  on emulated Ubuntu 24.04. The ARMHF and PowerPC packages also passed those
+  requests with strict Snap confinement enforced. The corrected Ondra
+  packages registered `/snap/bin/wekan-ondra.open` in the desktop menu.
   Each Snap matched its SHA-256 file. Thanks to xet7.
 
 This release records completed build verification:
