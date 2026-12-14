@@ -750,6 +750,7 @@ before writing a priority change.
 on the configured server.
 [Label and status previews must match the selected project when they identify one](https://github.com/wekan/wekan/commit/85e5dc672d5258465efef7415401495e51b20965).
 [The same project check applies to create forms and type, custom field, author, and sprint previews](https://github.com/wekan/wekan/commit/9737128659df46acd607df47937d202272f847dd).
+[Target and observed version assignment previews also check the destination project](https://github.com/wekan/wekan/commit/c79e2296e657ce7577fdc43346b7ca44e0b22d3f).
 [Export verifies embedded phase choices against the destination project](https://github.com/wekan/wekan/commit/365947caf3afe771358601d27d32fbde7171c2f5)
 before using their names.
 [List Sync also verifies embedded phase choices](https://github.com/wekan/wekan/commit/764a7649997a51e6bac93c483328cdeffddae13a)
