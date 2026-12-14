@@ -70,11 +70,10 @@ details; WeKan's are below.
   Verify strict snapd startup for the v13.51 RISC-V WeKan and Ondra Snaps
   staged with SHA-256 files in `.tools/recovery/v13.51-riscv64-snap/`.
   Attach both packages and their checksums to the GitHub release after verification.
-- Finish the remaining v13.52 release assets. Verify strict snapd startup
-  for the RISC-V WeKan and Ondra Snaps staged with their SHA-256 files in
-  `.tools/recovery/v13.52-riscv64-snap/`. Attach both packages and their
-  checksums to the [v13.52 release](https://github.com/wekan/wekan/releases/tag/v13.52)
-  after verification.
+- Finish the remaining v13.52 release assets. Attach the strict-tested
+  RISC-V WeKan and Ondra Snaps and their SHA-256 files from
+  `.tools/recovery/v13.52-riscv64-snap/` to the
+  [v13.52 release](https://github.com/wekan/wekan/releases/tag/v13.52).
   Attach the two staged v13.52 Flatpaks and their checksum files from
   `.tools/recovery/v13.52-flatpak/` to the GitHub release. Both staged
   Flatpaks and the ARMHF AppImage passed SHA-256 and MD5 verification
