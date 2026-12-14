@@ -44,7 +44,7 @@ test('AppImage smoke test probes the bundled runtime, not only its wrapper', () 
 test('a runnable inner Node is still followed by the real HTTP smoke test', () => {
   const probe = workflow.indexOf('AppDir/usr/lib/wekan/bundle/node --version');
   const launch = workflow.indexOf('APPIMAGE_EXTRACT_AND_RUN=1 "$app" > smoke.log');
-  const curl = workflow.indexOf('http://localhost:8080/sign-in');
+  const curl = workflow.indexOf('http://127.0.0.1:8080/sign-in', launch);
   assert.ok(probe >= 0 && probe < launch && launch < curl);
 });
 
@@ -139,6 +139,19 @@ test('armhf AppImages must start under QEMU before they can be attached', () => 
   assert.match(smoke, /APPIMAGE_EXTRACT_AND_RUN=1 \/emulator\/qemu-arm-static \/input\/WeKan\.AppImage/);
   assert.match(smoke, /127\.0\.0\.1:8080\/healthz[\s\S]+127\.0\.0\.1:8080\/sign-in[\s\S]+exit 1/);
   assert.match(smoke, /steps\.smoke\.outcome == 'success'/);
+});
+
+test('native and musl AppImage startup checks require both health and sign-in with bounded requests', () => {
+  const smoke = workflow.slice(workflow.indexOf('- name: Check that it starts'), workflow.indexOf('name: appimage-unverified'));
+  const armStart = smoke.indexOf('if [ "$MATRIX_APPIMAGE_ARCH" = armhf ]');
+  const nativeStart = smoke.indexOf('# Check that the runner can execute');
+  assert.ok(armStart > 0 && nativeStart > armStart);
+  const musl = smoke.slice(0, armStart);
+  assert.match(musl, /docker run --rm -v/);
+  assert.doesNotMatch(musl, /--network host/);
+  for (const section of [musl, smoke.slice(nativeStart)]) {
+    assert.match(section, /curl -fsS --max-time 3 [^\n]+\/healthz[^\n]*&&\s+curl -fsS --max-time 3 [^\n]+\/sign-in/);
+  }
 });
 
 test('recovery plans all AppImage variants when their release supported them', () => {
