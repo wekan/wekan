@@ -955,6 +955,14 @@ avoids starting duplicate builds while recovery inventories the release.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0b944316ed8230b65d7e6ae7663d0912cf63d8a8">Smoke-test the exact checksummed single-file release artifact</a>. Thanks to xet7.</summary>
+
+Single-file release workflows verify the executable for the selected
+version and architecture before startup and before publication.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
