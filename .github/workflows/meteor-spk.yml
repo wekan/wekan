@@ -38,8 +38,8 @@ jobs:
         id: runtime
         run: |
           set -euo pipefail
-          node_version="$(sed -nE 's/.*NODE_VERSION=v(26\.[0-9]+\.[0-9]+).*/\1/p' Dockerfile)"
-          [[ "$node_version" =~ ^26\.[0-9]+\.[0-9]+$ ]]
+          node_version="$(sed -nE 's/.*NODE_VERSION=v([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' Dockerfile)"
+          [[ "$node_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "node-version=$node_version" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

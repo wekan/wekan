@@ -44,6 +44,21 @@ test('the grain Node is the Dockerfile pin that version.txt advertises', () => {
   assert.strictEqual(pin, `v${sedOnDockerfile(theirs[1])}`, 'the grain Node differs from version.txt');
 });
 
+test('Sandstorm workflow Node setup follows the exact Dockerfile version across major releases', () => {
+  for (const name of ['sandstorm.yml', 'meteor-spk.yml']) {
+    const workflow = read('.github/workflows/' + name);
+    const step = workflow.split('      - name: Read Node.js version from Dockerfile')[1]
+      .split('      - uses: actions/setup-node')[0].split('        run: |\n')[1]
+      .replace(' Dockerfile)', ')');
+    for (const version of ['26.15.0', '27.0.1']) {
+      const result = spawnSync('bash', ['-c', step], { encoding: 'utf8',
+        input: `ENV NODE_VERSION=v${version}\n`, env: { ...process.env, GITHUB_OUTPUT: '/dev/stdout' } });
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout.trim(), 'node-version=' + version);
+    }
+  }
+});
+
 test('the grain Node is downloaded verified and checked after copying', () => {
   assert.ok(deps.includes('bash "$REPO/releases/embed-verified-node.sh" "$DEPS/bin/node" node-x64 "$NODE_PIN"'));
   assert.ok(/\[ "\$GOT" = "\$NODE_PIN" \]/.test(deps), 'the copied node must report the pinned version');
