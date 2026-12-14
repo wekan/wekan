@@ -483,6 +483,14 @@ can compare captioned images before and after a proposed edit.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b1b470dc1f245a8974be5a8fda8e70091fbb3377">Read OpenProject completion from absolute status links</a>. Thanks to xet7.</summary>
+
+Import and List Sync read completion and status metadata when
+OpenProject supplies absolute status links under its configured URL.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
