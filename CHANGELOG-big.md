@@ -537,6 +537,15 @@ with the same display name.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c920e5c01428f795de65299a1e9959d593a74bc9">Download OpenProject imports from the configured installation path</a>. Thanks to xet7.</summary>
+
+Attachment import and List Sync use the configured OpenProject
+installation prefix for API content paths. Links that already include
+the prefix keep it once.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
