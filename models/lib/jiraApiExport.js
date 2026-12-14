@@ -763,6 +763,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const keysByIndex = new Map();
   const confirmedKeys = new Set();
   const confirmedIds = new Set();
+  const confirmedAttachmentIds = new Set();
   for (const [position, index] of order.entries()) {
     const { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, workflowStatus, people, fixVersions, sprint, points, customFieldValues } = requests[index];
     const remaining = requests.length - position - 1;
@@ -886,7 +887,10 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
         confirmed: (result, { fileName, size }) => {
           if (!Array.isArray(result) || result.length !== 1) return undefined;
           const file = result[0];
-          if (!/^[1-9]\d{0,19}$/.test(String(file?.id)) || file.filename !== fileName || file.size !== size) return undefined;
+          const id = String(file?.id);
+          if (!/^[1-9]\d{0,19}$/.test(id) || confirmedAttachmentIds.has(id) ||
+              file.filename !== fileName || file.size !== size) return undefined;
+          confirmedAttachmentIds.add(id);
           if (cloud) return `${credentials.url}${base}/attachment/content/${file.id}`;
           const name = encodeURIComponent(fileName).replace(/[()]/g, character => character === '(' ? '%28' : '%29');
           return `${credentials.url}/secure/attachment/${file.id}/${name}`;

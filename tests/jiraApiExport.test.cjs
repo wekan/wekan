@@ -179,8 +179,8 @@ test('Jira issue creation keeps WeKan description and comment attachment links w
 test('Jira Cloud and Data Center export attachments to the created issue', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const bytes = Buffer.from([0x00, 0x80, 0xff]);
-  const names = ['Résumé.txt', 'Denied.bin', 'Unconfirmed.bin', 'Missing.bin'];
-  const cards = [{ cardId: 'one', title: 'Card', comments: [{ text: '![Saved](/cdn/storage/attachments/0/thumbnail) [Download](/cdn/storage/attachments/0) [Denied](/cdn/storage/attachments/1)' }],
+  const names = ['Résumé.txt', 'Denied.bin', 'Unconfirmed.bin', 'Repeated.bin', 'Missing.bin'];
+  const cards = [{ cardId: 'one', title: 'Card', comments: [{ text: '![Saved](/cdn/storage/attachments/0/thumbnail) [Download](/cdn/storage/attachments/0) [Denied](/cdn/storage/attachments/1) [Repeated](/cdn/storage/attachments/3)' }],
     attachments: names.map((name, id) => ({ id: String(id), name, type: 'text/plain' })) }];
   for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
     const sent = [];
@@ -191,7 +191,7 @@ test('Jira Cloud and Data Center export attachments to the created issue', async
         if (target.endsWith('/project/PROJ')) return { key: 'PROJ', projectTypeKey: 'software' };
         if (target.endsWith('/issue/PROJ-9/comment')) {
           comment = body.body;
-          assert.equal(sent.length, 3);
+          assert.equal(sent.length, 4);
           return { id: '98' };
         }
         if (target === `${url}/rest/api/${version}/issue`) {
@@ -214,11 +214,12 @@ test('Jira Cloud and Data Center export attachments to the created issue', async
       }, undefined, { attachmentSourceUrl: 'https://wekan.example.test', readAttachment: async (cardId, id) => {
         assert.equal(created, true);
         assert.equal(cardId, 'one');
-        return id === '3' ? null : bytes;
+        return id === '4' ? null : bytes;
       } });
     const link = version === '3' ? url + '/rest/api/3/attachment/content/81'
       : url + '/secure/attachment/81/R%C3%A9sum%C3%A9.txt';
-    assert.deepEqual(exportedJiraLinks(comment), [link, link, 'https://wekan.example.test/cdn/storage/attachments/1']);
+    assert.deepEqual(exportedJiraLinks(comment), [link, link, 'https://wekan.example.test/cdn/storage/attachments/1',
+      'https://wekan.example.test/cdn/storage/attachments/3']);
     if (version === '3') {
       assert.deepEqual(comment.content[0].content[0], {
         type: 'text', text: 'Saved', marks: [{ type: 'link', attrs: { href: link } }],
@@ -226,7 +227,7 @@ test('Jira Cloud and Data Center export attachments to the created issue', async
     }
     assert.deepEqual(sent, names.slice(0, -1));
     assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
-      skippedAttachments: 2, unknownAttachments: 1 });
+      skippedAttachments: 2, unknownAttachments: 2 });
   }
 });
 
