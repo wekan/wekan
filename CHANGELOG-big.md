@@ -194,6 +194,12 @@ This release records a FreeBSD ARM64 build fix:
   and served `/healthz` and `/sign-in` using bundled FerretDB on FreeBSD 14.5
   ARM64. Both release packages matched their staged SHA-256 files. Thanks to xet7.
 
+This release fixes the Ondra Snap desktop shortcut:
+
+- [Use the Ondra app command when building or renaming its Snap](https://github.com/wekan/wekan/commit/734017f97e46254815749a307db0e46a59321d1d).
+  Snapd can register the desktop shortcut with the installed package name.
+  Thanks to xet7.
+
 This release records the v13.54 Snap recovery:
 
 - Rebuilt the WeKan and Ondra Snaps for ARMHF, PowerPC and s390x from the
