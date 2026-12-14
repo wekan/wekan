@@ -393,7 +393,8 @@ not have:
 - Verify Plane workflow state mappings against a live API v2 workspace.
   Rename a state and move a work item between mapped states. Sync the old
   state first, then confirm the destination keeps the card ID, local edits,
-  and parent link. Repeat with a token that cannot see the work item.
+  and parent link. Use the [read-only Plane check](releases/live-tests/README.md#plane-import-and-sync)
+  to compare both mappings and verify restricted visibility.
 - Verify Basecamp List Sync against a live account with card tables and
   to-do lists, including both visible and redacted assignee email addresses.
   Check comment pages, edits, removals and restricted discussions. Check card

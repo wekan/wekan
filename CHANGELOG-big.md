@@ -217,6 +217,10 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Add a read-only Plane API v2 workflow check](https://github.com/wekan/wekan/commit/328c7bdbb8a7387265ed0d462b0b5b30095899df).
+  The check compares project import with two mapped state reads and verifies
+  that a restricted token cannot see the selected work item. Thanks to xet7.
+
 - [Move existing Plane cards between mapped workflow states](https://github.com/wekan/wekan/commit/1df8b7c94f873567fad04c0aff5bef0bc52baef6).
   Sync preserves the card ID, local edits, and parent links when the
   destination confirms a move. A card missing from a state response stays
