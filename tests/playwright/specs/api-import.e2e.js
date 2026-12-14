@@ -2232,7 +2232,7 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
     body: { plain_text: 'Ready to review' }, created_at: '2026-10-01T10:00:00Z' }];
   const server = http.createServer((req, res) => {
     if (req.url === attachmentPath) {
-      if (req.headers.authorization) return res.writeHead(400).end();
+      if (req.headers.authorization !== `Bearer ${token}`) return res.writeHead(302, { Location: '/session/new' }).end();
       return res.writeHead(302, { Location: diskPath }).end();
     }
     if (req.url === diskPath) {

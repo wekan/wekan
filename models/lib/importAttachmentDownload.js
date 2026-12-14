@@ -126,7 +126,9 @@ export async function downloadImportAttachment(source, attachment, auth, { allow
       const { apiImportRequest, operatorAllowedImportHost } = require('/server/lib/apiImportRequest');
       let file;
       if (operatorAllowedImportHost(request.url)) {
-        file = await apiImportRequest(request.url, { binary: true, inspectBinaryRedirect: true });
+        file = await apiImportRequest(request.url, {
+          binary: true, headers: request.headers, inspectBinaryRedirect: true,
+        });
         if (Object.hasOwn(file || {}, 'location')) {
           const { fizzyDiskRedirect } = require('./fizzyAttachmentPath');
           if (!file.location) return { lost: 'not downloaded: missing Fizzy download address' };
@@ -140,7 +142,9 @@ export async function downloadImportAttachment(source, attachment, auth, { allow
           }
         }
       } else {
-        file = await fetchImportedAttachment(request.url);
+        file = await fetchImportedAttachment(request.url, {
+          headers: request.headers, stripRedirectCredentials: true,
+        });
       }
       if (!file?.buffer?.length || file.type === 'text/html') return { lost: 'not downloaded: invalid Fizzy file response' };
       return file;

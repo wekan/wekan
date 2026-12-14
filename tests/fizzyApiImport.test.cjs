@@ -218,7 +218,7 @@ test('Fizzy exposes only signed blobs from the configured account for attachment
   ]);
   assert.equal(raw.tasks[0].comments, undefined);
   for (const file of parsed.attachments) assert.deepEqual(attachmentRequest('fizzyapi', file, credentials),
-    { url: origin + file.path, headers: {}, then: 'fizzy' });
+    { url: origin + file.path, headers: { Authorization: 'Bearer fixture' }, then: 'fizzy' });
   assert.ok(attachmentRequest('fizzyapi', { path: base + 'HeaderSigned/..%2fother.txt' }, credentials).lost);
   assert.ok(attachmentRequest('fizzyapi', { path: 'https://other.example.test' + header }, credentials).lost);
 });

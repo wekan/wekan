@@ -299,6 +299,35 @@ test('Basecamp verifies the downloaded size and requests credential stripping on
   assert.equal(requests[0].options.headers.Authorization, 'Bearer test-token');
 });
 
+test('Fizzy authenticates the blob request and strips credentials on public redirects', async () => {
+  const source = read('models/lib/importAttachmentDownload.js').replace(/^import .*$/gm, '').replace(/^export /gm, '');
+  const api = 'https://fizzy.example.test';
+  const path = '/42/rails/active_storage/blobs/redirect/SignedBlob/notes.txt';
+  const bytes = Buffer.from('Fizzy attachment');
+  const requests = [];
+  const deps = id => {
+    if (id === './importAttachmentAuth') return { attachmentRequest };
+    if (id === '/server/lib/apiImportRequest') return { operatorAllowedImportHost: () => false };
+    return {
+      fetchSafe: async (target, options) => {
+        requests.push({ target, options });
+        return new Response(bytes);
+      },
+    };
+  };
+  const download = new Function('require', 'validateAttachmentUrl', `${source}\nreturn downloadImportAttachment;`)(
+    deps, async () => ({ valid: true }),
+  );
+  const auth = { url: api + '/42', token: 'test-token' };
+  assert.deepEqual((await download('fizzyapi', { path }, auth)).buffer, bytes);
+  assert.equal(requests[0].target, api + path);
+  assert.equal(requests[0].options.headers.Authorization, 'Bearer test-token');
+  assert.equal(requests[0].options.stripRedirectCredentials, true);
+  assert.match((await download('fizzyapi', { path: 'https://other.example' + path }, auth)).lost,
+    /invalid Fizzy attachment reference/);
+  assert.equal(requests.length, 1);
+});
+
 test('the guarded downloader strips credential headers even on same-origin redirects when requested', async () => {
   const source = read('server/lib/ssrfGuard.js');
   const start = source.indexOf('async function fetchWithinDeadline(');

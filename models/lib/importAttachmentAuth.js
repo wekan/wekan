@@ -129,7 +129,7 @@ function attachmentSignIn(source, auth) {
     linearapi: () => ({ Authorization: token }),
     redmineapi: () => ({ 'X-Redmine-API-Key': token }),
     taiga: () => ({ Authorization: `Bearer ${token}` }),
-    fizzyapi: () => ({}),
+    fizzyapi: () => ({ Authorization: `Bearer ${token}` }),
     slack: () => ({ Authorization: `Bearer ${token}` }),
   }[source]();
   return { origin, base, headers };
@@ -182,7 +182,7 @@ function attachmentRequest(source, attachment, auth) {
     const { fizzyAttachmentPath } = require('./fizzyAttachmentPath');
     const blob = signIn && fizzyAttachmentPath(att.path, signIn.base);
     if (!blob) return { lost: 'not downloaded: invalid Fizzy attachment reference or missing account URL' };
-    return { url: signIn.origin + blob.path, headers: {}, then: 'fizzy' };
+    return { url: signIn.origin + blob.path, headers: signIn.headers, then: 'fizzy' };
   }
   if (source === 'taiga') {
     if (!signIn) return { lost: 'not downloaded: give the Taiga address and access token' };
