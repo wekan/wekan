@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.56
+  version: v13.57
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -6532,6 +6532,7 @@ definitions:
           - openproject
           - ticktickapi
           - azuredevopsapi
+          - mslistsapi
       url:
         type: string
       projectKey:
@@ -7789,6 +7790,9 @@ definitions:
       syncSourceKey:
         type: string
         x-nullable: true
+      syncChecklistSourceKey:
+        type: string
+        x-nullable: true
       syncParentId:
         type: string
         x-nullable: true
@@ -8754,6 +8758,14 @@ definitions:
         type: string
       reporterMapping:
         type: string
+      authorReference:
+        type: string
+      authorReferenceMapping:
+        type: string
+      reporterReference:
+        type: string
+      reporterReferenceMapping:
+        type: string
       responsible:
         type: string
       responsibleMapping:
@@ -8783,6 +8795,106 @@ definitions:
       category:
         type: string
       categoryMapping:
+        type: string
+      labelReferences:
+        type: string
+      labelReferencesMapping:
+        type: string
+      categoryReferences:
+        type: string
+      categoryReferencesMapping:
+        type: string
+      targetVersionReferences:
+        type: string
+      targetVersionReferencesMapping:
+        type: string
+      observedVersionReferences:
+        type: string
+      observedVersionReferencesMapping:
+        type: string
+      relationsReference:
+        type: string
+      relationsReferenceMapping:
+        type: string
+      activitiesReference:
+        type: string
+      activitiesReferenceMapping:
+        type: string
+      watchersReference:
+        type: string
+      watchersReferenceMapping:
+        type: string
+      timeEntriesReference:
+        type: string
+      timeEntriesReferenceMapping:
+        type: string
+      attachmentsReference:
+        type: string
+      attachmentsReferenceMapping:
+        type: string
+      availableWatchersReference:
+        type: string
+      availableWatchersReferenceMapping:
+        type: string
+      availableRelationCandidatesReference:
+        type: string
+      availableRelationCandidatesReferenceMapping:
+        type: string
+      costsByTypeReference:
+        type: string
+      costsByTypeReferenceMapping:
+        type: string
+      costSummaryRecords:
+        type: string
+      costSummaryRecordsMapping:
+        type: string
+      meetingAgendaRecords:
+        type: string
+      meetingAgendaRecordsMapping:
+        type: string
+      overallCosts:
+        type: string
+      overallCostsMapping:
+        type: string
+      laborCosts:
+        type: string
+      laborCostsMapping:
+        type: string
+      materialCosts:
+        type: string
+      materialCostsMapping:
+        type: string
+      budgetReference:
+        type: string
+      budgetReferenceMapping:
+        type: string
+      projectPhaseReference:
+        type: string
+      projectPhaseReferenceMapping:
+        type: string
+      projectPhaseDefinitionReference:
+        type: string
+      projectPhaseDefinitionReferenceMapping:
+        type: string
+      projectReference:
+        type: string
+      projectReferenceMapping:
+        type: string
+      typeReference:
+        type: string
+      typeReferenceMapping:
+        type: string
+      statusReference:
+        type: string
+      statusReferenceMapping:
+        type: string
+      priorityReference:
+        type: string
+      priorityReferenceMapping:
+        type: string
+      parentReference:
+        type: string
+      parentReferenceMapping:
         type: string
       displayId:
         type: string
@@ -8855,6 +8967,10 @@ definitions:
       fileLinkRecords:
         type: string
       fileLinkRecordsMapping:
+        type: string
+      statusMetadata:
+        type: string
+      statusMetadataMapping:
         type: string
       activityReactionRecords:
         type: string
