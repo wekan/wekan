@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { Meteor } from 'meteor/meteor';
 import { DDP } from 'meteor/ddp';
+import { MongoInternals } from 'meteor/mongo';
 import { Random } from 'meteor/random';
 import Boards from '/models/boards';
 import Lists from '/models/lists';
@@ -90,10 +91,27 @@ describe('List Sync GitLab write-back', function () {
       await CardComments.rawCollection().insertOne({ _id: otherCommentId, boardId, cardId: other._id, userId: actor,
         text: 'Unselected comment', createdAt: new Date(Date.now() + 1000), modifiedAt: new Date() });
       const selected = await card();
-      const result = await run({
-        targetCard: { cardId: selected._id, externalId: selected.syncExternalId, sourceKey: selected.syncSourceKey },
-        assertConflictAccess: async () => null,
-      });
+      const targetCard = { cardId: selected._id, externalId: selected.syncExternalId, sourceKey: selected.syncSourceKey };
+      const targetSwimlane = { swimlaneId: laneId, sourceKey: selected.syncSourceKey };
+      const assertConflictAccess = async () => null;
+      const operations = MongoInternals.defaultRemoteCollectionDriver().mongo.db.collection('listSyncOperations');
+      await operations.insertOne({ _id: listId, state: 'preparing' });
+      let fetches = 0;
+      try {
+        for (const scope of [{ targetCard }, { targetSwimlane }]) {
+          for (const dryRun of [true, false]) {
+            const blocked = await run({ ...scope, dryRun, assertConflictAccess, fetchers: {
+              gitlab: async () => { fetches += 1; return fetch(); },
+            } });
+            assert.match(blocked.error, /stored list Sync is pending/);
+          }
+        }
+        assert.equal(fetches, 0);
+        assert.deepEqual(writes, []);
+      } finally {
+        await operations.deleteOne({ _id: listId });
+      }
+      const result = await run({ targetCard, assertConflictAccess });
       assert.equal(result.error, undefined, JSON.stringify(result));
       assert.equal(issues[1].title, 'Valve');
       assert.equal((await CardComments.rawCollection().findOne({ _id: otherCommentId })).syncCommentId, undefined);
