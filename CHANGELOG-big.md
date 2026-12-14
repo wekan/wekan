@@ -892,6 +892,15 @@ or web link creation response repeats an ID already seen for that issue.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ea40bcfd2392feb602bd6f45904ad9554c89f96c">Stop Jira release version creation on reused IDs</a>. Thanks to xet7.</summary>
+
+Jira export stops creating release versions if Jira returns an ID that
+belongs to an existing or previously confirmed version. The export
+reports the uncertain version creation and continues exporting issues.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
