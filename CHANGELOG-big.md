@@ -285,6 +285,15 @@ prefix. Downloads still use the OpenProject attachment content endpoint.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8edb85c4c519aa0423dcccac423dabe3f4b1c0b4">Read OpenProject cost summaries with absolute API links</a>. Thanks to xet7.</summary>
+
+Import and List Sync recognize absolute report and cost type links from
+the configured OpenProject server, including installations under a URL
+prefix. A report that identifies itself outside that service is unavailable.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
