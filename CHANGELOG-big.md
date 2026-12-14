@@ -919,6 +919,15 @@ inside its Alpine container without sharing the runner's network.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/38dcba76be4ea1e39bcea0aaa66c2c2881eb65a3">Retry AppImage release inventory reads before skipping bundles</a>. Thanks to xet7.</summary>
+
+AppImage builds and their publication summary retry failed release
+inventory reads. A build skips a missing bundle only after a successful
+inventory read establishes that it is absent.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
