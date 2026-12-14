@@ -946,6 +946,15 @@ was removed. It reports incomplete image and checksum sets.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/617b63d81429cf23b7c3032fadf19cbb3cfb60c7">Reuse active full release before retrying a failed dispatch</a>. Thanks to xet7.</summary>
+
+Release All Missing waits for a matching full release that is still active,
+even if a newer dispatch for the same version has already failed. This
+avoids starting duplicate builds while recovery inventories the release.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
