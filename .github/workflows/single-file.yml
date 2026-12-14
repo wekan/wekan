@@ -279,6 +279,7 @@ jobs:
         id: what
         env:
           STEP_GET_OUTCOME: ${{ steps.get.outcome }}
+          TAG: ${{ needs.plan.outputs.tag }}
           MATRIX_SMOKE: ${{ matrix.smoke }}
         run: |
           set -euo pipefail
@@ -288,12 +289,20 @@ jobs:
           if [ -f "sf/single-file-skipped-$TARGET.txt" ]; then
             echo "run=false" >> "$GITHUB_OUTPUT"; echo "::notice::$(cat "sf/single-file-skipped-$TARGET.txt")"; exit 0
           fi
+          ext=""
+          case "$TARGET" in win*) ext=.exe ;; esac
+          name="wekan-${TAG#v}-${TARGET}-single-file${ext}"
+          exe="sf/$name"
+          if [ ! -s "$exe" ] || [ ! -s "$exe.sha256sum" ]; then
+            echo "::error::$TARGET: the expected single file or its checksum is missing."
+            exit 1
+          fi
+          (cd sf && [ "$(sha256sum "$name")" = "$(cat "$name.sha256sum")" ])
           if [ "${MATRIX_SMOKE}" = none ]; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "::notice::GitHub has no runner for $TARGET: the single file is published without being started (its bundle was tested where it was built)."
             mkdir -p ok && echo "$TARGET untested" > "ok/$TARGET"; exit 0
           fi
-          exe="$(ls sf/wekan-*-single-file* | grep -v '\.sha256sum$' | head -n1)"
           chmod +x "$exe"
           echo "exe=$PWD/$exe" >> "$GITHUB_OUTPUT"
           echo "run=true" >> "$GITHUB_OUTPUT"
@@ -445,11 +454,12 @@ jobs:
               echo "::warning::$target: not published - it did not start on its runner."
               continue
             fi
-            for f in "$dir"/wekan-*-single-file*; do
-              case "$f" in *.sha256sum) continue ;; esac
-              (cd "$dir" && sha256sum -c "$(basename "$f").sha256sum")
-              bash releases/github-release-upload.sh "$GITHUB_REPOSITORY" "$TAG" "$f" "$f.sha256sum"
-              published=$((published + 1))
-            done
+            ext=""
+            case "$target" in win*) ext=.exe ;; esac
+            name="wekan-${TAG#v}-${target}-single-file${ext}"
+            f="$dir/$name"
+            (cd "$dir" && [ "$(sha256sum "$name")" = "$(cat "$name.sha256sum")" ])
+            bash releases/github-release-upload.sh "$GITHUB_REPOSITORY" "$TAG" "$f" "$f.sha256sum"
+            published=$((published + 1))
           done
           echo "Published $published single files to $TAG."
