@@ -652,6 +652,8 @@ before looking for single-file outputs. Its manifest also includes the
 v13.57 FreeBSD ARM64 target, which uses the same staged Node.js version.
 [BSD builds retry downloads of the source ZIP and its checksum](https://github.com/wekan/wekan/commit/f4ffb9669c4fbacb2e5411a7521a4409e342dd31)
 and verify the download before unpacking it.
+[The FreeBSD ARM64 single file must serve both health and sign-in](https://github.com/wekan/wekan/commit/42b552566c4461f3407ae249627c96bccefb2b6e)
+in a FreeBSD VM before the workflow attaches it.
 
 </details>
 
