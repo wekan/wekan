@@ -730,7 +730,7 @@ test('OpenProject saved query lookup uses the resolved project ID and excludes u
   const query = (id, name, href) => ({ _type: 'Query', id, name, _links: { project: { href } } });
   assert.deepEqual(await listSyncSavedFilters(credentials, 'demo', async address => {
     const url = new URL(address);
-    if (url.pathname === '/op/api/v3/projects/demo') return { id: 8, identifier: 'demo' };
+    if (url.pathname === '/op/api/v3/projects/demo') return { id: '8', identifier: 'demo' };
     assert.equal(url.pathname, '/op/api/v3/queries');
     assert.deepEqual(JSON.parse(url.searchParams.get('filters')), [{ project_id: { operator: '=', values: ['8'] } }]);
     return { total: 5, count: 5, _embedded: { elements: [

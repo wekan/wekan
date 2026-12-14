@@ -1389,8 +1389,7 @@ export async function listSyncSavedFilters(credentials, projectId, request) {
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(projectId)) throw new Error('Choose an OpenProject project.');
   const get = reader(credentials, request);
   const project = await readOpenProjectProject(get, projectId, credentials.url);
-  if (!Number.isSafeInteger(project?.id) || project.id < 1 ||
-      (String(project.id) !== projectId && project.identifier !== projectId)) {
+  if (String(project.id) !== projectId && project.identifier !== projectId) {
     throw new Error('Invalid OpenProject project');
   }
   const filters = [{ project_id: { operator: '=', values: [String(project.id)] } }];
