@@ -76,6 +76,11 @@ test('the Focalboard API import discovers boards and reads their complete block 
   assert.deepEqual(parseFocalboardApi(scoped).tasks.map(task => task.externalId), ['c1']);
   const tagged = await fetchForSync(credentials, 'b1/pTags/t2', request);
   assert.deepEqual(parseFocalboardApi(tagged).tasks.map(task => task.externalId), ['c1']);
+  assert.equal(parseFocalboardApi(scoped).tasks[0].exclusiveMappedChoice, true);
+  assert.equal(parseFocalboardApi(tagged).tasks[0].exclusiveMappedChoice, false);
+  const missingProperties = { id: 'hidden', boardId: 'b1', parentId: 'b1', type: 'card', title: 'Partial read' };
+  const blank = parseFocalboardApi({ ...scoped, blocks: [...blocks, missingProperties], columnTarget: ['pStatus', '~'] });
+  assert.equal(blank.tasks.find(task => task.externalId === missingProperties.id).exclusiveMappedChoice, false);
   const priority = await fetchForSync(credentials, 'b1/pPri/h', request);
   board.cardProperties[1].name = 'Renamed priority';
   assert.deepEqual(parseFocalboardApi(priority).tasks.map(task => task.externalId), ['c1']);

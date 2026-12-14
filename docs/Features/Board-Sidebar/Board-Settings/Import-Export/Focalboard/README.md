@@ -52,6 +52,12 @@ standalone Focalboard server URL or the Mattermost Boards plugin URL and a
 session token, list the boards, and select the board to import. WeKan can
 also use this connection for [List Sync](../Sync.md).
 
+Map options from the same Focalboard property to different WeKan lists to
+follow changes between those options. A single mapped option or an empty
+value in a fully read card moves the existing card and keeps its checklist.
+Multiple selected options can match more than one list. Mappings for
+separate properties are independent.
+
 ### How to import many boards at once
 
 1. On the import page, choose **Focalboard**, then under **Import many

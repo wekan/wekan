@@ -1688,7 +1688,7 @@ function parseZenkitApi(data, syncFields, stageTarget) {
     if (comments) unsupported.push({ path: `/entries/${index}/comment_count`, reason: `${comments} comment(s) are fetched separately from Zenkit` });
     return {
       ref: entry.uuid,
-      ...(stageTarget ? { zenkitExclusiveStage: entry[stageTarget.field + '_categories_sort'].length <= 1 } : {}),
+      ...(stageTarget ? { exclusiveMappedChoice: entry[stageTarget.field + '_categories_sort'].length <= 1 } : {}),
       ...(typeof entry.uuid === 'string' && entry.uuid.trim() ? { externalId: entry.uuid } : {}),
       parent_ref: syncParent,
       ...(completeDependencies ? { dependencies: dependencyRefs.map(ref => ({ ref, type: 'related-to' })) } : {}),

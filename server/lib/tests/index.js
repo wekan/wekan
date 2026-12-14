@@ -177,6 +177,7 @@ import './listSyncFizzyColumnMoves.tests';
 import './listSyncBasecampColumnMoves.tests';
 import './msListsImportSync.tests';
 import './zenkitMappedMove.tests';
+import './listSyncFocalboardColumnMoves.tests';
 import './listSyncTodoistSectionMoves.tests';
 import './listSyncYouTrackWorkflowMoves.tests';
 import './listSyncChecklists.tests';

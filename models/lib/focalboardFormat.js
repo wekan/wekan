@@ -151,13 +151,17 @@ function parseFocalboardRows(rows, syncFields = [], columnTarget, includeColumnC
       unsupported.push({ path: at, reason: 'a card template is not imported' });
       return;
     }
-    const values = card.fields?.properties && typeof card.fields.properties === 'object' ? card.fields.properties : {};
+    const properties = card.fields?.properties;
+    const completeProperties = properties && typeof properties === 'object' && !Array.isArray(properties);
+    const values = completeProperties ? properties : {};
+    let exclusiveMappedChoice;
     if (columnTarget) {
       const value = values[propertyId];
       const multiple = targetProperty.type === 'multiSelect' && Array.isArray(value);
       const selected = columnId === '~' ? value == null || value === '' || (multiple && !value.length)
         : multiple ? value.includes(columnId) : value === columnId;
       if (!selected) return;
+      exclusiveMappedChoice = Boolean(completeProperties) && (!multiple || value.length <= 1);
     }
     const tags = [], custom = {};
     let column = groupBy ? `No ${groupBy.name}` : 'Cards';
@@ -243,6 +247,7 @@ function parseFocalboardRows(rows, syncFields = [], columnTarget, includeColumnC
     // Comments are children of the card too.
     tasks.push({
       ref: card.id,
+      ...(columnTarget ? { exclusiveMappedChoice } : {}),
       ...syncDates,
       ...(completeLabels ? { focalboardLabels: [...new Set(tags)] } : {}),
       ...(card.id.trim() ? { externalId: card.id } : {}),

@@ -37,6 +37,7 @@ const projectLeasePrefixes = {
   basecamp: 'basecamp-project:',
   mslistsapi: 'mslists-list:',
   zenkit: 'zenkit-collection:',
+  focalboardapi: 'focalboard-board:',
 };
 
 function mappedTarget(source) {
@@ -51,7 +52,7 @@ function mappedTarget(source) {
 }
 
 function mappingGroup(type, target) {
-  return target.split('/').slice(0, ['youtrackapi', 'mslistsapi', 'zenkit'].includes(type) ? 2 : 1).join('/');
+  return target.split('/').slice(0, ['youtrackapi', 'mslistsapi', 'zenkit', 'focalboardapi'].includes(type) ? 2 : 1).join('/');
 }
 
 // Take the project lease before fetching. Otherwise two lists can read opposite
@@ -80,9 +81,10 @@ function listGuard(list) {
 export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRun, assertCurrent }) {
   const target = mappedTarget(list.syncSource);
   const result = { previewCards: [], moved: new Set(), retained: new Set() };
-  // A Zenkit entry can belong to several categories in the same field.
-  // Only an exclusive category or an explicit empty value identifies a move.
-  const movable = list.syncSource?.type === 'zenkit' ? tasks.filter(task => task.zenkitExclusiveStage) : tasks;
+  // A multi-select field can match several lists. Move only when the
+  // source confirms a single selected value or a complete empty field.
+  const movable = ['zenkit', 'focalboardapi'].includes(list.syncSource?.type)
+    ? tasks.filter(task => task.exclusiveMappedChoice) : tasks;
   if (!target || list.syncSource.enabled === false || !movable.length) return result;
   const listGuardForTarget = listGuard(list);
   const group = mappingGroup(list.syncSource.type, target);
