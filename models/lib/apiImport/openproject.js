@@ -391,6 +391,8 @@ export async function readOpenProjectHierarchyMetadata(get, projectId, workPacka
   };
 }
 
+class InvalidOpenProjectCollection extends Error {}
+
 async function collection(get, path, filters = [], onPage, sortBy, fallbackPath) {
   const elements = [];
   const seen = new Set();
@@ -411,22 +413,22 @@ async function collection(get, path, filters = [], onPage, sortBy, fallbackPath)
         page.total > PAGE_SIZE * MAX_PAGES ||
         (page.offset !== undefined && page.offset !== offset) ||
         (page.count !== undefined && page.count !== rows.length)) {
-      throw new Error('Invalid OpenProject collection');
+      throw new InvalidOpenProjectCollection('Invalid OpenProject collection');
     }
     if (onPage?.(page) === false) return undefined;
-    if (total !== undefined && total !== page.total) throw new Error('Invalid OpenProject collection');
+    if (total !== undefined && total !== page.total) throw new InvalidOpenProjectCollection('Invalid OpenProject collection');
     total = page.total;
     for (const row of rows) {
       if (!Number.isSafeInteger(row?.id) || row.id < 1 || seen.has(row.id)) {
-        throw new Error('Invalid or repeated OpenProject item');
+        throw new InvalidOpenProjectCollection('Invalid or repeated OpenProject item');
       }
       seen.add(row.id);
       elements.push(row);
     }
     if (elements.length === total) return elements;
-    if (!rows.length || elements.length > total) throw new Error('Incomplete OpenProject collection');
+    if (!rows.length || elements.length > total) throw new InvalidOpenProjectCollection('Incomplete OpenProject collection');
   }
-  throw new Error('OpenProject pagination did not finish');
+  throw new InvalidOpenProjectCollection('OpenProject pagination did not finish');
 }
 
 async function optionalCollection(get, path, filters, fallbackPath) {
@@ -1272,7 +1274,12 @@ export async function readOpenProjectRelations(get, workPackages, { optional = f
     const values = ids.slice(index, index + PAGE_SIZE);
     const batch = new Set(values);
     const filters = [{ from: { operator: '=', values } }];
-    const relations = await (optional ? optionalCollection : collection)(get, '/api/v3/relations', filters);
+    let relations;
+    try {
+      relations = await (optional ? optionalCollection : collection)(get, '/api/v3/relations', filters);
+    } catch (error) {
+      if (!optional || !(error instanceof InvalidOpenProjectCollection)) throw error;
+    }
     if (relations === undefined) {
       values.forEach(id => relationsById.delete(id));
       continue;

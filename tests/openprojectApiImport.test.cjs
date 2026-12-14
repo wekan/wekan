@@ -690,6 +690,7 @@ test('OpenProject fetches advertised relations and watchers from the configured 
   const calls = [];
   let relationsForbidden = false;
   let malformedRelation = false;
+  let malformedPage = false;
   const reverse = { id: 2, type: 'duplicates', _links: {
     from: { href: '/api/v3/work_packages/2' }, to: { href: '/api/v3/work_packages/1' },
   } };
@@ -705,6 +706,7 @@ test('OpenProject fetches advertised relations and watchers from the configured 
     } }, { id: 2, _links: { relations: { href: '/api/v3/work_packages/2/relations' } },
       _embedded: { relations: [reverse] } }]);
     if (pathname === '/api/v3/relations') {
+      if (malformedPage) return { count: 2, ...page([]) };
       if (relationsForbidden) throw Object.assign(new Error('Forbidden'), { status: 403 });
       assert.deepEqual(JSON.parse(searchParams.get('filters')), [{ from: { operator: '=', values: ['1'] } }]);
       return page([{ id: 1, type: 'blocks', _links: {
@@ -741,6 +743,11 @@ test('OpenProject fetches advertised relations and watchers from the configured 
   assert.deepEqual(mixed.tasks[0].dependencies, [{ ref: '2', type: 'blocks' }]);
   assert.deepEqual(mixed.tasks[1].dependencies, [{ ref: '1', type: 'duplicates' }]);
   assert.deepEqual(mixed.warnings, partial.warnings);
+  malformedPage = true;
+  const unavailable = parseOpenProject(await client.fetch(credentials, '1', request, ['dependencies', 'people']));
+  assert.deepEqual(unavailable.tasks[1].dependencies, [{ ref: '1', type: 'duplicates' }]);
+  assert.deepEqual(unavailable.tasks[0].watchers, ['Alice']);
+  assert.deepEqual(unavailable.warnings, partial.warnings);
 });
 
 test('OpenProject retains fetched relation records with the configured installation prefix', async () => {
