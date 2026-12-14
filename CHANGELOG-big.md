@@ -133,6 +133,11 @@ This release improves List Sync previews and tests:
   and [duplicate filename](https://jira.atlassian.com/browse/JRACLOUD-3156).
   Thanks to xet7.
 
+- Preserve indentation on Jira Data Center code macros and keep lists
+  adjacent to their preceding prose. A read-only edit check preserved the
+  full description of [JRASERVER-71341](https://jira.atlassian.com/browse/JRASERVER-71341),
+  including its image, lists, and literal blocks. Thanks to xet7.
+
 - Preserve whitespace on Jira Data Center wiki prose lines and keep
   indented prose adjacent to literal blocks. A read-only edit check
   preserved an image and a multiline log from

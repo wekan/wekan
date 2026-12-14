@@ -19,7 +19,7 @@ import { mapMarkdownDestinations, mapMarkdownOutsideCode } from './portableAttac
 // Pure, no Meteor: tests/jiraServerImport.test.cjs.
 
 // Kept text stands in as \u0000<index>\u0000 until the lines are converted.
-export const JIRA_WIKI_LITERAL_BLOCK = /(?<!\\)\{(code|noformat)(?::([^}]*))?\}([\s\S]*?)\{\1\}/g;
+export const JIRA_WIKI_LITERAL_BLOCK = /(?<!\\)(^[ \t]+)?\{(code|noformat)(?::([^}]*))?\}([\s\S]*?)\{\2\}/gm;
 export const JIRA_WIKI_INLINE_LITERAL = /(?<!\\)\{\{([^\n]*?)\}\}/g;
 const PLACEHOLDER = '\u0000';
 const anchorName = /^[\p{L}\p{M}\p{N}_.-]+$/u;
@@ -411,8 +411,9 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
   };
   let text = value.replace(/\r\n?/g, '\n');
   // Blocks whose content is literal, first.
-  text = text.replace(JIRA_WIKI_LITERAL_BLOCK, (all, macro, options, body, offset, source) => {
-    const adjacency = wikiBlockAdjacency(source, offset, offset + all.length);
+  text = text.replace(JIRA_WIKI_LITERAL_BLOCK, (all, indent, macro, options, body, offset, source) => {
+    const adjacency = (indent ? ':indent=' + encodeURIComponent(indent) : '') +
+      wikiBlockAdjacency(source, offset, offset + all.length);
     const literalFence = (content, info, settings) => fence(content,
       adjacency ? [info, 'jira-adjacency' + adjacency].filter(Boolean).join(' ') : info, settings);
     if (body && !body.includes('\n')) {

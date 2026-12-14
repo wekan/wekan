@@ -740,7 +740,7 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGro
   return blocks;
 }
 
-const wikiFenceAdjacency = /(?:^| )jira-adjacency(?::join(?::join-after)?|:join-after)$/;
+const wikiFenceAdjacency = /(?:^| )jira-adjacency(?::indent=((?:%20|%09)+))?(:join(?=:|$))?(:join-after)?$/;
 
 function wikiMacroFence(info) {
   const match = /^([a-z0-9_+.#-]{1,32}) jira-(?:macro:(\S+)|compact:(code|noformat):(\S*))$/.exec(info || '');
@@ -1053,14 +1053,16 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         const code = codeMarker?.[3] || codeMarker?.[4] || codeMarker?.[7] ? token.content.replace(/\n$/, '') : token.content;
         const attrs = wiki && wikiMacroFence(language);
         if (!attrs && language && !safeLanguage.test(language)) unsupported();
-        const joinBefore = adjacency && /:join(?=:|$)/.test(adjacency[0]);
-        const joinAfter = adjacency && adjacency[0].endsWith(':join-after');
+        const indentation = adjacency?.[1];
+        const joinBefore = adjacency?.[2];
+        const joinAfter = adjacency?.[3];
         content.push({
           type: 'codeBlock',
           ...(language || adjacency || codeMarker?.[2] || codeMarker?.[5] ? { attrs: {
             ...(attrs || (language ? { language } : {})),
             ...readLocalIdAttribute(codeMarker?.[2] ?? codeMarker?.[6]),
             ...readLocalIdAttribute(codeMarker?.[5], 'uniqueId'),
+            ...(indentation ? { wikiMacroIndent: decodeURIComponent(indentation) } : {}),
             ...(joinBefore ? { joinBefore: true } : {}), ...(joinAfter ? { joinAfter: true } : {}),
           } } : {}),
           ...(code ? { content: [{ type: 'text', text: code }] } : {}),
@@ -1181,8 +1183,12 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         if (tokens[index++]?.type !== close) unsupported();
         const dashList = wiki && !ordered && token.markup === '+';
         const previous = content.at(-1);
-        const joinBefore = wiki && (dashList || previous?.attrs?.dashList) &&
-          ['bulletList', 'orderedList'].includes(previous?.type) && Boolean(wikiLines[token.map[0] - 1]?.trim());
+        const joinsProse = previous?.type === 'paragraph';
+        const joinsList = (dashList || previous?.attrs?.dashList) &&
+          ['bulletList', 'orderedList'].includes(previous?.type);
+        const previousWikiLine = wiki ? wikiLines[token.map[0] - 1] ?? '' : '';
+        const joinBefore = (joinsProse && Boolean(previousWikiLine.replace(/^(?:[ \t]*>[ \t]?)+/, '').trim())) ||
+          (joinsList && Boolean(previousWikiLine.trim()));
         const attrs = {
           ...(ordered ? { order } : {}), ...(listId ? { localId: listId } : {}),
           ...(dashList ? { dashList: true } : {}), ...(joinBefore ? { joinBefore: true } : {}),
@@ -1456,22 +1462,23 @@ function wikiBlock(block) {
     const language = block.attrs?.language;
     const options = block.attrs?.wikiMacroOptions;
     const compactMacro = block.attrs?.wikiCompactMacro;
+    const indent = block.attrs?.wikiMacroIndent ?? '';
     if (compactMacro) {
       const body = text.replace(/\n$/, '');
       if (!body || body.includes('\n') || body.includes(`{${compactMacro}}`)) unsupported();
-      return `{${compactMacro}${options ? ':' + options : ''}}${body}{${compactMacro}}`;
+      return indent + `{${compactMacro}${options ? ':' + options : ''}}${body}{${compactMacro}}`;
     }
     if (options) {
       const macro = language === 'noformat' ? 'noformat' : 'code';
       if (text.includes(`{${macro}}`)) unsupported();
-      return `{${macro}:${options}}\n${text}{${macro}}`;
+      return indent + `{${macro}:${options}}\n${text}{${macro}}`;
     }
     if (language === 'noformat') {
       if (/\{noformat(?::[^}]*)?\}/.test(text)) unsupported();
-      return `{noformat}\n${text}{noformat}`;
+      return indent + `{noformat}\n${text}{noformat}`;
     }
     if (text.includes('{code}')) unsupported();
-    return `{code${language ? ':' + language : ''}}\n${text}{code}`;
+    return indent + `{code${language ? ':' + language : ''}}\n${text}{code}`;
   }
   const text = wikiInline(block.content);
   return block.type === 'heading' ? `h${block.attrs.level}.${block.attrs.wikiHeadingSpacing ?? ' '}${text}` : text;
