@@ -971,6 +971,15 @@ checksum recorded by its verification job before uploading the asset.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9b3498ef0d0ca3393bd1ff5a6c627cb2aa67624d">Use the tagged Node version and require checksums for BSD builds</a>. Thanks to xet7.</summary>
+
+Full and BSD release workflows read the exact Node.js version from the
+release tag across major versions. BSD bundles require the resolved
+runtime's SHA-256 checksum before downloading and verifying the binary.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
