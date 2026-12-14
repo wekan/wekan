@@ -516,7 +516,7 @@ export function openProjectSyncAttachmentSnapshot(rows, workPackageId) {
   return files;
 }
 
-async function readRepositoryPipelines(get, mergeRequests, resourcePath) {
+async function readRepositoryPipelines(readCollection, mergeRequests, resourcePath) {
   if (!Array.isArray(mergeRequests)) return undefined;
   const pipelines = [];
   for (const mergeRequest of mergeRequests) {
@@ -525,7 +525,7 @@ async function readRepositoryPipelines(get, mergeRequests, resourcePath) {
     const owner = `/api/v3/repository_merge_requests/${mergeRequest.id}`;
     const endpoint = owner + '/repository_pipelines';
     if (resourcePath(mergeRequest._links?.pipelines?.href) !== endpoint) return undefined;
-    const rows = await optionalCollection(get, endpoint);
+    const rows = await readCollection(endpoint);
     if (!rows || rows.some(row => {
       const href = row._links?.mergeRequest?.href;
       return href !== undefined && resourcePath(href) !== owner;
@@ -734,6 +734,10 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
   const path = `/api/v3/work_packages/${workPackage.id}`;
   workPackage = normalizeOpenProjectWorkPackagePaths(workPackage, servicePath, base);
   const embedded = { ...workPackage._embedded };
+  const readSupplementalCollection = endpoint => optionalCollection(get, endpoint).catch(error => {
+    if (requireComplete || !(error instanceof InvalidOpenProjectCollection)) throw error;
+    return undefined;
+  });
   const costsPath = path + '/summarized_costs_by_type';
   const resourcePath = href => base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
   const belongsToWorkPackage = (rows, key) => rows.every(row => {
@@ -886,7 +890,7 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
   }
   if (!fields?.length || fields.includes(requireComplete ? 'fileLinkRecords' : 'custom-fields')) {
     if (fileLinksAvailable) {
-      const rows = await optionalCollection(get, fileLinksPath);
+      const rows = await readSupplementalCollection(fileLinksPath);
       // OpenProject may identify the container with either spelling.
       const wrongContainer = rows?.some(row => {
         const owner = row._links?.container?.href;
@@ -956,7 +960,7 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
     const link = legacyGitHub ? 'github_pull_requests' : key;
     const advertised = workPackage._links?.[link]?.href;
     if (resourcePath(advertised) === endpoint) {
-      const records = await optionalCollection(get, endpoint);
+      const records = await readSupplementalCollection(endpoint);
       const rows = legacyGitHub ? legacyGitHubMergeRequests(records) : records;
       const wrongBranch = resource === 'repository_branches' && rows?.some(row => {
         const owner = row._links?.workPackage?.href;
@@ -977,7 +981,7 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
   if (fetchPipelines) {
     const { key } = OPENPROJECT_REPOSITORY_FIELDS.repositoryPipelineRecords;
     if (workPackage._links?.repositoryMergeRequests?.href) {
-      const rows = await readRepositoryPipelines(get, embedded.repositoryMergeRequests, resourcePath);
+      const rows = await readRepositoryPipelines(readSupplementalCollection, embedded.repositoryMergeRequests, resourcePath);
       if (rows) {
         embedded[key] = rows;
         delete embedded[key + 'Unavailable'];

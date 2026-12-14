@@ -2480,6 +2480,34 @@ test('OpenProject reads advertised file link records for import and Sync', async
   assert.equal(parsed.tasks[0].custom_fields['OpenProject source file link records'], undefined);
 });
 
+test('OpenProject board import reports incomplete file and repository collections independently', async () => {
+  const { readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const path = '/api/v3/work_packages/16';
+  const workPackage = { id: 16, subject: 'Report', _links: {
+    fileLinks: { href: path + '/file_links' },
+    repositoryIssues: { href: path + '/repository_issues' },
+  } };
+  const get = async address => {
+    const { pathname } = new URL(address, 'https://tracker.example');
+    if (pathname === path + '/activities_emoji_reactions') throw Object.assign(new Error('Unavailable'), { status: 404 });
+
+    assert.ok([path + '/file_links', path + '/repository_issues'].includes(pathname));
+    return { total: 2, _embedded: { elements: [{ id: 1 }] } };
+  };
+  const [detail] = await readOpenProjectWorkPackageDetails(get, [workPackage], ['custom-fields']);
+  assert.equal(detail._embedded.fileLinksUnavailable, true);
+  assert.equal(detail._embedded.repositoryIssuesUnavailable, true);
+  const parsed = parseOpenProject([detail]);
+  assert.equal(parsed.tasks[0].title, 'Report');
+  assert.deepEqual(parsed.warnings.map(({ path }) => path).sort(), [
+    '/_embedded/elements/0/_embedded/fileLinks',
+    '/_embedded/elements/0/_embedded/repositoryIssues',
+  ]);
+  await assert.rejects(readOpenProjectWorkPackageDetails(get, [workPackage],
+    ['fileLinkRecords', 'repositoryIssueRecords'], { requireComplete: true }), /Invalid or repeated OpenProject item/);
+});
+
 test('OpenProject preserves file links from an installation under a URL prefix', async () => {
   const { readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
