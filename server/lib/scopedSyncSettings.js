@@ -18,6 +18,12 @@ export function scopedSyncSettingsKey(list, type, id) {
 
 const DEFAULT_FIELDS = ['title', 'description'];
 
+export const scopedLabelWriteBackFields = new Map([
+  ['jira', 'jiraLabelWriteBackSince'],
+  ['mstodo', 'msTodoLabelWriteBackSince'],
+  ['planka', 'plankaLabelWriteBackSince'],
+]);
+
 export function linkedScopedSource(sourceKey, type) {
   const source = linkedSyncSource(sourceKey, type);
   if (source && SYNC_CAPABLE_SOURCES.includes(source.type)) return source;
@@ -85,9 +91,10 @@ export function applyScopedSyncSettings(source, settings) {
     base.openProjectTimeSince = policy.usesListPolicy && source.writeBackSince > timeSettings.since
       ? source.writeBackSince : timeSettings.since;
   }
-  if (independent?.type === 'jira' && fields.includes('labels') && settings.jiraLabelWriteBackSince instanceof Date) {
-    base.jiraLabelWriteBackSince = policy.usesListPolicy && source.jiraLabelWriteBackSince > settings.jiraLabelWriteBackSince
-      ? source.jiraLabelWriteBackSince : settings.jiraLabelWriteBackSince;
+  const labelField = scopedLabelWriteBackFields.get(independent?.type);
+  if (labelField && fields.includes('labels') && settings[labelField] instanceof Date) {
+    base[labelField] = policy.usesListPolicy && source[labelField] > settings[labelField]
+      ? source[labelField] : settings[labelField];
   }
   if (independent?.type === 'googletasks') {
     for (const [field, key, option] of [
@@ -107,10 +114,10 @@ export function applyScopedSyncSettings(source, settings) {
 }
 
 export async function writeScopedSyncSettings(key, { fields, archiveCards, writeBack, credential, sourceKey,
-  writeBackSince, timeMappingIdentities, estimateSettings, openProjectTimeSettings, jiraLabelWriteBackSince, googleTaskWriteBack }) {
+  writeBackSince, timeMappingIdentities, estimateSettings, openProjectTimeSettings, labelWriteBack, googleTaskWriteBack }) {
   const version = randomUUID();
   await ScopedSyncSettings.upsertAsync(key, {
-    $set: { fields, archiveCards, version, timeMappingIdentities, estimateSettings, openProjectTimeSettings, jiraLabelWriteBackSince, googleTaskWriteBack, ...(writeBack === undefined ? {} : { writeBack }),
+    $set: { fields, archiveCards, version, timeMappingIdentities, estimateSettings, openProjectTimeSettings, ...labelWriteBack, googleTaskWriteBack, ...(writeBack === undefined ? {} : { writeBack }),
       ...(credential ? { credential } : {}), ...(sourceKey ? { sourceKey } : {}),
       ...(writeBackSince ? { writeBackSince } : {}) },
     ...((credential === null || sourceKey === null || writeBackSince === null) ? { $unset: {

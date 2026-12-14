@@ -42,6 +42,7 @@ describe('List Sync Microsoft To Do write-back', function () {
     const fetchers = { mstodo: async () => ({ mstodo: true, lists: [{ id: 'L1', displayName: 'Pumps', tasks: remoteTasks() }] }) };
     const run = (options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, writeBackIo: { request }, ...options }));
     const card = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
+    let scopeKey;
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: `mstodo-${actor}`, profile: {} });
       await Boards.rawCollection().insertOne({ _id: boardId, title: 'Pumps', permission: 'private', archived: false,
@@ -124,7 +125,31 @@ describe('List Sync Microsoft To Do write-back', function () {
       task.removed = false;
       await run();
       assert.equal(writes.length, 3);
+
+      await Lists.rawCollection().updateOne({ _id: listId }, { $unset: { syncSource: '' } });
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { archived: false } });
+      task.categories = ['Existing'];
+      task.importance = 'normal';
+      other.categories = ['Ready'];
+      const label = { _id: Random.id(), name: 'Ready', color: 'blue' };
+      await Boards.rawCollection().updateOne({ _id: boardId }, { $push: { labels: label } });
+      const [settings] = await as(() => Meteor.server.method_handlers.getScopedSyncSettings.apply(context, ['card', local._id]));
+      scopeKey = settings.key;
+      await as(() => Meteor.server.method_handlers.setScopedSyncSettings.apply(context, ['card', local._id, listId, {
+        key: scopeKey, version: settings.version, sourceKey: local.syncSourceKey, token: 'fixture',
+        fields: ['title', 'labels'], archiveCards: false, writeBack: true,
+      }]));
+      assert.equal((await runCard()).error, undefined);
+      assert.equal(writes.length, 3);
+      assert.deepEqual((await card('T1')).msTodoLabelBaseline.categories, ['Existing']);
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { labelIds: [label._id] } });
+      assert.equal((await runCard()).error, undefined);
+      assert.deepEqual(writes.at(-1), { categories: ['Ready'] });
+      assert.equal(writes.length, 4);
+      assert.deepEqual((await card('T1')).msTodoLabelBaseline.categories, ['Ready']);
+      assert.equal((await card('T2')).msTodoLabelBaseline, undefined);
     } finally {
+      if (scopeKey) await Cards.rawDatabase().collection('scopedSyncSettings').deleteOne({ _id: scopeKey });
       await ListSyncTargets.rawCollection().deleteMany({ listId });
       await ListSyncCredentials.rawCollection().deleteMany({ listId });
       await Cards.rawCollection().deleteMany({ boardId });

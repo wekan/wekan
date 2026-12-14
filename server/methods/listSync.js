@@ -62,7 +62,7 @@ import { allowIsBoardMemberWithWriteAccess } from '/server/lib/utils';
 import { openProjectTimeEntriesByPackage } from '/models/lib/externalParsers';
 import { syncOneList } from '/server/listSync';
 import { withListSyncLease } from '/server/lib/listSyncLease';
-import { effectiveScopedSyncSource, linkedScopedSource, scopedSourcePolicy, readScopedSyncSettings, scopedSyncSettingsKey, writeScopedSyncSettings } from '/server/lib/scopedSyncSettings';
+import { effectiveScopedSyncSource, linkedScopedSource, scopedSourcePolicy, scopedLabelWriteBackFields, readScopedSyncSettings, scopedSyncSettingsKey, writeScopedSyncSettings } from '/server/lib/scopedSyncSettings';
 const { validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey } = require('/models/lib/listSyncSourceIdentity');
 const { basecampSyncAccount, SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, listSyncProvider, LIST_SYNC_FIELDS, listSyncFields } = require('/models/lib/apiSyncSources');
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
@@ -1149,8 +1149,10 @@ const listSyncMethods = {
           activityId,
           since: previousTime?.activityId === activityId && previousTime.since ? previousTime.since : new Date(),
         } : {};
-      const jiraLabelWriteBackSince = alternate?.type === 'jira' && writeBackSince && selectedFields.includes('labels')
-        ? (!changingSource && current?.jiraLabelWriteBackSince) || new Date() : null;
+      const labelWriteBack = Object.fromEntries([...scopedLabelWriteBackFields].map(([provider, field]) => [
+        field, alternate?.type === provider && writeBackSince && selectedFields.includes('labels')
+          ? (!changingSource && current?.[field]) || new Date() : null,
+      ]));
       const googleTaskWriteBack = alternate?.type === 'googletasks' && writeBackSince ? {
         ...(selectedFields.includes('subtasks') ? {
           parentSince: (!changingSource && current?.googleTaskWriteBack?.parentSince) || new Date(),
@@ -1180,7 +1182,7 @@ const listSyncMethods = {
       await assertCurrent();
       return writeScopedSyncSettings(key, {
         fields: selectedFields, archiveCards: settings.archiveCards, timeMappingIdentities: timeMappingIdentities(mappings), estimateSettings,
-        writeBack, writeBackSince, credential, openProjectTimeSettings, jiraLabelWriteBackSince, googleTaskWriteBack,
+        writeBack, writeBackSince, credential, openProjectTimeSettings, labelWriteBack, googleTaskWriteBack,
         sourceKey: changingSource ? nextSourceKey || null : undefined,
       });
     });

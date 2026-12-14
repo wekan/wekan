@@ -438,7 +438,16 @@ test.beforeAll(async () => {
     }
     if (url.pathname.startsWith('/planka/api/cards/90/card-labels') && plankaLabelFixture) {
       plankaLabelFixture.writes.push(req.method);
-      res.writeHead(500).end();
+      if (plankaLabelFixture.writeLink && req.method === 'POST') {
+        const link = plankaLabelFixture.writeLink;
+        let raw = '';
+        req.on('data', chunk => { raw += chunk; });
+        req.on('end', () => {
+          if (JSON.parse(raw).labelId !== link.labelId) return res.writeHead(422).end();
+          plankaLabelFixture.included.cardLabels.push(link);
+          res.writeHead(201, { 'Content-Type': 'application/json' }).end(JSON.stringify({ item: link }));
+        });
+      } else res.writeHead(500).end();
       return;
     }
     if (url.pathname === '/planka/api/cards/90' && req.method === 'PATCH') {
@@ -2288,6 +2297,43 @@ test('Planka Sync mirrors visible memberships and distinguishes missing and empt
     plankaMemberFixture = undefined;
     plankaCard = undefined;
     db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Planka independent swimlane Sync writes labels after its first baseline', async ({ boardPage: page, board }) => {
+  const [listId, otherListId] = board.listIds;
+  const localLabel = 'planka-scoped-ready';
+  const link = { cardId: '90', labelId: '91' };
+  const labels = [{ id: '91', name: 'Ready', color: 'berry-red' }];
+  const included = { labels, cardLabels: [] };
+  plankaCard = { id: '90', boardId: '77', listId: '81', name: 'Planka card', commentsTotal: 0 };
+  plankaLabelFixture = { included, writes: [], writeLink: link };
+  try {
+    db.updateOne('boards', { _id: board.boardId }, { $push: { labels: { _id: localLabel, name: 'Ready', color: 'red' } } });
+    await call(page, 'setListSyncSource', otherListId, { type: 'planka', url: `${base}/planka`, projectKey: '77',
+      username: 'test', token: 'fixture', fields: ['title', 'labels'] });
+    expect(await call(page, 'syncListNow', otherListId)).toMatchObject({ created: 1 });
+    const card = db.findOne('cards', { listId: otherListId, syncExternalId: '90' });
+    db.updateOne('cards', { _id: card._id }, { $set: { listId } });
+    const [scope] = await call(page, 'getScopedSyncSettings', 'swimlane', card.swimlaneId);
+    await call(page, 'setScopedSyncSettings', 'swimlane', card.swimlaneId, listId, {
+      key: scope.key, version: scope.version, fields: ['title', 'labels'], archiveCards: false, writeBack: true,
+      sourceKey: card.syncSourceKey, username: 'test', token: 'fixture',
+    });
+    const sync = () => call(page, 'syncSwimlaneNow', card.swimlaneId);
+    await sync();
+    expect(db.findOne('cards', { _id: card._id }).plankaLabelBaseline).toMatchObject({ localIds: [] });
+    expect(plankaLabelFixture.writes).toEqual([]);
+
+    db.updateOne('cards', { _id: card._id }, { $set: { labelIds: [localLabel] } });
+    await sync();
+    expect(included.cardLabels).toEqual([link]);
+    expect(db.findOne('cards', { _id: card._id }).syncLabelIds).toEqual([localLabel]);
+    await sync();
+    expect(plankaLabelFixture.writes).toEqual(['POST']);
+  } finally {
+    plankaLabelFixture = undefined;
+    plankaCard = undefined;
   }
 });
 
