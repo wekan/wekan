@@ -195,7 +195,8 @@ This release records a FreeBSD ARM64 build fix:
   The [patched Node.js runtime](https://github.com/wekan/node-patches/commit/97ad5514e4bfeb9d80592e4b159b72b4f759344d)
   reads the embedded resource on FreeBSD. The executable printed its version
   and served `/healthz` and `/sign-in` using bundled FerretDB on FreeBSD 14.5
-  ARM64. Both release packages matched their staged SHA-256 files. Thanks to xet7.
+  ARM64. Both release packages matched their staged SHA-256 files. Thanks to
+  xet7.
 
 This release fixes the Ondra Snap desktop shortcut:
 
@@ -248,7 +249,8 @@ This release adds integration improvements:
   the requested version record. Thanks to xet7.
 
 - [Confirm embedded versions in OpenProject export responses](https://github.com/wekan/wekan/commit/314985853285ebe020bb82e2fdaaaa2335c5e18d).
-  Export can confirm title-only target and observed version links when OpenProject
+  Export can confirm title-only target and observed version links when
+  OpenProject
   embeds records that uniquely identify the requested versions. Thanks to xet7.
 
 - [Confirm embedded sprint records during OpenProject export](https://github.com/wekan/wekan/commit/ad67ff9f50395f292f9ef79da077784976443059).
