@@ -254,7 +254,8 @@ Completed import, export and sync changes are recorded in the
     Repeat with a token that cannot see one of the imported items and
     confirm that its card stays in place. Map two values from a choice
     column to different WeKan lists and verify a source choice change moves
-    the existing card. Check case-sensitive values and the empty mapping.
+    the existing card. Use the [read-only choice check](releases/live-tests/README.md#microsoft-lists-import-and-sync)
+    for case-sensitive values and the empty mapping.
     Verify API export of titles,
     plain-text descriptions and dates into writable columns of a scratch
     list, including the item IDs and skipped-field counts. Verify title,

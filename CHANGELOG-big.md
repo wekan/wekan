@@ -159,6 +159,9 @@ This release improves API import and verification:
   rejects repeated IDs across Graph pages before they can affect Sync.
   [Show the SharePoint site field in Board Sync](https://github.com/wekan/wekan/commit/ef725d744fdff8678e0bbad6503a9da712d379c5)
   enables choice lookup and mapping from the board settings.
+  [The read-only choice check](https://github.com/wekan/wekan/commit/250076d893d280b692e92d38376c7acd806c296e)
+  compares scoped item IDs with the full-list read, including case-sensitive
+  choices and an explicitly empty value.
   Thanks to xet7.
 
 - [Keep Microsoft Graph pagination on the configured origin](https://github.com/wekan/wekan/commit/573ad888c654be911d3c50d09edc307a7c24f1f4).
