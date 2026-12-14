@@ -277,10 +277,6 @@ Completed import, export and sync changes are recorded in the
   - **Taiga** needs live verification of moves between mapped work-item
     statuses. Verify the same card keeps its existing epic or user-story
     parent and copied attachments, including after a restricted source read.
-  - **Kanboard** needs live verification of moves between mapped columns.
-    Check that moving and closing a task keeps the same WeKan card, and
-    that a later local title edit writes back through the destination
-    mapping.
   - **Nextcloud Deck** needs live verification of moves between mapped
     stacks. Check same-name stacks, date and completion updates on a move,
     and preservation of the card ID and local data.

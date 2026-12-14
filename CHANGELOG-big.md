@@ -201,7 +201,9 @@ This release improves API import and verification:
 
 - [Move Kanboard cards between mapped columns](https://github.com/wekan/wekan/commit/3086a5ee6d21b7a02409be10668deb557d2255d6).
   The destination sync keeps the card and its local data. Later title and
-  description write-back uses the destination mapping. Thanks to xet7.
+  description write-back uses the destination mapping. Verified on Kanboard
+  v1.2.59 that moving and closing a task keeps its WeKan card and that a
+  later title edit reaches Kanboard. Thanks to xet7.
 
 - [Move Nextcloud Deck cards between mapped stacks](https://github.com/wekan/wekan/commit/1ccb141492d5bb67e7b2636a8c446457c1d21a66).
   The destination sync keeps the card and its local data, including moves
