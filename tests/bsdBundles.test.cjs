@@ -173,3 +173,18 @@ test('the resolver answers "not built" for a BSD nobody publishes yet (negative)
   assert.ok(res.status === 0 || res.status === 3, res.stderr);
   if (res.status === 3) assert.match(res.stdout, /node_found=false/);
 });
+
+test('the release manifest reports staged v13.56 FreeBSD ARM64 assets and incomplete BSD publications', () => {
+  const expected = (version, inventory) => execFileSync(
+    'bash', ['releases/expected-assets.sh', version, '--published-assets'],
+    { cwd: ROOT, encoding: 'utf8', input: inventory },
+  ).split('\n').filter(line => /^(bsd|single-file) /.test(line));
+  assert.deepEqual(expected('13.56', 'wekan-13.56-freebsd-arm64-single-file.sha256sum\n'), [
+    'bsd freebsd-arm64 wekan-13.56-freebsd-arm64.zip sums',
+    'single-file freebsd-arm64 wekan-13.56-freebsd-arm64-single-file sums',
+  ]);
+  assert.deepEqual(expected('13.57', 'wekan-13.57-openbsd-arm64.zip.sha256sum\n'), [
+    'bsd openbsd-arm64 wekan-13.57-openbsd-arm64.zip sums',
+  ]);
+  assert.deepEqual(expected('13.57', 'wekan-13.57-bun-freebsd-arm64.zip\n'), []);
+});

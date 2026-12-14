@@ -233,7 +233,7 @@ jobs:
           done
 
           # The ones this workflow cannot make. Named, not silently skipped.
-          manual="$(awk '$1 == "meteor" || $1 == "repack" || $1 == "snap" || $1 == "sandstorm" { printf "%s/%s ", $1, $2 }' missing.txt)"
+          manual="$(awk '$1 == "meteor" || $1 == "repack" || $1 == "bsd" || $1 == "snap" || $1 == "sandstorm" { printf "%s/%s ", $1, $2 }' missing.txt)"
           echo "manual=${manual% }" >> "$GITHUB_OUTPUT"
 
           {
@@ -743,7 +743,7 @@ jobs:
             if [ "$missing_target" = true ]; then
               still="$still $kind/$selector"
               case "$kind" in
-                meteor|repack|snap|sandstorm) full_release="$full_release $kind/$selector" ;;
+                meteor|repack|bsd|snap|sandstorm) full_release="$full_release $kind/$selector" ;;
                 *) recovery="$recovery $kind/$selector" ;;
               esac
             fi
