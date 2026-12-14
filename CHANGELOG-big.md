@@ -107,6 +107,11 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- [Preserve legacy OpenProject GitHub pull-request records](https://github.com/wekan/wekan/commit/f02f311d8a1aa5bdb66d62db215a3ae25584099a).
+  OpenProject import, JSON export, and List Sync retain pull requests
+  from the older GitHub integration in the repository merge-request field.
+  Thanks to xet7.
+
 - [Reserve all mapped Sync origins before moving cards](https://github.com/wekan/wekan/commit/eff9f4a3a356b06057f78c0cc63247bb4c250f4a).
   When another run is using any origin list, Sync leaves every card in the
   batch in its original list and reports that Sync is busy. Thanks to xet7.
