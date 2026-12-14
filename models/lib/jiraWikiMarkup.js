@@ -734,18 +734,26 @@ function adfUrlCardMarkdown(type, attrs) {
   return markdownLink(escapeAdfSpanText(attrs.url), { href: attrs.url, title });
 }
 
-export function jiraAdfTextAlignment(node) {
+export function jiraAdfTextLayout(node) {
   const blockMarks = node?.marks;
   if (!['paragraph', 'heading'].includes(node?.type) ||
       !Array.isArray(blockMarks) || blockMarks.length !== 1) return undefined;
   const [mark] = blockMarks;
-  if (mark?.type === 'alignment' && ['center', 'end'].includes(mark.attrs?.align) &&
-      Object.keys(mark).length === 2 && Object.keys(mark.attrs).length === 1) return mark.attrs.align;
+  if (!mark?.attrs || Object.keys(mark).length !== 2 || Object.keys(mark.attrs).length !== 1) return undefined;
+  if (mark.type === 'alignment' && ['center', 'end'].includes(mark.attrs.align)) return mark;
+  if (mark.type === 'indentation' && Number.isInteger(mark.attrs.level) &&
+      mark.attrs.level >= 1 && mark.attrs.level <= 6) return mark;
 }
 
-function jiraAdfAlignmentAttribute(node) {
-  const align = jiraAdfTextAlignment(node);
-  return align ? ` data-jira-text-align="${align}"` : '';
+export function jiraAdfTextAlignment(node) {
+  return jiraAdfTextLayout(node)?.attrs.align;
+}
+
+function jiraAdfTextLayoutAttribute(node) {
+  const mark = jiraAdfTextLayout(node);
+  if (!mark) return '';
+  return mark.type === 'alignment' ? ` data-jira-text-align="${mark.attrs.align}"`
+    : ` data-jira-text-indent="${mark.attrs.level}"`;
 }
 
 function adfTableCellMarkdown(cell, readText) {
@@ -791,7 +799,7 @@ function adfTableCellMarkdown(cell, readText) {
     const kind = block.type === 'heading' ? `h${block.attrs.level}` : 'p';
     const body = readText({ type: 'doc', content: adfMarkdownContent(block.content || [], readText) });
     const localId = validJiraAdfLocalId(block.attrs?.localId) ? '~' + encodeURIComponent(block.attrs.localId) : '';
-    return `<span data-jira-cell-block="${kind}${localId}"${jiraAdfAlignmentAttribute(block)}>${body}</span>`;
+    return `<span data-jira-cell-block="${kind}${localId}"${jiraAdfTextLayoutAttribute(block)}>${body}</span>`;
   }
   const isList = block => ['bulletList', 'orderedList'].includes(block?.type);
   const isCellBlock = block => ['paragraph', 'codeBlock'].includes(block?.type) ||
@@ -809,7 +817,7 @@ function adfTableCellMarkdown(cell, readText) {
       Array.isArray(block.content) && block.content.every(child => child?.[mediaMarker] || isCellBlock(child) || isPanel(child) || isQuote(child)));
   if (Array.isArray(cell.content) && cell.content.length &&
       (cell.content.length > 1 || cell.content[0]?.type !== 'paragraph' ||
-        validJiraAdfLocalId(cell.content[0].attrs?.localId) || jiraAdfTextAlignment(cell.content[0])) &&
+        validJiraAdfLocalId(cell.content[0].attrs?.localId) || jiraAdfTextLayout(cell.content[0])) &&
       cell.content.every(isSupportedBlock)) {
     return cell.content.map(blockMarkup).join('');
   }
@@ -1222,8 +1230,8 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
   }
   const textBlockId = ['heading', 'paragraph'].includes(node.type) && validJiraAdfLocalId(node.attrs?.localId)
     ? encodeURIComponent(node.attrs.localId) : undefined;
-  const textAlignment = jiraAdfAlignmentAttribute(node);
-  if (!Array.isArray(node.content) && !textBlockId && !textAlignment) return node;
+  const textLayout = jiraAdfTextLayoutAttribute(node);
+  if (!Array.isArray(node.content) && !textBlockId && !textLayout) return node;
   if (node.type === 'table') {
     const table = adfTableToMarkdown(node, readText);
     if (table !== null) {
@@ -1244,9 +1252,9 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
     return { [mediaMarker]: node.type === 'doc' ? `\n${marker}\n\n` : marker };
   }) : node.content || [];
   const content = adfMarkdownContent(children, readText);
-  if (textBlockId || textAlignment) {
+  if (textBlockId || textLayout) {
     const id = textBlockId ? ` data-jira-text-block-id="${textBlockId}"` : '';
-    content.unshift({ type: 'text', text: `<span${id}${textAlignment}></span>` });
+    content.unshift({ type: 'text', text: `<span${id}${textLayout}></span>` });
   }
   if (node.type === 'panel' && jiraAdfPanelTypes.includes(node.attrs?.panelType)) {
     const body = content.map(child => readText(child).replace(/^\n+|\n+$/g, '')).join('\n\n');

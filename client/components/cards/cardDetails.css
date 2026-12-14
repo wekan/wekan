@@ -1542,8 +1542,38 @@ body.desktop-mode .card-details.card-details-position-pending:not(.card-details-
   text-align: end;
 }
 
-.card-details span[data-jira-cell-block][data-jira-text-align] {
+.card-details span[data-jira-cell-block]:is([data-jira-text-align], [data-jira-text-indent]) {
   display: block;
+}
+
+.card-details :is(p, h1, h2, h3, h4, h5, h6):has(> span:first-child[data-jira-text-indent="1"]),
+.card-details span[data-jira-cell-block][data-jira-text-indent="1"] {
+  padding-inline-start: 2em;
+}
+
+.card-details :is(p, h1, h2, h3, h4, h5, h6):has(> span:first-child[data-jira-text-indent="2"]),
+.card-details span[data-jira-cell-block][data-jira-text-indent="2"] {
+  padding-inline-start: 4em;
+}
+
+.card-details :is(p, h1, h2, h3, h4, h5, h6):has(> span:first-child[data-jira-text-indent="3"]),
+.card-details span[data-jira-cell-block][data-jira-text-indent="3"] {
+  padding-inline-start: 6em;
+}
+
+.card-details :is(p, h1, h2, h3, h4, h5, h6):has(> span:first-child[data-jira-text-indent="4"]),
+.card-details span[data-jira-cell-block][data-jira-text-indent="4"] {
+  padding-inline-start: 8em;
+}
+
+.card-details :is(p, h1, h2, h3, h4, h5, h6):has(> span:first-child[data-jira-text-indent="5"]),
+.card-details span[data-jira-cell-block][data-jira-text-indent="5"] {
+  padding-inline-start: 10em;
+}
+
+.card-details :is(p, h1, h2, h3, h4, h5, h6):has(> span:first-child[data-jira-text-indent="6"]),
+.card-details span[data-jira-cell-block][data-jira-text-indent="6"] {
+  padding-inline-start: 12em;
 }
 
 .card-details div[data-jira-panel] {

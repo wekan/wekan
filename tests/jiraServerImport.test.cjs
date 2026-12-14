@@ -2823,3 +2823,29 @@ require('node:test').test('Jira Cloud aligned text survives sanitized Markdown e
   } }), 'passed');
   assert.match(log[0], /preserves aligned headings, paragraphs and table text/);
 });
+
+require('node:test').test('Jira Cloud preserves indentation in headings, paragraphs and table text', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const block = (type, level, text) => ({
+    type, ...(type === 'heading' ? { attrs: { level: 2, localId: 'original' } } : {}),
+    marks: [{ type: 'indentation', attrs: { level } }], content: [{ type: 'text', text }],
+  });
+  const doc = { type: 'doc', version: 1, content: [
+    block('heading', 2, 'Heading'), block('paragraph', 1, 'Plain'),
+    { type: 'table', content: [
+      { type: 'tableRow', content: [{ type: 'tableHeader', content: [block('paragraph', 6, 'Heading cell')] }] },
+    ] },
+  ] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, /data-jira-text-block-id="original" data-jira-text-indent="2"/);
+  assert.match(markdown, /data-jira-cell-block="p" data-jira-text-indent="6"/);
+  const input = sanitizeInput(markdown.replace('Plain', 'Edited'), { allowJiraCloudNodes: true, allowJiraTextColor: true });
+  const edited = structuredClone(doc);
+  edited.content[1].content[0].text = 'Edited';
+  assert.deepEqual(jiraCloudDescription(input, doc), edited);
+  assert.throws(() => jiraCloudDescription(markdown.replace('data-jira-text-indent="2"', 'data-jira-text-indent="3"'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('data-jira-text-indent="2"', 'data-jira-text-indent="7"'), null), /formatting/);
+});
