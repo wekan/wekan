@@ -1194,6 +1194,15 @@ lockfile for its cache instead of searching at the workflow checkout root.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/722a0ed98417fa43b1444f90d46d3a2489f45c0e">Record Caddy settings and translation test fixes</a>. Thanks to xet7.</summary>
+
+The Caddy plugin checks nested feature settings against WeKan's feature
+catalog and includes the six missing interface strings from WeKan's
+language catalogs.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
