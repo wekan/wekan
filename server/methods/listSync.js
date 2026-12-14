@@ -16,6 +16,7 @@ import { assertExportEnabled } from '/models/lib/importExportSecurity';
 import { businessmapOrigin, listSyncBusinessmapColumns } from '/models/lib/apiImport/businessmapapi';
 import { listSyncAzureStates } from '/models/lib/apiImport/azuredevopsapi';
 import { listSyncYouTrackStates } from '/models/lib/apiImport/youtrackapi';
+import { listSyncMsListsChoices } from '/models/lib/apiImport/mslistsapi';
 import { listSyncZenkitStages } from '/models/lib/apiImport/zenkit';
 import { listSyncFocalboardColumns } from '/models/lib/apiImport/focalboardapi';
 import { listSyncProjectTargets } from '/models/lib/apiImport/basecamp';
@@ -63,7 +64,7 @@ import { openProjectTimeEntriesByPackage } from '/models/lib/externalParsers';
 import { syncOneList } from '/server/listSync';
 import { withListSyncLease } from '/server/lib/listSyncLease';
 import { effectiveScopedSyncSource, linkedScopedSource, scopedSourcePolicy, scopedLabelWriteBackFields, readScopedSyncSettings, scopedSyncSettingsKey, writeScopedSyncSettings } from '/server/lib/scopedSyncSettings';
-const { validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey } = require('/models/lib/listSyncSourceIdentity');
+const { msListsSyncTargetPattern, validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey } = require('/models/lib/listSyncSourceIdentity');
 const { basecampSyncAccount, SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, listSyncProvider, LIST_SYNC_FIELDS, listSyncFields } = require('/models/lib/apiSyncSources');
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
 // The credential of a Jira source in a Sandstorm grain: the sign-in is in the
@@ -249,6 +250,7 @@ async function scopedSettingsLists(userId, type, id) {
 }
 
 const boardSyncTargetPatterns = {
+  mslistsapi: msListsSyncTargetPattern,
   github: /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}(?:\/[1-9]\d{0,15})?$/i,
   trellolist: /^[0-9a-f]{24}$/i,
   googletasks: /^[A-Za-z0-9_+=-]+$/,
@@ -280,7 +282,6 @@ const boardSyncTargetPatterns = {
   todoistapi: /^[A-Za-z0-9]+(?:\/[A-Za-z0-9]+)?$/,
   linearapi: /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}(?:\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})?$/i,
   teamworkapi: /^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/,
-  mslistsapi: /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i,
   plannerapi: /^[A-Za-z0-9_-]{1,128}(?:\/[A-Za-z0-9_-]{1,128})?$/,
   basecamp: /^[1-9]\d{0,19}(?:\/(?:todos\/)?[1-9]\d{0,19})?$/,
   deck: /^[1-9]\d{0,15}\/[1-9]\d{0,15}$/,
@@ -314,7 +315,7 @@ function validBoardSyncTarget(type, projectKey) {
     boardSyncTargetPatterns[type].test(projectKey);
 }
 
-const boardSyncWholeOrPart = ['azuredevopsapi', 'youtrackapi', 'zenkit', 'focalboardapi', 'plannerapi', 'basecamp', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi', 'wrikeapi', 'notionapi', 'teamworkapi', 'onenote', 'vikunjaapi', 'todoistapi'];
+const boardSyncWholeOrPart = ['mslistsapi', 'azuredevopsapi', 'youtrackapi', 'zenkit', 'focalboardapi', 'plannerapi', 'basecamp', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi', 'wrikeapi', 'notionapi', 'teamworkapi', 'onenote', 'vikunjaapi', 'todoistapi'];
 
 function boardSyncTargetOverlaps(first, second, separator = '/') {
   return typeof first === 'string' &&
@@ -918,7 +919,7 @@ const listSyncMethods = {
 
   async listBoardSyncColumns(boardId, type, projectId, credentials) {
     check(boardId, String);
-    check(type, Match.OneOf('azuredevopsapi', 'youtrackapi', 'zenkit', 'focalboardapi', 'deck', 'planka', 'kanbanflow', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi', 'wrikeapi', 'notionapi', 'teamworkapi', 'onenote', 'vikunjaapi', 'todoistapi'));
+    check(type, Match.OneOf('mslistsapi', 'azuredevopsapi', 'youtrackapi', 'zenkit', 'focalboardapi', 'deck', 'planka', 'kanbanflow', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi', 'wrikeapi', 'notionapi', 'teamworkapi', 'onenote', 'vikunjaapi', 'todoistapi'));
     check(projectId, String);
     check(credentials, Object);
     const board = await assertWriteAccess(this.userId, boardId);
@@ -930,6 +931,7 @@ const listSyncMethods = {
       if (type === 'azuredevopsapi') targets = await listSyncAzureStates(clean, projectId, apiImportRequest);
       else if (type === 'youtrackapi') targets = await listSyncYouTrackStates(clean, projectId, apiImportRequest);
       else if (type === 'zenkit') targets = await listSyncZenkitStages(clean, projectId, apiImportRequest);
+      else if (type === 'mslistsapi') targets = await listSyncMsListsChoices(clean, projectId, apiImportRequest);
       else if (type === 'focalboardapi') targets = await listSyncFocalboardColumns(clean, projectId, apiImportRequest);
       else if (type === 'deck') targets = await listSyncStacks(clean, projectId, apiImportRequest);
       else if (type === 'planka') targets = await listSyncLists(clean, projectId, apiImportRequest);

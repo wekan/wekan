@@ -2,6 +2,12 @@
 
 const { azureOrganizationUrl, azureSyncTarget } = require('./azureDevOpsApiFormat');
 
+const msListsSyncTargetPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}(?:\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\/(?:[0-9a-f]{64}|~))?$/i;
+
+function validMsListsSyncTarget(key) {
+  return typeof key === 'string' && msListsSyncTargetPattern.test(key);
+}
+
 function validYouTrackSyncTarget(key) {
   return typeof key === 'string' && /^\d{1,15}-\d{1,15}(?:\/\d{1,15}-\d{1,15}\/(?:\d{1,15}-\d{1,15}|~))?$/.test(key);
 }
@@ -35,7 +41,7 @@ function normalizeSyncSource(source) {
     if (!projectKey) throw new Error('Choose an Azure DevOps project or work item state.');
   }
   if (source.type === 'mslistsapi') {
-    if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(projectKey)) {
+    if (!validMsListsSyncTarget(projectKey)) {
       throw new Error('Choose a Microsoft List by its ID.');
     }
     projectKey = projectKey.toLowerCase();
@@ -238,6 +244,7 @@ const mappedListKeySuffixes = new Map([
   ['meistertaskapi', '[1-9][0-9]{0,15}'],
   ['businessmapapi', '[1-9][0-9]{0,14}'],
   ['basecamp', '[1-9][0-9]{0,19}'],
+  ['mslistsapi', '(?:[0-9a-f]{64}|~)'],
   ['wrikeapi', '[A-Z0-9]{16}'],
   ['onenote', '[A-Za-z0-9!_.+@=:-]{1,256}'],
   ['notionapi', "(?:[A-Za-z0-9_.~!*'()-]|%[A-F0-9]{2}){1,384}"],
@@ -245,7 +252,7 @@ const mappedListKeySuffixes = new Map([
 
 function mappedListSourceKeyPattern(sourceKey) {
   const source = linkedSyncSource(sourceKey);
-  if (source?.projectKey.split('/').length !== 2) return;
+  if (!source || source.projectKey.split('/').length !== (source.type === 'mslistsapi' ? 3 : 2)) return;
   const suffix = mappedListKeySuffixes.get(source.type);
   if (!suffix) return;
   const prefix = sourceKey.slice(0, sourceKey.lastIndexOf('/'));
@@ -281,4 +288,4 @@ function plannedApiImportSource(type, url, projectKey) {
   catch (_) { return undefined; }
 }
 
-module.exports = { validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource, mappedListSourceKeyPattern, syncDetailSourceKey, zenkitCollectionStageKeyPattern };
+module.exports = { msListsSyncTargetPattern, validMsListsSyncTarget, validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource, mappedListSourceKeyPattern, syncDetailSourceKey, zenkitCollectionStageKeyPattern };

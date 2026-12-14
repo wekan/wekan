@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import { GRAPH, graphAll, graphHeaders } from './graph.js';
 import { msListsColumnMapping } from '../msListsApiFormat.js';
+import { validMsListsSyncTarget } from '../listSyncSourceIdentity.js';
 import { plannerPlainDescription } from '../plannerApiFormat.js';
 
 const MAX_PAGES = 1000;
@@ -59,9 +61,63 @@ export async function fetch(credentials, id, request) {
   return readSnapshot(await readTarget(credentials, id, request), credentials, request);
 }
 
-export async function prepareUpdates(credentials, id, request) {
+function choiceKey(value) {
+  return createHash('sha256').update(value).digest('hex');
+}
+
+function choiceTargets(target) {
+  const targets = new Map();
+  const ids = new Map();
+  const names = new Map();
+  for (const column of target.columns) {
+    if (typeof column?.id === 'string') {
+      const id = column.id.toLowerCase();
+      ids.set(id, (ids.get(id) || 0) + 1);
+    }
+    names.set(column?.name, (names.get(column?.name) || 0) + 1);
+  }
+  for (const column of target.columns) {
+    if (!column || column.hidden || typeof column.id !== 'string' || !LIST_ID.test(column.id) ||
+        typeof column.name !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]{0,255}$/.test(column.name) ||
+        typeof column.displayName !== 'string' || !column.displayName.trim() ||
+        !['dropDownMenu', 'radioButtons'].includes(column.choice?.displayAs) ||
+        !Array.isArray(column.choice.choices) ||
+        names.get(column.name) !== 1 || ids.get(column.id.toLowerCase()) !== 1) continue;
+    const prefix = target.metadata.id.toLowerCase() + '/' + column.id.toLowerCase() + '/';
+    for (const value of new Set(column.choice.choices)) {
+      if (typeof value !== 'string' || !value.trim() || !value.isWellFormed()) continue;
+      const name = column.displayName + ' / ' + value;
+      targets.set(prefix + choiceKey(value), { field: column.name, value, name });
+    }
+    const empty = column.displayName + ' / (empty)';
+    targets.set(prefix + '~', { field: column.name, value: null, name: column.choice.choices.includes('(empty)') ? empty + ' value' : empty });
+  }
+  return targets;
+}
+
+export async function listSyncMsListsChoices(credentials, id, request) {
   const target = await readTarget(credentials, id, request);
+  return [...choiceTargets(target)].map(([id, { name }]) => ({ id, name }));
+}
+
+async function readSyncTarget(credentials, key, request) {
+  if (!validMsListsSyncTarget(key)) throw new Error('Choose a Microsoft List or one of its choice values.');
+  const id = key.split('/')[0];
+  const target = await readTarget(credentials, id, request);
+  const choice = key.includes('/') ? choiceTargets(target).get(key.toLowerCase()) : undefined;
+  if (key.includes('/') && !choice) throw new Error('Microsoft Graph did not confirm the selected list choice.');
   const snapshot = await readSnapshot(target, credentials, request);
+  if (choice) snapshot.items = snapshot.items.filter(item => item?.fields &&
+    Object.hasOwn(item.fields, choice.field) && item.fields[choice.field] === choice.value);
+  return { target, snapshot };
+}
+
+export async function fetchForSync(credentials, key, request) {
+  return (await readSyncTarget(credentials, key, request)).snapshot;
+}
+
+export async function prepareUpdates(credentials, key, request) {
+  const { target, snapshot } = await readSyncTarget(credentials, key, request);
   const items = new Map(snapshot.items.map(item => [item.id, item]));
   const columns = new Map(target.columns.map(column => [column?.name, column]));
   const readable = msListsColumnMapping(target.columns);

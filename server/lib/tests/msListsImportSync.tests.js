@@ -9,7 +9,7 @@ import Swimlanes from '/models/swimlanes';
 import CustomFields from '/models/customFields';
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
-import { fetch as fetchMicrosoftList } from '/models/lib/apiImport/mslistsapi';
+import { fetch as fetchMicrosoftList, fetchForSync, listSyncMsListsChoices } from '/models/lib/apiImport/mslistsapi';
 import { syncOneList } from '/server/listSync';
 
 const { apiSyncCredentials } = require('/models/lib/apiSyncSources');
@@ -106,6 +106,74 @@ describe('Microsoft Lists import and List Sync', function () {
         await Swimlanes.rawCollection().deleteMany({ boardId });
         await Boards.rawCollection().deleteOne({ _id: boardId });
       }
+      await Meteor.users.rawCollection().deleteOne({ _id: actor });
+    }
+  });
+
+  it('moves an item between mapped choices and keeps its card and local data', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    const [actor, boardId, lane, readyList, doneList] = Array.from({ length: 5 }, () => Random.id());
+    const listIds = [readyList, doneList];
+    const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
+    const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
+    const url = 'https://contoso.sharepoint.com/sites/Projects';
+    const projectKey = '12345678-1234-1234-1234-123456789abc';
+    const item = { id: '1', fields: { Title: 'First task', Progress: 'Ready' } };
+    let visible = true;
+    const request = async address => {
+      const target = new URL(address);
+      assert.equal(target.origin, 'https://graph.microsoft.com');
+      if (target.pathname === '/v1.0/sites/contoso.sharepoint.com:/sites/Projects') return { id: 'site-id' };
+      const path = '/v1.0/sites/site-id/lists/' + projectKey;
+      if (target.pathname === path) return { id: projectKey, displayName: 'Work', list: { template: 'genericList' } };
+      if (target.pathname === path + '/columns') return { value: [
+        { name: 'Title', displayName: 'Title', text: {} },
+        { id: '00000000-0000-0000-0000-000000000001', name: 'Progress', displayName: 'Status',
+          choice: { displayAs: 'dropDownMenu', choices: ['Ready', 'Done'] } },
+      ] };
+      assert.equal(target.pathname, path + '/items');
+      return { value: visible ? [item] : [] };
+    };
+    const fetchers = { mslistsapi: (source, credential) =>
+      fetchForSync(apiSyncCredentials(source.type, source, credential), source.projectKey, request) };
+    const sync = listId => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers }));
+    const rows = () => Cards.rawCollection().find({ boardId, syncExternalId: item.id }).toArray();
+    try {
+      await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'mslists-' + actor, profile: {} });
+      await Boards.rawCollection().insertOne({ _id: boardId, title: 'Choice mappings', permission: 'private', archived: false,
+        members: [{ userId: actor, isAdmin: true, isActive: true }] });
+      await Swimlanes.rawCollection().insertOne({ _id: lane, boardId, title: 'Work', archived: false, sort: 0 });
+      for (const listId of listIds) {
+        await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
+      }
+      const choices = await listSyncMsListsChoices({ url, token: 'fixture' }, projectKey, request);
+      const mappings = listIds.map((listId, index) => ({ listId, projectKey: choices[index].id }));
+      assert.deepEqual(await as(() => Meteor.server.method_handlers.configureBoardSync.call(invocation, boardId, {
+        type: 'mslistsapi', url, projectKey: '', token: 'fixture', username: '',
+      }, mappings)), listIds.map(listId => ({ listId, status: 'list-sync-enabled' })));
+      assert.equal((await sync(readyList)).created, 1);
+      const [original] = await rows();
+      await Cards.rawCollection().updateOne({ _id: original._id }, { $set: { description: 'Local note' } });
+      item.fields.Progress = 'Done';
+      visible = false;
+      assert.equal((await sync(doneList)).created, 0);
+      assert.equal((await rows())[0].listId, readyList);
+      visible = true;
+      assert.equal((await sync(readyList)).archived, 0);
+      const moved = await sync(doneList);
+      assert.equal(moved.moved, 1, JSON.stringify(moved));
+      const [current, extra] = await rows();
+      assert.equal(extra, undefined);
+      assert.equal(current._id, original._id);
+      assert.equal(current.listId, doneList);
+      assert.equal(current.description, 'Local note');
+    } finally {
+      await ListSyncTargets.rawCollection().deleteMany({ listId: { $in: listIds } });
+      await ListSyncCredentials.rawCollection().deleteMany({ listId: { $in: listIds } });
+      await Cards.rawCollection().deleteMany({ boardId });
+      await Lists.rawCollection().deleteMany({ boardId });
+      await Swimlanes.rawCollection().deleteMany({ boardId });
+      await Boards.rawCollection().deleteOne({ _id: boardId });
       await Meteor.users.rawCollection().deleteOne({ _id: actor });
     }
   });

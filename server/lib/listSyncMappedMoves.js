@@ -35,6 +35,7 @@ const projectLeasePrefixes = {
   fizzyapi: 'fizzy-board:',
   todoistapi: 'todoist-project:',
   basecamp: 'basecamp-project:',
+  mslistsapi: 'mslists-list:',
 };
 
 function mappedTarget(source) {
@@ -49,7 +50,7 @@ function mappedTarget(source) {
 }
 
 function mappingGroup(type, target) {
-  return target.split('/').slice(0, type === 'youtrackapi' ? 2 : 1).join('/');
+  return target.split('/').slice(0, ['youtrackapi', 'mslistsapi'].includes(type) ? 2 : 1).join('/');
 }
 
 // Take the project lease before fetching. Otherwise two lists can read opposite

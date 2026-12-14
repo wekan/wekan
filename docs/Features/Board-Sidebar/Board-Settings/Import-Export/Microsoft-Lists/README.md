@@ -34,7 +34,15 @@ same source list. To map multiple source lists from one site, use
 **Board Settings → Sync** and choose a different source list for each
 WeKan list. Item IDs stay the same when titles change. Sync reads
 titles, plain-text descriptions and dates. It keeps cards for items the
-token can no longer read. Status is imported once.
+token can no longer read. The status text field is populated at import.
+
+To map stages from one SharePoint list, look up its choice values in
+**Board Settings → Sync** and map values from the same dropdown or radio
+button column to different WeKan lists. If an item changes to another
+mapped value, Sync moves its existing card with its local data. Values
+are case-sensitive and tied to the source column. The empty mapping
+only includes items whose Graph response explicitly returns an empty
+value. If you rename a choice, select the new value in the mapping.
 
 Enable **Write back** with a token that has `Sites.ReadWrite.All` to send
 changes to selected titles, plain-text descriptions and start or due

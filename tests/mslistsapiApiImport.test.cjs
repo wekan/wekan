@@ -230,3 +230,40 @@ test('write-back sends a guarded field patch and refuses concurrent or unsupport
   await assert.rejects(invalidWriter.update('1', { title: 'Must not send' }, () => true), /valid item ETag/);
   assert.equal(patches.length, 2);
 });
+
+test('Microsoft Lists choice Sync scopes items and write-back by column ID and exact value', async () => {
+  const { fetchForSync, listSyncMsListsChoices, prepareUpdates } = await import('../models/lib/apiImport/mslistsapi.js');
+  const { mappedListSourceKeyPattern } = require('../models/lib/listSyncSourceIdentity.js');
+  const column = { id: '00000000-0000-0000-0000-000000000001', name: 'Progress', displayName: 'Status',
+    choice: { displayAs: 'dropDownMenu', choices: ['Review', 'review'] } };
+  const columns = [column, { ...column, id: '00000000-0000-0000-0000-000000000002', name: 'Other', displayName: 'Other' },
+    { ...column, id: '00000000-0000-0000-0000-000000000003', name: 'Multi', choice: { displayAs: 'checkBoxes', choices: ['Review'] } }];
+  const items = [
+    { id: '1', fields: { Progress: 'Review', Other: 'review' } },
+    { id: '2', fields: { Progress: 'review' } },
+    { id: '3', fields: { Progress: null } },
+    { id: '4', fields: {} },
+  ];
+  const request = async address => {
+    if (address === siteLookup) return { id: 'site-id' };
+    if (address === selected + '?$select=id,displayName,list') return { id: listId, displayName: 'Work', list: { template: 'genericList' } };
+    if (address === selected + '/columns') return { value: columns };
+    assert.equal(address, selected + '/items?$expand=fields');
+    return { value: items };
+  };
+  const targets = new Map((await listSyncMsListsChoices(credentials, listId, request)).map(row => [row.name, row.id]));
+  assert.equal(targets.size, 6);
+  const review = targets.get('Status / Review');
+  const lower = targets.get('Status / review');
+  const other = targets.get('Other / review');
+  assert.deepEqual((await fetchForSync(credentials, review, request)).items, [items[0]]);
+  assert.deepEqual((await prepareUpdates(credentials, lower, request)).snapshot.items, [items[1]]);
+  assert.deepEqual((await fetchForSync(credentials, targets.get('Status / (empty)'), request)).items, [items[2]]);
+  const key = projectKey => syncSourceKey({ type: 'mslistsapi', url: siteUrl, projectKey });
+  const related = new RegExp(mappedListSourceKeyPattern(key(review)));
+  assert.match(key(lower), related);
+  assert.doesNotMatch(key(other), related);
+  assert.doesNotMatch(key(listId), related);
+  column.choice.choices.shift();
+  await assert.rejects(fetchForSync(credentials, review, request), /did not confirm/);
+});
