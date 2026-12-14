@@ -271,6 +271,9 @@ Completed import, export and sync changes are recorded in the
     the write. Use its indentation issue option to verify the outgoing
     description before testing indented headings, paragraphs and table
     cells in a live write.
+    Use its panel issue option to verify outgoing code blocks, dividers and
+    block link cards in panels, and dividers in table disclosures, before
+    testing the write.
     For Data Center,
     [Atlassian documents multiline quotes and complex markup](https://confluence.atlassian.com/spaces/JIRA042/pages/231932484/Editing%2BRich-Text%2BFields).
     Nested multiline quote macros still need a Data Center renderer test

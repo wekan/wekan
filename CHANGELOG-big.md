@@ -192,7 +192,10 @@ This release improves Jira Cloud verification:
 
 - [Preserve block link cards inside Jira Cloud panels](https://github.com/wekan/wekan/commit/eeb2971f7b904ba8dc9edd89497015a8c3a571c7).
   Editing nearby text keeps the link card and its identifier, including
-  in panels inside table cells. Thanks to xet7.
+  in panels inside table cells.
+  [The read-only panel check](https://github.com/wekan/wekan/commit/afa00c993303c7459de61581e56c23a67a39ed6d)
+  compares those blocks, code, and dividers at their original positions.
+  Thanks to xet7.
 
 - [Check Jira Cloud attachment visibility without copying files](https://github.com/wekan/wekan/commit/ef4e53248053c1fbc36a4ec24a00227990d3b43e).
   The check compares authenticated and anonymous reads of public and
