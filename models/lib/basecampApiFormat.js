@@ -222,6 +222,26 @@ export function parseBasecampApi(input) {
     return task;
   };
 
+  const addSteps = (recording, task, at) => {
+    const items = (Array.isArray(recording.steps) ? recording.steps : [])
+      .filter(step => isObject(step) && text(step.title).trim())
+      // A step's own due date and first assignee are its checklist item's.
+      .map(step => {
+        const due = isoDate(step.due_on);
+        const person = (Array.isArray(step.assignees) ? step.assignees : []).map(personName).find(Boolean);
+        return { title: text(step.title).trim(), done: step.completed === true, ...(due ? { due } : {}), ...(person ? { assignee: person } : {}) };
+      });
+    if (items.length) task.checklists = [{ title: STEPS_CHECKLIST, items }];
+    if (data.basecampSync !== true && !matchesBasecampStepCounts(recording, Array.isArray(recording.steps) ? recording.steps : [])) {
+      unsupported.push({ path: `${at}/steps`, reason: 'Basecamp did not provide a complete step list.' });
+    }
+    if (data.syncCardSteps === true) {
+      const steps = basecampCardSteps(recording);
+      if (steps) task.basecampSteps = steps;
+      else unsupported.push({ path: `${at}/steps`, reason: 'Basecamp did not provide a complete step list.' });
+    }
+  };
+
   cardTables.forEach((table, tableIndex) => {
     const at = `/cardTables/${tableIndex}`;
     if (!isObject(table)) { unsupported.push({ path: at, reason: 'a Basecamp card table that is not an object is not imported' }); return; }
@@ -235,23 +255,7 @@ export function parseBasecampApi(input) {
         if (!isObject(card)) { unsupported.push({ path: cardAt, reason: 'a Basecamp card that is not an object is not imported' }); return; }
         const task = baseTask(card, cardAt, column, lane, basecampText(card.content ?? card.description), card.content == null && card.description != null ? 'description' : 'content');
         if (card.completed === true) task.due_complete = true;
-        const items = (Array.isArray(card.steps) ? card.steps : [])
-          .filter(step => isObject(step) && text(step.title).trim())
-          // A step's own due date and first assignee are its checklist item's.
-          .map(step => {
-            const due = isoDate(step.due_on);
-            const person = (Array.isArray(step.assignees) ? step.assignees : []).map(personName).find(Boolean);
-            return { title: text(step.title).trim(), done: step.completed === true, ...(due ? { due } : {}), ...(person ? { assignee: person } : {}) };
-          });
-        if (items.length) task.checklists = [{ title: STEPS_CHECKLIST, items }];
-        if (data.basecampSync !== true && !matchesBasecampStepCounts(card, Array.isArray(card.steps) ? card.steps : [])) {
-          unsupported.push({ path: `${cardAt}/steps`, reason: 'Basecamp did not provide a complete card step list.' });
-        }
-        if (data.syncCardSteps === true) {
-          const steps = basecampCardSteps(card);
-          if (steps) task.basecampSteps = steps;
-          else unsupported.push({ path: `${cardAt}/steps`, reason: 'Basecamp did not provide a complete card step list.' });
-        }
+        addSteps(card, task, cardAt);
         tasks.push(task);
       });
     });
@@ -269,6 +273,7 @@ export function parseBasecampApi(input) {
         // A to-do's name is its `content`; `title` is the same text.
         const task = baseTask({ ...todo, title: text(todo.title).trim() || basecampText(todo.content) }, todoAt, column, lane, basecampText(todo.description), 'description');
         if (data.basecampSync === true) task.basecampTodo = true;
+        if (Object.hasOwn(todo, 'steps') || Object.hasOwn(todo, 'subtasks_count')) addSteps(todo, task, todoAt);
         if (todo.completed === true) {
           task.archived = true;
           task.due_complete = true;

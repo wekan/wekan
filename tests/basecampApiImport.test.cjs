@@ -442,6 +442,19 @@ async function main() {
       assert.equal(imported.tasks[0].checklists[0].items.length, mode === 'complete' ? 2 : 1);
       assert.equal(fixture.calls.some(call => call.url.includes('/subtasks.json')), mode !== 'wrong endpoint');
     }
+    const todoPage = ROOT + '/todolists/41/todos.json?page=1';
+    const todoSteps = ROOT + '/recordings/601/subtasks.json';
+    const step = { ...first, parent: { id: 601 } };
+    const todoFixture = { ...table, [todoPage]: [{ ...table[todoPage][0], subtasks_count: 1,
+      subtasks_completed_count: 1, subtasks_url: todoSteps }],
+    [todoSteps + '?page=1']: [step], [todoSteps + '?page=2']: [] };
+    const todoImport = parseBasecampApi(await client.fetch(credentials, '77', fakeRequest(todoFixture).request)).tasks[2];
+    assert.deepEqual(todoImport.checklists[0].items, [{ title: 'Review', done: true, due: '2028-02-29T00:00:00.000Z' }]);
+    const todoSync = parseBasecampApi(await client.fetchForSync(credentials, '77', fakeRequest(todoFixture).request,
+      ['checklists'])).tasks[2];
+    assert.equal(todoSync.basecampTodo, true);
+    assert.deepEqual(todoSync.basecampSteps, [{ externalId: '9', title: 'Review', sort: 2,
+      isFinished: true, dueAt: '2028-02-29T00:00:00.000Z' }]);
     for (const counts of [{ subtasks_count: 3 }, { subtasks_completed_count: 2 }]) {
       const bad = { ...table, [cardPage]: [{ ...table[cardPage][0], ...counts }] };
       const result = parseBasecampApi(await client.fetchForSync(credentials, '77', fakeRequest(bad).request, ['checklists']));

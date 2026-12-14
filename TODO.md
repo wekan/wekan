@@ -497,7 +497,8 @@ not have:
   `WEKAN_LIVE_BASECAMP_MEMBER_TASK` and `WEKAN_LIVE_BASECAMP_MEMBER_VISIBILITY`
   to check visible, mixed or empty assignee snapshots without printing addresses.
   Check comment pages, edits, removals and restricted discussions. Check card
-  step reordering, due-date clears, and preservation of local checklist edits.
+  and to-do step reordering, due-date clears, and preservation of local
+  checklist edits.
   Verify completion Sync for card-table cards and to-dos without due dates,
   and write-back for completing and reopening a to-do. Check card title and
   due-date write-back, including date clears, permission errors, and a

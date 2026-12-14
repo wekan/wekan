@@ -207,7 +207,7 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
     }
   };
   let fetchedSteps = 0;
-  const withCardSteps = async card => {
+  const withSteps = async card => {
     const count = card.subtasks_count;
     if (!Number.isSafeInteger(count) || count < 0 ||
         (Array.isArray(card.steps) && card.steps.length === count)) return card;
@@ -216,7 +216,7 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
     const url = ownUrl(card.subtasks_url, root);
     if (!id || url !== `${root}/recordings/${id}/subtasks.json`) return card;
     try {
-      const steps = await paged(url, credentials, request, MAX_ITEMS - fetchedSteps, 'card steps');
+      const steps = await paged(url, credentials, request, MAX_ITEMS - fetchedSteps, 'checklist steps');
       fetchedSteps += steps.length;
       const ids = steps.map(step => idOf(step?.id));
       if (steps.length !== count || !ids.every(Boolean) || new Set(ids).size !== count ||
@@ -230,7 +230,7 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
   };
 
   const seen = new Set();
-  const withComments = async (items) => {
+  const readRecordings = async items => {
     budget.items += items.length;
     if (budget.items > MAX_ITEMS) throw new Error(`Basecamp has more than ${MAX_ITEMS} cards and to-dos to import`);
     const out = [];
@@ -249,7 +249,7 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
           row.syncCommentsUnavailable = true;
         }
       }
-      out.push(row);
+      out.push(!forSync || fields?.includes('checklists') ? await withSteps(row) : row);
     }
     return out;
   };
@@ -270,13 +270,8 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
       if (cards.some(card => outsideList(card, listId, Boolean(columnId)))) {
         throw new Error('Basecamp returned a card outside the selected column.');
       }
-      const recordings = await withComments(cards);
-      if (!forSync || fields?.includes('checklists')) {
-        for (let index = 0; index < recordings.length; index += 1) {
-          recordings[index] = await withCardSteps(recordings[index]);
-        }
-      }
-      lists.push({ id: listId, title: column.title, type: column.type, color: column.color, cards: recordings });
+      lists.push({ id: listId, title: column.title, type: column.type, color: column.color,
+        cards: await readRecordings(cards) });
     }
     if (!columnId || lists.length) cardTables.push({ id: idOf(tool.id), title: (table && table.title) || tool.title, lists });
   }
@@ -297,7 +292,7 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
         throw new Error('Basecamp returned a to-do outside the selected list.');
       }
       todolists.push({ id: listId, title: todolist.title || todolist.name, description: todolist.description,
-        todos: await withComments(todos) });
+        todos: await readRecordings(todos) });
     }
   }
 
