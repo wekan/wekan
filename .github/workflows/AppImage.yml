@@ -598,10 +598,11 @@ jobs:
               arch = target.get("name_arch", target["appimage_arch"])
               base = "wekan-{}-{}.zip".format(version, target["bundle_arch"])
               app = f"WeKan-{version}-{arch}.AppImage"
-              if base not in published:
+              required = (app, app + ".sha256sum", app + ".md5sum")
+              if base not in published and published.isdisjoint(required):
                   print(f"::notice::{arch}: {tag} has no {base}; skipped.")
                   continue
-              missing = [asset for asset in (app, app + ".sha256sum", app + ".md5sum") if asset not in published]
+              missing = [asset for asset in required if asset not in published]
               if missing:
                   optional = cancelled or target.get("tolerate_failure", False)
                   missing_files = ", ".join(missing)

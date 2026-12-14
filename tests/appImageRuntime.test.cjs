@@ -210,3 +210,29 @@ test('the AppImage attach step checks both sums and uploads only the selected ar
   assert.match(attach, /files=\("dist\/\$name" "dist\/\$name\.sha256sum" "dist\/\$name\.md5sum"\)/);
   assert.doesNotMatch(attach, /dist\/\*/);
 });
+
+
+test('the publication summary verifies AppImage files even after the source ZIP is removed', () => {
+  const { spawnSync } = require('node:child_process');
+  const summary = workflow.slice(workflow.indexOf('- name: Say what was built, and what was not'));
+  const code = summary.split("python3 -c '\n")[1].split("\n          ' <<<")[0].replace(/^ {10}/gm, '');
+  const app = 'WeKan-13.57-x86_64.AppImage';
+  const base = 'wekan-13.57-amd64.zip';
+  const matrix = { include: [{ appimage_arch: 'x86_64', bundle_arch: 'amd64' }] };
+  for (const [assets, status, message] of [
+    [[], 0, /has no .*skipped/],
+    [[base], 1, /::error::.*missing/],
+    [[app], 1, /::error::.*missing/],
+    [[app + '.md5sum'], 1, /::error::.*missing/],
+    [[app, app + '.sha256sum', app + '.md5sum'], 0, /checksums are published/],
+  ]) {
+    const result = spawnSync('python3', ['-c', code], {
+      encoding: 'utf8',
+      input: assets.join('\n'),
+      env: { ...process.env, NEEDS_RELEASE_VERSION: '13.57', NEEDS_RELEASE_TAG: 'v13.57',
+        NEEDS_BUILD_RESULT: 'success', NEEDS_RELEASE_MATRIX: JSON.stringify(matrix) },
+    });
+    assert.equal(result.status, status, result.stderr);
+    assert.match(result.stdout, message);
+  }
+});
