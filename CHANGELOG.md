@@ -13,7 +13,8 @@ links survive the same edit. The v13.55 hosted builds also confirmed the
 AppImage and LoongArch build fixes. WeKan ZIP imports now recover uniquely
 named attachments from older exports. Jira imports reconnect attachments
 whose names use different Unicode forms, and Board Sync supports Tasks.org
-CalDAV collections.
+CalDAV collections. OpenProject imports preserve work package cost totals
+and meeting agenda records.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

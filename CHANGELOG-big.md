@@ -105,9 +105,16 @@ links survive the same edit. The v13.55 hosted builds also confirmed the
 AppImage and LoongArch build fixes. WeKan ZIP imports now recover uniquely
 named attachments from older exports. Jira imports reconnect attachments
 whose names use different Unicode forms, and Board Sync supports Tasks.org
-CalDAV collections.
+CalDAV collections. OpenProject imports preserve work package cost totals
+and meeting agenda records.
 
 This release improves List Sync previews and tests:
+
+- Preserve OpenProject work package meeting agenda items and outcomes in
+  import, List Sync, and JSON export. Chromium verified that a denied
+  read keeps the saved items and a complete empty report clears them.
+  [Implementation](https://github.com/wekan/wekan/commit/4c261b8538f7d517dc1d017428561e2a470ca51f).
+  Thanks to xet7.
 
 - Preserve OpenProject overall, labor, and unit costs in import, List Sync,
   and JSON export. WeKan keeps the source currency formatting. Chromium
