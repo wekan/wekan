@@ -739,6 +739,8 @@ before reporting the version as created. It also
 when they identify the expected resources on the configured server.
 [Export follows the absolute type catalog link offered by the create form](https://github.com/wekan/wekan/commit/1623ac0cfe0693dd851d44d6e944a456e0b8a32c)
 when it belongs to the selected destination project.
+[If the create preview overrides the requested type, export uses the original form](https://github.com/wekan/wekan/commit/016a42af12fd9dbbbea4aba66f917ad2f6ea198d)
+and reports the type as skipped.
 [List Sync skips inactive priorities in embedded choices and lookup results](https://github.com/wekan/wekan/commit/2b99746ec8b919f080eabd1f257194605bcd6f83)
 before writing a priority change.
 [A titled link cannot override an inactive priority in the same form](https://github.com/wekan/wekan/commit/0cf8efebcd19896ad98ae552bf7ee253983c216f).
