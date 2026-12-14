@@ -8,10 +8,17 @@ const call = (page, name, ...args) => page.evaluate(async ({ name, args }) => {
   catch (error) { throw new Error(error.reason || error.message); }
 }, { name, args });
 let server, base, fields, openProjectFields, openProjectCostSummary;
+let openProjectAgenda;
+const agendaPath = '/api/v3/work_packages/14/meeting_agenda_items';
 const costsPath = '/api/v3/work_packages/14/summarized_costs_by_type';
 const costFixtureBase = '/openproject';
 test.beforeAll(async () => {
   server = http.createServer((req, res) => {
+    if (req.url === costFixtureBase + agendaPath && openProjectAgenda !== undefined) {
+      res.writeHead(openProjectAgenda ? 200 : 403, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(openProjectAgenda || {}));
+      return;
+    }
     if (req.url === costFixtureBase + costsPath) {
       res.writeHead(openProjectCostSummary ? 200 : 403, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(openProjectCostSummary || {}));
@@ -349,5 +356,43 @@ test('OpenProject cost summaries survive denied reads and clear on a complete em
     openProjectFields = undefined;
     openProjectCostSummary = undefined;
     db.deleteMany('customFields', { _id: { $in: [fieldId, ...Object.values(costIds)] } });
+  }
+});
+
+test('OpenProject meeting agenda records sync and export from the same work package', async ({ page, request, user, board }) => {
+  const listId = board.listIds[0], fieldId = db.uid('meeting-agenda');
+  const row = { _type: 'MeetingAgendaItem', id: 7, itemType: 'work_package', title: 'Planning',
+    _links: { self: { href: '/api/v3/meeting_agenda_items/7' },
+      meeting: { href: '/api/v3/meetings/3' }, workPackage: { href: '/api/v3/work_packages/14' } } };
+  const report = rows => ({ _type: 'Collection', total: rows.length, count: rows.length,
+    _links: { self: { href: costFixtureBase + agendaPath } }, _embedded: { elements: rows } });
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text',
+    name: 'OpenProject meeting agenda items' });
+  openProjectFields = { _links: { meetings: { href: costFixtureBase + '/work_packages/14/tabs/meetings' } } };
+  openProjectAgenda = report([row]);
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base + costFixtureBase, projectKey: 'time',
+      token: 'local-test-token', fields: ['title', 'meetingAgendaRecords'] });
+    expect((await call(page, 'syncListNow', listId)).error).toBeFalsy();
+    const card = db.findOne('cards', { listId, syncExternalId: '14' });
+    const saved = () => db.findOne('cards', { _id: card._id }).customFields.find(item => item._id === fieldId).value;
+    expect(JSON.parse(saved())).toEqual([row]);
+    expect(card.syncLastSource.meetingAgendaRecords).toBe(saved());
+    const response = await request.get(`/api/boards/${board.boardId}/export/openproject?fields=custom-fields&authToken=${encodeURIComponent(user.token)}`);
+    expect(response.ok()).toBe(true);
+    const exported = (await response.json())._embedded.elements.find(item => item.subject === 'Planned work');
+    expect(JSON.parse(exported.meetingAgendaRecords)).toEqual([row]);
+    openProjectAgenda = null;
+    expect((await call(page, 'syncListNow', listId)).error).toBeFalsy();
+    expect(JSON.parse(saved())).toEqual([row]);
+    openProjectAgenda = report([]);
+    expect((await call(page, 'syncListNow', listId)).error).toBeFalsy();
+    expect(saved()).toBe('[]');
+  } finally {
+    openProjectFields = undefined;
+    openProjectAgenda = undefined;
+    db.deleteMany('customFields', { _id: fieldId });
   }
 });

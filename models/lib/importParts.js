@@ -100,6 +100,8 @@ function pruneOpenProject(doc, wanted) {
         delete details.revisionsUnavailable;
         delete details.costsByType;
         delete details.costsByTypeUnavailable;
+        delete details.meetingAgendaItems;
+        delete details.meetingAgendaItemsUnavailable;
         delete details.activityEmojiReactions;
         delete details.activityEmojiReactionsUnavailable;
         delete details.fileLinks;
@@ -130,6 +132,7 @@ function pruneOpenProject(doc, wanted) {
       delete row.wekanSourceAvailableRelationCandidates;
       delete row.wekanSourceCostsByType;
       delete row.costSummaryRecords;
+      delete row.meetingAgendaRecords;
       delete row.wekanSourceRevisions;
       delete row.wekanSourceWorkspace;
       delete row.wekanSourceType;

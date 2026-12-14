@@ -2726,6 +2726,63 @@ test('OpenProject writes same-name native labels only when the mapped source IDs
   assert.deepEqual(JSON.parse(calls.at(-1).options.body), payload);
 });
 
+test('OpenProject imports agenda items linked directly or through meeting outcomes', async () => {
+  const { readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { openProjectTextValue } = require('../models/lib/openProjectDurations');
+  const { syncTimeMappings, addSyncTimeEstimates } = require('../models/lib/listSyncTimeEstimates');
+  const owner = '/api/v3/work_packages/7';
+  const endpoint = owner + '/meeting_agenda_items';
+  const prefix = '/openproject';
+  const issue = { id: 7, subject: 'Agenda task', _links: { meetings: { href: prefix + '/work_packages/7/tabs/meetings' } } };
+  const agenda = { _type: 'MeetingAgendaItem', id: 10, itemType: 'work_package', durationInMinutes: 15,
+    notes: { format: 'markdown', raw: '**Agenda**', html: '<b>Agenda</b>' },
+    _links: { self: { href: prefix + '/api/v3/meeting_agenda_items/10' },
+      meeting: { href: prefix + '/api/v3/meetings/4', title: 'Planning' },
+      workPackage: { href: prefix + owner } } };
+  const outcome = { _type: 'MeetingOutcome', id: 11, kind: 'work_package', notes: { format: 'markdown', raw: 'Action' },
+    _links: { self: { href: prefix + '/api/v3/meeting_outcomes/11' }, workPackage: { href: prefix + owner },
+      agendaItem: { href: prefix + '/api/v3/meeting_agenda_items/12' } } };
+  const outcomeAgenda = { ...agenda, id: 12, itemType: 'simple', _links: {
+    meeting: agenda._links.meeting, self: outcome._links.agendaItem,
+  }, _embedded: { outcomes: [outcome] } };
+  const page = elements => ({ _type: 'Collection', total: elements.length, count: elements.length,
+    _links: { self: { href: prefix + endpoint } }, _embedded: { elements } });
+  let response = page([agenda, outcomeAgenda]);
+  const read = async (source = issue, requireComplete = true) => (await readOpenProjectWorkPackageDetails(async path => {
+    if (!requireComplete && path === owner + '/activities_emoji_reactions') return page([]);
+    assert.equal(path, endpoint);
+    if (!response) throw Object.assign(new Error('Forbidden'), { status: 403 });
+    return response;
+  }, [source], [requireComplete ? 'meetingAgendaRecords' : 'custom-fields'], { requireComplete, servicePath: prefix }))[0];
+  const row = await read();
+  const saved = openProjectTextValue(row, 'meetingAgendaRecords');
+  const [direct, indirect] = JSON.parse(saved);
+  assert.deepEqual(direct.notes, { format: 'markdown', raw: '**Agenda**' });
+  assert.equal(direct._links.workPackage.href, owner);
+  assert.equal(indirect._embedded.outcomes[0]._links.workPackage.href, owner);
+  assert.equal(indirect._embedded.outcomes[0]._links.agendaItem.href, '/api/v3/meeting_agenda_items/12');
+  const name = 'OpenProject meeting agenda items';
+  assert.equal(parseOpenProject([await read(issue, false)]).tasks[0].custom_fields[name], saved);
+  assert.equal(parseOpenProject([row]).tasks[0].custom_fields[name], saved);
+  assert.equal(parseOpenProject([row], ['dates']).tasks[0].custom_fields[name], undefined);
+  const output = formatters.openproject({ items: [{ cardId: 'card', title: 'Agenda task', customFields: { [name]: saved } }] });
+  assert.equal(parseOpenProject(output).tasks[0].custom_fields[name], saved);
+  const mappings = syncTimeMappings({ type: 'openproject', fields: ['meetingAgendaRecords'] },
+    [{ _id: 'agenda-field', name, type: 'text' }]);
+  const value = row => addSyncTimeEstimates([{ externalId: '7' }], { _embedded: { elements: [row] } }, mappings)[0].meetingAgendaRecords;
+  assert.equal(value(row), saved);
+  const foreign = { ...agenda, _links: { ...agenda._links, workPackage: { href: '/api/v3/work_packages/8' } } };
+  for (const invalid of [null, { ...page([agenda]), total: 3 }, page([foreign]), page([agenda, agenda])]) {
+    response = invalid;
+    assert.equal(value(await read({ ...issue, meetingAgendaRecords: saved })), undefined);
+  }
+  response = page([]);
+  assert.equal(value(await read()), '[]');
+  assert.equal(value(await read({ id: 7, subject: 'Agenda task', meetingAgendaRecords: saved })), undefined);
+});
+
 test('OpenProject reads selected cost summaries without treating denied or incomplete reports as empty', async () => {
   const { readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');

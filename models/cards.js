@@ -652,6 +652,8 @@ Cards.attachSchema(
     'syncLastSource.costsByTypeReferenceMapping': { type: String, optional: true },
     'syncLastSource.costSummaryRecords': { type: String, optional: true, max: 10000 },
     'syncLastSource.costSummaryRecordsMapping': { type: String, optional: true },
+    'syncLastSource.meetingAgendaRecords': { type: String, optional: true, max: 10000 },
+    'syncLastSource.meetingAgendaRecordsMapping': { type: String, optional: true },
     'syncLastSource.overallCosts': { type: String, optional: true, max: 256 },
     'syncLastSource.overallCostsMapping': { type: String, optional: true },
     'syncLastSource.laborCosts': { type: String, optional: true, max: 256 },

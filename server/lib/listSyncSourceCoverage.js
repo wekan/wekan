@@ -13,7 +13,7 @@ const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_COST_TOT
 const { validOpenProjectBacklogPosition } = require('../../models/lib/openProjectDurations');
 const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field => OPENPROJECT_TEXT_FIELDS[field].linked);
 const openProjectEmbeddedText = {
-  costsByType: 'costSummaryRecords', revisions: 'revisionRecords', fileLinks: 'fileLinkRecords', activityEmojiReactions: 'activityReactionRecords', customActions: 'customActionRecords',
+  meetingAgendaItems: 'meetingAgendaRecords', costsByType: 'costSummaryRecords', revisions: 'revisionRecords', fileLinks: 'fileLinkRecords', activityEmojiReactions: 'activityReactionRecords', customActions: 'customActionRecords',
   ...Object.fromEntries(Object.entries(OPENPROJECT_REPOSITORY_FIELDS).map(([field, { key }]) => [key, field])),
 };
 
@@ -170,6 +170,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       _embedded: {
         revisionsUnavailable: unusedFallback,
         costsByTypeUnavailable: unusedFallback,
+        meetingAgendaItemsUnavailable: unusedFallback,
         relationsUnavailable: unusedFallback,
         attachments: openProjectSyncAttachmentSnapshot(issue._embedded?.attachments, issue.id) === undefined
           ? { reason: 'unmapped' } : { ...mapped('attachments', true), includeEmpty: true },

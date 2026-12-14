@@ -2,7 +2,7 @@ import openProjectDurations from '../openProjectDurations.js';
 
 import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectPlanningAssignmentId, matchesOpenProjectPlanningResource, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from '../openProjectVersions.js';
 
-const { OPENPROJECT_MERGE_REQUEST_COUNTS, OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_WORKSPACE_PATH, openProjectQueryWorkspaceId } = openProjectDurations;
+const { OPENPROJECT_MERGE_REQUEST_COUNTS, OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_WORKSPACE_PATH, openProjectQueryWorkspaceId, openProjectMeetingAgendaRecords } = openProjectDurations;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
 
@@ -570,6 +570,31 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
       delete embedded.revisions;
       embedded.revisionsUnavailable = true;
     } else if (requireComplete && key === 'attachments') delete embedded[key];
+  }
+  if (!fields?.length || fields.includes(requireComplete ? 'meetingAgendaRecords' : 'custom-fields')) {
+    const meetings = workPackage._links?.meetings?.href;
+    const tab = `/work_packages/${workPackage.id}/tabs/meetings`;
+    const endpoint = path + '/meeting_agenda_items';
+    if (requireComplete || meetings) {
+      delete embedded.meetingAgendaItems;
+      embedded.meetingAgendaItemsUnavailable = true;
+    }
+    if (meetings === tab || (servicePath && meetings === servicePath + tab)) {
+      try {
+        const response = await get(endpoint);
+        const rows = response?._embedded?.elements;
+        if (response?._type === 'Collection' && [endpoint, servicePath + endpoint].includes(response._links?.self?.href) &&
+            Array.isArray(rows) && rows.length === response.count && rows.length === response.total) {
+          const records = openProjectMeetingAgendaRecords(rows, workPackage.id, servicePath);
+          if (records) {
+            embedded.meetingAgendaItems = JSON.parse(records);
+            delete embedded.meetingAgendaItemsUnavailable;
+          }
+        }
+      } catch (error) {
+        if (![403, 404, 410].includes(error.status)) throw error;
+      }
+    }
   }
   if (!fields?.length || fields.includes(requireComplete ? 'costSummaryRecords' : 'custom-fields')) {
     delete embedded.costsByType;

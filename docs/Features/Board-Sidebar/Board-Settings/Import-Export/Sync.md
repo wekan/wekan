@@ -2080,6 +2080,17 @@ workflow status and is only read from OpenProject. Test a categorized status
 and a status without a category, then change the source status and verify
 that Sync updates the existing card's field.
 
+## OpenProject meeting agenda items
+
+Select **OpenProject meeting agenda items** in List Sync and map it to a
+board-visible text custom field of the same name. Import with **Custom
+Fields** selected and OpenProject JSON export also preserve the records.
+The field keeps visible agenda items linked to the work package, including
+links through meeting outcomes. It includes the source item and meeting
+references, notes, and outcomes. Sync reads the agenda when the work package
+advertises its meetings tab. A complete empty response clears the field.
+A denied, missing, or incomplete response leaves the saved field in place.
+
 ## OpenProject cost totals
 
 With **Custom Fields** selected, OpenProject import keeps the source's
