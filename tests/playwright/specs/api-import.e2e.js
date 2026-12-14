@@ -2492,3 +2492,50 @@ test('OpenProject API exports the selected hierarchy branch when leaf labels rep
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('OpenProject API export reads saved same-name label IDs from the card', async ({ boardPage: page, board }) => {
+  const workspace = '/api/v3/workspaces/7/labels';
+  const create = '/api/v3/projects/7/work_packages';
+  const labels = [8, 9].map(id => ({ id, href: '/api/v3/labels/' + id, title: 'Urgent' }));
+  const posted = [];
+  const server = http.createServer(async (request, response) => {
+    const path = new URL(request.url, 'http://localhost').pathname;
+    const send = (status, data) => response.writeHead(status, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify(data));
+    if (request.method === 'GET' && path === workspace) {
+      return send(200, { _type: 'Collection', offset: 1, total: labels.length, _embedded: {
+        elements: labels.map(({ id, href, title }) => ({ _type: 'Label', id, name: title, _links: { self: { href } } })),
+      } });
+    }
+    if (request.method !== 'POST' || ![create, create + '/form'].includes(path)) return send(404, {});
+    let body = '';
+    for await (const chunk of request) body += chunk;
+    const payload = JSON.parse(body);
+    if (path === create + '/form') {
+      return send(200, { _type: 'Form', _embedded: { payload, validationErrors: {}, schema: {
+        labels: { writable: true, _links: { allowedValues: { href: workspace } } },
+      } } });
+    }
+    posted.push(payload);
+    return send(201, { _type: 'WorkPackage', id: 21, ...payload });
+  });
+  const url = await listenReachable(server);
+  try {
+    const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+    const field = db.uid('source-labels');
+    const baseline = JSON.stringify(labels.map(({ href, title }) => ({ href, title })));
+    db.insertOne('customFields', { _id: field, boardIds: [board.boardId], name: 'OpenProject source labels', type: 'text' });
+    db.updateOne('boards', { _id: board.boardId }, { $set: { labels: [
+      { _id: 'urgent', name: 'OpenProject label: Urgent', color: 'red' },
+    ] } });
+    db.updateOne('cards', { _id: card._id }, { $set: {
+      labelIds: ['urgent'], customFields: [{ _id: field, value: baseline }],
+      syncSourceType: 'openproject', syncSourceKey: JSON.stringify(['openproject', url, '7']),
+      syncLastSource: { labelReferences: baseline, labelReferencesMapping: JSON.stringify([field, 'labelReferences', 'text']) },
+    } });
+    await page.evaluate(({ boardId, cardId, url }) => Meteor.callAsync('apiExportOpenProject', boardId, { cardId },
+      { url, token: 'fixture' }, '7', ['labels', 'custom-fields']), { boardId: board.boardId, cardId: card._id, url });
+    expect(posted).toEqual([{ subject: 'Alpha Card', _links: { labels: labels.map(({ href }) => ({ href })) } }]);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
