@@ -694,6 +694,8 @@ when the link identifies the expected parent on the configured server.
 Export accepts absolute work package links on the configured server.
 A receipt whose self link identifies a different attachment leaves the
 original file link in the exported description or comment.
+[Description updates verify the work package identity before and after saving](https://github.com/wekan/wekan/commit/c80eb5087fa0cf297f30783f7b8aaab636d31b33)
+and retain the existing check for concurrent edits.
 
 </details>
 
