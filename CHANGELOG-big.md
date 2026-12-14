@@ -104,6 +104,12 @@ inside expandable sections while checking that existing media and managed
 links survive the same edit. The v13.55 hosted builds also confirmed the
 AppImage and LoongArch build fixes.
 
+This release fixes List Sync test coverage:
+
+- [Restore the Google Tasks and Zenkit parent Sync tests](https://github.com/wekan/wekan/commit/3fca0aa35ad9ac07397ab7511e5c620ba28c1ab9).
+  Both tests now use the same mapped-list identity check as the running app.
+  Thanks to xet7.
+
 This release improves Jira Cloud verification:
 
 <details>
