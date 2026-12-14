@@ -213,6 +213,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Resolve embedded observed versions during OpenProject Sync](https://github.com/wekan/wekan/commit/5c6bba12c28d5c81d81ea3a1b4b4c60e37571668).
+  Two-way Sync checks observed version IDs in embedded records, including when
+  rechecking that the remote assignments have stayed the same before writing.
+  Thanks to xet7.
+
 - [Exclude deleted cards from OpenProject write-back](https://github.com/wekan/wekan/commit/f2504a68c8176aa7f9d139a2096074186405a6cb).
   Sync leaves out deleted cards when selecting changes and checks again before
   sending edits to OpenProject. Thanks to xet7.
