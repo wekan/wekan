@@ -169,36 +169,6 @@ jobs:
           persist-credentials: false
         if: ${{ env.BUILD_THIS == 'true' }}
 
-      # An AppImage only WRAPS an existing release bundle
-      # (wekan-<version>-<arch>.zip); it cannot build one. When this workflow is
-      # asked to fill a gap for a release whose base bundle is not published yet
-      # (release in progress, or it failed), `gh release download` finds "no
-      # assets to download" and the job failed hard. Turn that into a graceful
-      # skip: if the bundle this arch needs is not on the release, flip BUILD_THIS
-      # off so every step below (all gated on it) is skipped with a notice. The
-      # AppImage is built normally once the base bundle exists.
-      - name: Skip this arch if its release bundle is not published yet
-        if: ${{ env.BUILD_THIS == 'true' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          NEEDS_RELEASE_VERSION: ${{ needs.release.outputs.version }}
-          MATRIX_BUNDLE_ARCH: ${{ matrix.bundle_arch }}
-          GITHUB_CTX_REPOSITORY: ${{ github.repository }}
-          NEEDS_RELEASE_TAG: ${{ needs.release.outputs.tag }}
-        run: |
-          set -euo pipefail
-          zip="wekan-${NEEDS_RELEASE_VERSION}-${MATRIX_BUNDLE_ARCH}.zip"
-          # Read the complete response before searching: grep -q can close a
-          # pipe early and turn a present asset into a SIGPIPE failure.
-          assets=$(gh release view --repo "${GITHUB_CTX_REPOSITORY}" "${NEEDS_RELEASE_TAG}" \
-            --json assets --jq '.assets[].name')
-          if grep -Fxq "$zip" <<< "$assets"; then
-            echo "OK: $zip is on ${NEEDS_RELEASE_TAG}; building its AppImage."
-          else
-            echo "::notice::$zip is not on ${NEEDS_RELEASE_TAG} yet - skipping this AppImage (it can only wrap a bundle that exists)."
-            echo "BUILD_THIS=false" >> "$GITHUB_ENV"
-          fi
-
       - name: Fetch the release bundle for this architecture
         if: ${{ env.BUILD_THIS == 'true' }}
         env:
@@ -212,7 +182,15 @@ jobs:
           set -euo pipefail
           zip="wekan-${NEEDS_RELEASE_VERSION}-${MATRIX_BUNDLE_ARCH}.zip"
           . releases/list-release-assets.sh
-          if ! download_release_asset_pair "$GITHUB_CTX_REPOSITORY" "$NEEDS_RELEASE_TAG" "$zip"; then
+          if download_release_asset_pair "$GITHUB_CTX_REPOSITORY" "$NEEDS_RELEASE_TAG" "$zip"; then
+            :
+          else
+            status=$?
+            if [ "$status" -eq 3 ]; then
+              echo "::notice::$zip is not on $NEEDS_RELEASE_TAG yet; skipping this AppImage."
+              echo "BUILD_THIS=false" >> "$GITHUB_ENV"
+              exit 0
+            fi
             echo "::error::Unable to stage $zip and its checksum from $NEEDS_RELEASE_TAG."
             exit 1
           fi
@@ -584,6 +562,10 @@ jobs:
     if: ${{ always() && needs.release.result == 'success' && inputs.publish != false }}
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Say what was built, and what was not
         env:
           GH_TOKEN: ${{ github.token }}
@@ -594,8 +576,8 @@ jobs:
           NEEDS_RELEASE_MATRIX: ${{ needs.release.outputs.matrix }}
         run: |
           set -euo pipefail
-          assets="$(gh release view --repo "$GITHUB_CTX_REPOSITORY" "$NEEDS_RELEASE_TAG" \
-            --json assets --jq '.assets[].name')"
+          . releases/list-release-assets.sh
+          assets="$(list_release_assets "$GITHUB_CTX_REPOSITORY" "$NEEDS_RELEASE_TAG")"
           python3 -c '
           import json, os, sys
           published = set(sys.stdin.read().splitlines())

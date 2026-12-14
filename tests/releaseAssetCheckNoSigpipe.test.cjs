@@ -222,15 +222,20 @@ test('AppImage and Flatpak stage retryable release pairs before verifying and un
     assert.ok(start >= 0);
     const unzip = workflow.indexOf('          unzip -q "$zip"', start);
     const step = workflow.slice(start, unzip).split('        run: |\n')[1].replace(/^ {10}/gm, '');
-    for (const [mode, tries, status] of [['retry', 2, 0], ['corrupt', 1, 1], ['offline', 3, 1]]) {
+    const modes = [['retry', 2, 0], ['corrupt', 1, 1], ['offline', 3, 1]];
+    if (name === 'AppImage') modes.push(['absent', 0, 0], ['inventory-error', 0, 1]);
+    for (const [mode, tries, status] of modes) {
       const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || path.join(ROOT, '.tools/tmp'), 'image-bundle-'));
       try {
         const result = bash(`
           cd "$ASSET_FIXTURE_DIR"
+          GITHUB_ENV="$ASSET_FIXTURE_DIR/github-env"
           GITHUB_CTX_REPOSITORY=wekan/wekan NEEDS_RELEASE_TAG=v13.53
           NEEDS_RELEASE_VERSION=13.53 MATRIX_BUNDLE_ARCH=arm64
           gh() {
             if [ "$2" = view ]; then
+              if [ "${mode}" = absent ]; then return 0; fi
+              if [ "${mode}" = inventory-error ]; then echo offline >&2; return 1; fi
               printf '%s\\n' wekan-13.53-arm64.zip wekan-13.53-arm64.zip.sha256sum
               return
             fi
@@ -250,6 +255,8 @@ test('AppImage and Flatpak stage retryable release pairs before verifying and un
         `, { ASSET_FIXTURE_DIR: dir, RELEASE_ASSETS_HELPER: path.join(ROOT, 'releases/list-release-assets.sh') });
         assert.equal(result.status, status, `${name}/${mode}: ${result.stdout}${result.stderr}`);
         assert.equal((result.stderr.match(/^attempt$/gm) || []).length, tries);
+        if (mode === 'absent') assert.equal(fs.readFileSync(path.join(dir, 'github-env'), 'utf8'), 'BUILD_THIS=false\n');
+        if (mode === 'inventory-error') assert.match(result.stderr, /Could not check the v13.53 release after three attempts/);
         if (mode === 'corrupt') assert.match(result.stdout, /does not match its published SHA-256 checksum/);
       } finally {
         fs.rmSync(dir, { recursive: true, force: true });
