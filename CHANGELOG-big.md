@@ -527,6 +527,16 @@ embedded activity points to a different work package or server.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8d57c560c7dbefa0400df26163dfa68fd92ead28">Resolve OpenProject export people from absolute catalog links</a>. Thanks to xet7.</summary>
+
+API export resolves assignees and responsible users when OpenProject
+advertises its project people catalog and choices with absolute links
+under the configured URL. Login matching still distinguishes people
+with the same display name.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
