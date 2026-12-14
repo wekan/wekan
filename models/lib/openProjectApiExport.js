@@ -1569,7 +1569,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           return false;
         });
         if (authorLink && (preview?._type !== 'Form' || Object.keys(validationErrors || {}).length ||
-            openProjectApiPath(payload?._links?.author?.href, servicePath) !== authorLink.href)) {
+            openProjectDurations.openProjectResourcePath(payload?._links?.author?.href, credentials.url) !== authorLink.href)) {
           delete body._links.author;
           authorLink = undefined;
         }
@@ -1583,7 +1583,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const preview = await postToCollection('/form', body).catch(() => undefined);
         const { validationErrors, payload } = preview?._embedded || {};
         if (preview?._type !== 'Form' || Object.keys(validationErrors || {}).length ||
-            openProjectApiPath(payload?._links?.status?.href, servicePath) !== body._links.status.href) {
+            openProjectDurations.openProjectResourcePath(payload?._links?.status?.href, credentials.url) !== body._links.status.href) {
           delete body._links.status;
           if (!Object.keys(body._links).length) delete body._links;
           if (!completionStatus) skipped += 1;
@@ -1594,7 +1594,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           const form = await postToCollection('/form', body).catch(() => undefined);
           const { validationErrors, payload } = form?._embedded || {};
           return form?._type === 'Form' && !Object.keys(validationErrors || {}).length &&
-            sameOpenProjectLabels(normalizeOpenProjectWorkPackagePaths(payload, servicePath)?._links?.labels,
+            sameOpenProjectLabels(normalizeOpenProjectWorkPackagePaths(payload, servicePath, credentials.url)?._links?.labels,
               body._links.labels, false);
         };
         if (!await checkLabels()) {
@@ -1636,7 +1636,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const preview = await postToCollection('/form', proposed).catch(() => undefined);
         const { schema, payload, validationErrors } = preview?._embedded || {};
         if (preview?._type === 'Form' && schema?.sprint?.writable === true &&
-            !Object.keys(validationErrors || {}).length && openProjectVersions.openProjectSprintAssignment(normalizeOpenProjectWorkPackagePaths(payload, servicePath)) === link.href) {
+            !Object.keys(validationErrors || {}).length && openProjectVersions.openProjectSprintAssignment(normalizeOpenProjectWorkPackagePaths(payload, servicePath, credentials.url)) === link.href) {
           sprintLink = link;
           body._links = proposed._links;
         }

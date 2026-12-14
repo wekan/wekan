@@ -595,8 +595,11 @@ export function normalizeOpenProjectWorkPackagePaths(workPackage, servicePath, b
   const links = {};
   for (const [field, { sourceLink = field, valid, sameWorkPackage }] of openProjectWorkPackagePathFields) {
     const link = workPackage._links[sourceLink];
-    if (typeof link?.href !== 'string' || !link.href.startsWith(servicePath + '/')) continue;
-    const href = link.href.slice(servicePath.length);
+    if (typeof link?.href !== 'string') continue;
+    const apiPath = resourcePath(link.href);
+    const href = apiPath?.startsWith('/api/v3/') ? apiPath
+      : servicePath && link.href.startsWith(servicePath + '/') ? link.href.slice(servicePath.length) : link.href;
+    if (href === link.href) continue;
     const sourceId = String(workPackage.id);
     if (sameWorkPackage && href.split('/').at(-2) !== sourceId) continue;
     if (field === 'self' && href !== `/api/v3/work_packages/${sourceId}`) continue;

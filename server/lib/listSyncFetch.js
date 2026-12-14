@@ -1549,7 +1549,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       });
     if (stillCurrent && !await stillCurrent()) return;
     const { payload: preview, validationErrors } = form?._embedded || {};
-    if (form?._type !== 'Form' || openProjectApiPath(preview?._links?.status?.href, servicePath) !== status.href ||
+    if (form?._type !== 'Form' || openProjectResourcePath(preview?._links?.status?.href, base) !== status.href ||
         Object.keys(validationErrors || {}).length) {
       delete payload._links.status;
       if (!Object.keys(payload._links).length) delete payload._links;
@@ -1565,7 +1565,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     const { schema, payload: preview, validationErrors } = form?._embedded || {};
     const compatibleDates = dueField === 'date' ? schema?.date?.type === 'Date'
       : schema?.dueDate?.type === 'Date' && !schema.date;
-    if (form?._type !== 'Form' || !compatibleDates || openProjectApiPath(preview?._links?.type?.href, servicePath) !== type.href ||
+    if (form?._type !== 'Form' || !compatibleDates || openProjectResourcePath(preview?._links?.type?.href, base) !== type.href ||
         Object.keys(validationErrors || {}).length) {
       delete payload._links.type;
       if (!Object.keys(payload._links).length) delete payload._links;

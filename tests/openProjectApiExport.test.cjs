@@ -807,7 +807,9 @@ test('exports uniquely matched destination status and priority links', async () 
 test('exports a status from the advertised collection only when the create form confirms it', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const status = { href: '/api/v3/statuses/4' };
-  for (const allowed of [true, false]) {
+  for (const mode of ['absolute', 'foreign', 'validation-error']) {
+    const allowed = mode === 'absolute';
+    const receipt = { href: (mode === 'foreign' ? 'https://other.example.test/subpath' : credentials.url) + status.href };
     const calls = [];
     const result = await createOpenProjectWorkPackages(credentials, '5', [
       { cardId: 'one', title: 'First', workFields: { status: 'Ready' } },
@@ -819,15 +821,15 @@ test('exports a status from the advertised collection only when the create form 
       ] } };
       if (path.endsWith('/form')) {
         if (body._links?.status) return { _type: 'Form', _embedded: {
-          validationErrors: allowed ? {} : { status: { message: 'Unavailable' } },
-          payload: { _links: { status } },
+          validationErrors: mode === 'validation-error' ? { status: { message: 'Unavailable' } } : {},
+          payload: { _links: { status: receipt } },
         } };
         return { _type: 'Form', _embedded: { schema: {
           status: { writable: true, _links: { allowedValues: { href: '/api/v3/statuses' } } },
         } } };
       }
       assert.deepEqual(body._links, allowed ? { status } : undefined);
-      return { ...packageResponse(1), _links: body._links };
+      return { ...packageResponse(1), _links: allowed ? { status: receipt } : undefined };
     });
     assert.deepEqual(calls, [
       '/api/v3/projects/5/work_packages/form', '/api/v3/statuses',
@@ -1247,7 +1249,7 @@ test('OpenProject API export reports labels rejected by the form or omitted from
         if (!body._links) return { _type: 'Form', _embedded: { schema: {
           labels: { writable: true, _links: { allowedValues: [{ ...label, title: 'Urgent' }] } },
         } } };
-        return { _type: 'Form', _embedded: { payload: { _links: { labels: confirmForm ? [label] : [] } } } };
+        return { _type: 'Form', _embedded: { payload: { _links: { labels: confirmForm ? [{ href: credentials.url + label.href }] : [] } } } };
       }
       assert.deepEqual(body._links, confirmForm ? { labels: [label] } : undefined);
       return { _type: 'WorkPackage', id: 1 };
@@ -2453,7 +2455,7 @@ test('OpenProject export assigns only an unambiguous project sprint confirmed by
     },
   });
   const href = '/api/v3/sprints/31';
-  const confirmed = { _links: { sprint: { href: prefix + href } } };
+  const confirmed = { _links: { sprint: { href: credentials.url + href } } };
   const titleOnly = { _links: { sprint: { title: 'Sprint A' } } };
   const embedded = id => ({ ...titleOnly, _embedded: { sprint: sprint(id, 'Sprint A') } });
   for (const mode of ['named', 'renamed', 'shared', 'ambiguous', 'denied', 'forbidden-catalog', 'unconfirmed',
