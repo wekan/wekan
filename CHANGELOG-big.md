@@ -1186,6 +1186,14 @@ times and report package setup failures separately from startup failures.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8478bd8387e25d41c034a2d136a0fc1067fe02fa">Record hosted Caddy CodeQL and test workflow results</a>. Thanks to xet7.</summary>
+
+The Caddy plugin test workflow uses the nested project's Go dependency
+lockfile for its cache instead of searching at the workflow checkout root.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
