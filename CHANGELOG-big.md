@@ -176,6 +176,13 @@ The History and time-correction tests passed locally.
 
 This release records completed build verification:
 
+- [Authenticate Fizzy attachment requests before signed redirects](https://github.com/wekan/wekan/commit/7b68156547b307e6b83e5b64b4b619da7a67150f).
+  WeKan authenticates the Fizzy blob request and follows signed storage
+  redirects without the bearer token. A live self-hosted Fizzy test verified
+  the exact disk-backed attachment bytes in import and List Sync, published
+  card states, steps, comments, capped assignees, and stable mappings when
+  a column was renamed and a card moved. Thanks to xet7.
+
 - [Verify live Focalboard import and List Sync](https://github.com/wekan/wekan/commit/74c8b87d39fd951d0125c5596f18416742a2f16b).
   Chromium verified WeKan API import and Sync with Focalboard 7.11.3
   standalone and Boards 8.0.0 on Mattermost Team Edition 11.7.16. Same-name

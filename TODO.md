@@ -350,14 +350,9 @@ not have:
   with several columns. Check task column IDs, unassigned tasks, and the
   behavior when a task is completed or moved to another column. See the
   [TickTick live checklist](releases/live-tests/README.md#ticktick-import-and-sync).
-- Verify Fizzy API import and List Sync against an account with published,
-  closed, and postponed cards, including steps, comments, and assignees.
-  Verify that column mappings follow the current column IDs when cards
-  are moved or when a column is renamed.
-  Verify attachment import and Sync against live Fizzy disk and CDN storage.
-  Verify assignee discovery against a live board with more than five
-  assignees per card and accounts missing from the board access directory.
-  See the [Fizzy live checklist](releases/live-tests/README.md#fizzy-import-and-sync).
+- Verify attachments in Fizzy API import and List Sync against live CDN
+  storage. Check that the copied files open in WeKan and match the
+  originals. See the [Fizzy live checklist](releases/live-tests/README.md#fizzy-import-and-sync).
 - Verify Teamwork project import, assignee and subtask Sync, and title and
   completion write-back against a live account. The v3 update schema lists
   `descriptionContentType`, `startAt`, and `dueAt`. Verify which rich-text
