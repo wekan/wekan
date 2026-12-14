@@ -720,6 +720,10 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
   const embedded = { ...workPackage._embedded };
   const costsPath = path + '/summarized_costs_by_type';
   const resourcePath = href => base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
+  const activitiesBelongToWorkPackage = rows => rows.every(row => {
+    const owner = row?._links?.workPackage?.href;
+    return owner === undefined || resourcePath(owner) === path;
+  });
   const costsLink = workPackage._links?.costsByType;
   if (costsLink?.href !== costsPath && resourcePath(costsLink?.href) === costsPath) {
     workPackage = { ...workPackage, _links: { ...workPackage._links, costsByType: { ...costsLink, href: costsPath } } };
@@ -751,9 +755,10 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
       continue;
     }
     const initialRows = Array.isArray(initial) ? initial
-      : key === 'revisions' ? initial?._embedded?.elements ?? initial?.elements : initial?.elements;
+      : ['activities', 'revisions'].includes(key) ? initial?._embedded?.elements ?? initial?.elements : initial?.elements;
     if (!requireComplete && Array.isArray(initialRows) &&
-        (Array.isArray(initial) || initial.total === initialRows.length)) {
+        (Array.isArray(initial) || initial.total === initialRows.length) &&
+        (key !== 'activities' || activitiesBelongToWorkPackage(initialRows))) {
       if (key === 'revisions' && (base || servicePath)) {
         embedded.revisions = normalizeOpenProjectApiRecordLinks(initialRows, servicePath, revisionLinkPath);
       }
@@ -762,6 +767,9 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
     const read = requireComplete && !['revisions', 'attachments'].includes(key) ? collection : optionalCollection;
     const rows = await read(get, `${path}/${key}`);
     if (rows) {
+      if (key === 'activities' && !activitiesBelongToWorkPackage(rows)) {
+        throw new Error('OpenProject returned activity for a different work package');
+      }
       if (key === 'revisions') {
         embedded.revisions = normalizeOpenProjectApiRecordLinks(rows, servicePath, revisionLinkPath);
       } else if (key === 'attachments' && (base || servicePath)) {
@@ -772,6 +780,8 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
             ? { ...row, _links: { ...row._links, container: { ...container, href: path } } } : row;
         });
       } else embedded[key] = rows;
+    } else if (key === 'activities' && Array.isArray(initialRows) && !activitiesBelongToWorkPackage(initialRows)) {
+      delete embedded.activities;
     } else if (key === 'revisions') {
       delete embedded.revisions;
       embedded.revisionsUnavailable = true;

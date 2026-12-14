@@ -2802,6 +2802,36 @@ test('OpenProject resolves untitled custom principal choices without copying acc
   assert.equal(synced.openProjectHierarchySelections['Review team'], undefined);
 });
 
+test('OpenProject import and List Sync reject activity belonging to another work package or server', async () => {
+  const { readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const base = 'https://projects.example.test/tracker';
+  const owner = '/api/v3/work_packages/8';
+  const activity = href => ({ id: 32, comment: { raw: 'Review complete' }, _links: { workPackage: { href } } });
+  const page = (...elements) => ({ total: elements.length, _embedded: { elements } });
+  const source = { id: 8, subject: 'Review' };
+  const expected = activity(base + owner);
+  const scope = { servicePath: '/tracker', base };
+  for (const href of [base + '/api/v3/work_packages/9', 'https://foreign.example.test/tracker' + owner]) {
+    const wrong = { ...activity(href), id: 33 };
+    const [recovered] = await readOpenProjectWorkPackageDetails(async path => {
+      assert.equal(path.split('?')[0], owner + '/activities');
+      return page(expected);
+    }, [{ ...source, _embedded: { activities: page(wrong) } }], ['comments'], scope);
+    assert.deepEqual(recovered._embedded.activities, [expected]);
+    assert.deepEqual(parseOpenProject([recovered]).tasks[0].comments.map(comment => comment.text), ['Review complete']);
+    await assert.rejects(readOpenProjectWorkPackageDetails(async () => page(expected, wrong),
+      [source], ['comments'], { ...scope, requireComplete: true }), /activity for a different work package/);
+    const [denied] = await readOpenProjectWorkPackageDetails(async () => {
+      throw Object.assign(new Error('Forbidden'), { status: 403 });
+    }, [{ ...source, _embedded: { activities: page(wrong) } }], ['comments'], scope);
+    assert.equal(denied._embedded.activities, undefined);
+  }
+  const [embedded] = await readOpenProjectWorkPackageDetails(assert.fail,
+    [{ ...source, _embedded: { activities: page(expected) } }], ['comments'], scope);
+  assert.deepEqual(embedded._embedded.activities, page(expected));
+});
+
 test('OpenProject activity reactions round-trip as counts and preserve the distinction between empty and unavailable', async () => {
   const { readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
