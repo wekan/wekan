@@ -107,6 +107,10 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- [Verify Azure DevOps scoped live field reads](https://github.com/wekan/wekan/commit/10e0bf142734aae666d7980bb3c7f7aeec572755).
+  The checker compares dates, tags and completion, and can require two
+  populated mappings with the same state name. Thanks to xet7.
+
 - [Check undated completion in TickTick live reads](https://github.com/wekan/wekan/commit/4838069f3224c8ccd7273732d06869cf5d05424f).
   Verify that a selected completed task produces an undated card from
   both project and mapped column reads. Thanks to xet7.

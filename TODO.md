@@ -363,8 +363,9 @@ not have:
 
 - Verify Azure DevOps Boards API import and List Sync against a live
   organization. Check custom states, including same-name states mapped from
-  different work item types in Board Settings. The read-only check compares
-  whole-project and scoped reads. Check date and tag changes and verify that
+  different work item types in Board Settings. Set
+  `WEKAN_LIVE_AZURE_DEVOPS_REQUIRE_SHARED_STATE=1` to require both mappings
+  in the read-only comparison. Check date and tag changes and verify that
   a move between mapped states keeps the card ID and local data. Check that
   an item the token can no longer read stays in place. See the
   [Azure DevOps live checklist](releases/live-tests/README.md#azure-devops-boards-import-and-sync).
