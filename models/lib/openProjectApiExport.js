@@ -1033,6 +1033,7 @@ async function createMissingVersions(credentials, projectId, candidates, request
   if (!candidates.length) return {};
   const projectPath = `/api/v3/projects/${projectId}`;
   const workspacePath = `/api/v3/workspaces/${projectId}`;
+  const resourcePath = href => openProjectDurations.openProjectResourcePath(href, credentials.url);
   const get = path => request(credentials.url + path, { method: 'GET', headers });
   let existing;
   try {
@@ -1083,7 +1084,7 @@ async function createMissingVersions(credentials, projectId, candidates, request
       continue;
     }
     const { validationErrors, payload } = form?._embedded || {};
-    const owner = openProjectApiPath(payload?._links?.definingProject?.href, servicePath);
+    const owner = resourcePath(payload?._links?.definingProject?.href);
     if (form?._type !== 'Form' || Object.keys(validationErrors || {}).length || payload?.name !== body.name ||
         payload.status !== 'open' || payload.sharing !== sharing || ![projectPath, workspacePath].includes(owner) ||
         (startDate && payload.startDate !== startDate) || (endDate && payload.endDate !== endDate) ||
@@ -1093,8 +1094,8 @@ async function createMissingVersions(credentials, projectId, candidates, request
     }
     try {
       const version = await request(endpoint, { method: 'POST', headers, body });
-      const href = openProjectApiPath(version?._links?.self?.href, servicePath);
-      const definingProject = openProjectApiPath(version?._links?.definingProject?.href, servicePath);
+      const href = resourcePath(version?._links?.self?.href);
+      const definingProject = resourcePath(version?._links?.definingProject?.href);
       if (version?._type === 'Version' && version.name === body.name && Number.isSafeInteger(version.id) &&
           version.id > 0 && version.sharing === sharing && href === `/api/v3/versions/${version.id}` &&
           [projectPath, workspacePath].includes(definingProject)) {
@@ -1115,12 +1116,13 @@ async function createMissingVersions(credentials, projectId, candidates, request
     ...(uncertain ? { versionOutcomeUnknown: true } : {}), pendingVersionStatuses };
 }
 
-async function finalizeVersionStatus(credentials, headers, request, pending, servicePath) {
+async function finalizeVersionStatus(credentials, headers, request, pending) {
+  const resourcePath = link => openProjectDurations.openProjectResourcePath(link, credentials.url);
   const { id, href, definingProject, status } = pending;
   const endpoint = credentials.url + href;
   const matchesVersion = candidate => candidate?._type === 'Version' && candidate.id === id &&
-    openProjectApiPath(candidate._links?.definingProject?.href, servicePath) === definingProject &&
-    openProjectApiPath(candidate._links?.self?.href, servicePath) === href;
+    resourcePath(candidate._links?.definingProject?.href) === definingProject &&
+    resourcePath(candidate._links?.self?.href) === href;
   const body = { status };
   try {
     const current = await request(endpoint, { method: 'GET', headers });
@@ -1131,8 +1133,8 @@ async function finalizeVersionStatus(credentials, headers, request, pending, ser
     if (form?._type !== 'Form' || Object.keys(validationErrors || {}).length || payload?.status !== status ||
         (payload._type !== undefined && payload._type !== 'Version') ||
         (payload.id !== undefined && payload.id !== id) ||
-        (Object.hasOwn(payload._links || {}, 'definingProject') && openProjectApiPath(payload._links.definingProject?.href, servicePath) !== definingProject) ||
-        (Object.hasOwn(payload._links || {}, 'self') && openProjectApiPath(payload._links.self?.href, servicePath) !== href)) return false;
+        (Object.hasOwn(payload._links || {}, 'definingProject') && resourcePath(payload._links.definingProject?.href) !== definingProject) ||
+        (Object.hasOwn(payload._links || {}, 'self') && resourcePath(payload._links.self?.href) !== href)) return false;
   } catch {
     return false;
   }
@@ -1796,7 +1798,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   for (const [name, pending] of pendingVersionStatuses) {
     if (versionsWithUnconfirmedCards.has(name)) continue;
     try {
-      if (await finalizeVersionStatus(credentials, headers, request, pending, servicePath)) {
+      if (await finalizeVersionStatus(credentials, headers, request, pending)) {
         pendingVersionStatuses.delete(name);
       }
     } catch (error) {

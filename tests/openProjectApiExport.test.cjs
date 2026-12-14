@@ -2392,9 +2392,9 @@ test('OpenProject API export finalizes newly created versions only after confirm
   for (const [status, mode] of [['locked', 'confirmed'], ['closed', 'confirmed'],
     ['locked', 'compact-form'], ['locked', 'wrong-form'], ['locked', 'missing'],
     ['locked', 'defaulted'], ['locked', 'malformed'],
-    ['locked', 'prefixed'], ['closed', 'prefixed'], ['locked', 'foreign-form']]) {
-    const keepOpen = !['confirmed', 'compact-form', 'prefixed'].includes(mode);
-    const prefix = ['prefixed', 'foreign-form'].includes(mode) ? '/subpath' : '';
+    ['locked', 'absolute'], ['locked', 'prefixed'], ['closed', 'prefixed'], ['locked', 'foreign-form']]) {
+    const keepOpen = !['confirmed', 'compact-form', 'prefixed', 'absolute'].includes(mode);
+    const prefix = mode === 'absolute' ? credentials.url : ['prefixed', 'foreign-form'].includes(mode) ? '/subpath' : '';
     const links = { definingProject: { href: prefix + '/api/v3/projects/5' } };
     let version;
     const writes = [];
