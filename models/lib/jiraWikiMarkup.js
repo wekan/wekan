@@ -583,8 +583,9 @@ function wikiBlocks(text, renderInline, preserveTableLiterals) {
     let match;
     if ((match = /^\s*h([1-6])\.([ \t]*)(\S.*)$/.exec(line))) {
       const [, level, spacing, heading] = match;
-      const before = Boolean(lines[index - 1]?.trim());
-      const after = Boolean(lines[index + 1]?.trim());
+      // Markdown treats spaces and tabs as blank, but renders a non-breaking space.
+      const before = /[^ \t]/.test(lines[index - 1] ?? '');
+      const after = /[^ \t]/.test(lines[index + 1] ?? '');
       if (spacing !== ' ' || before || after) {
         out.push(`<!-- jira-wiki-heading:${encodeURIComponent(spacing)}:${Number(before)}:${Number(after)} -->`);
       }

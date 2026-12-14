@@ -2919,6 +2919,16 @@ require('node:test').test('Jira Data Center edits preserve spacing in wiki lists
   assertEquivalentDescription(edit, jiraWikiToMarkdown(written));
 });
 
+require('node:test').test('Jira Data Center edits keep headings adjacent to non-breaking spaces', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const before = 'Before\n\n!Preview image.png|thumbnail!\n\n\u00a0\nh3. Steps\n # First';
+  const edit = jiraWikiToMarkdown(before).replace('Before', 'Updated');
+  const written = jiraDataCenterDescription(edit, before, jiraWikiToMarkdown);
+  assert.equal(written, before.replace('Before', 'Updated'));
+  assertEquivalentDescription(edit, jiraWikiToMarkdown(written));
+});
+
 require('node:test').test('Jira Data Center edits preserve spaces around standalone thumbnails', async () => {
   const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
