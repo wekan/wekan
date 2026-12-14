@@ -122,6 +122,11 @@ This release fixes List Sync test coverage:
 
 This release improves API import and verification:
 
+- [Preserve embedded Jira Cloud links inside expandable sections](https://github.com/wekan/wekan/commit/3c8bcbe84d67634c996a7d011b7ea9262724e908).
+  Description edits keep the original embedded link and its layout beside
+  existing media. The read-only check verifies its original position.
+  Thanks to xet7.
+
 - [Recover attachments from older WeKan ZIP exports](https://github.com/wekan/wekan/commit/6047a8d2e4f059f8111e5f0391eb8976a72cae80).
   Imports match complete attachment IDs, including IDs with dashes, and recover
   uniquely named files from older archives. Ambiguous files are skipped.

@@ -277,7 +277,8 @@ Completed import, export and sync changes are recorded in the
     in write-back. Verify that a live Jira Cloud project accepts edits to
     descriptions containing inline media, embedded links, Jira-managed
     links with metadata, or a block link card inside an expandable section
-    or table cell. Verify centered and end-aligned headings and paragraphs,
+    or table cell. Include an embedded link next to media in an expandable
+    section. Verify centered and end-aligned headings and paragraphs,
     including text in table cells. Use the [read-only Jira Cloud description check](releases/live-tests/README.md#jira-cloud-description)
     with the alignment issue to verify the outgoing document before testing
     the write. Use its indentation issue option to verify the outgoing
