@@ -1840,7 +1840,7 @@ export async function fetchOpenProjectCardTimeEntries(source, credential, extern
     Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}`, Accept: 'application/hal+json',
   };
   const get = async path => (await fetchJson(base + path, headers)).body;
-  const projectId = /^\d+$/.test(project) ? project : (await readOpenProjectProject(get, project))?.id;
+  const projectId = /^\d+$/.test(project) ? project : (await readOpenProjectProject(get, project, base))?.id;
   return readOpenProjectTimeEntries(get, projectId, [externalId], base);
 }
 
@@ -1864,7 +1864,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
   const catalogEligible = !filterId && !statusId && (fields.includes('sprint') || fields.includes('releases'));
   const needsHierarchy = fields.includes('openProjectHierarchy');
   const needsProjectId = filterId || needsTimeEntries || catalogEligible || needsHierarchy;
-  const readProjectId = async () => String((await readOpenProjectProject(get, project))?.id || '');
+  const readProjectId = async () => String((await readOpenProjectProject(get, project, base))?.id || '');
   const projectId = needsProjectId && !/^\d+$/.test(project) ? await readProjectId() : project;
   if (filterId && !/^[1-9]\d*$/.test(projectId)) throw new Error('Invalid OpenProject query project');
   const filters = statusId ? [{ status_id: { operator: '=', values: [statusId] } }] : [];

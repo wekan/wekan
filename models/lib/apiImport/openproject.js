@@ -1373,7 +1373,7 @@ export async function list(credentials, request) {
 export async function listSyncStatuses(credentials, projectId, request) {
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(projectId)) throw new Error('Choose an OpenProject project.');
   const get = reader(credentials, request);
-  const project = await readOpenProjectProject(get, projectId);
+  const project = await readOpenProjectProject(get, projectId, credentials.url);
   if (!project || (String(project.id) !== projectId && project.identifier !== projectId)) {
     throw new Error('Invalid OpenProject project');
   }
@@ -1388,7 +1388,7 @@ export async function listSyncStatuses(credentials, projectId, request) {
 export async function listSyncSavedFilters(credentials, projectId, request) {
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(projectId)) throw new Error('Choose an OpenProject project.');
   const get = reader(credentials, request);
-  const project = await readOpenProjectProject(get, projectId);
+  const project = await readOpenProjectProject(get, projectId, credentials.url);
   if (!Number.isSafeInteger(project?.id) || project.id < 1 ||
       (String(project.id) !== projectId && project.identifier !== projectId)) {
     throw new Error('Invalid OpenProject project');
@@ -1404,19 +1404,29 @@ export async function listSyncSavedFilters(credentials, projectId, request) {
   });
 }
 
-export async function readOpenProjectProject(get, id) {
+export async function readOpenProjectProject(get, id, base) {
   const key = encodeURIComponent(id);
+  let project;
+  let workspaceEndpoint = false;
   try {
-    return await get(`/api/v3/projects/${key}`);
+    project = await get(`/api/v3/projects/${key}`);
   } catch (error) {
     if (![404, 410].includes(error.status)) throw error;
-    const workspace = await get(`/api/v3/workspaces/${key}`);
-    if (workspace?._type !== 'Project' ||
-        (/^\d+$/.test(id) ? String(workspace.id) !== id : workspace.identifier !== id)) {
-      throw new Error('Invalid OpenProject project');
-    }
-    return workspace;
+    workspaceEndpoint = true;
+    project = await get(`/api/v3/workspaces/${key}`);
   }
+  const type = project?._type;
+  const href = project?._links?.self?.href;
+  const path = base ? openProjectResourcePath(href, base) : href;
+  const projectId = String(project?.id);
+  const matchesKey = /^\d+$/.test(id) ? projectId === id
+    : project?.identifier === id || (!workspaceEndpoint && project?.identifier === undefined);
+  if (!/^[1-9]\d{0,15}$/.test(projectId) || !Number.isSafeInteger(Number(projectId)) ||
+      ((workspaceEndpoint || type !== undefined) && type !== 'Project') || !matchesKey ||
+      (href !== undefined && ![`/api/v3/projects/${projectId}`, `/api/v3/workspaces/${projectId}`].includes(path))) {
+    throw new Error('Invalid OpenProject project');
+  }
+  return project;
 }
 
 export function openProjectSchemaPath(link) {
@@ -1431,7 +1441,7 @@ export async function fetch(credentials, id, request, fields) {
   }
   const get = reader(credentials, request);
   const path = `/api/v3/projects/${id}`;
-  const project = await readOpenProjectProject(get, id);
+  const project = await readOpenProjectProject(get, id, credentials.url);
   if (String(project?.id) !== id || typeof project.name !== 'string') throw new Error('Invalid OpenProject project');
   const includeCustomFields = !fields?.length || fields.includes('custom-fields');
   const schemas = new Map();

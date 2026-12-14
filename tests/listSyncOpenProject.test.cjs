@@ -690,6 +690,18 @@ test('OpenProject Sync paginates a saved query and refuses a different project',
   const workspaceLink = new URL('/api/v3/workspaces/5/', source.url).href;
   const { context, calls } = harness([{ body: { id: 5 } }, queryPage(1, '/api/v3/projects/5'), queryPage(2, workspaceLink)]);
   const result = await context.fetchOpenProjectWorkPackages(querySource, { token: 'fixture' });
+  for (const body of [
+    { id: 5, identifier: 'different-project' },
+    { _type: 'Program', id: 5, identifier: source.projectKey },
+    { id: 5, identifier: source.projectKey, _links: { self: { href: '/api/v3/projects/6' } } },
+    { id: 5, identifier: source.projectKey, _links: { self: { href: 'https://other.example.test/api/v3/projects/5' } } },
+  ]) {
+    const invalid = harness([{ body }]);
+    await assert.rejects(invalid.context.fetchOpenProjectWorkPackages(querySource, { token: 'fixture' }),
+      /Invalid OpenProject project/);
+    assert.equal(invalid.calls.length, 1);
+  }
+
   assert.deepEqual(Array.from(result._embedded.elements, item => item.id), [1, 2]);
   assert.equal(new URL(calls[0].url).pathname, '/api/v3/projects/demo-project');
   assert.equal(new URL(calls[1].url).pathname, '/api/v3/queries/21');
