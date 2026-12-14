@@ -1083,6 +1083,14 @@ the board, preventing duplicate cards when source pages overlap.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/dac2d9fd4ed2162b970f006c052e58b0550dcab4">Check Basecamp assignee visibility in the read-only live check</a>. Thanks to xet7.</summary>
+
+The Basecamp check can verify visible, mixed visible and redacted, or
+empty assignee snapshots from List Sync without printing email addresses.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
