@@ -540,7 +540,7 @@ not have:
 - Verify notification scheme import on live Jira Cloud and Data Center projects.
   Check which Data Center versions return event details and how they expose them.
 - Verify project role detail import on live Jira Cloud and Data Center
-  projects using credentials with and without access to role details.
+  projects using credentials with access to role details.
 - Verify project priority import against live Jira Cloud and Data Center
   projects with a restricted priority catalog and a configured default.
   The public projects checked returned HTTP 401 for the priority metadata

@@ -107,6 +107,13 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Verify that Jira imports continue when project role details require
+  sign-in. A public [Cloud project](https://ecosystem.atlassian.net/browse/ABD)
+  supplied issues and project metadata. A public
+  [Data Center project](https://jira.atlassian.com/browse/SER) also supplied
+  seven role names. JSON export retained the metadata available on both
+  projects. Thanks to xet7.
+
 - Sum OpenProject worklog durations before rounding imported card time.
   This keeps rounding differences from accumulating across time entries.
   Thanks to xet7.
