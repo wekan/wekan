@@ -14,6 +14,7 @@ const page = (data, cursor = null) => ({ data, has_more: cursor !== null, next_c
 test('Plane API import selects a workspace project and reads all work item pages', async () => {
   const { list, fetch } = await import('../models/lib/apiImport/planeapi.js');
   const { parsePlaneApi } = await import('../models/lib/planeApiFormat.js');
+  const { planImportedTask } = await import('../models/lib/importedTaskPlan.js');
   const projectInfo = { id: project, name: 'Roadmap', description_html: '<p>Board details</p>' };
   const makeItem = (id, name, extra) => ({ id, name, project_id: project, state_id: state, ...extra });
   let fault;
@@ -54,6 +55,9 @@ test('Plane API import selects a workspace project and reads all work item pages
   assert.equal(result.tasks[1].parent_ref, parent);
   assert.deepEqual(result.tasks[1].tags, []);
   assert.equal(result.tasks[1].dueComplete, true);
+  const completed = planImportedTask(result.tasks[1], { source: 'planeapi' }).card;
+  assert.equal(completed.dueAt, undefined);
+  assert.equal(completed.dueComplete, true);
   fault = 'scope';
   await assert.rejects(fetch(credentials, project, request), /outside the selected project/);
   fault = 'cursor';
