@@ -71,13 +71,11 @@ details; WeKan's are below.
   [RISC-V Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-fff919ba874d8cb00b34d633aa5d8664/+build/3381574)
   was still queued on December 12. Recover it after Launchpad finishes. The current workflow's Launchpad
   retry and variant planner fixtures both pass.
-- Finish the remaining v13.52 release assets. Both RISC-V Snap packages
-  remain at 13.37 in the Store. The v13.52
-  [RISC-V Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-f224133ad03562c95ec8c41b3301f879/+build/3383783)
-  was still queued on December 12. The
-  [hosted job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150060444844)
-  ended without a Snap and skipped Store and GitHub publishing. Rerun
-  the job after Launchpad finishes to recover and publish that build.
+- Finish the remaining v13.52 release assets. Verify strict snapd startup
+  for the RISC-V WeKan and Ondra Snaps staged with their SHA-256 files in
+  `.tools/recovery/v13.52-riscv64-snap/`. Attach both packages and their
+  checksums to the [v13.52 release](https://github.com/wekan/wekan/releases/tag/v13.52)
+  after verification.
   Attach the two staged v13.52 Flatpaks and their checksum files from
   `.tools/recovery/v13.52-flatpak/` to the GitHub release. Both staged
   Flatpaks and the ARMHF AppImage passed SHA-256 and MD5 verification

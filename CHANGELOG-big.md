@@ -213,10 +213,11 @@ This release records the v13.54 Snap recovery:
 
 This release records completed build verification:
 
-- Rebuilt the v13.53, v13.55 and v13.56 RISC-V WeKan and Ondra Snaps using
-  each release's verified application bundle and the matching RISC-V core24
-  Snap recipe. The six manifests identify the matching release and architecture,
-  and all six packages matched their staged SHA-256 files. Thanks to xet7.
+- Rebuilt the v13.52, v13.53, v13.55 and v13.56 RISC-V WeKan and Ondra
+  Snaps using each release's verified application bundle and the matching
+  RISC-V core24 Snap recipe. The eight manifests identify the matching release
+  and architecture. All eight packages matched their staged SHA-256 files.
+  Thanks to xet7.
 
 - Built the v13.54 RISC-V WeKan Snap from its tagged recipe. It matched
   its SHA-256 file, served `/healthz` and `/sign-in` using FerretDB under
