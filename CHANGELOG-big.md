@@ -805,6 +805,15 @@ that the worklog collection could not be read completely.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5ada93bae360c6cab8a9ab1f660a4c208f4cc32b">Keep OpenProject board imports running with incomplete linked records</a>. Thanks to xet7.</summary>
+
+Board import keeps the work packages when a file link, repository record,
+or pipeline collection returns invalid pagination. The import report
+identifies the missing records.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
