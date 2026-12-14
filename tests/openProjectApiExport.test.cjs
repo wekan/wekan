@@ -1252,6 +1252,7 @@ test('OpenProject assignment matches one destination user and rejects ambiguous 
     { cardId: 'three', title: 'Third', assigneeName: 'Group' },
     { cardId: 'four', title: 'Fourth', assigneeName: '' },
     { cardId: 'five', title: 'Fifth', assigneeName: 'Taylor', assigneeLogin: 'taylor-2' },
+    { cardId: 'six', title: 'Sixth', assigneeName: 'Alex', assigneeLogin: 'taylor-2', responsibleName: 'Jordan' },
   ], async (url, { method, body }) => {
     if (url.endsWith('/form')) {
       assert.equal(body.assigneeName, undefined);
@@ -1277,8 +1278,9 @@ test('OpenProject assignment matches one destination user and rejects ambiguous 
     { subject: 'First', _links: { assignee: { href: '/api/v3/users/11' }, responsible: { href: '/api/v3/users/15' } } },
     { subject: 'Second' }, { subject: 'Third' }, { subject: 'Fourth' },
     { subject: 'Fifth', _links: { assignee: { href: '/api/v3/users/13' } } },
+    { subject: 'Sixth', _links: { responsible: { href: '/api/v3/users/15' } } },
   ]);
-  assert.equal(result.skippedWorkFields, 4);
+  assert.equal(result.skippedWorkFields, 5);
 });
 
 test('exports assignees from complete workspace collections without pagination metadata', async () => {

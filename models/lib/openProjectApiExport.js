@@ -1428,11 +1428,13 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const embedded = property?._embedded?.allowedValues;
         const byLogin = field === 'assignee' && property?.writable === true &&
             OPENPROJECT_TEXT_FIELDS.priority.valid(assigneeLogin) && Array.isArray(embedded)
-          ? new Set(embedded.filter(row => row?.login === assigneeLogin && row.name === people[field] &&
+          ? embedded.filter(row => row?.login === assigneeLogin &&
               typeof row._links?.self?.href === 'string' && userPath.test(row._links.self.href))
-            .map(row => row._links.self.href)) : new Set();
-        const link = byLogin.size === 1 ? { href: byLogin.values().next().value }
-          : byLogin.size === 0 ? allowedWorkLink(people[field], property, userPath) : undefined;
+          : [];
+        // A visible login that disagrees with the name must not fall through
+        // to a different person with the requested display name.
+        const link = !byLogin.length ? allowedWorkLink(people[field], property, userPath)
+          : byLogin.length === 1 && byLogin[0].name === people[field] ? { href: byLogin[0]._links.self.href } : undefined;
         if (link) (body._links ||= {})[field] = link;
         else skipped += 1;
       }
