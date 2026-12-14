@@ -917,13 +917,10 @@ const canonicalRelationTypes = new Map([
   ['partof', 'includes'], ['required', 'requires'],
 ]);
 
-function confirmsRelation(result, { from, to, type, description, lag }, servicePath) {
-  const responseFrom = result._links?.from?.href;
-  const responseTo = result._links?.to?.href;
-  const matchesId = (href, id) => {
-    const path = `/api/v3/work_packages/${id}`;
-    return href === path || href === servicePath + path;
-  };
+function confirmsRelation(result, { from, to, type, description, lag }, base) {
+  const responseFrom = openProjectDurations.openProjectResourcePath(result._links?.from?.href, base);
+  const responseTo = openProjectDurations.openProjectResourcePath(result._links?.to?.href, base);
+  const matchesId = (href, id) => href === `/api/v3/work_packages/${id}`;
   const same = result.type === type && matchesId(responseFrom, from) && matchesId(responseTo, to);
   const reverseType = type === 'relates' ? type : canonicalRelationTypes.get(type);
   const reversed = reverseType && result.type === reverseType &&
@@ -938,7 +935,7 @@ async function createRelations(credentials, headers, cards, createdIds, request)
   if (!links.size && !skippedDependencies) return {};
 
   const sourceDetails = sourceRelationDetails(cards, byCard);
-  const servicePath = new URL(credentials.url).pathname.replace(/\/+$/, '');
+  const relationIds = new Set();
   let createdDependencies = 0, skippedDetails = 0;
   const counts = () => ({ createdDependencies, skippedDependencies, skippedDetails });
   for (const [key, link] of links) {
@@ -960,11 +957,15 @@ async function createRelations(credentials, headers, cards, createdIds, request)
     }
     const identifiesRelation = result?.type !== undefined ||
       result?._links?.from !== undefined || result?._links?.to !== undefined;
+    const self = result?._links?.self?.href;
     if (result?._type !== 'Relation' || !Number.isSafeInteger(result.id) || result.id < 1 ||
-        ((source || identifiesRelation) && !confirmsRelation(result, source || link, servicePath))) {
+        relationIds.has(result.id) || (self !== undefined &&
+          openProjectDurations.openProjectResourcePath(self, credentials.url) !== `/api/v3/relations/${result.id}`) ||
+        ((source || identifiesRelation) && !confirmsRelation(result, source || link, credentials.url))) {
       return { ...counts(),
         dependencyFailure: { ...requestFailure(), remaining: links.size - createdDependencies - 1 } };
     }
+    relationIds.add(result.id);
     createdDependencies++;
   }
   return counts();

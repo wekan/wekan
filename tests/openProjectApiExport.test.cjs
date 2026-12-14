@@ -585,14 +585,19 @@ test('confirms reported OpenProject relation endpoints before counting export su
     { ...cards[0], cardDependencies: [{ cardId: 'two', type: 'related-to' }] },
     cards[1],
   ];
-  for (const [type, to, success] of [['relates', 1, true], ['blocks', 1, false], ['relates', 3, false]]) {
+  for (const [type, to, success, self = credentials.url + '/api/v3/relations/3'] of [
+    ['relates', 1, true], ['blocks', 1, false], ['relates', 3, false],
+    ['relates', 1, false, '/api/v3/relations/4'],
+    ['relates', 1, false, 'https://other.invalid/subpath/api/v3/relations/3'],
+  ]) {
     let count = 0;
     const result = await createOpenProjectWorkPackages(credentials,
       '5', selected, async url => {
         if (!url.endsWith('/relations')) return packageResponse(++count);
         return { _type: 'Relation', id: 3, type, _links: {
-          from: { href: '/subpath/api/v3/work_packages/2' },
+          from: { href: credentials.url + '/api/v3/work_packages/2/' },
           to: { href: '/subpath/api/v3/work_packages/' + to },
+          self: { href: self },
         } };
       });
     assert.equal(result.created.length, 2);
