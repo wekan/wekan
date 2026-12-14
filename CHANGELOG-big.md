@@ -937,6 +937,15 @@ verified files.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8ac8812392fd2f2409092086d595bbe3eca4f382">Check published AppImage checksums even without the source bundle</a>. Thanks to xet7.</summary>
+
+The AppImage publication summary checks the full artifact set whenever
+any of its files are present, including releases where the source ZIP
+was removed. It reports incomplete image and checksum sets.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
