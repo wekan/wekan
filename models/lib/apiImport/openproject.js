@@ -496,13 +496,9 @@ async function readRepositoryPipelines(get, mergeRequests, resourcePath) {
   return pipelines;
 }
 
-async function readCustomActionRecords(get, links, servicePath, cache) {
+async function readCustomActionRecords(get, links, resourcePath, cache) {
   if (!Array.isArray(links) || links.length > 100) return undefined;
-  const paths = links.map(link => {
-    const href = link?.href;
-    return servicePath && typeof href === 'string' && href.startsWith(servicePath + '/')
-      ? href.slice(servicePath.length) : href;
-  });
+  const paths = links.map(link => resourcePath(link?.href));
   if (new Set(paths).size !== paths.length ||
       paths.some(path => typeof path !== 'string' || !/^\/api\/v3\/custom_actions\/[1-9]\d{0,15}$/.test(path))) return undefined;
   const rows = [];
@@ -513,7 +509,7 @@ async function readCustomActionRecords(get, links, servicePath, cache) {
     }));
     const row = await cache.get(path);
     if (row?._type !== 'CustomAction' || typeof row.name !== 'string' ||
-        !Object.hasOwn(row, 'description') || ![path, servicePath + path].includes(row._links?.self?.href)) return undefined;
+        !Object.hasOwn(row, 'description') || resourcePath(row._links?.self?.href) !== path) return undefined;
     rows.push({ ...row, _links: { self: { href: path } } });
   }
   return rows;
@@ -854,7 +850,7 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
       (requireComplete || !embedded.customActions)) {
     const links = workPackage._links?.customActions;
     if (links !== undefined) {
-      const rows = await readCustomActionRecords(get, links, servicePath, actionCache);
+      const rows = await readCustomActionRecords(get, links, resourcePath, actionCache);
       if (rows) {
         embedded.customActions = rows;
         delete embedded.customActionsUnavailable;

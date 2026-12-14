@@ -2736,6 +2736,29 @@ test('OpenProject preserves available custom action descriptions without importi
   assert.deepEqual(document._embedded.elements[0]._embedded.customActions, [expected]);
   assert.equal(parseOpenProject(document).tasks[0].custom_fields[name], customFields[name]);
 
+  const base = 'https://projects.example.test/tracker';
+  const absolute = { ...source, _links: { customActions: [{ href: base + href, title: action.name }] } };
+  const absoluteAction = { ...action, _links: { ...action._links, self: { href: base + href } } };
+  const options = { requireComplete: true, servicePath: '/tracker', base };
+  const [prefixed] = await readOpenProjectWorkPackageDetails(async path => {
+    assert.equal(path, href);
+    return absoluteAction;
+  }, [absolute], fields, options);
+  assert.deepEqual(JSON.parse(openProjectTextValue(prefixed, fields[0])), [expected]);
+  for (const prefix of ['https://foreign.example.test/tracker', 'https://projects.example.test/other']) {
+    const otherAction = { ...absoluteAction, _links: { self: { href: prefix + href } } };
+    const [wrongReceipt] = await readOpenProjectWorkPackageDetails(async () => otherAction, [absolute], fields, options);
+    assert.equal(wrongReceipt._embedded.customActionsUnavailable, true);
+    const [wrongLink] = await readOpenProjectWorkPackageDetails(assert.fail, [{
+      ...source, _links: { customActions: [{ href: prefix + href }] },
+    }], fields, options);
+    assert.equal(wrongLink._embedded.customActionsUnavailable, true);
+  }
+  const [duplicated] = await readOpenProjectWorkPackageDetails(assert.fail, [{
+    ...source, _links: { customActions: [{ href }, { href: base + href }] },
+  }], fields, options);
+  assert.equal(duplicated._embedded.customActionsUnavailable, true);
+
   const blocked = async () => { throw Object.assign(new Error('Unavailable'), { status: 403 }); };
   const [unavailable, empty, invalid] = await readOpenProjectWorkPackageDetails(blocked, [
     detail,
