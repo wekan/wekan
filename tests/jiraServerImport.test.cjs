@@ -2909,6 +2909,16 @@ require('node:test').test('editing Jira Cloud prose preserves a list item that s
   }
 });
 
+require('node:test').test('Jira Data Center edits preserve spacing in wiki lists with thumbnails', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const before = 'Before\n\n #  !Préview image.png|thumbnail! \n\t# Next\t\n #*  Nested';
+  const edit = jiraWikiToMarkdown(before).replace('Before', 'After');
+  const written = jiraDataCenterDescription(edit, before, jiraWikiToMarkdown);
+  assert.equal(written, before.replace('Before', 'After'));
+  assertEquivalentDescription(edit, jiraWikiToMarkdown(written));
+});
+
 require('node:test').test('editing Jira Cloud prose preserves unchanged code line endings', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

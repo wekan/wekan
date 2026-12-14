@@ -107,6 +107,11 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Preserve Jira Data Center wiki list spacing during description edits.
+  A read-only check on [JRASERVER-76205](https://jira.atlassian.com/browse/JRASERVER-76205)
+  kept the original lists, file references, and thumbnails with spaces in
+  their filenames while preparing an appended paragraph. Thanks to xet7.
+
 - Preserve original line endings inside unchanged Jira Cloud code blocks
   when editing the surrounding description. Verified both code blocks in
   [FRGE-450](https://ecosystem.atlassian.net/browse/FRGE-450). Thanks to xet7.

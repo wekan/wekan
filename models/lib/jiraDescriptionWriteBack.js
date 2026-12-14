@@ -1104,6 +1104,12 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           const inline = tokens[index]?.type === 'paragraph_open' && tokens[index + 1];
           const [open, end] = inline?.children || [];
           const marker = !wiki && open?.type === 'html_inline' && jiraListIdsTag.exec(open.content);
+          const spacing = wiki && open?.type === 'html_inline' &&
+            /^<span data-jira-wiki-list-spacing="((?:%20|%09)*):((?:%20|%09)+):((?:%20|%09)*)">$/.exec(open.content);
+          if (spacing) {
+            if (end?.type !== 'html_inline' || end.content !== '</span>') unsupported();
+            inline.children = inline.children.slice(2);
+          }
           let itemId;
           let codeFirst;
           let nestedFirst;
@@ -1140,7 +1146,13 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
             children.unshift({ type: 'paragraph' });
           }
           if (!supportedListItem(children, wiki)) unsupported();
-          items.push({ type: 'listItem', ...(itemId ? { attrs: { localId: itemId } } : {}), content: children });
+          const itemAttrs = spacing ? {
+            leading: decodeURIComponent(spacing[1]),
+            spacing: decodeURIComponent(spacing[2]),
+            trailing: decodeURIComponent(spacing[3]),
+          }
+            : itemId ? { localId: itemId } : undefined;
+          items.push({ type: 'listItem', ...(itemAttrs ? { attrs: itemAttrs } : {}), content: children });
         }
         if (tokens[index++]?.type !== close) unsupported();
         const dashList = wiki && !ordered && token.markup === '+';
@@ -1348,7 +1360,7 @@ function wikiList(block, parents = '') {
     if ((dashList && children.length) || children.some(child => !['bulletList', 'orderedList'].includes(child.type))) unsupported();
     const text = wikiInline(paragraph.content);
     if (text.includes('\n')) unsupported();
-    return [`${prefix} ${text}`, ...children.map(child => wikiList(child, prefix))];
+    return [`${item.attrs?.leading ?? ''}${prefix}${item.attrs?.spacing ?? ' '}${text}${item.attrs?.trailing ?? ''}`, ...children.map(child => wikiList(child, prefix))];
   }).join('\n');
 }
 

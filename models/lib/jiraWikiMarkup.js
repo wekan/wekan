@@ -597,14 +597,17 @@ function wikiBlocks(text, renderInline, preserveTableLiterals) {
       if (before || after) out.push(`> <div data-jira-quote-paragraph="${Number(before)}:${Number(after)}"></div>`, '>');
       out.push(`> ${renderInline(match[1])}`);
       if (after) out.push('');
-    } else if ((match = /^\s*([*#-]+)\s+(.*)$/.exec(line)) && !/^-{2,}$/.test(match[1])
-      && (match[1].length === 1 || /^[*#]+$/.test(match[1]))) {
+    } else if ((match = /^([ \t]*)([*#-]+)([ \t]+)(.*)$/.exec(line)) && !/^-{2,}$/.test(match[2])
+      && (match[2].length === 1 || /^[*#]+$/.test(match[2]))) {
       // * bullet, # numbered, ** and #* nested: each level by the last mark.
-      const marks = match[1];
+      const [, leading, marks, spacing, item] = match;
       const indent = '   '.repeat(marks.length - 1);
       // A Markdown plus bullet retains Jira's alternate dash marker.
       const bullet = { '#': '1.', '*': '-', '-': '+' }[marks.at(-1)];
-      out.push(`${indent}${bullet} ${renderInline(match[2])}`);
+      const trailing = /[ \t]*$/.exec(item)[0];
+      const sourceSpacing = leading || spacing !== ' ' || trailing
+        ? '<span data-jira-wiki-list-spacing="' + [leading, spacing, trailing].map(encodeURIComponent).join(':') + '"></span>' : '';
+      out.push(`${indent}${bullet} ${sourceSpacing}${renderInline(item.slice(0, item.length - trailing.length))}`);
     } else if (/^\s*-{4,}\s*$/.test(line)) {
       const before = Boolean(lines[index - 1]?.trim());
       const after = Boolean(lines[index + 1]?.trim());
