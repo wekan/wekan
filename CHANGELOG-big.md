@@ -550,6 +550,15 @@ and work package project checks.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1d3e15059cb832f25ac7d1c02632d6dd2734c4ad">Preserve blank lines around Jira Data Center descriptions</a>. Thanks to xet7.</summary>
+
+Description write-back preserves blank lines before and after the
+existing wiki markup. WeKan still checks that the rest of the
+description survives conversion before sending the edit.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
