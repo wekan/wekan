@@ -28,6 +28,7 @@ function positionedNodes(parent, matches, path = []) {
 
 const blockLinks = node => positionedNodes(node, (child, parent) =>
   child.type === 'blockCard' && ['expand', 'tableCell', 'tableHeader'].includes(parent.type));
+const embeddedLinks = node => positionedNodes(node, child => child.type === 'embedCard');
 const positionedTextLayout = node => positionedNodes(node, jiraAdfTextLayout);
 const panelBlockTypes = ['codeBlock', 'rule', 'blockCard'];
 const positionedPanelBlocks = node => positionedNodes(node, (child, parent) =>
@@ -99,6 +100,8 @@ export default async function run({ log = console.log, read = readJson, env = pr
   const after = jiraDescription.jiraCloudDescription(edit, before);
   assert.ok(isDeepStrictEqual(protectedParts(after), protectedBefore),
     'The edit must preserve the protected Jira nodes');
+  assert.ok(isDeepStrictEqual(embeddedLinks(after), embeddedLinks(before)),
+    'The edit must keep each embedded link in its original container');
   assert.ok(isDeepStrictEqual(blockLinks(after), positionedLinks),
     'The edit must keep each block link in its original expandable section or table cell');
   assert.ok(isDeepStrictEqual(positionedTextLayout(after), layoutBefore),

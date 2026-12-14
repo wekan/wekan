@@ -1244,10 +1244,10 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
   }
   let mediaIndex = 0;
   const children = ['doc', 'expand'].includes(node.type) ? node.content.map(child => {
-    const embed = node.type === 'doc' && jiraAdfEmbeddedLink(child);
+    const embed = jiraAdfEmbeddedLink(child);
     if (!embed && !jiraAdfMediaBlock(child)) return child;
     mediaIndex += 1;
-    const marker = embed ? embeddedLinkMarkdown(child, 'root', mediaIndex) : '\x60[Jira media ' + mediaIndex + ']\x60';
+    const marker = embed ? embeddedLinkMarkdown(child, node.type === 'doc' ? 'root' : 'expand', mediaIndex) : '\x60[Jira media ' + mediaIndex + ']\x60';
     return { [mediaMarker]: node.type === 'doc' ? `\n${marker}\n\n` : marker };
   }) : node.content || [];
   const content = adfMarkdownContent(children, readText);

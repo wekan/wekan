@@ -261,6 +261,8 @@ key whose description contains an embedded link, inline media, a Jira
 link with managed metadata, and block link cards inside an expandable
 section and a table cell. The check reads the issue, prepares an edit
 locally, and confirms that WeKan preserves those nodes in its outgoing ADF.
+Include an embedded link inside an expandable section to verify that its
+layout and position are preserved alongside other media in the section.
 To check alignment separately, set `WEKAN_LIVE_JIRA_ALIGNMENT_ISSUE`
 to an issue with centered and end-aligned text, including a heading,
 a paragraph and text in a table cell. With this variable set, the check

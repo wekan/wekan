@@ -24,6 +24,7 @@ parser.inline.ruler.before('link', 'jira_wiki_attachment', (state, silent) => {
 const markTypes = { strong: 'strong', em: 'em', s: 'strike', link: 'link' };
 const quoteBlocks = jiraAdfQuoteBlocks;
 const expandBlocks = [...quoteBlocks, 'blockquote', 'heading', 'panel', 'rule', 'table', 'blockCard'];
+const expandReference = node => jiraAdfMediaBlock(node) || jiraAdfEmbeddedLink(node);
 const wikiContainerBlocks = [...quoteBlocks, 'blockquote', 'heading', 'rule', 'table', 'wikiPanel', 'wikiColorBlock'];
 const listItemBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const textColorHex = /^#[a-f0-9]{6}$/i;
@@ -74,7 +75,7 @@ function validExpandAttributes(attrs) {
 function readEmbeddedLinkMarker(tokens, index = 0) {
   const [open, label, close] = tokens.slice(index, index + 3);
   const marker = open?.type === 'link_open' &&
-    /^jira-embedded-link:(root|table):([1-9]\d*)$/.exec(open.attrGet('title') || '');
+    /^jira-embedded-link:(root|table|expand):([1-9]\d*)$/.exec(open.attrGet('title') || '');
   if (!marker) return undefined;
   if (label?.type !== 'text' || close?.type !== 'link_close' ||
       parser.normalizeLink(label.content) !== open.attrGet('href')) unsupported();
@@ -147,10 +148,10 @@ function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand, mediaBy
     const attrs = block.attrs;
     if (!attrs || block.marks?.length || !validExpandAttributes(attrs) ||
         !Array.isArray(block.content) || !block.content.length ||
-        block.content.some(child => !expandBlocks.includes(child?.type) && !jiraAdfMediaBlock(child))) unsupported();
+        block.content.some(child => !expandBlocks.includes(child?.type) && !expandReference(child))) unsupported();
     const media = [];
     for (const child of block.content) {
-      if (jiraAdfMediaBlock(child)) media.push(child);
+      if (expandReference(child)) media.push(child);
       else assertBlock(child);
     }
     mediaByExpand.push(media);
@@ -953,7 +954,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           if (jiraAdfExpandTitle(attrs) === undefined) unsupported();
         }
         const body = readBlocks(undefined, true, mediaByExpand[expandIndex++] || []);
-        if (body.some(child => !expandBlocks.includes(child.type) && !jiraAdfMediaBlock(child))) unsupported();
+        if (body.some(child => !expandBlocks.includes(child.type) && !expandReference(child))) unsupported();
         content.push({ type: 'expand', attrs, content: body.length ? body : [{ type: 'paragraph' }] });
       } else if (inExpand && token.type === 'html_block' && token.content.trim() === '</details>') {
         if (nextMedia !== media.length) unsupported();
@@ -964,10 +965,10 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         if (inline?.type !== 'inline' || tokens[index++]?.type !== type + '_close') unsupported();
         if (!wiki && (!endType || endType === 'jira_cloud_panel_close') &&
             type === 'paragraph' && inline.children?.length === 3) {
-          const embed = !endType && !inExpand && !mediaReferencesAsText && readEmbeddedLinkMarker(inline.children);
+          const embed = !endType && !mediaReferencesAsText && readEmbeddedLinkMarker(inline.children);
           if (embed) {
             const node = media[nextMedia];
-            if (embed.scope !== 'root' || embed.number !== nextMedia + 1 ||
+            if (embed.scope !== (inExpand ? 'expand' : 'root') || embed.number !== nextMedia + 1 ||
                 node?.type !== 'embedCard' || embed.url !== node.attrs.url) unsupported();
             content.push(structuredClone(node));
             nextMedia += 1;

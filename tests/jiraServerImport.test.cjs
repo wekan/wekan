@@ -2550,6 +2550,7 @@ require('node:test').test('the Jira Cloud live check verifies expandable and tab
     { type: 'embedCard', attrs: { url: 'https://example.test/preview', layout: 'center' } },
     { type: 'expand', attrs: { title: 'Details', localId: 'original-expand' }, content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'See the guide.' }] },
+      { type: 'embedCard', attrs: { url: 'https://example.test/embedded-guide', layout: 'center' } },
       { type: 'blockCard', attrs: { url: 'https://example.test/guide', localId: 'original-link' } },
     ] },
     { type: 'table', content: [{ type: 'tableRow', content: [{ type: 'tableHeader', content: [
@@ -2943,4 +2944,37 @@ require('node:test').test('the Jira Cloud live check verifies panel blocks and t
   assert.equal(reads, 1);
   panel.content.pop();
   await assert.rejects(liveCheck({ env, read, log }), /block link card in panels/);
+});
+
+require('node:test').test('editing a Jira Cloud expansion preserves its embedded link beside media', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const embed = { type: 'embedCard', attrs: {
+    url: 'https://example.test/guide', layout: 'center', width: 75, localId: 'guide',
+  } };
+  const media = { type: 'mediaSingle', attrs: { layout: 'center' }, content: [
+    { type: 'media', attrs: { id: 'existing-file', type: 'file', collection: 'jira' } },
+  ] };
+  const doc = { version: 1, type: 'doc', content: [
+    { type: 'expand', attrs: { title: 'Details' }, content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Read this first.' }] }, media, embed,
+    ] },
+  ] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText).replace('Read', 'Review');
+  assert.match(markdown, /jira-embedded-link:expand:2/);
+  const updated = jiraCloudDescription(markdown, doc);
+  assert.deepEqual(updated.content[0].content.slice(1), [media, embed]);
+  assert.equal(updated.content[0].content[0].content[0].text, 'Review this first.');
+  assert.doesNotThrow(() => assertEquivalentDescription(markdown, jiraTextToMarkdown(updated, adfPlainText)));
+
+  for (const invalid of [
+    markdown.replace('expand:2', 'root:2'),
+    markdown.replace('expand:2', 'expand:1'),
+    markdown.replaceAll('/guide', '/different'),
+    markdown.split('\n').filter(line => !line.includes('jira-embedded-link')).join('\n'),
+  ]) {
+    assert.throws(() => jiraCloudDescription(invalid, doc), /formatting|does not support/);
+  }
+  assert.throws(() => jiraCloudDescription(markdown, null), /does not support/);
 });
