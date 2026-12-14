@@ -328,8 +328,9 @@ color, Blocked), and a WeKan board's every field by
 not have:
 
 - Verify Azure DevOps Boards API import and List Sync against a live
-  organization. Check work item types with custom states, date and tag
-  changes, and a work item that the token can no longer read. See the
+  organization. Check custom states, including same-name states mapped from
+  different work item types in Board Settings. Check date and tag changes
+  and a work item that the token can no longer read. See the
   [Azure DevOps live checklist](releases/live-tests/README.md#azure-devops-boards-import-and-sync).
 - Verify TickTick API import and List Sync against a live Kanban project
   with several columns. Check task column IDs, unassigned tasks, and the

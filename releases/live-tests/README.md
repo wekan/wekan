@@ -123,6 +123,12 @@ with a personal access token that can read the project and its work items.
    service refuses the snapshot, check that Sync reports the error and the
    previously synced cards remain in place.
 
+On a separate board, choose a project in Board Settings → Sync and look up its
+work item states. Map two work item types that share a state name to different
+lists. Run List Sync and verify each list only receives the work items of its
+selected type and state. If an Azure DevOps administrator renames a work item
+type or state, choose the new target for that list.
+
 ## TickTick import and Sync
 
 Use a test Kanban project with tasks in at least two columns and an unassigned

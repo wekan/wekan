@@ -211,6 +211,14 @@ This release records the v13.54 Snap recovery:
   packages registered `/snap/bin/wekan-ondra.open` in the desktop menu.
   Each Snap matched its SHA-256 file. Thanks to xet7.
 
+This release adds an integration improvement:
+
+- [Map Azure DevOps work item states from Board Settings](https://github.com/wekan/wekan/commit/eda6f5c1c4a92957bc4fdcfa8115762ede8371d4).
+  Assign individual work item types and states to WeKan lists. States with the
+  same name under different work item types can be mapped independently.
+  Existing whole-project Sync continues to use the same work item identities.
+  Thanks to xet7.
+
 This release records completed build verification:
 
 - Rebuilt the v13.51–v13.53, v13.55 and v13.56 RISC-V WeKan and Ondra
