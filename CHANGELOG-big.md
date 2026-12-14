@@ -217,6 +217,12 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Separate Azure DevOps import lists for same-named workflow states](https://github.com/wekan/wekan/commit/a3a78a042e88e567f13a62eeffc13927b8c7f8f6).
+  API import qualifies shared state names by work item type. State-scoped
+  Sync requires complete classification before filtering, and the read-only
+  live check compares the imported lists with the scoped work item IDs.
+  Thanks to xet7.
+
 - [Close and reopen GitLab issues from independent Sync scopes](https://github.com/wekan/wekan/commit/59bd8edcc55b0e2b7cfa399bac0475a5acff62da).
   Card or Swimlane Sync can close a linked issue after a local archive
   and reopen it after the card is restored. The opt-in rechecks the issue
