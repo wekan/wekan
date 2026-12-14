@@ -875,12 +875,17 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
       delete embedded.activityEmojiReactions;
       try {
         const reactions = await get(path + '/activities_emoji_reactions');
-        if (reactions?._type === 'Collection' && reactions.count === reactions.total &&
-            reactions.count === reactions._embedded?.elements?.length) embedded.activityEmojiReactions = reactions;
-        else embedded.activityEmojiReactionsUnavailable = true;
+        const rows = reactions?._embedded?.elements;
+        if (reactions?._type === 'Collection' && Array.isArray(rows) &&
+            reactions.count === reactions.total && reactions.count === rows.length) {
+          embedded.activityEmojiReactions = { ...reactions, _embedded: { ...reactions._embedded,
+            elements: normalizeOpenProjectApiRecordLinks(rows, servicePath, resourcePath),
+          } };
+          delete embedded.activityEmojiReactionsUnavailable;
+        } else embedded.activityEmojiReactionsUnavailable = true;
       } catch (error) {
         if (![403, 404, 410].includes(error.status)) throw error;
-        if (error.status === 403) embedded.activityEmojiReactionsUnavailable = true;
+        if (requireComplete || error.status === 403) embedded.activityEmojiReactionsUnavailable = true;
       }
     }
   }

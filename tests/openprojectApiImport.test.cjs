@@ -2830,9 +2830,19 @@ test('OpenProject activity reactions round-trip as counts and preserve the disti
   const empty = await read(async () => response([]));
   assert.equal(openProjectTextValue(empty, selection[0]), '[]');
   const unavailable = await read(async () => { throw Object.assign(new Error('Forbidden'), { status: 403 }); });
+  const base = 'https://projects.example.test/tracker';
+  const refresh = async prefix => (await readOpenProjectWorkPackageDetails(async () => response([{
+    ...row, _links: { ...row._links, reactable: { href: prefix + row._links.reactable.href } },
+  }]), [unavailable], selection, { requireComplete: true, servicePath: '/tracker', base }))[0];
+  const recovered = await refresh(base);
+  assert.equal(recovered._embedded.activityEmojiReactionsUnavailable, undefined);
+  assert.deepEqual(JSON.parse(openProjectTextValue(recovered, selection[0])), records);
+  const foreign = await refresh('https://foreign.example.test/tracker');
+  const notFound = await read(async () => { throw Object.assign(new Error('Unavailable'), { status: 404 }); });
+  assert.equal(notFound._embedded.activityEmojiReactionsUnavailable, true);
   const partial = await read(async () => ({ ...response([row]), total: 2 }));
   const invalid = await read(async () => response([{ ...row, id: '34-thumbs_up' }]));
-  for (const result of [unavailable, partial, invalid]) {
+  for (const result of [unavailable, notFound, foreign, partial, invalid]) {
     assert.equal(openProjectTextValue(result, selection[0]), undefined);
   }
 });
