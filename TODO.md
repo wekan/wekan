@@ -377,7 +377,9 @@ not have:
   reachable CDN. Check that the copied files open in WeKan and match the
   originals. The local SeaweedFS check verified Fizzy's signed S3 redirect
   and exact bytes from the storage endpoint. Move an attached card between
-  mapped columns and check that its card ID, steps, and file copies are retained. See the
+  mapped columns and check that its card ID, steps, and file copies are retained.
+  Set `WEKAN_LIVE_FIZZY_ATTACHMENT_CARD` to compare attachment inventories
+  in the board and mapped column reads before and after the move. See the
   [Fizzy live checklist](releases/live-tests/README.md#fizzy-import-and-sync).
 - Verify Teamwork project import, assignee and subtask Sync, and title and
   completion write-back against a live account. The v3 update schema lists

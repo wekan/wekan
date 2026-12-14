@@ -107,6 +107,10 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- [Verify attachment inventories in the Fizzy live check](https://github.com/wekan/wekan/commit/0d9131a934e642a6ca32a4fc37049e5cdee7fb5c).
+  The checker compares the selected card’s attachments in the board and
+  mapped column API reads. Thanks to xet7.
+
 - [Check all mapped Sync origins before moving cards](https://github.com/wekan/wekan/commit/de9d83527386acf32ccbf15f3f026f6d391e990f).
   Preview and Sync report a pending operation on any affected list before
   moving cards from the batch. Thanks to xet7.
