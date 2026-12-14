@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Move Fizzy cards between columns without duplicating files or steps](https://github.com/wekan/wekan/commit/9054fe2fc8e59511cab1630504932ca526a89ec3).
+  A confirmed column move preserves the card ID, copied attachments, and
+  checklist items. A card without a reported column stays in place.
+  Thanks to xet7.
+
 - [Move Planner cards between buckets without duplicating checklists](https://github.com/wekan/wekan/commit/3f28c1b2b036e322903363c7e42e033f5d38d690).
   A confirmed move keeps the card, checklist items, and local edits.
   Later write-back uses the destination bucket. Checklist identity also

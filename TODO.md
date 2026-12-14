@@ -335,7 +335,8 @@ not have:
 - Verify attachments in Fizzy API import and List Sync against a publicly
   reachable CDN. Check that the copied files open in WeKan and match the
   originals. The local SeaweedFS check verified Fizzy's signed S3 redirect
-  and exact bytes from the storage endpoint. See the
+  and exact bytes from the storage endpoint. Move an attached card between
+  mapped columns and check that its card ID, steps, and file copies are retained. See the
   [Fizzy live checklist](releases/live-tests/README.md#fizzy-import-and-sync).
 - Verify Teamwork project import, assignee and subtask Sync, and title and
   completion write-back against a live account. The v3 update schema lists
