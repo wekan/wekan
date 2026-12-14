@@ -256,7 +256,7 @@ jobs:
     needs: [plan, build]
     if: ${{ !cancelled() && needs.plan.outputs.any == 'true' }}
     name: Start ${{ matrix.target }}
-    runs-on: ${{ matrix.smoke == 'none' && 'ubuntu-24.04' || matrix.smoke }}
+    runs-on: ${{ (matrix.smoke == 'none' || matrix.smoke == 'freebsd-arm64') && 'ubuntu-24.04' || matrix.smoke }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -298,8 +298,51 @@ jobs:
           echo "exe=$PWD/$exe" >> "$GITHUB_OUTPUT"
           echo "run=true" >> "$GITHUB_OUTPUT"
 
+      - name: Start the single file in FreeBSD ARM64
+        if: steps.what.outputs.run == 'true' && matrix.smoke == 'freebsd-arm64'
+        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b
+        with:
+          release: '14.5'
+          arch: aarch64
+          sync: rsync
+          copyback: true
+          prepare: |
+            for attempt in 1 2 3; do
+              pkg install -y curl && break
+              [ "$attempt" != 3 ] || exit 1
+              sleep 10
+            done
+          run: |
+            set -eu
+            cd sf
+            set -- ./wekan-*-freebsd-arm64-single-file
+            [ "$#" -eq 1 ] && [ -x "$1" ]
+            exe="$1"
+            cleanup() {
+              "$exe" stop || true
+              if [ -f wekan-files/logs/wekan.log ]; then
+                tail -n 100 wekan-files/logs/wekan.log
+              fi
+              rm -rf wekan-files
+            }
+            trap cleanup EXIT
+            "$exe" version
+            "$exe" set PORT 3456
+            "$exe" start --background
+            for attempt in $(seq 1 120); do
+              if curl -fsS --max-time 3 -o /dev/null http://127.0.0.1:3456/healthz &&
+                 curl -fsS --max-time 3 -o /dev/null http://127.0.0.1:3456/sign-in; then
+                mkdir -p ok
+                echo "freebsd-arm64 started" > ok/freebsd-arm64
+                exit 0
+              fi
+              sleep 3
+            done
+            echo "::error::The FreeBSD ARM64 single file did not serve health and sign-in."
+            exit 1
+
       - name: Start it, as a user starts it
-        if: steps.what.outputs.run == 'true'
+        if: steps.what.outputs.run == 'true' && matrix.smoke != 'freebsd-arm64'
         env:
           EXE: ${{ steps.what.outputs.exe }}
         run: |
@@ -350,7 +393,7 @@ jobs:
             npx playwright test specs/single-file.e2e.js specs/01-boards-users.e2e.js specs/07-attachments-links.e2e.js --reporter=line
 
       - name: Stop it
-        if: always() && steps.what.outputs.run == 'true'
+        if: always() && steps.what.outputs.run == 'true' && matrix.smoke != 'freebsd-arm64'
         env:
           EXE: ${{ steps.what.outputs.exe }}
         run: |

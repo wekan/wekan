@@ -688,7 +688,7 @@ test('the workflow builds every platform with a bundle, from that bundle, and st
   }
   for (const t of targets) {
     assert.match(t.zip, /^wekan-\{version\}-[a-z0-9-]+\.zip$/, t.target);
-    assert.ok(['ubuntu-24.04', 'ubuntu-24.04-arm', 'windows-2025', 'windows-11-arm', 'macos-15', 'none'].includes(t.smoke), `${t.target} smoke runner`);
+    assert.ok(['ubuntu-24.04', 'ubuntu-24.04-arm', 'windows-2025', 'windows-11-arm', 'macos-15', 'freebsd-arm64', 'none'].includes(t.smoke), `${t.target} smoke runner`);
     // macOS refuses an arm64 binary whose signature broke when the archive was
     // injected; only a Mac can re-sign it.
     assert.equal(t.build_on, /^mac/.test(t.target) ? 'macos-15' : 'ubuntu-24.04', `${t.target} is built where it can be signed`);
@@ -705,6 +705,21 @@ test('the workflow builds every platform with a bundle, from that bundle, and st
   assert.ok(needs?.slice('    needs: ['.length, -1).split(',').map(job => job.trim()).includes('single-file'),
     'the release asset inventory waits for single-file builds to finish');
   assert.match(read('.github/workflows/release-all.yml'), /uses: \.\/\.github\/workflows\/single-file\.yml/);
+});
+
+test('FreeBSD ARM64 single files must start in FreeBSD before attachment', () => {
+  const workflow = read('.github/workflows/single-file.yml');
+  const targets = JSON.parse(read('releases/single-file/targets.json'));
+  assert.equal(targets.find(row => row.target === 'freebsd-arm64').smoke, 'freebsd-arm64');
+  const step = workflow.split('      - name: Start the single file in FreeBSD ARM64')[1].split('      - name: Start it,')[0];
+  const bundleWorkflow = read('.github/workflows/bsd.yml');
+  const action = bundleWorkflow.match(/uses: (vmactions\/freebsd-vm@[^\s]+)/)[1];
+  assert.ok(step.includes(action));
+  assert.match(step, /arch: aarch64/);
+  assert.match(step, /copyback: true/);
+  assert.match(step, /http:\/\/127\.0\.0\.1:3456\/healthz[\s\S]*?http:\/\/127\.0\.0\.1:3456\/sign-in[\s\S]*?> ok\/freebsd-arm64/);
+  assert.match(workflow, /if: always\(\) && steps.what.outputs.run == 'true' && matrix.smoke != 'freebsd-arm64'/);
+  assert.match(workflow, /if: success\(\)[^\n]+[\s\S]*?name: single-file-ok-[^\n]+[\s\S]*?sf\/ok/);
 });
 
 test('single-file recovery plans only incomplete targets with checksummed bundles', () => {
