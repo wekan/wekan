@@ -189,6 +189,7 @@ test('durable OpenProject Sync accepts mapped text and retains its duration iden
     availableRelationCandidatesReference: '/api/v3/work_packages/41/available_relation_candidates',
     costsByTypeReference: '/api/v3/work_packages/41/summarized_costs_by_type',
     costSummaryRecords: '[]',
+    overallCosts: '10,00 €', laborCosts: '8,00 €', materialCosts: '2,00 €',
     revisions: '/api/v3/work_packages/41/revisions',
     revisionRecords: '[]',
     fileLinks: '/api/v3/work_packages/41/file_links',

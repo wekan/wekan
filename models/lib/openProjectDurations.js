@@ -627,7 +627,16 @@ function readOpenProjectCostSummary(value) {
   }
 }
 
+// OpenProject renders amounts using its own currency and locale settings.
+const validCostTotal = value => validLinkTitle(value) && /\p{Nd}/u.test(value) && !/[<>]/.test(value);
+const OPENPROJECT_COST_TOTAL_FIELDS = {
+  overallCosts: { name: 'OpenProject overall costs', valid: validCostTotal },
+  laborCosts: { name: 'OpenProject labor costs', valid: validCostTotal },
+  materialCosts: { name: 'OpenProject unit costs', valid: validCostTotal },
+};
+
 const OPENPROJECT_TEXT_FIELDS = {
+  ...OPENPROJECT_COST_TOTAL_FIELDS,
   statusMetadata: { name: 'OpenProject source status metadata', valid: value => Boolean(readOpenProjectStatusMetadata(value)) },
   ...Object.fromEntries(Object.entries(OPENPROJECT_VERSION_REFERENCE_FIELDS).map(([field, { name }]) =>
     [field, { name, valid: value => Boolean(readOpenProjectLinkCollection(value, field)) }])),
@@ -832,6 +841,10 @@ function openProjectTextValue(workPackage, field, { allowSingleCategoryCollectio
     }) : links);
     return value.length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? value : undefined;
   }
+  if (Object.hasOwn(OPENPROJECT_COST_TOTAL_FIELDS, field)) {
+    const value = workPackage?.[field];
+    return validCostTotal(value) ? value : undefined;
+  }
   if (field === 'costSummaryRecords') {
     if (workPackage?._embedded?.costsByTypeUnavailable) return undefined;
     const records = workPackage?._embedded?.costsByType;
@@ -1029,4 +1042,4 @@ function openProjectBacklogPosition(workPackage) {
 }
 
 module.exports = { OPENPROJECT_MERGE_REQUEST_COUNTS, OPENPROJECT_WORKSPACE_PATH, openProjectQueryWorkspaceId, openProjectStatusMetadata, hasOpenProjectScalarType, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity, openProjectBacklogPosition, openProjectHasClearedMappedValue, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectCustomActionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, isKnownOpenProjectRelationType, openProjectRelationRows, openProjectHasClearedLink, isOpenProjectCustomFieldObject, isOpenProjectCustomFieldObjectRecord, clearedOpenProjectCustomFieldObjects, mergeOpenProjectCustomFieldObjects, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, sameOpenProjectEffort, validOpenProjectTimestamp, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_COST_TOTAL_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectCustomActionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, isKnownOpenProjectRelationType, openProjectRelationRows, openProjectHasClearedLink, isOpenProjectCustomFieldObject, isOpenProjectCustomFieldObjectRecord, clearedOpenProjectCustomFieldObjects, mergeOpenProjectCustomFieldObjects, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, sameOpenProjectEffort, validOpenProjectTimestamp, validOpenProjectWorkValue };

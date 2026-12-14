@@ -20,7 +20,7 @@ import { jiraIssueHistory } from './jiraIssueHistory.js';
 import { jiraPublicSyncAttachments } from './apiImport/jira.js';
 import { jiraDeliveryId } from './jiraCommentDelivery.js';
 import { OPENPROJECT_LABEL_COLLECTIONS, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectPlanningLinkId, openProjectChoicePath, isOpenProjectPrincipalPath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, openProjectBacklogPosition, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, openProjectRelationRows, openProjectTextValue, isOpenProjectCustomFieldObject, isoDurationHours, validOpenProjectTimestamp, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, openProjectBacklogPosition, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_COST_TOTAL_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, openProjectRelationRows, openProjectTextValue, isOpenProjectCustomFieldObject, isoDurationHours, validOpenProjectTimestamp, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
 import { jiraWikiBaseUrl, jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
@@ -862,7 +862,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       }
     }
     for (const [remote, { name, valid }] of Object.entries(OPENPROJECT_TEXT_FIELDS)) {
-      if (!includeLabelMetadata && labelMetadataFields.has(remote)) continue;
+      if (!includeLabelMetadata && (labelMetadataFields.has(remote) || Object.hasOwn(OPENPROJECT_COST_TOTAL_FIELDS, remote))) continue;
       const value = remote === 'customFieldObjects' ? preservedObjects : openProjectTextValue(wp, remote, { projectVersions });
       if (valid(value)) {
         custom[name] = value;

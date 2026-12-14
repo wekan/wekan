@@ -1743,6 +1743,33 @@ test('OpenProject watcher snapshots distinguish empty, partial and unavailable l
   assert.ok(requests.includes('/api/v3/users/12'));
 });
 
+test('OpenProject preserves formatted cost totals and respects the selected import fields', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { pruneImportDocument } = await import('../models/lib/importParts.js');
+  const { openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
+  const costs = { overallCosts: '1.234,56 €', laborCosts: '1.234,56 €', materialCosts: '0,00 €' };
+  const names = { 'OpenProject overall costs': costs.overallCosts, 'OpenProject labor costs': costs.laborCosts,
+    'OpenProject unit costs': costs.materialCosts };
+  const rows = [{ id: 17, subject: 'Costs', ...costs }];
+  const imported = parseOpenProject(rows).tasks[0];
+  assert.deepEqual({ ...imported.custom_fields }, names);
+  const output = formatters.openproject({ items: [{ cardId: 'card', title: 'Costs', customFields: imported.custom_fields }] });
+  for (const [field, value] of Object.entries(costs)) assert.equal(output._embedded.elements[0][field], value);
+  assert.deepEqual({ ...parseOpenProject(output).tasks[0].custom_fields }, names);
+  const definitions = Object.keys(names).map((name, index) => ({ _id: String(index), name, type: 'text' }));
+  const card = { customFields: definitions.map(({ _id, name }) => ({ _id, value: names[name] })) };
+  assert.deepEqual(openProjectExportScalarFields(card, definitions), []);
+  for (const document of [rows, output]) {
+    const datesOnly = pruneImportDocument(structuredClone(document), ['dates'], 'openproject');
+    assert.deepEqual({ ...parseOpenProject(datesOnly).tasks[0].custom_fields }, {});
+  }
+  assert.deepEqual({ ...parseOpenProject(rows, ['dates']).tasks[0].custom_fields }, {});
+  for (const rejected of [null, 87, 'Unavailable', '<img src=1>', '1 EUR\n2 EUR']) {
+    assert.equal(parseOpenProject([{ ...rows[0], overallCosts: rejected }]).tasks[0].custom_fields['OpenProject overall costs'], undefined);
+  }
+});
+
 test('OpenProject origin metadata round-trips without changing work package identity', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');

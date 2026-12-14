@@ -17,12 +17,13 @@
 // undefined array is a crash where an empty one is "there were none".
 
 import { JIRA_COMPUTED_TIME_FIELDS } from './jiraVotes.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, openProjectTextValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_COST_TOTAL_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, openProjectTextValue } from './openProjectDurations.js';
 const OPENPROJECT_CUSTOM_PROPERTIES = [
   ...OPENPROJECT_WORK_FIELDS.map(({ remote }) => remote),
   ...Object.keys(OPENPROJECT_DERIVED_DATES),
   ...Object.keys(OPENPROJECT_BOOLEAN_FIELDS),
   ...Object.keys(OPENPROJECT_ORIGIN_FIELDS),
+  ...Object.keys(OPENPROJECT_COST_TOTAL_FIELDS),
   'storyPoints', 'duration', 'statusMetadata', 'customFieldObjects', 'displayId', 'parentDisplayId', 'position', 'wekanSourceBacklogPosition',
 ];
 

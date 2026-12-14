@@ -2080,6 +2080,17 @@ workflow status and is only read from OpenProject. Test a categorized status
 and a status without a category, then change the source status and verify
 that Sync updates the existing card's field.
 
+## OpenProject cost totals
+
+With **Custom Fields** selected, OpenProject import keeps the source's
+formatted overall, labor, and unit costs. To update the totals with List Sync,
+select **OpenProject overall costs**, **OpenProject labor costs**, and
+**OpenProject unit costs**. Each selection uses a board-visible text field
+with the same name. OpenProject controls which totals the credential can
+read. Sync keeps a saved total when the source omits it and accepts a
+formatted zero as an update. OpenProject JSON exports preserve the amounts
+and currency formatting.
+
 ## OpenProject summarized costs by type
 
 Select **OpenProject summarized costs by type** in List Sync and map it
