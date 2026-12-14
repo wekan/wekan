@@ -1477,6 +1477,32 @@ test('exports budget names only when the create schema offers a unique writable 
   }
 });
 
+test('OpenProject API export accepts prefixed budget choices and confirms the saved assignment', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const prefix = '/subpath';
+  const href = '/api/v3/budgets/12';
+  const path = prefix + '/api/v3/projects/5/budgets';
+  for (const useCatalog of [false, true]) {
+    const allowedValues = useCatalog ? { href: path } : [{ title: 'Operations', href: prefix + href }];
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'One', workFields: { budget: 'Operations' } },
+    ], async (url, { method, body }) => {
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+        budget: { writable: true, _links: { allowedValues } },
+      } } };
+      if (method === 'GET') {
+        assert.equal(new URL(url).pathname, path);
+        return { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
+          { _type: 'Budget', id: 12, subject: 'Operations', _links: { self: { href: prefix + href } } },
+        ] } };
+      }
+      assert.deepEqual(body._links, { budget: { href } });
+      return { ...packageResponse(1), _links: { budget: { href: prefix + href } } };
+    });
+    assert.equal(result.skippedWorkFields, undefined);
+  }
+});
+
 test('OpenProject API export reuses a verified same-server budget ID through the create form', async () => {
   const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkSourceFields, openProjectExportWorkValues } =
     await import('../models/lib/openProjectApiExport.js');

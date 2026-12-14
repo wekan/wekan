@@ -1369,6 +1369,18 @@ test('OpenProject writes or clears a budget through the current project edit for
   assert.equal(await valid.context.updateOpenProjectWorkPackage(config, credential, workPackage, { budget: 'Operations' }), undefined);
   assert.equal(new URL(valid.calls[1].url).pathname, budgetPath);
   assert.deepEqual(JSON.parse(valid.calls[3].options.body), { lockVersion: 7, _links: { budget: { href } } });
+  const prefix = '/tracker';
+  const prefixedConfig = { ...config, url: new URL(prefix, config.url).href };
+  const prefixedPackage = { ...workPackage, _links: { project: { href: prefix + workPackage._links.project.href } } };
+  const prefixedCatalog = { body: { ...catalog.body, _embedded: { elements: [
+    { ...catalog.body._embedded.elements[0], _links: { self: { href: prefix + href } } },
+  ] } } };
+  const prefixed = harness([form(prefix + budgetPath), prefixedCatalog, { body: prefixedPackage }, confirmed(prefix + href)],
+    { openProjectBudgetLinks, sameCustomChoice });
+  assert.equal(await prefixed.context.updateOpenProjectWorkPackage(prefixedConfig, credential, prefixedPackage,
+    { budget: 'Operations' }), undefined);
+  assert.equal(new URL(prefixed.calls[1].url).pathname, prefix + budgetPath);
+  assert.deepEqual(JSON.parse(prefixed.calls[3].options.body), { lockVersion: 7, _links: { budget: { href } } });
   const clear = harness([form(budgetPath), { body: workPackage }, confirmed(null)], { sameCustomChoice });
   await clear.context.updateOpenProjectWorkPackage(config, credential, workPackage, { budget: null });
   assert.deepEqual(JSON.parse(clear.calls[2].options.body), { lockVersion: 7, _links: { budget: { href: null } } });

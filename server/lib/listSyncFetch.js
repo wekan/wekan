@@ -1356,9 +1356,9 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         const project = workPackage._links?.project?.href;
         const projectId = typeof project === 'string' && /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d*)$/.exec(project)?.[1];
         const budgetsPath = projectId ? `/api/v3/projects/${projectId}/budgets` : undefined;
-        if (budgetsPath && links?.href === budgetsPath) {
+        if (budgetsPath && openProjectApiPath(links?.href, servicePath) === budgetsPath) {
           links = await fetchJson(base + budgetsPath, { ...auth, Accept: 'application/hal+json' })
-            .then(({ body }) => openProjectBudgetLinks(body)).catch(() => undefined);
+            .then(({ body }) => openProjectBudgetLinks(body, servicePath)).catch(() => undefined);
           if (stillCurrent && !await stillCurrent()) return;
         }
       }
@@ -1425,8 +1425,9 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         ...(Array.isArray(links) ? links : []),
         ...(Array.isArray(embedded) ? embedded.map(value => ({ title: field === 'budget' ? value?.subject : value?.name, href: value?._links?.self?.href })) : []),
       ];
+      const choiceServicePath = field === 'budget' || field === 'category' ? servicePath : '';
       const eligible = candidates.flatMap(link => {
-        const href = field === 'category' ? openProjectApiPath(link?.href, servicePath) : link?.href;
+        const href = openProjectApiPath(link?.href, choiceServicePath);
         return typeof href === 'string' && path.test(href) ? [{ ...link, href }] : [];
       });
       const hasTitle = link => typeof link.title === 'string' && !!link.title.trim();
@@ -1436,12 +1437,12 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         const choices = await readOpenProjectLinkTitles(
           async href => {
             const { body } = await fetchJson(base + href, { ...auth, Accept: 'application/hal+json' });
-            const self = field === 'category' ? openProjectApiPath(body?._links?.self?.href, servicePath) : body?._links?.self?.href;
+            const self = openProjectApiPath(body?._links?.self?.href, choiceServicePath);
             return self === href && !(field === 'priority' && body.active === false)
               ? body : undefined;
           },
           unnamed.map(href => ({ _links: { [field]: { href } } })),
-          [field], { servicePath: field === 'category' ? servicePath : '' },
+          [field], { servicePath: choiceServicePath },
         );
         if (stillCurrent && !await stillCurrent()) return;
         for (const choice of choices) {

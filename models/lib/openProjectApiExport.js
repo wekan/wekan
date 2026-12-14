@@ -533,7 +533,7 @@ function applyWorkField(body, field, value, schema, servicePath = '') {
     body[field] = value;
     return true;
   }
-  const link = allowedWorkLink(value, schema[field], path, field === 'budget' ? 'subject' : 'name');
+  const link = allowedWorkLink(value, schema[field], path, field === 'budget' ? 'subject' : 'name', servicePath);
   if (!link) return false;
   (body._links ||= {})[field] = link;
   return true;
@@ -1406,9 +1406,9 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         labelCatalog = await workspaceLabels;
       }
       if (otherWork.budget != null && schema?.budget?.writable === true &&
-          schema.budget._links?.allowedValues?.href === budgetPath) {
+          openProjectApiPath(schema.budget._links?.allowedValues?.href, servicePath) === budgetPath) {
         budgetChoices ??= request(credentials.url + budgetPath, { method: 'GET', headers })
-          .then(openProjectBudgetLinks).catch(() => undefined);
+          .then(page => openProjectBudgetLinks(page, servicePath)).catch(() => undefined);
         const allowedValues = await budgetChoices;
         if (allowedValues) schema = { ...schema, budget: { ...schema.budget, _links: { allowedValues } } };
       }
@@ -1450,7 +1450,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
             if (!(field === 'duration' && milestone) && property?.required === false && property.location == null &&
                 applyWorkField(body, field, null, schema)) appliedScalars.push([field, property.type]);
             else skipped += 1;
-          } else if (!applyWorkField(body, field, otherWork[field], schema, field === 'categories' ? servicePath : '')) skipped += 1;
+          } else if (!applyWorkField(body, field, otherWork[field], schema, ['budget', 'categories'].includes(field) ? servicePath : '')) skipped += 1;
           continue;
         }
         let property = schema?.[field];

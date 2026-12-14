@@ -51,18 +51,18 @@ export function openProjectPriorityChoices(page) {
     ?.filter(row => row.isActive === true);
 }
 
-export function openProjectBudgetLinks(page) {
+export function openProjectBudgetLinks(page, servicePath = '') {
   const rows = page?._embedded?.elements;
   if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length !== page.total ||
       rows.length !== page.count || rows.length > 10000) return undefined;
   const ids = new Set();
   for (const row of rows) {
     if (row?._type !== 'Budget' || !Number.isSafeInteger(row.id) || row.id < 1 || ids.has(row.id) ||
-        row._links?.self?.href !== `/api/v3/budgets/${row.id}` ||
+        openProjectApiPath(row._links?.self?.href, servicePath) !== `/api/v3/budgets/${row.id}` ||
         !openProjectDurations.OPENPROJECT_TEXT_FIELDS.budget.valid(row.subject)) return undefined;
     ids.add(row.id);
   }
-  return rows.map(row => ({ title: row.subject, href: row._links.self.href }));
+  return rows.map(row => ({ title: row.subject, href: openProjectApiPath(row._links.self.href, servicePath) }));
 }
 
 export function openProjectCategoryLinks(page, { servicePath = '', projectId } = {}) {
