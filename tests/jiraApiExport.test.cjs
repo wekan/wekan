@@ -107,7 +107,7 @@ test('exports to Cloud and Data Center with their respective authentication and 
 
 test('exports formatted Jira comments only after creating issues in verified projects', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
-  const cards = [{ cardId: 'one', title: 'Card', comments: [{ text: '**Ready**' }, { text: 'Unconfirmed' }] }];
+  const cards = [{ cardId: 'one', title: 'Card', comments: [{ text: '**Ready**' }, { text: 'Unconfirmed' }, { text: 'Repeated' }] }];
   for (const [url, version, projectTypeKey] of [
     ['https://example.atlassian.net', '3', 'software'],
     ['https://jira.example.test/jira', '2', 'business'],
@@ -123,6 +123,7 @@ test('exports formatted Jira comments only after creating issues in verified pro
         assert.equal(path, `/rest/api/${version}/issue/PROJ-9/comment`);
         assert.equal(options.method, 'POST');
         if (calls.length === 4) return {};
+        if (calls.length === 5) return { id: '4' };
         assert.deepEqual(options.body.body, version === '2' ? '*Ready*' : {
           version: 1, type: 'doc', content: [{ type: 'paragraph',
             content: [{ type: 'text', text: 'Ready', marks: [{ type: 'strong' }] }] }],
@@ -132,9 +133,9 @@ test('exports formatted Jira comments only after creating issues in verified pro
     const base = `/rest/api/${version}`;
     const skipped = projectTypeKey === 'service_desk';
     assert.deepEqual(calls, [base + '/project/PROJ', base + '/issue',
-      ...(skipped ? [] : Array(2).fill(base + '/issue/PROJ-9/comment'))]);
+      ...(skipped ? [] : Array(3).fill(base + '/issue/PROJ-9/comment'))]);
     assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
-      ...(skipped ? { skippedComments: 2 } : { unknownComments: 1 }) });
+      ...(skipped ? { skippedComments: 3 } : { unknownComments: 2 }) });
   }
 });
 
@@ -385,6 +386,7 @@ test('Jira export creates and verifies web links only through the destination is
     { title: 'Build', url: 'https://ci.invalid/build/9', summary: 'Receipt', relationship: 'builds' },
     { title: 'Rejected', url: 'https://ci.invalid/rejected' },
     { title: 'Unknown', url: 'https://ci.invalid/unknown' },
+    { title: 'Repeated', url: 'https://ci.invalid/repeated' },
     { title: 'Invalid', url: 'https://name:password@ci.invalid/private' },
   ];
   for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
@@ -402,12 +404,13 @@ test('Jira export creates and verifies web links only through the destination is
         assert.equal(target, path);
         if (options.body.object.title === 'Rejected') throw Object.assign(new Error(), { status: 403 });
         if (options.body.object.title === 'Unknown') throw Object.assign(new Error(), { status: 503 });
+        if (options.body.object.title === 'Repeated') return { id: 36 };
         assert.deepEqual(options.body, { object, relationship });
         return { id: 36, self: 'https://example.invalid/do-not-follow' };
       });
-    assert.equal(calls.length, 4);
+    assert.equal(calls.length, 5);
     assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
-      skippedWebLinks: 2, unknownWebLinks: 1 });
+      skippedWebLinks: 2, unknownWebLinks: 2 });
   }
 });
 

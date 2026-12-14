@@ -502,6 +502,7 @@ async function exportIssueStatus(client, base, projectKey, { id, key }, name, re
 async function exportIssueComments(client, base, key, comments, eligibleProject) {
   let skipped = 0;
   let unknown = 0;
+  const receivedIds = new Set();
   for (const { text } of comments) {
     let body;
     try {
@@ -516,7 +517,9 @@ async function exportIssueComments(client, base, key, comments, eligibleProject)
     }
     try {
       const result = await client.post(`${base}/issue/${key}/comment`, { body });
-      if (typeof result?.id !== 'string' || !/^[1-9]\d{0,19}$/.test(result.id)) unknown += 1;
+      const id = result?.id;
+      if (typeof id !== 'string' || !/^[1-9]\d{0,19}$/.test(id) || receivedIds.has(id)) unknown += 1;
+      else receivedIds.add(id);
     } catch (error) {
       if (error?.status >= 400 && error.status < 500 && error.status !== 408) skipped += 1;
       else unknown += 1;
@@ -530,6 +533,7 @@ async function exportIssueWebLinks(client, base, key, records) {
   const path = `${base}/issue/${key}/remotelink`;
   let skipped = records.length - links.length;
   let unknown = 0;
+  const receivedIds = new Set();
   for (const { relationship, ...object } of links) {
     let created;
     try {
@@ -540,8 +544,12 @@ async function exportIssueWebLinks(client, base, key, records) {
       continue;
     }
     const id = created?.id;
-    const saved = Number.isSafeInteger(id) && id > 0
-      ? await client.get(`${path}/${id}`).catch(() => undefined) : undefined;
+    if (!Number.isSafeInteger(id) || id < 1 || receivedIds.has(id)) {
+      unknown++;
+      continue;
+    }
+    receivedIds.add(id);
+    const saved = await client.get(`${path}/${id}`).catch(() => undefined);
     if (!saved || saved.id !== id || Object.entries(object).some(([field, value]) => saved.object?.[field] !== value) ||
         (relationship && relationship !== saved.relationship)) unknown++;
   }
