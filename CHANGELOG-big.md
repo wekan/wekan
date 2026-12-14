@@ -216,6 +216,7 @@ This release adds integration improvements:
 - [Confirm named OpenProject workflow fields in export receipts](https://github.com/wekan/wekan/commit/c97f92d7249615c6840641acb15e483cf80133ea).
   API export checks that the created work package retained its requested type,
   status and priority, including when those fields were selected by name.
+  Live OpenProject 18.0.2 confirmed all three named assignments after creation.
   Completion omissions are counted separately. Thanks to xet7.
 
 - [Report unconfirmed OpenProject people assignments](https://github.com/wekan/wekan/commit/35ad8d682eddbfca897c21aff2395d3f3fecfdbf).
