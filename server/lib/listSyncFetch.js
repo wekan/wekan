@@ -1728,7 +1728,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       warnings.push(`OpenProject did not confirm the requested custom field ${key}.`);
     }
   }
-  const scalarAssignments = { budget: 'budget', projectPhase: 'project phase', priority: 'priority', status: 'status' };
+  const scalarAssignments = { budget: 'budget', projectPhase: 'project phase', priority: 'priority', status: 'status',
+    assignee: 'assignee', responsible: 'responsible assignment' };
   const assignmentNames = { labels: 'labels', observedInVersions: 'observed versions',
     version: 'target versions', targetVersions: 'target versions', sprint: 'sprint', ...scalarAssignments };
   if (Object.hasOwn(fields, 'categoryLabels') || Object.hasOwn(fields, 'category')) {

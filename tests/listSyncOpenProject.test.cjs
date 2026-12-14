@@ -1234,22 +1234,29 @@ test('OpenProject Sync writes prefixed assignee and responsible choices only aft
   const form = (field, href) => ({ body: { _type: 'Form', _embedded: {
     schema: { [field]: { writable: true } }, payload: { _links: { [field]: { href } } },
   } } });
-  for (const allowed of [true, false]) {
+  const upstream = { id: 41, lockVersion: 7, _links: { assignee: null, responsible: { href: null } } };
+  for (const mode of ['allowed', 'rejected', 'changed']) {
+    const allowed = mode === 'allowed';
+    const current = { ...upstream, _links: { ...upstream._links,
+      responsible: mode === 'changed' ? { href: prefix + '/api/v3/users/11' } : null,
+    } };
     const saved = { assignee: { href: prefix + assignee.href } };
     if (allowed) saved.responsible = { href: prefix + responsible.href };
     const { context, calls } = harness([
       form('assignee', prefix + assignee.href),
-      form('responsible', (allowed ? prefix : '/other') + responsible.href),
+      form('responsible', (mode === 'rejected' ? '/other' : prefix) + responsible.href),
+      { body: current },
       { body: { id: 41, _links: saved } },
     ]);
     const warning = await context.updateOpenProjectWorkPackage(source, { token: 'fixture' },
-      { id: 41, lockVersion: 7 }, { assignee: assignee.href, responsible: responsible.href });
+      upstream, { assignee: assignee.href, responsible: responsible.href });
     assert.equal(calls.at(-1).options.method, 'PATCH');
     assert.deepEqual(JSON.parse(calls.at(-1).options.body), {
       lockVersion: 7, _links: { assignee, ...(allowed ? { responsible } : {}) },
     });
     if (allowed) assert.equal(warning, undefined);
-    else assert.match(warning, /did not allow this responsible assignment/);
+    else assert.match(warning, mode === 'changed' ? /responsible assignment changed before write-back/
+      : /did not allow this responsible assignment/);
   }
 });
 
@@ -1857,7 +1864,7 @@ test('OpenProject completion Sync reads closed status by ID and leaves unknown s
 
 test('OpenProject person write-back accepts explicit clears and keeps independent edits after validation errors', async () => {
   const credential = { token: 'fixture' };
-  const item = { id: 41, lockVersion: 7 };
+  const item = { id: 41, lockVersion: 7, _links: { assignee: { href: '/api/v3/users/5' } } };
   for (const [preview, confirmed] of [
     [{ body: { _type: 'Form', _embedded: {
       schema: { assignee: { writable: true, required: false } }, payload: { _links: { assignee: null } },
@@ -1865,11 +1872,11 @@ test('OpenProject person write-back accepts explicit clears and keeps independen
     [{ status: 422 }, false],
   ]) {
     const saved = { id: 41, subject: 'Independent edit', _links: { assignee: null } };
-    const { context, calls } = harness([preview, { body: saved }]);
+    const { context, calls } = harness([preview, ...(confirmed ? [{ body: item }] : []), { body: saved }]);
     const warning = await context.updateOpenProjectWorkPackage(config, credential, item,
       { title: saved.subject, assignee: null });
-    assert.deepEqual(calls.map(call => call.options.method), ['POST', 'PATCH']);
-    assert.deepEqual(JSON.parse(calls[1].options.body), {
+    assert.deepEqual(calls.map(call => call.options.method || 'GET'), ['POST', ...(confirmed ? ['GET'] : []), 'PATCH']);
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), {
       lockVersion: 7, subject: saved.subject, ...(confirmed ? { _links: { assignee: { href: null } } } : {}),
     });
     if (confirmed) assert.equal(warning, undefined);
