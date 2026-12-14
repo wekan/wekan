@@ -164,7 +164,10 @@ details; WeKan's are below.
   packed the AppImage, but the smoke-test container could not execute its
   ARM shell. The workflow installs the emulator before registering Docker
   ARM emulation and starts the shell through the mounted emulator. Verify
-  both startup checks on the hosted runner.
+  both startup checks on the hosted runner. For a local rebuild, the
+  published ARMHF bundle and its checksum are staged in
+  `.tools/recovery/v13.57-armhf-appimage-input/`. The ZIP passed SHA-256
+  and CRC verification, and its bundled Node.js is v26.15.0.
 - Verify CodeQL closure for caddy-wekan-plugin alerts 176–179 after hosted
   scans cover the local history selector and date-picker fixes. The
   December 14 18:41 alert snapshot still lists all four as open, and
