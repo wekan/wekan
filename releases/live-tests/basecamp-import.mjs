@@ -12,6 +12,7 @@
 //   WEKAN_LIVE_BASECAMP_TOKEN     an OAuth 2 access token for that account
 //   WEKAN_LIVE_BASECAMP_PROJECT   optional project ID
 //   WEKAN_LIVE_BASECAMP_REQUIRE_BOTH_TOOLS=1 requires cards and to-dos
+//   WEKAN_LIVE_BASECAMP_COMPARE_SYNC=1 compares a separate project Sync read
 //
 // Exit 0: passed, 1: failed, 2: skipped (no account or token here).
 import path from 'node:path';
@@ -37,6 +38,7 @@ export default async function run({ log = console.log, env = process.env, reques
   const token = env.WEKAN_LIVE_BASECAMP_TOKEN || '';
   const projectId = (env.WEKAN_LIVE_BASECAMP_PROJECT || '').trim();
   const requireBothTools = env.WEKAN_LIVE_BASECAMP_REQUIRE_BOTH_TOOLS === '1';
+  const compareSync = env.WEKAN_LIVE_BASECAMP_COMPARE_SYNC === '1';
   if (!account || !token) {
     log('SKIP basecamp-import: set WEKAN_LIVE_BASECAMP_ACCOUNT and WEKAN_LIVE_BASECAMP_TOKEN');
     return 'skipped';
@@ -66,13 +68,27 @@ export default async function run({ log = console.log, env = process.env, reques
     board = parseBasecampApi(data);
   } catch (error) {
     // A project with neither a card table nor to-do lists has nothing to import.
-    check(/no card table and no to-do lists/.test(error.message), `an empty project is refused clearly (${error.message})`);
+    check(!compareSync && /no card table and no to-do lists/.test(error.message), `an empty project is refused clearly (${error.message})`);
     log('PASS basecamp-import');
     return 'passed';
   }
   check(board.board.name === (String(data.project.name || '').trim() || 'Imported Basecamp project'), 'the board is named after the project');
   check(board.swimlanes.length >= 1, `${board.swimlanes.length} swimlanes, ${board.columns.length} lists, ${board.tasks.length} cards`);
   check(board.tasks.every(task => board.columns.some(column => column.title === task.column_name)), 'every card has its list');
+  if (compareSync) {
+    check(board.tasks.length > 0, 'there are tasks to compare with List Sync');
+    const sync = parseBasecampApi(await client.fetchForSync(credentials, selected.id, request));
+    const byId = new Map(sync.tasks.map(task => [task.externalId, task]));
+    const importIds = new Set(board.tasks.map(task => task.externalId));
+    check(!importIds.has(undefined) && !byId.has(undefined) && importIds.size === board.tasks.length &&
+      byId.size === sync.tasks.length && importIds.size === byId.size && [...importIds].every(id => byId.has(id)),
+    'import and List Sync report the same unique task IDs');
+    check(board.tasks.every(task => {
+      const current = byId.get(task.externalId);
+      return current.title === task.title && current.startDate === task.startDate && current.dueDate === task.dueDate &&
+        (current.dueComplete === true) === (task.due_complete === true);
+    }), 'import and List Sync agree on titles, dates and completion');
+  }
   log('PASS basecamp-import');
   return 'passed';
 }

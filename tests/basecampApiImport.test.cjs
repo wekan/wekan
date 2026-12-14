@@ -93,11 +93,19 @@ async function main() {
       WEKAN_LIVE_BASECAMP_TOKEN: credentials.token,
       WEKAN_LIVE_BASECAMP_PROJECT: '77',
       WEKAN_LIVE_BASECAMP_REQUIRE_BOTH_TOOLS: '1',
+      WEKAN_LIVE_BASECAMP_COMPARE_SYNC: '1',
     };
     assert.equal(await run({ env, request, log: message => logs.push(message) }), 'passed');
     assert.ok(calls.some(call => call.url.endsWith('/projects/77.json')));
     assert.ok(!calls.some(call => call.url.endsWith('/projects/76.json')));
     assert.doesNotMatch(logs.join('\n'), /Website|999999999|secret-token/);
+    assert.ok(logs.some(message => message.includes('agree on titles, dates and completion')));
+    let columnReads = 0;
+    await assert.rejects(run({ env, log() {}, async request(url, options) {
+      const rows = await request(url, options);
+      if (url.endsWith('/lists/31/cards.json?page=1') && ++columnReads === 2) rows[0].completed = true;
+      return rows;
+    } }), /agree on titles, dates and completion/);
     await assert.rejects(run({ env: { ...env, WEKAN_LIVE_BASECAMP_PROJECT: '80' }, request, log() {} }),
       /selected project is visible/);
     table[ROOT + '/projects/77.json'].dock = table[ROOT + '/projects/77.json'].dock.filter(tool => tool.name !== 'todoset');
