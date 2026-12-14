@@ -177,6 +177,11 @@ This release improves API import and verification:
   The destination sync keeps the card, its local data, and its links to
   parent and dependency cards in the same project. Thanks to xet7.
 
+- [Move Taiga cards between mapped work-item statuses](https://github.com/wekan/wekan/commit/07260d43e7bc3aa52109458d17b4fee7f3455af6).
+  The destination sync keeps the card, copied attachments, and links to
+  the epic or user story. Both Taiga server URL forms work with existing
+  mappings. Thanks to xet7.
+
 - [Keep Microsoft Graph pagination on the configured origin](https://github.com/wekan/wekan/commit/573ad888c654be911d3c50d09edc307a7c24f1f4).
   Microsoft To Do now uses the shared Graph pagination check, which also
   rejects next-page links with a different HTTPS port.
