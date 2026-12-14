@@ -15,7 +15,11 @@ async function run(raw,parser,existing,updateCount=1,child=null,fields,operation
  const reportCollection={insertOne:async doc=>reports.push(doc),findOne:async q=>reports.find(r=>r._id===q._id&&r.status===q.status),updateOne:async(q,m)=>{const row=reports.find(r=>r._id===q._id&&r.status===q.status);if(row)Object.assign(row,m.$set);return {matchedCount:row?1:0};}};
  // These cases pin the DIRECT path; the durable path is tests/listSyncSteps.test.cjs
  // and server/lib/tests/listSyncDurable.tests.js.
- const context={sourceChecklistSync:{},currentSyncActor:()=>actor.getStore()?.userId||null,durableSyncDecision:async()=>({eligible:false,reason:'effects-not-enabled'}),runDurableListSync:async()=>{throw new Error('the direct path must not call the durable one');},replayStoredListSync:async()=>({}),fieldReadContext:{exit:fn=>fn()},ListSyncRunReports:{rawCollection:()=>reportCollection},ListSyncTargets:targets,Meteor:{startup(){},users:{findOneAsync:async()=>scheduled.user===undefined?{_id:'actor'}:scheduled.user}},DDP:{_CurrentMethodInvocation:{withValue:(value,work)=>actor.run(value,work)}},allowIsBoardMemberWithWriteAccess:()=>scheduled.authorized!==false,withListSyncLease:async(id,work)=>work({assertCurrent:async()=>{}}),Lists:{findOneAsync:async selector=>!Object.hasOwn(selector,'syncSource')?({_id:'list',boardId:'board',syncSource:{...sourceConfig,fields,...operations}}):(currentConfig?{}:null),updateAsync:async(id,modifier)=>listWrites.push(modifier)},
+ const withMappedProjectSyncLease = (list, options, lease, work) => {
+  assert.equal(list.syncSource.type, 'jira');
+  return work(lease);
+ };
+ const context={withMappedProjectSyncLease,sourceChecklistSync:{},currentSyncActor:()=>actor.getStore()?.userId||null,durableSyncDecision:async()=>({eligible:false,reason:'effects-not-enabled'}),runDurableListSync:async()=>{throw new Error('the direct path must not call the durable one');},replayStoredListSync:async()=>({}),fieldReadContext:{exit:fn=>fn()},ListSyncRunReports:{rawCollection:()=>reportCollection},ListSyncTargets:targets,Meteor:{startup(){},users:{findOneAsync:async()=>scheduled.user===undefined?{_id:'actor'}:scheduled.user}},DDP:{_CurrentMethodInvocation:{withValue:(value,work)=>actor.run(value,work)}},allowIsBoardMemberWithWriteAccess:()=>scheduled.authorized!==false,withListSyncLease:async(id,work)=>work({assertCurrent:async()=>{}}),Lists:{findOneAsync:async selector=>!Object.hasOwn(selector,'syncSource')?({_id:'list',boardId:'board',syncSource:{...sourceConfig,fields,...operations}}):(currentConfig?{}:null),updateAsync:async(id,modifier)=>listWrites.push(modifier)},
   Cards:{insertAsync:async (document,options)=>{authors.push(actor.getStore()?.userId);cardWrites.push({insert:document,options});if(createError)throw createError;return document._id;},updateAsync:async(selector,modifier,options)=>{authors.push(actor.getStore()?.userId);cardWrites.push({selector,modifier,options});return updateCount;},find:selector=>{cardQueries.push(selector);return {fetchAsync:async()=>Array.isArray(existing)?existing:[existing || {_id:'card',syncExternalId:'KEY-1',syncSourceType:'jira',syncSourceKey:sourceKey,title:'Existing',description:'',syncLastSource:{title:'Existing',description:''}}]}},findOneAsync:async selector=>typeof child==='function'?child(selector):child},
   Boards:{findOneAsync:async()=>({_id:'board',members:[{userId:'actor',isActive:true}],getDefaultSwimlineAsync:async()=>({_id:'lane'})})},ListSyncCredentials:{findOneAsync:async()=>({token:'test',sourceKey:credentialKey,runAsUserId:scheduled.userId})},
   EXTERNAL_PARSERS:{jira:raw=>{parsed++;return parser?parser(raw):{tasks:[]};}},SYNC_CAPABLE_SOURCES:['jira'],
@@ -158,7 +162,7 @@ test('duplicate repair detaches only an extra mapping and protects the stable fi
  assert.equal(repaired.result.resolved,true);assert.equal(repaired.cardWrites.length,1);
  assert.equal(repaired.cardWrites[0].selector._id,'b');
  assert.deepEqual(Object.keys(repaired.cardWrites[0].modifier.$unset).sort(),
-  ['syncExternalId','syncLastSource','syncSourceKey','syncSourceType']);
+  ['syncChecklistSourceKey','syncExternalId','syncLastSource','syncSourceKey','syncSourceType']);
  assert.deepEqual(Object.keys(repaired.cardWrites[0].modifier.$set),['dateLastActivity']);
  for(const [cards,choice] of [
   [[original,extra],resolution],
@@ -223,7 +227,7 @@ test('archive conflicts can retain a parent locally without exposing or changing
  const result=await execute({resolution});assert.equal(result.result.resolved,true);assert.equal(result.cardWrites.length,1);
  assert.equal(result.cardWrites[0].selector._id,'parent');
  assert.deepEqual(Object.keys(result.cardWrites[0].modifier.$set),['dateLastActivity']);
- assert.deepEqual(Object.keys(result.cardWrites[0].modifier.$unset).sort(),['syncExternalId','syncLastSource','syncSourceKey','syncSourceType']);
+ assert.deepEqual(Object.keys(result.cardWrites[0].modifier.$unset).sort(),['syncChecklistSourceKey','syncExternalId','syncLastSource','syncSourceKey','syncSourceType']);
  for(const [tasks,blocker,operations,card] of [
   [[{externalId:'MISSING',title:'Keep parent'}],child,{},parent],
   [[],null,{},parent], [[],child,{archiveCards:false},parent],

@@ -124,6 +124,9 @@ in **Project key** and run the lookup again to find its stacks or lists.
 For KanbanFlow, the lookup goes directly to the token's board columns.
 For Todoist, use an API token to look up projects. Choose a project and
 run lookup again to assign its active sections by `project/section` ID.
+Sync keeps the card when another mapped section confirms the move.
+With archiving enabled, section Sync archives missing tasks only when
+recent completion history confirms them and they have no active record.
 A whole-project mapping blocks section mappings for that project. For
 Linear, use an API token to look up teams. Choose a team and look up its
 workflow states to map lists by

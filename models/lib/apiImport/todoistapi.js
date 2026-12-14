@@ -188,6 +188,28 @@ export async function fetchForSync(credentials, target, request, fields) {
   return data;
 }
 
+export async function confirmedTodoistSectionCompletions(credentials, target, request, candidates) {
+  const { projectId, sectionId } = syncTarget(target);
+  const completed = new Set();
+  if (!sectionId || !candidates.size) return completed;
+  const until = Date.now();
+  const receipts = await readPages(credentials, request, 'tasks/completed/by_completion_date', projectId,
+    undefined, { since: until - HISTORY_WINDOW_MS, until }, sectionId).catch(error => {
+    if ([403, 404].includes(error.status)) return [];
+    throw error;
+  });
+  // An old completion receipt can coexist with a reopened or recurring task.
+  // Verify that the task is absent from the active-task endpoint as well.
+  for (const receipt of receipts.filter(row => candidates.has(row.id) &&
+    /^[A-Za-z0-9]+$/.test(row.id) && !row.is_deleted && row.due?.is_recurring !== true).slice(0, 100)) {
+    await get(credentials, request, '/tasks/' + receipt.id).catch(error => {
+      if (error.status === 404) completed.add(receipt.id);
+      else if (error.status !== 403) throw error;
+    });
+  }
+  return completed;
+}
+
 export async function assertTodoistTaskScope(credentials, id, target, request) {
   const { projectId, sectionId } = syncTarget(target);
   if (!sectionId) return;

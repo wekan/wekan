@@ -33,6 +33,7 @@ const projectLeasePrefixes = {
   quireapi: 'quire-project:',
   plannerapi: 'planner-plan:',
   fizzyapi: 'fizzy-board:',
+  todoistapi: 'todoist-project:',
 };
 
 function mappedTarget(source) {
