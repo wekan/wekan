@@ -788,9 +788,10 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
     try {
       rows = await read(get, `${path}/${key}`);
     } catch (error) {
-      if (requireComplete || key !== 'watchers' || !(error instanceof InvalidOpenProjectCollection)) throw error;
-      delete embedded.watchers;
-      embedded.watchersUnavailable = true;
+      if (requireComplete || !['watchers', 'attachments'].includes(key) ||
+          !(error instanceof InvalidOpenProjectCollection)) throw error;
+      delete embedded[key];
+      embedded[`${key}Unavailable`] = true;
     }
     if (rows) {
       if (key === 'activities' && !belongsToWorkPackage(rows, 'workPackage')) {

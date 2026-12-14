@@ -2759,6 +2759,16 @@ test('OpenProject attachment Sync requires complete and correctly scoped attachm
     assert.equal(parsed.tasks[0].attachments, undefined);
     assert.match(parsed.warnings[0].reason, /did not provide attachments for this work package/);
   }
+  const malformedPage = async () => ({ ...page(attachment(base + path)), count: 2 });
+  const packageWithoutFiles = { id: 9, subject: 'Package' };
+  const [missing] = await readOpenProjectWorkPackageDetails(malformedPage, [packageWithoutFiles], ['attachments'], options);
+  const partial = parseOpenProject([missing]);
+  assert.equal(partial.tasks[0].title, 'Package');
+  assert.equal(partial.tasks[0].attachments, undefined);
+  assert.match(partial.warnings[0].reason, /did not provide attachments for this work package/);
+  await assert.rejects(readOpenProjectWorkPackageDetails(
+    malformedPage, [packageWithoutFiles], ['attachments'], { ...options, requireComplete: true },
+  ), /Invalid OpenProject collection/);
   const [embedded] = await readOpenProjectWorkPackageDetails(assert.fail, [{
     id: 9, subject: 'Package', _embedded: { attachments: page(attachment(base + path)) },
   }], ['attachments'], options);
