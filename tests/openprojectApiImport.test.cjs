@@ -2964,6 +2964,22 @@ test('OpenProject preserves read-only status details through import, JSON export
     ...workPackage, _links: { status: { href: '/api/v3/statuses/3' } },
   }], { includeStatusMetadata: true });
   assert.equal(unknown[0].statusMetadata, undefined);
+  const base = 'https://projects.example.test/tracker';
+  const linked = { ...workPackage, _links: { status: { href: base + href, title: 'New' } } };
+  const readAbsolute = prefix => async path => {
+    assert.equal(path, '/api/v3/statuses');
+    return { _type: 'Collection', count: 1, total: 1, _embedded: { elements: [
+      { ...status, isClosed: true, _links: { self: { href: prefix + href } } },
+    ] } };
+  };
+  const options = { base, servicePath: '/tracker', includeStatusMetadata: true };
+  const [closed] = await readOpenProjectCompletion(readAbsolute(base), [linked], options);
+  assert.equal(closed.openProjectStatusClosed, true);
+  assert.deepEqual(closed._links.status, { href, title: 'New' });
+  assert.deepEqual(JSON.parse(closed.statusMetadata), metadata);
+  for (const prefix of ['https://foreign.example.test/tracker', 'https://projects.example.test/other']) {
+    assert.deepEqual(await readOpenProjectCompletion(readAbsolute(prefix), [linked], options), [linked]);
+  }
   assert.equal(parseOpenProject({ _embedded: { elements: [{
     ...workPackage, statusMetadata: '{"privateValue":true}',
   }] } }).tasks[0].custom_fields[field], undefined);

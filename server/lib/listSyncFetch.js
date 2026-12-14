@@ -1975,10 +1975,11 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         : withDetails;
       if (needsHierarchy && !/^[1-9]\d{0,15}$/.test(projectId)) throw new Error('Invalid OpenProject project ID');
       const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = needsHierarchy
-        ? await readOpenProjectHierarchyMetadata(get, projectId, withLinkTitles, new Map(), servicePath) : {};
+        ? await readOpenProjectHierarchyMetadata(get, projectId, withLinkTitles, new Map(), servicePath, base) : {};
       const withCompletion = fields.includes('dueComplete') || fields.includes('status') || fields.includes('statusMetadata')
         ? await readOpenProjectCompletion(get, withLinkTitles, {
           servicePath,
+          base,
           includeCompletion: fields.includes('dueComplete'),
           includeStatusMetadata: fields.includes('statusMetadata'),
         })

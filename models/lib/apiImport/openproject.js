@@ -1131,11 +1131,12 @@ export async function readOpenProjectMemberSnapshots(get, workPackages, roles = 
     .map(([key, { emails, resolved, expected }]) => [key, { emails: [...new Set(emails)], complete: resolved === expected }]));
 }
 
-export async function readOpenProjectCompletion(get, workPackages, { includeCompletion = true, includeStatusMetadata = false, servicePath = '' } = {}) {
+export async function readOpenProjectCompletion(get, workPackages, { includeCompletion = true, includeStatusMetadata = false, servicePath = '', base } = {}) {
   const statusPath = /^\/api\/v3\/statuses\/[1-9]\d{0,15}$/;
+  const resourcePath = href => base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
   const { valid } = openProjectDurations.OPENPROJECT_TEXT_FIELDS.status;
   const needsName = row => !valid(row._links?.status?.title) && !valid(row.status);
-  if (!workPackages.some(row => statusPath.test(row?._links?.status?.href) &&
+  if (!workPackages.some(row => statusPath.test(resourcePath(row?._links?.status?.href)) &&
       (includeCompletion || includeStatusMetadata || needsName(row)))) return workPackages;
   let page;
   try {
@@ -1149,7 +1150,7 @@ export async function readOpenProjectCompletion(get, workPackages, { includeComp
       page.count !== rows.length || page.total !== rows.length) return workPackages;
   const statusesByPath = new Map();
   for (const status of rows) {
-    const href = openProjectApiPath(status?._links?.self?.href, servicePath);
+    const href = resourcePath(status?._links?.self?.href);
     if (status?._type !== 'Status' || !Number.isSafeInteger(status.id) ||
         href !== '/api/v3/statuses/' + status.id || !statusPath.test(href) ||
         typeof status.isClosed !== 'boolean' || statusesByPath.has(href)) return workPackages;
@@ -1157,14 +1158,16 @@ export async function readOpenProjectCompletion(get, workPackages, { includeComp
   }
   return workPackages.map(workPackage => {
     const links = workPackage?._links;
-    const status = statusesByPath.get(links?.status?.href);
+    const href = resourcePath(links?.status?.href);
+    const status = statusesByPath.get(href);
     if (!status) return workPackage;
     const title = needsName(workPackage) && valid(status.name) ? status.name : undefined;
     const statusMetadata = includeStatusMetadata && openProjectDurations.openProjectStatusMetadata(status);
-    if (!includeCompletion && title === undefined && !statusMetadata) return workPackage;
+    const statusLink = title !== undefined || href !== links.status.href;
+    if (!includeCompletion && !statusLink && !statusMetadata) return workPackage;
     return {
       ...workPackage,
-      ...(title === undefined ? {} : { _links: { ...links, status: { ...links.status, title } } }),
+      ...(statusLink ? { _links: { ...links, status: { ...links.status, href, ...(title === undefined ? {} : { title }) } } } : {}),
       ...(statusMetadata ? { statusMetadata } : {}),
       ...(includeCompletion ? { openProjectStatusClosed: status.isClosed } : {}),
     };
@@ -1441,7 +1444,7 @@ export async function fetch(credentials, id, request, fields) {
   if (includeLabels || includeCustomFields) linkFields.push('projectPhase');
   const withLinkTitles = await readOpenProjectLinkTitles(get, details, linkFields, { servicePath, base: credentials.url });
   const elements = await readOpenProjectCompletion(get, withLinkTitles, {
-    servicePath,
+    servicePath, base: credentials.url,
     includeCompletion: !fields?.length || fields.includes('dates'),
     includeStatusMetadata: includeCustomFields,
   });
