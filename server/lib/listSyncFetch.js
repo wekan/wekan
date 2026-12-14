@@ -1359,19 +1359,19 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         const project = workPackage._links?.project?.href;
         const projectId = typeof project === 'string' && /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d*)$/.exec(project)?.[1];
         const budgetsPath = projectId ? `/api/v3/projects/${projectId}/budgets` : undefined;
-        if (budgetsPath && openProjectApiPath(links?.href, servicePath) === budgetsPath) {
+        if (budgetsPath && openProjectResourcePath(links?.href, base) === budgetsPath) {
           links = await fetchJson(base + budgetsPath, { ...auth, Accept: 'application/hal+json' })
-            .then(({ body }) => openProjectBudgetLinks(body, servicePath)).catch(() => undefined);
+            .then(({ body }) => openProjectBudgetLinks(body, servicePath, base)).catch(() => undefined);
           if (stillCurrent && !await stillCurrent()) return;
         }
       }
       if (field === 'category' && property?.writable === true) {
         const project = workPackage._links?.project?.href;
         const projectId = typeof project === 'string' && /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d*)$/.exec(project)?.[1];
-        const categoriesPath = openProjectApiPath(links?.href, servicePath);
+        const categoriesPath = openProjectResourcePath(links?.href, base);
         if (isOpenProjectCategoryCollection(categoriesPath, projectId)) {
           links = await fetchJson(base + categoriesPath, { ...auth, Accept: 'application/hal+json' })
-            .then(({ body }) => openProjectCategoryLinks(body, { servicePath, projectId })).catch(() => undefined);
+            .then(({ body }) => openProjectCategoryLinks(body, { servicePath, projectId, base })).catch(() => undefined);
           if (stillCurrent && !await stillCurrent()) return;
         }
       }
@@ -1635,7 +1635,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     if (stillCurrent && !await stillCurrent()) return;
     let property = form?._type === 'Form' ? form._embedded?.schema?.[field] : undefined;
     const allowed = property?._links?.allowedValues?.href;
-    const allowedPath = observed ? openProjectResourcePath(allowed, base) : openProjectApiPath(allowed, servicePath);
+    const allowedPath = openProjectResourcePath(allowed, base);
     const projectId = /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d{0,15})$/.exec(workPackage._links?.project?.href || '')?.[1];
     if (names.length && property?.writable === true && allowedPath) {
       const get = async path => (await fetchJson(base + path, { ...auth, Accept: 'application/hal+json' })).body;
@@ -1645,7 +1645,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
           allowedValues = await readOpenProjectVersionChoices(get, allowedPath, projectId, servicePath, base);
           if (allowedValues) property = { ...property, _embedded: { ...property._embedded, allowedValues } };
         } else if (isOpenProjectCategoryCollection(allowedPath, projectId)) {
-          allowedValues = openProjectCategoryLinks(await get(allowedPath), { servicePath, projectId });
+          allowedValues = openProjectCategoryLinks(await get(allowedPath), { servicePath, projectId, base });
           if (allowedValues) property = { ...property, _links: { ...property._links, allowedValues } };
         }
       } catch (error) {

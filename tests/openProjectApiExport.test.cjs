@@ -1044,24 +1044,25 @@ test('OpenProject category export validates prefixed destination catalogs for bo
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const path = '/api/v3/workspaces/5/categories';
   const href = '/api/v3/categories/4';
-  for (const [field, owner] of [['category', 5], ['categories', 5], ['categories', 6]]) {
+  for (const [field, owner] of [['category', 5], ['categories', 5], ['categories', 6], ['category', 'foreign']]) {
     const link = { href };
     const expected = owner !== 5 ? undefined : { [field]: field === 'category' ? link : [link] };
     const result = await createOpenProjectWorkPackages(credentials, '5', [
       { cardId: 'one', title: 'First', workFields: { categories: ['Incident'] } },
     ], async (url, { method, body }) => {
       if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
-        [field]: { writable: true, _links: { allowedValues: { href: '/subpath' + path } } },
+        [field]: { writable: true, _links: { allowedValues: { href: credentials.url + path } } },
       } } };
       if (method === 'GET') {
         assert.equal(new URL(url).pathname, '/subpath' + path);
         return { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [{
-          _type: 'Category', id: 4, name: 'Incident', _links: { self: { href: '/subpath' + href },
-            project: { href: '/subpath/api/v3/projects/' + owner } },
+          _type: 'Category', id: 4, name: 'Incident', _links: { self: { href: credentials.url + href },
+            project: { href: owner === 'foreign' ? 'https://other.example.test/subpath/api/v3/projects/5'
+              : credentials.url + '/api/v3/projects/' + owner } },
         }] } };
       }
       assert.deepEqual(body._links, expected);
-      const saved = { href: '/subpath' + href };
+      const saved = { href: credentials.url + href };
       return { _type: 'WorkPackage', id: 1, _links: expected ? { [field]: field === 'category' ? saved : [saved] } : undefined };
     });
     assert.equal(result.skippedWorkFields, owner === 5 ? undefined : 1);
@@ -1671,7 +1672,7 @@ test('OpenProject export resolves prefixed type and priority catalogs and comple
 test('resolves budgets only from a complete collection for the selected project', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const path = '/api/v3/projects/5/budgets';
-  for (const [advertisedPath, total, expected] of [[path, 1, true], [path, 2, false], ['/api/v3/projects/8/budgets', 1, false]]) {
+  for (const [advertisedPath, total, expected] of [[credentials.url + path, 1, true], [path, 2, false], ['/api/v3/projects/8/budgets', 1, false]]) {
     let reads = 0;
     let writes = 0;
     const result = await createOpenProjectWorkPackages(credentials, '5', cards.slice(0, 2).map(card => ({
@@ -1684,13 +1685,13 @@ test('resolves budgets only from a complete collection for the selected project'
         assert.equal(url, credentials.url + path);
         reads++;
         return { _type: 'Collection', total, count: 1, _embedded: { elements: [
-          { _type: 'Budget', id: 12, subject: 'Operations', _links: { self: { href: '/api/v3/budgets/12' } } },
+          { _type: 'Budget', id: 12, subject: 'Operations', _links: { self: { href: credentials.url + '/api/v3/budgets/12' } } },
         ] } };
       }
       assert.deepEqual(body._links, expected ? { budget: { href: '/api/v3/budgets/12' } } : undefined);
       return { ...packageResponse(++writes), _links: body._links };
     });
-    assert.equal(reads, advertisedPath === path ? 1 : 0);
+    assert.equal(reads, advertisedPath.endsWith(path) ? 1 : 0);
     assert.equal(result.skippedWorkFields, expected ? undefined : 2);
   }
 });

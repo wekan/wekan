@@ -59,32 +59,35 @@ export function matchesOpenProjectPhase(phase, href, projectId, servicePath) {
       .includes(openProjectApiPath(phase._links?.project?.href, servicePath)));
 }
 
-export function openProjectBudgetLinks(page, servicePath = '') {
+export function openProjectBudgetLinks(page, servicePath = '', base) {
+  const resourcePath = href => base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
   const rows = page?._embedded?.elements;
   if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length !== page.total ||
       rows.length !== page.count || rows.length > 10000) return undefined;
   const ids = new Set();
   for (const row of rows) {
     if (row?._type !== 'Budget' || !Number.isSafeInteger(row.id) || row.id < 1 || ids.has(row.id) ||
-        openProjectApiPath(row._links?.self?.href, servicePath) !== `/api/v3/budgets/${row.id}` ||
+        resourcePath(row._links?.self?.href) !== `/api/v3/budgets/${row.id}` ||
         !openProjectDurations.OPENPROJECT_TEXT_FIELDS.budget.valid(row.subject)) return undefined;
     ids.add(row.id);
   }
-  return rows.map(row => ({ title: row.subject, href: openProjectApiPath(row._links.self.href, servicePath) }));
+  return rows.map(row => ({ title: row.subject, href: resourcePath(row._links.self.href) }));
 }
 
-export function openProjectCategoryLinks(page, { servicePath = '', projectId } = {}) {
+export function openProjectCategoryLinks(page, { servicePath = '', projectId, base } = {}) {
+  const resourcePath = href => base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
   const rows = page?._embedded?.elements;
   if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length !== page.total ||
       rows.length !== page.count || rows.length > 10000) return undefined;
   const ids = new Set();
   const links = [];
   for (const row of rows) {
-    const href = openProjectApiPath(row?._links?.self?.href, servicePath);
-    const project = openProjectApiPath(row?._links?.project?.href, servicePath);
+    const href = resourcePath(row?._links?.self?.href);
+    const owner = row?._links?.project?.href;
+    const project = resourcePath(owner);
     if (row?._type !== 'Category' || !Number.isSafeInteger(row.id) || row.id < 1 || ids.has(row.id) ||
         href !== '/api/v3/categories/' + row.id ||
-        (projectId && project !== undefined &&
+        (projectId && owner !== undefined &&
           ![`/api/v3/projects/${projectId}`, `/api/v3/workspaces/${projectId}`].includes(project)) ||
         !openProjectDurations.OPENPROJECT_TEXT_FIELDS.category.valid(row.name)) return undefined;
     ids.add(row.id);

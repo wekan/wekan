@@ -1441,19 +1441,19 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         labelCatalog = await workspaceLabels;
       }
       if (otherWork.budget != null && schema?.budget?.writable === true &&
-          openProjectApiPath(schema.budget._links?.allowedValues?.href, servicePath) === budgetPath) {
+          openProjectDurations.openProjectResourcePath(schema.budget._links?.allowedValues?.href, credentials.url) === budgetPath) {
         budgetChoices ??= request(credentials.url + budgetPath, { method: 'GET', headers })
-          .then(page => openProjectBudgetLinks(page, servicePath)).catch(() => undefined);
+          .then(page => openProjectBudgetLinks(page, servicePath, credentials.url)).catch(() => undefined);
         const allowedValues = await budgetChoices;
         if (allowedValues) schema = { ...schema, budget: { ...schema.budget, _links: { allowedValues } } };
       }
       if (otherWork.categories?.length) {
         const field = schema?.categories?.writable === true ? 'categories' : 'category';
         const property = schema?.[field];
-        const path = openProjectApiPath(property?._links?.allowedValues?.href, servicePath);
+        const path = openProjectDurations.openProjectResourcePath(property?._links?.allowedValues?.href, credentials.url);
         if (property?.writable === true && isOpenProjectCategoryCollection(path, projectId)) {
           if (!categoryChoices.has(path)) categoryChoices.set(path, request(credentials.url + path, { method: 'GET', headers })
-            .then(page => openProjectCategoryLinks(page, { servicePath, projectId })).catch(() => undefined));
+            .then(page => openProjectCategoryLinks(page, { servicePath, projectId, base: credentials.url })).catch(() => undefined));
           const allowedValues = await categoryChoices.get(path);
           if (allowedValues) schema = { ...schema, [field]: { ...property, _links: { allowedValues } } };
         }
