@@ -911,17 +911,25 @@ test('exports mapped time estimates in whole minutes and reports unavailable or 
   const cards = [{ cardId: 'one', title: 'First', timetracking: { originalEstimateSeconds: 0,
     remainingEstimateSeconds: 3600, timeSpentSeconds: 300 } },
   { cardId: 'two', title: 'Second', timetracking: { originalEstimateSeconds: 61 } }];
-  for (const available of [true, false]) {
+  for (const [available, saved, skipped] of [
+    [true, { originalEstimateSeconds: 0, remainingEstimateSeconds: 3600 }, 1],
+    [true, { originalEstimateSeconds: 0, remainingEstimateSeconds: 1800 }, 2],
+    [true, { originalEstimateSeconds: '0' }, 3],
+    [false, undefined, 3],
+  ]) {
     const payloads = [];
     const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async (url, { method, body }) => {
+      if (method === 'GET' && url.endsWith('/issue/PROJ-1?fields=project,timetracking')) {
+        return { id: '10001', key: 'PROJ-1', fields: { project: { key: 'PROJ' }, timetracking: saved } };
+      }
       if (method === 'GET') return { start: 0, last: true,
         values: [{ fieldId: 'timetracking', operations: available ? ['set'] : [] }] };
       payloads.push(body.fields);
-      return { key: `PROJ-${payloads.length}` };
+      return { key: `PROJ-${payloads.length}`, id: String(10000 + payloads.length) };
     });
     assert.deepEqual(payloads[0].timetracking, available ? { originalEstimate: '0m', remainingEstimate: '60m' } : undefined);
     assert.equal(payloads[1].timetracking, undefined);
-    assert.equal(result.skippedTimeEstimates, available ? 1 : 3);
+    assert.equal(result.skippedTimeEstimates, skipped);
   }
 });
 
