@@ -250,6 +250,7 @@ async function scopedSettingsLists(userId, type, id) {
 }
 
 const boardSyncTargetPatterns = {
+  tasksorgcaldav: /^calendar$/,
   mslistsapi: msListsSyncTargetPattern,
   github: /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}(?:\/[1-9]\d{0,15})?$/i,
   trellolist: /^[0-9a-f]{24}$/i,
@@ -709,7 +710,7 @@ const listSyncMethods = {
 
   async configureBoardSync(boardId, config, mappings) {
     check(boardId, String);
-    check(config, { type: Match.OneOf('jira', 'openproject', 'github', 'gitlab', 'youtrackapi', 'focalboardapi', 'zenkit', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'deck', 'planka', 'kanbanflow', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'kanboard', 'notionapi', 'wrikeapi', 'mondayapi', 'gitea', 'forgejo', 'onenote', 'teams', 'googlekeep', 'ticktickapi', 'azuredevopsapi', 'mslistsapi'), url: String, projectKey: String,
+    check(config, { type: Match.OneOf('tasksorgcaldav', 'jira', 'openproject', 'github', 'gitlab', 'youtrackapi', 'focalboardapi', 'zenkit', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'deck', 'planka', 'kanbanflow', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'kanboard', 'notionapi', 'wrikeapi', 'mondayapi', 'gitea', 'forgejo', 'onenote', 'teams', 'googlekeep', 'ticktickapi', 'azuredevopsapi', 'mslistsapi'), url: String, projectKey: String,
       token: String, username: String });
     check(mappings, [{ listId: String, statusId: Match.Optional(String), filterId: Match.Optional(String),
       projectKey: Match.Optional(String) }]);
@@ -717,11 +718,15 @@ const listSyncMethods = {
     if (assignedOnlyCardScope(board, this.userId)) throw new Meteor.Error('not-authorized');
     const targetMapping = Object.hasOwn(boardSyncTargetPatterns, config.type);
     const taskListAliases = boardSyncTaskListAliases[config.type];
-    if ((config.type !== 'github' && !config.token.trim()) || config.token.length > 16384 || config.username.length > 1024 ||
+    const token = config.type === 'tasksorgcaldav' ? config.token : config.token.trim();
+    if ((config.type !== 'github' && !token) || config.token.length > 16384 || config.username.length > 1024 ||
         !mappings.length || new Set(mappings.map(row => row.listId)).size !== mappings.length) {
       throw new Meteor.Error('invalid-sync-source');
     }
     if (config.type === 'trellolist' && (!config.username.trim() || /["\\\r\n]/.test(config.username + config.token))) {
+      throw new Meteor.Error('invalid-sync-source');
+    }
+    if (config.type === 'tasksorgcaldav' && (!config.username.trim() || /[:\x00-\x1f\x7f]/.test(config.username))) {
       throw new Meteor.Error('invalid-sync-source');
     }
     if ((['deck', 'kanboard'].includes(config.type) && (!config.username.trim() || config.username.includes(':'))) ||
@@ -801,7 +806,7 @@ const listSyncMethods = {
         : !syncSource.statusId || syncSource.statusId === row.statusId)))) {
       throw new Meteor.Error('invalid-sync-source');
     }
-    return saveBoardSyncMappings(this, boardId, source, selected, config.token.trim(), config.username.trim(), false);
+    return saveBoardSyncMappings(this, boardId, source, selected, token, config.username.trim(), false);
   },
 
   async listBoardSyncMilestones(boardId, type, url, token, projectKey) {

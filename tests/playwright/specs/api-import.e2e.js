@@ -2544,7 +2544,7 @@ test('OpenProject API export reads saved same-name label IDs from the card', asy
 
 test('Tasks.org CalDAV imports tasks and syncs changes by UID without archiving hidden tasks', async ({ page, user, board }) => {
   const path = '/user/chores/';
-  const username = 'fixture-user', token = 'fixture-password';
+  const username = 'fixture-user', token = ' fixture-password ';
   const headers = 'Basic ' + Buffer.from(username + ':' + token).toString('base64');
   let title = 'Parent task', hidden = false, completed = false;
   const writes = new Map();
@@ -2590,7 +2590,26 @@ test('Tasks.org CalDAV imports tasks and syncs changes by UID without archiving 
     const imported = db.findOne('cards', { boardId: importedBoardId, title });
     expect(new Date(imported.dueAt).toISOString()).toBe('2026-12-15T13:00:00.000Z');
 
-    await call('setListSyncSource', listId, { ...credentials, type: 'tasksorgcaldav', projectKey: 'calendar',
+    await new BoardPage(page).openSidebar();
+    await page.locator('.board-sidebar .js-open-board-menu').click();
+    await page.locator('.js-pop-over .js-open-board-sync').click();
+    const settings = page.locator('form.js-configure-board-sync');
+    await settings.locator('..').locator('summary').click();
+    await settings.locator('select[name="type"]').selectOption('tasksorgcaldav');
+    const login = settings.locator('[name="username"][required]');
+    await expect(login).toBeVisible();
+    await settings.locator('[name="url"]').fill(url);
+    await login.fill(username);
+    await settings.locator('[name="token"]').fill(token);
+    await expect(settings.locator('[name="url"]')).toHaveValue(url);
+    await expect(login).toHaveValue(username);
+    await settings.locator('.js-board-sync-find-lists').click();
+    await expect(settings.locator('#board-sync-source-lists option[value="calendar"]')).toHaveAttribute('label', 'chores');
+    await settings.locator('[data-list-id="' + listId + '"]').fill('calendar');
+    await settings.locator('[type="submit"]').click();
+    await expect.poll(() => db.findOne('lists', { _id: listId })?.syncSource?.type).toBe('tasksorgcaldav');
+    expect(db.findOne('lists', { _id: listId }).syncSource).toMatchObject({ projectKey: 'calendar' });
+    await call('setListSyncSource', listId, { url, type: 'tasksorgcaldav', projectKey: 'calendar',
       fields: ['title', 'dueDate', 'dueComplete', 'subtasks'] });
     expect(await call('syncListNow', listId)).toMatchObject({ created: 2 });
     const parent = db.findOne('cards', { listId, syncExternalId: 'cal-parent' });

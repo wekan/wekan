@@ -15,8 +15,8 @@ const { API_IMPORT_SERVICES, DIRECT_API_EXPORT_SERVICES, MAX_FIELD_LENGTH, apiIm
 
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const KEYS = ['youtrackapi', 'focalboardapi', 'zenkit', 'azuredevopsapi', 'planeapi', 'vikunjaapi', 'kanboard', 'deck', 'planka', 'mslistsapi', 'plannerapi', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'teamworkapi', 'basecamp', 'googletasks', 'meistertaskapi', 'businessmapapi', 'fizzyapi', 'quireapi', 'googlekeep', 'ticktickapi', 'todoistapi', 'openproject', 'mondayapi', 'wrikeapi', 'redmineapi', 'asana', 'clickupapi', 'linearapi', 'jira', 'notionapi', 'taiga'];
-const PARSERS = { youtrackapi: 'parseYouTrackApi', focalboardapi: 'parseFocalboardApi', zenkit: 'parseZenkit', azuredevopsapi: 'parseAzureDevOpsApi', planeapi: 'parsePlaneApi', vikunjaapi: 'parseVikunjaApi', kanboard: 'parseKanboard', deck: 'parseNextcloudDeck', planka: 'parsePlankaApi', mslistsapi: 'parseMsListsApi', plannerapi: 'parsePlannerApi', mstodo: 'parseMicrosoftTodoApi', onenote: 'parseOnenoteApi', teams: 'parseTeamsExport', kanbanflow: 'parseKanbanflowApi',
+const KEYS = ['tasksorgcaldav', 'youtrackapi', 'focalboardapi', 'zenkit', 'azuredevopsapi', 'planeapi', 'vikunjaapi', 'kanboard', 'deck', 'planka', 'mslistsapi', 'plannerapi', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'teamworkapi', 'basecamp', 'googletasks', 'meistertaskapi', 'businessmapapi', 'fizzyapi', 'quireapi', 'googlekeep', 'ticktickapi', 'todoistapi', 'openproject', 'mondayapi', 'wrikeapi', 'redmineapi', 'asana', 'clickupapi', 'linearapi', 'jira', 'notionapi', 'taiga'];
+const PARSERS = { tasksorgcaldav: 'parseTasksOrgCalDav', youtrackapi: 'parseYouTrackApi', focalboardapi: 'parseFocalboardApi', zenkit: 'parseZenkit', azuredevopsapi: 'parseAzureDevOpsApi', planeapi: 'parsePlaneApi', vikunjaapi: 'parseVikunjaApi', kanboard: 'parseKanboard', deck: 'parseNextcloudDeck', planka: 'parsePlankaApi', mslistsapi: 'parseMsListsApi', plannerapi: 'parsePlannerApi', mstodo: 'parseMicrosoftTodoApi', onenote: 'parseOnenoteApi', teams: 'parseTeamsExport', kanbanflow: 'parseKanbanflowApi',
   teamworkapi: 'parseTeamworkApi', basecamp: 'parseBasecampApi', businessmapapi: 'parseBusinessmapApi', fizzyapi: 'parseFizzyApi', quireapi: 'parseQuireApi', meistertaskapi: 'parseMeisterTaskApi', googletasks: 'parseGoogleTasksApi', googlekeep: 'parseGoogleKeepApi', ticktickapi: 'parseTickTickApi', todoistapi: 'parseTodoistApi', openproject: 'parseOpenProject', mondayapi: 'parseMondayApi', wrikeapi: 'parseWrikeApi', jira: 'parseJira', redmineapi: 'parseRedmineApi', asana: 'parseAsana', clickupapi: 'parseClickUpApi', linearapi: 'parseLinearApi', taiga: 'parseTaiga', notionapi: 'parseNotionApi' };
 
 (async () => {
@@ -24,7 +24,7 @@ const PARSERS = { youtrackapi: 'parseYouTrackApi', focalboardapi: 'parseFocalboa
   // (tests/apiSyncSources.test.cjs), refused by apiImportFetch.
   assert.deepEqual(API_IMPORT_SERVICES.filter(s => !s.syncOnly).map(s => s.key), KEYS);
   assert.deepEqual(API_IMPORT_SERVICES.filter(s => s.syncOnly).map(s => s.key), ['trellolist']);
-  assert.deepEqual(DIRECT_API_EXPORT_SERVICES.map(service => service.key), ['mslistsapi', 'plannerapi', 'openproject', 'jira']);
+  assert.deepEqual(DIRECT_API_EXPORT_SERVICES.map(service => service.key), ['tasksorgcaldav', 'mslistsapi', 'plannerapi', 'openproject', 'jira']);
   const serverSource = read('server/apiImport.js');
   const { BOARD_EXPORT_FIELD_KEYS } = await import('../models/lib/exportFields.js');
   for (const service of DIRECT_API_EXPORT_SERVICES) {
@@ -116,13 +116,13 @@ const PARSERS = { youtrackapi: 'parseYouTrackApi', focalboardapi: 'parseFocalboa
     assert.equal(isApiImport(key), true, key);
     assert.match(shape, new RegExp(`case '${key}'`), key);
     assert.match(parsers, new RegExp(`  ${key}: ${PARSERS[key]},`), key);
-    if (!['openproject', 'asana', 'deck', 'zenkit', 'youtrackapi', 'focalboardapi'].includes(key)) assert.match(importJs, new RegExp(`      case '${key}':`), key);
+    if (!['openproject', 'asana', 'deck', 'zenkit', 'youtrackapi', 'focalboardapi', 'tasksorgcaldav'].includes(key)) assert.match(importJs, new RegExp(`      case '${key}':`), key);
     assert.ok(fs.existsSync(path.join(ROOT, `models/lib/apiImport/${key}.js`)), `${key} client`);
     const testPrefix = { azuredevopsapi: 'azureDevOps', planeapi: 'plane', mondayapi: 'monday', wrikeapi: 'wrike', teamworkapi: 'teamwork', fizzyapi: 'fizzy', quireapi: 'quire', meistertaskapi: 'meistertask', businessmapapi: 'businessmap', plannerapi: 'planner', ticktickapi: 'ticktick' }[key] || key;
     const testFile = ['deck', 'kanboard'].includes(key) ? 'apiSyncSources.test.cjs'
-      : { youtrackapi: 'youTrackApiImport.test.cjs', zenkit: 'zenkitImport.test.cjs', focalboardapi: 'focalboard.test.cjs' }[key] || testPrefix + 'ApiImport.test.cjs';
+      : { tasksorgcaldav: 'apiSyncSources.test.cjs', youtrackapi: 'youTrackApiImport.test.cjs', zenkit: 'zenkitImport.test.cjs', focalboardapi: 'focalboard.test.cjs' }[key] || testPrefix + 'ApiImport.test.cjs';
     assert.ok(fs.existsSync(path.join(ROOT, 'tests', testFile)), key + ' test');
-    if (['youtrackapi', 'focalboardapi', 'azuredevopsapi', 'planeapi', 'vikunjaapi', 'teamworkapi', 'todoistapi', 'redmineapi', 'clickupapi', 'linearapi', 'taiga', 'notionapi', 'mondayapi', 'wrikeapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi', 'ticktickapi', 'mslistsapi'].includes(key)) {
+    if (['tasksorgcaldav', 'youtrackapi', 'focalboardapi', 'azuredevopsapi', 'planeapi', 'vikunjaapi', 'teamworkapi', 'todoistapi', 'redmineapi', 'clickupapi', 'linearapi', 'taiga', 'notionapi', 'mondayapi', 'wrikeapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi', 'ticktickapi', 'mslistsapi'].includes(key)) {
       const { instructionKey } = await import('../models/lib/importSources.js');
       assert.equal(instructionKey(key), 'api-import-desc');
     } else if (!['openproject', 'jira', 'asana', 'deck', 'kanboard', 'zenkit'].includes(key)) {

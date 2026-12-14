@@ -57,11 +57,14 @@ async function commitSyncConfiguration({ lists, credentials, list, source,
   const lifetime = list.syncCredentialIncarnation === undefined ? { syncCredentialIncarnation: incarnation } : {};
   if (source && credential) {
     await assertCurrent();
-    await credentials.insertAsync({ _id: revision, configurationId: revision,
+    const document = { _id: revision, configurationId: revision,
       listId: list._id, sourceKey: credential.sourceKey, generation,
       incarnation,
       ...(credential.token ? { token: credential.token } : {}), username: credential.username || '',
-      ...(credential.runAsUserId ? { runAsUserId: credential.runAsUserId } : {}) });
+      ...(credential.runAsUserId ? { runAsUserId: credential.runAsUserId } : {}) };
+    // CalDAV authenticates with the password as supplied by the user.
+    if (source.type === 'tasksorgcaldav') await credentials.insertAsync(document, { trimStrings: false });
+    else await credentials.insertAsync(document);
   }
   await assertCurrent();
   const changed = await lists.updateAsync(configurationSelector(list), source

@@ -1156,7 +1156,7 @@ const boardSyncRepositoryLookupTypes = ['github', 'gitlab', 'gitea', 'forgejo'];
 const boardSyncStatusTypes = ['jira', 'openproject'];
 const boardSyncColumnTypes = ['mslistsapi', 'azuredevopsapi', 'youtrackapi', 'zenkit', 'focalboardapi', 'deck', 'planka', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi', 'wrikeapi', 'notionapi', 'teamworkapi', 'onenote', 'vikunjaapi', 'todoistapi'];
 const boardSyncProjectTargetTypes = ['plannerapi', 'basecamp', ...boardSyncColumnTypes, ...boardSyncRepositoryLookupTypes];
-const boardSyncLookupTypes = ['youtrackapi', 'focalboardapi', 'zenkit', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'kanboard', 'notionapi', 'wrikeapi', 'mondayapi', 'deck', 'planka', 'kanbanflow', 'onenote', 'teams', 'googlekeep', 'ticktickapi', 'azuredevopsapi', 'mslistsapi'];
+const boardSyncLookupTypes = ['tasksorgcaldav', 'youtrackapi', 'focalboardapi', 'zenkit', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'kanboard', 'notionapi', 'wrikeapi', 'mondayapi', 'deck', 'planka', 'kanbanflow', 'onenote', 'teams', 'googlekeep', 'ticktickapi', 'azuredevopsapi', 'mslistsapi'];
 
 function clearBoardSyncMappings(form) {
   for (const field of form.querySelectorAll('input[data-list-id]')) field.value = '';
@@ -1194,7 +1194,7 @@ Template.boardSyncPopup.helpers({
     return ['mslistsapi', 'youtrackapi', 'focalboardapi', 'azuredevopsapi', 'teamworkapi', 'basecamp', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'wrikeapi'].includes(Template.instance().boardSyncSource.get());
   },
   manualBoardSyncNeedsServerLogin() {
-    return ['deck', 'planka', 'kanboard'].includes(Template.instance().boardSyncSource.get());
+    return ['deck', 'planka', 'kanboard', 'tasksorgcaldav'].includes(Template.instance().boardSyncSource.get());
   },
   manualBoardSyncIsTrello() { return Template.instance().boardSyncSource.get() === 'trellolist'; },
   manualBoardSyncCanFindLists() {
@@ -1321,9 +1321,9 @@ Template.boardSyncPopup.events({
     tpl.syncError.set('');
     tpl.boardSyncTargetChoices.set([]);
     try {
-      const credentials = { token: token.value.trim() };
+      const credentials = { token: type === 'tasksorgcaldav' ? token.value : token.value.trim() };
       if (type === 'trellolist') credentials.key = username.value.trim();
-      if (['kanboard', 'deck', 'planka'].includes(type) || (type === 'jira' && username.value.trim())) {
+      if (['kanboard', 'deck', 'planka', 'tasksorgcaldav'].includes(type) || (type === 'jira' && username.value.trim())) {
         credentials.username = username.value.trim();
       }
       if (type === 'planka') {
@@ -1372,6 +1372,7 @@ Template.boardSyncPopup.events({
     const config = Object.fromEntries(['type', 'url', 'projectKey', 'username', 'token'].map(
       key => [key, String(values.get(key) || '').trim()],
     ));
+    if (config.type === 'tasksorgcaldav') config.token = String(values.get('token') || '');
     const mappings = [...form.querySelectorAll('input[data-list-id]')]
       .filter(field => field.value.trim())
       .map(field => ({
