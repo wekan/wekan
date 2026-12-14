@@ -1530,7 +1530,7 @@ test('exports assignees from complete workspace collections without pagination m
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const path = '/api/v3/workspaces/5/available_assignees';
   const assignee = { href: '/api/v3/users/11' };
-  for (const complete of [true, false]) {
+  for (const mode of ['complete', 'partial', 'mismatched-id']) {
     const result = await createOpenProjectWorkPackages(credentials, '5', [
       { cardId: 'one', title: 'First', assigneeName: 'Alex' },
     ], async (url, { method, body }) => {
@@ -1538,13 +1538,14 @@ test('exports assignees from complete workspace collections without pagination m
         assignee: { writable: true, _links: { allowedValues: { href: path } } },
       } } };
       if (method === 'GET') return {
-        _type: 'Collection', total: complete ? 1 : 2, count: 1,
-        _embedded: { elements: [{ _type: 'User', id: 11, name: 'Alex', _links: { self: assignee } }] },
+        _type: 'Collection', total: mode === 'partial' ? 2 : 1, count: 1,
+        _embedded: { elements: [{ _type: 'User', id: mode === 'mismatched-id' ? 12 : 11,
+          name: 'Alex', _links: { self: assignee } }] },
       };
-      assert.deepEqual(body._links, complete ? { assignee } : undefined);
+      assert.deepEqual(body._links, mode === 'complete' ? { assignee } : undefined);
       return { ...packageResponse(1), _links: body._links };
     });
-    assert.equal(result.skippedWorkFields, complete ? undefined : 1);
+    assert.equal(result.skippedWorkFields, mode === 'complete' ? undefined : 1);
   }
 });
 

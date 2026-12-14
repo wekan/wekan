@@ -1233,10 +1233,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const assigneeChoices = new Map();
   const loadAssigneeChoices = path => {
     if (!assigneeChoices.has(path)) {
-      assigneeChoices.set(path, readWorkspaceChoices(request, credentials.url, path, headers, row => {
-        const href = openProjectDurations.openProjectResourcePath(row?._links?.self?.href, credentials.url);
-        return typeof href === 'string' && /^\/api\/v3\/(users|groups|placeholder_users)\/[1-9]\d*$/.test(href) && href;
-      }).catch(() => undefined));
+      assigneeChoices.set(path, readWorkspaceChoices(request, credentials.url, path, headers,
+        row => principalResourceHref(row, credentials.url)).catch(() => undefined));
     }
     return assigneeChoices.get(path);
   };
