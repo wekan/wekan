@@ -200,6 +200,25 @@ test('the workflow builds each target on its own platform, with the bundle\'s ow
   assert.match(full, /missing_only: true/);
 });
 
+test('Bun single-file publication fails if no executable was produced', () => {
+  const { spawnSync } = require('node:child_process');
+  const wf = read('.github/workflows/bun-single-file.yml');
+  assert.match(wf, /name: bun-single-file-[^\n]+\n[^\n]*path:[^\n]+\n\s+if-no-files-found: error/);
+  const marker = '      - name: Attach every Bun single file that was built and started';
+  assert.ok(wf.includes(marker));
+  const script = wf.split(marker)[1].split('        run: |\n')[1].replace(/^ {10}/gm, '');
+  const dir = fs.mkdtempSync(path.join(ROOT, '.tools', 'tmp', 'bun-empty-publish-'));
+  try {
+    const result = spawnSync('bash', ['-s'], {
+      cwd: dir, input: script, encoding: 'utf8', env: { ...process.env, TAG: 'v13.57' },
+    });
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stdout, /No Bun single-file executables were available to attach to v13\.57/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('the workflow verifies a Windows ZIP before copying only its Bun runtime', () => {
   const { createHash } = require('node:crypto');
   const { spawnSync } = require('node:child_process');
