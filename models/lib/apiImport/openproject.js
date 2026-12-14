@@ -1417,7 +1417,8 @@ export async function readOpenProjectProject(get, id, base) {
   const type = project?._type;
   const href = project?._links?.self?.href;
   const path = base ? openProjectResourcePath(href, base) : href;
-  const projectId = String(project?.id);
+  const idValue = project?.id;
+  const projectId = typeof idValue === 'number' || typeof idValue === 'string' ? String(idValue) : '';
   const matchesKey = /^\d+$/.test(id) ? projectId === id
     : project?.identifier === id || (!workspaceEndpoint && project?.identifier === undefined);
   if (!/^[1-9]\d{0,15}$/.test(projectId) || !Number.isSafeInteger(Number(projectId)) ||

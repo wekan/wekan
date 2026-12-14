@@ -691,6 +691,8 @@ test('OpenProject Sync paginates a saved query and refuses a different project',
   const { context, calls } = harness([{ body: { id: 5 } }, queryPage(1, '/api/v3/projects/5'), queryPage(2, workspaceLink)]);
   const result = await context.fetchOpenProjectWorkPackages(querySource, { token: 'fixture' });
   for (const body of [
+    { id: [5], identifier: source.projectKey },
+    { id: 9007199254740992, identifier: source.projectKey },
     { id: 5, identifier: 'different-project' },
     { _type: 'Program', id: 5, identifier: source.projectKey },
     { id: 5, identifier: source.projectKey, _links: { self: { href: '/api/v3/projects/6' } } },
