@@ -477,7 +477,9 @@ still checks the selected project's phase and sprint choices.
 
 Editing description text around Jira Cloud images preserves their
 captions, including text formatting and line breaks. This also applies
-to images inside expandable sections and table cells.
+to images inside expandable sections and table cells. The
+[read-only description check](https://github.com/wekan/wekan/commit/e1c6652950b4a4814718fffff8b41644dccef2f7)
+can compare captioned images before and after a proposed edit.
 
 </details>
 
