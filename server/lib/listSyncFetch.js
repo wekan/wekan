@@ -1909,6 +1909,11 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
           !/^[1-9]\d*$/.test(String(id)) || !Number.isSafeInteger(Number(id))) {
         throw new Error('Invalid OpenProject work package ID');
       }
+      const statusHref = row._links?.status?.href;
+      if (statusId && statusHref !== undefined &&
+          openProjectResourcePath(statusHref, base) !== `/api/v3/statuses/${statusId}`) {
+        throw new Error('OpenProject returned a work package outside the configured status');
+      }
       const key = String(id);
       if (workPackageIds.has(key)) throw new Error('OpenProject returned a repeated work package ID');
       workPackageIds.add(key);

@@ -659,6 +659,20 @@ test('OpenProject Sync applies a status filter without changing the source ident
     [{ status_id: { operator: '=', values: ['9'] } }]);
   await assert.rejects(context.fetchOpenProjectWorkPackages({ ...source, statusId: '9&offset=2' }, { token: 'fixture' }), /Invalid/);
   assert.equal(calls.length, 1);
+
+  const statusPage = href => ({ body: { total: 1, _embedded: { elements: [
+    { ...wp(1, 'Task'), _links: { status: { href } } },
+  ] } } });
+  const url = new URL(source.url);
+  const local = harness([statusPage(url.origin + '/tracker/api/v3/statuses/9/')]);
+  const result = await local.context.fetchOpenProjectWorkPackages(
+    { ...narrowed, url: url.origin + '/tracker' }, { token: 'fixture' });
+  assert.equal(result._embedded.elements[0].id, 1);
+  for (const href of ['/api/v3/statuses/10', 'https://other.invalid/api/v3/statuses/9', null]) {
+    const invalid = harness([statusPage(href)]);
+    await assert.rejects(invalid.context.fetchOpenProjectWorkPackages(narrowed, { token: 'fixture' }),
+      /outside the configured status/);
+  }
 });
 
 test('Jira Cloud and Data Center Sync scope each issue search to the selected status', async () => {
