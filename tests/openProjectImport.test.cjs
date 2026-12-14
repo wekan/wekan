@@ -294,6 +294,12 @@ async function main() {
     assert.equal(roundTrip[2].spentTime, 0);
     const { pruneImportDocument } = await import('../models/lib/importParts.js');
     assert.equal(parseOpenProject(pruneImportDocument(out, ['description'], 'openproject')).tasks[2].spentTime, undefined);
+    const timeEntries = Array.from({ length: 60 }, () => ({ hours: 'PT1S', spentOn: '2026-12-01' }));
+    const item = { id: 1, subject: 'Short logs', spentTime: 'PT30S', _embedded: { timeEntries } };
+    const [logged] = parseOpenProject([item]).tasks;
+    assert.equal(logged.worklogs.reduce((seconds, log) => seconds + log.seconds, 0), 60);
+    assert.equal(logged.spentTime, 0.0167, 'round the 60-second total once');
+    assert.equal(parseOpenProject([{ ...item, spentTime: 'PT2M' }]).tasks[0].spentTime, 0.0333);
     console.log('  ok - OpenProject remaining time imports, spent time exports and comes back');
   }
   {

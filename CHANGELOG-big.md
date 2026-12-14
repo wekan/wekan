@@ -107,6 +107,10 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Sum OpenProject worklog durations before rounding imported card time.
+  This keeps rounding differences from accumulating across time entries.
+  Thanks to xet7.
+
 - Verify Jira Cloud import when administrative scheme reads require sign-in.
   WeKan imported two issues and five issue types from a
   [company-managed Jira project](https://ecosystem.atlassian.net/browse/ABD)

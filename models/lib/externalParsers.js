@@ -926,7 +926,8 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     const id = wp.id !== undefined && wp.id !== null ? String(wp.id) : undefined;
     const worklogs = openProjectWorklogs(projectTime.get(id) || embeddedElements(wp, 'timeEntries'),
       `${at}/timeEntries`, unsupported, warnings);
-    const logHours = worklogs.reduce((sum, entry) => sum + Math.round(entry.seconds / 3600 * 10000), 0) / 10000;
+    const loggedSeconds = worklogs.reduce((sum, entry) => sum + entry.seconds, 0);
+    const logHours = Math.round(loggedSeconds / 3600 * 10000) / 10000;
     const sourceHours = isoDurationHours(wp.spentTime, 10000);
     // Sync mirrors the reported total. Visible time entries can be incomplete.
     const spentHours = !forSync && worklogs.length ? Math.max(sourceHours || 0, logHours) : sourceHours;
