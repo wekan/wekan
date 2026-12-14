@@ -715,6 +715,8 @@ before selecting destination values.
 and reject records whose ID conflicts with their self link.
 [Absolute principal catalog links retain their filters](https://github.com/wekan/wekan/commit/4590c1b1c22b1e613a287a8cc160e5b29c103949)
 when the catalog is on the configured server.
+[Assignee and responsible-person catalogs also verify record identities](https://github.com/wekan/wekan/commit/51db41acceedb250a4a2de1e14678c992d382604)
+before selecting a destination user or group.
 
 </details>
 
