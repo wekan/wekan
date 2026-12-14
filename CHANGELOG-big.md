@@ -431,6 +431,10 @@ API export and List Sync recognize absolute version links from the
 configured OpenProject server when checking an edit form, a saved work
 package, or the assignments on a work package before updating it.
 
+Chromium tests on a fresh build verified observed-version write-back
+and concurrent edits, assignee and responsible-user edits, hierarchy and
+allocation references, and the conflict preview for same-name choices.
+
 </details>
 
 Thanks to above GitHub users for their contributions.
