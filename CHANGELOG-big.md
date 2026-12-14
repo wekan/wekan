@@ -122,6 +122,10 @@ This release fixes List Sync test coverage:
 
 This release improves API import and verification:
 
+- [Preserve Jira Cloud external media during description edits](https://github.com/wekan/wekan/commit/6855b3acb00072eece3fad2655cbb87eff725207).
+  Sync retains the original media block and its formatting in descriptions,
+  expandable sections, and table cells. Thanks to xet7.
+
 - Verified target and observed version export against OpenProject 18.0.2.
   The live workspace saved and returned both version assignments. Its
   version catalog returned all results despite a reduced API page limit.
