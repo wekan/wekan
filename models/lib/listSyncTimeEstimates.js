@@ -182,6 +182,11 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
           }
           continue;
         }
+        if (field === 'customFieldObjects' && item) {
+          const cleared = Object.keys(item).filter(key => /^customField[1-9]\d{0,15}$/.test(key) &&
+            (item[key] === null || (Array.isArray(item[key]) && item[key].length === 0)));
+          if (cleared.length) result.clearedOpenProjectCustomFieldObjects = cleared;
+        }
         const value = field === 'position' ? openProjectBacklogPosition(item)
           : mapping.unit === 'text' ? openProjectTextValue(item, mapping.remote, { allowSingleCategoryCollection: true }) : item?.[mapping.remote];
         if (value === undefined) continue;

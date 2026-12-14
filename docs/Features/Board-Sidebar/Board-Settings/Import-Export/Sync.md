@@ -2026,7 +2026,9 @@ Select **OpenProject source custom field objects** in List Sync and map it
 to a board text field with that name. OpenProject import stores unsupported
 objects and collections there as JSON keyed by their source custom field
 IDs. OpenProject JSON export preserves the same record. List Sync uses the
-field as a read-only source mapping.
+field as a read-only source mapping. Sync updates objects by field ID and
+keeps previously saved objects when the API omits those fields. An explicit
+null or empty collection clears that field's saved object.
 
 To verify on a live workspace, pick a work package whose API response
 includes an object-valued custom field without a supported WeKan

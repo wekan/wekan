@@ -731,6 +731,18 @@ test('OpenProject Sync maps unknown custom field objects as read-only text', () 
   assert.equal(read({ customField1: [{ quantity: 3 }, { quantity: 1 }] }).customFieldObjects,
     '{"customField1":[{"quantity":3},{"quantity":1}]}');
 
+  const previous = '{"customField1":{"amount":12},"customField2":{"amount":9}}';
+  const card = { _id: 'card', syncExternalId: '16', customFieldObjects: previous,
+    syncLastSource: { customFieldObjects: previous, customFieldObjectsMapping: mappings.customFieldObjects.identity } };
+  const merge = fields => planSyncTextMerge([read(fields)], [card], null, mappings);
+  assert.equal(merge({ customField1: { amount: 4 } }).tasks[0].customFieldObjects,
+    '{"customField1":{"amount":4},"customField2":{"amount":9}}');
+  assert.equal(merge({ customField1: null }).tasks[0].customFieldObjects, '{"customField2":{"amount":9}}');
+  assert.equal(merge({ customField1: null, customField2: [] }).tasks[0].customFieldObjects, '{}');
+  assert.equal(merge({}).tasks[0].customFieldObjects, undefined);
+  const local = { ...card, customFieldObjects: '{"customField1":{"amount":11},"customField2":{"amount":9}}' };
+  const conflict = planSyncTextMerge([read({ customField1: { amount: 4 } })], [local], null, mappings);
+  assert.deepEqual(conflict.conflicts, [{ cardId: 'card', externalId: '16', field: 'customFieldObjects' }]);
 });
 
 test('OpenProject Sync stores complete file link records and distinguishes omission from empty', () => {
