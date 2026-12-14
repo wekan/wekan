@@ -1540,10 +1540,10 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
   }
   const projectId = openProjectWriteBackProjectId(workPackage, base);
+  const matchesCurrentProject = response => !projectId || response?._links?.project?.href === undefined ||
+    openProjectWriteBackProjectId(response, base) === projectId;
   const matchesFormWorkPackage = preview => {
-    if (!preview || (preview.id !== undefined && preview.id !== id) ||
-        (projectId && preview._links?.project?.href !== undefined &&
-          openProjectWriteBackProjectId(preview, base) !== projectId)) return false;
+    if (!preview || (preview.id !== undefined && preview.id !== id) || !matchesCurrentProject(preview)) return false;
     try {
       validateOpenProjectWorkPackageIdentity({ ...preview, id }, base);
       return true;
@@ -1800,6 +1800,10 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     if (currentResponse) validateOpenProjectWorkPackageIdentity(currentResponse, base);
     const current = normalize(currentResponse);
     if (stillCurrent && !await stillCurrent()) return;
+    if (!matchesCurrentProject(currentResponse)) {
+      warnings.push('OpenProject work package moved to a different project before write-back.');
+      return warnings.join(' ');
+    }
     if (payload._links?.type && (current?.id !== id ||
         scalarAssignment(current, 'type') !== scalarAssignment(workPackage, 'type'))) {
       warnings.push('OpenProject work package type changed before write-back; the edit form may have changed.');
@@ -1846,7 +1850,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     warnings.push(`OpenProject did not confirm the update for work package ${id}.`);
     return warnings.join(' ');
   }
-  if (updated?.id !== id || (payload.subject !== undefined && updated.subject !== payload.subject) ||
+  if (updated?.id !== id || !matchesCurrentProject(updated) ||
+      (payload.subject !== undefined && updated.subject !== payload.subject) ||
       (payload.description && updated.description?.raw !== payload.description.raw) ||
       customUpdates.some(({ key, linked, matches }) =>
         Object.hasOwn((linked ? payload._links : payload) || {}, key) && !matches(updated)) ||

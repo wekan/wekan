@@ -1390,6 +1390,20 @@ test('OpenProject Sync writes prefixed assignee and responsible choices only aft
     else assert.match(warning, mode === 'changed' ? /responsible assignment changed before write-back/
       : /did not allow this responsible assignment/);
   }
+
+  const moved = harness([
+    form('responsible', source.url + responsible.href),
+    { body: { ...upstream, _links: { ...upstream._links, project: { href: '/api/v3/workspaces/6' } } } },
+  ]);
+  assert.match(await moved.context.updateOpenProjectWorkPackage(source, { token: 'fixture' },
+    upstream, { responsible: responsible.href }), /moved to a different project/);
+  assert.deepEqual(moved.calls.map(call => call.options.method || 'GET'), ['POST', 'GET']);
+
+  const wrongReceipt = harness([{ body: {
+    id: 41, subject: 'Renamed', _links: { project: { href: '/api/v3/workspaces/6' } },
+  } }]);
+  assert.match(await wrongReceipt.context.updateOpenProjectWorkPackage(source, { token: 'fixture' },
+    upstream, { title: 'Renamed' }), /did not confirm the update/);
 });
 
 test('OpenProject priority write-back ignores choices outside the priority resource', async () => {
