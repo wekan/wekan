@@ -786,6 +786,16 @@ and reports a mismatched save receipt as unconfirmed.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f0276badc3615986afe05c4e70b85a3b1758b664">Keep OpenProject board imports running with incomplete planning catalogs</a>. Thanks to xet7.</summary>
+
+When OpenProject returns invalid pagination for a sprint or release catalog,
+board import keeps the work packages and individually resolved planning
+records. It reports which catalog could not be read completely. List Sync
+continues to reject invalid pagination.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
