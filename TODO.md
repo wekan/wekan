@@ -493,7 +493,9 @@ not have:
   Start with the [read-only Basecamp import check](releases/live-tests/README.md)
   using the project ID, `WEKAN_LIVE_BASECAMP_REQUIRE_BOTH_TOOLS=1` and
   `WEKAN_LIVE_BASECAMP_COMPARE_SYNC=1`. Set `WEKAN_LIVE_BASECAMP_SYNC_MAPPING`
-  to a column ID or `todos/<list ID>` to compare a mapped list.
+  to a column ID or `todos/<list ID>` to compare a mapped list. Use
+  `WEKAN_LIVE_BASECAMP_MEMBER_TASK` and `WEKAN_LIVE_BASECAMP_MEMBER_VISIBILITY`
+  to check visible, mixed or empty assignee snapshots without printing addresses.
   Check comment pages, edits, removals and restricted discussions. Check card
   step reordering, due-date clears, and preservation of local checklist edits.
   Verify completion Sync for card-table cards and to-dos without due dates,

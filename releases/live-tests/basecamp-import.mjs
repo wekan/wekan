@@ -15,6 +15,8 @@
 //   WEKAN_LIVE_BASECAMP_COMPARE_SYNC=1 compares a separate project Sync read
 //   WEKAN_LIVE_BASECAMP_SYNC_MAPPING   optional column ID or todos/<list ID>
 //   WEKAN_LIVE_BASECAMP_ATTACHMENT_TASK   optional task ID whose attachment metadata is compared
+//   WEKAN_LIVE_BASECAMP_MEMBER_TASK   optional task ID whose assignee visibility is checked
+//   WEKAN_LIVE_BASECAMP_MEMBER_VISIBILITY   visible, partial (mixed), or empty
 //
 // Exit 0: passed, 1: failed, 2: skipped (no account or token here).
 import path from 'node:path';
@@ -42,7 +44,9 @@ export default async function run({ log = console.log, env = process.env, reques
   const requireBothTools = env.WEKAN_LIVE_BASECAMP_REQUIRE_BOTH_TOOLS === '1';
   const mapping = (env.WEKAN_LIVE_BASECAMP_SYNC_MAPPING || '').trim();
   const attachmentTask = (env.WEKAN_LIVE_BASECAMP_ATTACHMENT_TASK || '').trim();
-  const compareSync = Boolean(mapping || attachmentTask) || env.WEKAN_LIVE_BASECAMP_COMPARE_SYNC === '1';
+  const memberTask = (env.WEKAN_LIVE_BASECAMP_MEMBER_TASK || '').trim();
+  const memberVisibility = (env.WEKAN_LIVE_BASECAMP_MEMBER_VISIBILITY || 'visible').trim();
+  const compareSync = Boolean(mapping || attachmentTask || memberTask) || env.WEKAN_LIVE_BASECAMP_COMPARE_SYNC === '1';
   if (!account || !token) {
     log('SKIP basecamp-import: set WEKAN_LIVE_BASECAMP_ACCOUNT and WEKAN_LIVE_BASECAMP_TOKEN');
     return 'skipped';
@@ -53,6 +57,10 @@ export default async function run({ log = console.log, env = process.env, reques
   };
   if (mapping) check(/^(?:todos\/)?[1-9]\d{0,19}$/.test(mapping), 'the mapping is a column ID or todos/<list ID>');
   if (attachmentTask) check(/^[1-9]\d{0,19}$/.test(attachmentTask), 'the attachment task is a numeric ID');
+  if (memberTask) {
+    check(/^[1-9]\d{0,19}$/.test(memberTask), 'the assignee task is a numeric ID');
+    check(['visible', 'partial', 'empty'].includes(memberVisibility), 'the expected assignee visibility is configured');
+  }
   const client = await import(pathToFileURL(path.join(ROOT, 'models/lib/apiImport/basecamp.js')).href);
   const { parseBasecampApi } = await import(pathToFileURL(path.join(ROOT, 'models/lib/basecampApiFormat.js')).href);
   const credentials = { account, token };
@@ -96,8 +104,11 @@ export default async function run({ log = console.log, env = process.env, reques
     }
     check(expected.length > 0, 'there are tasks to compare with List Sync');
     const syncTarget = mapping ? selected.id + '/' + mapping : selected.id;
-    const sync = parseBasecampApi(await client.fetchForSync(credentials, syncTarget, request,
-      attachmentTask ? ['attachments'] : undefined));
+    const fields = [];
+    if (attachmentTask) fields.push('attachments');
+    if (memberTask) fields.push('basecampPeople');
+    const syncData = await client.fetchForSync(credentials, syncTarget, request, fields);
+    const sync = parseBasecampApi(syncData);
     const byId = new Map(sync.tasks.map(task => [task.externalId, task]));
     const importIds = new Set(expected.map(task => task.externalId));
     check(!importIds.has(undefined) && !byId.has(undefined) && importIds.size === expected.length &&
@@ -118,6 +129,14 @@ export default async function run({ log = console.log, env = process.env, reques
       check(imported.attachments.length === revisions.size &&
         imported.attachments.every(file => revisions.get(file.externalId) === file.revision),
       'import and List Sync agree on attachment IDs and metadata');
+    }
+    if (memberTask) {
+      check(byId.has(memberTask), 'the assignee task appears in the List Sync read');
+      const snapshot = syncData.memberSnapshots?.get(memberTask);
+      check(snapshot, 'List Sync reports assignee visibility for the task');
+      const expectedVisibility = snapshot.complete ? (snapshot.emails.length ? 'visible' : 'empty')
+        : (snapshot.emails.length ? 'partial' : undefined);
+      check(expectedVisibility === memberVisibility, 'List Sync reports the expected assignee visibility');
     }
   }
   log('PASS basecamp-import');

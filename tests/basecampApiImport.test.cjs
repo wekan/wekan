@@ -214,6 +214,25 @@ async function main() {
     ['601', { emails: ['ben@example.com'], complete: true }],
   ]));
 
+  {
+    const { default: run } = await import('../releases/live-tests/basecamp-import.mjs');
+    const { request } = fakeRequest(memberRoutes);
+    const env = {
+      WEKAN_LIVE_BASECAMP_ACCOUNT: credentials.account,
+      WEKAN_LIVE_BASECAMP_TOKEN: credentials.token,
+      WEKAN_LIVE_BASECAMP_PROJECT: '77',
+    };
+    for (const [id, visibility] of [['501', 'partial'], ['502', 'empty'], ['601', 'visible']]) {
+      const logs = [];
+      assert.equal(await run({ request, log: message => logs.push(message),
+        env: { ...env, WEKAN_LIVE_BASECAMP_MEMBER_TASK: id, WEKAN_LIVE_BASECAMP_MEMBER_VISIBILITY: visibility },
+      }), 'passed');
+      assert.doesNotMatch(logs.join('\n'), /example\.com|b••|secret-token/);
+    }
+    await assert.rejects(run({ request, log() {}, env: { ...env, WEKAN_LIVE_BASECAMP_MEMBER_TASK: '501' } }),
+      /expected assignee visibility/);
+  }
+
   // Negative: an error status propagates.
   {
     const table = routes();
