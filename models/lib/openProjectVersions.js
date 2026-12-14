@@ -229,7 +229,7 @@ const OPENPROJECT_VERSION_PATH = /^\/api\/v3\/versions\/[1-9]\d{0,15}$/;
 
 const OPENPROJECT_CATEGORY_PATH = /^\/api\/v3\/categories\/[1-9]\d{0,15}$/;
 
-function matchesSavedOpenProjectCategories(links, saved) {
+function matchesSavedOpenProjectLinks(links, saved) {
   if (typeof saved !== 'string' || saved.length > 10000) return false;
   try {
     const rows = JSON.parse(saved);
@@ -242,14 +242,13 @@ function matchesSavedOpenProjectCategories(links, saved) {
   }
 }
 
-function planOpenProjectNamedLinkWriteBack(card, boardLabels, remote, links, prefix, path) {
+function planOpenProjectNamedLinkWriteBack(card, boardLabels, remote, links, prefix, path, savedReferences) {
   if (card.archived || card.deletedAt || !card.syncLastSource || remote?.readonly === true || !Array.isArray(links)) return;
   const assigned = new Set(links.map(link => link?.title));
   if (new Set(links.map(link => link?.href)).size !== links.length ||
       links.some(link => !validOpenProjectLabelName(link?.title) || !path.test(link?.href || ''))) return;
   const sameTitleAssignments = assigned.size !== links.length;
-  if (sameTitleAssignments && (prefix !== OPENPROJECT_CATEGORY_PREFIX ||
-      !matchesSavedOpenProjectCategories(links, card.syncLastSource.categoryReferences))) return;
+  if (sameTitleAssignments && !matchesSavedOpenProjectLinks(links, savedReferences)) return;
   const linkNames = ids => (ids || []).map(id => boardLabels.get(id))
     .filter(name => name?.startsWith(prefix))
     .map(name => name.slice(prefix.length));
@@ -270,7 +269,7 @@ function planOpenProjectNamedLinkWriteBack(card, boardLabels, remote, links, pre
 function planOpenProjectObservedVersionWriteBack(card, boardLabels, remote) {
   const links = openProjectVersionReferenceLinks(remote, { observed: true });
   return planOpenProjectNamedLinkWriteBack(card, boardLabels, remote, links,
-    OPENPROJECT_OBSERVED_VERSION_PREFIX, OPENPROJECT_VERSION_PATH);
+    OPENPROJECT_OBSERVED_VERSION_PREFIX, OPENPROJECT_VERSION_PATH, card.syncLastSource?.observedVersionReferences);
 }
 
 function planOpenProjectCategoryLabelWriteBack(card, boardLabels, remote) {
@@ -280,7 +279,7 @@ function planOpenProjectCategoryLabelWriteBack(card, boardLabels, remote) {
   const links = single ? current === undefined ? undefined
     : current === null || current?.href === null ? [] : [current] : relations.categories;
   const desired = planOpenProjectNamedLinkWriteBack(card, boardLabels, remote, links,
-    OPENPROJECT_CATEGORY_PREFIX, OPENPROJECT_CATEGORY_PATH);
+    OPENPROJECT_CATEGORY_PREFIX, OPENPROJECT_CATEGORY_PATH, card.syncLastSource?.categoryReferences);
   return single && desired?.length > 1 ? undefined : desired;
 }
 

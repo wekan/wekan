@@ -1586,7 +1586,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     const observed = field === 'observedInVersions';
     const single = field === 'category';
     const nickname = observed ? 'observed versions' : 'categories';
-    const currentIds = new Set(!observed && Array.isArray(current) ? current.map(link => link?.href) : []);
+    const currentIds = new Set(Array.isArray(current) ? current.map(link => link?.href) : []);
     const validSelection = value => validOpenProjectLabelName(value) || (
       typeof value?.href === 'string' && pathPattern.test(value.href) && currentIds.has(value.href)
     );

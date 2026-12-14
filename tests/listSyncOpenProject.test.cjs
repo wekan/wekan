@@ -1930,6 +1930,52 @@ test('OpenProject plans observed version label edits against the last synced nam
   assert.equal(planOpenProjectObservedVersionWriteBack({ ...card, labelIds: ['old'] }, board, remote), undefined);
 });
 
+test('OpenProject keeps same-named observed versions only when their saved IDs match', () => {
+  const { planOpenProjectObservedVersionWriteBack } = require('../models/lib/openProjectVersions');
+  const board = new Map([['old', 'observed-in:Old'], ['new', 'observed-in:New']]);
+  const links = [1, 2].map(id => ({ href: '/api/v3/versions/' + id, title: 'Old' }));
+  const card = { syncLastSource: { observedVersionReferences: JSON.stringify(links) },
+    syncLabelIds: ['old'], labelIds: ['old', 'new'] };
+  const remote = { _links: { observedInVersions: links } };
+  assert.deepEqual(planOpenProjectObservedVersionWriteBack(card, board, remote),
+    [...links.map(({ href }) => ({ href })), 'New']);
+  assert.equal(planOpenProjectObservedVersionWriteBack({ ...card, syncLastSource: {} }, board, remote), undefined);
+  assert.equal(planOpenProjectObservedVersionWriteBack(card, board, {
+    _links: { observedInVersions: [links[0], { href: '/api/v3/versions/3', title: 'Old' }] },
+  }), undefined);
+});
+
+test('OpenProject observed version write-back accepts only existing and writable retained IDs', async () => {
+  const { allowedWorkLink, sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
+  const old = [1, 2].map(id => ({ href: '/api/v3/versions/' + id, title: 'Old' }));
+  const added = { href: '/api/v3/versions/3', title: 'New' };
+  const workPackage = { id: 41, lockVersion: 7, _links: { observedInVersions: old } };
+  const desired = [...old, added].map(({ href }) => ({ href }));
+  const patch = { lockVersion: 7, _links: { observedInVersions: desired } };
+  for (const mode of ['accepted', 'not-offered', 'not-assigned']) {
+    const requested = mode === 'not-assigned' ? [{ href: added.href }] : [...desired.slice(0, 2), 'New'];
+    const { context, calls } = harness(mode === 'not-assigned' ? [] : [
+      { body: { _type: 'Form', _embedded: { schema: { observedInVersions: {
+        writable: true, _links: { allowedValues: mode === 'not-offered' ? [old[0], added] : [...old, added] },
+      } } } } },
+      ...(mode === 'accepted' ? [
+        { body: { _type: 'Form', _embedded: { payload: patch } } },
+        { body: workPackage },
+        { body: { id: 41, _links: patch._links } },
+      ] : []),
+    ], { allowedWorkLink, sameCustomChoice });
+    const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
+      { observedInVersions: requested });
+    if (mode === 'accepted') {
+      assert.equal(warning, undefined);
+      assert.deepEqual(JSON.parse(calls.at(-1).options.body), patch);
+    } else {
+      assert.match(warning, /could not represent|could not resolve/);
+      assert.equal(calls.some(call => call.options.method === 'PATCH'), false);
+    }
+  }
+});
+
 test('OpenProject validates and confirms observed version write-back without discarding other edits', async () => {
   const { allowedWorkLink, sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
   const { readOpenProjectVersionChoices } = await import('../models/lib/apiImport/openproject.js');
