@@ -217,6 +217,10 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Move Basecamp cards between mapped columns without duplicating attachments](https://github.com/wekan/wekan/commit/ceb19bc63220f844044af0b8a3098595cdf9eb65).
+  When the destination confirms the move, Sync keeps the card ID, local
+  edits, checklist steps, and copied attachments. Thanks to xet7.
+
 - [Move Todoist cards between sections and verify completion before archiving](https://github.com/wekan/wekan/commit/1efa8cd61ce594d45d9382741ab17950c49d4d2d).
   Sync preserves the card ID, local edits, and parent link. Mapped sections
   archive missing tasks only when recent completion history confirms them
