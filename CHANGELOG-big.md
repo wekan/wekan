@@ -107,6 +107,10 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- [Reserve all mapped Sync origins before moving cards](https://github.com/wekan/wekan/commit/eff9f4a3a356b06057f78c0cc63247bb4c250f4a).
+  When another run is using any origin list, Sync leaves every card in the
+  batch in its original list and reports that Sync is busy. Thanks to xet7.
+
 - [Use consistent workspace links for OpenProject saved queries](https://github.com/wekan/wekan/commit/a1417eaddd3da59e58f5474a54a34a10bf0baac4).
   Board Settings and List Sync verify query ownership using links from the
   configured OpenProject instance, including URL prefixes. Thanks to xet7.
