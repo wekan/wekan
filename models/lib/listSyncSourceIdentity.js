@@ -215,6 +215,7 @@ const mappedListKeySuffixes = new Map([
   ['planeapi', '[0-9a-f-]{36}'],
   ['linearapi', '[0-9A-Fa-f-]{36}'],
   ['mondayapi', '[A-Za-z0-9_-]{1,128}'],
+  ['clickupapi', '[A-Za-z0-9_-]{1,128}'],
 ]);
 
 function mappedListSourceKeyPattern(sourceKey) {

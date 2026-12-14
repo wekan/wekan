@@ -21,6 +21,7 @@ const projectLeasePrefixes = {
   planeapi: 'plane-project:',
   linearapi: 'linear-team:',
   mondayapi: 'monday-board:',
+  clickupapi: 'clickup-list:',
 };
 
 function mappedTarget(source) {

@@ -119,7 +119,9 @@ async function fetchList(credentials, id, request, fields, statusId) {
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const result = await get(credentials, request, `list/${id}/task`, {
       page, order_by: 'id', include_closed: 'true', subtasks: 'true',
-      include_timl: 'true', include_markdown_description: 'true',
+      // Status mappings use the home list's workflow. Whole-list reads
+      // still include tasks shared from other home lists.
+      include_timl: statusId ? 'false' : 'true', include_markdown_description: 'true',
     });
     if (!Array.isArray(result?.tasks) || result.tasks.length > 100) throw new Error('Invalid ClickUp task page');
     for (const task of result.tasks) {
@@ -127,7 +129,9 @@ async function fetchList(credentials, id, request, fields, statusId) {
         throw new Error('Invalid or repeated ClickUp task');
       }
       seen.add(task.id);
-      if (!statusId || task.status?.id === statusId) tasks.push(task);
+      const homeList = task.list?.id;
+      if (!statusId || (task.status?.id === statusId &&
+          (homeList == null || String(homeList) === id))) tasks.push(task);
     }
     if (result.last_page === true || (result.last_page !== false && result.tasks.length < 100)) {
       const comments = !fields?.length || fields.includes('comments');

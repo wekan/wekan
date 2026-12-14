@@ -143,15 +143,17 @@ test('ClickUp maps list statuses by ID and retains whole-list Sync', async () =>
   const credentials = { token: 'fixture' };
   const review = { id: 'p100_review', status: 'Review' };
   const shipped = { id: 'p100_done', status: 'Review' };
+  const includeShared = [];
   const request = async address => {
     const url = new URL(address);
     if (url.pathname.endsWith('/list/100')) return { id: '100', name: 'Project', statuses: [review, shipped] };
     assert.ok(url.pathname.endsWith('/list/100/task'));
     assert.equal(url.searchParams.get('include_closed'), 'true');
-    assert.equal(url.searchParams.get('include_timl'), 'true');
+    includeShared.push(url.searchParams.get('include_timl'));
     return { last_page: true, tasks: [
       { id: 'taskA', name: 'First', status: { ...review, status: 'Old name' } },
       { id: 'taskB', name: 'Second', status: shipped },
+      { id: 'taskShared', name: 'Shared with inherited status', status: review, list: { id: '200' } },
       { id: 'taskC', name: 'Same label elsewhere', status: { ...review, id: 'p200_review' } },
     ] };
   };
@@ -161,6 +163,7 @@ test('ClickUp maps list statuses by ID and retains whole-list Sync', async () =>
   assert.deepEqual((await fetchForSync(credentials, '100/p100_done', request)).tasks.map(task => task.id), ['taskB']);
   const whole = await fetchForSync(credentials, '100', request);
   assert.deepEqual(parseClickUpApi(whole).tasks.map(task => task.column_name),
-    ['Review (p100_review)', 'Review (p100_done)', 'Review (p200_review)']);
+    ['Review (p100_review)', 'Review (p100_done)', 'Review (p100_review)', 'Review (p200_review)']);
+  assert.deepEqual(includeShared, ['false', 'false', 'true']);
   await assert.rejects(() => fetchForSync(credentials, '100/p200_review', request), /did not confirm the selected status/);
 });
