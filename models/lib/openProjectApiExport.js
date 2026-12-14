@@ -1052,6 +1052,7 @@ async function createMissingVersions(credentials, projectId, candidates, request
 
   const byName = name => name.trim().toLowerCase();
   const names = new Set(existing.map(version => byName(version.name)));
+  const versionIds = new Set(existing.map(version => version.id));
   const unique = new Map();
   for (const candidate of candidates) {
     const key = byName(candidate.name);
@@ -1097,8 +1098,11 @@ async function createMissingVersions(credentials, projectId, candidates, request
       const href = resourcePath(version?._links?.self?.href);
       const definingProject = resourcePath(version?._links?.definingProject?.href);
       if (version?._type === 'Version' && version.name === body.name && Number.isSafeInteger(version.id) &&
-          version.id > 0 && version.sharing === sharing && href === `/api/v3/versions/${version.id}` &&
-          [projectPath, workspacePath].includes(definingProject)) {
+          version.id > 0 && !versionIds.has(version.id) && version.sharing === sharing &&
+          href === `/api/v3/versions/${version.id}` && [projectPath, workspacePath].includes(definingProject) &&
+          (!startDate || version.startDate === startDate) && (!endDate || version.endDate === endDate) &&
+          (!candidate.notes || version.description?.raw === candidate.notes)) {
+        versionIds.add(version.id);
         createdVersions += 1;
         if (['locked', 'closed'].includes(candidate.status)) {
           pendingVersionStatuses.set(candidate.name, { id: version.id, href, definingProject, status: candidate.status });

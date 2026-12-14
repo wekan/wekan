@@ -2386,6 +2386,30 @@ test('OpenProject can create a scoped, private version and assign it to exported
   assert.deepEqual(result.created, [{ cardId: 'one', id: 1 }]);
 });
 
+test('OpenProject treats a reused version ID or changed release date as unconfirmed', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const existing = { _type: 'Version', id: 2, name: 'Existing', _links: { self: { href: '/api/v3/versions/2' } } };
+  for (const mode of ['duplicate', 'changed-date']) {
+    const calls = [];
+    const result = await createOpenProjectWorkPackages(credentials, '5', cards.slice(0, 1), async (url, { method, body }) => {
+      if (method === 'GET') return { _type: 'Collection', total: 1, _embedded: { elements: [existing] } };
+      if (url.endsWith('/versions/form')) return { _type: 'Form', _embedded: { payload: body } };
+      if (url.endsWith('/versions')) {
+        calls.push(body.name);
+        const id = mode === 'duplicate' ? 2 : 3;
+        return { ...body, _type: 'Version', id, endDate: mode === 'changed-date' ? '2028-03-02' : body.endDate,
+          _links: { ...body._links, self: { href: '/api/v3/versions/' + id } } };
+      }
+      return packageResponse(1);
+    }, { releaseCandidates: [{ name: 'Release', plannedEnd: '2028-03-03' }, { name: 'Another release' }] });
+    assert.deepEqual(calls, ['Release']);
+    assert.equal(result.createdVersions, undefined);
+    assert.equal(result.skippedVersions, 2);
+    assert.equal(result.versionOutcomeUnknown, true);
+    assert.deepEqual(result.created, [{ cardId: 'one', id: 1 }]);
+  }
+});
+
 test('OpenProject API export finalizes newly created versions only after confirming every assignment', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const href = '/api/v3/versions/8';
