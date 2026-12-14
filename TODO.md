@@ -382,8 +382,10 @@ not have:
   mapped lists.
 - Verify Wrike status mappings on a live account with account-wide and
   space-specific workflows, descendant folders, and task status changes.
-- Verify Linear workflow state mappings on a live team with renamed
-  states and issues that move between states.
+- Verify Linear workflow state mappings on a live team with renamed states.
+  Move an issue and sync the old state first. Check that the destination
+  keeps the card ID, local edits, parent link, and dependencies. Repeat with
+  a token that cannot see the issue and check that its card stays in place.
 - Verify monday.com group mappings on a live board with paginated items,
   subitems, duplicate group names, and items moved between groups.
 - Verify ClickUp status mappings on a live list, including closed tasks,

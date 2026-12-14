@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Move existing Linear cards between mapped workflow states](https://github.com/wekan/wekan/commit/6e221339d341f7b9fe90d28f0319bc2fb72a4842).
+  When the destination confirms the state change, Sync keeps the card ID,
+  local edits, parent link, and tracked dependencies. An issue missing
+  from the state response stays in its current list. Thanks to xet7.
+
 - [Add a read-only Plane API v2 workflow check](https://github.com/wekan/wekan/commit/328c7bdbb8a7387265ed0d462b0b5b30095899df).
   The check compares project import with two mapped state reads and verifies
   that a restricted token cannot see the selected work item. Thanks to xet7.
