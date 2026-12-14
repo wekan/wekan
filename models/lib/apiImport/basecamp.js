@@ -169,7 +169,16 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
     try {
       const comments = await paged(url, credentials, request, MAX_COMMENTS - budget.comments, 'comments');
       budget.comments += comments.length;
-      return { comments, ...(comments.length === count ? {} : { commentsUnavailable: true }) };
+      const seen = new Set();
+      const unique = comments.filter(comment => {
+        const id = idOf(comment?.id);
+        if (!id) return true;
+        if (seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      });
+      const complete = comments.length === count && unique.length === comments.length;
+      return { comments: unique, ...(complete ? {} : { commentsUnavailable: true }) };
     } catch (error) {
       if (![403, 404, 410].includes(error.status)) throw error;
       return { comments: [], commentsUnavailable: true };
