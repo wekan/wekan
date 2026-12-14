@@ -3326,6 +3326,7 @@ test('OpenProject live cost-summary check compares distinct permissions without 
       return result;
     } }), /cost summary was unavailable/);
   }
+  assert.match(log.join('\n'), /List Sync reconciliation/);
   assert.doesNotMatch(log.join('\n'), /secret|12\.5|example\.test/);
   await assert.rejects(run({ ...options, env: { ...env, WEKAN_LIVE_OPENPROJECT_EXPECTED_OWN_COSTS: '{"8":5}' } }),
     /differ from the expected amounts/);
