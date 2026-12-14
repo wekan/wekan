@@ -2913,3 +2913,34 @@ require('node:test').test('editing Jira Cloud panel prose preserves code blocks 
     assert.throws(() => jiraCloudDescription(markdown.replace('guide-card', 'different-card'), doc), /formatting/);
   }
 });
+
+require('node:test').test('the Jira Cloud live check verifies panel blocks and table disclosure dividers', async () => {
+  const { default: liveCheck } = await import('../releases/live-tests/jira-cloud-description.mjs');
+  const env = {
+    WEKAN_LIVE_JIRA_URL: 'https://fixture.atlassian.net',
+    WEKAN_LIVE_JIRA_TOKEN: 'fixture',
+    WEKAN_LIVE_JIRA_USERNAME: 'maintainer@example.test',
+    WEKAN_LIVE_JIRA_PANEL_ISSUE: 'test-5',
+  };
+  const makePanel = () => ({ type: 'panel', attrs: { panelType: 'note' }, content: [
+    { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'const x = 1;' }] },
+    { type: 'rule' },
+    { type: 'blockCard', attrs: { url: 'https://example.test/guide' } },
+  ] });
+  const panel = makePanel();
+  const disclosure = { type: 'nestedExpand', attrs: { title: 'Details' }, content: [{ type: 'rule' }] };
+  const doc = { type: 'doc', version: 1, content: [makePanel(), { type: 'table', content: [
+    { type: 'tableRow', content: [{ type: 'tableHeader', content: [panel, disclosure] }] },
+  ] }] };
+  let reads = 0;
+  const read = async target => {
+    reads++;
+    assert.equal(target, 'https://fixture.atlassian.net/rest/api/3/issue/TEST-5?fields=description');
+    return { key: 'TEST-5', fields: { description: doc } };
+  };
+  const log = () => {};
+  assert.equal(await liveCheck({ env, read, log }), 'passed');
+  assert.equal(reads, 1);
+  panel.content.pop();
+  await assert.rejects(liveCheck({ env, read, log }), /block link card in panels/);
+});

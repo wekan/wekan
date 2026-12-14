@@ -29,6 +29,11 @@ function positionedNodes(parent, matches, path = []) {
 const blockLinks = node => positionedNodes(node, (child, parent) =>
   child.type === 'blockCard' && ['expand', 'tableCell', 'tableHeader'].includes(parent.type));
 const positionedTextLayout = node => positionedNodes(node, jiraAdfTextLayout);
+const panelBlockTypes = ['codeBlock', 'rule', 'blockCard'];
+const positionedPanelBlocks = node => positionedNodes(node, (child, parent) =>
+  parent.type === 'panel' && panelBlockTypes.includes(child.type) ||
+  parent.type === 'nestedExpand' && child.type === 'rule');
+const inTableCell = ({ position }) => position.some(step => ['tableCell', 'tableHeader'].includes(step.type));
 
 export default async function run({ log = console.log, read = readJson, env = process.env } = {}) {
   const url = env.WEKAN_LIVE_JIRA_URL?.trim();
@@ -36,9 +41,10 @@ export default async function run({ log = console.log, read = readJson, env = pr
   const username = env.WEKAN_LIVE_JIRA_USERNAME?.trim();
   const alignmentIssue = env.WEKAN_LIVE_JIRA_ALIGNMENT_ISSUE?.trim();
   const indentationIssue = env.WEKAN_LIVE_JIRA_INDENTATION_ISSUE?.trim();
-  const key = (indentationIssue || alignmentIssue || env.WEKAN_LIVE_JIRA_DESCRIPTION_ISSUE?.trim())?.toUpperCase();
+  const panelIssue = env.WEKAN_LIVE_JIRA_PANEL_ISSUE?.trim();
+  const key = (panelIssue || indentationIssue || alignmentIssue || env.WEKAN_LIVE_JIRA_DESCRIPTION_ISSUE?.trim())?.toUpperCase();
   if (!url || !token || !username || !key) {
-    log('SKIP jira-cloud-description: set the Jira Cloud URL, credentials and a description, alignment or indentation issue key.');
+    log('SKIP jira-cloud-description: set the Jira Cloud URL, credentials and a description, alignment, indentation or panel issue key.');
     return 'skipped';
   }
 
@@ -58,15 +64,23 @@ export default async function run({ log = console.log, read = readJson, env = pr
   const protectedBefore = protectedParts(before);
   const positionedLinks = blockLinks(before);
   const layoutBefore = positionedTextLayout(before);
+  const panelBlocks = positionedPanelBlocks(before);
   const markType = indentationIssue ? 'indentation' : alignmentIssue ? 'alignment' : undefined;
-  if (markType) {
+  if (panelIssue) {
+    const panelChildren = panelBlocks.filter(row => row.parent === 'panel');
+    assert.ok(panelBlockTypes.every(type =>
+      panelChildren.some(row => row.node.type === type && inTableCell(row)) &&
+      panelChildren.some(row => row.node.type === type && !inTableCell(row))) &&
+      panelBlocks.some(row => row.parent === 'nestedExpand' && inTableCell(row)),
+    'Use code, a divider and a block link card in panels both inside and outside a table, plus a divider in a table disclosure');
+  } else if (markType) {
     const samples = layoutBefore.filter(row => jiraAdfTextLayout(row.node)?.type === markType);
     const variants = new Set(samples.map(({ node }) => {
       const { align, level } = jiraAdfTextLayout(node).attrs;
       return align ?? level;
     }));
     assert.ok(variants.size >= 2 && ['heading', 'paragraph'].every(type => samples.some(row => row.node.type === type)) &&
-      samples.some(row => row.position.some(step => ['tableCell', 'tableHeader'].includes(step.type))),
+      samples.some(inTableCell),
     indentationIssue
       ? 'Use at least two indentation levels, including an indented heading, paragraph and text in a table cell'
       : 'Use a description with centered and end-aligned text, including a heading, a paragraph and text in a table cell');
@@ -89,8 +103,12 @@ export default async function run({ log = console.log, read = readJson, env = pr
     'The edit must keep each block link in its original expandable section or table cell');
   assert.ok(isDeepStrictEqual(positionedTextLayout(after), layoutBefore),
     'The edit must preserve ADF text layout in its original positions');
+  assert.ok(isDeepStrictEqual(positionedPanelBlocks(after), panelBlocks),
+    'The edit must preserve Jira panel blocks and disclosure dividers in their original positions');
   jiraDescription.assertEquivalentDescription(edit, jiraTextToMarkdown(after, adfPlainText));
-  log(indentationIssue
+  log(panelIssue
+    ? 'PASS jira-cloud-description: the local edit preserves panel blocks and table disclosure dividers'
+    : indentationIssue
     ? 'PASS jira-cloud-description: the local edit preserves indented headings, paragraphs and table text'
     : alignmentIssue
     ? 'PASS jira-cloud-description: the local edit preserves aligned headings, paragraphs and table text'

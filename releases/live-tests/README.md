@@ -261,6 +261,11 @@ Use at least two indentation levels, including an indented heading,
 paragraph and table cell. The indentation issue takes precedence when
 both optional issue keys are set.
 
+Set `WEKAN_LIVE_JIRA_PANEL_ISSUE` to check panels separately. Include a
+code block, divider, and block link card in panels both inside and outside
+a table. Include a divider in a table cell’s expandable section. The panel
+issue takes precedence over the other issue keys when set.
+
 To verify Jira accepts the write, separately use a scratch issue and run
 the write-back from WeKan.
 
