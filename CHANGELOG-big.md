@@ -1303,7 +1303,8 @@ invalid values, and store date fields as dates on imported cards.
 
 The Caddy plugin's native and round-trip OpenProject fixtures match WeKan's
 shared parser output. Separate import tests cover Caddy's dropdown
-definitions, Scrum estimates, and empty checklist handling.
+definitions, Scrum estimates, and empty checklist handling. The full local
+Caddy test suite and Go vet passed.
 [Plugin parser tests](https://github.com/wekan/caddy-wekan-plugin/commit/fbac7ffe2b4be0507eddf37d66a7da67a938b8d2).
 
 </details>
