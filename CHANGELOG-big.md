@@ -109,6 +109,13 @@ CalDAV collections.
 
 This release improves List Sync previews and tests:
 
+- Preserve OpenProject overall, labor, and unit costs in import, List Sync,
+  and JSON export. WeKan keeps the source currency formatting. Chromium
+  verified that Sync accepts a reported zero and keeps totals when later
+  reads omit them.
+  [Implementation](https://github.com/wekan/wekan/commit/029c1a52894687e4d9b7abbd427b7b7d8249ead6).
+  Thanks to xet7.
+
 - Report CalDAV recurrence exceptions during task import. A series with
   excluded, additional, or rescheduled occurrences keeps its UID on one
   card and is flagged in the import report. Chromium verified that a series
