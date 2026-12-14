@@ -1360,6 +1360,10 @@ ARM64 Bun runtime and Canvas addon.
 [Recovery checks include Canvas in older Windows ZIPs](https://github.com/wekan/wekan/commit/5d17ad050fb3e47df4e1f1de944fb80640ed4d7e)
 when the addon is present and the ZIP's native-package manifest omits it.
 
+[Single-file recovery checks use a disposable extraction cache](https://github.com/wekan/wekan/commit/6ce301a6e38644b4c55092dfe30a62537c32410d)
+and confirm that startup fails for the expected missing database setting.
+The updated build and checks passed with the staged v13.56 macOS ARM64 ZIP.
+
 </details>
 
 Thanks to above GitHub users for their contributions.
