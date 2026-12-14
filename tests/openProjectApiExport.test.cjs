@@ -2233,6 +2233,10 @@ test('OpenProject DateTime values require a valid calendar date and explicit off
   const offset = '2028-03-01T02:00:00+02:00';
   assert.equal(scalarWorkValue('date', offset, 'DateTime'), offset);
   assert.equal(sameScalarWorkValue(offset, expected, 'DateTime'), true);
+  const precise = '2028-03-01T00:00:00.123456780Z';
+  assert.equal(sameScalarWorkValue('2028-03-01T02:00:00.12345678+02:00', precise, 'DateTime'), true);
+  assert.equal(sameScalarWorkValue('2028-03-01T00:00:00.123456781Z', precise, 'DateTime'), false);
+  assert.equal(sameScalarWorkValue('2028-03-01T00:00:00.123Z', precise, 'DateTime'), false);
 });
 
 test('exports source timestamps only when the OpenProject form and created work package confirm them', async () => {

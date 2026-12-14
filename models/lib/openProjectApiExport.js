@@ -228,8 +228,12 @@ export function sameScalarWorkValue(actual, expected, type) {
   if (type === 'Link') return validOpenProjectCustomLink(actual) && new URL(actual).href === new URL(expected).href;
   if (type === 'Formattable') return actual?.raw === expected.raw;
   if (type === 'DateTime') {
-    return validOpenProjectTimestamp(actual) && validOpenProjectTimestamp(expected) &&
-      Date.parse(actual) === Date.parse(expected);
+    if (!validOpenProjectTimestamp(actual) || !validOpenProjectTimestamp(expected) ||
+        Date.parse(actual) !== Date.parse(expected)) return false;
+    // Date.parse only compares milliseconds, while OpenProject accepts up to
+    // nine fractional digits. Keep equal instants with different offsets equal.
+    const fraction = value => (value.match(/\.(\d+)/)?.[1] || '').padEnd(9, '0');
+    return fraction(actual) === fraction(expected);
   }
   return actual === expected;
 }
