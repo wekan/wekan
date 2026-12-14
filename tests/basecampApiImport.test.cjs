@@ -423,6 +423,25 @@ async function main() {
     assert.deepEqual(parsed.tasks[1].basecampSteps, []);
     assert.equal(parsed.tasks[2].basecampSteps, undefined, 'to-dos are cards and do not have steps');
     assert.equal(parseBasecampApi(await client.fetchForSync(credentials, '77', request, ['title'])).tasks[0].basecampSteps, undefined);
+    const endpoint = ROOT + '/recordings/501/subtasks.json';
+    const [first, second] = table[cardPage][0].steps.map(step => ({
+      ...step, type: 'Kanban::Step', parent: { id: 501 }, bucket: { id: 77 },
+    }));
+    for (const mode of ['complete', 'wrong card', 'wrong project', 'denied', 'wrong endpoint']) {
+      const fallback = { ...table, [cardPage]: [{ ...table[cardPage][0], steps: [first],
+        subtasks_count: 2, subtasks_completed_count: 1,
+        subtasks_url: mode === 'wrong endpoint' ? endpoint.replace('/501/', '/502/') : endpoint,
+      }], [endpoint + '?page=1']: [first], [endpoint + '?page=2']: [mode === 'wrong card'
+        ? { ...second, parent: { id: 502 } } : mode === 'wrong project' ? { ...second, bucket: { id: 78 } } : second],
+      [endpoint + '?page=3']: [] };
+      if (mode === 'denied') delete fallback[endpoint + '?page=1'];
+      const fixture = fakeRequest(fallback);
+      const synced = parseBasecampApi(await client.fetchForSync(credentials, '77', fixture.request, ['checklists']));
+      const imported = parseBasecampApi(await client.fetch(credentials, '77', fixture.request));
+      assert.equal(synced.tasks[0].basecampSteps?.length, mode === 'complete' ? 2 : undefined);
+      assert.equal(imported.tasks[0].checklists[0].items.length, mode === 'complete' ? 2 : 1);
+      assert.equal(fixture.calls.some(call => call.url.includes('/subtasks.json')), mode !== 'wrong endpoint');
+    }
     for (const counts of [{ subtasks_count: 3 }, { subtasks_completed_count: 2 }]) {
       const bad = { ...table, [cardPage]: [{ ...table[cardPage][0], ...counts }] };
       const result = parseBasecampApi(await client.fetchForSync(credentials, '77', fakeRequest(bad).request, ['checklists']));
