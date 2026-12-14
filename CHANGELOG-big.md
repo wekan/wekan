@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Move Planner cards between buckets without duplicating checklists](https://github.com/wekan/wekan/commit/3f28c1b2b036e322903363c7e42e033f5d38d690).
+  A confirmed move keeps the card, checklist items, and local edits.
+  Later write-back uses the destination bucket. Checklist identity also
+  survives a move between mapped Businessmap columns. Thanks to xet7.
+
 - [Move existing Quire cards between mapped status values](https://github.com/wekan/wekan/commit/163452a0da3a8028990067227e6b84e41e695d30).
   Sync preserves the card, parent and dependency links, and conversation
   when a task moves between two completed statuses or reopens into a
