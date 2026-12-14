@@ -136,7 +136,10 @@ This release improves List Sync previews and tests:
 - Copy public Jira attachments during List Sync. WeKan requests the
   bytes without credentials, refuses redirects, and checks the file size
   before storing a copy. Existing copies stay available when later
-  source reads lose visibility. Thanks to xet7.
+  source reads lose visibility. Chromium verified that a second sync of
+  [HTTP-1](https://jira.atlassian.com/browse/HTTP-1) keeps a single copy.
+  [Implementation](https://github.com/wekan/wekan/commit/06e842c085).
+  Thanks to xet7.
 
 - Verify OpenProject target and observed version references with a
   [live work package](https://community.openproject.org/work_packages/83606).
