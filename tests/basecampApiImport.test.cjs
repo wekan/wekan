@@ -453,6 +453,14 @@ async function main() {
     const todoSync = parseBasecampApi(await client.fetchForSync(credentials, '77', fakeRequest(todoFixture).request,
       ['checklists'])).tasks[2];
     assert.equal(todoSync.basecampTodo, true);
+    const limited = fakeRequest(todoFixture);
+    const limitedRaw = await client.fetch(credentials, '77', limited.request, ['description', 'attachments']);
+    const { pruneImportDocument } = require('../models/lib/importParts');
+    const withoutSteps = parseBasecampApi(pruneImportDocument(limitedRaw, ['description', 'attachments']));
+    assert.ok(withoutSteps.tasks.every(task => !task.checklists));
+    assert.ok(!limited.calls.some(call => call.url.includes('/subtasks.json')));
+    assert.ok(!withoutSteps.unsupported.some(row => row.path.endsWith('/steps')));
+
     assert.deepEqual(todoSync.basecampSteps, [{ externalId: '9', title: 'Review', sort: 2,
       isFinished: true, dueAt: '2028-02-29T00:00:00.000Z' }]);
     for (const counts of [{ subtasks_count: 3 }, { subtasks_completed_count: 2 }]) {

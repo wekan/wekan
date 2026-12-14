@@ -188,14 +188,22 @@ function pruneImportDocument(doc, fields, source) {
   }
   const wanted = new Set(fields);
   if (source === 'openproject') pruneOpenProject(doc, wanted);
-  if (source === 'basecamp' && !wanted.has('attachments')) {
+  if ((source === 'basecamp' || doc.basecamp === true) && (!wanted.has('attachments') || !wanted.has('checklists'))) {
     const cards = (Array.isArray(doc.cardTables) ? doc.cardTables : [])
       .flatMap(table => Array.isArray(table?.lists) ? table.lists : [])
       .flatMap(list => Array.isArray(list?.cards) ? list.cards : []);
     const todos = (Array.isArray(doc.todolists) ? doc.todolists : [])
       .flatMap(list => Array.isArray(list?.todos) ? list.todos : []);
     for (const item of [...cards, ...todos]) {
-      for (const row of [item, ...(Array.isArray(item?.comments) ? item.comments : [])]) {
+      if (!item || typeof item !== 'object') continue;
+      if (!wanted.has('checklists')) {
+        delete item.steps;
+        delete item.subtasks_count;
+        delete item.subtasks_completed_count;
+        delete item.subtasks_url;
+      }
+      if (wanted.has('attachments')) continue;
+      for (const row of [item, ...(Array.isArray(item.comments) ? item.comments : [])]) {
         if (!row || typeof row !== 'object') continue;
         delete row.content_attachments;
         delete row.description_attachments;

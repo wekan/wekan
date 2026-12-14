@@ -190,6 +190,7 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
   };
   const includeSyncComments = forSync && fields?.includes('comments');
   const includeSyncAttachments = forSync && fields?.includes('attachments');
+  const includeSteps = fields?.includes('checklists') || (!forSync && !fields?.length);
   const syncCommentsOf = async recording => {
     const count = recording.comments_count ?? recording.comment_count;
     if (count === 0 && recording.comments_url == null) return [];
@@ -249,7 +250,7 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
           row.syncCommentsUnavailable = true;
         }
       }
-      out.push(!forSync || fields?.includes('checklists') ? await withSteps(row) : row);
+      out.push(includeSteps ? await withSteps(row) : row);
     }
     return out;
   };
@@ -310,8 +311,8 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
   };
 }
 
-export function fetch(credentials, id, request) {
-  return fetchProject(credentials, id, request, false);
+export function fetch(credentials, id, request, fields) {
+  return fetchProject(credentials, id, request, false, fields);
 }
 
 export async function fetchForSync(credentials, id, request, fields) {
