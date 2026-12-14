@@ -186,14 +186,14 @@ details; WeKan's are below.
   includes Canvas for the staged ZIPs. Run the startup checks, package the tested
   bundles, then build and test their single-file executables before upload.
 - Verify publication of the v13.57 WeKan and Ondra RISC-V Snaps. Both
-  were absent from the December 14 GitHub asset inventory while the
-  [RISC-V source build](https://github.com/wekan/wekan/actions/runs/49358681827/job/151923051278)
-  was still running. The linked
+  were absent from the December 15 GitHub asset inventory. The
+  [GitHub waiter](https://github.com/wekan/wekan/actions/runs/49358681827/job/151923051278)
+  ended successfully after handing off the pending build, with all
+  publication steps skipped. The linked
   [Launchpad build 3387159](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-e369c2776d556e5a14d5661a2a339fbf/+build/3387159)
-  is queued, with an estimated finish of December 17. Its source recipe
-  declares WeKan 13.57. Track that build if GitHub Actions stops waiting.
-  Once it finishes, check the source and variant assets before running
-  Release All Missing.
+  still reports `Needs building`. The last estimated finish was December 17.
+  When Launchpad finishes, rerun the RISC-V matrix job to reconnect to that
+  build. Verify both release assets and their Snap Store channels.
 - Verify and attach the v13.57 ARMHF AppImage and its checksums. The
   [hosted job](https://github.com/wekan/wekan/actions/runs/49358681827/job/151923779144)
   packed the AppImage, but the smoke-test container could not execute its
