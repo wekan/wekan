@@ -767,11 +767,6 @@ a stored lifecycle date. The suite passed three consecutive runs.
 
 This release fixes development build audit findings:
 
-- [Update dependencies flagged by Artifact Hub in Node and Bun release bundles](https://github.com/wekan/wekan/commit/ca2d5666437343cc0eec64ecba90a88b4d7273d7).
-  Update the nested MongoDB driver, CSS selector parser, and SockJS
-  WebSocket driver. A patched macOS ARM64 Node bundle loaded the updated
-  dependencies and reached its database connection. Thanks to xet7.
-
 - [Update Meteor test bundle dependencies before installation](https://github.com/wekan/wekan/commit/b449481ec23bda962a772bc68233a8f4a9f0712c).
   Use node-gyp 13.2.0, Underscore 1.13.8, and a patched tar for node-pre-gyp.
   The macOS test bundle install reported zero npm audit findings and
@@ -1178,8 +1173,9 @@ This release records completed build verification:
 - [Patch Meteor dependencies in Node and Bun release bundles](https://github.com/wekan/wekan/commit/ca2d5666437343cc0eec64ecba90a88b4d7273d7).
   Upgrade Meteor's MongoDB driver to 7.10.0, SockJS's WebSocket driver to
   0.8.3, and the CSS selector parser to 8.1.0. The updated macOS ARM64
-  Bun bundle passed the native addon, Chromium, and DDP checks.
-  Thanks to xet7.
+  Bun bundle passed the native addon, Chromium, and DDP checks. A patched
+  macOS ARM64 Node bundle also loaded the updated dependencies and reached
+  its database connection. Thanks to xet7.
 
 - [Apply the shared npm security updates to Bun release packages](https://github.com/wekan/wekan/commit/42b825dfb9641c32dd4b1c1c236ddf5cb9f31c61).
   Reapply the updates after npm reinstalls the bundle dependencies and
