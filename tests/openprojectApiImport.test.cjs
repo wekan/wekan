@@ -70,6 +70,42 @@ test('OpenProject API import round-trips prefixed work-package source paths with
   assert.equal(source._links.activities.href, '/tracker/api/v3/work_packages/16/activities');
 });
 
+test('OpenProject API import resolves prefixed status and type links from the matching resources', async () => {
+  const { fetch } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const prefix = '/tracker';
+  const self = '/api/v3/work_packages/16';
+  const status = '/api/v3/statuses/4';
+  const type = '/api/v3/types/5';
+  const requests = [];
+  const statusRow = { _type: 'Status', id: 4, name: 'Resolved', isClosed: true, _links: { self: { href: prefix + status } } };
+  const raw = await fetch({ url: 'https://example.test' + prefix, token: 'test-key' }, '7', async url => {
+    const { pathname } = new URL(url);
+    requests.push(pathname);
+    if (pathname === prefix + '/api/v3/projects/7') return { id: 7, name: 'Source' };
+    if (pathname === prefix + '/api/v3/projects/7/work_packages') return { total: 1, _embedded: { elements: [{
+      id: 16, subject: 'References', _links: {
+        self: { href: prefix + self }, status: { href: prefix + status }, type: { href: prefix + type },
+        author: { href: '/other/api/v3/users/9' },
+      },
+    }] } };
+    if (pathname === prefix + status) return statusRow;
+    if (pathname === prefix + type) return { _type: 'Type', id: 5, name: 'Task', _links: { self: { href: prefix + type } } };
+    if (pathname === prefix + '/api/v3/statuses') return { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [statusRow] } };
+    if (pathname === prefix + '/api/v3/time_entries') throw Object.assign(new Error('Unavailable'), { status: 403 });
+    assert.fail('Unexpected request: ' + pathname);
+  }, ['dates', 'people']);
+  const [task] = parseOpenProject(raw).tasks;
+  assert.equal(task.column_name, 'Resolved');
+  assert.equal(task.due_complete, true);
+  assert.deepEqual(task.custom_fields, {
+    'OpenProject source work package': self, 'OpenProject work package type': 'Task',
+    'OpenProject source type path': type, 'OpenProject work package status': 'Resolved',
+    'OpenProject source status path': status,
+  });
+  assert.ok(requests.every(path => path.startsWith(prefix + '/api/v3/')));
+});
+
 test('OpenProject API import fills untitled links from their matching resources', async () => {
   const { fetch } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');

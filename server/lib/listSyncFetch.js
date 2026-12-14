@@ -1937,13 +1937,14 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         linkFields.push('observedInVersions');
       }
       const withLinkTitles = linkFields.length
-        ? await readOpenProjectLinkTitles(get, withDetails, linkFields, { singleCategoryOnly: !fields.includes('labels') })
+        ? await readOpenProjectLinkTitles(get, withDetails, linkFields, { singleCategoryOnly: !fields.includes('labels'), servicePath })
         : withDetails;
       if (needsHierarchy && !/^[1-9]\d{0,15}$/.test(projectId)) throw new Error('Invalid OpenProject project ID');
       const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = needsHierarchy
         ? await readOpenProjectHierarchyMetadata(get, projectId, withLinkTitles) : {};
       const withCompletion = fields.includes('dueComplete') || fields.includes('status') || fields.includes('statusMetadata')
         ? await readOpenProjectCompletion(get, withLinkTitles, {
+          servicePath,
           includeCompletion: fields.includes('dueComplete'),
           includeStatusMetadata: fields.includes('statusMetadata'),
         })

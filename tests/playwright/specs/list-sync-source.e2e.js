@@ -4499,7 +4499,9 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     const markdown = { href: '/work_packages/1.md' };
     const customActions = [{ href: '/api/v3/custom_actions/4', title: 'Send for review' }];
     const parent = { href: '/api/v3/work_packages/9', displayId: 'SOURCE-9' };
-    openProjectHierarchyLinks = { ancestors, children, allocatedPrincipals, self, schema, revisions, fileLinks, ...repositoryLinks, markdown, customActions, parent };
+    openProjectHierarchyLinks = { ancestors, children, allocatedPrincipals,
+      self: { href: '/tracker' + self.href }, schema: { href: '/tracker' + schema.href },
+      revisions, fileLinks, ...repositoryLinks, markdown, customActions, parent };
     await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base + '/tracker', projectKey: 'dates', token: 'fixture',
       fields: ['title', 'ancestors', 'children', 'allocatedPrincipals', 'self', 'schema', 'revisions', 'revisionRecords', 'fileLinks', 'fileLinkRecords', ...repositoryCollections.map(({ field }) => field), 'markdown', 'customActions', 'parentDisplayId'] });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });

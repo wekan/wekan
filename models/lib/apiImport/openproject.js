@@ -535,16 +535,19 @@ function openProjectApiPath(href, servicePath) {
 }
 
 const openProjectWorkPackagePathFields = Object.entries(openProjectDurations.OPENPROJECT_TEXT_FIELDS)
-  .filter(([, field]) => field.sameWorkPackage);
+  .filter(([, field]) => field.sourceHrefProperty);
 
 export function normalizeOpenProjectWorkPackagePaths(workPackage, servicePath) {
   if (!servicePath || !workPackage?._links) return workPackage;
   const links = {};
-  for (const [field, { sourceLink = field, valid }] of openProjectWorkPackagePathFields) {
+  for (const [field, { sourceLink = field, valid, sameWorkPackage }] of openProjectWorkPackagePathFields) {
     const link = workPackage._links[sourceLink];
     if (typeof link?.href !== 'string' || !link.href.startsWith(servicePath + '/')) continue;
     const href = link.href.slice(servicePath.length);
-    if (valid(href) && href.split('/').at(-2) === String(workPackage.id)) {
+    const sourceId = String(workPackage.id);
+    if (sameWorkPackage && href.split('/').at(-2) !== sourceId) continue;
+    if (field === 'self' && href !== `/api/v3/work_packages/${sourceId}`) continue;
+    if (valid(href)) {
       links[sourceLink] = { ...link, href };
     }
   }
@@ -768,7 +771,7 @@ function unavailableOpenProjectStatus(error) {
   return !error?.rateLimited && ([403, 404, 408, 410, 429].includes(status) || (status >= 500 && status < 600));
 }
 
-export async function readOpenProjectLinkTitles(get, workPackages, fields, { singleCategoryOnly = false } = {}) {
+export async function readOpenProjectLinkTitles(get, workPackages, fields, { singleCategoryOnly = false, servicePath = '' } = {}) {
   const principal = {
     path: /^\/api\/v3\/(?:users|groups|placeholder_users)\/([1-9]\d{0,15})$/,
     types: ['User', 'Group', 'PlaceholderUser'],
@@ -850,7 +853,7 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields, { sin
       try {
         const row = await get(href);
         const name = row?.[nameField];
-        const self = row?._links?.self?.href;
+        const self = openProjectApiPath(row?._links?.self?.href, servicePath);
         if (types.includes(row?._type) && String(row?.id) === id &&
             typeof self === 'string' && (exactSelf ? self === href : path.exec(self)?.[1] === id) &&
             typeof name === 'string' && name.trim()) names.set(href, name);
@@ -939,7 +942,7 @@ export async function readOpenProjectMemberSnapshots(get, workPackages, roles = 
     .map(([key, { emails, resolved, expected }]) => [key, { emails: [...new Set(emails)], complete: resolved === expected }]));
 }
 
-export async function readOpenProjectCompletion(get, workPackages, { includeCompletion = true, includeStatusMetadata = false } = {}) {
+export async function readOpenProjectCompletion(get, workPackages, { includeCompletion = true, includeStatusMetadata = false, servicePath = '' } = {}) {
   const statusPath = /^\/api\/v3\/statuses\/[1-9]\d{0,15}$/;
   const { valid } = openProjectDurations.OPENPROJECT_TEXT_FIELDS.status;
   const needsName = row => !valid(row._links?.status?.title) && !valid(row.status);
@@ -957,7 +960,7 @@ export async function readOpenProjectCompletion(get, workPackages, { includeComp
       page.count !== rows.length || page.total !== rows.length) return workPackages;
   const statusesByPath = new Map();
   for (const status of rows) {
-    const href = status?._links?.self?.href;
+    const href = openProjectApiPath(status?._links?.self?.href, servicePath);
     if (status?._type !== 'Status' || !Number.isSafeInteger(status.id) ||
         href !== '/api/v3/statuses/' + status.id || !statusPath.test(href) ||
         typeof status.isClosed !== 'boolean' || statusesByPath.has(href)) return workPackages;
@@ -1226,8 +1229,9 @@ export async function fetch(credentials, id, request, fields) {
   if (!fields?.length || fields.includes('people')) linkFields.push('assignee', 'responsible', 'author', 'reporter');
   else if (includeCustomFields) linkFields.push('author');
   if (includeLabels || includeCustomFields) linkFields.push('projectPhase');
-  const withLinkTitles = await readOpenProjectLinkTitles(get, details, linkFields);
+  const withLinkTitles = await readOpenProjectLinkTitles(get, details, linkFields, { servicePath });
   const elements = await readOpenProjectCompletion(get, withLinkTitles, {
+    servicePath,
     includeCompletion: !fields?.length || fields.includes('dates'),
     includeStatusMetadata: includeCustomFields,
   });
