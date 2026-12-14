@@ -577,6 +577,15 @@ project link before applying it.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d4d9583235b481373dfd8b98b8a8722cca8d226c">Report OpenProject time entries skipped during API import</a>. Thanks to xet7.</summary>
+
+When time entry links identify an unexpected server, project, or resource,
+OpenProject import reports how many entries it skipped and still imports
+the valid entries.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
