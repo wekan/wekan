@@ -1224,6 +1224,14 @@ function relationWorkPackageId(link, servicePath, base) {
   return /^\/api\/v3\/work_packages\/([1-9]\d*)\/?$/.exec(path)?.[1];
 }
 
+function validOpenProjectRelationIdentity(relation, servicePath, base) {
+  if (relation?._type !== undefined && relation._type !== 'Relation') return false;
+  const href = relation?._links?.self?.href;
+  if (href === undefined) return true;
+  const path = base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
+  return Number.isSafeInteger(relation.id) && relation.id > 0 && path === `/api/v3/relations/${relation.id}`;
+}
+
 function normalizeRelationLinks(relation, from, to) {
   return { ...relation, _links: {
     ...relation._links,
@@ -1240,7 +1248,8 @@ function normalizeEmbeddedRelations(workPackage, servicePath, base) {
   const normalized = rows.flatMap(relation => {
     const from = relationWorkPackageId(relation?._links?.from, servicePath, base);
     const to = relationWorkPackageId(relation?._links?.to, servicePath, base);
-    return from && to && (from === id || to === id) ? [normalizeRelationLinks(relation, from, to)] : [];
+    return from && to && (from === id || to === id) && validOpenProjectRelationIdentity(relation, servicePath, base)
+      ? [normalizeRelationLinks(relation, from, to)] : [];
   });
   const relations = Array.isArray(collection) ? normalized
     : Array.isArray(collection.elements) ? { ...collection, elements: normalized }
@@ -1270,7 +1279,8 @@ export async function readOpenProjectRelations(get, workPackages, { optional = f
     for (const relation of relations) {
       const from = relationWorkPackageId(relation._links?.from, servicePath, base);
       const to = relationWorkPackageId(relation._links?.to, servicePath, base);
-      if (!batch.has(from) || !to || typeof relation.type !== 'string') {
+      if (!batch.has(from) || !to || typeof relation.type !== 'string' ||
+          !validOpenProjectRelationIdentity(relation, servicePath, base)) {
         throw new Error('Invalid OpenProject work package relation');
       }
       relationsById.get(from).push(normalizeRelationLinks(relation, from, to));

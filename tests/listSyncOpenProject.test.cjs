@@ -777,6 +777,13 @@ test('selected relations are paginated and invalid relation endpoints abort the 
     { readOpenProjectRelations });
   await assert.rejects(malformed.context.fetchOpenProjectWorkPackages(
     { ...config, fields: ['dependencies'] }, { token: 'fixture' }), /Invalid OpenProject work package relation/);
+  for (const invalid of [{ ...relation(5), _type: 'WorkPackage' }, { ...relation(5), _links: {
+    ...relation(5)._links, self: { href: '/api/v3/relations/6' },
+  } }]) {
+    const response = harness([page(1, [wp(1, 'One')]), page(1, [invalid])], { readOpenProjectRelations });
+    await assert.rejects(response.context.fetchOpenProjectWorkPackages(
+      { ...config, fields: ['dependencies'] }, { token: 'fixture' }), /Invalid OpenProject work package relation/);
+  }
 });
 
 test('Jira List Sync reads unassigned components only when syncing project-wide labels', async () => {
