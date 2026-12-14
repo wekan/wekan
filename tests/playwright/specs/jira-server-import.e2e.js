@@ -45,6 +45,10 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
       { type: 'codeBlock', attrs: { language: 'js', localId: 'build-code' }, content: [{ type: 'text', text: 'const ready = true;' }] },
       { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'const next = true;' }] },
       { type: 'mediaSingle', content: [{ type: 'media', attrs: { id: 'list-photo', type: 'file', collection: 'jira' } }] },
+    ] }, { type: 'listItem', content: [
+      { type: 'orderedList', attrs: { order: 4 }, content: [{ type: 'listItem', content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Nested rollout step' }] },
+      ] }] },
     ] }] }, { type: 'blockCard', attrs: { url: 'https://example.test/deploy?region=eu&stage=prod', localId: 'deploy-link' } },
     { type: 'blockquote', content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Quoted deployment image' }] },
@@ -147,6 +151,11 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await expect(item.locator('p', { hasText: 'Build' }).locator('br[data-jira-hard-break-text="true"]')).toHaveCount(1);
     const ids = await item.locator('span[data-jira-list-ids]').getAttribute('data-jira-list-ids');
     expect(JSON.parse(decodeURIComponent(ids))).toMatchObject({ listId: 'build-list', itemId: 'build-item' });
+    const nestedList = cp.root.locator('ul > li > ol').filter({ hasText: 'Nested rollout step' });
+    await expect(nestedList).toBeVisible();
+    await expect(nestedList).toHaveAttribute('start', '4');
+    const nestedIds = await nestedList.locator('..').locator('span[data-jira-list-ids]').getAttribute('data-jira-list-ids');
+    expect(JSON.parse(decodeURIComponent(nestedIds))).toEqual({ nestedFirst: true });
     await expect(cp.root.locator('td ol[data-jira-list-id="gate-list"]')).toHaveAttribute('start', '4');
     await expect(cp.root.locator('td li[data-jira-list-item-id="gate-list-item"]')).toHaveText('Gate checklist');
     await expect(item.locator('p span[data-jira-text-block-id="build-paragraph"]')).toHaveCount(1);

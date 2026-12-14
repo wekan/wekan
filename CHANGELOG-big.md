@@ -109,7 +109,8 @@ This release improves List Sync previews and tests:
 
 - [Preserve Jira Cloud list items that start with nested lists](https://github.com/wekan/wekan/commit/392d99bc9bb4aa7622b95e2e03379304c9ddf921).
   Editing description text keeps nested lists and their numbering in place,
-  including in table cells. Thanks to xet7.
+  including in table cells. Chromium verified that imported cards render
+  the nested list with the original start number. Thanks to xet7.
 
 - [Preserve external images in Jira Cloud media groups](https://github.com/wekan/wekan/commit/013911ea20eb50ce0f49bc4c24d30469aeef4b4b).
   Editing nearby description text keeps external images and existing files
