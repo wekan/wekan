@@ -155,6 +155,8 @@ This release improves API import and verification:
 - [Map Microsoft Lists choice values to WeKan lists](https://github.com/wekan/wekan/commit/bc263bd85f93e0de0be76ff07bcd2699317bfec0).
   Board Sync can map dropdown and radio button choices separately. A remote
   choice change moves the existing card between lists and keeps local data.
+  [Validate item IDs before filtering choices](https://github.com/wekan/wekan/commit/0e6974aec5ccbeeb093e8c885576b687b7127672)
+  rejects repeated IDs across Graph pages before they can affect Sync.
   Thanks to xet7.
 
 - [Keep Microsoft Graph pagination on the configured origin](https://github.com/wekan/wekan/commit/573ad888c654be911d3c50d09edc307a7c24f1f4).
