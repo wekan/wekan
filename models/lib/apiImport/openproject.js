@@ -51,12 +51,13 @@ export function openProjectPriorityChoices(page, servicePath = '') {
     ?.filter(row => row.isActive === true);
 }
 
-export function matchesOpenProjectPhase(phase, href, projectId, servicePath) {
+export function matchesOpenProjectPhase(phase, href, projectId, servicePath, base) {
+  const resourcePath = link => base ? openProjectResourcePath(link, base) : openProjectApiPath(link, servicePath);
   return Boolean(projectId && phase?._type === 'ProjectPhase' && phase.active !== false &&
     href === '/api/v3/project_phases/' + phase.id &&
-    openProjectApiPath(phase._links?.self?.href, servicePath) === href &&
+    resourcePath(phase._links?.self?.href) === href &&
     [`/api/v3/projects/${projectId}`, `/api/v3/workspaces/${projectId}`]
-      .includes(openProjectApiPath(phase._links?.project?.href, servicePath)));
+      .includes(resourcePath(phase._links?.project?.href)));
 }
 
 export function openProjectBudgetLinks(page, servicePath = '', base) {
@@ -1241,11 +1242,11 @@ export async function readOpenProjectRelations(get, workPackages, { optional = f
   });
 }
 
-export async function readOpenProjectPlanningCatalog(get, projectId, fields, servicePath = '') {
+export async function readOpenProjectPlanningCatalog(get, projectId, fields, servicePath = '', base) {
   if (!/^[1-9]\d*$/.test(projectId)) throw new Error('Invalid OpenProject catalog project ID');
   const [sprints, versions] = await Promise.all([
     fields.includes('sprint')
-      ? readOpenProjectAssignableSprints(get, projectId, servicePath)
+      ? readOpenProjectAssignableSprints(get, projectId, servicePath, base)
       : [],
     fields.includes('releases') ? optionalCollection(get, `/api/v3/projects/${projectId}/versions`, [],
       `/api/v3/workspaces/${projectId}/versions`) : [],
@@ -1257,12 +1258,20 @@ export async function readOpenProjectPlanningCatalog(get, projectId, fields, ser
   };
 }
 
-export async function readOpenProjectAssignableSprints(get, projectId, servicePath = '') {
+export async function readOpenProjectAssignableSprints(get, projectId, servicePath = '', base) {
   if (!/^[1-9]\d{0,15}$/.test(projectId)) throw new Error('Invalid OpenProject sprint project ID');
+  const resourcePath = href => base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
+  const normalize = rows => {
+    if (!rows || rows.some(row => {
+      const self = row?._links?.self?.href;
+      return self !== undefined && resourcePath(self) !== `/api/v3/sprints/${row.id}`;
+    })) return undefined;
+    return normalizeOpenProjectApiRecordLinks(rows, servicePath, resourcePath);
+  };
   let receivedPage = false;
   try {
     const rows = await collection(get, `/api/v3/projects/${projectId}/sprints`, [], () => { receivedPage = true; });
-    return normalizeOpenProjectApiRecordLinks(rows, servicePath);
+    return normalize(rows);
   } catch (error) {
     if (error.status === 403) return undefined;
     if (receivedPage || ![404, 410].includes(error.status)) throw error;
@@ -1270,8 +1279,8 @@ export async function readOpenProjectAssignableSprints(get, projectId, servicePa
   // Older instances list sprints by their defining project only.
   const rows = await optionalCollection(get, '/api/v3/sprints', [{ definingWorkspace: { operator: '=', values: [projectId] } }]);
   const workspaces = [`/api/v3/projects/${projectId}`, `/api/v3/workspaces/${projectId}`];
-  return rows && normalizeOpenProjectApiRecordLinks(rows, servicePath).filter(sprint => {
-    const href = sprint._links?.definingWorkspace?.href;
+  return normalize(rows)?.filter(sprint => {
+    const href = resourcePath(sprint._links?.definingWorkspace?.href);
     return typeof href === 'string' && workspaces.includes(href.replace(/\/$/, ''));
   });
 }
@@ -1450,7 +1459,7 @@ export async function fetch(credentials, id, request, fields) {
   const [versions, sprints, catalog] = await Promise.all([
     planning || includeLabels ? readOpenProjectPlanning(get, elements, 'version', { onlyUntitled: !planning }) : [],
     planning ? readOpenProjectPlanning(get, elements, 'sprint') : [],
-    planning ? readOpenProjectPlanningCatalog(get, id, ['sprint', 'releases'], servicePath) : {},
+    planning ? readOpenProjectPlanningCatalog(get, id, ['sprint', 'releases'], servicePath, credentials.url) : {},
   ]);
   const mergeCatalog = (linked, records = []) => [...new Map([...linked, ...records]
     .map(record => [String(record.id), record])).values()];

@@ -1378,18 +1378,18 @@ test('OpenProject exports a phase only when untitled choices resolve to a unique
       { cardId: 'one', title: 'Review', workFields: { projectPhase: 'Delivery' } },
     ], async (url, { method, body }) => {
       if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
-        projectPhase: { writable: true, _links: { allowedValues: [{ href: prefix + first, title: 'Delivery' },
-          { href: prefix + second }] } },
+        projectPhase: { writable: true, _links: { allowedValues: [{ href: credentials.url + first, title: 'Delivery' },
+          { href: credentials.url + second }] } },
       } } };
       if (method === 'GET') {
         calls.push(new URL(url).pathname);
         if (mode === 'unavailable') throw Object.assign(new Error('Unavailable'), { status: 404 });
         return { _type: 'ProjectPhase', id: 10, name: mode === 'ambiguous' ? 'Delivery' : 'Review',
-          active: mode !== 'inactive', _links: { self: { href: prefix + second },
-            project: { href: prefix + '/api/v3/projects/' + (mode === 'other-project' ? 8 : 5) } } };
+          active: mode !== 'inactive', _links: { self: { href: credentials.url + second },
+            project: { href: credentials.url + '/api/v3/projects/' + (mode === 'other-project' ? 8 : 5) } } };
       }
       links = body._links;
-      return { ...packageResponse(1), _links: links ? { projectPhase: { href: prefix + first } } : undefined };
+      return { ...packageResponse(1), _links: links ? { projectPhase: { href: credentials.url + first } } : undefined };
     });
     assert.deepEqual(calls, [prefix + second], mode);
     assert.deepEqual(links, mode === 'unique' ? { projectPhase: { href: first } } : undefined, mode);
@@ -2447,11 +2447,10 @@ test('OpenProject API export restores an unambiguous source relation on a select
 
 test('OpenProject export assigns only an unambiguous project sprint confirmed by the create form', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
-  const prefix = '/subpath';
   const sprint = (id, name, project = 5, status = 'active') => ({
     _type: 'Sprint', id, name, _links: {
-      self: { href: `${prefix}/api/v3/sprints/${id}` },
-      definingWorkspace: { href: `${prefix}/api/v3/projects/${project}` },
+      self: { href: `${credentials.url}/api/v3/sprints/${id}` },
+      definingWorkspace: { href: `${credentials.url}/api/v3/projects/${project}` },
       status: { href: 'urn:openproject-org:api:v3:sprints:status:' + status },
     },
   });
@@ -2459,7 +2458,7 @@ test('OpenProject export assigns only an unambiguous project sprint confirmed by
   const confirmed = { _links: { sprint: { href: credentials.url + href } } };
   const titleOnly = { _links: { sprint: { title: 'Sprint A' } } };
   const embedded = id => ({ ...titleOnly, _embedded: { sprint: sprint(id, 'Sprint A') } });
-  for (const mode of ['named', 'renamed', 'shared', 'ambiguous', 'denied', 'forbidden-catalog', 'unconfirmed',
+  for (const mode of ['named', 'renamed', 'shared', 'ambiguous', 'denied', 'forbidden-catalog', 'foreign-catalog', 'unconfirmed',
     'embedded', 'title-only-form', 'title-only-receipt', 'wrong-embedded-receipt']) {
     const reference = mode === 'renamed' ? { id: '31' } : { name: 'Sprint A' };
     const catalog = [
@@ -2468,6 +2467,7 @@ test('OpenProject export assigns only an unambiguous project sprint confirmed by
       sprint(33, 'Sprint A', 5, 'completed'),
       ...(mode === 'ambiguous' ? [sprint(34, 'Sprint A')] : []),
     ];
+    if (mode === 'foreign-catalog') catalog[0]._links.self.href = 'https://other.example.test/subpath' + href;
     let createdBody;
     let formCalls = 0;
     let legacyReads = 0;
@@ -2506,8 +2506,8 @@ test('OpenProject export assigns only an unambiguous project sprint confirmed by
       return response;
     });
     assert.equal(legacyReads, ['shared', 'forbidden-catalog'].includes(mode) ? 0 : 1);
-    assert.equal(formCalls, ['ambiguous', 'forbidden-catalog'].includes(mode) ? 0 : 1);
-    const assigned = !['ambiguous', 'denied', 'forbidden-catalog', 'title-only-form'].includes(mode);
+    assert.equal(formCalls, ['ambiguous', 'forbidden-catalog', 'foreign-catalog'].includes(mode) ? 0 : 1);
+    const assigned = !['ambiguous', 'denied', 'forbidden-catalog', 'foreign-catalog', 'title-only-form'].includes(mode);
     assert.deepEqual(createdBody, { subject: 'First', ...(assigned ? { _links: { sprint: { href } } } : {}) });
     assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }], remaining: 0,
       ...(['named', 'renamed', 'shared', 'embedded'].includes(mode) ? {} : { skippedSprints: 1 }),

@@ -489,14 +489,14 @@ function applyWorkspaceLabels(body, names, catalog, servicePath) {
 async function resolveOpenProjectPhaseChoices(request, base, headers, projectId, property, servicePath) {
   const phasePath = labelCollections.projectPhase.path;
   const offered = property._links.allowedValues.flatMap(link => {
-    const href = openProjectApiPath(link?.href, servicePath);
+    const href = openProjectDurations.openProjectResourcePath(link?.href, base);
     return phasePath.test(href) ? [{ href, title: link.title }] : [];
   });
   const embedded = property._embedded?.allowedValues;
   const known = new Set(offered.filter(link => typeof link.title === 'string' && link.title.trim()).map(link => link.href));
   if (Array.isArray(embedded)) {
     for (const row of embedded) {
-      const href = openProjectApiPath(row?._links?.self?.href, servicePath);
+      const href = openProjectDurations.openProjectResourcePath(row?._links?.self?.href, base);
       if (phasePath.test(href) && typeof row.name === 'string' && row.name.trim()) known.add(href);
     }
   }
@@ -505,7 +505,7 @@ async function resolveOpenProjectPhaseChoices(request, base, headers, projectId,
   for (let offset = 0; offset < missing.length; offset += 4) {
     const rows = await Promise.all(missing.slice(offset, offset + 4).map(async href => {
       const phase = await request(base + href, { method: 'GET', headers }).catch(() => undefined);
-      if (!matchesOpenProjectPhase(phase, href, projectId, servicePath) ||
+      if (!matchesOpenProjectPhase(phase, href, projectId, servicePath, base) ||
           typeof phase.name !== 'string' || !phase.name.trim()) return undefined;
       return { href, title: phase.name };
     }));
@@ -1472,8 +1472,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       if (typeof otherWork.projectPhase?.[0] === 'string' && schema?.projectPhase?.writable === true) {
         const property = schema.projectPhase;
         const offered = property._links?.allowedValues;
-        if (Array.isArray(offered) && offered.some(link => !(typeof link?.title === 'string' && link.title.trim()) &&
-            labelCollections.projectPhase.path.test(openProjectApiPath(link?.href, servicePath)))) {
+        if (Array.isArray(offered)) {
           const allowedValues = await resolveOpenProjectPhaseChoices(request, credentials.url, headers,
             projectId, property, servicePath);
           schema = { ...schema, projectPhase: allowedValues ? { ...property, _links: { allowedValues } } : undefined };
@@ -1629,7 +1628,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     let sprintLink;
     if (sprint?.id || sprint?.name) {
       const get = path => request(credentials.url + path, { method: 'GET', headers });
-      sprintCatalog ??= readOpenProjectAssignableSprints(get, projectId, servicePath).catch(() => undefined);
+      sprintCatalog ??= readOpenProjectAssignableSprints(get, projectId, servicePath, credentials.url).catch(() => undefined);
       const link = openProjectSprintLink(sprint, await sprintCatalog);
       if (link) {
         const proposed = { ...body, _links: { ...body._links, sprint: link } };

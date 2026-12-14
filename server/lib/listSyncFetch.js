@@ -1429,7 +1429,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         ...(Array.isArray(embedded) ? embedded.map(value => ({ title: field === 'budget' ? value?.subject : value?.name, href: value?._links?.self?.href })) : []),
       ];
       const eligible = candidates.flatMap(link => {
-        const href = openProjectApiPath(link?.href, servicePath);
+        const href = openProjectResourcePath(link?.href, base);
         return typeof href === 'string' && path.test(href) ? [{ ...link, href }] : [];
       });
       const hasTitle = link => typeof link.title === 'string' && !!link.title.trim();
@@ -1441,15 +1441,15 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
             const { body } = await fetchJson(base + href, { ...auth, Accept: 'application/hal+json' });
             if (field === 'projectPhase') {
               const projectId = /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d{0,15})$/
-                .exec(workPackage._links?.project?.href || '')?.[1];
-              return matchesOpenProjectPhase(body, href, projectId, servicePath) ? body : undefined;
+                .exec(openProjectResourcePath(workPackage._links?.project?.href, base) || '')?.[1];
+              return matchesOpenProjectPhase(body, href, projectId, servicePath, base) ? body : undefined;
             }
-            const self = openProjectApiPath(body?._links?.self?.href, servicePath);
+            const self = openProjectResourcePath(body?._links?.self?.href, base);
             return self === href && !(field === 'priority' && body.active === false)
               ? body : undefined;
           },
           unnamed.map(href => ({ _links: { [field]: { href } } })),
-          [field], { servicePath },
+          [field], { servicePath, base },
         );
         if (stillCurrent && !await stillCurrent()) return;
         for (const choice of choices) {
@@ -1928,7 +1928,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
             return undefined;
           }
         }
-        return /^[1-9]\d*$/.test(id) ? readOpenProjectPlanningCatalog(get, id, lookupFields, servicePath) : undefined;
+        return /^[1-9]\d*$/.test(id) ? readOpenProjectPlanningCatalog(get, id, lookupFields, servicePath, base) : undefined;
       };
       const readTimeEntries = async () => {
         if (!needsTimeEntries) return undefined;
@@ -1948,7 +1948,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
             optional: !fields.includes('dependencies'), servicePath, base,
           }) : elements,
         readTimeEntries(),
-        catalogEligible ? readOpenProjectPlanningCatalog(get, projectId, fields, servicePath) : undefined,
+        catalogEligible ? readOpenProjectPlanningCatalog(get, projectId, fields, servicePath, base) : undefined,
         readLookup(),
       ]);
       const detailFields = fields.filter(field => ['comments', 'attachments', 'revisions', 'revisionRecords', 'fileLinks', 'fileLinkRecords', 'activityReactionRecords', 'customActionRecords', 'costSummaryRecords', 'costsByTypeReference', 'meetingAgendaRecords'].includes(field) ||
