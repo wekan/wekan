@@ -191,11 +191,17 @@ details; WeKan's are below.
   The published Node lockfile resolved the modern MongoDB driver to
   7.10.0 and retained 4.17.2 for the MongoDB 3.2 fixture, which uses a
   direct loopback URI. Keep DNS SRV connections on the modern driver.
-- Verify CodeQL closure for caddy-wekan-plugin alerts 176–179 after hosted
-  scans cover the local history selector and date-picker fixes. The
-  December 14 18:41 alert snapshot still lists all four as open, and
-  hosted `main` was at `aee3fb07` before the date-picker fix. Check the
-  alert states with authenticated access after scanning the fixed revision.
+- Verify CodeQL closure for caddy-wekan-plugin alerts 176–179 with
+  authenticated access. All three jobs in the
+  [hosted CodeQL run](https://github.com/wekan/caddy-wekan-plugin/actions/runs/49346392307)
+  passed on `d98ff9b7`, which contains both the history selector and
+  date-picker fixes. The public alert endpoint returned HTTP 401.
+- Verify the Caddy plugin's
+  [hosted test matrix](https://github.com/wekan/caddy-wekan-plugin/actions/runs/49346393375).
+  Go setup warned on all three platforms that it searched for dependency
+  files at the checkout root. The local workflow now points the cache
+  at the plugin's nested `go.sum`. The hosted Go test step also failed
+  on all three platforms and needs verification separately from caching.
 - Dependabot reports returned HTTP 403 in 15 repositories: migratemongo,
   minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
