@@ -171,7 +171,9 @@ item and check that its card stays in place.
 Use a test Kanban project with tasks in at least two columns and an unassigned
 task. Run `node releases/live-tests/run.mjs ticktickapi-import` with a
 `tasks:read` OAuth token. Leave the project unchanged while the script compares
-the project and column reads.
+the project and column reads. Set `WEKAN_LIVE_TICKTICK_UNDATED_COMPLETED_TASK`
+to a completed task without a due date in a mapped column to verify that
+both reads produce an undated, completed card.
 
 1. Import the project and check that assigned tasks land in their columns and
    the unassigned task lands in **Tasks**.

@@ -103,6 +103,31 @@ test('TickTick live check imports the parser with its on-disk capitalization', a
   assert.equal(typeof run, 'function');
 });
 
+test('TickTick live check verifies undated completion in the selected column', async () => {
+  const { default: run } = await import('../releases/live-tests/ticktickapi-import.mjs');
+  const project = { id: 'list-1', name: 'Planning' };
+  const columns = ['first', 'second', 'third'].map(id => ({ id, name: id }));
+  const tasks = [...columns.map(({ id }) => ({
+    id, projectId: project.id, title: id, columnId: id, status: 2,
+  })), { id: 'unassigned', projectId: project.id, title: 'Unassigned' }];
+  const env = {
+    WEKAN_LIVE_TICKTICK_TOKEN: 'fixture', WEKAN_LIVE_TICKTICK_PROJECT: project.id,
+    WEKAN_LIVE_TICKTICK_UNDATED_COMPLETED_TASK: 'third',
+  };
+  let reads = 0;
+  let changed = false;
+  const readRequest = async address => {
+    if (new URL(address).pathname === '/open/v1/project') return [project];
+    reads += 1;
+    return { project, columns, tasks: tasks.map(task =>
+      changed && reads === 3 && task.id === 'third' ? { ...task, status: 0 } : task) };
+  };
+  assert.equal(await run({ env, readRequest, log() {} }), 'passed');
+  reads = 0;
+  changed = true;
+  await assert.rejects(run({ env, readRequest, log() {} }), /import as completed without a due date/);
+});
+
 test('TickTick rejects malformed timed and all-day dates without treating them as clears', async () => {
   const { parseTickTickApi } = await import('../models/lib/ticktickApiFormat.js');
   const project = { id: 'list-1', name: 'Planning' };

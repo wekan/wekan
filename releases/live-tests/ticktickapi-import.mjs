@@ -2,6 +2,7 @@
 import { pathToFileURL } from 'node:url';
 import { fetch as fetchProject, fetchForSync, list, listSyncTickTickColumns, validTickTickId } from '../../models/lib/apiImport/ticktickapi.js';
 import { parseTickTickApi } from '../../models/lib/ticktickApiFormat.js';
+import { planImportedTask } from '../../models/lib/importedTaskPlan.js';
 
 async function request(url, options) {
   const response = await fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(30000) });
@@ -9,23 +10,25 @@ async function request(url, options) {
   return response.json();
 }
 
-export default async function run({ log = console.log } = {}) {
-  const token = process.env.WEKAN_LIVE_TICKTICK_TOKEN?.trim();
-  const id = process.env.WEKAN_LIVE_TICKTICK_PROJECT?.trim();
+export default async function run({ log = console.log, readRequest = request, env = process.env } = {}) {
+  const token = env.WEKAN_LIVE_TICKTICK_TOKEN?.trim();
+  const id = env.WEKAN_LIVE_TICKTICK_PROJECT?.trim();
+  const undatedId = env.WEKAN_LIVE_TICKTICK_UNDATED_COMPLETED_TASK?.trim();
   if (!token || !id) {
     log('SKIP ticktickapi-import: set WEKAN_LIVE_TICKTICK_TOKEN and WEKAN_LIVE_TICKTICK_PROJECT');
     return 'skipped';
   }
   if (!validTickTickId(id)) throw new Error('Set WEKAN_LIVE_TICKTICK_PROJECT to a valid project ID.');
+  if (undatedId && !validTickTickId(undatedId)) throw new Error('Use a valid TickTick task ID for the undated completion check.');
   const credentials = { token };
   const read = promise => promise.catch(() => {
     throw new Error('TickTick could not read the configured project. Check the token scope and project access.');
   });
-  const projects = await read(list(credentials, request));
+  const projects = await read(list(credentials, readRequest));
   if (!projects.some(project => project.id === id)) throw new Error('TickTick discovery did not return the configured active project.');
-  const data = await read(fetchProject(credentials, id, request));
+  const data = await read(fetchProject(credentials, id, readRequest));
   if (data.columns?.length < 2 || !data.columns) throw new Error('Use a Kanban project with at least two columns.');
-  const choices = await read(listSyncTickTickColumns(credentials, id, request));
+  const choices = await read(listSyncTickTickColumns(credentials, id, readRequest));
   const targets = new Set(choices.map(choice => choice.id));
   const columnIds = new Set(data.columns.map(column => column.id));
   if (targets.size !== columnIds.size || [...columnIds].some(column => !targets.has(id + '/' + column))) {
@@ -46,13 +49,32 @@ export default async function run({ log = console.log } = {}) {
   if (fallback.size !== unassigned.size || [...unassigned].some(task => !fallback.has(task))) {
     throw new Error('Import did not put exactly the unassigned tasks in the default list.');
   }
-  // Check two nonempty mappings to keep the number of remote reads bounded.
-  for (const [column, ids] of [...expected].filter(([, ids]) => ids.size).slice(0, 2)) {
-    const scoped = await read(fetchForSync(credentials, id + '/' + column, request));
+  const undated = undatedId && data.tasks.find(task => task.id === undatedId);
+  const verifyUndated = tasks => {
+    const task = tasks.find(row => row.externalId === undatedId);
+    if (!task || task.date_due || task.dueComplete !== true) {
+      throw new Error('The task must import as completed without a due date.');
+    }
+    const { card } = planImportedTask(task, { source: 'ticktickapi' });
+    if (card.dueAt || card.dueComplete !== true) throw new Error('The imported card lost its undated completion.');
+  };
+  if (undatedId) {
+    if (!undated?.columnId || undated.status !== 2 || (undated.dueDate != null && undated.dueDate !== '')) {
+      throw new Error('Choose a visible completed task without a due date in a mapped column.');
+    }
+    verifyUndated(board.tasks);
+  }
+  // Check two nonempty mappings, including the selected task's column.
+  const mappings = [...expected].filter(([column, ids]) => ids.size && column !== undated?.columnId);
+  if (undated) mappings.unshift([undated.columnId, expected.get(undated.columnId)]);
+  for (const [column, ids] of mappings.slice(0, 2)) {
+    const scoped = await read(fetchForSync(credentials, id + '/' + column, readRequest));
     if (scoped.tasks.length !== ids.size || scoped.tasks.some(task => !ids.has(task.id))) {
       throw new Error('A scoped read returned different tasks from the initial project read. Verify the mapping or retry with a stable project.');
     }
+    if (undated && column === undated.columnId) verifyUndated(parseTickTickApi(scoped).tasks);
   }
+  if (undated) log('  ok - the project and mapped column reads preserve undated completion');
   log('PASS ticktickapi-import: discovered columns, imported unassigned tasks, and verified two scoped reads');
   return 'passed';
 }
