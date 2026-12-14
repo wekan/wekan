@@ -1284,6 +1284,10 @@ OpenProject imports normalize valid label colors, keep label names when
 their colors are invalid, and omit absent comment and catalog metadata.
 [Plugin import metadata](https://github.com/wekan/caddy-wekan-plugin/commit/18fd5abc8f47c06be5d1ec4f0c0a34619ed2f4ac).
 
+OpenProject imports retain board labels, list colors and work-in-progress
+limits, swimlane colors, and explicit card color inheritance settings.
+[Plugin container settings](https://github.com/wekan/caddy-wekan-plugin/commit/9e2a305ac11c485ddb631cd06bac916fdaf4c8a4).
+
 </details>
 
 Thanks to above GitHub users for their contributions.
