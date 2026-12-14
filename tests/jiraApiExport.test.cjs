@@ -1404,7 +1404,8 @@ test('Jira export archives new versions only after confirming every issue assign
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://jira.example.test', token: 'test-token' };
   const releaseCandidates = [{ name: 'Release', archived: true, released: true }];
-  for (const confirm of [true, false]) {
+  for (const mode of ['confirmed', 'missing', 'wrong-id', 'wrong-project']) {
+    const confirm = mode === 'confirmed';
     const actions = [];
     let version;
     const result = await createJiraIssues(credentials, 'PROJ', '10000', [
@@ -1427,12 +1428,15 @@ test('Jira export archives new versions only after confirming every issue assign
       if (path.endsWith('/issue')) {
         actions.push(body.fields.summary);
         assert.deepEqual(body.fields.fixVersions, [{ id: '3' }]);
-        return { key: body.fields.summary === 'First' ? 'PROJ-9' : 'PROJ-10' };
+        return body.fields.summary === 'First' ? { key: 'PROJ-9', id: '91' } : { key: 'PROJ-10', id: '92' };
       }
       if (path.includes('/issue/')) {
         const key = path.split('/').pop();
-        assert.equal(parsed.searchParams.get('fields'), 'fixVersions');
-        return { key, fields: { fixVersions: confirm || key === 'PROJ-9' ? [{ id: '3' }] : [] } };
+        assert.equal(parsed.searchParams.get('fields'), 'project,fixVersions');
+        return { key, id: key === 'PROJ-9' ? '91' : mode === 'wrong-id' ? '99' : '92', fields: {
+          project: { key: mode === 'wrong-project' ? 'OTHER' : 'PROJ' },
+          fixVersions: mode === 'missing' && key === 'PROJ-10' ? [] : [{ id: '3' }],
+        } };
       }
       assert.equal(path, '/rest/api/2/version/3');
       if (method === 'GET') return version;

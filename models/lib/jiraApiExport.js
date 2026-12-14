@@ -939,11 +939,16 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     }
     const archivesToConfirm = (fixVersions || []).filter(name => pendingArchives.has(name));
     if (archivesToConfirm.length) {
-      const issue = await client.get(`${base}/issue/${key}?fields=fixVersions`).catch(() => undefined);
-      const confirmed = issue?.key === key && Array.isArray(issue.fields?.fixVersions) ? issue.fields.fixVersions : [];
-      const ids = new Set(confirmed.map(version => version?.id));
+      const issue = await client.get(`${base}/issue/${key}?fields=project,fixVersions`).catch(() => undefined);
+      const savedProjectKey = issue?.fields?.project?.key;
+      const confirmed = issueId !== undefined && String(issue?.id) === issueId && issue?.key === key &&
+        typeof savedProjectKey === 'string' && savedProjectKey.toUpperCase() === projectKey.toUpperCase();
+      const savedVersions = confirmed && Array.isArray(issue.fields.fixVersions) ? issue.fields.fixVersions : [];
+      const submittedIds = new Set((fields.fixVersions || []).map(version => version.id));
+      const savedIds = new Set(savedVersions.map(version => version?.id));
       for (const name of archivesToConfirm) {
-        if (!ids.has(pendingArchives.get(name).id)) versionsWithUnconfirmedIssues.add(name);
+        const { id } = pendingArchives.get(name);
+        if (!submittedIds.has(id) || !savedIds.has(id)) versionsWithUnconfirmedIssues.add(name);
       }
     }
     for (const [field, value] of Object.entries({ description, environment })) {
