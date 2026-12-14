@@ -390,8 +390,10 @@ not have:
   subitems, and duplicate group names. Move an item with a subitem and
   sync the old group first. Check that the destination keeps both card IDs,
   their parent link, and local edits. Confirm that a hidden item stays put.
-- Verify ClickUp status mappings on a live list, including closed tasks,
-  status changes, and tasks shared across lists with different workflows.
+- Verify ClickUp status mappings on a live list with closed tasks. Move a
+  task between mapped statuses and check its card ID, parent link, and
+  local edits. Share a task across lists with different workflows and
+  verify the home-list status mapping and whole-list visibility.
 - Verify Asana section mappings on a live project in both list and board
   views, including tasks in several projects and moves between sections.
 - Verify Plane workflow state mappings against a live API v2 workspace.

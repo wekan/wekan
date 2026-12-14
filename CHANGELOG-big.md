@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Move existing ClickUp cards between home-list statuses](https://github.com/wekan/wekan/commit/185e028da7f0ac7cb0f54ca41fc9566f506a3a09).
+  Status mappings use the home list's workflow, including closed tasks.
+  A confirmed move keeps the card ID, parent link, and local edits.
+  Whole-list Sync still includes shared tasks. Thanks to xet7.
+
 - [Move existing monday.com cards and subitems between mapped groups](https://github.com/wekan/wekan/commit/60edc0fd608c59e9ea424ae5743a9df98a9f9168).
   When the destination confirms the new group, Sync keeps the card IDs,
   parent links, and local edits. Missing items stay in their current list.
