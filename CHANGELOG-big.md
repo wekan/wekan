@@ -768,6 +768,7 @@ the work package identity in the saved response.
 [List Sync also verifies the work package in edit previews](https://github.com/wekan/wekan/commit/858e8ffd93771f14f338b89d54ba0a39a752ea0f)
 before writing planning and custom field changes. The same check applies
 [to people assignments, status transitions, and type changes](https://github.com/wekan/wekan/commit/1c7e4226dc5a80963a21a9031743aaa241cefd6c).
+[An edit preview that identifies a different project cannot confirm the write](https://github.com/wekan/wekan/commit/9e6f9e0577e3f0abc2b05abff2d370eb63ed3018).
 
 </details>
 
