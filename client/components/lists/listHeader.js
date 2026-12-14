@@ -987,6 +987,13 @@ Template.scopedSyncSettingsPopup.helpers({
     const choice = scopedDraftChoice(Template.instance(), this);
     return (!choice || choice.key === this.sourceKey || choice.usesListPolicy) && this.writeBack;
   },
+  scopeJiraServicePublicComments() {
+    return scopedDraftChoice(Template.instance(), this)?.jiraServicePublicComments === true;
+  },
+  scopeJiraServicePublicCommentsSelected() {
+    const choice = scopedDraftChoice(Template.instance(), this);
+    return choice?.key === this.sourceKey && this.jiraServicePublicComments === true;
+  },
   scopeTodoistOccurrenceWriteBack() {
     return scopedDraftChoice(Template.instance(), this)?.todoistOccurrenceWriteBack === true;
   },
@@ -1047,6 +1054,7 @@ Template.scopedSyncSettingsPopup.events({
     const estimateCustomFieldId = entries.get('estimateCustomFieldId');
     const estimateSourceField = entries.get('estimateSourceField');
     const openProjectTimeActivityId = entries.get('openProjectTimeActivityId');
+    const publicCommentsOption = form.elements.namedItem('jiraServicePublicComments');
     const occurrenceOption = form.elements.namedItem('todoistOccurrenceWriteBack');
     const completionOption = form.elements.namedItem('todoistCompletionWriteBack');
     const archiveCards = entries.has('archiveCards');
@@ -1062,6 +1070,9 @@ Template.scopedSyncSettingsPopup.events({
         ...(estimateCustomFieldId === null ? {} : { estimateCustomFieldId }),
         ...(estimateSourceField ? { estimateSourceField } : {}),
         ...(openProjectTimeActivityId === null ? {} : { openProjectTimeActivityId }),
+        ...(publicCommentsOption ? {
+          jiraServicePublicComments: writeBack && fields.includes('comments') && publicCommentsOption.checked,
+        } : {}),
         ...(occurrenceOption ? { todoistOccurrenceWriteBack: writeBack && occurrenceOption.checked } : {}),
         ...(completionOption ? { todoistCompletionWriteBack: writeBack && completionOption.checked } : {}),
         ...(token === undefined ? {} : { token, ...(username ? { username } : {}) }),

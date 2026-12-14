@@ -6221,6 +6221,88 @@ test('Jira Service Management sends new comments only after public opt-in', asyn
   }
 });
 
+for (const scopeType of ['card', 'swimlane']) {
+  test(`independent Jira ${scopeType} Sync sends public replies only after its own opt-in`, async ({ boardPage: page, user, board }) => {
+    const [listId] = board.listIds;
+    const source = { type: 'jira', url: base, projectKey: 'DESK' };
+    const sourceKey = syncSourceKey(source);
+    let settingsKey;
+    jiraServicePosts = [];
+    jiraServiceEdits = [];
+    jiraServiceComments = [{ id: '239', body: 'Existing reply', public: true }];
+    try {
+      await call(page, 'setListSyncSource', listId, { ...source, token: 'fixture', fields: ['title', 'comments'] });
+      expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
+      const { _id: cardId, swimlaneId } = db.findOne('cards', { listId, syncExternalId: 'DESK-1' });
+      db.updateOne('lists', { _id: listId }, { $unset: { syncSource: '' } });
+      const scopeId = scopeType === 'card' ? cardId : swimlaneId;
+      const [initial] = await call(page, 'getScopedSyncSettings', scopeType, scopeId);
+      settingsKey = initial.key;
+      const save = (version, overrides = {}) => call(page, 'setScopedSyncSettings', scopeType, scopeId, listId, {
+        key: settingsKey, version, fields: ['title', 'comments'], archiveCards: false, writeBack: true, ...overrides,
+      });
+      const run = async () => {
+        const cardScope = scopeType === 'card';
+        const result = await call(page, cardScope ? 'syncCardNow' : 'syncSwimlaneNow', scopeId);
+        if (!cardScope) expect(result).toHaveLength(1);
+        expect(cardScope ? result.error : result[0].error).toBeUndefined();
+      };
+      const insert = text => {
+        const _id = db.uid('scoped-service-note');
+        db.insertOne('card_comments', { _id, boardId: board.boardId, cardId, userId: user.id, text, createdAt: new Date() });
+        return _id;
+      };
+      await save(initial.version, { sourceKey, token: 'scope-fixture' });
+      const older = insert('Written before public opt-in');
+      await run();
+      expect(jiraServicePosts).toEqual([]);
+
+      if (scopeType === 'card') {
+        await navigateInApp(page, `/b/${board.boardId}/${board.slug}/${cardId}`);
+        await page.locator('.js-open-card-details-menu:visible').first().click();
+        await page.locator('.js-card-sync-settings').click();
+      } else {
+        await page.locator('.js-open-swimlane-menu:visible').first().click();
+        await page.locator('.js-swimlane-sync-settings').click();
+      }
+      const form = page.locator('.js-scoped-sync-settings');
+      const optIn = form.locator('[name="jiraServicePublicComments"]');
+      await expect(optIn).not.toBeChecked();
+      await optIn.check();
+      await form.getByRole('button', { name: 'Save' }).click();
+      await expect(page.locator('.js-pop-over')).toContainText('Saved.');
+      const [saved] = await call(page, 'getScopedSyncSettings', scopeType, scopeId);
+      expect(saved.jiraServicePublicComments).toBe(true);
+      const newer = insert('New public reply from scoped Sync');
+      const other = db.findOne('cards', { listId, syncExternalId: 'DESK-2' });
+      const unverified = db.uid('scoped-service-note');
+      db.insertOne('card_comments', { _id: unverified, boardId: board.boardId, cardId: other._id,
+        userId: user.id, text: 'Request with unverified visibility', createdAt: new Date() });
+      await run();
+      await run();
+      expect(jiraServicePosts).toEqual([{ body: 'New public reply from scoped Sync', public: true }]);
+      expect(db.findOne('card_comments', { _id: older }).jiraSentCommentId).toBeUndefined();
+      expect(db.findOne('card_comments', { _id: newer }).jiraSentCommentId).toBe('jira:240');
+      expect(db.findOne('card_comments', { _id: unverified }).jiraSentCommentId).toBeUndefined();
+
+      await save(saved.version, { fields: ['title'] });
+      const whileDisabled = insert('Written while Comments was off');
+      const [disabled] = await call(page, 'getScopedSyncSettings', scopeType, scopeId);
+      expect(disabled.jiraServicePublicComments).toBeUndefined();
+      await save(disabled.version, { jiraServicePublicComments: true });
+      await run();
+      expect(jiraServicePosts).toHaveLength(1);
+      expect(db.findOne('card_comments', { _id: whileDisabled }).jiraSentCommentId).toBeUndefined();
+    } finally {
+      if (settingsKey) db.deleteMany('scopedSyncSettings', { _id: settingsKey });
+      jiraServicePosts = undefined;
+      jiraServiceEdits = undefined;
+      jiraServiceComments = undefined;
+      db.deleteMany('listSyncCredentials', { listId });
+    }
+  });
+}
+
 test('OpenProject List Sync mirrors verified attachments and preserves files on denied reads', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];
   const fixture = { mount: '/openproject', files: [{ id: 17, name: 'Report.txt', contents: 'first version' }], downloads: 0 };

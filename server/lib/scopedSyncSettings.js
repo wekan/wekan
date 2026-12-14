@@ -45,6 +45,7 @@ export function scopedSourcePolicy(parent, independent, definitions = [], savedM
     }
   }).map(({ _id, name }) => ({ _id, name })) : [];
   return {
+    ...(independent?.type === 'jira' && fields.includes('comments') ? { jiraServicePublicComments: true } : {}),
     ...(independent?.type === 'openproject' && fields.includes('timeEntries') ? { openProjectTimeActivity: true } : {}),
     ...(independent?.type === 'todoistapi' ? { todoistOccurrenceWriteBack: true, todoistCompletionWriteBack: true } : {}),
     ...(estimateFields.length ? { estimateFields, ...(type === 'gitlab' ? { gitlabEstimate: true } : {}) } : {}),
@@ -97,6 +98,11 @@ export function applyScopedSyncSettings(source, settings) {
     base[labelField] = policy.usesListPolicy && source[labelField] > settings[labelField]
       ? source[labelField] : settings[labelField];
   }
+  const publicCommentsSince = settings.jiraServicePublicCommentsSince;
+  if (independent?.type === 'jira' && fields.includes('comments') && publicCommentsSince instanceof Date) {
+    base.jiraServicePublicCommentsSince = policy.usesListPolicy && source.writeBackSince > publicCommentsSince
+      ? source.writeBackSince : publicCommentsSince;
+  }
   if (independent?.type === 'googletasks') {
     for (const [field, key, option] of [
       ['subtasks', 'googleTaskParentWriteBackSince', 'parentSince'],
@@ -122,10 +128,10 @@ export function applyScopedSyncSettings(source, settings) {
 }
 
 export async function writeScopedSyncSettings(key, { fields, archiveCards, writeBack, credential, sourceKey,
-  writeBackSince, timeMappingIdentities, estimateSettings, openProjectTimeSettings, labelWriteBack, googleTaskWriteBack, todoistStateSince, todoistCompletionSince }) {
+  writeBackSince, timeMappingIdentities, estimateSettings, openProjectTimeSettings, labelWriteBack, googleTaskWriteBack, todoistStateSince, todoistCompletionSince, jiraServicePublicCommentsSince }) {
   const version = randomUUID();
   await ScopedSyncSettings.upsertAsync(key, {
-    $set: { fields, archiveCards, version, timeMappingIdentities, estimateSettings, openProjectTimeSettings, ...labelWriteBack, googleTaskWriteBack, todoistStateSince, todoistCompletionSince, ...(writeBack === undefined ? {} : { writeBack }),
+    $set: { fields, archiveCards, version, timeMappingIdentities, estimateSettings, openProjectTimeSettings, ...labelWriteBack, googleTaskWriteBack, todoistStateSince, todoistCompletionSince, jiraServicePublicCommentsSince, ...(writeBack === undefined ? {} : { writeBack }),
       ...(credential ? { credential } : {}), ...(sourceKey ? { sourceKey } : {}),
       ...(writeBackSince ? { writeBackSince } : {}) },
     ...((credential === null || sourceKey === null || writeBackSince === null) ? { $unset: {

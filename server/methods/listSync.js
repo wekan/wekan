@@ -1060,6 +1060,7 @@ const listSyncMethods = {
         sourceKey,
       } : {}),
         estimateSettings: current?.estimateSettings || {},
+        ...(canSetCredential && current?.jiraServicePublicCommentsSince ? { jiraServicePublicComments: true } : {}),
         ...(canSetCredential && current?.todoistStateSince ? { todoistOccurrenceWriteBack: true } : {}),
         ...(canSetCredential && current?.todoistCompletionSince ? { todoistCompletionWriteBack: true } : {}),
         ...(canSetCredential && current?.openProjectTimeSettings?.activityId
@@ -1084,6 +1085,7 @@ const listSyncMethods = {
       username: Match.Optional(String), sourceKey: Match.Optional(String),
       estimateCustomFieldId: Match.Optional(String), openProjectTimeActivityId: Match.Optional(String),
       todoistOccurrenceWriteBack: Match.Optional(Boolean), todoistCompletionWriteBack: Match.Optional(Boolean),
+      jiraServicePublicComments: Match.Optional(Boolean),
       estimateSourceField: Match.Optional(Match.OneOf('weight', 'time_estimate')) });
     const readList = async () => (await scopedSettingsLists(this.userId, type, id)).find(({ list }) => list._id === listId);
     if (!await readList()) throw new Meteor.Error('not-authorized');
@@ -1121,6 +1123,11 @@ const listSyncMethods = {
       if (activity && (!policy.openProjectTimeActivity || !/^[1-9]\d{0,15}$/.test(activity) || !Number.isSafeInteger(activityId))) {
         throw new Meteor.Error('invalid-sync-source', 'Enter a valid OpenProject time entry activity ID.');
       }
+      const previousPublicComments = !changingSource && current?.jiraServicePublicCommentsSince instanceof Date;
+      if (settings.jiraServicePublicComments && (!policy.jiraServicePublicComments || !settings.fields.includes('comments'))) {
+        throw new Meteor.Error('invalid-sync-source', 'Choose Comments on an independent Jira source.');
+      }
+      const publicComments = settings.jiraServicePublicComments ?? previousPublicComments;
       const previousOccurrenceWriteBack = !changingSource && Boolean(current?.todoistStateSince);
       const previousCompletionWriteBack = !changingSource && Boolean(current?.todoistCompletionSince);
       if ((settings.todoistOccurrenceWriteBack || settings.todoistCompletionWriteBack) && !policy.todoistOccurrenceWriteBack) {
@@ -1129,7 +1136,8 @@ const listSyncMethods = {
       const occurrenceWriteBack = settings.todoistOccurrenceWriteBack ?? previousOccurrenceWriteBack;
       const completionWriteBack = settings.todoistCompletionWriteBack ?? previousCompletionWriteBack;
       if (settings.token !== undefined || changingSource || changingIndependentWrites || changingActivity ||
-          occurrenceWriteBack !== previousOccurrenceWriteBack || completionWriteBack !== previousCompletionWriteBack) {
+          publicComments !== previousPublicComments || occurrenceWriteBack !== previousOccurrenceWriteBack ||
+          completionWriteBack !== previousCompletionWriteBack) {
         const board = await assertListWriteAccess(this.userId, list);
         if (!board.hasAdmin(this.userId) || Meteor.settings?.public?.sandstorm) throw new Meteor.Error('not-authorized');
         if (changingSource && alternate) {
@@ -1160,6 +1168,9 @@ const listSyncMethods = {
           activityId,
           since: previousTime?.activityId === activityId && previousTime.since ? previousTime.since : new Date(),
         } : {};
+      const jiraServicePublicCommentsSince = policy.jiraServicePublicComments && publicComments &&
+        writeBackSince && selectedFields.includes('comments')
+        ? (previousPublicComments && current.jiraServicePublicCommentsSince) || new Date() : null;
       const labelWriteBack = Object.fromEntries([...scopedLabelWriteBackFields].map(([provider, field]) => [
         field, alternate?.type === provider && writeBackSince && selectedFields.includes('labels')
           ? (!changingSource && current?.[field]) || new Date() : null,
@@ -1198,7 +1209,7 @@ const listSyncMethods = {
       return writeScopedSyncSettings(key, {
         fields: selectedFields, archiveCards: settings.archiveCards, timeMappingIdentities: timeMappingIdentities(mappings), estimateSettings,
         writeBack, writeBackSince, credential, openProjectTimeSettings, labelWriteBack, googleTaskWriteBack, todoistStateSince, todoistCompletionSince,
-        sourceKey: changingSource ? nextSourceKey || null : undefined,
+        jiraServicePublicCommentsSince, sourceKey: changingSource ? nextSourceKey || null : undefined,
       });
     });
   },

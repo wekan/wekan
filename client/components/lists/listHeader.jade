@@ -856,6 +856,10 @@ template(name="scopedSyncSettingsPopup")
             input(type="checkbox" name="writeBack" checked=scopeWriteBackSelected disabled=busy)
             |  {{_ 'sync-write-back'}}
         if canSetCredential
+          if scopeJiraServicePublicComments
+            label
+              input(type="checkbox" name="jiraServicePublicComments" checked=scopeJiraServicePublicCommentsSelected disabled=busy)
+              |  WeKan → Jira Service Management ({{_ 'comments'}} · {{_ 'public'}})
           if scopeTodoistCompletionWriteBack
             label
               input(type="checkbox" name="todoistCompletionWriteBack" checked=scopeTodoistCompletionSelected disabled=busy)

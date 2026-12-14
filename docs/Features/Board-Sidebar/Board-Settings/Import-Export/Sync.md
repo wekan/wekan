@@ -390,8 +390,11 @@ remove an optional assignment.
 For Jira Service Management, select **Comments**, enable write-back, then
 enable **WeKan → Jira Service Management (Comments · Public)**. New
 top-level WeKan comments on eligible customer requests become public replies
-visible to the request participants. Comments written before activation stay
-in WeKan. If delivery is unconfirmed, check the Jira request before
+visible to the request participants. Board admins can also enable this
+option for an independent card or swimlane source, using that scope's
+credential and activation date. Comments written before activation stay in
+WeKan. Turning the option, Comments, or write-back off and on starts a new
+activation date. If delivery is unconfirmed, check the Jira request before
 sending the comment again.
 
 For Jira, select **Jira · Show who voted what** to display mapped active board
