@@ -288,6 +288,8 @@ Completed import, export and sync changes are recorded in the
     Use its panel issue option to verify outgoing code blocks, dividers and
     block link cards in panels, and dividers in table disclosures, before
     testing the write.
+    Use its external media issue option to verify the outgoing media blocks
+    in an expandable section and a table cell before testing the write.
     For Data Center,
     [Atlassian documents multiline quotes and complex markup](https://confluence.atlassian.com/spaces/JIRA042/pages/231932484/Editing%2BRich-Text%2BFields).
     Nested multiline quote macros still need a Data Center renderer test
