@@ -52,7 +52,7 @@ import ListSyncTargets from '/server/lib/listSyncTargets';
 import ListSyncRunReports from '/server/lib/listSyncRunReports';
 const { withSyncRunReport } = require('/server/lib/syncRunReport');
 const { canApplyScopedSync, planSyncTextMerge, syncTextSelector, selectSyncTextFields, setSyncDescriptionBaseline } = require('/models/lib/listSyncTextMerge');
-const { syncSourceKey, normalizeSyncSource, mappedListSourceKeyPattern } = require('/models/lib/listSyncSourceIdentity');
+const { syncSourceKey, normalizeSyncSource, mappedListSourceKeyPattern, syncDetailSourceKey } = require('/models/lib/listSyncSourceIdentity');
 const { syncPlanningFields, sourcePlanning, resolvePlanningRecords, planningRecords, sourceProjectPlanning, localPlanning,
   planCardPlanning, planJiraCatalogSprintEdits } = require('/models/lib/listSyncPlanning');
 import { planningUnavailable, readBoardPlanningRecords, createPlanningRecords, recordPlanningHistory } from '/server/lib/listSyncPlanning';
@@ -629,7 +629,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   conflictScope = assertConflictAccess ? await assertConflictAccess() : null;
   if ((dryRun || scopedRun) && conflictScope) return { error: 'Full-list write access is required to preview Sync.' };
 
-  const mappedMoves = !scoped && !resolution && !conflictScope && ['azuredevopsapi', 'ticktickapi', 'youtrackapi', 'planeapi', 'linearapi', 'mondayapi', 'clickupapi', 'asana', 'wrikeapi', 'notionapi', 'onenote', 'teamworkapi', 'meistertaskapi', 'businessmapapi', 'quireapi', 'plannerapi', 'fizzyapi', 'todoistapi'].includes(source.type)
+  const mappedMoves = !scoped && !resolution && !conflictScope && ['azuredevopsapi', 'ticktickapi', 'youtrackapi', 'planeapi', 'linearapi', 'mondayapi', 'clickupapi', 'asana', 'wrikeapi', 'notionapi', 'onenote', 'teamworkapi', 'meistertaskapi', 'businessmapapi', 'quireapi', 'plannerapi', 'fizzyapi', 'todoistapi', 'basecamp'].includes(source.type)
     ? await syncMappedListMoves({ list, sourceKey, tasks: parsed.tasks, actor: currentSyncActor(), dryRun, assertCurrent })
     : undefined;
 
@@ -953,7 +953,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         const files = filesByCard.get(card._id) || [];
         const changed = source.type === 'fizzyapi'
           ? planFizzyAttachments(task, files, sourceKey, source.url, card.syncChecklistSourceKey).length > 0
-          : planMirroredAttachments(task, files, sourceKey, source.type === 'openproject' ? 'openProject' : source.type).changed;
+          : planMirroredAttachments(task, files,
+            source.type === 'basecamp' ? syncDetailSourceKey(sourceKey, card.syncChecklistSourceKey) : sourceKey,
+            source.type === 'openproject' ? 'openProject' : source.type).changed;
         if (changed) {
           attachmentUpdates.push(card._id);
         }

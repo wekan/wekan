@@ -41,7 +41,8 @@ export const sourceChecklistSync = {
 async function syncSourceChecklist({ card, scope, assertCurrent, dryRun = false }, items, provider, checklistTitle) {
   if (!Array.isArray(items)) return false;
   const shared = { boardId: scope.boardId, cardId: card._id };
-  const checklistSourceKey = syncDetailSourceKey(scope.syncSourceKey, card.syncChecklistSourceKey);
+  const checklistSourceKey = card.syncChecklistSourceKey
+    ? syncDetailSourceKey(scope.syncSourceKey, card.syncChecklistSourceKey) : scope.syncSourceKey;
   const checklistId = stableId(provider + '-checklist', checklistSourceKey, card._id);
   const checklist = { ...shared, _id: checklistId };
   const ownershipField = provider + 'SyncSourceKey';

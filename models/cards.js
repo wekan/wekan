@@ -404,7 +404,7 @@ Cards.attachSchema(
     // matches an already-imported card back to its external item on the next
     // run, instead of creating a duplicate.
     syncSourceKey: { type: String, optional: true },
-    // The original key identifies synced checklist items and Fizzy attachments after a move.
+    // The original key identifies synced checklist items and attachments after a move.
     syncChecklistSourceKey: { type: String, optional: true },
     // "Comments, labels, state and files" (models/lib/listSyncIssueDetails.js):
     // the labels sync put on the card - the only ones it ever takes off - and

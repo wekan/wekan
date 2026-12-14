@@ -34,12 +34,14 @@ const projectLeasePrefixes = {
   plannerapi: 'planner-plan:',
   fizzyapi: 'fizzy-board:',
   todoistapi: 'todoist-project:',
+  basecamp: 'basecamp-project:',
 };
 
 function mappedTarget(source) {
   if (!Object.hasOwn(projectLeasePrefixes, source?.type)) return;
   try {
     const target = normalizeSyncSource(source).projectKey;
+    if (source.type === 'basecamp' && target.split('/').length !== 2) return;
     if (target.includes('/')) return target;
   } catch {
     // Invalid configurations are reported by List Sync.
@@ -157,7 +159,7 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
         const fields = computeCardMoveModifier(card, { listId: list._id, swimlaneId: swimlane._id, sort: -1 });
         await assertOrigin();
         await assertCurrent();
-        // Checklist IDs and Fizzy attachment digests use the pre-move source key.
+        // Checklist IDs and attachment metadata use the pre-move source key.
         if (card.syncSourceKey !== sourceKey && sourceChecklistSync[list.syncSource.type] && !card.syncChecklistSourceKey) {
           fields.syncChecklistSourceKey = card.syncSourceKey;
         }

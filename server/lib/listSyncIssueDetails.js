@@ -20,6 +20,7 @@ import { softDeleteAttachment } from '/server/attachmentSoftDelete';
 import { operatorAllowedHost } from '/server/lib/listSyncFetch';
 
 const { planFizzyAttachments } = require('/server/lib/fizzySyncAttachments');
+const { syncDetailSourceKey } = require('/models/lib/listSyncSourceIdentity');
 const { jiraLabelBaseline, jiraLabelsReflectWriteBack } = require('/models/lib/jiraLabelWriteBack');
 const {
   planMirroredAttachments, ISSUE_DETAIL_SOURCES, MAX_DOWNLOADS_PER_RUN, issueLabelNames, selectedIssueLabelNames, boardLabelIdsByName, openProjectLabelAliases, labelColor, planIssueDetails, planIssueLabels, planIssueComments, MIRRORED_COMMENT_IDS,
@@ -328,8 +329,9 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       counts.comments += removed;
       if (removed) markChanged?.(card._id);
     }
+    const attachmentSourceKey = basecampAttachments ? syncDetailSourceKey(sourceKey, card.syncChecklistSourceKey) : sourceKey;
     const mirrored = mirroredAttachmentProvider
-      ? planMirroredAttachments(task, files.filter(file => file.meta?.cardId === card._id), sourceKey, mirroredAttachmentProvider)
+      ? planMirroredAttachments(task, files.filter(file => file.meta?.cardId === card._id), attachmentSourceKey, mirroredAttachmentProvider)
       : undefined;
     const pendingFiles = fizzyAttachments
       ? planFizzyAttachments(task, files.filter(file => file.meta?.cardId === card._id), sourceKey, source.url, card.syncChecklistSourceKey)
@@ -367,11 +369,11 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
           type: downloaded.type || 'application/octet-stream',
           userId: actorId,
           meta: { boardId: list.boardId, cardId: card._id, source: 'import', syncUrl: syncUrl || (mirrored ? file.path : file.url),
-            ...(mirrored ? { [mirrored.sourceKeyField]: sourceKey, [mirrored.revisionField]: revision } : {}) },
+            ...(mirrored ? { [mirrored.sourceKeyField]: attachmentSourceKey, [mirrored.revisionField]: revision } : {}) },
         }, true);
         if (selectedAttachments && !await Attachments.collection.findOneAsync({
           _id: written?._id, deletedAt: null,
-          ...(mirrored ? { ['meta.' + mirrored.sourceKeyField]: sourceKey } : { 'meta.syncUrl': syncUrl }),
+          ...(mirrored ? { ['meta.' + mirrored.sourceKeyField]: attachmentSourceKey } : { 'meta.syncUrl': syncUrl }),
         })) throw new Error('Attachment upload failed');
         counts.files += 1;
         markChanged?.(card._id);

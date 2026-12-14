@@ -71,6 +71,13 @@ function fakeRequest(table = routes()) {
 }
 
 async function main() {
+  const { mappedListSourceKeyPattern, syncDetailSourceKey, syncSourceKey } = require('../models/lib/listSyncSourceIdentity');
+  const scope = projectKey => syncSourceKey({ type: 'basecamp', url: ROOT, projectKey });
+  const oldColumn = scope('77/31');
+  assert.equal(syncDetailSourceKey(scope('77/32'), oldColumn), oldColumn);
+  assert.equal(syncDetailSourceKey(scope('78/32'), oldColumn), scope('78/32'));
+  assert.equal(mappedListSourceKeyPattern(scope('77/todos/41')), undefined);
+
   const client = await import('../models/lib/apiImport/basecamp.js');
   const { parseBasecampApi, basecampText, MAX_BASECAMP_TASKS } = await import('../models/lib/basecampApiFormat.js');
   const credentials = { account: '999999999', token: 'secret-token' };

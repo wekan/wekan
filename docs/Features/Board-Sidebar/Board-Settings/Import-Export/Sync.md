@@ -234,9 +234,10 @@ Choose a project in **Project key** and use **List what can be imported**
 again to look up that project's card-table columns and to-do lists.
 You can also enter `projectID/columnID` for one card-table column or
 `projectID/todos/listID` for one to-do list. Board setup rejects
-overlapping whole-project and scoped mappings. When write-back is
-enabled, Sync checks the card's current column or to-do list before
-sending an update.
+overlapping whole-project and scoped mappings. When the destination
+confirms a card-table move, Sync keeps the card, steps, and copied files.
+When write-back is enabled, Sync checks the card's current column or to-do
+list before sending an update.
 
 From **Board Settings → Sync**, **Sync now** runs the enabled Sync sources
 on writable, active lists in that board. Each list keeps its own source,

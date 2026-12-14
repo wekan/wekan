@@ -227,6 +227,7 @@ const mappedListKeySuffixes = new Map([
   ['teamworkapi', '[1-9][0-9]{0,15}'],
   ['meistertaskapi', '[1-9][0-9]{0,15}'],
   ['businessmapapi', '[1-9][0-9]{0,14}'],
+  ['basecamp', '[1-9][0-9]{0,19}'],
   ['wrikeapi', '[A-Z0-9]{16}'],
   ['onenote', '[A-Za-z0-9!_.+@=:-]{1,256}'],
   ['notionapi', "(?:[A-Za-z0-9_.~!*'()-]|%[A-F0-9]{2}){1,384}"],
@@ -234,7 +235,7 @@ const mappedListKeySuffixes = new Map([
 
 function mappedListSourceKeyPattern(sourceKey) {
   const source = linkedSyncSource(sourceKey);
-  if (!source?.projectKey.includes('/')) return;
+  if (source?.projectKey.split('/').length !== 2) return;
   const suffix = mappedListKeySuffixes.get(source.type);
   if (!suffix) return;
   const prefix = sourceKey.slice(0, sourceKey.lastIndexOf('/'));

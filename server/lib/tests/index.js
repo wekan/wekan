@@ -174,6 +174,7 @@ import './listSyncBusinessmapColumnMoves.tests';
 import './listSyncQuireStatusMoves.tests';
 import './listSyncPlannerBucketMoves.tests';
 import './listSyncFizzyColumnMoves.tests';
+import './listSyncBasecampColumnMoves.tests';
 import './listSyncTodoistSectionMoves.tests';
 import './listSyncYouTrackWorkflowMoves.tests';
 import './listSyncChecklists.tests';
