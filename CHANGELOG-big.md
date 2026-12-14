@@ -213,6 +213,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Support compact OpenProject version update forms](https://github.com/wekan/wekan/commit/44779a76fd05e6e8af6cdbfadbbf2af871e113e4).
+  OpenProject 18.0.2 confirmed the work package assignment, then accepted the
+  change from open to locked through a form that returned only writable fields.
+  Thanks to xet7.
+
 - [Confirm embedded legacy OpenProject version receipts](https://github.com/wekan/wekan/commit/af9979d8c72cfc4bae9a35a8602b687a03720fab).
   Export confirms a title-only single target version when the response embeds
   the requested version record. Thanks to xet7.
