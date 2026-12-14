@@ -814,6 +814,14 @@ identifies the missing records.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/745f7667f329b9ce291f92b675b924829e06c440">Confirm absolute OpenProject custom choice links during API export</a>. Thanks to xet7.</summary>
+
+OpenProject export keeps a custom choice assignment when the destination
+create form confirms it with an absolute URL on the configured instance.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
