@@ -986,6 +986,43 @@ test('OpenProject milestone write-back clears its date through the milestone fie
   assert.deepEqual(JSON.parse(calls[0].options.body), { lockVersion: 2, date: null });
 });
 
+test('OpenProject Sync confirms prefixed time entry receipts and action links', async () => {
+  const { normalizeOpenProjectTimeEntryLinks } = await import('../models/lib/apiImport/openproject.js');
+  const timeEntries = require('../models/lib/openProjectTimeEntryWriteBack.js');
+  const extras = { normalizeOpenProjectTimeEntryLinks, require: () => timeEntries };
+  const prefix = '/tracker';
+  const date = '2026-12-01';
+  const since = new Date(date);
+  const source = { ...config, url: new URL(prefix, config.url).href, openProjectTimeSince: since };
+  const credential = { token: 'fixture' };
+  const item = { id: 41, _links: { project: { href: '/api/v3/workspaces/5' } } };
+  const project = { href: prefix + item._links.project.href };
+  const path = '/api/v3/time_entries/8';
+  const entry = { source: 'manual', createdAt: since, date, hours: 1,
+    openProjectSentTimeEntryId: '8', openProjectTimeWorkPackageId: '41', openProjectTimeSentActivityId: 7,
+    openProjectTimeBaseline: { date, hours: 1 } };
+  const saved = { _type: 'TimeEntry', id: 8, spentOn: date, hours: 'PT1H', _links: {
+    entity: { href: prefix + '/api/v3/work_packages/41' },
+    activity: { href: prefix + '/api/v3/time_entries/activities/7' },
+    project, updateImmediately: { href: prefix + path, method: 'patch' },
+    delete: { href: prefix + path, method: 'delete' },
+  } };
+  const created = harness([{ body: { ...item, _links: { project } } }, { body: saved }], extras);
+  assert.equal(await created.context.addOpenProjectTimeEntry(source, credential, item, entry, 7, async () => true), '8');
+  assert.equal(new URL(created.calls.at(-1).url).pathname, prefix + '/api/v3/time_entries');
+  const edited = harness([{ body: saved }, { body: { ...saved, hours: 'PT2H' } }], extras);
+  assert.equal(await edited.context.updateOpenProjectTimeEntry(source, credential, item,
+    { ...entry, hours: 2 }, async () => true), true);
+  assert.equal(edited.calls.at(-1).options.method, 'PATCH');
+  assert.equal(new URL(edited.calls.at(-1).url).pathname, prefix + path);
+  const removed = harness([{ body: saved }, { status: 204 }], extras);
+  assert.equal(await removed.context.removeOpenProjectTimeEntry(source, credential, item, entry, async () => true), true);
+  assert.equal(removed.calls.at(-1).options.method, 'DELETE');
+  const unrelated = harness([{ body: { ...saved, _links: { ...saved._links, delete: { href: '/other' + path, method: 'delete' } } } }], extras);
+  await assert.rejects(unrelated.context.removeOpenProjectTimeEntry(source, credential, item, entry, async () => true), /does not allow removal/);
+  assert.equal(unrelated.calls.length, 1);
+});
+
 test('OpenProject estimate write-back confirms equivalent durations and explicit nulls', async () => {
   const durations = require('../models/lib/openProjectDurations');
   const { context, calls } = harness([{ body: { id: 41, estimatedTime: 'PT1H30M', remainingTime: null } }], durations);

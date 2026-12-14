@@ -648,6 +648,10 @@ function normalizeCustomChoiceSchema(schema, servicePath) {
   return Object.keys(fields).length ? { ...schema, ...fields } : schema;
 }
 
+export function normalizeOpenProjectTimeEntryLinks(entry, servicePath) {
+  return normalizeOpenProjectApiRecordLinks([entry], servicePath)[0];
+}
+
 function normalizeOpenProjectApiRecordLinks(rows, servicePath) {
   if (!servicePath) return rows;
   return rows.map(row => {

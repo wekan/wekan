@@ -1,6 +1,6 @@
 import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkExporter } from './apiAttachmentExport.js';
 import { wekanAttachmentLinkExporter } from './portableAttachments.js';
-import { openProjectApiHeaders, openProjectApiPath, matchesOpenProjectPhase, normalizeOpenProjectWorkPackagePaths, readOpenProjectAssignableSprints, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, readOpenProjectCustomPrincipal, readOpenProjectCustomVersion, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
+import { openProjectApiHeaders, openProjectApiPath, matchesOpenProjectPhase, normalizeOpenProjectTimeEntryLinks, normalizeOpenProjectWorkPackagePaths, readOpenProjectAssignableSprints, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, readOpenProjectCustomPrincipal, readOpenProjectCustomVersion, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
 import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
@@ -724,7 +724,7 @@ async function exportWorkPackageComments(base, headers, id, comments, request) {
   return { skipped, unknown };
 }
 
-async function exportWorkPackageTimeEntries(base, headers, id, entries, spentTime, activityId, request) {
+async function exportWorkPackageTimeEntries(base, headers, id, entries, spentTime, activityId, request, servicePath) {
   const valid = entries.flatMap(({ date, hours }) => {
     try {
       const row = normalizeTimeEntry({ date, hours });
@@ -752,7 +752,7 @@ async function exportWorkPackageTimeEntries(base, headers, id, entries, spentTim
       if (!activityId && form?._type === 'Form' && !payload?._links?.activity?.href &&
           !Object.keys(validationErrors || {}).length && schema?.activity?.hasDefault === true && Array.isArray(allowed)) {
         const defaults = allowed.filter(option => option?._type === 'TimeEntriesActivity' && option.default === true);
-        const href = defaults[0]?._links?.self?.href;
+        const href = openProjectApiPath(defaults[0]?._links?.self?.href, servicePath);
         if (defaults.length === 1 && typeof href === 'string' && activityPath.test(href)) {
           body._links.activity = { href };
           form = await request(base + path + '/form', { method: 'POST', headers, body });
@@ -763,9 +763,9 @@ async function exportWorkPackageTimeEntries(base, headers, id, entries, spentTim
       continue;
     }
     const { validationErrors, payload } = form?._embedded || {};
-    const activity = payload?._links?.activity?.href;
+    const activity = openProjectApiPath(payload?._links?.activity?.href, servicePath);
     if (form?._type !== 'Form' || Object.keys(validationErrors || {}).length ||
-        payload?._links?.entity?.href !== body._links.entity.href || payload.spentOn !== date ||
+        openProjectApiPath(payload?._links?.entity?.href, servicePath) !== body._links.entity.href || payload.spentOn !== date ||
         openProjectDurations.isoDurationHours(payload.hours, 10000) !== hours ||
         typeof activity !== 'string' || !activityPath.test(activity) ||
         (body._links.activity && activity !== body._links.activity.href)) {
@@ -775,7 +775,7 @@ async function exportWorkPackageTimeEntries(base, headers, id, entries, spentTim
     body._links.activity = { href: activity };
     try {
       const saved = await request(base + path, { method: 'POST', headers, body });
-      if (!matchesOpenProjectTimeEntry(saved, body)) unknown++;
+      if (!matchesOpenProjectTimeEntry(normalizeOpenProjectTimeEntryLinks(saved, servicePath), body)) unknown++;
     } catch (error) {
       if (requestFailure(error).outcome === 'rejected') skipped++;
       else unknown++;
@@ -1721,7 +1721,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     unknownComments += comments.unknown;
     const { timeEntries, spentTime } = cards[index];
     if (timeEntries?.length) {
-      const worklogs = await exportWorkPackageTimeEntries(credentials.url, headers, result.id, timeEntries, spentTime, timeEntryActivity, request);
+      const worklogs = await exportWorkPackageTimeEntries(credentials.url, headers, result.id, timeEntries, spentTime, timeEntryActivity, request, servicePath);
       skippedWorklogs += worklogs.skipped;
       unknownWorklogs += worklogs.unknown;
     }

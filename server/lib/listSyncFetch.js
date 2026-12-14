@@ -23,7 +23,7 @@ import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, repositoryMemberSnapshots, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
-import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, openProjectApiPath, matchesOpenProjectPhase, normalizeOpenProjectWorkPackagePaths, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails, readOpenProjectVersionChoices } from '/models/lib/apiImport/openproject';
+import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, openProjectApiPath, matchesOpenProjectPhase, normalizeOpenProjectTimeEntryLinks, normalizeOpenProjectWorkPackagePaths, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails, readOpenProjectVersionChoices } from '/models/lib/apiImport/openproject';
 import { JIRA_SPRINT_FIELDS, jiraSprintCatalogValues, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
 import { allowedWorkLink, sameScalarWorkValue, sameCustomChoice } from '/models/lib/openProjectApiExport';
 import { openProjectSprintAssignment, openProjectVersionReferenceLinks, openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, OPENPROJECT_VERSION_PATH, OPENPROJECT_CATEGORY_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
@@ -1139,14 +1139,15 @@ export async function addOpenProjectTimeEntry(source, credential, item, entry, a
   const { openProjectTimeEntryPayload, confirmedOpenProjectTimeEntry } = require('/models/lib/openProjectTimeEntryWriteBack');
   const payload = openProjectTimeEntryPayload(entry, source.openProjectTimeSince, item?.id, activityId);
   if (!payload) return null;
-  const projectHref = item._links?.project?.href;
-  if (typeof projectHref !== 'string' || !/\/api\/v3\/(?:projects|workspaces)\/[1-9]\d*\/?$/.test(projectHref)) return null;
   const base = source.url.replace(/\/+$/, '');
+  const servicePath = new URL(base).pathname.replace(/\/+$/, '');
+  const projectHref = openProjectApiPath(item._links?.project?.href, servicePath);
+  if (typeof projectHref !== 'string' || !/\/api\/v3\/(?:projects|workspaces)\/[1-9]\d*\/?$/.test(projectHref)) return null;
   const auth = { Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}` };
   const { body: current } = await fetchJson(`${base}/api/v3/work_packages/${item.id}`, { ...auth, Accept: 'application/hal+json' });
-  if (current?.id !== item.id || current._links?.project?.href !== projectHref || !await claim()) return null;
+  if (current?.id !== item.id || openProjectApiPath(current._links?.project?.href, servicePath) !== projectHref || !await claim()) return null;
   const saved = await writeSyncJson(`${base}/api/v3/time_entries`, 'POST', auth, payload);
-  return confirmedOpenProjectTimeEntry(saved, payload);
+  return confirmedOpenProjectTimeEntry(normalizeOpenProjectTimeEntryLinks(saved, servicePath), payload);
 }
 
 async function readDeliveredOpenProjectTimeEntry(source, credential, item, entry) {
@@ -1159,18 +1160,20 @@ async function readDeliveredOpenProjectTimeEntry(source, credential, item, entry
   }
   const payload = deliveredOpenProjectTimeEntryPayload(entry, item.id);
   if (!payload) throw new Error('The original OpenProject time entry could not be verified.');
-  const projectHref = item._links?.project?.href;
+  const base = source.url.replace(/\/+$/, '');
+  const servicePath = new URL(base).pathname.replace(/\/+$/, '');
+  const projectHref = openProjectApiPath(item._links?.project?.href, servicePath);
   if (typeof projectHref !== 'string' || !/\/api\/v3\/(?:projects|workspaces)\/[1-9]\d*\/?$/.test(projectHref)) {
     throw new Error('Invalid OpenProject work package project.');
   }
-  const base = source.url.replace(/\/+$/, '');
   const auth = { Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}` };
   const path = `/api/v3/time_entries/${remoteId}`;
-  const { body: current } = await fetchJson(base + path, { ...auth, Accept: 'application/hal+json' });
+  const { body } = await fetchJson(base + path, { ...auth, Accept: 'application/hal+json' });
+  const current = normalizeOpenProjectTimeEntryLinks(body, servicePath);
   if (String(current?.id) !== remoteId || current._links?.project?.href !== projectHref) {
     throw new Error('The OpenProject time entry changed since it was sent.');
   }
-  return { current, payload, path, url: base + path, auth, projectHref };
+  return { current, payload, path, url: base + path, auth, projectHref, servicePath };
 }
 
 export async function removeOpenProjectTimeEntry(source, credential, item, entry, assertCurrent) {
@@ -1186,7 +1189,7 @@ export async function removeOpenProjectTimeEntry(source, credential, item, entry
 }
 
 export async function updateOpenProjectTimeEntry(source, credential, item, entry, assertCurrent) {
-  const { current, payload, path, url, auth, projectHref } = await readDeliveredOpenProjectTimeEntry(source, credential, item, entry);
+  const { current, payload, path, url, auth, projectHref, servicePath } = await readDeliveredOpenProjectTimeEntry(source, credential, item, entry);
   const { openProjectTimeEntryPayload, matchesOpenProjectTimeEntry } = require('/models/lib/openProjectTimeEntryWriteBack');
   const next = openProjectTimeEntryPayload(entry, entry.createdAt, item.id, entry.openProjectTimeSentActivityId);
   if (!next) throw new Error('Invalid OpenProject time entry update.');
@@ -1198,9 +1201,9 @@ export async function updateOpenProjectTimeEntry(source, credential, item, entry
     throw new Error('OpenProject does not allow changing this time entry.');
   }
   if (!await assertCurrent()) return false;
-  const saved = await writeSyncJson(url, 'PATCH', auth, {
+  const saved = normalizeOpenProjectTimeEntryLinks(await writeSyncJson(url, 'PATCH', auth, {
     spentOn: next.spentOn, hours: next.hours, comment: next.comment || { raw: '' },
-  });
+  }), servicePath);
   if (saved?.id !== current.id || saved._links?.project?.href !== projectHref || !matchesOpenProjectTimeEntry(saved, next)) {
     throw new Error('OpenProject did not confirm the time entry update.');
   }
