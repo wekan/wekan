@@ -119,6 +119,14 @@ describe('Azure DevOps mapped state List Sync', function () {
       assert.equal((await one(10)).listId, activeList);
       await Lists.rawCollection().updateOne({ _id: activeList }, { $unset: { roleExceptions: '' } });
 
+      await Swimlanes.rawCollection().updateOne({ _id: destinationLane }, { $set: { archived: true } });
+      for (const options of [{ dryRun: true }, {}]) {
+        await assert.rejects(sync(doneList, options), error =>
+          error.error === 'sync-settings-changed' && /destination swimlane/.test(error.reason));
+        assert.equal((await one(10)).listId, activeList);
+      }
+      await Swimlanes.rawCollection().updateOne({ _id: destinationLane }, { $set: { archived: false } });
+
       const preview = await sync(doneList, { dryRun: true });
       assert.equal(preview.preview.created, 0);
       assert.equal(preview.preview.items.length, 1);

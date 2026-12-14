@@ -91,6 +91,17 @@ function listGuard(list) {
     ...exactFieldSelector(list, ['syncSource', 'syncRevision', 'syncCredentialIncarnation', 'swimlaneId']) };
 }
 
+async function mappedDestinationSwimlane(list, card) {
+  const targetLane = list.swimlaneId || card.swimlaneId;
+  const swimlane = await Swimlanes.findOneAsync({
+    boardId: list.boardId, archived: { $ne: true }, ...(targetLane ? { _id: targetLane } : {}),
+  }, { sort: { sort: 1, _id: 1 }, fields: { _id: 1 } });
+  if (!swimlane) {
+    throw new Meteor.Error('sync-settings-changed', 'The destination swimlane changed. Retry Sync.');
+  }
+  return swimlane._id;
+}
+
 export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRun, assertCurrent }) {
   const target = mappedTarget(list.syncSource);
   const result = { previewCards: [], moved: new Set(), retained: new Set() };
@@ -159,6 +170,7 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
     byOriginList.set(from, moves);
   }
   if (byOriginList.size && !dryRun) await assertNoPendingListSyncOperation(list._id);
+  const previewLanes = new Set();
   for (const [from, cards] of byOriginList) {
     if (dryRun) {
       const current = new Map((await Cards.find({
@@ -167,8 +179,16 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
       }).fetchAsync()).map(card => [card._id, card]));
       for (const card of cards) {
         const snapshot = current.get(card._id);
-        if (snapshot?.syncExternalId === card.syncExternalId) result.previewCards.push(snapshot);
-        else result.retained.add(card.syncExternalId);
+        if (snapshot?.syncExternalId !== card.syncExternalId) {
+          result.retained.add(card.syncExternalId);
+          continue;
+        }
+        const lane = list.swimlaneId || snapshot.swimlaneId;
+        if (!previewLanes.has(lane)) {
+          await mappedDestinationSwimlane(list, snapshot);
+          previewLanes.add(lane);
+        }
+        result.previewCards.push(snapshot);
       }
       continue;
     }
@@ -181,16 +201,11 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
         if (!fromNow || !toNow || !canMove(boardNow, actor, fromNow, toNow)) {
           throw new Meteor.Error('sync-settings-changed', 'List Sync mappings or access changed. Retry Sync.');
         }
-        const targetLane = toNow.swimlaneId || card.swimlaneId;
-        const swimlane = await Swimlanes.findOneAsync({ boardId: list.boardId, archived: { $ne: true },
-          ...(targetLane ? { _id: targetLane } : {}) }, { sort: { sort: 1, _id: 1 }, fields: { _id: 1 } });
-        if (!swimlane) {
-          throw new Meteor.Error('sync-settings-changed', 'The destination swimlane changed. Retry Sync.');
-        }
+        const swimlaneId = await mappedDestinationSwimlane(toNow, card);
         const selector = { ...position, _id: card._id, listId: from._id, archived: { $ne: true },
           syncExternalId: card.syncExternalId, syncSourceKey: card.syncSourceKey, ...exactFieldSelector(card, ['swimlaneId', 'sort', 'syncChecklistSourceKey',
             ...(list.syncSource.type === 'planka' ? ['plankaLabelBaseline'] : [])]) };
-        const fields = computeCardMoveModifier(card, { listId: list._id, swimlaneId: swimlane._id, sort: -1 });
+        const fields = computeCardMoveModifier(card, { listId: list._id, swimlaneId, sort: -1 });
         await assertOrigin();
         await assertCurrent();
         // Checklist IDs and attachment metadata use the pre-move source key.
