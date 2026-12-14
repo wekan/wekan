@@ -518,6 +518,15 @@ response clears the earlier unavailable state.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e9d06fe2846f90e2a930bba9b42c532250ba6117">Check OpenProject comment activity against its work package</a>. Thanks to xet7.</summary>
+
+Import and List Sync check activity links against the requested work
+package and configured server. Import retries the collection when
+embedded activity points to a different work package or server.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
