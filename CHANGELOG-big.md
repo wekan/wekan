@@ -294,6 +294,15 @@ prefix. A report that identifies itself outside that service is unavailable.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9362acda81b00bd1c27100cd150a27aff7adefc9">Preserve absolute OpenProject file links under URL prefixes</a>. Thanks to xet7.</summary>
+
+Import and List Sync preserve file link metadata, including open and
+download paths, when OpenProject returns absolute links under its configured
+URL. A collection with an unexpected work package owner is unavailable.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
