@@ -111,8 +111,9 @@ This release improves List Sync previews and tests:
   OpenProject import, JSON export, and List Sync retain pull requests
   from the older GitHub integration in the repository merge-request field,
   including draft and merge state, counts, labels, and check-run results.
-  Sync coverage reports these records under the merge-request field.
-  Thanks to xet7.
+  Sync coverage reports these records under the merge-request field. A live
+  OpenProject 18 test verified a populated pull request, its linked check
+  run, and the WeKan JSON round trip. Thanks to xet7.
 
 - [Reserve all mapped Sync origins before moving cards](https://github.com/wekan/wekan/commit/eff9f4a3a356b06057f78c0cc63247bb4c250f4a).
   When another run is using any origin list, Sync leaves every card in the

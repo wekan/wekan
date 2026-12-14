@@ -2080,7 +2080,8 @@ test('OpenProject preserves linked legacy GitHub pull requests as merge-request 
     body: { format: 'markdown', raw: 'Keep this description', html: '<p>Keep this description</p>' },
     _embedded: {
       githubUser: { login: 'reviewer', avatarUrl: 'https://github.com/reviewer.png' },
-      checkRuns: [{ ...check, detailsUrl: 'invalid' }],
+      checkRuns: [{ ...check, id: undefined,
+        _links: { self: { href: 'github_check_run/11' } }, detailsUrl: 'invalid' }],
     } };
   const get = async address => {
     assert.equal(new URL(address, 'https://fixture.example').pathname, endpoint);

@@ -301,10 +301,14 @@ function normalizeGitHubCheckRuns(rows) {
   const checks = [];
   const ids = new Set();
   for (const row of rows) {
-    if (row?._type !== 'GithubCheckRun' || !Number.isSafeInteger(row.id) || row.id < 1 ||
-        ids.has(row.id) || !validLinkTitle(row.name)) return undefined;
-    ids.add(row.id);
-    const check = { _type: row._type, id: row.id, name: row.name };
+    const href = row?._links?.self?.href;
+    const linkId = typeof href === 'string' &&
+      /^(?:github_check_run\/|\/api\/v3\/github_check_runs\/)([1-9]\d{0,15})$/.exec(href)?.[1];
+    const id = row?.id ?? Number(linkId);
+    if (row?._type !== 'GithubCheckRun' || !Number.isSafeInteger(id) || id < 1 || ids.has(id) ||
+        (linkId && Number(linkId) !== id) || !validLinkTitle(row.name)) return undefined;
+    ids.add(id);
+    const check = { _type: row._type, id, name: row.name };
     for (const key of ['status', 'conclusion', 'outputTitle']) {
       if (validLinkTitle(row[key])) check[key] = row[key];
     }
