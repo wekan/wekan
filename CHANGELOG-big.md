@@ -730,6 +730,8 @@ List Sync resolves absolute category and observed version links offered
 by an edit form when they point to the configured OpenProject server.
 [Export accepts the same absolute links in create forms](https://github.com/wekan/wekan/commit/25a093350e57114db33cf4ac0f741ab4fc7a36bc)
 for categories, phases, versions, and other linked fields.
+[Version creation and status updates verify absolute version and project links](https://github.com/wekan/wekan/commit/a44e7f8d423af97e4da0779d19880a8aab34a80b)
+when the API returns them on the destination server.
 [Status, priority and type catalogs accept absolute links](https://github.com/wekan/wekan/commit/2c45d4457249adb8bab34fefcd159de8ce07bc7b)
 when they identify the expected resources on the configured server.
 [Export follows the absolute type catalog link offered by the create form](https://github.com/wekan/wekan/commit/1623ac0cfe0693dd851d44d6e944a456e0b8a32c)
