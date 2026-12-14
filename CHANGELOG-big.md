@@ -582,7 +582,10 @@ project link before applying it.
 
 When time entry links identify an unexpected server, project, or resource,
 OpenProject import reports how many entries it skipped and still imports
-the valid entries.
+the valid entries. The
+[project time-entry response takes precedence](https://github.com/wekan/wekan/commit/14464ce9df0f2908c6b4499d461ac18a1b3f3801)
+over embedded work logs. Entries for work packages outside the import
+are also reported as skipped.
 
 </details>
 
