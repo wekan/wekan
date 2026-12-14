@@ -110,6 +110,12 @@ and meeting agenda records.
 
 This release improves List Sync previews and tests:
 
+- Sync OpenProject assignees, responsible users, and watchers when the
+  source server uses a URL prefix. Chromium verified that Sync preserves
+  local watchers and keeps existing mappings when source data is unavailable.
+  [Implementation](https://github.com/wekan/wekan/commit/3935b9e0e622f071dcb488f7f3f866143fac3660).
+  Thanks to xet7.
+
 - Preserve author, project, and revision references when importing or
   syncing repository revisions from OpenProject servers with a URL prefix.
   Chromium verified that OpenProject JSON export keeps the references and
