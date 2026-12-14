@@ -831,6 +831,15 @@ the requested type.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a01991d48b4758dc854a295858ebf3242401a274">Verify absolute OpenProject field links in create responses</a>. Thanks to xet7.</summary>
+
+OpenProject export recognizes same-instance absolute links when confirming
+work package fields, authors and completion status. Links to other
+instances remain unconfirmed.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
