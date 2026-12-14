@@ -2955,6 +2955,14 @@ test('OpenProject import and List Sync reject activity belonging to another work
   const [embedded] = await readOpenProjectWorkPackageDetails(assert.fail,
     [{ ...source, _embedded: { activities: page(expected) } }], ['comments'], scope);
   assert.deepEqual(embedded._embedded.activities, page(expected));
+  const malformedPage = async () => ({ ...page(expected), count: 2 });
+  const [unavailable] = await readOpenProjectWorkPackageDetails(malformedPage, [source], ['comments'], scope);
+  const partial = parseOpenProject([unavailable]);
+  assert.equal(partial.tasks[0].title, 'Review');
+  assert.match(partial.warnings[0].reason, /did not provide all work package comments/);
+  await assert.rejects(readOpenProjectWorkPackageDetails(
+    malformedPage, [source], ['comments'], { ...scope, requireComplete: true },
+  ), /Invalid OpenProject collection/);
 });
 
 test('OpenProject activity reactions round-trip as counts and preserve the distinction between empty and unavailable', async () => {

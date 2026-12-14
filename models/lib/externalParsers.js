@@ -959,6 +959,9 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     });
     // Watchers become card watchers when mapped to a board member (the
     // importer decides, models/lib/importedTaskPlan.js); others are reported.
+    if (!forSync && wp._embedded?.activitiesUnavailable === true) {
+      warnings.push({ path: at + '/_embedded/activities', reason: 'OpenProject did not provide all work package comments.' });
+    }
     if (!forSync && wp._embedded?.watchersUnavailable === true) {
       warnings.push({ path: at + '/_embedded/watchers', reason: 'OpenProject did not provide all work package watchers.' });
     }
