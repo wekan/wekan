@@ -133,6 +133,11 @@ This release improves List Sync previews and tests:
   and [duplicate filename](https://jira.atlassian.com/browse/JRACLOUD-3156).
   Thanks to xet7.
 
+- Copy public Jira attachments during List Sync. WeKan requests the
+  bytes without credentials, refuses redirects, and checks the file size
+  before storing a copy. Existing copies stay available when later
+  source reads lose visibility. Thanks to xet7.
+
 - Verify OpenProject target and observed version references with a
   [live work package](https://community.openproject.org/work_packages/83606).
   Import, JSON export, and List Sync retained both collections. WeKan's

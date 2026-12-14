@@ -43,7 +43,7 @@ const MAX_IMPORT_REDIRECTS = 5;
  *   download failure (HTTP error, network), which callers already treat as
  *   "skip this attachment".
  */
-export async function fetchImportedAttachment(url, { headers, maxRedirects = MAX_IMPORT_REDIRECTS, stripRedirectCredentials = false } = {}) {
+export async function fetchImportedAttachment(url, { headers, maxRedirects = MAX_IMPORT_REDIRECTS, maxResponseBytes, stripRedirectCredentials = false } = {}) {
   const validation = await validateAttachmentUrl(url);
   if (!validation.valid) {
     return { blocked: true, reason: validation.reason };
@@ -55,7 +55,8 @@ export async function fetchImportedAttachment(url, { headers, maxRedirects = MAX
 
   let res;
   try {
-    res = await fetchSafe(url, { maxRedirects, ...(headers ? { headers } : {}),
+    res = await fetchSafe(url, { maxRedirects, ...(maxResponseBytes === undefined ? {} : { maxResponseBytes }),
+      ...(headers ? { headers } : {}),
       ...(stripRedirectCredentials ? { stripRedirectCredentials: true } : {}) });
   } catch (error) {
     const message = (error && error.message) || 'download failed';

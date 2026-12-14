@@ -1881,3 +1881,26 @@ test('Jira Cloud attachment visibility check requires anonymous public content a
   await assert.rejects(run(options), /without redirecting/);
   assert.doesNotMatch(log.join('\n'), /fixture|maintainer|APP-7/);
 });
+
+test('Jira List Sync plans public-only attachment downloads and retains existing copies', async () => {
+  const { parseJira } = await import('../models/lib/externalParsers.js');
+  const { jiraPublicSyncAttachments } = await import('../models/lib/apiImport/jira.js');
+  const { planMirroredAttachments } = require('../models/lib/listSyncIssueDetails');
+  const cloud = 'https://jira.atlassian.net';
+  const dc = 'https://jira.example.test/company';
+  const valid = { id: '84', filename: 'Example.png', size: 39, content: dc + '/secure/attachment/84/Example.png' };
+  const unrelated = { ...valid, id: '85', content: 'https://unrelated.example.test/secure/attachment/85/Example.png' };
+  const oversize = { ...valid, id: '86', size: 32 * 1024 * 1024 + 1 };
+  const attachments = jiraPublicSyncAttachments([valid, unrelated, oversize], dc);
+  assert.deepEqual(attachments.map(file => file.url), [valid.content]);
+  const raw = { jiraPublicAttachmentSource: cloud, issues: [{ key: 'DEMO-1', fields: { attachment: [valid] } }] };
+  assert.equal(parseJira(raw).tasks[0].attachments, undefined);
+  const [task] = parseJira(raw, { forSync: true }).tasks;
+  assert.equal(task.attachments[0].url, cloud + '/rest/api/3/attachment/content/84?redirect=false');
+  const first = planMirroredAttachments(task, [], 'source', 'jira');
+  assert.equal(first.transfers.length, 1);
+  assert.equal(first.removeStale, false);
+  const old = [{ _id: 'file', meta: { syncUrl: 'jira:84', jiraSyncSourceKey: 'source', jiraSyncRevision: first.transfers[0].revision } }];
+  assert.equal(planMirroredAttachments(task, old, 'source', 'jira').changed, false);
+  assert.equal(planMirroredAttachments({ attachments: [] }, old, 'source', 'jira').changed, false);
+});

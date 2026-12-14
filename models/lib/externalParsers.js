@@ -17,6 +17,7 @@ import { openProjectSchemaPath, openProjectSyncAttachmentSnapshot, validOpenProj
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraSyncFieldLabels } from './jiraLabelWriteBack.js';
 import { jiraIssueHistory } from './jiraIssueHistory.js';
+import { jiraPublicSyncAttachments } from './apiImport/jira.js';
 import { jiraDeliveryId } from './jiraCommentDelivery.js';
 import { OPENPROJECT_LABEL_COLLECTIONS, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectPlanningLinkId, openProjectChoicePath, isOpenProjectPrincipalPath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, openProjectBacklogPosition, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, openProjectRelationRows, openProjectTextValue, isOpenProjectCustomFieldObject, isoDurationHours, validOpenProjectTimestamp, validOpenProjectWorkValue } from './openProjectDurations.js';
@@ -1907,8 +1908,10 @@ export function parseJira(data, { forSync = false, resolveReference } = {}) {
     const parentKey = referenceKey(fields.parent);
     const time = jiraTimeTracking(fields);
     const history = jiraIssueHistory(issue, { forSync });
+    const attachments = forSync && jiraPublicSyncAttachments(fields.attachment, data.jiraPublicAttachmentSource);
     return {
       ...(history !== undefined ? { jiraHistory: history } : {}),
+      ...(attachments ? { attachments } : {}),
       ...(forSync && Array.isArray(issue.jiraRemoteLinks) ? { jiraRemoteLinks: issue.jiraRemoteLinks } : {}),
       ...(time.spent !== undefined ? { spentTime: time.spent } : {}),
       externalId: issue.key,

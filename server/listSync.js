@@ -936,7 +936,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         markChanged: id => repositoryDetailUpdates.add(id), dryRun: true });
     }
     const attachmentUpdates = [];
-    if (plan && ['taiga', 'fizzyapi', 'openproject', 'basecamp'].includes(source.type) && source.fields?.includes('attachments')) {
+    if (plan && ['taiga', 'fizzyapi', 'openproject', 'basecamp', 'jira'].includes(source.type) && source.fields?.includes('attachments')) {
       const { planMirroredAttachments } = require('/models/lib/listSyncIssueDetails');
       const { planFizzyAttachments } = require('/server/lib/fizzySyncAttachments');
       const tasks = new Map(parsed.tasks.map(task => [String(task.externalId), task]));
@@ -1268,7 +1268,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       ...(scopedWriteBackError ? { error: scopedWriteBackError } : {}) };
     const selectedComments = COMMENT_SYNC_SOURCES.includes(source.type) && source.fields?.includes('comments');
     const selectedLabels = selectedSourceLabels;
-    const selectedAttachments = ['taiga', 'fizzyapi', 'openproject', 'basecamp'].includes(source.type) && source.fields?.includes('attachments');
+    const selectedAttachments = ['taiga', 'fizzyapi', 'openproject', 'basecamp', 'jira'].includes(source.type) && source.fields?.includes('attachments');
     const selectedChecklists = Boolean(sourceChecklistSync[source.type]) && source.fields?.includes('checklists');
     if (!source.issueDetails && !selectedComments && !selectedLabels && !selectedAttachments && !selectedChecklists) return result;
     try {

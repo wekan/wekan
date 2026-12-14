@@ -28,6 +28,38 @@ export function jiraApiClient({ url, username, token }, request) {
   };
 }
 
+export function jiraPublicSyncAttachments(rows, sourceUrl) {
+  if (!Array.isArray(rows) || rows.length > 1000 || typeof sourceUrl !== 'string') return undefined;
+  const source = new URL(sourceUrl);
+  const cloud = source.hostname.endsWith('.atlassian.net');
+  const servicePath = source.pathname.replace(/\/+$/, '');
+  const files = [];
+  const seen = new Set();
+  for (const row of rows) {
+    const { id, filename, size, content } = row || {};
+    const key = String(id);
+    if (!/^[1-9]\d{0,15}$/.test(key) || seen.has(key) || typeof filename !== 'string' || !filename.trim() ||
+        !Number.isSafeInteger(size) || size < 1 || size > 32 * 1024 * 1024) continue;
+    let url;
+    if (cloud) {
+      url = new URL('/rest/api/3/attachment/content/' + key + '?redirect=false', source);
+    } else {
+      try {
+        url = new URL(content);
+      } catch {
+        continue;
+      }
+      const prefix = servicePath + '/secure/attachment/' + key + '/';
+      if (url.origin !== source.origin || !url.pathname.startsWith(prefix) ||
+          !url.pathname.slice(prefix.length) || url.pathname.slice(prefix.length).includes('/') || url.search || url.hash) continue;
+    }
+    if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) continue;
+    seen.add(key);
+    files.push({ path: 'jira:' + key, url: url.href, name: filename, size, revision: JSON.stringify([filename, size]) });
+  }
+  return files;
+}
+
 export async function listSyncStatuses(credentials, projectKey, request) {
   if (!/^[A-Za-z0-9_]{1,100}$/.test(projectKey)) throw new Error('Choose a Jira project key.');
   const { cloud, get } = jiraApiClient(credentials, request);

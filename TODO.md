@@ -513,15 +513,12 @@ not have:
 - Verify shared-sprint List Sync against a live OpenProject response that
   identifies the sprint by title alone. The Chromium fixture covers that
   response shape. OpenProject 18.0.2 returned both the title and ID link.
-- Jira attachment List Sync still needs a way to identify files restricted to
-  private comments before copying them into a shared WeKan board. Jira's
-  [attachment API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-attachments/)
-  applies comment visibility when serving a file, but the attachment metadata
-  does not expose that visibility. Verify the restricted-comment case with
-  the [read-only Jira Cloud attachment check](releases/live-tests/README.md#jira-cloud-attachment-visibility).
-  Use a public issue with a private-comment file and a credential that can
-  read that file. Restricted projects need separate verification before any
-  files can be copied.
+- Verify that Jira attachment List Sync skips files restricted to private
+  comments or private projects. Use the
+  [read-only Jira Cloud attachment check](releases/live-tests/README.md#jira-cloud-attachment-visibility)
+  with a public issue containing a private-comment file and a credential
+  that can read it. Also confirm that Sync skips a file on a private project
+  when Jira denies its anonymous download.
 - Verify issue type screen schemes, operation screens, tabs, and fields
   against a live company-managed Jira Cloud project with administrator
   access to the scheme.

@@ -63,8 +63,9 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const fizzyAttachments = source?.type === 'fizzyapi' && source.fields?.includes('attachments');
   const openProjectAttachments = source?.type === 'openproject' && source.fields?.includes('attachments');
   const basecampAttachments = source?.type === 'basecamp' && source.fields?.includes('attachments');
+  const jiraAttachments = source?.type === 'jira' && source.fields?.includes('attachments');
   const mirroredAttachmentProvider = openProjectAttachments ? 'openProject'
-    : taigaAttachments ? 'taiga' : basecampAttachments ? 'basecamp' : undefined;
+    : taigaAttachments ? 'taiga' : basecampAttachments ? 'basecamp' : jiraAttachments ? 'jira' : undefined;
   const selectedAttachments = mirroredAttachmentProvider || fizzyAttachments;
   const syncChecklists = source?.fields?.includes('checklists') &&
     sourceChecklistSync[source.type];
@@ -76,7 +77,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   }, { fields: { _id: 1, syncExternalId: 1, syncChecklistSourceKey: 1, labelIds: 1, syncLabelIds: 1, jiraLabelBaseline: 1, msTodoLabelBaseline: 1, plankaLabelBaseline: 1, syncIssueState: 1 } }).fetchAsync();
   const assertCardCurrent = async card => {
     await assertCurrent();
-    if ((cardScope || openProjectAttachments || basecampAttachments || taigaAttachments) && !await Cards.findOneAsync({ ...scope, _id: card._id,
+    if ((cardScope || openProjectAttachments || basecampAttachments || taigaAttachments || jiraAttachments) && !await Cards.findOneAsync({ ...scope, _id: card._id,
       syncExternalId: card.syncExternalId }, { fields: { _id: 1 } })) {
       throw new Error('The synced card moved.');
     }
@@ -369,12 +370,15 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       try {
         // FollowBleed: every redirect hop is validated and DNS-pinned.
         // eslint-disable-next-line no-await-in-loop
-        const downloaded = selectedAttachments
+        // The anonymous download itself is the visibility check. Jira's
+        // authenticated metadata cannot establish public access to the file.
+        const downloaded = jiraAttachments ? await fetchImportedAttachment(file.url, { maxRedirects: 0, maxResponseBytes: file.size })
+          : selectedAttachments
           ? await downloadImportAttachment(source.type, file, { url: source.url, token: credential.token },
             openProjectAttachments ? { allowPrivateHost: operatorAllowedHost, useServiceBase: true } : undefined)
           : await fetchImportedAttachment(file.url);
         if (downloaded.blocked || downloaded.lost || !downloaded.buffer?.length ||
-            (openProjectAttachments && downloaded.buffer.length !== file.size) ||
+            ((openProjectAttachments || jiraAttachments) && downloaded.buffer.length !== file.size) ||
             (openProjectAttachments && file.checksum && createHash(file.checksum.algorithm).update(downloaded.buffer).digest('hex') !== file.checksum.hash)) {
           throw new Error('Attachment download failed');
         }

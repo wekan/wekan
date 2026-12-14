@@ -320,11 +320,11 @@ function planMirroredAttachments(task, files, sourceKey, provider = 'taiga') {
     (provider === 'taiga' && !meta?.[sourceKeyField] && meta?.source === 'import' && paths.has(meta.syncUrl)));
   const transfers = attachments.map(file => {
     const prior = owned.filter(old => old.meta.syncUrl === file.path);
-    const revision = provider === 'openProject' || provider === 'basecamp' ? file.revision : JSON.stringify([file.name, file.sha1 || '', file.modified || '']);
+    const revision = ['openProject', 'basecamp', 'jira'].includes(provider) ? file.revision : JSON.stringify([file.name, file.sha1 || '', file.modified || '']);
     return { file, prior, revision, current: prior.find(old => old.meta[revisionField] === revision) };
   });
   const retained = new Set(transfers.map(({ current }) => current?._id));
-  const removeStale = Array.isArray(task?.attachments) &&
+  const removeStale = provider !== 'jira' && Array.isArray(task?.attachments) &&
     (provider !== 'basecamp' || task.basecampAttachmentsComplete === true);
   const changed = transfers.some(transfer => !transfer.current) ||
     (removeStale && owned.some(old => !retained.has(old._id)));

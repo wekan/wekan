@@ -570,6 +570,11 @@ wiki markup on Data Center. Jira Service Management comments require
 a separate customer or internal visibility choice and are skipped.
 The export lists skipped comments and posts whose result is unknown.
 
+With **Attachments** selected in Jira List Sync, WeKan copies files that
+Jira serves directly without credentials. A download must match the size
+reported by Jira and be at most 32 MiB. Redirects and unavailable files are
+skipped. A later sync keeps existing copies if the source visibility changes.
+
 With **Attachments** selected in Jira API export, WeKan uploads files from
 the selected cards after creating their issues. It sends one file at a time,
 up to 32 MiB per file. The receipt counts files that were skipped or whose

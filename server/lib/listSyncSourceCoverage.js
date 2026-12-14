@@ -8,6 +8,7 @@ const { JIRA_COMPUTED_TIME_FIELDS, readJiraComputedTime, validJiraCount } = requ
 const { JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_TIMESTAMPS } = require('../../models/lib/jiraSyncTextFields');
 const { jiraIssueHistory } = require('../../models/lib/jiraIssueHistory');
 const { openProjectSyncAttachmentSnapshot } = require('../../models/lib/apiImport/openproject.js');
+const { jiraPublicSyncAttachments } = require('../../models/lib/apiImport/jira.js');
 const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, isOpenProjectCustomFieldObjectRecord, openProjectTextValue } = require('../../models/lib/openProjectDurations');
 const { validOpenProjectBacklogPosition } = require('../../models/lib/openProjectDurations');
 const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field => OPENPROJECT_TEXT_FIELDS[field].linked);
@@ -349,6 +350,13 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
     }
     const rules = issueRules(type, issue, estimateMapping, timeMappings, selected, sprintField, markdown, raw.jiraStartDateFieldId);
     if (type === 'jira') {
+      const attachmentRows = issue.fields?.attachment;
+      if (Array.isArray(attachmentRows) && raw.jiraPublicAttachmentSource) {
+        const candidates = jiraPublicSyncAttachments(attachmentRows, raw.jiraPublicAttachmentSource);
+        if (!attachmentRows.length || candidates?.length) {
+          rules.fields.attachment = { ...mapped('attachments', true), includeEmpty: true };
+        }
+      }
       if (selected.has('jiraWebLinks') && !Array.isArray(issue.jiraRemoteLinks)) {
         add(issuePath + '/jiraRemoteLinks', 'unmapped', 'jiraWebLinks');
       }
