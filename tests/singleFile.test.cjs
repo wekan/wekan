@@ -715,7 +715,10 @@ test('FreeBSD ARM64 single files must start in FreeBSD before attachment', () =>
   const bundleWorkflow = read('.github/workflows/bsd.yml');
   const action = bundleWorkflow.match(/uses: (vmactions\/freebsd-vm@[^\s]+)/)[1];
   assert.ok(step.includes(action));
-  assert.match(step, /arch: aarch64/);
+  const bsdTargets = JSON.parse(read('releases/bsd/targets.json'));
+  const bsdTarget = bsdTargets.find(row => row.target === 'freebsd-arm64');
+  assert.ok(step.includes(`release: '${bsdTarget.release}'`));
+  assert.ok(step.includes(`arch: ${bsdTarget.vm_arch}`));
   assert.match(step, /copyback: true/);
   assert.match(step, /http:\/\/127\.0\.0\.1:3456\/healthz[\s\S]*?http:\/\/127\.0\.0\.1:3456\/sign-in[\s\S]*?> ok\/freebsd-arm64/);
   assert.match(workflow, /if: always\(\) && steps.what.outputs.run == 'true' && matrix.smoke != 'freebsd-arm64'/);
