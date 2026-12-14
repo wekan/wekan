@@ -322,6 +322,16 @@ installation path are treated as unavailable.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1bb0a102c158b7dd2578412dc0f6c119c3a396b3">Preserve OpenProject repository metadata with absolute API links</a>. Thanks to xet7.</summary>
+
+Import and List Sync preserve repository issues, branches, commits,
+merge requests and pipelines when OpenProject advertises their
+collections with absolute links under its configured URL. Pipeline
+responses that identify an unexpected merge request are unavailable.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
