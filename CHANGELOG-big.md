@@ -332,6 +332,15 @@ responses that identify an unexpected merge request are unavailable.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9d9250ef25f755f95e76c9994ac96744c1652a62">Preserve OpenProject revision records with absolute links</a>. Thanks to xet7.</summary>
+
+Import and List Sync preserve revision metadata from installations that
+use absolute links under their configured URL. Links to the revision
+in OpenProject retain the installation prefix.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
