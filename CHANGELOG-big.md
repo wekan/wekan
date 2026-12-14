@@ -157,6 +157,8 @@ This release improves API import and verification:
   choice change moves the existing card between lists and keeps local data.
   [Validate item IDs before filtering choices](https://github.com/wekan/wekan/commit/0e6974aec5ccbeeb093e8c885576b687b7127672)
   rejects repeated IDs across Graph pages before they can affect Sync.
+  [Show the SharePoint site field in Board Sync](https://github.com/wekan/wekan/commit/ef725d744fdff8678e0bbad6503a9da712d379c5)
+  enables choice lookup and mapping from the board settings.
   Thanks to xet7.
 
 - [Keep Microsoft Graph pagination on the configured origin](https://github.com/wekan/wekan/commit/573ad888c654be911d3c50d09edc307a7c24f1f4).
@@ -7030,28 +7032,6 @@ and preserves the original case. A different detected format can still
 correct a mislabeled attachment.
 
 [Issue #6991](https://github.com/wekan/wekan/issues/6991).
-
-</details>
-
-Thanks to above GitHub users for their contributions and translators for their translations.
-
-# v13.43 2026-12-04 WeKan ® release
-
-**In short:** CAD and CNC attachments keep their original extensions when file
-detection identifies only plain text, XML or ZIP. Files such as `flange.nc` and
-`flange.tap` keep distinct names.
-
-This release fixes the following bugs:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/4edacc01998b55b8f62ba05a0773f49a187214a7">Preserve custom attachment extensions</a>. Thanks to SylcoDev and xet7.</summary>
-
-Generic file detection preserves custom extensions such as `.stl`, `.SPF`,
-`.sym` and `.zzx`. WeKan still corrects misleading executable or script
-extensions and mismatches with specifically identified formats, such as a PDF
-named with a `.png` suffix.
-
-[Issue #6990](https://github.com/wekan/wekan/issues/6990).
 
 </details>
 
