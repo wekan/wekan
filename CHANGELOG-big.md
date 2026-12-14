@@ -1230,6 +1230,15 @@ card in the same request. Its source checks recognize the existing guards for
 constructed database paths and the Scrum view audience check.
 [Plugin permission checks](https://github.com/wekan/caddy-wekan-plugin/commit/6fecd160c51730287bbd33cb4ce63bcb8f595f22).
 
+The Caddy plugin checks Excel export with a valid image, minicard covers
+with a stored attachment, card labels with accessible tooltips, and ZIP
+imports that reuse a matching destination label. It also checks list
+creation after both shared and swimlane-specific lists and verifies that a
+current REST revision still cannot authorize a protected field edit.
+Jira import updates Scrum snapshots through the Scrum persistence code.
+[Plugin change](https://github.com/wekan/caddy-wekan-plugin/commit/1758ac709a67b9d57063e19b3630127e84797f86).
+
+
 </details>
 
 Thanks to above GitHub users for their contributions.
