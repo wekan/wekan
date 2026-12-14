@@ -107,6 +107,10 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- [Preserve external images in Jira Cloud media groups](https://github.com/wekan/wekan/commit/013911ea20eb50ce0f49bc4c24d30469aeef4b4b).
+  Editing nearby description text keeps external images and existing files
+  together in their original group. Thanks to xet7.
+
 - [Verify Azure DevOps scoped live field reads](https://github.com/wekan/wekan/commit/10e0bf142734aae666d7980bb3c7f7aeec572755).
   The checker compares dates, tags and completion, and can require two
   populated mappings with the same state name. Thanks to xet7.
