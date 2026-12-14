@@ -213,6 +213,10 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Confirm embedded versions in OpenProject export responses](https://github.com/wekan/wekan/commit/314985853285ebe020bb82e2fdaaaa2335c5e18d).
+  Export can confirm title-only target and observed version links when OpenProject
+  embeds records that uniquely identify the requested versions. Thanks to xet7.
+
 - [Confirm embedded sprint records during OpenProject export](https://github.com/wekan/wekan/commit/ad67ff9f50395f292f9ef79da077784976443059).
   Export can verify a title-only sprint link when the form or creation
   response embeds the matching sprint ID. A title alone remains unconfirmed.
