@@ -29,6 +29,7 @@ const projectLeasePrefixes = {
   teamworkapi: 'teamwork-project:',
   meistertaskapi: 'meistertask-project:',
   businessmapapi: 'businessmap-board:',
+  quireapi: 'quire-project:',
 };
 
 function mappedTarget(source) {

@@ -217,6 +217,7 @@ const mappedListKeySuffixes = new Map([
   ['mondayapi', '[A-Za-z0-9_-]{1,128}'],
   ['clickupapi', '[A-Za-z0-9_-]{1,128}'],
   ['asana', '[0-9]{1,32}'],
+  ['quireapi', '(?:0|[1-9][0-9]{0,15})'],
   ['teamworkapi', '[1-9][0-9]{0,15}'],
   ['meistertaskapi', '[1-9][0-9]{0,15}'],
   ['businessmapapi', '[1-9][0-9]{0,14}'],

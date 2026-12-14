@@ -83,6 +83,12 @@ Run `node releases/live-tests/run.mjs quireapi-import` with the project OID
 and a read token. The check compares both status-scoped reads with the
 complete project snapshot. Keep the fixture stable during the check.
 
+Map two completed statuses and one open status in WeKan. Move a linked
+subtask between completed statuses in Quire, then sync the old status
+first. Verify the destination keeps its card ID, parent, dependency and
+comment history. Reopen the subtask and check that Sync moves the same
+card to the mapped open status and clears its completion flag.
+
 ## Focalboard import and Sync
 
 Run `node releases/live-tests/run.mjs focalboardapi-import` once with a

@@ -139,8 +139,10 @@ destination confirms the move. A whole-project mapping blocks task-list
 mappings for the same project.
 For Quire and MeisterTask, enter one access token to look up projects.
 Choose a Quire project and look up its task statuses to map lists by
-`project/status` value. A whole-project mapping blocks status
-mappings for that project.
+`project/status` value. Sync follows the exact status value when a task
+moves, including between two completed statuses. The same card keeps its
+local edits, discussion, and existing links. A whole-project mapping blocks
+status mappings for that project.
 For MeisterTask, choose a project in **Project key** and run the lookup
 again to find its sections. Assign each section to a separate WeKan list
 using its `project/section` ID. Sync moves an existing task or subtask

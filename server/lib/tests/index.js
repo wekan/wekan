@@ -171,6 +171,7 @@ import './listSyncOneNoteSectionMoves.tests';
 import './listSyncTeamworkTaskListMoves.tests';
 import './listSyncMeisterTaskSectionMoves.tests';
 import './listSyncBusinessmapColumnMoves.tests';
+import './listSyncQuireStatusMoves.tests';
 import './listSyncYouTrackWorkflowMoves.tests';
 import './listSyncChecklists.tests';
 import './listSyncPlannerWriteBack.tests';
