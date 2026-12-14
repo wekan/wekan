@@ -106,6 +106,18 @@ class Recovery(unittest.TestCase):
         for rows in [[],[{'id':1,'display_title':'Release v11.92','status':'completed','conclusion':'success'}]]:
             with patch.object(r,'gh',return_value=json.dumps({'workflow_runs':rows})),patch.object(r.subprocess,'run') as run:
                 r.recover('11.92','wekan/wekan');run.assert_not_called()
+    def test_active_matching_release_takes_precedence_over_a_newer_failed_dispatch(self):
+        rows = [
+            {'id': 9, 'display_title': 'Release v13.57', 'status': 'completed', 'conclusion': 'failure'},
+            {'id': 8, 'display_title': 'Release v13.58', 'status': 'in_progress'},
+            {'id': 7, 'display_title': 'Release v13.57', 'status': 'in_progress', 'run_attempt': 2},
+        ]
+        with patch.object(r, 'gh', return_value=json.dumps({'workflow_runs': rows})), \
+             patch.object(r.subprocess, 'run') as run, patch.object(r, 'wait_for_rerun') as wait:
+            r.recover('13.57', 'wekan/wekan')
+            run.assert_not_called()
+            wait.assert_called_once_with(7, 1, 'wekan/wekan')
+
     def test_running_release_is_reused_and_invalid_version_is_rejected(self):
         rows = [{'id': 1, 'display_title': 'Release v11.92', 'status': 'in_progress',
                  'run_attempt': 2, 'conclusion': None}]

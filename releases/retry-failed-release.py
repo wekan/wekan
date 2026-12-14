@@ -111,7 +111,9 @@ def recover(version, repo):
     if not candidates:
         print(f'No named full-release run found for v{version}; checking published assets next.')
         return
-    run = candidates[0]
+    # A newer matching dispatch may have failed while an older run still
+    # owns the builds. Reuse an active run before considering any rerun.
+    run = next((candidate for candidate in candidates if candidate['status'] != 'completed'), candidates[0])
     if run['status'] != 'completed':
         # The previous recovery may already have started a full-release rerun.
         # Let that attempt finish before planning assets or starting another build.
