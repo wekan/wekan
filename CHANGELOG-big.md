@@ -226,6 +226,15 @@ copy after the destination confirms the work package and file size.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e282aaa31208a1df4a0a00d70ff56062ee8bada6">Verify OpenProject comment receipts against the destination work package</a>. Thanks to xet7.</summary>
+
+Export and List Sync verify the exact work package link in the comment
+receipt. They accept the configured server prefix and reject receipts
+that point to another server, prefix, or work package.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
