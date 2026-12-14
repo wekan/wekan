@@ -2502,6 +2502,50 @@ test('OpenProject resolves untitled custom versions, including versions outside 
   assert.equal(parseOpenProject(output).tasks[0].custom_fields.Release, 'Archived');
 });
 
+test('OpenProject imports prefixed custom choice catalogs and exact option identities', async () => {
+  const { fetch } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const prefix = '/tracker';
+  const base = 'https://example.test' + prefix;
+  const catalog = '/api/v3/workspaces/5/versions';
+  const version = '/api/v3/versions/6';
+  const option = '/api/v3/custom_options/10';
+  const inlineOption = '/api/v3/custom_options/11';
+  const reads = [];
+  const doc = await fetch({ url: base, token: 'fixture' }, '5', async url => {
+    const { pathname } = new URL(url);
+    assert.ok(pathname.startsWith(prefix + '/'));
+    const path = pathname.slice(prefix.length);
+    reads.push(path);
+    if (path === '/api/v3/projects/5') return { id: 5, name: 'Planning' };
+    if (path === '/api/v3/projects/5/work_packages') return { total: 1, _embedded: { elements: [{
+      id: 1, subject: 'Task',
+      _links: { customField1: { href: prefix + version }, customField2: { href: prefix + option },
+        customField3: { href: prefix + inlineOption } },
+      _embedded: { schema: {
+        customField1: { name: 'Release', type: 'Version', _links: { allowedValues: { href: prefix + catalog } } },
+        customField2: { name: 'Material', type: 'CustomOption' },
+        customField3: { name: 'Finish', type: 'CustomOption', _links: {
+          allowedValues: [{ href: prefix + inlineOption, title: 'Satin' }],
+        } },
+      } },
+    }] } };
+    if (path === catalog) return { _type: 'Collection', total: 1, _embedded: { elements: [
+      { _type: 'Version', id: 6, name: 'Current', _links: { self: { href: prefix + version } } },
+    ] } };
+    if (path === option) return { _type: 'CustomOption', id: 10, value: 'Copper', _links: { self: { href: prefix + option } } };
+    if (path.endsWith('/activities_emoji_reactions')) throw Object.assign(new Error('Unavailable'), { status: 404 });
+    assert.fail(path);
+  }, ['custom-fields']);
+  assert.ok(reads.includes(catalog));
+  assert.ok(reads.includes(option));
+  assert.ok(!reads.includes(inlineOption));
+  const [task] = parseOpenProject(doc, ['custom-fields'], { forSync: true }).tasks;
+  assert.deepEqual(task.custom_fields, { Release: 'Current', Material: 'Copper', Finish: 'Satin' });
+  assert.deepEqual(JSON.parse(JSON.stringify(task.openProjectHierarchySelections)),
+    { Release: [version], Material: [option], Finish: [inlineOption] });
+});
+
 test('OpenProject resolves untitled custom principal choices without copying account details', async () => {
   const { readOpenProjectHierarchyMetadata } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
