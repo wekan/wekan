@@ -102,6 +102,20 @@ async function mappedDestinationSwimlane(list, card) {
   return swimlane._id;
 }
 
+async function withMappedOriginLeases(origins, work) {
+  const guards = new Map();
+  async function acquire(index) {
+    if (index === origins.length) return work(guards);
+    const originId = origins[index]._id;
+    return withListSyncLease(originId, async ({ assertCurrent }) => {
+      guards.set(originId, assertCurrent);
+      await assertNoPendingListSyncOperation(originId);
+      return acquire(index + 1);
+    });
+  }
+  return acquire(0);
+}
+
 export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRun, assertCurrent }) {
   const target = mappedTarget(list.syncSource);
   const result = { previewCards: [], moved: new Set(), retained: new Set() };
@@ -187,8 +201,8 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
       }
     }
   }
-  for (const [from, cards] of byOriginList) {
-    if (dryRun) {
+  if (dryRun) {
+    for (const [from, cards] of byOriginList) {
       const current = new Map((await Cards.find({
         ...position, listId: from._id, archived: { $ne: true }, syncSourceKey: syncSourceKey(from.syncSource),
         _id: { $in: cards.map(card => card._id) },
@@ -202,10 +216,14 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
         await validateDestination(snapshot);
         result.previewCards.push(snapshot);
       }
-      continue;
     }
-    await withListSyncLease(from._id, async ({ assertCurrent: assertOrigin }) => {
-      await assertNoPendingListSyncOperation(from._id);
+    return result;
+  }
+  // Acquire every origin before the first move. A busy origin must leave
+  // all cards in place, including cards from origins already reserved.
+  await withMappedOriginLeases([...byOriginList.keys()], async guards => {
+    for (const [from, cards] of byOriginList) {
+      const assertOrigin = guards.get(from._id);
       for (const card of cards) {
         const [fromNow, toNow, boardNow] = await Promise.all([
           Lists.findOneAsync(listGuard(from)), Lists.findOneAsync(listGuardForTarget), Boards.findOneAsync(list.boardId),
@@ -237,7 +255,7 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
         }
         result.moved.add(card._id);
       }
-    });
-  }
+    }
+  });
   return result;
 }

@@ -10,6 +10,7 @@ import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
+import { withListSyncLease } from '/server/lib/listSyncLease';
 import { azureStateKey, fetchForSync } from '/models/lib/apiImport/azuredevopsapi';
 import { syncOneList } from '/server/listSync';
 
@@ -149,6 +150,11 @@ describe('Azure DevOps mapped state List Sync', function () {
       // Try both origins so the regression covers the later group regardless
       // of the order in which the database returns the two cards.
       for (const originId of [activeList, qaList]) {
+        await withListSyncLease(originId, async () => {
+          assert.match((await sync(doneList)).error, /already running/);
+          assert.equal((await one(10)).listId, activeList);
+          assert.equal((await one(11)).listId, qaList);
+        });
         await operations.insertOne({ _id: originId, state: 'preparing' });
         try {
           for (const options of [{ dryRun: true }, {}]) {
