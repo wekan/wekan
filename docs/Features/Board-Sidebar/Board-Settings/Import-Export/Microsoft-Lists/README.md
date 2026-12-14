@@ -30,7 +30,9 @@ due dates, and a single-choice status as a text custom field.
 
 To update those cards, open **List Sync** for the imported list, choose
 **Microsoft Lists**, enter the same site and a Graph token, then select the
-same source list. Item IDs stay the same when titles change. Sync reads
+same source list. To map multiple source lists from one site, use
+**Board Settings → Sync** and choose a different source list for each
+WeKan list. Item IDs stay the same when titles change. Sync reads
 titles, plain-text descriptions and dates. It keeps cards for items the
 token can no longer read. Status is imported once. Use CSV for
 file-based workflows and use the CSV export to create a list in Microsoft
