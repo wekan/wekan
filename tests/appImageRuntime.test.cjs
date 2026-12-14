@@ -133,6 +133,9 @@ test('armhf AppImages must start under QEMU before they can be attached', () => 
   assert.match(smoke, /matrix\.appimage_arch == 'armhf'[\s\S]+platforms: arm/);
   assert.match(smoke, /if \[ "\$MATRIX_APPIMAGE_ARCH" = armhf \]; then[\s\S]+--platform linux\/arm\/v7/);
   assert.match(smoke, /--entrypoint \/emulator\/qemu-arm-static[\s\S]+ubuntu:24\.04 \/bin\/bash -ec/);
+  assert.match(smoke, /if ! \/bin\/true; then[\s\S]+binfmt cannot run its ARM subprocesses[\s\S]+exit 1[\s\S]+apt-install.sh/);
+  assert.match(smoke, /curl -fsS --max-time 3 -o \/dev\/null http:\/\/127\.0\.0\.1:8080\/healthz/);
+  assert.match(smoke, /curl -fsS --max-time 3 -o \/dev\/null http:\/\/127\.0\.0\.1:8080\/sign-in/);
   assert.match(smoke, /APPIMAGE_EXTRACT_AND_RUN=1 \/emulator\/qemu-arm-static \/input\/WeKan\.AppImage/);
   assert.match(smoke, /127\.0\.0\.1:8080\/healthz[\s\S]+127\.0\.0\.1:8080\/sign-in[\s\S]+exit 1/);
   assert.match(smoke, /steps\.smoke\.outcome == 'success'/);

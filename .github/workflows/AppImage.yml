@@ -474,14 +474,18 @@ jobs:
               -v "$PWD/releases/apt-install.sh:/input/apt-install.sh:ro" \
               --entrypoint /emulator/qemu-arm-static \
               ubuntu:24.04 /bin/bash -ec '
+                if ! /bin/true; then
+                  echo "::error::The ARMHF shell started under QEMU, but binfmt cannot run its ARM subprocesses."
+                  exit 1
+                fi
                 bash /input/apt-install.sh --no-install-recommends curl ca-certificates
                 mkdir -p /smoke/data /smoke/tmp
                 export TMPDIR=/smoke/tmp WRITABLE_PATH=/smoke/data PORT=8080 BIND_IP=127.0.0.1
                 APPIMAGE_EXTRACT_AND_RUN=1 /emulator/qemu-arm-static /input/WeKan.AppImage > /smoke/wekan.log 2>&1 &
                 pid=$!
                 for _ in $(seq 1 100); do
-                  if curl -fsS -o /dev/null http://127.0.0.1:8080/healthz 2>/dev/null &&
-                     curl -fsS -o /dev/null http://127.0.0.1:8080/sign-in; then
+                  if curl -fsS --max-time 3 -o /dev/null http://127.0.0.1:8080/healthz 2>/dev/null &&
+                     curl -fsS --max-time 3 -o /dev/null http://127.0.0.1:8080/sign-in; then
                     echo "ARMHF WeKan answered on port 8080."
                     exit 0
                   fi
