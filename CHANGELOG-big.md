@@ -217,9 +217,8 @@ This release records completed build verification:
   Snaps using each release's verified application bundle and the matching
   RISC-V core24 Snap recipe. All ten manifests identify the matching release
   and architecture. All ten packages matched their staged SHA-256 files.
-  Both variants of v13.52, v13.53, v13.55 and v13.56 also served `/healthz` and
-  `/sign-in` using FerretDB under strict snapd confinement and registered
-  their desktop shortcuts.
+  All ten also served `/healthz` and `/sign-in` using FerretDB under strict
+  snapd confinement and registered their desktop shortcuts.
   Thanks to xet7.
 
 - Built the v13.54 RISC-V WeKan Snap from its tagged recipe and repackaged

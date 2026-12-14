@@ -67,9 +67,8 @@ details; WeKan's are below.
   release while keeping v13.53 in the s390x Snap Store channels.
   All four staged v13.51 ARMHF and s390x Snaps matched their SHA-256
   checksum files on December 12.
-  Verify strict snapd startup for the v13.51 RISC-V WeKan and Ondra Snaps
-  staged with SHA-256 files in `.tools/recovery/v13.51-riscv64-snap/`.
-  Attach both packages and their checksums to the GitHub release after verification.
+  Attach the strict-tested v13.51 RISC-V WeKan and Ondra Snaps and their
+  SHA-256 files from `.tools/recovery/v13.51-riscv64-snap/` to the GitHub release.
 - Finish the remaining v13.52 release assets. Attach the strict-tested
   RISC-V WeKan and Ondra Snaps and their SHA-256 files from
   `.tools/recovery/v13.52-riscv64-snap/` to the
