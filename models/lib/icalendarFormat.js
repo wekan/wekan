@@ -20,11 +20,13 @@
 //   RELATED-TO (VTODO)               -> the parent card (a subtask)
 //   X-WR-CALNAME                     -> the board title
 // A time with TZID is read as written, in UTC: an .ics carries the zone's
-// rules in VTIMEZONE, which is not interpreted. RRULE repeats are not
+// rules in VTIMEZONE, which is not interpreted. CalDAV task imports use
+// the runtime's IANA zones for TZID values they recognize. RRULE repeats are not
 // expanded: a daily, weekly or monthly one makes the card repeat
 // (models/lib/recurrenceMap.js), any other is reported.
 
 import { recurrenceFromRRule } from './recurrenceMap.js';
+import { zonedWallTime } from './zonedWallTime.js';
 
 export const MAX_ICS_LENGTH = 64 * 1024 * 1024;
 export const MAX_ICS_COMPONENTS = 50000;
@@ -64,9 +66,14 @@ const unescape = text => String(text || '').replace(/\\([\\;,nN])/g, (m, c) => (
 const textList = value => String(value || '').split(/(?<!\\),/).map(unescape).map(s => s.trim()).filter(Boolean);
 
 // 20261110, 20261110T090000, 20261110T090000Z -> ISO (UTC).
-export function icalDate(value) {
-  const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?Z?)?$/.exec(String(value || '').trim());
+export function icalDate(value, timeZone) {
+  const raw = String(value || '').trim();
+  const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?Z?)?$/.exec(raw);
   if (!m) return undefined;
+  if (m[4] && timeZone && !raw.endsWith('Z')) {
+    const wall = `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6] || '00'}`;
+    return zonedWallTime(wall, timeZone, { resolveTransitions: true });
+  }
   const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)));
   return Number.isNaN(d.getTime()) || d.getUTCMonth() !== +m[2] - 1 ? undefined : d.toISOString();
 }
@@ -162,8 +169,9 @@ export function parseICalendar(text, { name, strictTodos = false } = {}) {
     if (strictTodos && (!uid.trim() || uid.length > 255 || /[\x00-\x1f\x7f]/.test(uid) || byUid.has(uid))) {
       throw new Error('CalDAV returned a task with a missing or duplicate UID.');
     }
-    const start = icalDate(value('DTSTART'));
-    const due = icalDate(value(isTodo ? 'DUE' : 'DTEND'));
+    const date = key => icalDate(value(key), strictTodos ? one(key)?.params.TZID : undefined);
+    const start = date('DTSTART');
+    const due = date(isTodo ? 'DUE' : 'DTEND');
     if (strictTodos && ((one('DTSTART') && !start) || (one('DUE') && !due))) {
       throw new Error('CalDAV returned an invalid task date.');
     }
@@ -176,8 +184,8 @@ export function parseICalendar(text, { name, strictTodos = false } = {}) {
       swimlane_name: 'Default',
       date_started: start,
       date_due: due || (isTodo ? undefined : start),
-      date_end: isTodo && status === 'COMPLETED' ? icalDate(value('COMPLETED')) || icalDate(value('LAST-MODIFIED')) : undefined,
-      date_creation: icalDate(value('CREATED')) || icalDate(value('DTSTAMP')),
+      date_end: isTodo && status === 'COMPLETED' ? date('COMPLETED') || date('LAST-MODIFIED') : undefined,
+      date_creation: date('CREATED') || date('DTSTAMP'),
       due_complete: isTodo && status === 'COMPLETED' ? true : undefined,
       tags: [...new Set(tags)],
       ...(recurrence ? { recurrence } : {}),

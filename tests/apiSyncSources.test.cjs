@@ -569,5 +569,17 @@ test('Tasks.org CalDAV reports map stable task UIDs without accepting incomplete
   }
   assert.throws(() => parseTasksOrgCalDav({ name: 'tasks', calendarData: [parent, parent] }), /duplicate UID/);
   assert.deepEqual(parseTasksOrgCalDav({ name: 'tasks', calendarData: [] }).tasks, []);
+  const dates = parseTasksOrgCalDav({ name: 'tasks', calendarData: [
+    calendar('UID:gap', 'DTSTART;TZID=America/New_York:20070311T023000',
+      'DUE;TZID=America/New_York:20071104T013000'),
+    calendar('UID:summer', 'DTSTART;TZID=Europe/Helsinki:20260712T090000', 'DUE:20260713'),
+  ] }, { forSync: true }).tasks;
+  assert.equal(dates[0].startDate, '2007-03-11T07:30:00.000Z');
+  assert.equal(dates[0].dueDate, '2007-11-04T05:30:00.000Z');
+  assert.equal(dates[1].startDate, '2026-07-12T06:00:00.000Z');
+  assert.equal(dates[1].dueDate, '2026-07-13T00:00:00.000Z');
+  assert.throws(() => parseTasksOrgCalDav({ name: 'tasks', calendarData: [
+    calendar('UID:unknown-zone', 'DTSTART;TZID=Unknown/Zone:20260712T090000'),
+  ] }), /invalid task date/);
   assert.equal(apiSync.listSyncProvider('tasksorgcaldav').archiveMissing, false);
 });

@@ -110,7 +110,8 @@ This release improves List Sync previews and tests:
 - Import Tasks.org CalDAV collections and sync them into WeKan lists. Task
   UIDs keep the same cards when titles change. Sync reads dates, completion
   and parent links and keeps cards when later reports omit their tasks.
-  Verified in Chromium and against a local Radicale server.
+  Dates with a named IANA time zone keep the correct instant through
+  daylight-saving changes. Verified in Chromium and against local Radicale.
   [Implementation](https://github.com/wekan/wekan/commit/ed1374119f6ac43c8f8f0dc68aae3cc4fda5880c).
   Thanks to xet7.
 

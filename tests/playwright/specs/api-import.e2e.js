@@ -2556,7 +2556,7 @@ test('Tasks.org CalDAV imports tasks and syncs changes by UID without archiving 
     for await (const chunk of req) chunks.push(chunk);
     if (!Buffer.concat(chunks).toString('utf8').startsWith('<C:calendar-query')) return res.writeHead(400).end();
     const rows = [response('parent', task('UID:cal-parent', 'SUMMARY:' + title,
-      completed ? 'STATUS:COMPLETED' : 'DUE:20261215'))];
+      completed ? 'STATUS:COMPLETED' : 'DUE;TZID=Europe/Helsinki:20261215T150000'))];
     if (!hidden) rows.push(response('child', task('UID:cal-child', 'SUMMARY:Child task', 'RELATED-TO:cal-parent')));
     res.writeHead(207, { 'Content-Type': 'application/xml' }).end(
       '<D:multistatus xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">' + rows.join('') + '</D:multistatus>');
@@ -2577,13 +2577,14 @@ test('Tasks.org CalDAV imports tasks and syncs changes by UID without archiving 
     expect(JSON.stringify(document)).not.toContain(token);
     importedBoardId = await call('importBoard', document, { membersMode: 'me' }, 'tasksorgcaldav');
     const imported = db.findOne('cards', { boardId: importedBoardId, title });
-    expect(new Date(imported.dueAt).toISOString()).toBe('2026-12-15T00:00:00.000Z');
+    expect(new Date(imported.dueAt).toISOString()).toBe('2026-12-15T13:00:00.000Z');
 
     await call('setListSyncSource', listId, { ...credentials, type: 'tasksorgcaldav', projectKey: 'calendar',
       fields: ['title', 'dueDate', 'dueComplete', 'subtasks'] });
     expect(await call('syncListNow', listId)).toMatchObject({ created: 2 });
     const parent = db.findOne('cards', { listId, syncExternalId: 'cal-parent' });
     const child = db.findOne('cards', { listId, syncExternalId: 'cal-child' });
+    expect(new Date(parent.dueAt).toISOString()).toBe('2026-12-15T13:00:00.000Z');
     expect(child.parentId).toBe(parent._id);
     title = 'Renamed in CalDAV';
     hidden = true;
