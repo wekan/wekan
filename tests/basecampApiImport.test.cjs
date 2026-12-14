@@ -473,6 +473,28 @@ async function main() {
 
     assert.deepEqual(todoSync.basecampSteps, [{ externalId: '9', title: 'Review', sort: 2,
       isFinished: true, dueAt: '2028-02-29T00:00:00.000Z' }]);
+    const { default: run } = await import('../releases/live-tests/basecamp-import.mjs');
+    const env = {
+      WEKAN_LIVE_BASECAMP_ACCOUNT: credentials.account,
+      WEKAN_LIVE_BASECAMP_TOKEN: credentials.token,
+      WEKAN_LIVE_BASECAMP_PROJECT: '77',
+    };
+    for (const id of ['501', '601']) {
+      const fixture = fakeRequest(todoFixture);
+      assert.equal(await run({ env: { ...env, WEKAN_LIVE_BASECAMP_CHECKLIST_TASK: id },
+        request: fixture.request, log() {} }), 'passed');
+    }
+    const checklistFixture = fakeRequest(todoFixture);
+    let stepReads = 0;
+    await assert.rejects(run({ env: { ...env, WEKAN_LIVE_BASECAMP_CHECKLIST_TASK: '501' },
+      log() {}, async request(url, options) {
+        const rows = await checklistFixture.request(url, options);
+        if (url === cardPage && ++stepReads === 2) {
+          rows[0].steps[0].position = 3;
+          rows[0].steps[1].position = 4;
+        }
+        return rows;
+      } }), /agree on checklist order/);
     for (const counts of [{ subtasks_count: 3 }, { subtasks_completed_count: 2 }]) {
       const bad = { ...table, [cardPage]: [{ ...table[cardPage][0], ...counts }] };
       const result = parseBasecampApi(await client.fetchForSync(credentials, '77', fakeRequest(bad).request, ['checklists']));
