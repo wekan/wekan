@@ -713,6 +713,8 @@ before any watcher is added.
 before selecting destination values.
 [User and group choices for custom fields accept same-server absolute links](https://github.com/wekan/wekan/commit/7f00ef84e41c6a859d6af712954c1b7462e6a75c)
 and reject records whose ID conflicts with their self link.
+[Absolute principal catalog links retain their filters](https://github.com/wekan/wekan/commit/4590c1b1c22b1e613a287a8cc160e5b29c103949)
+when the catalog is on the configured server.
 
 </details>
 
