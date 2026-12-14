@@ -312,6 +312,16 @@ async function main() {
       removeComments: [saved[1]],
     });
     assert.deepEqual(planIssueComments(empty, saved, 'basecamp').removeComments, saved.slice(0, 2));
+    const noCommentUrl = routes();
+    noCommentUrl[todoPage] = [{ ...noCommentUrl[todoPage][0], description_attachments: [] }];
+    const noComments = fakeRequest(noCommentUrl);
+    const zero = parseBasecampApi(await client.fetchForSync(credentials, '77', noComments.request,
+      ['comments', 'attachments'])).tasks.find(task => task.externalId === '601');
+    assert.deepEqual(zero.comments, []);
+    assert.deepEqual(zero.attachments, []);
+    assert.equal(zero.basecampAttachmentsComplete, true);
+    assert.ok(!noComments.calls.some(({ url }) => url.includes('/601/comments.json')));
+
     for (const mode of ['unavailable', 'partial', 'duplicate', 'mismatched recording', 'missing text']) {
       const bad = { ...table };
       if (mode === 'unavailable') delete bad[cardPath + '?page=1'];

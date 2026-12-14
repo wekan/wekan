@@ -164,6 +164,7 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
   const includeSyncAttachments = forSync && fields?.includes('attachments');
   const syncCommentsOf = async recording => {
     const count = recording.comments_count ?? recording.comment_count;
+    if (count === 0 && recording.comments_url == null) return [];
     const id = idOf(recording.id);
     const url = ownUrl(recording.comments_url, root);
     if (!Number.isSafeInteger(count) || count < 0 || ![
