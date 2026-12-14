@@ -147,12 +147,9 @@ details; WeKan's are below.
   LoongArch before replacing the executables and checksums for
   [v13.55](https://github.com/wekan/wekan/releases/tag/v13.55) and
   [v13.56](https://github.com/wekan/wekan/releases/tag/v13.56).
-- Finish the v13.56 standard FreeBSD ARM64 single file and publish it with
-  the standard ZIP. The [BSD job](https://github.com/wekan/wekan/actions/runs/49150430507/job/151200546842)
-  skipped the ZIP because it could not find a FreeBSD ARM64 Node.js 26.15.0
-  binary. The verified runtime, standard ZIP and checksums are staged in
-  `.tools/recovery/v13.56-standard-freebsd-arm64/`. The single-file build
-  exposed a separate missing FreeBSD ELF resource reader in Node.js.
+- Publish the v13.56 standard FreeBSD ARM64 ZIP and single-file executable
+  from `.tools/recovery/v13.56-standard-freebsd-arm64/` with their SHA-256
+  files. Both started with bundled FerretDB on FreeBSD 14.5 ARM64.
 - Publish the staged v13.56 Bun ZIPs and single-file executables for macOS
   and Linux ARM64 and x64, plus the Android and FreeBSD ARM64 and x64 ZIPs.
   The [v13.56 release workflow](https://github.com/wekan/wekan/actions/runs/49150430507)

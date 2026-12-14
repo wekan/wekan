@@ -188,6 +188,12 @@ This release records a FreeBSD ARM64 build fix:
   addons, served HTTP with bundled FerretDB on SQLite, and passed the
   archive integrity, telemetry and SHA-256 checks. Thanks to xet7.
 
+- [Build the v13.56 FreeBSD ARM64 single file without moving ELF load addresses](https://github.com/wekan/wekan/commit/ab7e61a78d2fc1d1fe7741264feb3396ce771e1c).
+  The [patched Node.js runtime](https://github.com/wekan/node-patches/commit/97ad5514e4bfeb9d80592e4b159b72b4f759344d)
+  reads the embedded resource on FreeBSD. The executable printed its version
+  and served `/healthz` and `/sign-in` using bundled FerretDB on FreeBSD 14.5
+  ARM64. Both release packages matched their staged SHA-256 files. Thanks to xet7.
+
 This release records completed build verification:
 
 - [Preserve protection on Excel notes when reading XLSX files](https://github.com/wekan/wekan/commit/cb14d6a01634081509992bf3345c64f675bcac5d).
