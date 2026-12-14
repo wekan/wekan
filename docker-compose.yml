@@ -488,6 +488,39 @@ services:
   #   uws.port   (5003, 5004, …)
   # ---------------------------------------------------------------------
 
+  # Amazon DocumentDB 8.0 via FerretDB v1 in proxy mode.
+  # Use a FerretDB image with DocumentDB proxy support. The Docker host must
+  # be able to reach the cluster endpoint on TCP 27017.
+  # Save the AWS CA bundle as ./global-bundle.pem:
+  # https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem
+  # Uncomment the service below, then set these values in .env:
+  #   DOCUMENTDB_ENDPOINT=CLUSTER_ENDPOINT:27017
+  #   FERRETDB_REPLICAS=0
+  #   WEKAN_MONGO_URL=mongodb://USER:PASSWORD@ferretdb-documentdb:27017/wekan?authSource=admin&directConnection=true&retryWrites=false
+  #   WEKAN_MONGO_OPLOG_URL=
+  #   WEKAN_REACTIVITY=polling
+  # URL-encode credentials. FerretDB verifies upstream TLS with the AWS CA bundle.
+  # Use polling until Meteor change-stream reconnects have been verified.
+  # Start the example with: docker compose up -d ferretdb-documentdb wekan
+  # ferretdb-documentdb:
+  #   image: ${FERRETDB_DOCUMENTDB_IMAGE:-ghcr.io/wekan/ferretdb:latest}
+  #   restart: always
+  #   command:
+  #     - --mode=proxy
+  #     - --listen-addr=0.0.0.0:27017
+  #     - --proxy-addr=${DOCUMENTDB_ENDPOINT:?Set DOCUMENTDB_ENDPOINT in .env}
+  #     - --proxy-tls-ca-file=/etc/documentdb/global-bundle.pem
+  #     # For DocumentDB 5.0 cosine HNSW vector query translation:
+  #     # - --proxy-documentdb5
+  #   volumes:
+  #     - type: bind
+  #       source: ./global-bundle.pem
+  #       target: /etc/documentdb/global-bundle.pem
+  #       read_only: true
+  #       bind:
+  #         create_host_path: false
+  #   networks: [wekan-tier]
+
   # FerretDB v1 with the embedded SQLite backend (MongoDB-compatible on :27017).
   # A tiny Debian container fetches the wekan/FerretDB v1 release binary for its
   # architecture (cached on the volume and replaced when this required release
