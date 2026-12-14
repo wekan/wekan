@@ -1948,7 +1948,16 @@ Jira's `fixVersions` as unmapped. Sprint goals and release notes are written
 only when a record is created; Jira's epic links, rank and closed-sprint history
 are not synced.
 
-### OpenProject source custom field objects
+### OpenProject source status metadata
+
+Choose **OpenProject source status metadata** in List Sync with a board-visible
+text custom field of the same name. Import with Custom Fields selected and
+OpenProject JSON export also preserve this metadata. It describes the source
+workflow status and is only read from OpenProject. Test a categorized status
+and a status without a category, then change the source status and verify
+that Sync updates the existing card's field.
+
+## OpenProject source custom field objects
 
 Select **OpenProject source custom field objects** in List Sync and map it
 to a board text field with that name. OpenProject import stores unsupported
