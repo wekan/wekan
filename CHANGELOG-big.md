@@ -1144,6 +1144,14 @@ must match both the total and completed counts.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9f374a425fffcb70533e6910a2069507447ab90c">Compare Basecamp checklist order and dates in the live check</a>. Thanks to xet7.</summary>
+
+The read-only Basecamp check can compare checklist order, completion and
+due dates between board import and List Sync for a selected card or to-do.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
