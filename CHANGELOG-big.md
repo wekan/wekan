@@ -1333,6 +1333,16 @@ application failed.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b9399b57b8856d435daf98a07c523ef45f03a25e">Report staged and partial Bun executables in release audits</a>. Thanks to xet7.</summary>
+
+Release audits list the six staged v13.56 Bun single-file executables
+even while their ZIPs are missing. They also report an incomplete
+executable and checksum pair if either file is published. Recovery
+builds still require a published, checksummed ZIP.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
