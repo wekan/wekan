@@ -472,20 +472,21 @@ export function openProjectSyncAttachmentSnapshot(rows, workPackageId) {
   return files;
 }
 
-async function readRepositoryPipelines(get, mergeRequests, servicePath) {
+async function readRepositoryPipelines(get, mergeRequests, resourcePath) {
   if (!Array.isArray(mergeRequests)) return undefined;
   const pipelines = [];
   for (const mergeRequest of mergeRequests) {
-    if (mergeRequest._type !== 'RepositoryMergeRequest') return undefined;
+    if (mergeRequest._type !== 'RepositoryMergeRequest' ||
+        !Number.isSafeInteger(mergeRequest.id) || mergeRequest.id < 1) return undefined;
     const owner = `/api/v3/repository_merge_requests/${mergeRequest.id}`;
     const endpoint = owner + '/repository_pipelines';
-    if (![endpoint, servicePath + endpoint].includes(mergeRequest._links?.pipelines?.href)) return undefined;
+    if (resourcePath(mergeRequest._links?.pipelines?.href) !== endpoint) return undefined;
     const rows = await optionalCollection(get, endpoint);
     if (!rows || rows.some(row => {
       const href = row._links?.mergeRequest?.href;
-      return href !== undefined && href !== owner && href !== servicePath + owner;
+      return href !== undefined && resourcePath(href) !== owner;
     })) return undefined;
-    for (const row of rows) {
+    for (const row of normalizeOpenProjectApiRecordLinks(rows, '', resourcePath)) {
       pipelines.push({
         ...row,
         _links: { ...row._links, mergeRequest: { ...row._links?.mergeRequest, href: owner } },
@@ -859,28 +860,30 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
     const legacyGitHub = field === 'repositoryMergeRequestRecords' && !Object.hasOwn(workPackage._links || {}, key);
     const endpoint = path + '/' + (legacyGitHub ? 'github_pull_requests' : resource);
     const link = legacyGitHub ? 'github_pull_requests' : key;
-    if ([endpoint, servicePath + endpoint].includes(workPackage._links?.[link]?.href)) {
+    const advertised = workPackage._links?.[link]?.href;
+    if (resourcePath(advertised) === endpoint) {
       const records = await optionalCollection(get, endpoint);
       const rows = legacyGitHub ? legacyGitHubMergeRequests(records) : records;
       const wrongBranch = resource === 'repository_branches' && rows?.some(row => {
         const owner = row._links?.workPackage?.href;
-        return owner !== undefined && owner !== path && owner !== servicePath + path;
+        return owner !== undefined && resourcePath(owner) !== path;
       });
       if (rows && !wrongBranch) {
-        embedded[key] = rows;
+        embedded[key] = normalizeOpenProjectApiRecordLinks(rows, servicePath, resourcePath);
         delete embedded[key + 'Unavailable'];
       } else {
         delete embedded[key];
         embedded[key + 'Unavailable'] = true;
       }
-    } else if (requireComplete || (fetchPipelines && field === 'repositoryMergeRequestRecords' && workPackage._links?.[key]?.href)) {
+    } else if (requireComplete || advertised !== undefined) {
       delete embedded[key];
+      if (advertised !== undefined) embedded[key + 'Unavailable'] = true;
     }
   }
   if (fetchPipelines) {
     const { key } = OPENPROJECT_REPOSITORY_FIELDS.repositoryPipelineRecords;
     if (workPackage._links?.repositoryMergeRequests?.href) {
-      const rows = await readRepositoryPipelines(get, embedded.repositoryMergeRequests, servicePath);
+      const rows = await readRepositoryPipelines(get, embedded.repositoryMergeRequests, resourcePath);
       if (rows) {
         embedded[key] = rows;
         delete embedded[key + 'Unavailable'];

@@ -2444,6 +2444,28 @@ test('OpenProject imports and exports pipeline records from complete merge reque
   const exported = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
   assert.deepEqual(exported._embedded.elements[0]._embedded.repositoryPipelines, loaded._embedded.repositoryPipelines);
   assert.equal(parseOpenProject(exported).tasks[0].custom_fields[field], customFields[field]);
+  const base = 'https://tracker.example/tracker';
+  const absolute = record => ({ ...record, _links: Object.fromEntries(Object.entries(record._links)
+    .map(([key, link]) => [key, { ...link, href: base + link.href }])) });
+  const absoluteGet = async address => {
+    const result = await get(address);
+    return collection(result._embedded.elements.map(absolute), result.total);
+  };
+  const [absoluteDetail] = await readOpenProjectWorkPackageDetails(absoluteGet, [absolute(source)],
+    ['repositoryPipelineRecords'], { requireComplete: true, servicePath: '/tracker', base });
+  assert.deepEqual(absoluteDetail._embedded.repositoryPipelines, loaded._embedded.repositoryPipelines);
+  assert.equal(parseOpenProject([absoluteDetail]).tasks[0].custom_fields[field], customFields[field]);
+  for (const prefix of ['https://other.example/tracker', 'https://tracker.example/other']) {
+    const [unavailable] = await readOpenProjectWorkPackageDetails(async address => {
+      const result = await absoluteGet(address);
+      if (address.startsWith(pipelinePath(id) + '?')) {
+        result._embedded.elements[0]._links.mergeRequest.href = prefix + '/api/v3/repository_merge_requests/21';
+      }
+      return result;
+    }, [absolute(source)], ['repositoryPipelineRecords'], { requireComplete: true, servicePath: '/tracker', base });
+    assert.equal(unavailable._embedded.repositoryPipelines, undefined);
+    assert.equal(unavailable._embedded.repositoryPipelinesUnavailable, true);
+  }
   for (mode of ['foreign', 'denied']) {
     const incomplete = await read();
     assert.equal(incomplete._embedded.repositoryPipelines, undefined);
