@@ -183,7 +183,10 @@ This release fixes the source audit on development checkouts:
 This release records a FreeBSD ARM64 build fix:
 
 - [Fix the Node.js v26.15.0 zlib link on FreeBSD ARM64](https://github.com/wekan/node-patches/commit/c3576148f8aa431deae834dcf68843504341d155).
-  The patched OpenSSL CLI linked and ran on FreeBSD 14.5 ARM64. Thanks to xet7.
+  Node.js passed the JavaScript, V8 context, crypto and zlib smoke tests on
+  FreeBSD 14.5 ARM64. The rebuilt v13.56 standard ZIP loaded its native
+  addons, served HTTP with bundled FerretDB on SQLite, and passed the
+  archive integrity, telemetry and SHA-256 checks. Thanks to xet7.
 
 This release records completed build verification:
 
