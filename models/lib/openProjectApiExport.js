@@ -1014,14 +1014,21 @@ async function applyAutomaticScheduling(base, headers, id, request) {
   try {
     const current = await request(url, { method: 'GET', headers });
     if (current?._type !== 'WorkPackage' || current.id !== id) return false;
+    openProjectDurations.validateOpenProjectWorkPackageIdentity(current, base);
     if (current.scheduleManually === false) return true;
     if (!Number.isSafeInteger(current.lockVersion) || current.lockVersion < 0) return false;
     const body = { lockVersion: current.lockVersion, scheduleManually: false };
     const form = await request(`${url}/form`, { method: 'POST', headers, body });
-    if (form?._type !== 'Form' || form._embedded?.schema?.scheduleManually?.writable !== true ||
-        Object.keys(form._embedded?.validationErrors || {}).length) return false;
+    const { schema, payload, validationErrors } = form?._embedded || {};
+    if (form?._type !== 'Form' || schema?.scheduleManually?.writable !== true ||
+        Object.keys(validationErrors || {}).length || (payload?.id !== undefined && payload.id !== id) ||
+        (payload?.scheduleManually !== undefined && payload.scheduleManually !== false)) return false;
+    if (payload?._links?.self?.href !== undefined &&
+        openProjectDurations.openProjectResourcePath(payload._links.self.href, base) !== `/api/v3/work_packages/${id}`) return false;
     const updated = await request(url, { method: 'PATCH', headers, body });
-    return updated?._type === 'WorkPackage' && updated.id === id && updated.scheduleManually === false;
+    if (updated?._type !== 'WorkPackage' || updated.id !== id || updated.scheduleManually !== false) return false;
+    openProjectDurations.validateOpenProjectWorkPackageIdentity(updated, base);
+    return true;
   } catch {
     // The exported package is already confirmed. Keep it and report the
     // unconfirmed scheduling field without retrying a potentially applied write.

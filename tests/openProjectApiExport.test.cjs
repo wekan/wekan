@@ -851,6 +851,24 @@ test('restores automatic scheduling after relationships and retains rejected pac
     remaining: 0, skippedWorkFields: 1 });
 });
 
+test('OpenProject export skips automatic scheduling when the preview keeps manual scheduling', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const calls = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5', [
+    { cardId: 'one', title: 'Card', workFields: { scheduleManually: false } },
+  ], async (url, { method }) => {
+    calls.push(method);
+    if (url.endsWith('/work_packages')) return packageResponse(1);
+    if (method === 'GET') return { ...packageResponse(1), lockVersion: 4, scheduleManually: true };
+    return { _type: 'Form', _embedded: {
+      schema: { scheduleManually: { writable: true } }, payload: { id: 1, scheduleManually: true },
+    } };
+  });
+  assert.deepEqual(calls, ['POST', 'GET', 'POST']);
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }], remaining: 0, skippedWorkFields: 1 });
+});
+
+
 test('exports uniquely matched destination status and priority links', async () => {
   const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
     await import('../models/lib/openProjectApiExport.js');
