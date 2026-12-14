@@ -117,6 +117,9 @@ This release improves List Sync previews and tests:
   the server uses a URL prefix.
   [Create and finalize new releases under the same prefix](https://github.com/wekan/wekan/commit/4e6458afaa26d1b4593174c0ea26588cab4ed122).
   Chromium verified that the export assigns the release before locking it.
+  [Confirm List Sync version write-back under the same prefix](https://github.com/wekan/wekan/commit/dc242641286ba9ba251df69a6fd7f2b325e91c37).
+  Chromium verified that a card can update and clear observed versions,
+  and that Sync preserves assignments changed upstream.
   Thanks to xet7.
 
 - Preserve OpenProject work-package source paths in API import, List Sync,
