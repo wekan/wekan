@@ -121,6 +121,9 @@ This release improves API import and verification:
   Choose a SharePoint list in API import or List Sync. Sync matches cards by
   item ID and refreshes titles, plain-text descriptions and dates while
   retaining cards the credential can no longer read.
+  [The full-app test](https://github.com/wekan/wekan/commit/aa506e68fb94178b079256ec4eb09c6e5272b595)
+  imports a card, renames it and clears its due date through Sync, then
+  confirms it stays on the board after it disappears from the source read.
   Thanks to xet7.
 
 - [Keep Microsoft Graph pagination on the configured origin](https://github.com/wekan/wekan/commit/573ad888c654be911d3c50d09edc307a7c24f1f4).
