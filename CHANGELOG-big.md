@@ -696,6 +696,8 @@ A receipt whose self link identifies a different attachment leaves the
 original file link in the exported description or comment.
 [Description updates verify the work package identity before and after saving](https://github.com/wekan/wekan/commit/c80eb5087fa0cf297f30783f7b8aaab636d31b33)
 and retain the existing check for concurrent edits.
+[Repeated attachment IDs leave the later upload unconfirmed](https://github.com/wekan/wekan/commit/e03394e9770ed306ff42bad07a9e69ac0abf740c),
+so its description and comment links continue to point to the source file.
 
 </details>
 
