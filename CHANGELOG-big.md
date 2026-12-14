@@ -139,6 +139,9 @@ This release improves API import and verification:
   [Export cards directly to a Microsoft List](https://github.com/wekan/wekan/commit/1888f58d0518174712cf7bca82daef71139c948c)
   sends titles, plain-text descriptions and dates into writable columns.
   The result reports created item IDs and skipped fields.
+  [Export tests](https://github.com/wekan/wekan/commit/e750655cc8ca14c1b49617ec8aef3206013963d1)
+  verify the selected card and destination in Chromium and confirm that
+  losing board access stops the next item from being created.
   [The full-app test](https://github.com/wekan/wekan/commit/aa506e68fb94178b079256ec4eb09c6e5272b595)
   imports a card, renames it and clears its due date through Sync, then
   confirms it stays on the board after it disappears from the source read.
