@@ -175,6 +175,7 @@ import './listSyncQuireStatusMoves.tests';
 import './listSyncPlannerBucketMoves.tests';
 import './listSyncFizzyColumnMoves.tests';
 import './listSyncBasecampColumnMoves.tests';
+import './msListsImportSync.tests';
 import './listSyncTodoistSectionMoves.tests';
 import './listSyncYouTrackWorkflowMoves.tests';
 import './listSyncChecklists.tests';
