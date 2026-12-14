@@ -146,7 +146,9 @@ export function rebuild(bundle) {
     }
   }
   // Require and exercise addons with Bun, not just Node or a binary-header check.
-  const checks = copies.filter(pkg => ['bcrypt', 'argon2', 'sharp'].includes(pkg.name));
+  const checkedNames = ['bcrypt', 'argon2', 'sharp'];
+  if (process.platform === 'win32') checkedNames.push('@napi-rs/canvas');
+  const checks = copies.filter(pkg => checkedNames.includes(pkg.name));
   writeFileSync(join(bundle, 'bun-native-packages.json'), JSON.stringify(checks.map(pkg => ({
     name: pkg.name, dir: relative(bundle, pkg.dir),
   })), null, 2) + '\n');

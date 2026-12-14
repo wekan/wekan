@@ -25,6 +25,17 @@ for (const pkg of packages) {
     if (!await loaded.verify(hash, 'bun-build-check') || await loaded.verify(hash, 'wrong')) throw new Error('argon2 verification failed');
   } else if (pkg.name === 'sharp') {
     await loaded({ create: { width: 2, height: 2, channels: 3, background: 'red' } }).png().toBuffer();
+  } else if (pkg.name === '@napi-rs/canvas') {
+    const canvas = loaded.createCanvas(2, 2);
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#ff0000';
+    context.fillRect(0, 0, 2, 2);
+    const pixel = context.getImageData(0, 0, 1, 1).data;
+    if (pixel[0] !== 255 || pixel[3] !== 255) throw new Error('Canvas rendering failed');
+    const png = canvas.toBuffer('image/png');
+    if (png.length <= 8 || png.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
+      throw new Error('Canvas PNG encoding failed');
+    }
   }
   say(2, `${STEP_PREFIX}${pkg.name} ok`);
 }
