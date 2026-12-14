@@ -142,6 +142,9 @@ This release improves API import and verification:
   [Export tests](https://github.com/wekan/wekan/commit/e750655cc8ca14c1b49617ec8aef3206013963d1)
   verify the selected card and destination in Chromium and confirm that
   losing board access stops the next item from being created.
+  [Write back Microsoft Lists edits with item ETags](https://github.com/wekan/wekan/commit/fd90365898941c72e9bfa7b5188523cfb120fa8c)
+  sends selected title, plain-text description and date changes after
+  checking the saved baseline. Graph rejects a stale item ETag.
   [The full-app test](https://github.com/wekan/wekan/commit/aa506e68fb94178b079256ec4eb09c6e5272b595)
   imports a card, renames it and clears its due date through Sync, then
   confirms it stays on the board after it disappears from the source read.

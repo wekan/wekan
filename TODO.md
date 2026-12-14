@@ -254,7 +254,9 @@ Completed import, export and sync changes are recorded in the
     Repeat with a token that cannot see one of the imported items and
     confirm that its card stays in place. Verify API export of titles,
     plain-text descriptions and dates into writable columns of a scratch
-    list, including the item IDs and skipped-field counts. See the
+    list, including the item IDs and skipped-field counts. Verify title,
+    description and date write-back, including date clears, a read-only
+    column and an edit that makes the item ETag stale. See the
     [Microsoft Lists guide](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Microsoft-Lists/README.md#api-import-and-list-sync).
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
