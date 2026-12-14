@@ -263,14 +263,6 @@ Completed import, export and sync changes are recorded in the
     categories and explicitly empty values. Check dates, labels,
     and links between cards in separate stage mappings in a
     [live synced list](docs/Features/Board-Sidebar/Board-Settings/Import-Export/ZenKit/README.md#sync-a-collection-with-a-wekan-list).
-  - **Focalboard** still needs live API import and List Sync verification
-    against a standalone server and the Mattermost Boards plugin. Run the
-    `focalboardapi-import` [live check](releases/live-tests/README.md#focalboard-import-and-sync)
-    and verify that a source rename updates the existing card and that
-    a source comment edit updates the existing comment in WeKan. Verify
-    column discovery, separate mappings for columns with the same name,
-    mapping cards with no column value, and filtering by a secondary
-    select or multi-select property.
   - **YouTrack** needs live verification of project discovery, issue
     pagination, label updates, resolved and reopened issues, issue renames,
     comment import and updates, and workflow mappings for same-name states
