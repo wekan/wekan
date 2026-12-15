@@ -100,7 +100,23 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** The **Unix bundle launcher** now shuts down WeKan and its
-bundled FerretDB when it receives a stop signal.
+bundled FerretDB when it receives a stop signal. **List permissions** now
+apply when moving entire lists and swimlanes in a selection.
+
+This release fixes the following CRITICAL SECURITY ISSUES:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4aa5a2ea27ea79115b5ecb990b234e03a8ea0d37">Respect list permissions when moving selected lists and swimlanes</a>. Thanks to stilwel and xet7.</summary>
+
+If a source list refuses the member's role write access, WeKan cancels
+the entire move before changing anything. This includes lists bound to
+a selected swimlane and shared lists holding its cards. Ordinary moves
+can reach this refusal, so it does not trigger a security alert.
+
+[ListLockSelectionBleed](https://wekan.fi/hall-of-fame/listlockselectionbleed/)
+([GHSA-4f4j-9q5g-3fgg](https://github.com/wekan/wekan/security/advisories/GHSA-4f4j-9q5g-3fgg), moderate severity).
+
+</details>
 
 This release fixes the following bundle behavior:
 

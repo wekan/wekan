@@ -8,7 +8,8 @@ make changes there.
 # Upcoming WeKan ® release
 
 The **Unix bundle launcher** now shuts down WeKan and its
-bundled FerretDB when it receives a stop signal.
+bundled FerretDB when it receives a stop signal. **List permissions** now
+apply when moving entire lists and swimlanes in a selection.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
