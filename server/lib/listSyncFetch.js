@@ -749,6 +749,11 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   };
   if (String(current?.id) !== String(issue.id) || current.key !== issue.key) return result(false);
   const changedFields = selected.filter(field => !Object.hasOwn(current.fields || {}, field) || !sameCurrentValue(field));
+  if (changedFields.includes('issuetype')) {
+    skippedIssueType = true;
+    unconfirmedIssueType = true;
+    return result(false);
+  }
   if (changedFields.length) {
     const independentlySkipped = [startDateField, 'duedate', estimateField, 'description',
       'environment', 'summary', 'fixVersions', 'resolution', ...personFields];

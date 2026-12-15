@@ -2471,6 +2471,17 @@ test('Jira issue type write-back confirms the target type on the same issue and 
     assert.equal(result.skippedIssueType, confirmed ? undefined : true);
     assert.equal(new URL(calls[3].url).searchParams.get('fields'), 'issuetype,project');
   }
+  for (const fields of [{ issuetype: bug }, {}]) {
+    const current = { ...issue, fields: { ...fields, summary: 'Old' } };
+    const { context, calls } = harness([metadata, { body: current }], inject);
+    const result = await context.updateJiraIssue(source, { token: 'fixture' },
+      { ...issue, fields: { ...issue.fields, summary: 'Old' } }, { issuetype: 'Bug', summary: 'New' }, async () => true);
+    assert.deepEqual({ ...result }, {
+      updated: false, skippedStartDate: false, skippedIssueType: true, unconfirmedIssueType: true,
+    });
+    assert.equal(calls.length, 2);
+    assert.ok(calls.every(call => !call.options.method || call.options.method === 'GET'));
+  }
 });
 
 test('OpenProject plans native label edits against the last synced assignments', () => {
