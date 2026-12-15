@@ -1690,6 +1690,16 @@ Jira's workflow rules.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e27a9f208a70d99e62887de6b775082c02534776">Preserve explicitly unassigned Jira cards on export</a>. Thanks to xet7.</summary>
+
+Jira API export can send an explicit unassigned value when the
+destination's Assignee field is optional and writable. The receipt
+reports when Jira assigns the issue anyway or the unassigned state
+cannot be verified.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
