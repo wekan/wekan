@@ -344,6 +344,18 @@ verified signup, private board creation and anonymous rejection.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/21944b408edf4ce883b76e06217825fda3c5f7f4">Harden Caddy WeKan mail, webhooks and checklist history</a>. Thanks to xet7.</summary>
+
+[Caddy WeKan](https://github.com/wekan/caddy-wekan-plugin/commit/238eae93c474311a133b101142e0af9e8ab44058)
+keeps raw mail delivery errors out of logs and grows webhook replacements
+without calculating capacity from the input map. Checklist history uses
+typed positions and requires an item identity for snapshot writes. A
+database regression verifies that replay preserves concurrent edits and
+other items, and a local CodeQL scan verified the mail and webhook fixes.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
