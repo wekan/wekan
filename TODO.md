@@ -598,11 +598,6 @@ not have:
   multiple categories per work package. Chromium covers this with a prefixed
   API fixture, including preservation of concurrent upstream changes.
   OpenProject 18.0.2 exposed a single category per work package.
-- Verify target and observed version API export against a live destination
-  with a paginated version catalog. Both the disposable OpenProject 18.0.2
-  workspace and the public OpenProject Community workspace returned the
-  complete catalog with the page limit set to three. The API fixture covers
-  pagination.
 - Verify shared-sprint List Sync against a live OpenProject response that
   identifies the sprint by title alone. The Chromium fixture covers that
   response shape. OpenProject 18.0.2 returned both the title and ID link.
