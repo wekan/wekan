@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
+const { Readable } = require('node:stream');
 const root = path.resolve(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const sanitizerSource = read('server/lib/inputSanitizer.js');
@@ -19,20 +20,31 @@ const secureTransfer = new Function('sanitizeTransferValue', 'sanitizeInput', 'r
     + '\nreturn secureTransfer;')(sanitizeTransferValue, sanitizeInput, require('node:crypto').randomUUID,
   () => ({ record() {} }));
 const source = read('models/exporter.js');
+const gridFsReader = source.slice(source.indexOf('function gridFsAttachmentReader('), source.indexOf('export class Exporter'));
 const method = source.slice(source.indexOf('  async buildStream(res) {'), source.indexOf('  async buildCsv('));
 const writeWithBackpressure = new Function(source.slice(source.indexOf('export function writeWithBackpressure'),
   source.indexOf('// GHSA-4mxf')).replace('export ', '') + '\nreturn writeWithBackpressure;')();
 const bytes = Buffer.from('Attachment data: ää 日本語\n'.repeat(5000));
+const gridBytes = Buffer.from([0, 255, 64, 128, 10]);
+let gridReads = 0;
+let gridReadEnabled = true;
+let gridLength = gridBytes.length;
+let gridAborts = 0;
 const temp = fs.mkdtempSync(path.join(process.env.TMPDIR || path.join(root, '.tools/tmp'), 'json-export-'));
 const file = path.join(temp, 'attachment.bin');
 fs.writeFileSync(file, bytes);
 const docs = {
   cards: [{ _id: 'card1', title: 'Roadmap', description: '<b>Meteor 3</b><script>alert(1)</script>', members: [] }],
-  attachments: [{ _id: 'attachment1', meta: { cardId: 'card1' }, name: 'attachment.bin', versions: { original: { path: file } } }],
+  attachments: [
+    { _id: 'attachment1', meta: { cardId: 'card1' }, name: 'attachment.bin', versions: { original: { path: file } } },
+    // The former disk path still exists but its bytes are stale.
+    { _id: 'attachment2', meta: { cardId: 'card1' }, name: 'grid.bin',
+      versions: { original: { storage: 'gridfs', path: file, meta: { gridFsFileId: '0123456789abcdef01234567' } } } },
+  ],
   lists: [{ _id: 'list1' }], swimlanes: [{ _id: 'swimlane1' }],
   cardComments: [{ _id: 'comment1', cardId: 'card1', text: '<img src=x onerror=alert(1)>Comment' }],
 };
-const raw = name => ({ find(selector) {
+const raw = name => ({ findOne: async selector => docs[name].find(doc => doc._id === selector._id), find(selector) {
   const values = selector._id === '__none__' || (name === 'cards' && selector.parentId) ? [] : (docs[name] || []);
   // Real driver cursors are async-iterable AND have toArray(); the Scrum
   // pre-scan (d70358219) uses the latter.
@@ -49,7 +61,30 @@ const fieldExportChecks = [];
 let refuseFieldExport = false;
 const injected = {
   assertExportEnabled: async () => {}, Npm: { require },
+  STORAGE_NAME_GRIDFS: 'gridfs',
+  ...require('../models/lib/attachmentSoftDelete'),
   require(name) {
+    if (name === '/models/attachmentStorageSettings') return { default: {
+      findOneAsync: async () => ({ isStorageReadEnabled: storage => storage !== 'gridfs' || gridReadEnabled }),
+    } };
+    if (name === '/models/attachments.server') return { fileStoreStrategyFactory: {
+      getFileStrategy(doc, version) {
+        assert.equal(version, 'original');
+        return {
+          getStorageName: () => doc.versions[version].storage,
+          getReadStream() {
+            gridReads++;
+            const stream = Readable.from((async function* () {
+              stream.emit('file', { length: gridLength });
+              yield gridBytes.subarray(0, 2);
+              yield gridBytes.subarray(2);
+            })());
+            stream.abort = async () => { gridAborts++; };
+            return stream;
+          },
+        };
+      },
+    } };
     if (name === '/server/lib/secureTransfer') return { secureTransfer };
     if (name === '/server/lib/adminOnlyCustomFields') return { async assertFieldExport(boardId, userId) {
       fieldExportChecks.push({ boardId, userId });
@@ -67,7 +102,7 @@ const injected = {
   writeWithBackpressure, isReadableStoredFilePath: p => p === file,
   ...require('../models/lib/base64Chunk'),
 };
-const writer = new Function(...Object.keys(injected), `return { ${method} };`)(...Object.values(injected));
+const writer = new Function(...Object.keys(injected), `${gridFsReader} return { ${method} };`)(...Object.values(injected));
 const routeSource = read('models/export.js');
 const route = new Function('sendJsonResult', 'console', routeSource.slice(
   routeSource.indexOf('  async function streamJsonBoardExport'),
@@ -101,13 +136,47 @@ function response() {
       for (const key of ['lists', 'swimlanes', 'customFields', 'cards', 'comments', 'activities', 'checklists', 'checklistItems', 'subtaskItems', 'rules', 'triggers', 'actions', 'users']) {
         assert.ok(Array.isArray(board[key]), key);
       }
-      assert.equal(board.attachments.length, 1);
-      if (excludeAttachments) assert.equal(board.attachments[0].file, undefined);
-      else assert.deepEqual(Buffer.from(board.attachments[0].file, 'base64'), bytes);
+      assert.equal(board.attachments.length, 2);
+      assert.equal(gridReads, 1, 'metadata-only export never opens the GridFS stream');
+      if (excludeAttachments) {
+        for (const attachment of board.attachments) assert.equal(attachment.file, undefined);
+      } else {
+        assert.deepEqual(Buffer.from(board.attachments[0].file, 'base64'), bytes);
+        assert.deepEqual(Buffer.from(board.attachments[1].file, 'base64'), gridBytes);
+      }
       console.log('ok: complete JSON with HTML cards, attachments excluded =', excludeAttachments);
     }
     assert.deepEqual(fieldExportChecks.map(c => c.boardId), ['board1', 'board1'],
       'every JSON export consults the admin-only custom field guard for its board');
+    {
+      const exporter = { ...writer, _boardId: 'board1', _attachmentId: 'attachment2' };
+      const single = response();
+      await route(single, exporter);
+      assert.equal(JSON.parse(single.body).file, gridBytes.toString('base64'));
+      gridLength = gridBytes.length + 1;
+      const incomplete = response();
+      await route(incomplete, exporter);
+      assert.equal(incomplete.destroyed, true, 'an incomplete file must not finish as a valid download');
+      assert.equal(gridAborts, 1);
+      gridLength = gridBytes.length;
+      const disconnected = response();
+      disconnected.write = chunk => {
+        if (chunk !== '"') return true;
+        queueMicrotask(() => disconnected.emit('close'));
+        return false;
+      };
+      await assert.rejects(exporter.buildStream(disconnected), /Export response closed/);
+      assert.equal(gridAborts, 2, 'a disconnected client releases the GridFS cursor');
+      for (const event of ['close', 'drain', 'error']) assert.equal(disconnected.listenerCount(event), 0);
+      await assert.rejects(writeWithBackpressure({ destroyed: true }, 'data'), /Export response closed/);
+      gridReadEnabled = false;
+      const before = gridReads;
+      const denied = response();
+      await route(denied, exporter);
+      assert.equal(JSON.parse(denied.body).file, null, 'disabled reads never fall back to stale disk bytes');
+      assert.equal(gridReads, before);
+      gridReadEnabled = true;
+    }
     {
       refuseFieldExport = true;
       const res = response();

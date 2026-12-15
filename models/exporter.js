@@ -1,6 +1,7 @@
 import { csvCustomFieldHeader, csvCustomFieldUsesJsonValues } from '/models/lib/csvImportMapping';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { liveAttachments } from '/models/lib/attachmentSoftDelete';
+import { STORAGE_NAME_GRIDFS } from '/models/lib/fileStoreConstants';
 const { isOpenProjectPrincipalPath } = require('./lib/openProjectVersions');
 const Papa = require('papaparse');
 const { buildCsvCardRow } = require('./lib/exporterCsvRow');
@@ -44,6 +45,10 @@ function stripOpenProjectUserReferences(field) {
 // life of the socket. Always remove BOTH listeners once either settles.
 export function writeWithBackpressure(res, str) {
   return new Promise((resolve, reject) => {
+    if (res.destroyed || res.writableEnded) {
+      reject(new Error('Export response closed'));
+      return;
+    }
     if (res.write(str)) {
       resolve();
       return;
@@ -51,11 +56,15 @@ export function writeWithBackpressure(res, str) {
     const cleanup = () => {
       res.removeListener('drain', onDrain);
       res.removeListener('error', onError);
+      res.removeListener('close', onClose);
     };
     const onDrain = () => { cleanup(); resolve(); };
     const onError = err => { cleanup(); reject(err); };
+    const onClose = () => onError(new Error('Export response closed'));
     res.once('drain', onDrain);
     res.once('error', onError);
+    res.once('close', onClose);
+    if (res.destroyed || res.writableEnded) onClose();
   });
 }
 
@@ -82,7 +91,53 @@ export function isReadableStoredFilePath(storedPath, roots) {
   return isPathInsideAny(storedPath, roots || avatarStorageRoots());
 }
 
-// exporter maybe is broken since Gridfs introduced, add fs and path
+// A move to GridFS can leave the old disk path on the original version.
+// Only undefined allows a disk read. A disabled or missing GridFS file
+// must never fall back to that path. Load the read setting once per export.
+function gridFsAttachmentReader() {
+  let settings;
+  return async attachment => {
+    const original = attachment.versions?.original;
+    const id = original?.meta?.gridFsFileId;
+    if (!id && original?.storage !== STORAGE_NAME_GRIDFS) return undefined;
+    const { fileStoreStrategyFactory } = require('/models/attachments.server');
+    const strategy = fileStoreStrategyFactory.getFileStrategy(attachment, 'original');
+    if (strategy?.getStorageName() !== STORAGE_NAME_GRIDFS) return undefined;
+    if (!id || !/^[a-f0-9]{24}$/i.test(String(id))) return null;
+    settings ??= require('/models/attachmentStorageSettings').default.findOneAsync({});
+    if ((await settings)?.isStorageReadEnabled(STORAGE_NAME_GRIDFS) === false) return null;
+    return strategy.getReadStream() || null;
+  };
+}
+
+// A missing final GridFS chunk can look like a normal end of stream.
+// Check the length from the bucket, not the attachment's cached size.
+async function writeGridFsBytes(stream, write) {
+  let expected;
+  let size = 0;
+  let leftover = Buffer.alloc(0);
+  stream.once('file', file => { expected = file.length; });
+  try {
+    for await (const chunk of stream) {
+      if (!chunk.length) continue;
+      // Delay the opening quote so a missing file can still be JSON null.
+      if (!size) await write('"');
+      size += chunk.length;
+      const encoded = encodeAligned(leftover, chunk);
+      leftover = encoded.leftover;
+      if (encoded.piece) await write(encoded.piece);
+    }
+    if (expected !== undefined && size !== expected) throw new Error('Incomplete GridFS attachment');
+    await write(size ? encodeFinal(leftover) + '"' : '""');
+    return true;
+  } catch (error) {
+    await stream.abort();
+    // A missing file, like a missing disk path, leaves only metadata.
+    if (!size && error.code === 'ENOENT') return false;
+    throw error;
+  }
+}
+
 export class Exporter {
   constructor(boardId, attachmentId, options = {}) {
     this._boardId = boardId;
@@ -492,10 +547,7 @@ export class Exporter {
   // attachment file to base64 in 3-byte-aligned chunks — so peak memory stays
   // flat regardless of board size. The output is byte-for-byte the same shape
   // build() produces (same `_format`, same keys), so import round-trips.
-  //
-  // Only used for the full board export (no single-attachment id); the
-  // single-attachment path stays on build() since it returns one small object.
-  // ───────────────────────────────────────────────────────────────────────────
+  // A single attachment uses the same writer without the board wrapper.
   async buildStream(res) {
     await require('/server/lib/adminOnlyCustomFields').assertFieldExport(this._boardId, this._customFieldViewerId);
     await assertExportEnabled();
@@ -522,6 +574,22 @@ export class Exporter {
 
     // write-with-backpressure: pause when the socket buffer is full.
     const w = str => writeWithBackpressure(res, str);
+
+    const readGridFs = gridFsAttachmentReader();
+    if (this._attachmentId) {
+      const attachment = await attachmentsRaw.findOne(liveAttachments({
+        _id: this._attachmentId, 'meta.boardId': this._boardId,
+      }));
+      if (!attachment) return w('{}');
+      const stream = await readGridFs(attachment);
+      // Keep the existing individual file reader for non-GridFS storage.
+      if (stream === undefined) return w(JSON.stringify(await this.build()));
+      const { _id, meta, name, type } = attachment;
+      const head = { _id, cardId: meta?.cardId, source: meta?.source, name, type };
+      await w(JSON.stringify(head).slice(0, -1) + ',"file":');
+      if (!stream || !await writeGridFsBytes(stream, w)) await w('null');
+      return w('}');
+    }
 
     const noBoardId = { projection: { boardId: 0 } };
     const boardId = this._boardId;
@@ -624,7 +692,7 @@ export class Exporter {
         : (scoped
           ? { 'meta.cardId': { $in: scopedCardIds } }
           : await this._liveAttachments({ 'meta.boardId': boardId }, boardId));
-      const cursor = attachmentsRaw.find(attachmentSelector);
+      const cursor = attachmentsRaw.find(liveAttachments(attachmentSelector));
       let i = 0;
       for await (const att of cursor) {
         const head = {
@@ -640,6 +708,13 @@ export class Exporter {
         );
         await w((i++ ? ',' : '') + (this._excludeAttachments ? headJson : headJson.slice(0, -1)));
         if (!this._excludeAttachments) {
+          const stream = await readGridFs(att);
+          if (stream !== undefined) {
+            await w(',"file":');
+            if (!stream || !await writeGridFsBytes(stream, w)) await w('""');
+            await w('}');
+            continue;
+          }
           await w(',"file":"');
           const filePath = att.versions && att.versions.original && att.versions.original.path;
           // GHSA-4mxf-m8pq-xc9p class: the ATTACHMENT half of the same read. The
