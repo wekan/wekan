@@ -1452,6 +1452,15 @@ export receipt.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ae3987438bba09c6460a83e1579bb384674083a1">Verify that Jira saved exported hierarchy links</a>. Thanks to xet7.</summary>
+
+Jira API export reads back the parent of each newly created child issue.
+The receipt counts missing or changed parents as skipped, including in
+Cloud hierarchies with issue types above Epic.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
