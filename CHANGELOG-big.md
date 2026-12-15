@@ -1745,6 +1745,15 @@ could not be read, while saving other eligible edits.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/44a8773f52d38b37bfbef44da79edfe6c60e555d">Verify Jira custom estimate edit permissions before List Sync writes</a>. Thanks to xet7.</summary>
+
+Jira List Sync checks that the mapped estimate is still a writable
+numeric field. It only clears an optional field and reports unavailable
+estimate edits while allowing other eligible edits to proceed.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
