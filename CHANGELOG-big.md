@@ -1506,6 +1506,15 @@ the receipt reflects the result of the guarded description update.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2383e3c8a04b24083b3203f289d0c77ecf609faf">Report OpenProject work package titles changed on export</a>. Thanks to xet7.</summary>
+
+When OpenProject returns a work package subject in the creation
+response, WeKan compares it with the submitted title and reports
+differences in the export receipt.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
