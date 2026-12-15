@@ -1884,6 +1884,10 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         return warnings.join(' ');
       }
     }
+    if (current.lockVersion !== undefined && current.lockVersion !== lockVersion) {
+      warnings.push(`OpenProject work package ${id} changed before write-back; its lock version no longer matches.`);
+      return warnings.join(' ');
+    }
     if ((payload._links?.type || customUpdates.length) &&
         scalarAssignment(current, 'type') !== scalarAssignment(workPackage, 'type')) {
       warnings.push('OpenProject work package type changed before write-back; the edit form may have changed.');
