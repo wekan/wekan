@@ -1614,6 +1614,17 @@ The modern driver remains the choice for DNS SRV connections.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7d2b93d2c59fb8022ac45b9e0f4d16c71c439c41">Resume FreeBSD ARM64 Node runtime builds across CI stages</a>. Thanks to xet7.</summary>
+
+The Node runtime workflow now saves the FreeBSD ARM64 build before the
+runner's time limit and resumes it in the staged BSD build chain. The
+finished binary still has to pass the runtime checks before publication.
+
+[Node runtime workflow change](https://github.com/wekan/node-patches/commit/96760ce17afcbb38a32707f7154d6208798f181d).
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
