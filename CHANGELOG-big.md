@@ -1784,6 +1784,15 @@ as unconfirmed, leaving the local label edits pending.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f443f01c4937df7c36ef399dd90e68a5a14b6a2b">Confirm Jira label additions and removals during List Sync</a>. Thanks to xet7.</summary>
+
+WeKan reads the saved Jira labels after an update to confirm every
+requested addition and removal. Unconfirmed edits remain pending.
+Unrelated Jira labels can still change while the update runs.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
