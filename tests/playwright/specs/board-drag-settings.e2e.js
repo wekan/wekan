@@ -30,7 +30,14 @@ test(`board drag columns default checked, persist independently and update sorta
     for (const kind of kinds) {
       const checkbox = page.locator(`.js-board-drag-setting[data-kind="${kind}"]`);
       await expect(checkbox).toBeChecked();
+      const fields = {
+        swimlane: 'allowsSwimlaneDragging', list: 'allowsListDragging', card: 'allowsCardDragging',
+        checklist: 'allowsChecklistDragging', item: 'allowsChecklistItemDragging', subtask: 'allowsSubtaskDragging',
+      };
       await checkbox.uncheck();
+      await expect.poll(() => db.findOne('boards', { _id: board.boardId })[fields[kind]]).toBe(false);
+      // The HTML5 board redraws its settings after saving.
+      await expect.poll(() => page.evaluate(() => window.up?.network?.isBusy() ?? false)).toBe(false);
       await expect(checkbox).toBeEnabled();
       await expect(checkbox).not.toBeChecked();
     }
