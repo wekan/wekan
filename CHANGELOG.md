@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.59 2026-12-15 WeKan ® release
 
 The **Unix bundle launcher** now shuts down WeKan and its
 bundled FerretDB when it receives a stop signal. **List permissions** now
@@ -13,7 +13,7 @@ apply when moving entire lists and swimlanes in a selection. WeKan also
 checks **Cloud Panel customer identities**, **OIDC invitations** and
 **Shop order destinations** before granting access.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.59](CHANGELOG-big.md#v1359-2026-12-15-wekan--release)
 
 # v13.58 2026-12-15 WeKan ® release
 
@@ -60,13 +60,3 @@ run npm without the V8 JIT under QEMU and build native addons with verified
 Node.js headers.
 
 [All changes in v13.55](CHANGELOG-big.md#v1355-2026-12-13-wekan--release)
-
-# v13.54 2026-12-12 WeKan ® release
-
-Import and sync YouTrack projects, Zenkit collections and
-Focalboard boards directly through their APIs. Jira Cloud description edits
-preserve embedded links, and OpenProject Sync preserves more source fields and
-concurrent edits. Platform release jobs report missing artifacts and retry
-bundle downloads. Continuous backup tests handle watcher startup failures.
-
-[All changes in v13.54](CHANGELOG-big.md#v1354-2026-12-12-wekan--release)

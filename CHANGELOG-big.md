@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.59 2026-12-15 WeKan ® release
 
 **In short:** The **Unix bundle launcher** now shuts down WeKan and its
 bundled FerretDB when it receives a stop signal. **List permissions** now
