@@ -356,6 +356,18 @@ other items, and a local CodeQL scan verified the mail and webhook fixes.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5b7f507eadb42ca6ecf3e93489fe6cfc8bdd5c18">Verify OpenProject's version catalog for API export</a>. Thanks to xet7.</summary>
+
+OpenProject 18.0.2 saved and returned both target and observed version
+assignments. The public OpenProject Community workspace returned all 365
+versions even with a page size of three, consistent with the
+[unpaginated version catalog in OpenProject 18.0.2](https://github.com/opf/openproject/blob/v18.0.2/lib/api/v3/versions/version_collection_representer.rb).
+WeKan's export regression verifies both assignments across multiple
+catalog pages when supplied by the destination.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
