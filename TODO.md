@@ -203,6 +203,12 @@ details; WeKan's are below.
   [v13.57 release](https://github.com/wekan/wekan/releases/tag/v13.57).
   The [original Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-e369c2776d556e5a14d5661a2a339fbf/+build/3387159)
   is still queued. Keep newer revisions in the Store channels.
+- Verify publication of the v13.58 RISC-V WeKan and Ondra Snaps. The
+  [hosted job](https://github.com/wekan/wekan/actions/runs/49443141739/job/152209520339)
+  is waiting for Launchpad. If it does not publish the pair, use the
+  strict-tested packages and SHA-256 files staged in
+  `.tools/recovery/v13.58-riscv64-snap/`. Verify both GitHub release assets
+  and the RISC-V Snap Store channels.
 - Recover the v13.58 standard Windows single-file executables for x64,
   ARM64 and x86 with Release All Missing. The
   [release smoke jobs](https://github.com/wekan/wekan/actions/runs/49443141739)
