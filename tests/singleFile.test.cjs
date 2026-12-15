@@ -696,6 +696,19 @@ test('waitUntilStarted: true once the pid file names the new process; false if i
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('the single-file builder runs as a CLI through a linked directory', () => {
+  const dir = tmp('single-file-linked-builder-');
+  try {
+    const linked = path.join(dir, 'builder');
+    fs.symlinkSync(SF, linked, 'junction');
+    const result = spawnSync(process.execPath, [path.join(linked, 'build.mjs')], { encoding: 'utf8' });
+    assert.equal(result.status, 1, result.error?.message || result.stderr);
+    assert.match(result.stderr, /single-file build: --bundle is required/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('build, start, status, version, menu and stop a real single executable', {
   skip: (!HAS_VFS && 'needs --build-sea with useVfs (Node.js 26.11+)')
     || (!HAS_SEA && 'this Node.js was compiled without single executable applications (Homebrew\'s is)')
