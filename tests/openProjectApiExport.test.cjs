@@ -264,6 +264,19 @@ test('creates work packages in the chosen project in card order', async () => {
   assert.deepEqual(sent[1].body, { subject: 'Second' });
 });
 
+test('reports a changed subject when the OpenProject creation response includes it', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  for (const [subject, skipped] of [['First', false], ['Rewritten by the destination', true], [null, true]]) {
+    const result = await createOpenProjectWorkPackages(credentials, '5', [cards[0]], async (url, { method, body }) => {
+      assert.equal(method, 'POST');
+      assert.equal(body.subject, 'First');
+      return { ...packageResponse(1), subject };
+    });
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }], remaining: 0,
+      ...(skipped ? { skippedWorkFields: 1 } : {}) });
+  }
+});
+
 test('reports when OpenProject omits or changes the description in the creation response', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const description = '## Details';
