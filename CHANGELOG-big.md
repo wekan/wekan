@@ -1845,6 +1845,15 @@ and any accompanying workflow transition.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/411207d2dba9423bf8cf0867416014361b86f231">Recheck OpenProject work package type before saving custom fields</a>. Thanks to xet7.</summary>
+
+List Sync checks the work package type again after form validation.
+If the type changed or disappeared, WeKan reports the conflict and
+skips the pending update because the edit form may have changed.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
