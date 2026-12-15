@@ -113,6 +113,16 @@ a service manager or smoke test no longer leaves the stack running.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/78b67fcc023fa8ba1f6617d49d399cbc15eb8654">Verify the ARMHF AppImage startup fix in v13.58</a>. Thanks to xet7.</summary>
+
+The [v13.58 ARMHF job](https://github.com/wekan/wekan/actions/runs/49443141739/job/152209738492)
+ran bundled Node.js v26.15.0 and reached the database health and sign-in
+endpoints under QEMU. The attached AppImage matched its published SHA-256
+and MD5 checksums.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
