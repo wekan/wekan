@@ -150,6 +150,14 @@ recovery also stops the temporary page.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/593350dc70e5dcccba6e9deeb563439a350cb42b">Stop single-file WeKan when bundled FerretDB exits unexpectedly</a>. Thanks to xet7.</summary>
+
+The single-file launcher stops the WeKan server and reports the
+FerretDB exit status if its bundled database process exits first.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
