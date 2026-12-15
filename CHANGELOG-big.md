@@ -1527,6 +1527,15 @@ Comments can link directly to the confirmed copies.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/47c2f0c90985b05d4e8fa318b8d4a7e9e694c632">Confirm the duration OpenProject derives from exported dates</a>. Thanks to xet7.</summary>
+
+When WeKan exports both scheduling dates, OpenProject calculates the
+work package duration. The export receipt accepts a matching calculated
+duration and reports a missing or different value.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
