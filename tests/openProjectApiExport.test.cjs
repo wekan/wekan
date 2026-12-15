@@ -774,6 +774,22 @@ test('exports synced effort clears only when the create form confirms optional w
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 41 }], remaining: 0, skippedWorkFields: 2 });
 });
 
+test('confirms the duration OpenProject derives from exported calendar dates', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const card = { ...cards[0], startAt: '2026-12-03', dueAt: '2026-12-06', workFields: { duration: 'P4D' } };
+  for (const [duration, skippedWorkFields] of [['P4DT0H', 0], ['P5D', 1], [undefined, 1]]) {
+    const result = await createOpenProjectWorkPackages(credentials, '5', [card], async (url, { body }) => {
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {} } };
+      assert.equal(Object.hasOwn(body, 'duration'), false);
+      assert.equal(body.startDate, card.startAt);
+      assert.equal(body.dueDate, card.dueAt);
+      return { ...packageResponse(1), ...body, duration };
+    });
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }], remaining: 0,
+      ...(skippedWorkFields ? { skippedWorkFields } : {}) });
+  }
+});
+
 test('exports mapped scheduling fields only when consistent and writable', async () => {
   const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportScalarFields } =
     await import('../models/lib/openProjectApiExport.js');

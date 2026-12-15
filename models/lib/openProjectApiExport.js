@@ -393,6 +393,7 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
     else skipped += 1;
   }
   let automatic = false;
+  let derivedDuration;
   for (const { remote, sourceReference } of workFields) {
     if (sourceReference || !Object.hasOwn(values, remote)) continue;
     const value = values[remote];
@@ -422,8 +423,9 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
       else skipped += 1;
     } else if (remote === 'duration') {
       // Let the destination derive duration when both calendar dates are supplied.
-      if (!(startDate && dueDate) && (value === null || OPENPROJECT_TEXT_FIELDS.duration.valid(value))) payload[remote] = value;
-      else skipped += 1;
+      if (value !== null && !OPENPROJECT_TEXT_FIELDS.duration.valid(value)) skipped += 1;
+      else if (startDate && dueDate) derivedDuration = value;
+      else payload[remote] = value;
     } else if (remote === 'milestone') {
       if (value === true) payload.milestone = true;
       else if (value !== false) skipped += 1;
@@ -445,7 +447,7 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
       } else skipped += 1;
     } else skipped += 1;
   }
-  return { payload, skipped, automatic };
+  return { payload, skipped, automatic, derivedDuration };
 }
 
 export function allowedWorkLink(value, property, path, titleField = 'name', servicePath = '', base) {
@@ -1791,6 +1793,9 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     }
     // Cleared values are already checked with the form-confirmed scalars.
     if (typeof body.duration === 'string' && !sameOpenProjectDuration(result.duration, body.duration)) skipped += 1;
+    if (work.derivedDuration !== undefined &&
+        (work.derivedDuration === null ? result.duration !== null
+          : !sameOpenProjectDuration(result.duration, work.derivedDuration))) skipped += 1;
     for (const field of confirmedWorkLinks) {
       if (field === 'status' && completionStatus) continue;
       const expected = body._links?.[field];
