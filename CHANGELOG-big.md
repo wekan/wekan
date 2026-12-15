@@ -1510,8 +1510,11 @@ the receipt reflects the result of the guarded description update.
 <summary><a href="https://github.com/wekan/wekan/commit/2383e3c8a04b24083b3203f289d0c77ecf609faf">Report OpenProject work package titles changed on export</a>. Thanks to xet7.</summary>
 
 When OpenProject returns a work package subject in the creation
-response, WeKan compares it with the submitted title and reports
-differences in the export receipt.
+response, WeKan compares it with the submitted title. If the response
+omits the subject but identifies the work package by its self link,
+WeKan reads it back and reports a changed or unconfirmed title.
+
+[Read-back verification](https://github.com/wekan/wekan/commit/c9b2ead90603db7cce9953c975685c55897612ee).
 
 </details>
 
