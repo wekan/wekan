@@ -1582,6 +1582,15 @@ were removed from the verification backlog.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6680e8fcb87cff9c60b980e156cf45934d223f7a">Verify closure of ferretdb-test Dependabot alerts 99–101</a>. Thanks to xet7.</summary>
+
+The December 15 GitHub Dependabot export confirms that alerts 99–101
+are fixed. The published Node, Bun, and Deno lockfiles no longer contain
+the reported dependency.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
