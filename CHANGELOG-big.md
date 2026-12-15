@@ -1765,6 +1765,16 @@ Admin Panel setting. The board controls also passed in Chrome for Testing
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/616234d7b3fde77aec88e782323876b01ea92631">Confirm Jira priority edits during List Sync</a>. Thanks to xet7.</summary>
+
+List Sync checks the saved Jira issue after setting or clearing its
+priority. If Jira returns a different value or the saved issue cannot
+be verified, WeKan keeps the local edit pending and reports the failed
+confirmation.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
