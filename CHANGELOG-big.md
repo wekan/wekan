@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.58 2026-12-15 WeKan ® release
 
 **In short:** **OpenProject** API export and List Sync handle people
 assignments on servers installed under a URL prefix. Export resolves

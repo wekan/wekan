@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.58 2026-12-15 WeKan ® release
 
 **OpenProject** API export and List Sync handle people
 assignments on servers installed under a URL prefix. Export resolves
@@ -15,7 +15,7 @@ Export also preserves workspace label IDs when labels share a name.
 The database guide and Compose cover Amazon DocumentDB and Azure Cosmos DB.
 Security reports can recover cancelled build logs from GitHub Actions archives.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.58](CHANGELOG-big.md#v1358-2026-12-15-wekan--release)
 
 # v13.57 2026-12-14 WeKan ® release
 
@@ -60,14 +60,3 @@ concurrent edits. Platform release jobs report missing artifacts and retry
 bundle downloads. Continuous backup tests handle watcher startup failures.
 
 [All changes in v13.54](CHANGELOG-big.md#v1354-2026-12-12-wekan--release)
-
-# v13.53 2026-12-12 WeKan ® release
-
-Card values and List Sync conflict previews distinguish
-OpenProject choices with the same display name, including same-name reviewers.
-Sync still resolves each choice by its stored ID. Windows bundle staging
-uses Python to extract Caddy. ARMHF AppImage packing uses a native ARM64
-packer, and the Android ARMv7 build uses QEMU to start Termux.
-Keycloak group sync works on repeat sign-ins.
-
-[All changes in v13.53](CHANGELOG-big.md#v1353-2026-12-12-wekan--release)
