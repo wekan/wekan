@@ -1417,6 +1417,16 @@ test('OpenProject Sync writes prefixed assignee and responsible choices only aft
     upstream, { responsible: responsible.href }), /moved to a different project/);
   assert.deepEqual(moved.calls.map(call => call.options.method || 'GET'), ['POST', 'GET']);
 
+  for (const project of [undefined, { href: null }, { href: 'https://other.example.test/api/v3/projects/5' }]) {
+    const unconfirmed = harness([
+      form('responsible', source.url + responsible.href),
+      { body: { ...upstream, _links: { ...upstream._links, project } } },
+    ]);
+    assert.match(await unconfirmed.context.updateOpenProjectWorkPackage(source, { token: 'fixture' },
+      upstream, { responsible: responsible.href, title: 'Local edit' }), /did not confirm the work package project/);
+    assert.deepEqual(unconfirmed.calls.map(call => call.options.method || 'GET'), ['POST', 'GET']);
+  }
+
   const wrongReceipt = harness([{ body: {
     id: 41, subject: 'Renamed', _links: { project: { href: '/api/v3/workspaces/6' } },
   } }]);

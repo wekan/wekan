@@ -1875,9 +1875,14 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       warnings.push(`OpenProject did not confirm the identity of work package ${id} before write-back.`);
       return warnings.join(' ');
     }
-    if (!matchesCurrentProject(currentResponse)) {
-      warnings.push('OpenProject work package moved to a different project before write-back.');
-      return warnings.join(' ');
+    if (projectId) {
+      const currentProjectId = openProjectWriteBackProjectId(currentResponse, base);
+      if (currentProjectId !== projectId) {
+        warnings.push(currentProjectId
+          ? 'OpenProject work package moved to a different project before write-back.'
+          : 'OpenProject did not confirm the work package project before write-back.');
+        return warnings.join(' ');
+      }
     }
     if ((payload._links?.type || customUpdates.length) &&
         scalarAssignment(current, 'type') !== scalarAssignment(workPackage, 'type')) {
