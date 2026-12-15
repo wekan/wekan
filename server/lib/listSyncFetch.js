@@ -750,16 +750,17 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
       else skippedStartDate = true;
     }
   }
-  if (!Object.keys(fields).length && !timetracking) return result(false);
   if (timetracking) {
     const previous = issue.fields?.timetracking;
     const latest = current.fields?.timetracking;
-    const changed = Object.keys(timetracking).some(field => {
+    const eligible = Object.entries(timetracking).filter(([field]) => {
       const seconds = field + 'Seconds';
-      return !Object.hasOwn(previous || {}, seconds) || !Object.hasOwn(latest || {}, seconds) || latest[seconds] !== previous[seconds];
+      return Object.hasOwn(previous || {}, seconds) && Object.hasOwn(latest || {}, seconds) && latest[seconds] === previous[seconds];
     });
-    if (changed) return result(false);
+    skippedEstimates += Object.keys(timetracking).length - eligible.length;
+    timetracking = eligible.length ? Object.fromEntries(eligible) : undefined;
   }
+  if (!Object.keys(fields).length && !timetracking) return result(false);
   if (!await assertCurrent()) return result(false);
   try {
     await writeSyncJson(url, 'PUT', auth, {

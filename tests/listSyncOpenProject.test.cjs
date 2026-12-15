@@ -1998,6 +1998,28 @@ test('Jira confirms each selected estimate independently in the same project', a
   }
 });
 
+test('Jira preserves upstream estimate changes while still sending current estimates', async () => {
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const time = { originalEstimateSeconds: 3600, remainingEstimateSeconds: 1800 };
+  const issue = { id: '10', key: 'DEMO-1', fields: { timetracking: time } };
+  const metadata = { body: { fields: { timetracking: { operations: ['edit'] } } } };
+  const edit = { originalEstimate: '75m', remainingEstimate: '0m' };
+  for (const [currentTime, accepted, savedTime] of [
+    [{ ...time, originalEstimateSeconds: 7200 }, { remainingEstimate: '0m' }, { originalEstimateSeconds: 7200, remainingEstimateSeconds: 0 }],
+    [{ originalEstimateSeconds: 3600 }, { originalEstimate: '75m' }, { originalEstimateSeconds: 4500 }],
+    [{}, undefined, undefined],
+  ]) {
+    const current = { ...issue, fields: { timetracking: currentTime } };
+    const saved = { ...issue, fields: { timetracking: savedTime, project: { key: 'DEMO' } } };
+    const { context, calls } = harness([metadata, { body: current },
+      ...(accepted ? [{ status: 204 }, { body: saved }] : [])], { require });
+    const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue, {}, async () => true, edit);
+    assert.deepEqual({ ...result }, { updated: !!accepted, skippedStartDate: false, skippedEstimates: accepted ? 1 : 2 });
+    if (accepted) assert.deepEqual(JSON.parse(calls[2].options.body), { update: { timetracking: [{ edit: accepted }] } });
+    else assert.equal(calls.length, 2);
+  }
+});
+
 test('Jira skips unavailable time estimate edits and still writes an eligible title', async () => {
   const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
   const issue = { id: '10', key: 'DEMO-1', fields: { summary: 'Old', timetracking: { remainingEstimateSeconds: 1800 } } };
