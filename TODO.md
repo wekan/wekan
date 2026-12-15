@@ -198,15 +198,11 @@ details; WeKan's are below.
   Run the Windows native addon checker from the current checkout so it
   includes Canvas for the staged ZIPs. Run the startup checks, package the tested
   bundles, then build and test their single-file executables before upload.
-- Verify publication of the v13.57 WeKan and Ondra RISC-V Snaps. Both
-  were absent from the December 15 GitHub asset inventory. The
-  [GitHub waiter](https://github.com/wekan/wekan/actions/runs/49358681827/job/151923051278)
-  ended successfully after handing off the pending build, with all
-  publication steps skipped. The linked
-  [Launchpad build 3387159](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-e369c2776d556e5a14d5661a2a339fbf/+build/3387159)
-  still reports `Needs building`. The last estimated finish was December 17.
-  When Launchpad finishes, rerun the RISC-V matrix job to reconnect to that
-  build. Verify both release assets and their Snap Store channels.
+- Attach the recovered v13.57 RISC-V WeKan and Ondra Snaps and their
+  SHA-256 files from `.tools/recovery/v13.57-riscv64-snap/` to the
+  [v13.57 release](https://github.com/wekan/wekan/releases/tag/v13.57).
+  The [original Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-e369c2776d556e5a14d5661a2a339fbf/+build/3387159)
+  is still queued. Keep newer revisions in the Store channels.
 - Recover the v13.58 standard Windows single-file executables for x64,
   ARM64 and x86 with Release All Missing. The
   [release smoke jobs](https://github.com/wekan/wekan/actions/runs/49443141739)
