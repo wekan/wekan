@@ -1461,6 +1461,15 @@ Cloud hierarchies with issue types above Epic.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f0c686d6fd90b8e50effbe699dd9750dd68fab2e">Verify that Jira saved exported issue labels</a>. Thanks to xet7.</summary>
+
+Jira API export reads back issue labels and reports each missing or
+changed label in the export receipt. Additional destination labels
+and changes to label order are accepted.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
