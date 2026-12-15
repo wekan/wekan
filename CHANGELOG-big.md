@@ -1470,6 +1470,15 @@ and changes to label order are accepted.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4b1c740b514c0da88e7b784f1ab517c24b143faa">Verify that Jira saved exported story points</a>. Thanks to xet7.</summary>
+
+Jira API export reads back the destination's story points field and
+reports missing or changed values in the export receipt. An explicitly
+saved zero verifies successfully.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
