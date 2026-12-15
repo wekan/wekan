@@ -1713,7 +1713,8 @@ test('Jira confirms Start and due date clears independently on the same issue', 
   const field = 'customfield_105';
   const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
   const issue = { id: '10', key: 'DEMO-1', fields: { [field]: '2028-02-29', duedate: '2028-03-05' } };
-  const metadata = { body: { fields: { [field]: { schema: { type: 'date' }, operations: ['set'], required: false } } } };
+  const editableDate = { schema: { type: 'date' }, operations: ['set'], required: false };
+  const metadata = { body: { fields: { [field]: editableDate, duedate: editableDate } } };
   for (const [dates, project, startConfirmed, dueConfirmed] of [
     [{ [field]: null, duedate: null }, 'DEMO', true, true],
     [{ [field]: null }, 'DEMO', true, false],
@@ -1727,6 +1728,24 @@ test('Jira confirms Start and due date clears independently on the same issue', 
     assert.equal(result.skippedStartDate, !startConfirmed);
     assert.equal(Boolean(result.skippedDueDate), !dueConfirmed);
     assert.equal(new URL(calls[3].url).searchParams.get('fields'), `duedate,${field},project`);
+  }
+});
+
+test('Jira due date write-back omits a hidden, read-only or required clear while saving the title', async () => {
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const issue = { id: '10', key: 'DEMO-1', fields: { duedate: '2028-03-05', summary: 'Old' } };
+  const date = { schema: { type: 'date' }, operations: ['set'], required: false };
+  for (const [metadata, value] of [
+    [{ status: 404 }, '2028-03-09'],
+    [{ body: { fields: { duedate: { ...date, operations: [] } } } }, '2028-03-09'],
+    [{ body: { fields: { duedate: { ...date, required: true } } } }, null],
+  ]) {
+    const saved = { ...issue, fields: { summary: 'New', project: { key: 'DEMO' } } };
+    const { context, calls } = harness([metadata, { body: issue }, { status: 204 }, { body: saved }], { require });
+    const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue,
+      { summary: 'New', duedate: value }, async () => true);
+    assert.deepEqual({ ...result }, { updated: true, skippedStartDate: false, skippedDueDate: true });
+    assert.deepEqual(JSON.parse(calls[2].options.body), { fields: { summary: 'New' } });
   }
 });
 
