@@ -1802,6 +1802,24 @@ test('Jira confirms the saved priority or clear before advancing the label basel
   }
 });
 
+test('Jira preserves an upstream description or environment edit while saving the other field', async () => {
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const issue = { id: '10', key: 'DEMO-1', fields: { description: 'Old description', environment: 'Old environment' } };
+  const metadata = { body: { fields: { environment: { operations: ['set'] } } } };
+  for (const [stale, accepted, skipped] of [
+    ['description', 'environment', 'skippedDescription'],
+    ['environment', 'description', 'skippedEnvironment'],
+  ]) {
+    const current = { ...issue, fields: { ...issue.fields, [stale]: 'Upstream edit' } };
+    const saved = { ...issue, fields: { project: { key: 'DEMO' }, [accepted]: 'Local edit' } };
+    const { context, calls } = harness([metadata, { body: current }, { status: 204 }, { body: saved }], { require });
+    const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue,
+      { description: 'Local edit', environment: 'Local edit' }, async () => true);
+    assert.deepEqual({ ...result }, { updated: true, skippedStartDate: false, [skipped]: true });
+    assert.deepEqual(JSON.parse(calls[2].options.body), { fields: { [accepted]: 'Local edit' } });
+  }
+});
+
 test('Jira preserves upstream date changes while applying other current edits', async () => {
   const start = 'customfield_105';
   const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
@@ -1859,8 +1877,8 @@ test('Jira Environment writes require edit permission, an unchanged issue and a 
       [[metadata(['set']), { body: issue }, { status: 204 }, saved({})], null, true, true, true],
       [[metadata(['set']), { body: issue }, { status: 204 }, saved({ environment: original })], edit, true, true, true],
       [[metadata(['set']), { body: issue }], edit, false, false, false],
-      [[metadata(['set']), { body: { ...issue, fields: { environment: null } } }], edit, true, false, false],
-      [[metadata(['set']), { body: { ...issue, fields: {} } }], edit, true, false, false],
+      [[metadata(['set']), { body: { ...issue, fields: { environment: null } } }], edit, true, false, true],
+      [[metadata(['set']), { body: { ...issue, fields: {} } }], edit, true, false, true],
       [[metadata([])], edit, true, false, true],
       [[metadata(['set'], true)], null, true, false, true],
     ]) {
