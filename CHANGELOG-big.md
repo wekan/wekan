@@ -97,6 +97,24 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The **Unix bundle launcher** now shuts down WeKan and its
+bundled FerretDB when it receives a stop signal.
+
+This release fixes the following bundle behavior:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3914b4162897ef48250d71cbf70d0fa672d4f9b7">Stop bundled WeKan and FerretDB together</a>. Thanks to xet7.</summary>
+
+The Unix bundle launcher now forwards shutdown to WeKan and bundled
+FerretDB and waits for them to exit. Sending TERM to the launcher from
+a service manager or smoke test no longer leaves the stack running.
+
+</details>
+
+Thanks to above GitHub users for their contributions.
+
 # v13.58 2026-12-15 WeKan ® release
 
 **In short:** **OpenProject** API export and List Sync handle people

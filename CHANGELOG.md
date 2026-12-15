@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The **Unix bundle launcher** now shuts down WeKan and its
+bundled FerretDB when it receives a stop signal.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.58 2026-12-15 WeKan ® release
 
 **OpenProject** API export and List Sync handle people
