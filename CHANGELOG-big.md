@@ -1551,6 +1551,17 @@ before multiplying the dimensions or allocating an image.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/25418fd3c1f3c74ff6ca027888f34ab2ad504266">Escape quoted values in Caddy webhook messages</a>. Thanks to xet7.</summary>
+
+Webhook messages escape quotes within substituted names and titles.
+Placeholder-shaped text in a substituted value stays literal, and the
+structured JSON fields still carry the original values.
+
+[Caddy plugin change](https://github.com/wekan/caddy-wekan-plugin/commit/3625c4c47eeee4201cc275b3c6d3ebae50881ca5).
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
