@@ -28,7 +28,7 @@ for (const enabled of [false, true]) {
       } else if (kind === 'swimlane') {
         await bp.switchToSwimlanesView();
         await page.locator('.js-open-add-swimlane-menu').first().click();
-        input = page.locator('.swimlane-name-input');
+        input = page.locator('.swimlane-name-input:visible');
         count = () => db.find('swimlanes', { boardId: board.boardId, title }).length;
       } else if (kind === 'list') {
         await page.locator(`#js-list-${board.listIds[0]} .js-add-list-here`).click();
