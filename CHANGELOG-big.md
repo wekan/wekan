@@ -1889,6 +1889,14 @@ List Sync reports the concurrent edit before sending the pending update.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/41ad9dc36c632ee9b735bd50e7cec5fc08057aac">Check OpenProject lock version in edit form previews</a>. Thanks to xet7.</summary>
+
+When an OpenProject edit form includes a lock version, List Sync
+only accepts the preview if it matches the version being edited.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
