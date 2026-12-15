@@ -66,6 +66,16 @@ assert.equal(parseDueAt({ dueAt: '2026-09-15T14:30:00+02:00' }).dueAt.toISOStrin
  assert.equal(itemResponse.code, 400); assert.equal(itemUpdates.length, 2);
  await itemHandler({ ...itemReq({ dueAt: date }), params: { ...itemReq({}).params, checklistId: 'other' } }, {});
  assert.equal(itemResponse.code, 404); assert.equal(itemUpdates.length, 2);
+ await itemHandler(itemReq({ title: '  ', isFinished: true, dueAt: null }), {});
+ assert.equal(itemResponse.code, 400);
+ assert.equal(itemUpdates.length, 2, 'a rejected edit must not clear the deadline');
+ await itemHandler(itemReq({ title: 'New', isFinished: 'unchecked', dueAt: null }), {});
+ assert.equal(itemResponse.code, 200);
+ assert.equal(itemUpdates.length, 3, 'all fields change in one update');
+ const modifier = itemUpdates[2][1];
+ assert.equal(modifier.$set.title, 'New');
+ assert.equal(modifier.$set.isFinished, false);
+ assert.equal(modifier.$unset.dueAt, '');
  const model = read('models/checklists.js'); const field = model.match(/dueAt:\s*{[^}]*}/)[0]; assert.match(field, /type: Date/); assert.match(field, /optional: true/); assert.doesNotMatch(field, /defaultValue/);
  const jade = read('client/components/cards/checklists.jade'); assert.match(jade, /\+checklistDueDate\(checklist=checklist canModifyCard=canModifyCard\)/);
  assert.match(jade, /template\(name="editChecklistDueDatePopup"\)\n  \+editDateForm/);

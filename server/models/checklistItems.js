@@ -227,10 +227,6 @@ WebApp.handlers.put(
       sendJsonResult(res, { code: 400, data: { error: deadline.error } });
       return;
     }
-    if (Object.prototype.hasOwnProperty.call(deadline, 'dueAt')) {
-      await ChecklistItems.direct.updateAsync({ _id: paramItemId },
-        deadline.dueAt === null ? { $unset: { dueAt: '' } } : { $set: { dueAt: deadline.dueAt } });
-    }
     function isTrue(data) {
       try {
         return data.toLowerCase() === 'true';
@@ -239,17 +235,23 @@ WebApp.handlers.put(
       }
     }
 
-    if (req.body.hasOwnProperty('isFinished')) {
-      await ChecklistItems.direct.updateAsync(
-        { _id: paramItemId },
-        { $set: { isFinished: isTrue(req.body.isFinished) } },
-      );
+    const $set = {};
+    if (Object.hasOwn(req.body, 'title')) {
+      if (typeof req.body.title !== 'string' || !req.body.title.trim()) {
+        sendJsonResult(res, { code: 400, data: { error: 'title must be a non-empty string' } });
+        return;
+      }
+      $set.title = req.body.title;
     }
-    if (req.body.hasOwnProperty('title')) {
-      await ChecklistItems.direct.updateAsync(
-        { _id: paramItemId },
-        { $set: { title: req.body.title } },
-      );
+    if (Object.hasOwn(req.body, 'isFinished')) {
+      $set.isFinished = isTrue(req.body.isFinished);
+    }
+    if (deadline.dueAt) $set.dueAt = deadline.dueAt;
+    const modifier = {};
+    if (Object.keys($set).length) modifier.$set = $set;
+    if (deadline.dueAt === null) modifier.$unset = { dueAt: '' };
+    if (Object.keys(modifier).length) {
+      await ChecklistItems.direct.updateAsync({ _id: paramItemId }, modifier);
     }
 
     sendJsonResult(res, {
