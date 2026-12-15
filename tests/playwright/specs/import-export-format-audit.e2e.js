@@ -201,7 +201,7 @@ const FIDELITY = {
       const fields = Object.fromEntries(db.find('customFields', { boardIds: card.boardId }).map(f => [f._id, f.name]));
       expect(Object.fromEntries(card.customFields.map(v => [fields[v._id], v.value])))
         .toEqual({
-          'Audit points': 5, 'Audit team': 'Blue',
+          'Audit points': 5, 'Audit team': 'Blue', 'Jira creator': 'Original Author',
           'Jira reporter': 'dummy', 'Jira source status': 'Audit list',
         });
       expect(card.sort).toBe(0);
@@ -328,6 +328,7 @@ for (const [source, want] of Object.entries(FIDELITY)) {
       await navigateInApp(page, `/import/${source}`);
       const input = read(source);
       if (source === 'asana') input.data[0].actual_time_minutes = 75;
+      if (source === 'jira') input.issues[0].fields.creator = { displayName: 'Original Author' };
       if (source === 'openproject') {
         const [workPackage] = input._embedded.elements;
         workPackage.storyPoints = 0;
