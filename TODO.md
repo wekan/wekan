@@ -232,13 +232,12 @@ details; WeKan's are below.
   hosted alert after the updated formatter is scanned.
 - Verify hosted closure of Caddy plugin template CSS alert 206 after
   CodeQL scans the updated sign-in template.
-- Verify the Caddy plugin's
-  [hosted test matrix](https://github.com/wekan/caddy-wekan-plugin/actions/runs/49346393375).
-  Go setup warned on all three platforms that it searched for dependency
-  files at the checkout root. The local workflow now points the cache
-  at the plugin's nested `go.sum`. The plugin also uses one scoped read
-  for REST card responses. The targeted regression passed three times
-  on macOS ARM64. Rerun the corrected matrix on all three hosted platforms.
+- Verify the Caddy WeKan plugin's Windows tests after the Excel thumbnail
+  fixture fix. The [December 15 matrix](https://github.com/wekan/caddy-wekan-plugin/actions/runs/49440810012)
+  passed on Linux and macOS. Windows rejected a colon in a generated
+  attachment fixture filename. The corrected test passed on macOS ARM64,
+  and the test package cross-compiled for Windows amd64. A hosted Windows
+  run is still needed.
 - Dependabot reports returned HTTP 403 in 15 repositories: migratemongo,
   minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
