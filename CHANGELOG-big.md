@@ -1497,6 +1497,15 @@ Data Center wiki markup, including links back to WeKan attachments.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/774373329ef23d77c0b1e1b2e841d4dd27d334ff">Verify that OpenProject saved the exported description</a>. Thanks to xet7.</summary>
+
+OpenProject API export checks the saved work package description and
+reports missing or changed text. When attachment links are rewritten,
+the receipt reflects the result of the guarded description update.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
