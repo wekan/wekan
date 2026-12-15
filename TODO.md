@@ -346,7 +346,10 @@ Completed import, export and sync changes are recorded in the
     an authorized account with shared and recurring tasks. Verify the
     reported local times and the card IDs after renames and reduced access.
     Verify direct export to a scratch collection and a repeated export that
-    leaves the already-created task in place.
+    leaves the already-created task in place. The live Radicale test covered
+    named time zones, recurrence exceptions, stable card IDs, missing tasks,
+    and repeated export. Repeat those checks with Tasks.org Cloud and its
+    shared collection permissions.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
