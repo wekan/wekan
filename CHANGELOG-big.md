@@ -1736,6 +1736,15 @@ reports omitted estimates and still saves other permitted edits.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4f211ed109084089fcfef934166389e5ab56cdda">Preserve Jira estimates changed upstream during List Sync</a>. Thanks to xet7.</summary>
+
+Jira List Sync checks original and remaining estimates independently
+before write-back. It reports an estimate that changed upstream or
+could not be read, while saving other eligible edits.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
