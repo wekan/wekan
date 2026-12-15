@@ -502,9 +502,12 @@ test('round-trips Jira Environment and reports when the destination does not all
     assert.equal(jiraIssueExtras(file.issues[0], { markdown: true }).custom_fields[JIRA_ENVIRONMENT_FIELD], environment);
     assert.equal(pruneImportDocument(file, ['dates'], 'jira').issues[0].fields.environment, undefined);
     const cards = [{ cardId: 'one', title: 'Issue', environment }];
-    for (const writable of [true, false]) {
+    for (const [writable, saved] of [[true, original], [true, null], [false, undefined]]) {
       const row = { fieldId: 'environment', operations: writable ? ['set'] : [] };
       const result = await createJiraIssues(credentials, 'PROJ', '10000', cards, async (url, options) => {
+        if (url.endsWith('/issue/PROJ-9?fields=project,environment')) {
+          return { key: 'PROJ-9', id: '10003', fields: { project: { key: 'PROJ' }, environment: saved } };
+        }
         if (options.method === 'GET') {
           assert.match(url, /createmeta\/PROJ\/issuetypes\/10000/);
           return { startAt: 0, total: 1, [version === '3' ? 'fields' : 'values']: [row] };
@@ -513,7 +516,7 @@ test('round-trips Jira Environment and reports when the destination does not all
         assert.deepEqual(options.body.fields.environment, writable ? original : undefined);
         return { key: 'PROJ-9', id: '10003' };
       });
-      assert.equal(result.skippedWorkFields, writable ? undefined : 1);
+      assert.equal(result.skippedWorkFields, saved === original ? undefined : 1);
     }
   }
 });
