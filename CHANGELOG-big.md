@@ -316,6 +316,15 @@ a DDP version 1 handshake with a disposable MongoDB on Ubuntu and Alpine.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/36e1834e4f593f744a38c359651e61b528072b09">Verify both v13.56 Bun Linux x64 single files</a>. Thanks to xet7.</summary>
+
+The staged executables passed health, sign-in, and DDP version 1 checks in
+a full x64 VM. The glibc build ran on Debian and the musl build ran in an
+Alpine userspace against a disposable MongoDB.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
