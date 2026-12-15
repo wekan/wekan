@@ -943,9 +943,9 @@ test('verifies dates and derived duration against the final OpenProject automati
   }
 });
 
-test('OpenProject export skips automatic scheduling when the preview keeps manual scheduling', async () => {
+test('OpenProject export skips automatic scheduling when the form rejects it or previews a different package revision', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
-  for (const mode of ['manual', 'moved']) {
+  for (const mode of ['manual', 'moved', 'stale']) {
     const calls = [];
     const result = await createOpenProjectWorkPackages(credentials, '5', [
       { cardId: 'one', title: 'Card', workFields: { scheduleManually: false } },
@@ -955,6 +955,7 @@ test('OpenProject export skips automatic scheduling when the preview keeps manua
       if (method === 'GET') return { ...packageResponse(1), lockVersion: 4, scheduleManually: true };
       return { _type: 'Form', _embedded: {
         schema: { scheduleManually: { writable: true } }, payload: { id: 1, scheduleManually: mode === 'manual',
+          lockVersion: mode === 'stale' ? 5 : 4,
           ...(mode === 'moved' ? { _links: { project: { href: '/api/v3/projects/6' } } } : {}) },
       } };
     });

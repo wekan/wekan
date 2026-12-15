@@ -1033,6 +1033,7 @@ async function applyAutomaticScheduling(base, headers, id, request, matchesDesti
     const { schema, payload, validationErrors } = form?._embedded || {};
     if (form?._type !== 'Form' || !matchesDestinationProject(payload) || schema?.scheduleManually?.writable !== true ||
         Object.keys(validationErrors || {}).length || (payload?.id !== undefined && payload.id !== id) ||
+        (payload?.lockVersion !== undefined && payload.lockVersion !== current.lockVersion) ||
         (payload?.scheduleManually !== undefined && payload.scheduleManually !== false)) return false;
     if (payload?._links?.self?.href !== undefined &&
         openProjectDurations.openProjectResourcePath(payload._links.self.href, base) !== `/api/v3/work_packages/${id}`) return false;
