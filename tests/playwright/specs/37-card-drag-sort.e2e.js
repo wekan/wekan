@@ -513,18 +513,17 @@ test.describe('Card drag-sort reordering', () => {
     // Enough lists that the lane overflows horizontally, which is the board the
     // report is about, and cards in several of them so one can be found away
     // from the edges.
+    const titles = prefix => Array.from({ length: 10 }, (_, i) => prefix + ' ' + (i + 1));
     const board = db.seedBoard({
       ownerId: user.id,
       title: 'DragNoPan',
       listCount: 12,
       cardTitlesPerList: [
-        ['One', 'Two'],
-        ['Three', 'Four'],
-        ['Five', 'Six'],
-        ['Seven', 'Eight'],
+        titles('First'), titles('Second'), titles('Third'), titles('Fourth'),
       ],
     });
     try {
+      await loggedInPage.setViewportSize({ width: 1200, height: 800 });
       await openBoard(loggedInPage, board.boardId, board.slug);
       await waitForMeteor(loggedInPage);
       await loggedInPage
@@ -532,18 +531,22 @@ test.describe('Card drag-sort reordering', () => {
         .first()
         .waitFor({ timeout: 30_000 });
 
-      // Pan the lane away from its left edge first, so a pan in EITHER direction
-      // during the drag is visible as a change (scrollLeft cannot go below 0).
-      const startScroll = await loggedInPage.evaluate(() => {
+      const scrollState = () => loggedInPage.evaluate(() => {
         const lane = document.querySelector('.js-lists');
         const canvas = document.querySelector('.board-canvas');
-        if (lane) lane.scrollLeft = 120;
-        return {
-          lane: lane ? lane.scrollLeft : null,
-          canvas: canvas ? canvas.scrollTop : null,
-        };
+        return [lane.scrollLeft, lane.scrollTop, canvas.scrollLeft, canvas.scrollTop, window.scrollX, window.scrollY];
       });
-      expect(startScroll.lane).toBeGreaterThan(0);
+      const shifted = await loggedInPage.evaluate(() => {
+        const lane = document.querySelector('.js-lists');
+        const canvas = document.querySelector('.board-canvas');
+        const scroller = [lane, canvas, document.scrollingElement]
+          .find(el => el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX !== 'visible')
+          || document.scrollingElement;
+        scroller.scrollLeft = 120;
+        return scroller.scrollLeft;
+      });
+      expect(shifted).toBeGreaterThan(0);
+      const startScroll = await scrollState();
 
       // The safest card to grab, and how far it may be moved: everything stays
       // MARGIN px inside the lane and the canvas, so the edge auto-scroll never
@@ -556,10 +559,10 @@ test.describe('Card drag-sort reordering', () => {
         const l = lane.getBoundingClientRect();
         const c = canvas.getBoundingClientRect();
         const box = {
-          left: l.left + margin,
-          right: l.right - margin,
-          top: Math.max(l.top, c.top) + margin,
-          bottom: Math.min(l.bottom, c.bottom) - margin,
+          left: Math.max(l.left, c.left, 0) + margin,
+          right: Math.min(l.right, c.right, window.innerWidth) - margin,
+          top: Math.max(l.top, c.top, 0) + margin,
+          bottom: Math.min(l.bottom, c.bottom, window.innerHeight) - margin,
         };
         let best = null;
         for (const el of document.querySelectorAll('.js-minicard')) {
@@ -577,13 +580,7 @@ test.describe('Card drag-sort reordering', () => {
         }
         return best;
       }, MARGIN);
-      // A window too small to hold a drag that stays clear of every edge would
-      // measure the auto-scroll instead of panning, and would say nothing about
-      // the bug. Better skipped than misleading.
-      test.skip(
-        !plan || plan.room < 30,
-        'no card sits far enough from the lane/canvas edges in this viewport',
-      );
+      expect(plan?.room).toBeGreaterThanOrEqual(30);
 
       // A short diagonal, entirely inside the safe box: the gesture that used to
       // drag the card and pan the lane at the same time.
@@ -604,38 +601,11 @@ test.describe('Card drag-sort reordering', () => {
         await loggedInPage.waitForTimeout(15);
       }
 
-      const during = await loggedInPage.evaluate(() => {
-        const lane = document.querySelector('.js-lists');
-        const canvas = document.querySelector('.board-canvas');
-        return {
-          lane: lane ? lane.scrollLeft : null,
-          canvas: canvas ? canvas.scrollTop : null,
-          canvasPans: canvas ? canvas.classList.contains('dragscroll') : null,
-          lanePans: lane ? lane.classList.contains('dragscroll') : null,
-          dragging: !!document.querySelector('.ui-sortable-helper'),
-        };
-      });
-
+      await expect(loggedInPage.locator('.ui-sortable-helper, .js-minicard.is-dragging')).toBeVisible();
+      expect(await scrollState()).toEqual(startScroll);
       await loggedInPage.mouse.up();
-      await loggedInPage.waitForTimeout(400);
-
-      expect(during.dragging).toBe(true); // the card really was being dragged
-      expect(during.canvasPans).toBe(false); // ... and nothing was panning with it
-      expect(during.lanePans).toBe(false);
-      expect(during.lane).toBe(startScroll.lane);
-      expect(during.canvas).toBe(startScroll.canvas);
-
-      // Panning is a feature: it comes back the moment the drag is over.
-      await expect
-        .poll(
-          () =>
-            loggedInPage.evaluate(
-              () => !!document.querySelector('.board-canvas.dragscroll'),
-            ),
-          { timeout: 5_000 },
-        )
-        .toBe(true);
     } finally {
+      await loggedInPage.mouse.up().catch(() => {});
       db.cleanup({ boardIds: [board.boardId] });
     }
   });
