@@ -1915,6 +1915,15 @@ change as skipped.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5e525f14e561e73909b97c7695f208b37ecf6097">Detect reused OpenProject version identities from catalog links</a>. Thanks to xet7.</summary>
+
+API export checks new version responses against the version links already
+in the destination catalog. A response that reuses an existing identity
+is reported as unconfirmed even if the catalog omitted the numeric ID.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
