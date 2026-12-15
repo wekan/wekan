@@ -1602,6 +1602,17 @@ missing-card response.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8ad9d0e80cdf9a3677dd46057070deb9ae6b8353">Keep the MongoDB 3.2 fixture on its direct loopback connection</a>. Thanks to xet7.</summary>
+
+The ferretdb-test MongoDB 3.2 fixture enables direct connection on its
+fixed loopback endpoint. The locked legacy driver accepts this option
+and the current driver remains available for DNS SRV connections.
+
+[Fixture change](https://github.com/wekan/ferretdb-test/commit/c1c6f09e50b91445c6994cfb61745bf2306f7c73).
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
