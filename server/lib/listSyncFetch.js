@@ -1049,10 +1049,21 @@ export async function updateJiraIssueOptions(source, credential, issue, optionCh
       skippedOptions.push(field);
     }
   }
+  const writtenFields = Object.keys(optionIds);
+  if (!writtenFields.length) return { optionIds, skippedOptions };
+  if (!await assertCurrent()) return { optionIds: {}, skippedOptions: [...skippedOptions, ...writtenFields] };
   const fields = Object.fromEntries(Object.entries(optionIds).map(([field, ids]) => [field, ids.map(id => ({ id }))]));
-  if (!Object.keys(fields).length) return { optionIds, skippedOptions };
-  if (!await assertCurrent()) return { optionIds: {}, skippedOptions: [...skippedOptions, ...Object.keys(fields)] };
   await writeSyncJson(url, 'PUT', auth, { fields }, true);
+  const saved = await fetchJson(`${url}?fields=${['project', ...writtenFields].join(',')}`, headers)
+    .then(result => result.body).catch(() => undefined);
+  const sameIssue = String(saved?.id) === String(issue.id) && saved.key === issue.key &&
+    saved.fields?.project?.key?.toUpperCase() === source.projectKey.toUpperCase();
+  for (const field of writtenFields) {
+    if (!sameIssue || JSON.stringify(jiraOptionIds(saved.fields[field])) !== JSON.stringify(optionIds[field])) {
+      delete optionIds[field];
+      skippedOptions.push(field);
+    }
+  }
   return { optionIds, skippedOptions };
 }
 

@@ -1731,6 +1731,33 @@ test('Jira confirms Start and due date clears independently on the same issue', 
   }
 });
 
+test('Jira verifies each saved component and affected version assignment independently', async () => {
+  const component = { id: '2', name: 'Frontend' };
+  const oldVersion = { id: '3', name: 'Old' };
+  const issue = { id: '10', key: 'DEMO-1', fields: { project: { key: 'DEMO' }, components: [], versions: [oldVersion] } };
+  const metadata = { body: { fields: {
+    components: { operations: ['set'], allowedValues: [component] },
+    versions: { operations: ['set'], required: false },
+  } } };
+  for (const [saved, confirmed, skipped] of [
+    [{ body: { ...issue, fields: { ...issue.fields, components: [component], versions: [] } } },
+      { components: ['2'], versions: [] }, []],
+    [{ body: { ...issue, fields: { ...issue.fields, components: [component], versions: undefined } } },
+      { components: ['2'] }, ['versions']],
+    [{ status: 403 }, {}, ['components', 'versions']],
+  ]) {
+    const { context, calls } = harness([metadata, { body: issue }, { status: 204 }, saved], {
+      require: () => require('../models/lib/jiraLabelWriteBack'),
+    });
+    const result = await context.updateJiraIssueOptions({ url: 'https://jira.example.test', projectKey: 'DEMO' },
+      { token: 'fixture' }, issue, { components: ['frontend'], versions: [] }, async () => true);
+    assert.deepEqual({ ...result.optionIds }, confirmed);
+    assert.deepEqual([...result.skippedOptions], skipped);
+    assert.deepEqual(JSON.parse(calls[2].options.body), { fields: { components: [{ id: '2' }], versions: [] } });
+    assert.equal(calls[3].url, calls[1].url);
+  }
+});
+
 test('Jira confirms the saved priority or clear before advancing the label baseline', async () => {
   const { jiraPriorityId } = require('../models/lib/jiraLabelWriteBack');
   const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
