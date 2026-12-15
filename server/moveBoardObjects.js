@@ -148,12 +148,13 @@ Meteor.methods({
     const needsList = roots.some(doc => ['card', 'checklist', 'item'].includes(doc.kind));
     if ((needsLane && !dest.swimlane) || (needsList && !dest.list)) throw new Meteor.Error('invalid-destination', 'Choose a destination swimlane and list.');
     const grouped = Object.fromEntries(kinds.map(kind => [kind, roots.filter(doc => doc.kind === kind)]));
-    // ListLockBulkBleed: a card, checklist or item leaves its card's list and
-    // lands in the destination list or on the destination card; any of those
-    // lists may refuse this role a write (#4527). Whole lists and swimlanes are
-    // board structure and keep the board's own rule.
-    const { assertListsWritable } = require('/server/lib/listPermissionGate');
-    const sourceListIds = [];
+    // Check the entire selection before moving anything. A swimlane carries
+    // both its bound lists and cards from shared lists (#4527).
+    const { assertListsWritable, assertSwimlaneListsWritable } = require('/server/lib/listPermissionGate');
+    for (const lane of grouped.swimlane) {
+      await assertSwimlaneListsWritable(this.userId, sourceBoard, lane._id);
+    }
+    const sourceListIds = grouped.list.map(list => list._id);
     for (const doc of roots) {
       if (doc.kind === 'card') sourceListIds.push((await Cards.findOneAsync(doc._id, { fields: { listId: 1 } }))?.listId);
       else if (doc.kind === 'checklist' || doc.kind === 'item') {

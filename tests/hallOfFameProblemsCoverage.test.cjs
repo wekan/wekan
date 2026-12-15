@@ -46,6 +46,7 @@ function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
 // response CARRIED, or only takes effect at build time, so there is no attempt to
 // attribute - not merely when nobody has written the key yet.
 const DELIBERATE = {
+  ListLockSelectionBleed: 'ordinary multi-selection moves can reach a refused list or swimlane',
   // 2026-10-02 additions.
   ArchiveBleed: 'a member who is not a board admin reaches the refusal by importing from a board page, which is ordinary use',
   AuthMethodBleed: 'the fix changed what the publication carries; unauthenticated subscriptions were already recorded',

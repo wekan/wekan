@@ -31,7 +31,7 @@ function loadGate({ lists, cards, records = [] }) {
   const allow = () => true;
   // eslint-disable-next-line no-new-func
   return new Function('require', 'Lists', 'Cards', 'allowIsBoardMemberWithWriteAccess', 'allowIsBoardMemberCommentOnly',
-    `${src}\nreturn { swimlaneRefusingListIds, assertSwimlaneListsWritable, assertSwimlaneListsNotRefused };`)(req, Lists, Cards, allow, allow);
+    `${src}\nreturn { assertListsWritable, swimlaneRefusingListIds, assertSwimlaneListsWritable, assertSwimlaneListsNotRefused };`)(req, Lists, Cards, allow, allow);
 }
 
 const board = { _id: 'b', permission: 'private',
@@ -67,6 +67,48 @@ test('negative: an open swimlane, the board admin and a missing swimlane pass', 
   assert.deepStrictEqual(await gate.swimlaneRefusingListIds('owner', board, 'lane'), []);
   assert.deepStrictEqual(await gate.swimlaneRefusingListIds('member', board, ''), []);
   await gate.assertSwimlaneListsWritable('owner', board, 'lane');
+});
+
+// Exercise the registered method through its first write. The real selection
+// and permission helpers run against the same source documents as the gate.
+function loadStructuralMove() {
+  const gate = loadGate({ lists, cards });
+  const firstWrite = new Error('first write');
+  const collection = docs => ({
+    findOneAsync: async id => docs[id],
+    updateAsync: async () => { throw firstWrite; },
+  });
+  const lanes = Object.fromEntries(['lane', 'empty-lane', 'open-lane', 'target'].map(_id =>
+    [_id, { _id, boardId: _id === 'target' ? 'other' : 'b' }]));
+  const methods = {};
+  const context = {
+    Meteor: { methods: handlers => Object.assign(methods, handlers), Error: MeteorError },
+    Match: { Optional() {}, OneOf() {} }, check() {}, requireBoardMutation() {},
+    Boards: collection({ b: board, other: { _id: 'other' } }),
+    Lists: collection(lists), Swimlanes: collection(lanes), Cards: collection({}),
+    Checklists: {}, ChecklistItems: {},
+    require: name => name === '/server/lib/listPermissionGate' ? gate : require('..' + name),
+  };
+  const src = read('server/moveBoardObjects.js').replace(/^import .*$/gm, '');
+  // eslint-disable-next-line no-new-func
+  new Function(...Object.keys(context), src)(...Object.values(context));
+  const move = (userId, selection) => methods.moveBoardObjects.call({ userId }, 'b', selection,
+    { boardId: 'other', swimlaneId: 'target' });
+  return { move, firstWrite };
+}
+
+test('structural moves check every source list and lane before the first write', async () => {
+  const { move, firstWrite } = loadStructuralMove();
+  const locked = { kind: 'list', id: 'locked' };
+  const lane = { kind: 'swimlane', id: 'lane' };
+  const openLane = { kind: 'swimlane', id: 'open-lane' };
+  for (const selection of [[locked], [lane], [{ kind: 'swimlane', id: 'empty-lane' }], [openLane, locked]]) {
+    await assert.rejects(move('member', selection), e => e.error === 'not-authorized');
+  }
+  for (const selection of [[{ kind: 'list', id: 'open' }], [openLane]]) {
+    await assert.rejects(move('member', selection), e => e === firstWrite);
+  }
+  await assert.rejects(move('owner', [lane, locked]), e => e === firstWrite);
 });
 
 function before(body, guard, write, name) {
