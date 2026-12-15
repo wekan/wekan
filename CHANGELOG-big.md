@@ -1627,6 +1627,15 @@ covers the deadline, resume, and restored timestamps.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7fb6d4620557a2764bcbcff4b46ee5728d4f500d">Verify v13.57 FreeBSD ARM64 recovery inputs</a>. Thanks to xet7.</summary>
+
+Verified the published v13.57 source bundle's SHA-256 and ZIP integrity,
+the checksum of the exact Node.js v26.15.0 runtime, and the checksum and
+architecture of FreeBSD ARM64 FerretDB v1.121.0.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
