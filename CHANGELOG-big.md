@@ -1872,6 +1872,15 @@ ID, List Sync reports the mismatch and skips the entire pending update.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8e50d98d5fdbe0b87ced2d305ee7c37ca46608f7">Require OpenProject project confirmation before write-back</a>. Thanks to xet7.</summary>
+
+When WeKan knows the original project, the pre-write check must
+confirm it. A missing or unrecognized project reference leaves
+the pending update unsent.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
