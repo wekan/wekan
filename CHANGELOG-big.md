@@ -207,6 +207,15 @@ are staged for attachment to v13.58.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9ed5c95eb69ee78c534db787477faf74c83a1858">Run the single-file builder through symlinked directories</a>. Thanks to xet7.</summary>
+
+The builder recognizes itself as Node.js's entry point when its script is
+invoked through a symlinked directory. Build and argument errors are
+reported normally in that layout.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
