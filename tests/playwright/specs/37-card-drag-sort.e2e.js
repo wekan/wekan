@@ -190,8 +190,11 @@ test.describe('Card drag-sort reordering', () => {
       const source = list.locator(`.js-minicard[data-card-id="${sourceCard._id}"]`);
       const handle = source.locator('.handle');
       await expect(handle).toBeVisible({ timeout: 20_000 });
-      await expect.poll(() => list.locator('.js-minicards').evaluate(element =>
-        Boolean(window.$(element).data('ui-sortable')))).toBe(true);
+      const usesInteract = await loggedInPage.evaluate(() => typeof window.interact === 'function' && !!document.querySelector('.board-wrapper .js-card-drag-handle'));
+      if (!usesInteract) {
+        await expect.poll(() => list.locator('.js-minicards').evaluate(element =>
+          Boolean(window.$(element).data('ui-sortable')))).toBe(true);
+      }
       const originalSort = sourceCard.sort;
       const { x, y, width, height } = await handle.boundingBox();
       const startX = x + width / 2;
@@ -199,15 +202,20 @@ test.describe('Card drag-sort reordering', () => {
       await loggedInPage.mouse.move(startX, startY);
       await loggedInPage.mouse.down();
       await loggedInPage.mouse.move(startX, startY + 16, { steps: 4 });
-      await expect(list.locator('.ui-sortable-placeholder')).toHaveCount(1);
+      await expect(usesInteract ? source.and(list.locator('.is-dragging')) :
+        list.locator('.ui-sortable-placeholder')).toHaveCount(1);
+      const scrollingList = usesInteract ? loggedInPage.locator('html') : body;
       const bodyBox = await body.boundingBox();
+      const scrollBox = await scrollingList.boundingBox();
       expect(bodyBox).toBeTruthy();
+      expect(scrollBox).toBeTruthy();
       const edgeX = bodyBox.x + bodyBox.width / 2;
       // A list can extend slightly below the viewport (Firefox's scrollbars
       // change its geometry). Keep the gesture at the visible bottom edge:
       // moving outside the browser does not deliver list mousemove events.
       const edgeY = Math.min(
         bodyBox.y + bodyBox.height,
+        scrollBox.y + scrollBox.height,
         loggedInPage.viewportSize().height,
       ) - 8;
       for (let i = 0; i < 45; i += 1) {
@@ -216,7 +224,7 @@ test.describe('Card drag-sort reordering', () => {
         });
         await loggedInPage.waitForTimeout(20);
       }
-      const scrolled = await body.evaluate(element => element.scrollTop);
+      const scrolled = await scrollingList.evaluate(element => element.scrollTop);
       expect(scrolled).toBeGreaterThan(0);
       await loggedInPage.mouse.up();
 
