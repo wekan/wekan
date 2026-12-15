@@ -231,18 +231,13 @@ details; WeKan's are below.
   and Deno lockfiles. It passed live insert and read checks on all three
   runtimes against MongoDB 3.2.22. Check the alert after GitHub scans the
   updated locks.
-- Verify CodeQL closure for Caddy plugin database query alerts 118, 176,
-  177, and 185–205. The December 15 alert export lists them as open on
-  the earlier [CodeQL run](https://github.com/wekan/caddy-wekan-plugin/actions/runs/49346392307).
-  Check the hosted results after the current query changes are scanned.
-- Verify hosted closure of Caddy plugin PFM thumbnail alerts 180–183.
-  The December 15 report still lists them as open. Run CodeQL on the
-  updated decoder and check each alert in the hosted results.
-- Verify hosted closure of Caddy plugin webhook quoting alert 184.
-  The December 15 CodeQL report still lists it as open. Check the
-  hosted alert after the updated formatter is scanned.
-- Verify hosted closure of Caddy plugin template CSS alert 206 after
-  CodeQL scans the updated sign-in template.
+- Verify hosted CodeQL closure for Caddy WeKan plugin alerts 118, 176,
+  177, and 180–206. A local CodeQL 2.27.7 scan reports 11 history selector
+  findings. The selector checks use allowed fields, explicit equality
+  or bounded comparisons, and exact item IDs for checklist snapshot
+  writes. The local scan no longer reports PFM integer conversions,
+  webhook quoting, template escaping, mail logging or the webhook
+  allocation warning. Check hosted alert status before closing this item.
 - Verify the Caddy WeKan plugin's Windows tests after the Excel thumbnail
   fixture fix. The [December 15 matrix](https://github.com/wekan/caddy-wekan-plugin/actions/runs/49440810012)
   passed on Linux and macOS. Windows rejected a colon in a generated
