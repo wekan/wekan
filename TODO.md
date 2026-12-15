@@ -177,6 +177,8 @@ details; WeKan's are below.
   The x64 single file also served both endpoints under Rosetta on macOS
   ARM64 with a temporary local FerretDB database.
   Both macOS executables also completed a DDP version 1 handshake.
+  Both Linux ARM64 single files passed health, sign-in and DDP on their
+  respective Ubuntu and Alpine runtimes.
   Attach the tested artifacts to the GitHub release. The December 15
   asset inventory still lists only the Windows Bun packages.
 
