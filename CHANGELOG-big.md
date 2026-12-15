@@ -158,6 +158,15 @@ FerretDB exit status if its bundled database process exits first.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9a926c9c34de2ad2367a265f276295567261974b">Include v13.58 FreeBSD ARM64 in release recovery</a>. Thanks to xet7.</summary>
+
+Release All Missing now includes the FreeBSD ARM64 ZIP and single-file
+executable for v13.58. The planner includes both even before either has
+been attached to the release.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
