@@ -196,6 +196,17 @@ executables even when neither the executable nor its checksum was attached.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/305e5d89bff212bf38a79064652a88f176cea7ab">Rebuild and verify the v13.58 FreeBSD ARM64 packages</a>. Thanks to xet7.</summary>
+
+The recovered standard bundle uses Node.js v26.15.0, npm 12.2.3, and
+FerretDB v1.125.0. It passed native addon checks and returned HTTP 200 in a
+FreeBSD 14.5 ARM64 guest under QEMU. The single-file executable served
+health and sign-in there. Both artifacts and their verified SHA-256 files
+are staged for attachment to v13.58.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
