@@ -17,7 +17,9 @@ test('Jira status names that match object properties retain lists and Scrum cate
     },
   })) };
   try {
-    const id = await page.evaluate(input => Meteor.callAsync('importBoard', input, {}, 'jira'), source);
+    const imported = await page.evaluate(input => Meteor.callAsync('importBoard', input, {}, 'jira'), source);
+    const id = typeof imported === 'string' ? imported : imported.boardId;
+    expect(id).toBeTruthy();
     const lists = db.find('lists', { boardId: id });
     expect(lists.map(list => list.title).sort()).toEqual(names.slice().sort());
     await openBoard(page, id, db.findOne('boards', { _id: id }).slug);
@@ -32,7 +34,7 @@ test('Jira status names that match object properties retain lists and Scrum cate
         expect(card.cardDependencies[0]).toMatchObject({ cardId: target._id, type: 'blocks' });
       } else expect(card.cardDependencies || []).toEqual([]);
       // List titles use Markdown: double underscores render as bold text.
-      await expect(page.locator('.list-header-name').filter({ hasText: name === '__proto__' ? 'proto' : name }).first()).toBeVisible();
+      await expect(page.locator('.list-header-name:visible').filter({ hasText: name === '__proto__' ? 'proto' : name }).first()).toBeVisible();
       await expect(page.locator('.minicard-title').filter({ hasText: `Card ${index}` })).toBeVisible();
     }
   } finally {
