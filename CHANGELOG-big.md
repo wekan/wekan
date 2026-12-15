@@ -391,6 +391,15 @@ existing task was unchanged.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/42e401cfe39be3607b2d06676cc3c76b4bf826cd">Preserve absolute OpenProject Markdown and time entry references</a>. Thanks to xet7.</summary>
+
+Import and List Sync preserve browser links to Markdown and time entries
+when OpenProject returns absolute URLs under the configured workspace
+address. The source paths survive a JSON export and re-import.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
