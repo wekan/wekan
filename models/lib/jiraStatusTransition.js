@@ -22,13 +22,15 @@ export async function applyJiraStatusTransition({ get, post, issuePath, projectK
     const [target] = matches;
     if (!target.fields || typeof target.fields !== 'object' || Array.isArray(target.fields)) return unchanged;
     const metadata = target.fields.resolution;
-    const resolutionOption = Array.isArray(metadata?.operations) && metadata.operations.includes('set')
-      ? jiraResolutionOption(resolution, metadata.allowedValues) : undefined;
+    const canSetResolution = Array.isArray(metadata?.operations) && metadata.operations.includes('set');
+    const resolutionOption = canSetResolution
+      ? (resolution === null && metadata.required === false ? null : jiraResolutionOption(resolution, metadata.allowedValues))
+      : undefined;
     if (Object.entries(target.fields).some(([field, spec]) => spec?.required !== false &&
         (field !== 'resolution' || !resolutionOption))) return unchanged;
 
     // Workflows may clear Resolution as a post-function without listing it on the transition screen.
-    const checkResolution = resolutionOption || resolution === null;
+    const checkResolution = resolutionOption !== undefined || resolution === null;
     const verifyResolution = checkResolution && requireCurrentResolution;
     const current = await read(verifyResolution);
     if (verifyResolution) {
@@ -42,7 +44,7 @@ export async function applyJiraStatusTransition({ get, post, issuePath, projectK
         current.fields?.status?.name !== old.name || (issueTypeId && current.fields?.issuetype?.id !== issueTypeId) ||
         !await stillCurrent()) return unchanged;
     await post(path, { transition: { id: String(target.id) },
-      ...(resolutionOption ? { fields: { resolution: resolutionOption } } : {}) }, 204);
+      ...(resolutionOption !== undefined ? { fields: { resolution: resolutionOption } } : {}) }, 204);
     submitted = true;
 
     const saved = await read(checkResolution);

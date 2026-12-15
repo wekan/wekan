@@ -144,13 +144,24 @@ test('Jira workflow transitions require one available destination and a current 
   assert.equal((await unexpected.context.transitionJiraIssue(source, credential, typed, 'Review', current, 'Fixed', '11')).status, false);
   assert.equal(unexpected.calls.length, 1);
   const resolved = { ...issue, fields: { ...issue.fields, resolution: fixed } };
-  for (const [resolvedAfter, clears] of [[null, true], [undefined, false], [fixed, false]]) {
-    const reopened = make([choices, { body: resolved }, { status: 204 }, { body: { ...saved,
+  for (const [operations, resolvedAfter, clears] of [
+    [null, null, true],
+    [null, undefined, false],
+    [null, fixed, false],
+    [['set'], null, true],
+    [['set'], fixed, false],
+    [['remove'], null, true],
+  ]) {
+    const metadata = operations ? { body: { transitions: [{ ...transition, fields: {
+      resolution: { required: false, operations },
+    } }] } } : choices;
+    const reopened = make([metadata, { body: resolved }, { status: 204 }, { body: { ...saved,
       fields: { ...saved.fields, ...(resolvedAfter !== undefined ? { resolution: resolvedAfter } : {}) },
     } }]);
     const result = await reopened.context.transitionJiraIssue(source, credential, resolved, 'Review', current, null);
     assert.deepEqual({ ...result }, { status: true, resolution: clears });
-    assert.deepEqual(JSON.parse(reopened.calls[2].options.body), { transition: { id: '22' } });
+    assert.deepEqual(JSON.parse(reopened.calls[2].options.body), { transition: { id: '22' },
+      ...(operations?.includes('set') ? { fields: { resolution: null } } : {}) });
     assert.equal(new URL(reopened.calls[3].url).searchParams.get('fields'), 'status,project,resolution');
   }
 });
