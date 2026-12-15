@@ -1,6 +1,7 @@
 import { jiraPortableFieldType, validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
 import { jiraCascadeSelection } from './jiraCascadingSelect.js';
 import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkExporter } from './apiAttachmentExport.js';
+import { wekanAttachmentLinkExporter } from './portableAttachments.js';
 import { isDeepStrictEqual } from 'node:util';
 import { applyJiraStatusTransition } from './jiraStatusTransition.js';
 import { exportDay, planExportDependencies } from './exportFields.js';
@@ -885,6 +886,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (fields.parent) fieldsToConfirm.push('parent');
     if (fields.labels?.length) fieldsToConfirm.push('labels');
     const richFieldsToConfirm = ['description', 'environment'].filter(field => fields[field] !== undefined);
+    let descriptionConfirmed = false;
     fieldsToConfirm.push(...richFieldsToConfirm);
     if (startDate && startField) fieldsToConfirm.push(startField);
     if (points !== undefined && pointField) fieldsToConfirm.push(pointField);
@@ -913,9 +915,9 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
         if (!confirmed || saved.fields?.timetracking?.[field + 'Seconds'] !== seconds) skippedTimeEstimates += 1;
       }
       for (const field of richFieldsToConfirm) {
-        if (!confirmed || !sameJiraRichText(saved.fields?.[field], fields[field], cloud, isDeepStrictEqual)) {
-          skippedWorkFields += 1;
-        }
+        const fieldConfirmed = confirmed && sameJiraRichText(saved.fields?.[field], fields[field], cloud, isDeepStrictEqual);
+        if (!fieldConfirmed) skippedWorkFields += 1;
+        if (field === 'description') descriptionConfirmed = fieldConfirmed;
       }
       if (fields.labels?.length) {
         const labels = confirmed ? saved.fields?.labels : undefined;
@@ -951,6 +953,10 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       skippedAttachments += files.skipped;
       unknownAttachments += files.unknown;
       attachmentLinks = files.links;
+      if (descriptionConfirmed && attachmentSourceUrl && attachmentLinks.size) {
+        const rewrite = wekanAttachmentLinkExporter(attachmentSourceUrl, id => attachmentLinks.get(id));
+        if (rewrite(description) !== description) skippedWorkFields += 1;
+      }
     }
     const commentRecords = rewriteAttachmentComments(cards[index].comments || [], attachmentSourceUrl, attachmentLinks);
     const comments = await exportIssueComments(client, base, key, commentRecords, eligibleCommentProject);

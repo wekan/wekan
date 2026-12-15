@@ -190,14 +190,20 @@ test('Jira Cloud and Data Center export attachments to the created issue', async
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const bytes = Buffer.from([0x00, 0x80, 0xff]);
   const names = ['Résumé.txt', 'Denied.bin', 'Unconfirmed.bin', 'Repeated.bin', 'Missing.bin'];
-  const cards = [{ cardId: 'one', title: 'Card', comments: [{ text: '![Saved](/cdn/storage/attachments/0/thumbnail) [Download](/cdn/storage/attachments/0) [Denied](/cdn/storage/attachments/1) [Repeated](/cdn/storage/attachments/3)' }],
+  const cards = [{ cardId: 'one', title: 'Card', description: '[Download](/cdn/storage/attachments/0)', comments: [{ text: '![Saved](/cdn/storage/attachments/0/thumbnail) [Download](/cdn/storage/attachments/0) [Denied](/cdn/storage/attachments/1) [Repeated](/cdn/storage/attachments/3)' }],
     attachments: names.map((name, id) => ({ id: String(id), name, type: 'text/plain' })) }];
   for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
     const sent = [];
     let comment;
+    let description;
     let created = false;
     const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000', cards,
       async (target, { method, headers, body, multipartBoundary }) => {
+        if (target.includes('/createmeta/')) return { startAt: 0, total: 1,
+          [version === '3' ? 'fields' : 'values']: [{ fieldId: 'description', operations: ['set'] }] };
+        if (target.endsWith('/issue/PROJ-9?fields=project,description')) {
+          return { key: 'PROJ-9', id: '10003', fields: { project: { key: 'PROJ' }, description } };
+        }
         if (target.endsWith('/project/PROJ')) return { key: 'PROJ', projectTypeKey: 'software' };
         if (target.endsWith('/issue/PROJ-9/comment')) {
           comment = body.body;
@@ -206,6 +212,7 @@ test('Jira Cloud and Data Center export attachments to the created issue', async
         }
         if (target === `${url}/rest/api/${version}/issue`) {
           created = true;
+          description = body.fields.description;
           return { key: 'PROJ-9', id: '10003' };
         }
         assert.equal(target, `${url}/rest/api/${version}/issue/PROJ-9/attachments`);
@@ -228,6 +235,7 @@ test('Jira Cloud and Data Center export attachments to the created issue', async
       } });
     const link = version === '3' ? url + '/rest/api/3/attachment/content/81'
       : url + '/secure/attachment/81/R%C3%A9sum%C3%A9.txt';
+    assert.deepEqual(exportedJiraLinks(description), ['https://wekan.example.test/cdn/storage/attachments/0']);
     assert.deepEqual(exportedJiraLinks(comment), [link, link, 'https://wekan.example.test/cdn/storage/attachments/1',
       'https://wekan.example.test/cdn/storage/attachments/3']);
     if (version === '3') {
@@ -237,7 +245,7 @@ test('Jira Cloud and Data Center export attachments to the created issue', async
     }
     assert.deepEqual(sent, names.slice(0, -1));
     assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
-      skippedAttachments: 2, unknownAttachments: 2 });
+      skippedAttachments: 2, unknownAttachments: 2, skippedWorkFields: 1 });
   }
 });
 
