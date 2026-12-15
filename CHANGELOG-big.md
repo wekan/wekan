@@ -167,6 +167,16 @@ been attached to the release.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/733e17f6310b8dee1f91cde9974735e92e79ca82">Rebuild and verify the v13.57 ARMHF AppImage</a>. Thanks to xet7.</summary>
+
+The recovered AppImage uses the original v13.57 ARMHF bundle. Under QEMU in
+Ubuntu 24.04 ARMHF, bundled Node.js v26.15.0 and FerretDB started and WeKan
+served the health and sign-in endpoints. The AppImage and its verified
+SHA-256 and MD5 files are staged for attachment to v13.57.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
