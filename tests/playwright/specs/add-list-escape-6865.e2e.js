@@ -12,7 +12,7 @@ test('#6865: Escape closes the add-list composer opened after a list, before and
   // Escape is a keyboard shortcut: it needs them turned on (the seeded user has them off).
   db.updateOne('users', { _id: user.id }, { $set: { 'profile.keyboardShortcuts': true } });
   await expect.poll(() => page.evaluate(() => Meteor.user()?.profile?.keyboardShortcuts === true)).toBe(true);
-  const composer = page.locator('.js-add-list-inline-form textarea.list-name-input, form textarea.list-name-input').first();
+  const composer = page.locator('.js-add-list-inline-form textarea.list-name-input');
   const open = async () => {
     await bp.list(listId).locator('.js-add-list-here').first().click({ force: true });
     await expect(composer).toBeVisible();
