@@ -78,6 +78,36 @@ test('a single-file server spawn failure removes its PID file and shutdown handl
   }
 });
 
+test('a bundled FerretDB spawn failure stops single-file startup before starting WeKan', {
+  skip: process.platform === 'win32',
+}, async () => {
+  const dir = tmp('wekan-single-db-spawn-');
+  const exePath = path.join(dir, 'wekan');
+  const paths = layout({ exePath });
+  const binary = path.join(dir, 'ferretdb');
+  const messages = [];
+  try {
+    fs.mkdirSync(paths.files, { recursive: true });
+    fs.writeFileSync(paths.envFile, 'WEKAN_DB=ferretdb\nMONGO_URL=mongodb://127.0.0.1:27017/wekan\n');
+    fs.writeFileSync(path.join(paths.files, 'settings.json'), JSON.stringify({
+      database: 'postgresql', connection: 'postgres://localhost/wekan',
+    }));
+    fs.writeFileSync(binary, '#!/wekan-missing-interpreter\n');
+    fs.writeFileSync(path.join(dir, 'single-file.json'), JSON.stringify({
+      version: '13.58', ferretdb: { path: 'ferretdb', sha256: ferret.sha256File(binary) },
+    }));
+    await assert.rejects(lib('stack.cjs').runStack({ exePath, appRoot: dir, self: [exePath] }, paths, {
+      log: message => messages.push(message),
+      once: true,
+    }), { code: 'ENOENT', path: path.join(paths.bin, `ferretdb-${ferret.sha256File(binary).slice(0, 16)}`) });
+    assert.ok(messages.some(message => message.startsWith('Starting bundled FerretDB')));
+    assert.ok(messages.every(message => !message.startsWith('Starting WeKan')));
+    assert.equal(fs.existsSync(paths.pidFile), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // --- where files go --------------------------------------------------------
 
 test('WRITABLE_PATH: "files" keeps its old rule exactly, "wekan-files" is a files root too', () => {

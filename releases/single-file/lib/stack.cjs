@@ -17,6 +17,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
+const { once: waitForEvent } = require('node:events');
 const { ENV_TEMPLATE, buildEnv, readEnvFile } = require('./config.cjs');
 const { ensureFerretdb, ferretdbArgs, sha256File } = require('./ferretdb.cjs');
 const launcher = require('../../server-launch-settings.cjs');
@@ -168,10 +169,12 @@ async function runStack(ctx, layout, { log = console.log, once = false } = {}) {
       if (ferretdb) {
         log(`Starting bundled FerretDB v1 (${handler}) on ${cfg.ferretAddr} ...`);
         ferret = spawn(ferretdb, ferretdbArgs(layout.db, cfg.ferretAddr, handler), { env, stdio: 'inherit', cwd: layout.files, windowsHide: true });
+        await waitForEvent(ferret, 'spawn');
       } else {
         log(`Using external database at ${cfg.mongoUrl} (not starting bundled FerretDB).`);
       }
 
+      if (stopping) break;
       const inProgress = path.join(layout.db, 'RECOVERY_IN_PROGRESS');
       if (handler === 'sqlite' && fs.existsSync(inProgress)) {
         const grace = Number(env.WEKAN_RECOVERY_BRIDGE_SECONDS || 20);
