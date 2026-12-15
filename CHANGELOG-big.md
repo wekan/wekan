@@ -288,6 +288,16 @@ its SHA-256 was verified locally.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/52b05ccd09cae00fdf8aa213abc6c88ddef551f3">Stage the tested Wena AROS i386 recovery</a>. Thanks to xet7.</summary>
+
+The [Wena video fix](https://github.com/wekan/wena/commit/9767f8d6feb7a291723de5091b270a0aa92cb72a)
+restored native SDL startup and software rendering. The packaged desktop
+created and reopened a workspace in AROS 20250313-1, and its SHA-256 was
+verified locally.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
