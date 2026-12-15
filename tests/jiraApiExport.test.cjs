@@ -1001,12 +1001,17 @@ test('exports Jira-compatible labels and counts incompatible names without rewri
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://jira.example.test', token: 'test-token' };
   const cards = [{ cardId: 'one', title: 'First', labelNames: ['priority', 'priority', 'has space', 'a'.repeat(256)] }];
-  const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async (url, { method, body }) => {
-    if (method === 'GET') return { start: 0, last: true, values: [{ fieldId: 'labels' }] };
-    assert.deepEqual(body.fields.labels, ['priority']);
-    return { key: 'PROJ-9' };
-  });
-  assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, skippedLabels: 2 });
+  for (const [saved, skippedLabels] of [[['automation', 'priority'], 2], [['Priority'], 3], [null, 3]]) {
+    const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async (url, { method, body }) => {
+      if (url.endsWith('/issue/PROJ-9?fields=project,labels')) {
+        return { key: 'PROJ-9', id: '90', fields: { project: { key: 'PROJ' }, labels: saved } };
+      }
+      if (method === 'GET') return { start: 0, last: true, values: [{ fieldId: 'labels' }] };
+      assert.deepEqual(body.fields.labels, ['priority']);
+      return { key: 'PROJ-9', id: '90' };
+    });
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, skippedLabels });
+  }
 });
 
 test('creates each scoped issue link once, preserves direction, and stops on an uncertain link write', async () => {
@@ -1148,8 +1153,8 @@ test('exports a priority label only as a uniquely allowed Jira priority ID', asy
   const result = await createJiraIssues(credentials, 'PROJ', '10000', [{
     ...cards[0], labelNames: ['priority:High', 'priority:Low', 'Support'],
   }], async (url, request) => {
-    if (url.endsWith('/PROJ-9?fields=project,priority')) {
-      return { key: 'PROJ-9', id: '10003', fields: { project: { key: 'PROJ' }, priority: { id: '2' } } };
+    if (url.endsWith('/PROJ-9?fields=project,priority,labels')) {
+      return { key: 'PROJ-9', id: '10003', fields: { project: { key: 'PROJ' }, priority: { id: '2' }, labels: ['priority:Low', 'Support'] } };
     }
     if (request.method === 'GET') return { start: 0, last: true, values: [
       { fieldId: 'priority', allowedValues: [{ id: '2', name: 'High' }, { id: '3', name: 'Low' }] },
@@ -1389,9 +1394,9 @@ test('Jira export uses Scrum fix versions and preserves other allowed issue fiel
     cardId: 'one', title: 'First', fixVersions: [{ id: '4' }, 'Another', { id: '7' }, 'Missing'],
     labelNames: ['version:Stale', 'affects:Old', 'component:UI', 'Support'],
   }], async (url, request) => {
-    if (url.endsWith('/PROJ-9?fields=project,fixVersions,versions,components')) {
+    if (url.endsWith('/PROJ-9?fields=project,labels,fixVersions,versions,components')) {
       return { key: 'PROJ-9', id: '10003', fields: { project: { key: 'PROJ' },
-        fixVersions: [{ id: '6' }, { id: '4' }], versions: [{ id: '8' }], components: [] } };
+        fixVersions: [{ id: '6' }, { id: '4' }], versions: [{ id: '8' }], components: [], labels: ['Support'] } };
     }
     if (request.method === 'GET') return { start: 0, last: true, values: [
       { fieldId: 'fixVersions', allowedValues: [{ id: '4', name: 'Duplicate' }, { id: '5', name: 'Duplicate' },

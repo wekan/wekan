@@ -883,6 +883,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (fields.timetracking) fieldsToConfirm.push('timetracking');
     if (fields.duedate) fieldsToConfirm.push('duedate');
     if (fields.parent) fieldsToConfirm.push('parent');
+    if (fields.labels?.length) fieldsToConfirm.push('labels');
     if (startDate && startField) fieldsToConfirm.push(startField);
     const optionListsToConfirm = Object.keys(optionLabels).filter(field => fields[field]?.length);
     fieldsToConfirm.push(...optionListsToConfirm);
@@ -904,6 +905,11 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       for (const [field, minutes] of Object.entries(fields.timetracking || {})) {
         const seconds = Number(minutes.slice(0, -1)) * 60;
         if (!confirmed || saved.fields?.timetracking?.[field + 'Seconds'] !== seconds) skippedTimeEstimates += 1;
+      }
+      if (fields.labels?.length) {
+        const labels = confirmed ? saved.fields?.labels : undefined;
+        const savedLabels = new Set(Array.isArray(labels) ? labels : []);
+        skippedLabels += fields.labels.filter(label => !savedLabels.has(label)).length;
       }
       for (const field of optionListsToConfirm) {
         const selected = confirmed ? saved.fields?.[field] : undefined;
