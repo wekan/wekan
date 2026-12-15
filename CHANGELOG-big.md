@@ -1443,6 +1443,15 @@ among the skipped fields, including when Jira silently omits a zero.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8ca24cf31f60cbedc3bdaa3c6ef09a9e9a478cd4">Verify that Jira saved exported start and due dates</a>. Thanks to xet7.</summary>
+
+Jira API export reads back the start and due dates it sends when
+creating an issue and includes any missing or changed dates in the
+export receipt.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
