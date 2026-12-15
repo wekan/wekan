@@ -368,6 +368,17 @@ catalog pages when supplied by the destination.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0e46cd81d678663421a876441715ab4a3a8ed539">Verify minicard visibility saves in desktop Chrome</a>. Thanks to sirup and xet7.</summary>
+
+Chrome for Testing 159.0.8154.59 on macOS ARM64 passed the minicard
+controls and spacing checks for [#6943](https://github.com/wekan/wekan/issues/6943).
+The Admin Panel test now saves both visibility settings through the UI
+and confirms they apply after a board member reloads. Board Settings
+changes still propagate between desktop and narrow tabs.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
