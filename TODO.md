@@ -145,6 +145,8 @@ details; WeKan's are below.
   [node-patches release](https://github.com/wekan/node-patches/releases/tag/v26.15.0).
   The [v13.57 standard BSD job](https://github.com/wekan/wekan/actions/runs/49358681827/job/151908563637)
   skipped FreeBSD ARM64 because the exact Node.js runtime was unavailable.
+  The [v13.58 standard BSD job](https://github.com/wekan/wekan/actions/runs/49443141739/job/152202750564)
+  also skipped that target after checking all three runtime sources.
   The
   [node-patches recovery job](https://github.com/wekan/node-patches/actions/runs/49358216054/job/151898041883)
   was cancelled during compilation at its 355-minute limit on December
@@ -154,7 +156,7 @@ details; WeKan's are below.
   handling, resume without configure, and archive timestamp preservation.
   Verify the staged path on Actions, or attach the locally staged
   native-tested runtime.
-  After publishing the runtime, run Release All Missing for v13.57.
+  After publishing the runtime, run Release All Missing for v13.57 and v13.58.
   Verify the recovered FreeBSD ARM64 ZIP and standard single-file
   executable with their SHA-256 files. For a local rebuild, the published
   amd64 source ZIP, FreeBSD ARM64 FerretDB v1.121.0, Node.js v26.15.0,
