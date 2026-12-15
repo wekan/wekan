@@ -220,6 +220,9 @@ details; WeKan's are below.
 - Verify hosted closure of Caddy plugin PFM thumbnail alerts 180–183.
   The December 15 report still lists them as open. Run CodeQL on the
   updated decoder and check each alert in the hosted results.
+- Verify hosted closure of Caddy plugin webhook quoting alert 184.
+  The December 15 CodeQL report still lists it as open. Check the
+  hosted alert after the updated formatter is scanned.
 - Verify the Caddy plugin's
   [hosted test matrix](https://github.com/wekan/caddy-wekan-plugin/actions/runs/49346393375).
   Go setup warned on all three platforms that it searched for dependency
