@@ -750,11 +750,12 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   if (String(current?.id) !== String(issue.id) || current.key !== issue.key) return result(false);
   const changedFields = selected.filter(field => !Object.hasOwn(current.fields || {}, field) || !sameCurrentValue(field));
   if (changedFields.length) {
-    if (changedFields.some(field => field !== startDateField && field !== 'duedate')) return result(false);
+    if (changedFields.some(field => field !== startDateField && field !== 'duedate' && field !== estimateField)) return result(false);
     fields = { ...fields };
     for (const field of changedFields) {
       delete fields[field];
       if (field === 'duedate') skippedDueDate = true;
+      else if (field === estimateField) skippedEstimates += 1;
       else skippedStartDate = true;
     }
   }

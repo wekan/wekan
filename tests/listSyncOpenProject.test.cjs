@@ -2092,6 +2092,23 @@ test('Jira List Sync skips mapped estimates that are not writable numeric fields
   }
 });
 
+test('Jira preserves a stale or omitted mapped estimate while saving the current title', async () => {
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const estimateField = 'customfield_10001';
+  const issue = { id: '10', key: 'DEMO-1', fields: { summary: 'Old', [estimateField]: 3 } };
+  const metadata = { body: { fields: { [estimateField]: { schema: { type: 'number' }, operations: ['set'] } } } };
+  for (const estimate of [{ [estimateField]: 8 }, {}]) {
+    const current = { ...issue, fields: { summary: 'Old', ...estimate } };
+    const saved = { ...issue, fields: { summary: 'New', project: { key: 'DEMO' } } };
+    const { context, calls } = harness([metadata, { body: current }, { status: 204 }, { body: saved }], { require });
+    const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue,
+      { summary: 'New', [estimateField]: 5 }, async () => true, undefined, undefined, estimateField);
+    assert.deepEqual({ ...result }, { updated: true, skippedStartDate: false, skippedEstimates: 1 });
+    assert.deepEqual(JSON.parse(calls[2].options.body), { fields: { summary: 'New' } });
+    assert.equal(new URL(calls[3].url).searchParams.get('fields'), 'summary,project');
+  }
+});
+
 test('Jira preserves upstream estimate changes while still sending current estimates', async () => {
   const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
   const time = { originalEstimateSeconds: 3600, remainingEstimateSeconds: 1800 };
