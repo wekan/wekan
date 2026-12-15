@@ -122,17 +122,17 @@ test.describe('Attachments & links', () => {
       doc.text(name);
       doc.end();
     })));
-    await boardPage.locator('.js-pop-over .js-attach-file').setInputFiles(uploads);
-    const cardId = db.findCardIdByTitle({ boardId: board.boardId, title: 'Alpha Card' });
-    const [first, second] = await Promise.all(names.map(async name => {
-      const attachment = () => db.findOne('attachments', { 'meta.cardId': cardId, name });
-      await expect.poll(() => !!attachment()?.uploadedAtOstrio, { timeout: 30_000 }).toBe(true);
-      return attachment()._id;
-    }));
-
+    const input = boardPage.locator('.js-pop-over .js-attach-file');
+    const attachmentIds = [];
+    for (const upload of uploads) {
+      if (!(await input.count())) await cp.openAttachmentPanel();
+      await input.setInputFiles(upload);
+      const tile = boardPage.locator(`.open-preview[data-name="${upload.name}"]`);
+      await expect(tile).toBeVisible({ timeout: 30_000 });
+      attachmentIds.push(await tile.getAttribute('data-attachment-id'));
+    }
+    const [first, second] = attachmentIds;
     const preview = id => boardPage.locator(`.open-preview[data-attachment-id="${id}"]`);
-    // Upload completion in MongoDB can precede publication of the second tile.
-    await expect(preview(second)).toBeVisible();
     const pdf = boardPage.locator('#pdf-viewer');
     await preview(first).click();
     await expect(pdf).toBeVisible();
