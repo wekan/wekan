@@ -1718,6 +1718,15 @@ required date, is skipped while permitted edits can still be saved.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6f85a67ca0fb0e7de979315fe762c7b64921d6e4">Keep current Jira edits when a date changed upstream</a>. Thanks to xet7.</summary>
+
+Jira List Sync skips a start or due date whose source value changed
+before write-back. Other edits on the card can still be saved when their
+source values are current.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
