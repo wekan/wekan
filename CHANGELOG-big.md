@@ -1620,6 +1620,8 @@ The modern driver remains the choice for DNS SRV connections.
 The Node runtime workflow now saves the FreeBSD ARM64 build before the
 runner's time limit and resumes it in the staged BSD build chain. The
 finished binary still has to pass the runtime checks before publication.
+[Local stage handoff verification](https://github.com/wekan/wekan/commit/82036552d7adb086ade4ff695a0b827edd616b92)
+covers the deadline, resume, and restored timestamps.
 
 [Node runtime workflow change](https://github.com/wekan/node-patches/commit/96760ce17afcbb38a32707f7154d6208798f181d).
 
