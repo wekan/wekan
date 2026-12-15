@@ -227,8 +227,9 @@ details; WeKan's are below.
   [hosted test matrix](https://github.com/wekan/caddy-wekan-plugin/actions/runs/49346393375).
   Go setup warned on all three platforms that it searched for dependency
   files at the checkout root. The local workflow now points the cache
-  at the plugin's nested `go.sum`. Rerun the corrected matrix on all three
-  hosted platforms.
+  at the plugin's nested `go.sum`. The plugin also uses one scoped read
+  for REST card responses. The targeted regression passed three times
+  on macOS ARM64. Rerun the corrected matrix on all three hosted platforms.
 - Dependabot reports returned HTTP 403 in 15 repositories: migratemongo,
   minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
