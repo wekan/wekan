@@ -1680,6 +1680,16 @@ by a workflow transition.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4258c042a9954d97916b1d8f7f58fda88599ec00">Submit optional Jira Resolution clears during workflow transitions</a>. Thanks to xet7.</summary>
+
+Jira List Sync and API export can send an explicit Resolution clear
+during a transition when the transition screen marks the field writable
+and optional. WeKan reads back the result, including clears done by
+Jira's workflow rules.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
