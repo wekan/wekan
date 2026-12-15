@@ -1827,6 +1827,15 @@ field while continuing to send other eligible edits.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8c8eaff66a047d1f1d84cc7aebe0fd0cf7685143">Preserve concurrent Jira resolution edits</a>. Thanks to xet7.</summary>
+
+Jira List Sync skips a resolution correction when the resolution
+changed upstream or became unavailable. Other eligible issue edits
+can still be saved in the same sync.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
