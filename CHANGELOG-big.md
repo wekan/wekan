@@ -1897,6 +1897,15 @@ only accepts the preview if it matches the version being edited.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/50a5503f6e241f9a1b662d633cfccf53473b944c">Validate OpenProject assignment schema previews</a>. Thanks to xet7.</summary>
+
+When an assignment form includes a preview, List Sync checks that it
+matches the work package, project, and lock version being edited before
+using the form to determine writable fields or allowed assignments.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
