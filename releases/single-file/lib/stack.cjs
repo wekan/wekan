@@ -126,6 +126,7 @@ async function runStack(ctx, layout, { log = console.log, once = false } = {}) {
   let stopping = false;
   let ferret = null;
   let server = null;
+  let recoveryPage = null;
   let proxy = null;
   let proxyError = null;
   const killChild = child => {
@@ -140,6 +141,7 @@ async function runStack(ctx, layout, { log = console.log, once = false } = {}) {
   const finish = () => {
     stopping = true;
     killChild(server);
+    killChild(recoveryPage);
     killChild(ferret);
     killChild(proxy);
   };
@@ -180,11 +182,15 @@ async function runStack(ctx, layout, { log = console.log, once = false } = {}) {
         const grace = Number(env.WEKAN_RECOVERY_BRIDGE_SECONDS || 20);
         log(`Recovery in progress: bridging with the recovery page for up to ${grace}s before starting WeKan.`);
         const bridge = selfCommand(ctx, 'script', ['releases/ferretdb/recovery-bridge.mjs'], { ...env, PRODUCT_NAME: env.PRODUCT_NAME || 'WeKan' });
-        const page = spawn(bridge.cmd, bridge.args, { env: bridge.env, stdio: 'inherit', cwd: layout.files, windowsHide: true });
+        recoveryPage = spawn(bridge.cmd, bridge.args, { env: bridge.env, stdio: 'inherit', cwd: layout.files, windowsHide: true });
+        const pageClosed = new Promise(resolve => recoveryPage.once('close', resolve));
+        await waitForEvent(recoveryPage, 'spawn');
         for (let waited = 0; waited < grace && fs.existsSync(inProgress) && !stopping; waited += 2) {
           await new Promise(r => setTimeout(r, 2000));
         }
-        killChild(page);
+        killChild(recoveryPage);
+        await pageClosed;
+        recoveryPage = null;
       }
 
       if (stopping) break;

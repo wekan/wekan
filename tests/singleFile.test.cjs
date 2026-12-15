@@ -108,6 +108,48 @@ test('a bundled FerretDB spawn failure stops single-file startup before starting
   }
 });
 
+test('single-file startup waits for the recovery page to close before starting WeKan', {
+  skip: process.platform === 'win32',
+  timeout: 10000,
+}, async () => {
+  const dir = tmp('wekan-single-recovery-handoff-');
+  const exePath = path.join(dir, 'wekan');
+  const paths = layout({ exePath });
+  const binary = path.join(dir, 'ferretdb');
+  const runner = path.join(dir, 'fixture.cjs');
+  const marker = path.join(dir, 'page-closed');
+  const serverStarted = path.join(dir, 'server-started');
+  try {
+    fs.mkdirSync(paths.db, { recursive: true });
+    fs.writeFileSync(paths.envFile, 'WEKAN_DB=ferretdb\nMONGO_URL=mongodb://127.0.0.1:27017/wekan\nWEKAN_RECOVERY_BRIDGE_SECONDS=1\n');
+    fs.writeFileSync(path.join(paths.db, 'RECOVERY_IN_PROGRESS'), 'fixture');
+    fs.writeFileSync(binary, `#!/bin/sh\nexec "${process.execPath}" -e 'setInterval(() => {}, 1000)'\n`);
+    fs.writeFileSync(path.join(dir, 'single-file.json'), JSON.stringify({
+      version: '13.58', ferretdb: { path: 'ferretdb', sha256: ferret.sha256File(binary) },
+    }));
+    fs.writeFileSync(runner, `
+      const fs = require('node:fs');
+      if (process.argv[2]?.endsWith('recovery-bridge.mjs')) {
+        process.on('SIGTERM', () => setTimeout(() => {
+          fs.writeFileSync(${JSON.stringify(marker)}, '');
+          process.exit(0);
+        }, 500));
+        setInterval(() => {}, 1000);
+      } else if (process.env.WEKAN_SINGLE_FILE_ROLE === 'server' && fs.existsSync(${JSON.stringify(marker)})) {
+        fs.writeFileSync(${JSON.stringify(serverStarted)}, '');
+      }
+    `);
+    await lib('stack.cjs').runStack({ exePath, appRoot: dir, self: [process.execPath, runner] }, paths, {
+      log: () => {},
+      once: true,
+    });
+    assert.ok(fs.existsSync(serverStarted));
+    assert.equal(fs.existsSync(paths.pidFile), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // --- where files go --------------------------------------------------------
 
 test('WRITABLE_PATH: "files" keeps its old rule exactly, "wekan-files" is a files root too', () => {
