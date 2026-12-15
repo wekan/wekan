@@ -379,6 +379,18 @@ changes still propagate between desktop and narrow tabs.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f493828c77a04272c7f006c4971b2358f0a07ba7">Verify CalDAV import, List Sync and export against Radicale</a>. Thanks to xet7.</summary>
+
+With Radicale 3.9.3, the Tasks.org CalDAV integration imported a task in
+the Europe/Helsinki time zone and kept its recurrence exception from
+becoming a plain weekly schedule. List Sync updated the due date and then
+renamed and completed the same card. Its subtask stayed linked when the
+source stopped returning it. Repeating an export returned HTTP 412 and the
+existing task was unchanged.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
