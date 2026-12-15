@@ -135,11 +135,13 @@ PYBUN
 # These releases have an exact Node.js build staged for FreeBSD ARM64.
 # Their hosted jobs skipped this target before that runtime was available.
 staged_freebsd_arm64=false
-if [ "$v" = 13.56 ] || [ "$v" = 13.57 ]; then
-    staged_freebsd_arm64=true
-    echo "bsd freebsd-arm64 wekan-${v}-freebsd-arm64.zip sums"
-    echo "single-file freebsd-arm64 wekan-${v}-freebsd-arm64-single-file sums"
-fi
+case "$v" in
+    13.56|13.57|13.58)
+        staged_freebsd_arm64=true
+        echo "bsd freebsd-arm64 wekan-${v}-freebsd-arm64.zip sums"
+        echo "single-file freebsd-arm64 wekan-${v}-freebsd-arm64-single-file sums"
+        ;;
+esac
 
 # When the caller supplies the published inventory on stdin, include the
 # single-file outputs with published inputs, published sidecars or known

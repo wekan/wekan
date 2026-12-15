@@ -190,7 +190,7 @@ test('the resolver answers "not built" for a BSD nobody publishes yet (negative)
   if (res.status === 3) assert.match(res.stdout, /node_found=false/);
 });
 
-test('the release manifest reports staged v13.56 FreeBSD ARM64 assets and incomplete BSD publications', () => {
+test('the release manifest reports staged FreeBSD ARM64 assets and incomplete BSD publications', () => {
   const expected = (version, inventory) => execFileSync(
     'bash', ['releases/expected-assets.sh', version, '--published-assets'],
     { cwd: ROOT, encoding: 'utf8', input: inventory },
@@ -199,10 +199,15 @@ test('the release manifest reports staged v13.56 FreeBSD ARM64 assets and incomp
     'bsd freebsd-arm64 wekan-13.56-freebsd-arm64.zip sums',
     'single-file freebsd-arm64 wekan-13.56-freebsd-arm64-single-file sums',
   ]);
-  assert.deepEqual(expected('13.57', ''), [
-    'bsd freebsd-arm64 wekan-13.57-freebsd-arm64.zip sums',
-    'single-file freebsd-arm64 wekan-13.57-freebsd-arm64-single-file sums',
-  ]);
+  for (const version of ['13.57', '13.58']) {
+    const required = [
+      `bsd freebsd-arm64 wekan-${version}-freebsd-arm64.zip sums`,
+      `single-file freebsd-arm64 wekan-${version}-freebsd-arm64-single-file sums`,
+    ];
+    assert.deepEqual(expected(version, ''), required);
+    assert.deepEqual(expected(version, `wekan-${version}-freebsd-arm64.zip\n`), required);
+  }
+  assert.deepEqual(expected('13.59', ''), []);
   assert.deepEqual(expected('13.55', 'wekan-13.55-openbsd-arm64.zip.sha256sum\n'), [
     'bsd openbsd-arm64 wekan-13.55-openbsd-arm64.zip sums',
   ]);
