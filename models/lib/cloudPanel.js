@@ -279,17 +279,19 @@ function isCloudHost(host, cloudDomain) {
   return typeof cloudDomain === 'string' && !!cloudDomain && normalizeHost(host || '') === cloudDomain;
 }
 
-// The names a user goes by: their username and their e-mail addresses.
-function namesOf(user) {
-  if (!user) return [];
-  return [user.username, ...(user.emails || []).map(e => e && e.address)].filter(Boolean).map(n => String(n).trim().toLowerCase());
+// A local username is self-selected. Only addresses verified by the
+// account provider establish ownership of a panel customer identity.
+function verifiedEmails(user) {
+  return (Array.isArray(user?.emails) ? user.emails : [])
+    .filter(e => e?.verified === true && typeof e.address === 'string')
+    .map(e => e.address.trim().toLowerCase()).filter(Boolean);
 }
 
 /**
  * A customer who signed in at the panel with the password of their OWN WeKan
  * (server/cloudPanel.js, the customer login): a local account with no
  * password of its own, marked services.cloudCustomer { domainId,
- * foreignUserId, username, emails, verifiedAt }.
+ * foreignUserId, username, verifiedEmails, verifiedAt }.
  */
 function isCloudCustomer(user) {
   const cc = user && user.services && user.services.cloudCustomer;
@@ -320,18 +322,21 @@ function listsCustomer(domain, name) {
  * The domains a customer may see. A customer who signed in with their own
  * WeKan's password sees exactly the one domain they signed in to, and only
  * while that domain still lists them - never another domain that happens to
- * list a name like theirs. Any other account: the domains whose Customer or
- * Billing e-mail address is theirs, or that name them among the customers.
+ * list a name like theirs. Local accounts need a verified email match.
  */
 function customerDomains(user, domains) {
   if (isCloudCustomer(user)) {
     const cc = user.services.cloudCustomer;
-    const names = [cc.username, ...(cc.emails || [])].filter(Boolean);
-    return (domains || []).filter(d => d && d._id === cc.domainId && names.some(n => listsCustomer(d, n)));
+    const username = String(cc.username || '').toLowerCase();
+    const verified = new Set(cc.verifiedEmails || []);
+    return (domains || []).filter(d => d && d.mode === 'own' && d._id === cc.domainId && (
+      (username && (d.customerUsernames || []).some(n => String(n).toLowerCase() === username)) ||
+      (d.customerEmail && verified.has(d.customerEmail.toLowerCase()))
+    ));
   }
-  const names = new Set(namesOf(user));
+  const names = new Set(verifiedEmails(user));
   if (!names.size) return [];
-  return (domains || []).filter(d => [d.customerEmail, d.billingEmail, ...(d.customerUsernames || [])]
+  return (domains || []).filter(d => [d.customerEmail, d.billingEmail]
     .some(n => n && names.has(String(n).toLowerCase())));
 }
 
@@ -668,7 +673,7 @@ function remapIds(value, map) {
 module.exports = {
   DOMAIN_MODES, INVOICE_STATUSES, IMPORT_COLLECTIONS,
   cloudDomainFromEnv, normalizeCloudflare, normalizeCaddy, normalizeDatabase, normalizeDomain,
-  mongoUrlOf, redactDatabase, redactDomain, isCloudHost, isCloudAdmin, isCloudCustomer, listsCustomer, customerDomains, isActiveOn,
+  mongoUrlOf, redactDatabase, redactDomain, isCloudHost, isCloudAdmin, isCloudCustomer, listsCustomer, verifiedEmails, customerDomains, isActiveOn,
   loginName, customerLoginPlan, qualifiedLoginName, passwordHashOf, foreignAccountDecision, shadowUsername,
   cloudRestDecision, SUPPORT_LISTS, TICKET_STATES, supportBoardTitle, supportMembers, normalizeTicket,
   caddyfile, dnsPlan, normalizeCloudInvoice, normalizeChatMessage, importedChatMessages, accountPlan, remapIds,

@@ -48,25 +48,36 @@ test('who: the Cloud Admins are this container\'s site administrators; customers
     { _id: 'd2', billingEmail: 'billing@customer.fi', customerUsernames: ['ben'] },
     { _id: 'd3', customerEmail: 'someone@else.fi' },
   ];
-  const anna = { username: 'anna', emails: [{ address: 'ANNA@customer.fi' }, { address: 'billing@customer.fi' }] };
+  for (const verified of [false, undefined, 'true']) {
+    assert.deepEqual(C.customerDomains({ username: 'ben', emails: [
+      { address: 'anna@customer.fi', verified }, { address: 'billing@customer.fi', verified },
+      { address: 'other@customer.fi', verified: true },
+    ] }, domains), []);
+  }
+  const anna = { username: 'anna', emails: [{ address: 'ANNA@customer.fi', verified: true }, { address: 'billing@customer.fi', verified: true }] };
   assert.deepEqual(C.customerDomains(anna, domains).map(d => d._id), ['d1', 'd2']);
-  assert.deepEqual(C.customerDomains({ username: 'ben' }, domains).map(d => d._id), ['d2']);
+  assert.deepEqual(C.customerDomains({ username: 'ben' }, domains), []);
   assert.deepEqual(C.customerDomains({ username: 'eve', emails: [{ address: 'eve@x.fi' }] }, domains), [], 'negative: nobody else\'s');
 });
 
 test('negative: a customer who signed in with their own WeKan\'s password sees exactly their own domain', () => {
   const domains = [
-    { _id: 'd1', customerUsernames: ['anna'] },
-    { _id: 'd2', customerUsernames: ['anna'], customerEmail: 'anna@customer.fi' },
-    { _id: 'd3', customerEmail: 'anna@customer.fi' },
+    { mode: 'own', _id: 'd1', customerUsernames: ['anna'] },
+    { mode: 'own', _id: 'd2', customerUsernames: ['anna'], customerEmail: 'anna@customer.fi' },
+    { mode: 'own', _id: 'd3', customerEmail: 'anna@customer.fi' },
   ];
   const shadow = { username: 'anna', emails: [{ address: 'anna@customer.fi' }],
-    services: { cloudCustomer: { domainId: 'd1', username: 'anna', emails: ['anna@customer.fi'] } } };
+    services: { cloudCustomer: { domainId: 'd1', username: 'anna', verifiedEmails: ['anna@customer.fi'] } } };
   assert.deepEqual(C.customerDomains(shadow, domains).map(d => d._id), ['d1'], 'never matched by name to another domain');
-  assert.deepEqual(C.customerDomains(shadow, [{ _id: 'd1', customerUsernames: ['ben'] }]), [],
+  assert.deepEqual(C.customerDomains(shadow, [{ mode: 'own', _id: 'd1', customerUsernames: ['ben'] }]), [],
     'and not even its own once that domain no longer lists them');
-  const byEmail = { services: { cloudCustomer: { domainId: 'd3', username: 'a', emails: ['anna@customer.fi'] } } };
+  const byEmail = { services: { cloudCustomer: { domainId: 'd3', username: 'a', verifiedEmails: ['anna@customer.fi'] } } };
   assert.deepEqual(C.customerDomains(byEmail, domains).map(d => d._id), ['d3']);
+  assert.deepEqual(C.customerDomains(shadow, [{ ...domains[0], mode: 'shared' }]), []);
+  const legacy = { services: { cloudCustomer: { domainId: 'd3', emails: ['anna@customer.fi'] } } };
+  assert.deepEqual(C.customerDomains(legacy, domains), []);
+  legacy.services.cloudCustomer.username = 'anna@customer.fi';
+  assert.deepEqual(C.customerDomains(legacy, domains), []);
 });
 
 test('the customer login: only at the CLOUD address, only for a listed name, never for an account of the panel\'s own', () => {

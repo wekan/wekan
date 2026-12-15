@@ -233,7 +233,7 @@ Meteor.methods({
     const ownerId = board.shopSettings && board.shopSettings.updatedBy;
     const ordersBoard = await Boards.findOneAsync(settings.ordersBoardId);
     const ordersList = ordersBoard && await Lists.findOneAsync({ _id: settings.ordersListId, boardId: ordersBoard._id, archived: { $ne: true } });
-    if (!ordersList || !activeAdmin(ordersBoard, ownerId)) throw new Meteor.Error('shop-no-orders-list');
+    if (!ordersList || !activeAdmin(board, ownerId) || !activeAdmin(ordersBoard, ownerId)) throw new Meteor.Error('shop-no-orders-list');
     if (!shop.isPrivateOrdersBoard(ordersBoard)) throw new Meteor.Error('shop-orders-board-public');
 
     // The products of the cart, read now from the cards - only those this
@@ -343,6 +343,11 @@ Boards.deny({
   update(userId, doc, fields) {
     if (!Array.isArray(fields) || !fields.includes('shopSettings')) return false;
     record('authz.shop-settings', 'blocked', 'ddp:boards.update', 'A client write of a board\'s shopSettings, past Board Settings / Shop.', userId);
+    return true;
+  },
+  insert(userId, doc) {
+    if (!Object.prototype.hasOwnProperty.call(doc, 'shopSettings')) return false;
+    record('authz.shop-insert', 'blocked', 'ddp:boards.insert', 'Client supplied Shop settings during board creation.', userId);
     return true;
   },
 });

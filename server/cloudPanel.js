@@ -162,7 +162,10 @@ async function readableDomain(self, domainId, source) {
   const who = await onPanel(self, source);
   const domain = await CloudDomains.findOneAsync(domainId);
   if (!domain) invalid(new Error('No such domain'));
-  if (!who.isCloudAdmin && !C.customerDomains(who.user, [domain]).length) denied();
+  if (!who.isCloudAdmin && !C.customerDomains(who.user, [domain]).length) {
+    recordRefusal('authz.cloud-customer', source, 'Customer requested an unrelated Cloud Panel domain.');
+    denied();
+  }
   return { ...who, domain };
 }
 
@@ -692,7 +695,7 @@ const METHODS = {
     let domainIds;
     if (who.isCloudAdmin) domainIds = domainId ? [domainId] : null;
     else {
-      const own = C.customerDomains(who.user, await CloudDomains.find({}, { fields: { customerUsernames: 1, customerEmail: 1, billingEmail: 1 },
+      const own = C.customerDomains(who.user, await CloudDomains.find({}, { fields: { mode: 1, customerUsernames: 1, customerEmail: 1, billingEmail: 1 },
         limit: MAX_DOMAINS }).fetchAsync())
         .map(d => d._id);
       domainIds = domainId ? own.filter(id => id === domainId) : own;
@@ -896,7 +899,7 @@ async function foreignUsers(domain, name, byEmail) {
 async function shadowUser(domain, foreign) {
   const emails = (foreign.emails || []).map(e => e && e.address).filter(Boolean).map(a => String(a).toLowerCase());
   const cloudCustomer = { domainId: domain._id, foreignUserId: String(foreign._id), username: String(foreign.username || '').toLowerCase(),
-    emails, verifiedAt: new Date() };
+    verifiedEmails: C.verifiedEmails(foreign), verifiedAt: new Date() };
   const existing = await Meteor.users.findOneAsync({ 'services.cloudCustomer.domainId': domain._id,
     'services.cloudCustomer.foreignUserId': cloudCustomer.foreignUserId }, { fields: { _id: 1 } });
   const fullname = (foreign.profile && foreign.profile.fullname) || foreign.username || '';
@@ -962,6 +965,7 @@ async function customerLogin(invocation, options) {
   const decision = C.foreignAccountDecision(found);
   if (!decision.ok) return loginRefused();
   const foreign = decision.user;
+  if (plan.byEmail && !C.verifiedEmails(foreign).includes(plan.name)) return loginRefused();
   // Accounts._checkPasswordAsync, with the customer's hash and an id that
   // no account here has: when the hash's cost is not this server's, it
   // re-hashes the password into the account of that id, and no account here

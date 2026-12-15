@@ -132,7 +132,7 @@ async function load({ host = 'cloud.example.com', env = { CLOUD: 'cloud.example.
   const users = new Collection([
     { _id: 'boss', username: 'boss', isAdmin: true, emails: [{ address: 'boss@example.com' }] },
     { _id: 'admin2', username: 'admin2', isAdmin: true },
-    { _id: 'anna', username: 'anna', emails: [{ address: 'anna@customer1.fi' }] },
+    { _id: 'anna', username: 'anna', emails: [{ address: 'anna@customer1.fi', verified: true }] },
     { _id: 'eve', username: 'eve', emails: [{ address: 'eve@evil.example' }] },
   ]);
   const own = fakeDb('wekan', { boards: [], cards: [], lists: [] });
@@ -376,6 +376,17 @@ test('support boards: one per domain, the Cloud Admins its board admins; tickets
   await assert.rejects(as('anna').cloudPanelTickets(theirs), /not do that/, 'negative: another domain\'s tickets');
   await assert.rejects(as('eve').cloudPanelAddTicket(mine, { title: 'x' }), /not do that/, 'negative: a stranger adds none');
   await assert.rejects(as('boss').cloudPanelMoveTicket(mine, 'not-a-ticket', 'done'), /No such ticket/);
+});
+
+test('unverified local identities cannot read invoices or post to a listed domain', async () => {
+  const { as, records } = await configured();
+  const id = await as('boss').cloudPanelSaveDomain(null, { domain: 'other.example.com', mode: 'shared',
+    customerEmail: 'eve@evil.example', customerUsernames: ['eve'] });
+  await as('boss').cloudPanelSaveInvoice(id, null, { number: '1', issueDate: '2025-01-01', amount: 10, currency: 'EUR' });
+  assert.deepEqual((await as('eve').cloudPanelWhoAmI()).domains, []);
+  assert.deepEqual(await as('eve').cloudPanelInvoices(id), []);
+  await assert.rejects(as('eve').cloudPanelSendChat(id, { text: 'Hello' }), /not do that/);
+  assert.ok(records.some(r => r.key === 'authz.cloud-customer'));
 });
 
 test('a customer sees their own invoices and chat - the chat being the support board\'s chat card - never another domain\'s', async () => {

@@ -353,6 +353,8 @@ const CATALOG = {
   // a Cloud Admin there: a customer, or a Cloud Admin away from the allowed
   // addresses. No page offers them one. blocksAccount: false for the same
   // reason as above - a tab open since the allowed addresses changed.
+  'authz.cloud-customer': { category: 'authz', bleed: 'CloudCustomerBleed', severity: 'high', cwe: 'CWE-863', blocksAccount: false },
+  'authz.shop-insert': { category: 'authz', bleed: 'ShopInsertBleed', severity: 'high', cwe: 'CWE-862', blocksAccount: false },
   'authz.cloud-panel-access': { category: 'authz', bleed: 'CloudPanelBleed', severity: 'high', cwe: 'CWE-863', blocksAccount: false },
   // Admin Panel / Cloud / Allowed addresses: a Cloud Admin login from any
   // other address. The account is the Cloud Admin's own, so it is the login

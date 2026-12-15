@@ -308,6 +308,23 @@ test('the server enforces every setting, and records the refusals no screen prod
   }
 });
 
+test('board creation refuses client Shop settings and checkout checks both admin roles', () => {
+  const src = read('server/shop.js');
+  const deny = src.slice(src.indexOf('Boards.deny({'), src.indexOf('\n});', src.indexOf('Boards.deny({')) + 4);
+  const records = [];
+  let rules;
+  new Function('Boards', 'record', deny)({ deny: value => { rules = value; } }, (...args) => records.push(args));
+  assert.equal(rules.insert('creator', { title: 'Board' }), false);
+  for (const shopSettings of [null, {}, { updatedBy: 'other' }]) {
+    assert.equal(rules.insert('creator', { shopSettings }), true);
+  }
+  assert.equal(records.length, 3);
+  assert.ok(records.every(([key]) => key === 'authz.shop-insert'));
+  const checkout = src.slice(src.indexOf('async shopPlaceOrder('));
+  const guard = checkout.indexOf('!activeAdmin(board, ownerId) || !activeAdmin(ordersBoard, ownerId)');
+  assert.ok(guard >= 0 && guard < checkout.indexOf('await insertNumbered('));
+});
+
 test('negative: no other code writes a board\'s shopSettings', () => {
   const walk = dir => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap(e => {
     if (e.name === 'node_modules' || e.name.startsWith('.') || e.name.startsWith('_build')) return [];

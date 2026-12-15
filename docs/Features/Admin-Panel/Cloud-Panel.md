@@ -222,8 +222,10 @@ domain that lists a name like theirs:
 - **Tickets** and **Chat** - their domain's support board.
 
 A customer of a domain that **shares this WeKan** has an account here already,
-and signs in with it; a domain lists them by username or by its Customer or
-Billing e-mail address.
+and signs in with it. A verified address on that account must match the
+domain’s Customer or Billing email. Usernames only apply to customers who
+authenticate against the domain’s own database. Email login there also
+requires a verified address.
 
 ## No REST API at the CLOUD address
 
