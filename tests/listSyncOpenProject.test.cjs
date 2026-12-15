@@ -2028,6 +2028,25 @@ test('Jira Cloud comment edits accept regrouped text and still detect remote cha
   await assert.rejects(edit(unconfirmed), /did not confirm the comment edit/);
 });
 
+test('Jira skips a changed assignee or reporter independently during write-back', async () => {
+  const { jiraPersonUpdate } = require('../models/lib/jiraSyncTextFields');
+  const editable = { required: false, operations: ['set'] };
+  const metadata = { body: { fields: { assignee: editable, reporter: editable } } };
+  for (const [url, key] of [['https://jira.example.test', 'name'], ['https://demo.atlassian.net', 'accountId']]) {
+    const source = { url, projectKey: 'DEMO' };
+    const issue = { id: '10', key: 'DEMO-1', fields: { assignee: { [key]: 'old-dev' }, reporter: { [key]: 'old-reporter' } } };
+    for (const [stale, accepted, value] of [['assignee', 'reporter', { [key]: 'new-reporter' }], ['reporter', 'assignee', null]]) {
+      const current = { ...issue, fields: { ...issue.fields, [stale]: { [key]: 'upstream' } } };
+      const saved = { ...issue, fields: { ...current.fields, project: { key: 'DEMO' }, [accepted]: value } };
+      const { context, calls } = harness([metadata, { body: current }, { status: 204 }, { body: saved }], { require, jiraPersonUpdate });
+      const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue,
+        { assignee: null, reporter: 'new-reporter' }, async () => true);
+      assert.deepEqual({ ...result }, { updated: true, skippedStartDate: false, skippedPeople: 1 });
+      assert.deepEqual(JSON.parse(calls[2].options.body), { fields: { [accepted]: value } });
+    }
+  }
+});
+
 test('Jira confirms people changes by provider identity and requires an explicit null for clears', async () => {
   const metadata = { body: { fields: {
     assignee: { required: false, operations: ['set'] }, reporter: { required: true, operations: ['set'] },
