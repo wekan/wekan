@@ -1532,7 +1532,11 @@ Comments can link directly to the confirmed copies.
 
 When WeKan exports both scheduling dates, OpenProject calculates the
 work package duration. The export receipt accepts a matching calculated
-duration and reports a missing or different value.
+duration and reports a missing or different value. For automatic
+scheduling, verification uses the final schedule after relationships
+have been created.
+
+[Verify the final automatic schedule](https://github.com/wekan/wekan/commit/8746342db206b40f408ee40140189173b9682b07).
 
 </details>
 
