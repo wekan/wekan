@@ -1924,6 +1924,15 @@ is reported as unconfirmed even if the catalog omitted the numeric ID.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7e031e837b23e6df076b10856a5044bcf231795f">Validate the first OpenProject version catalog response</a>. Thanks to xet7.</summary>
+
+WeKan checks version identities in the initial catalog response as
+well as the paginated results. An inconsistent ID or resource type
+leaves version assignments unconfirmed.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
