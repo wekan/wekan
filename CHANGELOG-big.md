@@ -1518,6 +1518,15 @@ WeKan reads it back and reports a changed or unconfirmed title.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3fb58ba6c7522e9a483019e9cb798b5612b2d798">Report Jira description links that still point to WeKan</a>. Thanks to xet7.</summary>
+
+The Jira export receipt flags a description when its attachment links
+still point back to WeKan even though matching copies were uploaded.
+Comments can link directly to the confirmed copies.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:

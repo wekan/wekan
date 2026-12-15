@@ -381,7 +381,10 @@ Completed import, export and sync changes are recorded in the
   against a live project with levels above Epic.
   Jira issue descriptions link back to the original WeKan files. Linking
   descriptions to the uploaded copies still needs a Jira update that can
-  reject concurrent description edits.
+  reject concurrent description edits. Atlassian's published
+  [Cloud edit issue API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-put)
+  and [Data Center update guide](https://developer.atlassian.com/server/jira/platform/updating-an-issue-via-the-jira-rest-apis-6848604/)
+  describe setting fields but document no precondition for this update.
 - **Sync more than a list**: extend card and swimlane write-back to
   remaining operations and support more custom field types.
 - **Two-way sync** for remaining Jira and OpenProject fields.
