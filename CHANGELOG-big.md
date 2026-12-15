@@ -132,6 +132,15 @@ shutdown handlers.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5c50e3ca67f09e8d0ec28f5e0a30e0918565a787">Report FerretDB startup errors in single-file WeKan</a>. Thanks to xet7.</summary>
+
+The single-file launcher verifies that the bundled FerretDB process can
+start before launching the server. If the operating system cannot run
+FerretDB, the launcher reports the error and removes its PID file.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
