@@ -206,11 +206,11 @@ details; WeKan's are below.
   and CRC verification, and its bundled Node.js is v26.15.0. Node.js and
   FerretDB are both 32-bit ARM ELF executables. The updated smoke job
   checks the bundled Node.js before launching the packed AppImage.
-- Resolve ferretdb-test Dependabot alert 96 while retaining the MongoDB
-  3.2 fixture. The December 15 export shows the old driver alias is the
-  only remaining open alert. The fixture restricts the old driver to a
-  direct loopback connection. A patched compatible driver or replacement
-  fixture is still needed for dependency-level closure.
+- Verify hosted Dependabot closure of ferretdb-test alert 96. The
+  MongoDB 3.2 fixture now pins compatible driver 3.2.7 in the Node, Bun,
+  and Deno lockfiles. It passed live insert and read checks on all three
+  runtimes against MongoDB 3.2.22. Check the alert after GitHub scans the
+  updated locks.
 - Verify CodeQL closure for Caddy plugin database query alerts 118, 176,
   177, and 185–205. The December 15 alert export lists them as open on
   the earlier [CodeQL run](https://github.com/wekan/caddy-wekan-plugin/actions/runs/49346392307).
