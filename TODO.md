@@ -150,8 +150,10 @@ details; WeKan's are below.
   was cancelled during compilation at its 355-minute limit on December
   15. No FreeBSD ARM64 runtime was present in the release inventory.
   The local workflow now checkpoints the emulated build before the limit
-  and resumes it in the staged BSD chain. Verify that path on Actions,
-  or attach the locally staged native-tested runtime.
+  and resumes it in the staged BSD chain. Local tests verify deadline
+  handling, resume without configure, and archive timestamp preservation.
+  Verify the staged path on Actions, or attach the locally staged
+  native-tested runtime.
   After publishing the runtime, run Release All Missing for v13.57.
   Verify the recovered FreeBSD ARM64 ZIP and standard single-file
   executable with their SHA-256 files.
