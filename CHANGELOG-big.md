@@ -1709,6 +1709,15 @@ account IDs on Jira Cloud and usernames on Data Center.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/cfe2c9020fdba8e16b209094ff7f239d060f002a">Check Jira due date edit permissions before List Sync writes</a>. Thanks to xet7.</summary>
+
+Jira List Sync checks the issue's edit metadata before sending a due
+date change. A hidden or read-only date, or a requested clear of a
+required date, is skipped while permitted edits can still be saved.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
