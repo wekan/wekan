@@ -177,6 +177,16 @@ SHA-256 and MD5 files are staged for attachment to v13.57.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f225d40a319992ff3cb488399331716c16f6783d">Verify Windows single-file executables by digest before smoke tests</a>. Thanks to xet7.</summary>
+
+The release smoke step hashes the executable in binary mode and compares
+the digest and exact filename against the manifest. The checksum program's
+mode marker no longer affects verification. A mismatch identifies the
+affected target.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release

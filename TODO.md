@@ -210,6 +210,11 @@ details; WeKan's are below.
   still reports `Needs building`. The last estimated finish was December 17.
   When Launchpad finishes, rerun the RISC-V matrix job to reconnect to that
   build. Verify both release assets and their Snap Store channels.
+- Recover the v13.58 standard Windows single-file executables for x64,
+  ARM64 and x86 with Release All Missing. The
+  [release smoke jobs](https://github.com/wekan/wekan/actions/runs/49443141739)
+  stopped at checksum verification before starting the executables. Verify
+  that the updated workflow starts and attaches all three with checksums.
 - Attach the recovered v13.57 ARMHF AppImage and both checksums from
   `.tools/recovery/v13.57-armhf-appimage/` to the
   [v13.57 release](https://github.com/wekan/wekan/releases/tag/v13.57).
