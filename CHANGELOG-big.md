@@ -269,6 +269,16 @@ built and packaged the executable, and its SHA-256 was verified locally.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4e26e8178aca90e37d5328dfc338ff6ee21ce65e">Verify Wena workspace creation on native Haiku</a>. Thanks to xet7.</summary>
+
+The [Wena fix](https://github.com/wekan/wena/commit/6e3e31c37d934478c16eb5fe933853a505db34ed)
+selects Haiku's workspace implementation in C89 builds. Native tests on BFS
+passed, including rollback, concurrent creation and preservation of an
+existing workspace.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
