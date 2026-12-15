@@ -227,6 +227,17 @@ and their verified SHA-256 files are staged for attachment to v13.57.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3aadb2ac3cd3f7e60b6dd758df88c619899b4b9f">Rebuild and verify the v13.57 RISC-V Snaps</a>. Thanks to xet7.</summary>
+
+WeKan and WeKan Ondra were repacked from the checksummed v13.57 RISC-V
+bundle and the previously tested RISC-V Snap. Both passed health, sign-in,
+desktop registration and AppArmor enforcement checks with strict snapd
+confinement on Ubuntu 24.04 RISC-V under QEMU. The packages and verified
+SHA-256 files are staged for attachment to v13.57.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
