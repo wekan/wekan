@@ -639,6 +639,7 @@ Meteor.methods({
         ...(textNames.length || includeCustomFields ? { customFields: 1 } : {}),
         ...(environmentId ? { syncSourceType: 1, 'syncLastSource.jiraEnvironment': 1, 'syncLastSource.jiraEnvironmentMapping': 1 } : {}),
         ...(resolutionId ? { syncSourceType: 1, 'syncLastSource.jiraResolution': 1, 'syncLastSource.jiraResolutionMapping': 1 } : {}),
+        ...(includePeople ? { syncSourceType: 1, 'syncLastSource.jiraAssignee': 1, 'syncLastSource.jiraAssigneeMapping': 1 } : {}),
         ...(includeDependencies ? { cardDependencies: 1 } : {}),
         ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}), ...(includeReleases ? { scrum: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
@@ -692,8 +693,13 @@ Meteor.methods({
       const peopleMappings = peopleFields.map(({ name, remote }) => [remote, fieldId(name)]).filter(([, id]) => id);
       cards.forEach((card, index) => {
         for (const [remote, id] of peopleMappings) {
-          const values = card.customFields?.filter(field => field._id === id) || [];
-          if (values.length === 1 && typeof values[0].value === 'string') records[index][remote] = values[0].value;
+          if (remote === 'assignee') {
+            const value = jiraMappedTextExportValue(card, id, 'jiraAssignee');
+            if (value === null || typeof value === 'string') records[index].assignee = value;
+          } else {
+            const values = card.customFields?.filter(field => field._id === id) || [];
+            if (values.length === 1 && typeof values[0].value === 'string') records[index][remote] = values[0].value;
+          }
         }
       });
     }

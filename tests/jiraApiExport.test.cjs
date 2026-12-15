@@ -1432,6 +1432,30 @@ test('exports a resolution only if Jira create metadata offers one matching opti
   }
 });
 
+test('Jira export preserves an unassigned card only when the create field allows it', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const card = { cardId: 'one', title: 'Card', assignee: null };
+  for (const [url, rows] of [['https://example.atlassian.net', 'fields'], ['https://jira.example.test/jira', 'values']]) {
+    for (const [required, saved, skipped] of [[false, null, false], [false, { name: 'Owner' }, true], [true, undefined, true]]) {
+      const result = await createJiraIssues({ url, username: 'name@example.com', token: 'fixture' },
+        'PROJ', '10000', [card], async (endpoint, { method, body }) => {
+          if (endpoint.includes('/createmeta/')) {
+            return { startAt: 0, total: 1, [rows]: [{ fieldId: 'assignee', operations: ['set'], required }] };
+          }
+          if (method === 'POST') {
+            assert.equal(Object.hasOwn(body.fields, 'assignee'), !required);
+            if (!required) assert.equal(body.fields.assignee, null);
+            return { key: 'PROJ-9', id: '90' };
+          }
+          assert.ok(endpoint.endsWith('/issue/PROJ-9?fields=project,assignee'));
+          return { key: 'PROJ-9', id: '90', fields: { project: { key: 'PROJ' }, assignee: saved } };
+        });
+      assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
+        ...(skipped ? { skippedPeople: 1 } : {}) });
+    }
+  }
+});
+
 test('exports Jira people only when permitted by the create form and confirmed on the destination', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   for (const [url, version, rows, key, param] of [

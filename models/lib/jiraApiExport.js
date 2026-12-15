@@ -394,7 +394,7 @@ async function planJiraCloudHierarchy(cards, fallback, levels, issueTypeId, subt
 function jiraCreatePerson(client, base, projectKey, field, id, metadata, lookups) {
   const identity = client.cloud ? 'accountId' : 'name';
   const submitted = jiraPersonUpdate(id, identity, metadata);
-  if (!submitted) return undefined;
+  if (submitted === null || submitted === undefined) return submitted;
   const matches = user => user?.[identity] === id && user.active !== false;
   if (Array.isArray(metadata.allowedValues) && metadata.allowedValues.length) {
     return metadata.allowedValues.some(matches) ? submitted : undefined;
@@ -684,7 +684,11 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (environment === null || (typeof environment === 'string' && environment.trim())) requested.add('environment');
     if (resolution === null || validJiraResolution(resolution)) requested.add('resolution');
     const people = { assignee, reporter };
-    for (const field of peopleFields) if (typeof people[field] === 'string' && people[field]) requested.add(field);
+    for (const field of peopleFields) {
+      if ((field === 'assignee' && people[field] === null) || (typeof people[field] === 'string' && people[field])) {
+        requested.add(field);
+      }
+    }
     const dueDate = exportDay(dueAt);
     if (dueDate) {
       fields.duedate = dueDate;
@@ -845,9 +849,9 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (unavailableEstimates) delete fields.timetracking;
     let omittedPeople = 0;
     for (const field of peopleFields) {
-      if (!people[field]) continue;
+      if (!people[field] && !(field === 'assignee' && people[field] === null)) continue;
       const person = await jiraCreatePerson(client, base, projectKey, field, people[field], available.get(field), peopleLookups);
-      if (person) fields[field] = person;
+      if (person !== undefined) fields[field] = person;
       else omittedPeople += 1;
     }
     const sprintField = available.get('sprint');
@@ -895,6 +899,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (fields.timetracking) fieldsToConfirm.push('timetracking');
     if (fields.duedate) fieldsToConfirm.push('duedate');
     if (fields.parent) fieldsToConfirm.push('parent');
+    if (fields.assignee === null) fieldsToConfirm.push('assignee');
     if (fields.labels?.length) fieldsToConfirm.push('labels');
     const richFieldsToConfirm = ['description', 'environment'].filter(field => fields[field] !== undefined);
     let descriptionConfirmed = false;
@@ -910,6 +915,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
         typeof savedProjectKey === 'string' && savedProjectKey.toUpperCase() === projectKey.toUpperCase();
       skippedWorkFields += assignments.filter(([id, value, type]) => !confirmed || !sameJiraCustomFieldValue(saved.fields?.[id], value, type)).length;
       if (fields.priority && (!confirmed || saved.fields?.priority?.id !== fields.priority.id)) skippedWorkFields += 1;
+      if (fields.assignee === null && (!confirmed || saved.fields?.assignee !== null)) skippedPeople += 1;
       if (fields.duedate && (!confirmed || saved.fields?.duedate !== fields.duedate)) skippedDueDates += 1;
       if (fields.parent) {
         const parentKey = saved?.fields?.parent?.key;
