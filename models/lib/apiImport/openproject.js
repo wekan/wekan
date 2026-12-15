@@ -210,19 +210,24 @@ export async function readOpenProjectVersionChoices(get, path, projectId, servic
     page.total === first.total && (page._type === undefined || page._type === 'Collection'));
   if (!rows) return undefined;
   const resourcePath = href => base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
-  const refs = new Map();
-  for (const row of rows) {
+  const versionPath = row => {
     const href = resourcePath(row?._links?.self?.href);
     if (typeof href !== 'string' || !/^\/api\/v3\/versions\/[1-9]\d{0,15}$/.test(href) ||
         (row._type !== undefined && row._type !== 'Version') ||
-        (row.id !== undefined && href !== '/api/v3/versions/' + row.id) || refs.has(href)) return undefined;
+        (row.id !== undefined && href !== '/api/v3/versions/' + row.id)) return undefined;
+    return href;
+  };
+  const refs = new Map();
+  for (const row of rows) {
+    const href = versionPath(row);
+    if (!href || refs.has(href)) return undefined;
     refs.set(href, row.name);
   }
   // A stable count alone can hide a removal, addition, or rename between reads.
   if (rows !== elements) {
     const initialRefs = new Set();
     for (const row of elements) {
-      const href = resourcePath(row?._links?.self?.href);
+      const href = versionPath(row);
       if (!refs.has(href) || refs.get(href) !== row.name || initialRefs.has(href)) return undefined;
       initialRefs.add(href);
     }

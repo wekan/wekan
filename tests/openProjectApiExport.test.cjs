@@ -1185,7 +1185,7 @@ test('exports target and observed versions from a complete paginated destination
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const catalog = '/api/v3/workspaces/5/versions';
   const version = (id, name) => ({ _type: 'Version', id, name, _links: { self: { href: '/api/v3/versions/' + id } } });
-  for (const mode of ['complete', 'prefixed', 'absolute', 'foreign-catalog', 'foreign-version', 'ambiguous', 'denied', 'unstable', 'wrong-type', 'changed-before-page-one', 'unexpected-first-offset', 'replaced-before-page-one', 'renamed-before-page-one']) {
+  for (const mode of ['complete', 'prefixed', 'absolute', 'foreign-catalog', 'foreign-version', 'ambiguous', 'denied', 'unstable', 'wrong-type', 'changed-before-page-one', 'unexpected-first-offset', 'replaced-before-page-one', 'renamed-before-page-one', 'wrong-initial-type', 'wrong-initial-id']) {
     const offsets = [];
     const sent = [];
     const result = await createOpenProjectWorkPackages(credentials, '5', [
@@ -1208,6 +1208,8 @@ test('exports target and observed versions from a complete paginated destination
         const rows = offset !== 2 ? [version(firstId, firstName)] : [
           { ...version(8, 'Previous'), ...(mode === 'wrong-type' ? { _type: 'Category' } : {}) }, ...(mode === 'ambiguous' ? [version(9, 'Next')] : []),
         ];
+        if (offset === 0 && mode === 'wrong-initial-type') rows[0]._type = 'Category';
+        if (offset === 0 && mode === 'wrong-initial-id') rows[0].id = 12;
         if (mode === 'absolute') {
           for (const row of rows) row._links.self.href = credentials.url + row._links.self.href;
         } else if (mode === 'prefixed' || mode === 'foreign-version') {
