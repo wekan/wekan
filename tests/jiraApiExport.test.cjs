@@ -92,16 +92,22 @@ test('exports to Cloud and Data Center with their respective authentication and 
       { version: 1, type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Details' }] }] }],
     [{ url: 'https://jira.example.test/jira', token: 'test-token' }, '2', 'Bearer test-token', 'Details'],
   ]) {
-    const result = await createJiraIssues(credentials, 'PROJ', '10000', cards, async (url, options) => {
-      if (options.method === 'GET') return { startAt: 0, total: 1,
-        [version === '3' ? 'fields' : 'values']: [{ fieldId: 'description', operations: ['set'] }] };
-      assert.equal(url, `${credentials.url}/rest/api/${version}/issue`);
-      assert.equal(options.method, 'POST');
-      assert.equal(options.headers.Authorization, auth);
-      assert.deepEqual(options.body.fields, { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'First', description });
-      return { key: 'PROJ-9', id: '10003' };
-    });
-    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0 });
+    for (const saved of [description, null]) {
+      const result = await createJiraIssues(credentials, 'PROJ', '10000', cards, async (url, options) => {
+        if (url.endsWith('/issue/PROJ-9?fields=project,description')) {
+          return { key: 'PROJ-9', id: '10003', fields: { project: { key: 'PROJ' }, description: saved } };
+        }
+        if (options.method === 'GET') return { startAt: 0, total: 1,
+          [version === '3' ? 'fields' : 'values']: [{ fieldId: 'description', operations: ['set'] }] };
+        assert.equal(url, `${credentials.url}/rest/api/${version}/issue`);
+        assert.equal(options.method, 'POST');
+        assert.equal(options.headers.Authorization, auth);
+        assert.deepEqual(options.body.fields, { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'First', description });
+        return { key: 'PROJ-9', id: '10003' };
+      });
+      assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
+        ...(saved === null ? { skippedWorkFields: 1 } : {}) });
+    }
   }
 });
 
@@ -157,6 +163,9 @@ test('Jira issue creation keeps WeKan description and comment attachment links w
     const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000', cards,
       async (target, { method, body }) => {
         if (target.endsWith('/project/PROJ')) return { key: 'PROJ', projectTypeKey: 'software' };
+        if (target.endsWith('/issue/PROJ-9?fields=project,description')) {
+          return { key: 'PROJ-9', id: '10003', fields: { project: { key: 'PROJ' }, description: saved[0] } };
+        }
         if (method === 'GET') return { startAt: 0, total: 1,
           [version === '3' ? 'fields' : 'values']: [{ fieldId: 'description', operations: ['set'] }] };
         if (target.endsWith('/issue')) {
@@ -1927,13 +1936,17 @@ test('exports a preserved Jira embedded card as a plain hyperlink on a new issue
   const url = 'https://example.test/guide?build=4&mode=preview';
   const embed = { type: 'embedCard', attrs: { url, layout: 'center', localId: 'original-embed' } };
   const description = jiraTextToMarkdown({ type: 'doc', version: 1, content: [embed] }, adfPlainText);
+  const expected = { type: 'doc', version: 1, content: [
+    { type: 'paragraph', content: [{ type: 'text', text: url, marks: [{ type: 'link', attrs: { href: url } }] }] },
+  ] };
   const result = await createJiraIssues(credentials, 'PROJ', '10000',
     [{ cardId: 'one', title: 'Card', description }], async (endpoint, { method, body }) => {
+      if (endpoint.endsWith('/issue/PROJ-9?fields=project,description')) {
+        return { key: 'PROJ-9', id: '10003', fields: { project: { key: 'PROJ' }, description: expected } };
+      }
       if (method === 'GET') return { startAt: 0, total: 1, fields: [{ fieldId: 'description' }] };
       assert.equal(endpoint, credentials.url + '/rest/api/3/issue');
-      assert.deepEqual(body.fields.description, { type: 'doc', version: 1, content: [
-        { type: 'paragraph', content: [{ type: 'text', text: url, marks: [{ type: 'link', attrs: { href: url } }] }] },
-      ] });
+      assert.deepEqual(body.fields.description, expected);
       return { key: 'PROJ-9', id: '10003' };
     });
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0 });

@@ -884,7 +884,8 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (fields.duedate) fieldsToConfirm.push('duedate');
     if (fields.parent) fieldsToConfirm.push('parent');
     if (fields.labels?.length) fieldsToConfirm.push('labels');
-    if (fields.environment !== undefined) fieldsToConfirm.push('environment');
+    const richFieldsToConfirm = ['description', 'environment'].filter(field => fields[field] !== undefined);
+    fieldsToConfirm.push(...richFieldsToConfirm);
     if (startDate && startField) fieldsToConfirm.push(startField);
     if (points !== undefined && pointField) fieldsToConfirm.push(pointField);
     const optionListsToConfirm = Object.keys(optionLabels).filter(field => fields[field]?.length);
@@ -911,9 +912,10 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
         const seconds = Number(minutes.slice(0, -1)) * 60;
         if (!confirmed || saved.fields?.timetracking?.[field + 'Seconds'] !== seconds) skippedTimeEstimates += 1;
       }
-      if (fields.environment !== undefined &&
-          (!confirmed || !sameJiraRichText(saved.fields?.environment, fields.environment, cloud, isDeepStrictEqual))) {
-        skippedWorkFields += 1;
+      for (const field of richFieldsToConfirm) {
+        if (!confirmed || !sameJiraRichText(saved.fields?.[field], fields[field], cloud, isDeepStrictEqual)) {
+          skippedWorkFields += 1;
+        }
       }
       if (fields.labels?.length) {
         const labels = confirmed ? saved.fields?.labels : undefined;
