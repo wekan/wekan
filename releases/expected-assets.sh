@@ -171,6 +171,8 @@ with open(catalog, encoding="utf-8") as source:
 ' "$v" "$(dirname "$0")/bsd/targets.json" "$staged_freebsd_arm64"
     # Node SEA builds may be skipped for an unsupported binary. Count a
     # published single file or checksum as a commitment to publish its pair.
+    # v13.58 built all three Windows targets, then failed their smoke gates.
+    # A verified input pair for those targets also makes recovery actionable.
     printf '%s\n' "$published" | python3 -c '
 import json
 import sys
@@ -184,7 +186,13 @@ with open(catalog, encoding="utf-8") as source:
         name = f"wekan-{version}-{target}-single-file{extension}"
         if staged_freebsd_arm64 == "true" and target == "freebsd-arm64":
             continue
-        if name in published or name + ".sha256sum" in published:
+        archive = row["zip"].format(version=version)
+        windows_recovery = (
+            version == "13.58"
+            and target in {"win64", "win-arm64", "win32"}
+            and {archive, archive + ".sha256sum"} <= published
+        )
+        if windows_recovery or name in published or name + ".sha256sum" in published:
             print(f"single-file {target} {name} sums")
 ' "$v" "$(dirname "$0")/single-file/targets.json" "$staged_freebsd_arm64"
 fi

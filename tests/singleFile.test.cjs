@@ -913,6 +913,23 @@ test('single-file recovery plans only incomplete targets with checksummed bundle
   }
 });
 
+test('release inventory counts the three failed v13.58 Windows single-file smoke targets', () => {
+  const targets = ['win64', 'win-arm64', 'win32'];
+  const expected = (version, omitChecksum) => {
+    const inventory = targets.flatMap(target => {
+      const archive = `wekan-${version}-${target}.zip`;
+      return target === omitChecksum ? [archive] : [archive, archive + '.sha256sum'];
+    }).join('\n');
+    return execFileSync('bash', ['releases/expected-assets.sh', version, '--published-assets'], {
+      cwd: ROOT, encoding: 'utf8', input: inventory,
+    }).split('\n').filter(line => /^single-file win/.test(line)).sort();
+  };
+  const wanted = targets.map(target => `single-file ${target} wekan-13.58-${target}-single-file.exe sums`);
+  assert.deepEqual(expected('13.58'), [...wanted].sort());
+  assert.deepEqual(expected('13.58', 'win64'), wanted.slice(1).sort());
+  assert.deepEqual(expected('13.57'), []);
+});
+
 test('single-file staging retries a published bundle download and reports failure', () => {
   const workflow = read('.github/workflows/single-file.yml');
   const fetch = workflow.match(/        id: fetch\n[\s\S]*?        run: \|\n([\s\S]*?)\n      # The SEA/)[1].replace(/^ {10}/gm, '');
