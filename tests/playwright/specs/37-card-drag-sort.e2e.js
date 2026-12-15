@@ -27,7 +27,25 @@ async function dbOrder(boardId, listId) {
     .map((c) => c.title);
 }
 
-async function checkWhileMoveIsPending(source, check) {
+async function checkWhileMoveIsPending(page, source, check) {
+  if (await source.evaluate(el => typeof window.Blaze?.getData?.(el)?.move !== 'function')) {
+    let markStarted;
+    const started = new Promise(resolve => { markStarted = resolve; });
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    await page.route(/\/(?:_methods\/moveBoardObjects|b\/[^/]+\/move)$/, async route => {
+      markStarted();
+      await pending;
+      await route.continue();
+    }, { times: 1 });
+    try {
+      await check(true, () => started);
+    } finally {
+      release();
+    }
+    return;
+  }
+
   const release = await source.evaluateHandle(element => {
     const card = Blaze.getData(element);
     const move = card.move.bind(card);
@@ -40,7 +58,7 @@ async function checkWhileMoveIsPending(source, check) {
     return unblock;
   });
   try {
-    await check();
+    await check(false, async () => {});
   } finally {
     await release.evaluate(unblock => unblock());
     await release.dispose();
@@ -341,10 +359,11 @@ test.describe('Card drag-sort reordering', () => {
       );
       await source.waitFor({ timeout: 30_000 });
 
-      await checkWhileMoveIsPending(source, async () => {
+      await checkWhileMoveIsPending(loggedInPage, source, async (optimistic, waitForSave) => {
         await dragCardOnto(loggedInPage, source, target, { place: 'center' });
-        await expect(target.locator('[data-card-id]')).toHaveCount(1);
-        await expect(target.locator('.card-drop-preview')).toHaveCount(1);
+        await waitForSave();
+        await expect(target.locator('.js-minicard')).toHaveCount(1);
+        await expect(target.locator('.card-drop-preview')).toHaveCount(optimistic ? 0 : 1);
         // The temporary preview is the only visible copy of the card.
         const sourceList = loggedInPage.locator(`#js-list-${board.listIds[0]}`);
         await expect(
@@ -386,9 +405,10 @@ test.describe('Card drag-sort reordering', () => {
       const target = list.locator('.js-minicard', { hasText: 'Last Card' }).first();
       await source.waitFor({ timeout: 30_000 });
 
-      await checkWhileMoveIsPending(source, async () => {
+      await checkWhileMoveIsPending(loggedInPage, source, async (optimistic, waitForSave) => {
         await dragCardOnto(loggedInPage, source, target, { place: 'after' });
-        await expect(list.locator('.card-drop-preview')).toHaveCount(1);
+        await waitForSave();
+        await expect(list.locator('.card-drop-preview')).toHaveCount(optimistic ? 0 : 1);
         // The preview is a clone, so read its title from the markup.
         const visibleTitles = await list.evaluate(el =>
           Array.from(el.querySelectorAll('.js-minicard'))
