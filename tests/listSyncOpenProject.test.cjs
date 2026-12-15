@@ -2439,9 +2439,20 @@ test('Jira resolution write-back corrects a resolved issue only with one editabl
     assert.equal(result.skippedResolution, true);
     assert.deepEqual(JSON.parse(skipped.calls[2].options.body), { fields: { summary: 'Edited' } });
   }
-  const changed = harness([metadata(), { body: { ...issue, fields: { ...issue.fields, resolution: null } } }], inject);
-  assert.equal((await changed.context.updateJiraIssue(source, credential, issue, { resolution: 'Fixed' }, async () => true)).updated, false);
+  const current = { ...issue, fields: { ...issue.fields, resolution: null } };
+  const changed = harness([metadata(), { body: current }], inject);
+  const resolutionOnly = await changed.context.updateJiraIssue(source, credential, issue, { resolution: 'Fixed' }, async () => true);
+  assert.equal(resolutionOnly.updated, false);
+  assert.equal(resolutionOnly.skippedResolution, true);
   assert.equal(changed.calls.length, 2);
+
+  const withTitle = harness([metadata(), { body: current }, { status: 204 }, {
+    body: { ...current, fields: { ...current.fields, summary: 'Edited', project: { key: 'DEMO' } } },
+  }], inject);
+  const titleResult = await withTitle.context.updateJiraIssue(source, credential, issue,
+    { summary: 'Edited', resolution: 'Fixed' }, async () => true);
+  assert.deepEqual({ ...titleResult }, { updated: true, skippedStartDate: false, skippedResolution: true });
+  assert.deepEqual(JSON.parse(withTitle.calls[2].options.body), { fields: { summary: 'Edited' } });
 });
 
 test('Jira issue type write-back confirms the target type on the same issue and project', async () => {
