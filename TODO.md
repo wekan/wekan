@@ -226,18 +226,15 @@ details; WeKan's are below.
 - Attach the recovered v13.57 ARMHF AppImage and both checksums from
   `.tools/recovery/v13.57-armhf-appimage/` to the
   [v13.57 release](https://github.com/wekan/wekan/releases/tag/v13.57).
-- Verify hosted Dependabot closure of ferretdb-test alert 96. The
-  MongoDB 3.2 fixture now pins compatible driver 3.2.7 in the Node, Bun,
-  and Deno lockfiles. It passed live insert and read checks on all three
-  runtimes against MongoDB 3.2.22. Check the alert after GitHub scans the
-  updated locks.
-- Verify hosted CodeQL closure for Caddy WeKan plugin alerts 118, 176,
-  177, and 180–206. A local CodeQL 2.27.7 scan reports 11 history selector
-  findings. The selector checks use allowed fields, explicit equality
-  or bounded comparisons, and exact item IDs for checklist snapshot
-  writes. The local scan no longer reports PFM integer conversions,
-  webhook quoting, template escaping, mail logging or the webhook
-  allocation warning. Check hosted alert status before closing this item.
+- Verify the rebuilt Docker image in Artifact Hub. The v13.58 report
+  found 19 issues in the standalone Caddy executable and one in bcrypt’s
+  development copy of glob 7. Check that the image omits both and that
+  password sign-in still works.
+- Verify hosted CodeQL results for Caddy WeKan after the history selector
+  changes. The December 15 afternoon report covers commit 12bc19d2 and
+  lists history alerts 176–177, 189–190 and 192–199 plus webhook alert 207.
+  The subsequent local fixes passed the Go suite on macOS ARM64. Confirm
+  the remaining alerts against the new commit before closing this item.
 - Verify the Caddy WeKan plugin's Windows tests after the Excel thumbnail
   fixture fix. The [December 15 matrix](https://github.com/wekan/caddy-wekan-plugin/actions/runs/49440810012)
   passed on Linux and macOS. Windows rejected a colon in a generated
