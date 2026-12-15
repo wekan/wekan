@@ -1811,6 +1811,14 @@ still be saved in the same sync.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0ed17d02ab1da2ef8ce2a78228eccda60a3cf198">Preserve concurrent Jira title and fix version edits</a>. Thanks to xet7.</summary>
+
+Jira List Sync preserves a title or fix version assignment that changed
+upstream while continuing to send other eligible field edits.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
