@@ -1441,6 +1441,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     return [...eligible, ...resolved];
   };
   let workspaceLabels, sprintCatalog;
+  const scheduleDates = ['startDate', 'dueDate', 'date'];
   for (const [position, index] of [...order].entries()) {
     const { cardId, body, work, complete, people, assigneeLogin, authorName, watcherPeople, principalFields, scalarFields, choiceFields } = requests[index];
     const parentId = createdIds.get(parentOf.get(index));
@@ -1786,7 +1787,10 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     }
     if (wantsAuthor && (!authorLink || !sameCustomChoice(result._links?.author, authorLink, servicePath, credentials.url))) skipped += 1;
     if (body._links?.labels && !sameOpenProjectLabels(result._links?.labels, body._links.labels, true)) skippedLabels = true;
-    for (const field of ['startDate', 'dueDate', 'date', 'scheduleManually', 'ignoreNonWorkingDays']) {
+    for (const field of scheduleDates) {
+      if (Object.hasOwn(body, field) && (work.automatic || result[field] !== body[field])) skipped += 1;
+    }
+    for (const field of ['scheduleManually', 'ignoreNonWorkingDays']) {
       if (Object.hasOwn(body, field) && result[field] !== body[field]) skipped += 1;
     }
     for (const field of ['storyPoints', 'percentageDone']) {
@@ -1863,12 +1867,15 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   skippedWorkFields += skippedDetails;
   // Automatic mode is validated only after parents, children and relations exist.
   for (const [index, id] of createdIds) {
-    const { automatic, derivedDuration } = requests[index].work;
+    const { body, work: { automatic, derivedDuration } } = requests[index];
     if (!automatic) continue;
     const scheduled = await applyAutomaticScheduling(credentials.url, headers, id, request, matchesDestinationProject);
     if (!scheduled) continue;
     skippedWorkFields -= 1;
     if (derivedDuration !== undefined && matchesDerivedDuration(scheduled, derivedDuration)) skippedWorkFields -= 1;
+    for (const field of scheduleDates) {
+      if (Object.hasOwn(body, field) && scheduled[field] === body[field]) skippedWorkFields -= 1;
+    }
   }
   for (const [name, pending] of pendingVersionStatuses) {
     if (versionsWithUnconfirmedCards.has(name)) continue;
