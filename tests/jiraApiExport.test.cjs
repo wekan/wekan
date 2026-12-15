@@ -1463,6 +1463,7 @@ test('exports Jira people only when permitted by the create form and confirmed o
     ['https://jira.example.test/jira', '2', 'values', 'name', 'username'],
   ]) {
     const calls = [];
+    const receipts = [];
     const result = await createJiraIssues({ url, username: 'name@example.com', token: 'test-token' },
       'PROJ', '10000', [
         { cardId: 'one', title: 'First', assignee: 'Owner', reporter: 'Reporter' },
@@ -1473,6 +1474,12 @@ test('exports Jira people only when permitted by the create form and confirmed o
           { fieldId: 'assignee', operations: ['set'] },
           { fieldId: 'reporter', operations: ['set'], allowedValues: [{ [key]: 'Reporter', active: true }, { [key]: 'Inactive', active: false }] },
         ] };
+        if (path.pathname.endsWith('/issue/PROJ-9') || path.pathname.endsWith('/issue/PROJ-10')) {
+          const keyValue = path.pathname.split('/').pop();
+          receipts.push(path.searchParams.get('fields'));
+          return { key: keyValue, id: keyValue.slice(5), fields: { project: { key: 'PROJ' },
+            assignee: { [key]: keyValue === 'PROJ-9' ? 'Owner' : 'Other' } } };
+        }
         calls.push({ endpoint, ...options });
         if (options.method === 'GET') {
           assert.ok(path.pathname.endsWith('/rest/api/' + version + '/user/assignable/search'));
@@ -1480,7 +1487,8 @@ test('exports Jira people only when permitted by the create form and confirmed o
           assert.equal(path.searchParams.get('project'), 'PROJ');
           return [{ [key]: 'Owner', active: true }];
         }
-        return { key: 'PROJ-' + calls.length };
+        const id = options.body.fields.summary === 'First' ? '9' : '10';
+        return { key: 'PROJ-' + id, id };
       });
     assert.equal(calls.filter(call => call.method === 'GET').length, 1);
     const [first, second] = calls.filter(call => call.method === 'POST').map(call => call.body.fields);
@@ -1488,7 +1496,8 @@ test('exports Jira people only when permitted by the create form and confirmed o
     assert.deepEqual(first.reporter, { [key]: 'Reporter' });
     assert.deepEqual(second.assignee, { [key]: 'Owner' });
     assert.equal(second.reporter, undefined);
-    assert.equal(result.skippedPeople, 1);
+    assert.deepEqual(receipts, ['project,assignee,reporter', 'project,assignee']);
+    assert.equal(result.skippedPeople, 3);
   }
 });
 
