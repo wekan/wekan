@@ -249,17 +249,13 @@ details; WeKan's are below.
   says Dependency Review is unsupported for the repository and points to
   the dependency graph setting. Enable the graph in the repository's
   security settings, then rerun the check on that pull request.
-- wena: run Release All Missing to verify aros-i386 and haiku-amd64 on
-  the hosted runners. In the [v0.09 release run](https://github.com/wekan/wena/actions/runs/37212647032),
-  AROS i386 failed while compiling SDL because the cross SDK lacked
-  `devices/ahi.h`. Haiku compiled and failed while creating the smoke-test
-  SQLite workspace. Wena's current source prepares AROS SDL with AHI
-  disabled and uses a reservation and rename for workspace creation on
-  Haiku. The prepared i386 source and both SQLite workspace test paths
-  passed on macOS. On December 11, the current recovery planner returned
-  exactly these two targets from the published v0.09 asset list. The AROS
-  source preparation and both SQLite workspace paths passed again with the
-  release’s cached sources. The two targets still need a clean hosted run.
+- wena: publish the v0.09 AROS i386 recovery after an AROS startup check, and
+  verify Haiku amd64 in Release All Missing. The [original release run](https://github.com/wekan/wena/actions/runs/37212647032)
+  failed during SDL compilation on AROS and during SQLite workspace creation
+  on Haiku. The patched AROS executable passed the pinned i386 cross-build
+  and release executable check. It and its SHA-256 are staged under
+  `.tools/recovery/wena-v0.09-desktop/`. The Haiku source uses a reservation
+  and rename for workspace creation. Confirm both assets on the release.
 - weror: decide whether the demo account `user@demo.test` may sign in with any
   password, as its tests ask; restored as tested, and a risk if weror is
   public.
