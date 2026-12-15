@@ -1479,6 +1479,15 @@ saved zero verifies successfully.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2926a78b48cd374152297bd93e63e653119c1543">Verify that Jira saved the exported Environment field</a>. Thanks to xet7.</summary>
+
+Jira API export reads back Environment and reports when the destination
+omits or changes it. Cloud rich text and Data Center wiki markup use
+their existing comparison rules.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
