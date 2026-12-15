@@ -1987,7 +1987,8 @@ test('Jira confirms each selected estimate independently in the same project', a
     ['OTHER', 5, timetracking, 3],
   ]) {
     const saved = { ...issue, fields: { project: { key: project }, [estimateField]: estimate, timetracking: savedTimes } };
-    const metadata = { body: { fields: { timetracking: { operations: ['set', 'edit'] } } } };
+    const metadata = { body: { fields: { timetracking: { operations: ['set', 'edit'] },
+      [estimateField]: { schema: { type: 'number' }, operations: ['set'] } } } };
     const { context, calls } = harness([metadata, { body: issue }, { status: 204 }, { body: saved }], { require });
     const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue,
       fields, async () => true, edit, undefined, estimateField);
@@ -1995,6 +1996,28 @@ test('Jira confirms each selected estimate independently in the same project', a
     assert.equal(result.skippedEstimates || 0, skipped);
     assert.deepEqual(JSON.parse(calls[2].options.body), { fields, update: { timetracking: [{ edit }] } });
     assert.equal(new URL(calls[3].url).searchParams.get('fields'), `${estimateField},timetracking,project`);
+  }
+});
+
+test('Jira List Sync skips mapped estimates that are not writable numeric fields', async () => {
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const estimateField = 'customfield_10001';
+  const issue = { id: '10', key: 'DEMO-1', fields: { summary: 'Old', [estimateField]: 3 } };
+  const writable = { schema: { type: 'number' }, operations: ['set'], required: false };
+  for (const [metadata, value, accepted] of [
+    [writable, null, true],
+    [{ ...writable, required: true }, null, false],
+    [{ ...writable, operations: [] }, 5, false],
+    [{ ...writable, schema: { type: 'string' } }, 5, false],
+    [undefined, 5, false],
+  ]) {
+    const saved = { ...issue, fields: { summary: 'New', project: { key: 'DEMO' }, ...(accepted ? { [estimateField]: value } : {}) } };
+    const { context, calls } = harness([{ body: { fields: metadata ? { [estimateField]: metadata } : {} } },
+      { body: issue }, { status: 204 }, { body: saved }], { require });
+    const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue,
+      { summary: 'New', [estimateField]: value }, async () => true, undefined, undefined, estimateField);
+    assert.deepEqual({ ...result }, { updated: true, skippedStartDate: false, ...(accepted ? {} : { skippedEstimates: 1 }) });
+    assert.deepEqual(JSON.parse(calls[2].options.body), { fields: { summary: 'New', ...(accepted ? { [estimateField]: value } : {}) } });
   }
 });
 

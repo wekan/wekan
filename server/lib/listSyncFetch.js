@@ -638,7 +638,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   const personFields = ['assignee', 'reporter'].filter(field => Object.hasOwn(fields, field));
   const wantsResolution = Object.hasOwn(fields, 'resolution');
   const wantsFixVersions = Object.hasOwn(fields, 'fixVersions');
-  if (timetracking || wantsFixVersions || wantsResolution || startDateField || Object.hasOwn(fields, 'duedate') || Object.hasOwn(fields, 'environment') || Object.hasOwn(fields, 'issuetype') || personFields.length) {
+  if (timetracking || (estimateField && Object.hasOwn(fields, estimateField)) || wantsFixVersions || wantsResolution || startDateField || Object.hasOwn(fields, 'duedate') || Object.hasOwn(fields, 'environment') || Object.hasOwn(fields, 'issuetype') || personFields.length) {
     const { body: metadata } = await fetchJson(`${url}/editmeta`, { ...auth, Accept: 'application/json' })
       .catch(error => {
         if ([403, 404].includes(error.status)) return {};
@@ -648,6 +648,14 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     if (timetracking && (!Array.isArray(timeOperations) || !timeOperations.includes('edit'))) {
       skippedEstimates += Object.keys(timetracking).length;
       timetracking = undefined;
+    }
+    const estimate = metadata?.fields?.[estimateField];
+    if (estimateField && Object.hasOwn(fields, estimateField) &&
+        (estimate?.schema?.type !== 'number' || !Array.isArray(estimate.operations) ||
+          !estimate.operations.includes('set') || (fields[estimateField] === null && estimate.required !== false))) {
+      fields = { ...fields };
+      delete fields[estimateField];
+      skippedEstimates += 1;
     }
     if (wantsFixVersions) {
       const field = metadata?.fields?.fixVersions;
