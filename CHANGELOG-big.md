@@ -101,9 +101,41 @@ Which databases WeKan supports
 
 **In short:** The **Unix bundle launcher** now shuts down WeKan and its
 bundled FerretDB when it receives a stop signal. **List permissions** now
-apply when moving entire lists and swimlanes in a selection.
+apply when moving entire lists and swimlanes in a selection. WeKan also
+checks **Cloud Panel customer identities**, **OIDC invitations** and
+**Shop order destinations** before granting access.
 
 This release fixes the following CRITICAL SECURITY ISSUES:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c7932ca806ed05a3a34652cbc724104efe743b7c">Verify Cloud Panel customers and Shop order destinations</a>. Thanks to a1barad1 and xet7.</summary>
+
+Local Cloud Panel customers need a verified customer or billing email.
+Accounts from a customer database stay limited to their own domain.
+[CloudCustomerBleed](https://wekan.fi/hall-of-fame/cloudcustomerbleed/)
+([GHSA-r7rm-7pr6-hfjv](https://github.com/wekan/wekan/security/advisories/GHSA-r7rm-7pr6-hfjv)).
+
+Board creation rejects client-supplied Shop settings. The administrator
+who chose the Orders list must still administer both boards at checkout.
+[ShopInsertBleed](https://wekan.fi/hall-of-fame/shopinsertbleed/)
+([GHSA-v3v2-wh4q-7pf2](https://github.com/wekan/wekan/security/advisories/GHSA-v3v2-wh4q-7pf2)).
+
+Admin Panel / Problems records direct requests for unrelated customer
+domains and attempts to set Shop settings during board creation.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/948ea5b45b3766b9478f5bafc7752dadfd7238dc">Check invitations before creating OIDC accounts</a>. Thanks to a1barad1 and xet7.</summary>
+
+On invitation-only instances, new OIDC accounts require a verified email
+and a matching invitation. If the invitation has already been used or
+revoked, WeKan removes the pending account. An ordinary first login can
+reach this refusal, so it does not generate an alert.
+[OidcInviteBleed](https://wekan.fi/hall-of-fame/oidcinvitebleed/)
+([GHSA-wvjg-94fp-mw4g](https://github.com/wekan/wekan/security/advisories/GHSA-wvjg-94fp-mw4g)).
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/4aa5a2ea27ea79115b5ecb990b234e03a8ea0d37">Respect list permissions when moving selected lists and swimlanes</a>. Thanks to stilwel and xet7.</summary>
@@ -119,6 +151,26 @@ can reach this refusal, so it does not trigger a security alert.
 </details>
 
 This release fixes the following bundle behavior:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e7e7f4e7724ac4b7259fb02e6ee61e823a2bb29d">Leave unused components out of the container image</a>. Thanks to xet7.</summary>
+
+The container uses an external reverse proxy, so its build drops the
+standalone Caddy binary. Standalone packages keep Caddy. Native bcrypt
+rebuilds omit development dependencies that brought in glob 7.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/27a5e305582473ef7cf475643fc6da5f4bbe8f67">Track verification of Caddy WeKan history queries</a>. Thanks to xet7.</summary>
+
+[History replay](https://github.com/wekan/caddy-wekan-plugin/commit/559bd8c673206d51d7f0b1d532d8a57a47b49a38)
+uses fixed checklist and voting fields and checks the types
+of work-in-progress limits. The plugin also
+[updates its accessibility tests and translations](https://github.com/wekan/caddy-wekan-plugin/commit/6af933dd514ec022da00ac7225ceb42b5fa5bb41).
+Both Caddy plugins include FerretDB’s PCRE2 and decimal dependencies.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/3914b4162897ef48250d71cbf70d0fa672d4f9b7">Stop bundled WeKan and FerretDB together</a>. Thanks to xet7.</summary>

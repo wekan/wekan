@@ -9,7 +9,9 @@ make changes there.
 
 The **Unix bundle launcher** now shuts down WeKan and its
 bundled FerretDB when it receives a stop signal. **List permissions** now
-apply when moving entire lists and swimlanes in a selection.
+apply when moving entire lists and swimlanes in a selection. WeKan also
+checks **Cloud Panel customer identities**, **OIDC invitations** and
+**Shop order destinations** before granting access.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
