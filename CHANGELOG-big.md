@@ -216,6 +216,17 @@ reported normally in that layout.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8a5887b5b58a4e3170f99b3a2dbb2b032de90f90">Rebuild and verify the v13.57 FreeBSD ARM64 packages</a>. Thanks to xet7.</summary>
+
+The recovered v13.57 bundle uses the original release ZIP, Node.js
+v26.15.0, npm 12.2.3 and FerretDB v1.121.0. It passed the native addon and
+telemetry checks and returned HTTP 200 on FreeBSD 14.5 ARM64 under QEMU.
+The single-file executable served health and sign-in there. Both packages
+and their verified SHA-256 files are staged for attachment to v13.57.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
