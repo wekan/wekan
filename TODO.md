@@ -249,14 +249,12 @@ details; WeKan's are below.
   says Dependency Review is unsupported for the repository and points to
   the dependency graph setting. Enable the graph in the repository's
   security settings, then rerun the check on that pull request.
-- wena: complete the v0.09 AROS i386 and Haiku amd64 releases. The
-  [original release run](https://github.com/wekan/wena/actions/runs/37212647032)
-  failed during SDL compilation on AROS and during SQLite workspace creation
-  on Haiku. The patched AROS executable passed the cross-build and the release
-  executable check, then stalled during startup in an AROS i386 VM. Diagnose
-  the stall before attaching the AROS asset. The native Haiku workspace
-  tests passed on BFS. Finish the full Haiku desktop smoke test and verify
-  both artifacts on the hosted release.
+- wena: attach the native-tested v0.09 Haiku amd64 recovery staged in
+  `.tools/recovery/wena-v0.09-desktop/` and verify its published checksum.
+  The AROS i386 recovery links, but SDL video initialization stalls in
+  the AROS i386 VM. Fix and verify startup before attaching that asset.
+  The [original release run](https://github.com/wekan/wena/actions/runs/37212647032)
+  failed during SDL compilation on AROS and workspace creation on Haiku.
 - weror: decide whether the demo account `user@demo.test` may sign in with any
   password, as its tests ask; restored as tested, and a risk if weror is
   public.
