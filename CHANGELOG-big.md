@@ -1933,6 +1933,15 @@ leaves version assignments unconfirmed.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/49dc7d84a809ce53f0a1253fb0816642f525bce1">Check Jira project before direct List Sync writes</a>. Thanks to xet7.</summary>
+
+List Sync asks Jira for the current project before applying a direct
+issue edit. If Jira reports a different or invalid project, WeKan leaves
+the edit unsent.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
