@@ -156,17 +156,14 @@ details; WeKan's are below.
   handling, resume without configure, and archive timestamp preservation.
   Verify the staged path on Actions, or attach the locally staged
   native-tested runtime.
-  After publishing the runtime, run Release All Missing for v13.57 and v13.58.
-  Verify the recovered FreeBSD ARM64 ZIP and standard single-file
-  executable with their SHA-256 files. For a local rebuild, the published
-  amd64 source ZIP, FreeBSD ARM64 FerretDB v1.121.0, Node.js v26.15.0,
-  and npm 12.2.3 are staged with verified checksums in
-  `.tools/recovery/v13.57-standard-freebsd-arm64-inputs/`.
-  The v13.58 source ZIP, FreeBSD ARM64 FerretDB v1.125.0, Node.js
+  The v13.57 source ZIP, FreeBSD ARM64 FerretDB v1.121.0, Node.js
   v26.15.0, and npm 12.2.3 are staged with verified checksums in
-  `.tools/recovery/v13.58-standard-freebsd-arm64-inputs/`. The v13.58 ZIP
-  also passed CRC checks. Native addon compilation and startup for these
-  bundles still need a FreeBSD ARM64 guest.
+  `.tools/recovery/v13.57-standard-freebsd-arm64-inputs/`. Verify the
+  recovered ZIP and single-file executable with their SHA-256 files.
+- Attach the recovered v13.58 standard FreeBSD ARM64 ZIP and single-file
+  executable with their SHA-256 files from
+  `.tools/recovery/v13.58-standard-freebsd-arm64/` to the
+  [v13.58 release](https://github.com/wekan/wekan/releases/tag/v13.58).
 - Publish the staged v13.56 Bun ZIPs and single-file executables for macOS
   and Linux ARM64 and x64, plus the Android and FreeBSD ARM64 and x64 ZIPs.
   The [v13.56 release workflow](https://github.com/wekan/wekan/actions/runs/49150430507)
