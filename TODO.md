@@ -210,13 +210,9 @@ details; WeKan's are below.
   still reports `Needs building`. The last estimated finish was December 17.
   When Launchpad finishes, rerun the RISC-V matrix job to reconnect to that
   build. Verify both release assets and their Snap Store channels.
-- Recover and attach the v13.57 ARMHF AppImage and both checksums. The
-  [v13.57 job](https://github.com/wekan/wekan/actions/runs/49358681827/job/151923779144)
-  packed the AppImage but failed to start its ARM shell. The corrected
-  smoke test passed on [v13.58](https://github.com/wekan/wekan/actions/runs/49443141739/job/152209738492).
-  Use the corrected workflow with the original v13.57 ARMHF bundle,
-  staged with its verified SHA-256 file in
-  `.tools/recovery/v13.57-armhf-appimage-input/`.
+- Attach the recovered v13.57 ARMHF AppImage and both checksums from
+  `.tools/recovery/v13.57-armhf-appimage/` to the
+  [v13.57 release](https://github.com/wekan/wekan/releases/tag/v13.57).
 - Verify hosted Dependabot closure of ferretdb-test alert 96. The
   MongoDB 3.2 fixture now pins compatible driver 3.2.7 in the Node, Bun,
   and Deno lockfiles. It passed live insert and read checks on all three
