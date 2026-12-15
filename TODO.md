@@ -162,7 +162,11 @@ details; WeKan's are below.
   amd64 source ZIP, FreeBSD ARM64 FerretDB v1.121.0, Node.js v26.15.0,
   and npm 12.2.3 are staged with verified checksums in
   `.tools/recovery/v13.57-standard-freebsd-arm64-inputs/`.
-  Native addon compilation and startup still need a FreeBSD ARM64 guest.
+  The v13.58 source ZIP, FreeBSD ARM64 FerretDB v1.125.0, Node.js
+  v26.15.0, and npm 12.2.3 are staged with verified checksums in
+  `.tools/recovery/v13.58-standard-freebsd-arm64-inputs/`. The v13.58 ZIP
+  also passed CRC checks. Native addon compilation and startup for these
+  bundles still need a FreeBSD ARM64 guest.
 - Publish the staged v13.56 Bun ZIPs and single-file executables for macOS
   and Linux ARM64 and x64, plus the Android and FreeBSD ARM64 and x64 ZIPs.
   The [v13.56 release workflow](https://github.com/wekan/wekan/actions/runs/49150430507)
