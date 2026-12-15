@@ -1961,6 +1961,16 @@ and the S2 geometry dependency.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d471f105233f5c4036486fd45652bcff1b6ebf7a">Fix Windows filenames in the Caddy Excel thumbnail test</a>. Thanks to xet7.</summary>
+
+The [Caddy WeKan fixture](https://github.com/wekan/caddy-wekan-plugin/commit/1535cec07a91a921d96ed8bd9952d4d0f738cdc1)
+uses decimal attachment IDs so Windows accepts every thumbnail filename.
+The previous hosted matrix passed on Linux and macOS. The corrected test
+passed on macOS ARM64 and cross-compiled for Windows amd64.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
