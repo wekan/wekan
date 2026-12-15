@@ -141,6 +141,15 @@ FerretDB, the launcher reports the error and removes its PID file.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8dbecf5bb6fdc58b0e2b5105fbd9bf061550a4b2">Wait for the single-file recovery page to close before startup</a>. Thanks to xet7.</summary>
+
+The single-file launcher waits for the temporary recovery page to
+release its port before starting WeKan. Stopping the launcher during
+recovery also stops the temporary page.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
