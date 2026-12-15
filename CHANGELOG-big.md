@@ -1942,6 +1942,15 @@ the edit unsent.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/bd9a49c1eaa8e0ff6ecb707e915184307aee6838">Save GitHub check annotations when job logs are unavailable</a>. Thanks to xet7.</summary>
+
+When GitHub cannot supply a failed or cancelled job log, the security
+report downloader saves available check annotations alongside the log
+error. The summary still identifies the log as unavailable.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
