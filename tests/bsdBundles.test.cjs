@@ -46,6 +46,20 @@ test('every piece knows every target: the Node.js resolver, the ELF check, the n
   }
 });
 
+test('BSD recovery installs the exact npm version from the tagged Dockerfile', () => {
+  assert.match(workflow, /npm_version=.*NPM_VERSION.*release_dockerfile/);
+  assert.match(workflow, /WEKAN_RELEASE_NPM_VERSION: \$\{\{ steps\.node\.outputs\.npm_version \}\}/);
+  const run = version => spawnSync('bash', ['releases/use-release-npm.sh', 'printf', '%s\\n'], {
+    cwd: ROOT, encoding: 'utf8', env: { ...process.env, WEKAN_RELEASE_NPM_VERSION: version },
+  });
+  const pinned = run('11.9.0');
+  assert.equal(pinned.status, 0, pinned.stderr);
+  assert.deepEqual(pinned.stdout.trim().split('\n').slice(-3), ['install', '--global', 'npm@11.9.0']);
+  const invalid = run('latest');
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /must be an exact version/);
+});
+
 test('the workflow: skip without a Node.js, verify every download, build and start inside the BSD (negative: no failure for a missing Node.js)', () => {
   assert.match(workflow, /git show FETCH_HEAD:Dockerfile/);
   assert.match(workflow, /bash releases\/resolve-node-source\.sh "\$TARGET" "\$node_version"/);

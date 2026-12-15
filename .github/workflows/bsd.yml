@@ -98,8 +98,12 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin "refs/tags/$TAG"
-          node_version="$(git show FETCH_HEAD:Dockerfile | sed -nE 's/.*NODE_VERSION=v([0-9]+\.[0-9]+\.[0-9]+).*/\1/p')"
+          release_dockerfile="$(git show FETCH_HEAD:Dockerfile)"
+          node_version="$(sed -nE 's/.*NODE_VERSION=v([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' <<< "$release_dockerfile")"
+          npm_version="$(sed -nE 's/.*NPM_VERSION=([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' <<< "$release_dockerfile")"
           [[ "$node_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$npm_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "npm_version=$npm_version" >> "$GITHUB_OUTPUT"
           out="$(bash releases/resolve-node-source.sh "$TARGET" "$node_version")" || rc=$?
           if [ "${rc:-0}" = 3 ]; then
             echo "::notice::$TARGET is not built this release: no verified Node.js v$node_version is published for this target."
@@ -126,6 +130,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NODE_URL: ${{ steps.node.outputs.node_url }}
           NODE_SHA256: ${{ steps.node.outputs.node_sha256 }}
+          WEKAN_RELEASE_NPM_VERSION: ${{ steps.node.outputs.npm_version }}
           FERRETDB_ARCH: ${{ matrix.ferretdb_arch }}
         run: |
           set -euo pipefail
