@@ -1689,7 +1689,7 @@ test('Jira start date writes require edit metadata and an unchanged remote field
     [[metadata(['set']), { body: issue }, { status: 204 }, { body: { ...issue, fields: {
       [field]: '2028-03-04', project: { key: 'DEMO' },
     } } }], '2028-03-04', true],
-    [[metadata(['set']), { body: { ...issue, fields: { [field]: '2028-03-02' } } }], '2028-03-04', false],
+    [[metadata(['set']), { body: { ...issue, fields: { [field]: '2028-03-02' } } }], '2028-03-04', false, true],
     [[metadata([])], '2028-03-04', false, true],
     [[metadata(['set'], true)], null, false, true],
   ]) {
@@ -1728,6 +1728,25 @@ test('Jira confirms Start and due date clears independently on the same issue', 
     assert.equal(result.skippedStartDate, !startConfirmed);
     assert.equal(Boolean(result.skippedDueDate), !dueConfirmed);
     assert.equal(new URL(calls[3].url).searchParams.get('fields'), `duedate,${field},project`);
+  }
+});
+
+test('Jira preserves upstream date changes while applying other current edits', async () => {
+  const start = 'customfield_105';
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const issue = { id: '10', key: 'DEMO-1', fields: { [start]: '2028-02-29', duedate: '2028-03-05', summary: 'Old' } };
+  const date = { schema: { type: 'date' }, operations: ['set'], required: false };
+  for (const stale of [start, 'duedate']) {
+    const current = { ...issue, fields: { ...issue.fields, [stale]: '2028-03-06' } };
+    const accepted = stale === start ? 'duedate' : start;
+    const saved = { ...issue, fields: { summary: 'New', [accepted]: null, project: { key: 'DEMO' } } };
+    const metadata = { body: { fields: { [start]: date, duedate: date } } };
+    const { context, calls } = harness([metadata, { body: current }, { status: 204 }, { body: saved }], { require });
+    const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue,
+      { summary: 'New', [start]: null, duedate: null }, async () => true, undefined, start);
+    assert.deepEqual({ ...result }, { updated: true, skippedStartDate: stale === start,
+      ...(stale === 'duedate' ? { skippedDueDate: true } : {}) });
+    assert.deepEqual(JSON.parse(calls[2].options.body), { fields: { summary: 'New', [accepted]: null } });
   }
 });
 

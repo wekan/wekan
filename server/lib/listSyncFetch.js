@@ -734,8 +734,18 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     return field === 'description' || field === 'environment'
       ? sameRichText(actual, expected) : isDeepStrictEqual(actual, expected);
   };
-  if (String(current?.id) !== String(issue.id) || current.key !== issue.key ||
-      selected.some(field => !Object.hasOwn(current.fields || {}, field) || !sameCurrentValue(field))) return result(false);
+  if (String(current?.id) !== String(issue.id) || current.key !== issue.key) return result(false);
+  const changedFields = selected.filter(field => !Object.hasOwn(current.fields || {}, field) || !sameCurrentValue(field));
+  if (changedFields.length) {
+    if (changedFields.some(field => field !== startDateField && field !== 'duedate')) return result(false);
+    fields = { ...fields };
+    for (const field of changedFields) {
+      delete fields[field];
+      if (field === 'duedate') skippedDueDate = true;
+      else skippedStartDate = true;
+    }
+  }
+  if (!Object.keys(fields).length && !timetracking) return result(false);
   if (timetracking) {
     const previous = issue.fields?.timetracking;
     const latest = current.fields?.timetracking;
