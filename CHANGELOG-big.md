@@ -1650,7 +1650,9 @@ npm 12.2.3 archive and the exact Node.js runtime.
 
 The plugin uses the Go version and module dependencies required by the
 current FerretDB fork. Its test workflow caches dependencies using the
-nested plugin's go.sum. The CGO-disabled local test suite passed.
+nested plugin's go.sum. The CGO-disabled local test suite passed on
+macOS ARM64, and both test packages cross-compiled for Linux and
+Windows amd64.
 
 [Plugin change](https://github.com/wekan/caddy-ferretdb-plugin/commit/af951342f5eaf62f128aaf4e2e661a5fc87ba41a).
 
