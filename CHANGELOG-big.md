@@ -335,6 +335,15 @@ checks passed with Termux's libvips installed.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9ff459c15189c28f5c58de8e628d01429e59660c">Verify both v13.56 Bun FreeBSD bundles</a>. Thanks to xet7.</summary>
+
+The staged ARM64 and x64 bundles served health and sign-in and completed a DDP
+version 1 handshake on FreeBSD 14.5 with a disposable MongoDB. Chromium
+verified signup, private board creation and anonymous rejection.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
