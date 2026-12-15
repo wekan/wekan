@@ -280,9 +280,11 @@ details; WeKan's are below.
 
 - [#6943](https://github.com/wekan/wekan/issues/6943#issuecomment-7190880990):
   investigate the reporter's desktop Chrome settings changes failing while
-  Brave on a phone works. The failure still needs their Chrome version,
-  affected popup, board role,
-  and any console error. With that browser executable available, run
+  Brave on a phone works. Chrome for Testing 159.0.8154.59 on macOS ARM64
+  passed Board Settings and Admin Panel saves, including reload and
+  desktop-to-narrow-tab updates. The reported failure still needs the
+  reporter's Chrome version, affected popup, board role, and any console
+  error. With that browser executable available, run
   `WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chrome ./build.sh --playwright-spec minicard-controls-6943 chromium`
   to exercise saving and reloading the settings against that version.
   On Windows, set the same variable to the path to `chrome.exe` before

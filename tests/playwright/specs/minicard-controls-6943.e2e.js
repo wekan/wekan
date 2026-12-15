@@ -7,7 +7,7 @@
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
 const BoardPage = require('../pages/BoardPage');
-const { openBoard } = require('../helpers/auth');
+const { loginWithToken, navigateInApp, openBoard, waitForMeteor } = require('../helpers/auth');
 
 async function toggleMinicardRow(page, key, activationKey) {
   if (!await page.locator('.board-sidebar.is-open').isVisible()) await page.locator('.js-toggle-page-sidebar').click();
@@ -101,21 +101,40 @@ test('minicard settings stay editable across two open board tabs', async ({ boar
   }
 });
 
-test('the Admin Panel hides both on every board', { tag: '@site-wide' }, async ({ boardPage: page, board }) => {
+test('the Admin Panel saves both visibility settings for board members', { tag: '@site-wide' }, async ({ boardPage: page, board, adminUser, browser }) => {
   const mini = new BoardPage(page).minicard(board.listIds[0], 'Alpha Card');
   await expect(mini.locator('.js-open-minicard-details-menu')).toHaveCount(1);
+  await expect(mini.locator('.js-collapse-minicard')).toHaveCount(1);
   const settings = db.findOne('settings', {}, { cardFieldStates: 1 });
-  db.updateOne('settings', { _id: settings._id }, { $set: { 'cardFieldStates.minicardMenu': false, 'cardFieldStates.collapse': false } });
+  const admin = await browser.newPage();
   try {
+    await loginWithToken(admin, adminUser.id, adminUser.token);
+    await navigateInApp(admin, '/admin/settings/features');
+    await waitForMeteor(admin);
+    for (const key of ['minicardMenu', 'collapse']) {
+      const row = admin.locator(`.js-card-field-row[data-card-field="${key}"]`);
+      await expect(row.locator('.js-card-field-enabled')).toHaveClass(/is-checked/);
+      await row.locator('a.js-toggle-feature').click();
+    }
+    await admin.locator('button.js-visibility-features-save').click();
+    await expect.poll(() => {
+      const { cardFieldStates } = db.findOne('settings', { _id: settings._id });
+      return [cardFieldStates?.minicardMenu, cardFieldStates?.collapse];
+    }).toEqual([false, false]);
+
+    await page.reload();
+    await expect(mini.locator('.minicard-title')).toBeVisible();
     await expect(mini.locator('.js-open-minicard-details-menu')).toHaveCount(0);
     await expect(mini.locator('.js-collapse-minicard')).toHaveCount(0);
-    // Visibility only: the board's own choice is not changed.
     const stored = db.findOne('boards', { _id: board.boardId });
     expect(stored.allowsMinicardMenu).not.toBe(false);
+    expect(stored.allowsMinicardCollapse).not.toBe(false);
   } finally {
     db.updateOne('settings', { _id: settings._id }, settings.cardFieldStates === undefined
       ? { $unset: { cardFieldStates: '' } }
       : { $set: { cardFieldStates: settings.cardFieldStates } });
+    await admin.close();
   }
   await expect(mini.locator('.js-open-minicard-details-menu')).toHaveCount(1);
+  await expect(mini.locator('.js-collapse-minicard')).toHaveCount(1);
 });
