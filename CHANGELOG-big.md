@@ -1951,6 +1951,16 @@ error. The summary still identifies the log as unavailable.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4aa189fdbb930700b7620b70739229ed9bfc9e38">Verify the hosted Caddy FerretDB plugin test matrix</a>. Thanks to xet7.</summary>
+
+The [updated test matrix](https://github.com/wekan/caddy-ferretdb-plugin/actions/runs/49440815506)
+passed Go vet and tests on Linux, macOS, and Windows at Caddy FerretDB
+plugin commit `2cfa9220db`, which includes the module and cache path fix
+and the S2 geometry dependency.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
