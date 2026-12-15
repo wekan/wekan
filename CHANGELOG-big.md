@@ -249,6 +249,17 @@ SHA-256 files are staged for release recovery.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b1016ce6d5d2b8a9a1b13dd517bfa298904ad4bf">Verify OpenProject cost visibility in live List Sync</a>. Thanks to xet7.</summary>
+
+A disposable OpenProject 18.0.2 workspace returned two cost types to a
+project-wide reader and only the reader's own entries to a restricted
+account. The read-only check verified import and JSON round trips. In
+Chromium, WeKan v13.58 kept the same card while switching between those
+credentials and exported the restored project-wide totals.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
