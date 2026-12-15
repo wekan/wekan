@@ -3473,6 +3473,17 @@ test('OpenProject writes same-name native labels only when the mapped source IDs
   assert.equal(await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage, { labels }), undefined);
   assert.deepEqual(calls.map(call => call.options.method || 'GET'), ['POST', 'GET', 'PATCH']);
   assert.deepEqual(JSON.parse(calls.at(-1).options.body), payload);
+
+  for (const id of [42, undefined]) {
+    const unconfirmed = harness([
+      { body: { _type: 'Form', _embedded: { payload, validationErrors: {} } } },
+      { body: { ...workPackage, id } },
+    ]);
+    const warning = await unconfirmed.context.updateOpenProjectWorkPackage(config, { token: 'fixture' },
+      workPackage, { labels, title: 'Local edit' });
+    assert.match(warning, /did not confirm the identity of work package 41/);
+    assert.deepEqual(unconfirmed.calls.map(call => call.options.method || 'GET'), ['POST', 'GET']);
+  }
 });
 
 test('OpenProject imports agenda items linked directly or through meeting outcomes', async () => {

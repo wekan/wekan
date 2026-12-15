@@ -1871,12 +1871,16 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     if (currentResponse) validateOpenProjectWorkPackageIdentity(currentResponse, base);
     const current = normalize(currentResponse);
     if (stillCurrent && !await stillCurrent()) return;
+    if (current?.id !== id) {
+      warnings.push(`OpenProject did not confirm the identity of work package ${id} before write-back.`);
+      return warnings.join(' ');
+    }
     if (!matchesCurrentProject(currentResponse)) {
       warnings.push('OpenProject work package moved to a different project before write-back.');
       return warnings.join(' ');
     }
-    if ((payload._links?.type || customUpdates.length) && (current?.id !== id ||
-        scalarAssignment(current, 'type') !== scalarAssignment(workPackage, 'type'))) {
+    if ((payload._links?.type || customUpdates.length) &&
+        scalarAssignment(current, 'type') !== scalarAssignment(workPackage, 'type')) {
       warnings.push('OpenProject work package type changed before write-back; the edit form may have changed.');
       return warnings.join(' ');
     }
@@ -1893,14 +1897,14 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         : Object.hasOwn(scalarAssignments, field)
           ? scalarAssignment(current, field) === scalarAssignment(workPackage, field)
         : sameCustomChoice(actual, expected ?? { href: null });
-      if (current?.id === id && matches) continue;
+      if (matches) continue;
       delete payload._links[field];
       warnings.push(`OpenProject ${assignmentNames[field]} changed before write-back; the remote assignments were preserved.`);
     }
     for (const { key, linked, matches } of customUpdates) {
       const expected = (linked ? workPackage._links : workPackage)[key];
       const currentFields = linked ? current?._links : current;
-      if (current?.id === id && Object.hasOwn(currentFields || {}, key) && matches(current, expected)) continue;
+      if (Object.hasOwn(currentFields || {}, key) && matches(current, expected)) continue;
       delete (linked ? payload._links : payload)[key];
       warnings.push(`OpenProject custom field ${key} changed before write-back; the remote value was preserved.`);
     }
