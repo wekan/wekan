@@ -622,7 +622,7 @@ Meteor.methods({
       return matches.length === 1 ? matches[0]._id : undefined;
     };
     const environmentId = fieldId(JIRA_ENVIRONMENT_FIELD);
-    const { jiraEnvironmentExportValue } = require('/models/lib/listSyncTimeEstimates');
+    const { jiraMappedTextExportValue } = require('/models/lib/listSyncTimeEstimates');
     const resolutionId = fieldId(JIRA_RESOLUTION_FIELD);
     const workflowStatusId = fieldId(JIRA_STATUS_FIELD);
     const estimateSelection = new Set(['custom-fields']);
@@ -638,6 +638,7 @@ Meteor.methods({
         ...(includeDates ? { startAt: 1, dueAt: 1, spentTime: 1 } : {}), ...(includeLabels ? { labelIds: 1 } : {}),
         ...(textNames.length || includeCustomFields ? { customFields: 1 } : {}),
         ...(environmentId ? { syncSourceType: 1, 'syncLastSource.jiraEnvironment': 1, 'syncLastSource.jiraEnvironmentMapping': 1 } : {}),
+        ...(resolutionId ? { syncSourceType: 1, 'syncLastSource.jiraResolution': 1, 'syncLastSource.jiraResolutionMapping': 1 } : {}),
         ...(includeDependencies ? { cardDependencies: 1 } : {}),
         ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}), ...(includeReleases ? { scrum: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
@@ -663,8 +664,8 @@ Meteor.methods({
       } : {}),
       ...(estimateMapping?.estimateUnit === 'points'
         ? { storyPoints: jiraEstimateExportValue({ customFields }, estimateMapping)[estimateMapping.estimateFieldId] } : {}),
-      ...(environmentId ? { environment: jiraEnvironmentExportValue({ customFields, syncSourceType, syncLastSource }, environmentId) } : {}),
-      ...(resolutionId ? { resolution: customFields?.find(field => field._id === resolutionId)?.value } : {}),
+      ...(environmentId ? { environment: jiraMappedTextExportValue({ customFields, syncSourceType, syncLastSource }, environmentId, 'jiraEnvironment') } : {}),
+      ...(resolutionId ? { resolution: jiraMappedTextExportValue({ customFields, syncSourceType, syncLastSource }, resolutionId, 'jiraResolution') } : {}),
       ...(workflowStatusId ? { workflowStatus: customFields?.find(field => field._id === workflowStatusId)?.value } : {}),
       ...(includeReleases && cardReleaseIds(scrum).length
         ? { fixVersions: cardReleaseIds(scrum).map(id => jiraVersions.get(id) ?? null) } : {}),

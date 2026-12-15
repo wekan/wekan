@@ -1364,6 +1364,36 @@ test('exports a four-level Jira hierarchy only with a unique, writable path', as
   }
 });
 
+test('Jira export clears Resolution only when the create field is optional and writable', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'fixture' };
+  const card = { cardId: 'one', title: 'Card', resolution: null };
+  for (const [required, operations, saved, skipped] of [
+    [false, ['set'], null, false],
+    [false, ['set'], { id: '18' }, true],
+    [false, ['set'], undefined, true],
+    [true, ['set'], undefined, true],
+    [false, [], undefined, true],
+  ]) {
+    const writable = !required && operations.includes('set');
+    const result = await createJiraIssues(credentials, 'PROJ', '10000', [card], async (url, { method, body }) => {
+      if (url.includes('/createmeta/')) {
+        return { startAt: 0, total: 1, fields: [{ fieldId: 'resolution', required, operations }] };
+      }
+      if (method === 'POST') {
+        assert.equal(Object.hasOwn(body.fields, 'resolution'), writable);
+        if (writable) assert.equal(body.fields.resolution, null);
+        return { key: 'PROJ-9', id: '90' };
+      }
+      assert.ok(writable);
+      return { key: 'PROJ-9', id: '90', fields: { project: { key: 'PROJ' },
+        ...(saved === undefined ? {} : { resolution: saved }) } };
+    });
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
+      ...(skipped ? { skippedWorkFields: 1 } : {}) });
+  }
+});
+
 test('exports a resolution only if Jira create metadata offers one matching option', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const resolution = { id: '18', name: 'Fixed' };

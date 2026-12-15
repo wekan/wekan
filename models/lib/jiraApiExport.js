@@ -203,6 +203,9 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
     } else if (!optionFields.has(field) && field !== 'startDate' && field !== 'storyPoints' && field !== 'sprint' && !peopleFields.includes(field) && requested.has(field) && canSet) {
       available.set(field, field);
     }
+    if (field === 'resolution' && requested.has(field) && canSet && metadata?.required === false) {
+      available.set('clearResolution', true);
+    }
     if (requested.has('customFieldValues') && jiraCustomFieldId.test(field) && Array.isArray(metadata?.operations) &&
         metadata.operations.includes('set') && typeof metadata.name === 'string' &&
         metadata.name.trim().toLowerCase() !== 'start date' && !isJiraStoryPointsField(metadata.schema, metadata.name)) {
@@ -679,7 +682,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (sprint?.id || sprint?.name) requested.add('sprint');
     if (typeof description === 'string' && description.trim()) requested.add('description');
     if (environment === null || (typeof environment === 'string' && environment.trim())) requested.add('environment');
-    if (validJiraResolution(resolution)) requested.add('resolution');
+    if (resolution === null || validJiraResolution(resolution)) requested.add('resolution');
     const people = { assignee, reporter };
     for (const field of peopleFields) if (typeof people[field] === 'string' && people[field]) requested.add(field);
     const dueDate = exportDay(dueAt);
@@ -802,9 +805,10 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (points !== undefined && pointField) fields[pointField] = points;
     const skipDueDate = !available.has('duedate') && Boolean(fields.duedate);
     if (skipDueDate) delete fields.duedate;
-    const wantsResolution = validJiraResolution(resolution);
-    const resolutionOption = jiraResolutionOption(resolution, available.get('resolution'));
-    if (resolutionOption) fields.resolution = resolutionOption;
+    const wantsResolution = resolution === null || validJiraResolution(resolution);
+    const resolutionOption = resolution === null && available.has('clearResolution') ? null
+      : jiraResolutionOption(resolution, available.get('resolution'));
+    if (resolutionOption !== undefined) fields.resolution = resolutionOption;
     const mappedLabels = new Set();
     for (const [field, entries] of Object.entries(selectedOptions)) {
       const ids = new Set();
@@ -1008,12 +1012,13 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       const requested = (field === 'environment' && value === null) || (typeof value === 'string' && value.trim());
       if (requested && !Object.hasOwn(fields, field)) skippedWorkFields += 1;
     }
-    if (resolutionOption) {
+    if (resolutionOption !== undefined) {
       const issue = await client.get(`${base}/issue/${key}?fields=project,resolution`).catch(() => undefined);
       const savedProjectKey = issue?.fields?.project?.key;
       if (typeof result.id !== 'string' || issue?.id !== result.id || issue.key !== key ||
           typeof savedProjectKey !== 'string' || savedProjectKey.toUpperCase() !== projectKey.toUpperCase() ||
-          issue.fields?.resolution?.id !== resolutionOption.id) skippedWorkFields += 1;
+          (resolutionOption === null ? issue.fields?.resolution !== null
+            : issue.fields?.resolution?.id !== resolutionOption.id)) skippedWorkFields += 1;
     } else if (wantsResolution && !transitionedResolution) skippedWorkFields += 1;
     if (points !== undefined && !pointField) skippedWorkFields += 1;
     skippedWorkFields += skippedVersions;

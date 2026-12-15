@@ -267,13 +267,13 @@ function cardSyncTimes(card, mappings) {
     return [field, value === null ? null : value.toISOString().slice(0, 10)];
   }));
 }
-function jiraEnvironmentExportValue(card, fieldId) {
+function jiraMappedTextExportValue(card, fieldId, field) {
   const values = (card.customFields || []).filter(field => field._id === fieldId);
   if (values.length > 1) return undefined;
   if (values.length === 1) return values[0].value === '' ? null : values[0].value;
   const baseline = card.syncLastSource;
-  if (card.syncSourceType === 'jira' && baseline?.jiraEnvironment === null &&
-      baseline.jiraEnvironmentMapping === JSON.stringify([fieldId, 'jiraEnvironment', 'text'])) return null;
+  if (card.syncSourceType === 'jira' && baseline?.[field] === null &&
+      baseline[field + 'Mapping'] === JSON.stringify([fieldId, field, 'text'])) return null;
   return undefined;
 }
 
@@ -301,4 +301,4 @@ function syncValueChanges(changes, card, estimateMapping, timeMappings = {}) {
   }
   return result;
 }
-module.exports = { MAPPED_FIELDS, OPENPROJECT_READ_ONLY_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities, addSyncTimeEstimates, cardSyncTimes, jiraEnvironmentExportValue, syncTimeBaseline, syncValueChanges };
+module.exports = { MAPPED_FIELDS, OPENPROJECT_READ_ONLY_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities, addSyncTimeEstimates, cardSyncTimes, jiraMappedTextExportValue, syncTimeBaseline, syncValueChanges };
