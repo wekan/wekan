@@ -265,7 +265,11 @@ test('openproject: parent hierarchy and relations link the imported cards', asyn
   try {
     await navigateInApp(page, '/import/openproject');
     await page.locator('#import-textarea').fill(JSON.stringify(doc));
+    const importResponse = page.waitForResponse(response =>
+      new URL(response.url()).pathname === '/_methods/importBoard' && response.request().method() === 'POST');
     await page.locator('.js-import-without-mapping').click();
+    const imported = await importResponse;
+    expect(imported.ok(), await imported.text()).toBe(true);
     await waitForImportedBoard(page);
     boardId = page.url().match(/\/b\/([^/]+)/)[1];
     const card = title => db.findOne('cards', { boardId, title });
@@ -297,6 +301,18 @@ test('openproject: parent hierarchy and relations link the imported cards', asyn
       _type: 'Activity::Comment', comment: { raw: 'Parent comment' }, _links: { user: { title: author.username } },
     });
     expect(exportedChild._links).toMatchObject({ status: { title: 'Open' }, parent: { href: `/api/v3/work_packages/${exported.id}` } });
+    const withDependencies = await requestExport('dependencies');
+    expect(withDependencies.status()).toBe(200);
+    const packages = (await withDependencies.json())._embedded.elements;
+    const sourcePath = '/api/v3/work_packages/' + packages.find(row => row.subject === 'Child item').id;
+    const targetPath = '/api/v3/work_packages/' + packages.find(row => row.subject === 'Blocked item').id;
+    const relations = packages.flatMap(row => row._embedded?.relations || []);
+    expect(relations.map(relation => {
+      const { from, to } = relation._links;
+      return relation.type === 'blocked'
+        ? [relation._type, 'blocks', to.href, from.href]
+        : [relation._type, relation.type, from.href, to.href];
+    })).toEqual([['Relation', 'blocks', sourcePath, targetPath]]);
     const filtered = await requestExport('description');
     expect(filtered.status()).toBe(200);
     const selected = (await filtered.json())._embedded.elements;
