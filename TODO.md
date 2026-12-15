@@ -32,7 +32,7 @@ details; WeKan's are below.
 | [wekan.fi](https://github.com/wekan/wekan.fi/blob/main/TODO.md) | - | - |
 | [wekan-meteor3-html4](https://github.com/wekan/wekan-meteor3-html4/blob/main/TODO.md) | Left out for now | - |
 | wena | Hosted verification of AROS i386 and Haiku amd64 artifacts | Run Release All Missing |
-| wepica | - | Rerun Dependency Review if the old update branch is still used |
+| wepica | - | Enable the dependency graph and rerun Dependency Review on PR #30 |
 
 ## For the maintainer: needs a person, not code
 
@@ -250,6 +250,11 @@ details; WeKan's are below.
   minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
   wekan-sandstorm-meteor3, wekan-test-alpha, wekanstudio and wodello.
+- WePica's [Docker metadata update](https://github.com/wekan/wepica/pull/30)
+  is still open. GitHub's [job annotation](https://github.com/wekan/wepica/actions/runs/28718811508/job/85164793426)
+  says Dependency Review is unsupported for the repository and points to
+  the dependency graph setting. Enable the graph in the repository's
+  security settings, then rerun the check on that pull request.
 - wena: run Release All Missing to verify aros-i386 and haiku-amd64 on
   the hosted runners. In the [v0.09 release run](https://github.com/wekan/wena/actions/runs/37212647032),
   AROS i386 failed while compiling SDL because the cross SDK lacked
