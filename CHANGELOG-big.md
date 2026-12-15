@@ -1488,6 +1488,15 @@ their existing comparison rules.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/48daac0f25124fd8d96db790a0d63b1e4f566f48">Verify that Jira saved the exported issue description</a>. Thanks to xet7.</summary>
+
+Jira API export reads back the new issue's description and reports
+missing or changed content. The comparison covers Cloud rich text and
+Data Center wiki markup, including links back to WeKan attachments.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
