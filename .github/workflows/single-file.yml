@@ -297,7 +297,15 @@ jobs:
             echo "::error::$TARGET: the expected single file or its checksum is missing."
             exit 1
           fi
-          (cd sf && [ "$(sha256sum "$name")" = "$(cat "$name.sha256sum")" ])
+          # Git Bash and GNU/Linux can print different mode markers for
+          # identical bytes. Hash in binary mode and compare the manifest's
+          # digest and exact filename independently of the tool's marker.
+          actual="$(sha256sum -b "$exe")"
+          digest="${actual%% *}"
+          if [ "$(cat "$exe.sha256sum")" != "$digest  $name" ]; then
+            echo "::error::$TARGET: the single file does not match its SHA-256 checksum."
+            exit 1
+          fi
           if [ "${MATRIX_SMOKE}" = none ]; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "::notice::GitHub has no runner for $TARGET: the single file is published without being started (its bundle was tested where it was built)."

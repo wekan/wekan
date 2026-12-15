@@ -853,6 +853,41 @@ test('FreeBSD ARM64 single files must start in FreeBSD before attachment', () =>
   assert.match(workflow, /if: success\(\)[^\n]+[\s\S]*?name: single-file-ok-[^\n]+[\s\S]*?sf\/ok/);
 });
 
+test('Windows single-file smoke verification accepts a binary-mode checksum marker', () => {
+  const workflow = read('.github/workflows/single-file.yml');
+  const step = workflow.split('      - name: Is there one to start here?')[1]
+    .split('      - name: Start the single file in FreeBSD ARM64')[0]
+    .split('        run: |\n')[1].replace(/^ {10}/gm, '');
+  const dir = tmp('single-file-windows-checksum-');
+  try {
+    const name = 'wekan-13.58-win64-single-file.exe';
+    const digest = 'a'.repeat(64);
+    fs.mkdirSync(path.join(dir, 'sf'));
+    fs.writeFileSync(path.join(dir, 'sf', name), 'executable');
+    const checksum = path.join(dir, 'sf', name + '.sha256sum');
+    for (const [record, status] of [
+      [`${digest}  ${name}\n`, 0],
+      [`${'b'.repeat(64)}  ${name}\n`, 1],
+      [`${digest}  other.exe\n`, 1],
+    ]) {
+      fs.writeFileSync(checksum, record);
+      const result = spawnSync('bash', ['-c', `
+        TARGET=win64 TAG=v13.58 STEP_GET_OUTCOME=success MATRIX_SMOKE=windows-2025
+        GITHUB_OUTPUT=/dev/stdout
+        sha256sum() {
+          [ "$1" = -b ] && [ -f "$2" ] || return 1
+          printf '%s *%s\\n' '${digest}' "$2"
+        }
+        ${step}
+      `], { cwd: dir, encoding: 'utf8' });
+      assert.equal(result.status, status, result.stderr || result.stdout);
+      assert.match(result.stdout, status === 0 ? /run=true/ : /does not match its SHA-256 checksum/);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('single-file recovery plans only incomplete targets with checksummed bundles', () => {
   const workflow = read('.github/workflows/single-file.yml');
   const plan = workflow.match(/      - id: plan\n[\s\S]*?        run: \|\n([\s\S]*?)\n  build:/)[1].replace(/^ {10}/gm, '');
