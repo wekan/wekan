@@ -1663,7 +1663,10 @@ Windows amd64.
 
 Jira API export sends an explicit Environment clear when the destination
 create field is writable and optional. The receipt reports clears that
-cannot be sent or verified.
+cannot be sent or verified. A synced card retains the clear on export
+when its saved source state identifies the same Environment field.
+
+[Preserve synced clears in card export](https://github.com/wekan/wekan/commit/b1eb67657c5e1ab29a0f4cdae06bcca89863f6e0).
 
 </details>
 
