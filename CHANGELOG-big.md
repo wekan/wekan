@@ -105,6 +105,7 @@ assignees and responsible users from the destination catalog, and List
 Sync checks that the edit form and saved work package confirm the change.
 Export also preserves workspace label IDs when labels share a name.
 The database guide and Compose cover Amazon DocumentDB and Azure Cosmos DB.
+Security reports can recover cancelled build logs from GitHub Actions archives.
 
 This release fixes the following import, export and Sync behavior:
 
@@ -957,6 +958,15 @@ was removed. It reports incomplete image and checksum sets.
 Release All Missing waits for a matching full release that is still active,
 even if a newer dispatch for the same version has already failed. This
 avoids starting duplicate builds while recovery inventories the release.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5173e82ceba4f1a896d25c4cc3d8a84d6fa8dc81">Recover cancelled GitHub Actions job logs in security reports</a>. Thanks to xet7.</summary>
+
+When the job log endpoint fails, the downloader requests the full log
+of a cancelled job from the run archive. A cancelled job can have no
+failed steps to include in a failure-only log.
 
 </details>
 
@@ -1851,6 +1861,14 @@ and any accompanying workflow transition.
 List Sync checks the work package type again after form validation.
 If the type changed or disappeared, WeKan reports the conflict and
 skips the pending update because the edit form may have changed.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a24d17b03bdf5dae79b7dcac7456f81724ac14ca">Require matching OpenProject work package before write-back</a>. Thanks to xet7.</summary>
+
+When the pre-write check returns a different work package or omits its
+ID, List Sync reports the mismatch and skips the entire pending update.
 
 </details>
 
