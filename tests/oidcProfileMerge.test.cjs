@@ -279,6 +279,60 @@ test('NEGATIVE: brand-new OIDC user (no matching account) still gets a fresh pro
   assert.strictEqual(result.profile.boardView, 'board-view-swimlanes');
 });
 
+test('invitation-only OIDC refuses every uninvited attempt before provisioning', async () => {
+  const { hook, context } = buildHook({});
+  stubCaches(context, null);
+  context.ReactiveCache.getCurrentSetting = async () => ({ disableRegistration: true });
+  let provisioned = 0;
+  context.autoAddOrgsByDomain = async () => { provisioned++; };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await assert.rejects(hook({}, oidcIncoming()), e => e.error === 'error-invitation-code-not-exist');
+  }
+  context.ReactiveCache.getInvitationCode = async query =>
+    query.email === 'jdoe@example.com' && query.valid ? { _id: 'invite' } : null;
+  await assert.rejects(hook({}, oidcIncoming({ email_verified: false })), e => e.error === 'error-invitation-code-not-exist');
+  assert.equal(provisioned, 0);
+  const created = await hook({}, oidcIncoming({ email: 'JDOE@example.com' }));
+  assert.equal(created.services.oidc.pendingInvitationId, 'invite');
+  assert.equal(created.loginDisabled, true);
+  assert.equal(provisioned, 1);
+});
+
+test('OIDC claims the selected invitation once and rolls back only a refused new account', async () => {
+  const { context, removed } = buildHook({});
+  let afterInsert;
+  const writes = [];
+  context.Users = {
+    after: { insert(fn) { afterInsert = fn; } },
+    updateAsync: async (id, update) => writes.push(update),
+  };
+  const doc = { _id: 'new', authenticationMethod: 'oauth2', services: { oidc: { pendingInvitationId: 'invite' } },
+    emails: [{ address: 'jdoe@example.com' }] };
+  context.ReactiveCache = { getUser: async () => doc };
+  let valid = true;
+  context.InvitationCodes = {
+    findOneAsync: async () => ({ _id: 'invite', boardsToBeInvited: [] }),
+    updateAsync: async (selector, update) => {
+      assert.deepEqual({ ...selector }, { _id: 'invite', email: 'jdoe@example.com', valid: true });
+      assert.equal(update.$set.valid, false);
+      if (!valid) return 0;
+      valid = false;
+      return 1;
+    },
+  };
+  vm.runInContext(src.match(/Users\.after\.insert\(async \(userId, doc\) => \{[\s\S]*?\n\}\);/)[0], context);
+  await afterInsert(null, doc);
+  assert.equal(writes[0].$unset['services.oidc.pendingInvitationId'], '');
+  assert.equal(writes[0].$set.loginDisabled, false);
+  assert.equal(removed.length, 0);
+  doc._id = 'racing';
+  await assert.rejects(afterInsert(null, doc), e => e.error === 'error-invitation-code-not-exist');
+  assert.deepEqual({ ...removed[0] }, { _id: 'racing', 'services.oidc.pendingInvitationId': 'invite' });
+  doc.services.oidc = {};
+  await afterInsert(null, doc);
+  assert.equal(removed.length, 1);
+});
+
 // --- Structural guard: the wholesale replacement must not come back ----------
 
 test('source no longer contains the wholesale `existingUser.profile = user.profile`', () => {

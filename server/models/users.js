@@ -2249,7 +2249,7 @@ Accounts.onCreateUser(async (options, user) => {
     }
     email = (email || '').toLowerCase();
     user.username = user.services.oidc.username || user.services.oidc.id || email.split('@')[0] || Random.id();
-    user.emails = [{ address: email, verified: true }];
+    user.emails = [{ address: email, verified: user.services.oidc.email_verified === true }];
 
     if (user.username.includes('/') || email.includes('/')) {
       return false;
@@ -2334,6 +2334,18 @@ Accounts.onCreateUser(async (options, user) => {
     }
 
     if (!existingUser) {
+      // Refuse before Accounts inserts a persistent identity. Linking an
+      // existing account below is not a registration.
+      if ((await ReactiveCache.getCurrentSetting()).disableRegistration) {
+        const invitation = email && user.emails[0].verified &&
+          await ReactiveCache.getInvitationCode({ email, valid: true });
+        if (!invitation?._id) {
+          throw new Meteor.Error('error-invitation-code-not-exist');
+        }
+        // Claim this exact invitation only after the insert succeeds.
+        user.services.oidc.pendingInvitationId = invitation._id;
+        user.loginDisabled = true;
+      }
       await autoAddOrgsByDomain(user);
       await addDefaultOauthOrganization(user);
       return user;
@@ -2710,19 +2722,33 @@ Users.after.insert(async (userId, doc) => {
     return;
   }
 
-  const disableRegistration = (await ReactiveCache.getCurrentSetting()).disableRegistration;
-  if (doc.authenticationMethod !== 'ldap' && disableRegistration) {
+  const oidc = doc.services?.oidc;
+  const pendingId = oidc?.pendingInvitationId;
+  // New OIDC users passed the pre-insert policy. A linked account is
+  // reinserted with its original id and must never consume an invitation.
+  if (oidc && !pendingId) return;
+  const invitationRequired = pendingId || (await ReactiveCache.getCurrentSetting()).disableRegistration;
+  if (doc.authenticationMethod !== 'ldap' && invitationRequired) {
     let invitationCode = null;
-    // #6620: authenticationMethod is only set for oauth2/ldap signups (see
-    // ATCreateUserServer/enrollOrLoginOidcUser above) - a normal
-    // password/invitation signup leaves it undefined, and calling
-    // .toLowerCase() on that crashed here as an unhandledRejection
-    // ("TypeError: string.toLowerCase is not a function") every time
-    // disableRegistration was on. Likewise doc.emails may be empty for an
-    // account created without an email. Both are guarded so a missing value
-    // just falls through to the invitation-code branch below instead of
-    // throwing.
-    if (
+    if (pendingId) {
+      const selector = { _id: pendingId, email: doc.emails[0].address, valid: true };
+      try {
+        invitationCode = await InvitationCodes.findOneAsync(selector);
+        if (!invitationCode || !(await InvitationCodes.updateAsync(selector, { $set: { valid: false } }))) {
+          throw new Meteor.Error('error-invitation-code-not-exist');
+        }
+      } catch (error) {
+        // A revoked or concurrently consumed invitation cannot leave a
+        // usable account behind. Never run deletion hooks for a failed signup.
+        await Meteor.users.direct.removeAsync({ _id: doc._id, 'services.oidc.pendingInvitationId': pendingId });
+        throw error;
+      }
+      await Users.updateAsync(doc._id, {
+        $unset: { 'services.oidc.pendingInvitationId': '' },
+        $set: { loginDisabled: false },
+      });
+    } else if (
+      // Password signups can lack both the method and an email (#6620).
       typeof doc.authenticationMethod === 'string' &&
       doc.authenticationMethod.toLowerCase() === 'oauth2'
     ) {
@@ -2770,7 +2796,7 @@ Users.after.insert(async (userId, doc) => {
       }
       doc.profile.invitedBoards = invitationCode.boardsToBeInvited;
       await Users.updateAsync(doc._id, { $set: { profile: doc.profile } });
-      await InvitationCodes.updateAsync(invitationCode._id, { $set: { valid: false } });
+      if (!pendingId) await InvitationCodes.updateAsync(invitationCode._id, { $set: { valid: false } });
     }
   }
 });

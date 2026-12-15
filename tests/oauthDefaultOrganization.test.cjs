@@ -39,7 +39,7 @@ test('negative: no organization is created, none is added twice, and an error ne
 });
 
 test('only accounts that an OAuth2/OIDC login creates, beside the domain rule', () => {
-  assert.match(users, /if \(!existingUser\) \{\s*await autoAddOrgsByDomain\(user\);\s*await addDefaultOauthOrganization\(user\);\s*return user;/);
+  assert.match(users, /if \(!existingUser\) \{[\s\S]*?disableRegistration[\s\S]*?pendingInvitationId = invitation\._id;[\s\S]*?await autoAddOrgsByDomain\(user\);\s*await addDefaultOauthOrganization\(user\);\s*return user;/);
   assert.equal((users.match(/await addDefaultOauthOrganization\(/g) || []).length, 1);
 });
 
