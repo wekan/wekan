@@ -1875,7 +1875,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       warnings.push('OpenProject work package moved to a different project before write-back.');
       return warnings.join(' ');
     }
-    if (payload._links?.type && (current?.id !== id ||
+    if ((payload._links?.type || customUpdates.length) && (current?.id !== id ||
         scalarAssignment(current, 'type') !== scalarAssignment(workPackage, 'type'))) {
       warnings.push('OpenProject work package type changed before write-back; the edit form may have changed.');
       return warnings.join(' ');

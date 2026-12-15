@@ -3258,6 +3258,22 @@ test('OpenProject skips a custom choice that invalidates an already confirmed cu
   }
 });
 
+test('OpenProject stops an approved custom field edit if the work package type changes', async () => {
+  const { sameScalarWorkValue } = await import('../models/lib/openProjectApiExport.js');
+  const upstream = { id: 41, lockVersion: 7, customField9: 5, _links: { type: { href: '/api/v3/types/1' } } };
+  const form = { body: { _type: 'Form', _embedded: {
+    schema: { customField9: { type: 'Integer', writable: true } }, payload: { customField9: 0 },
+  } } };
+  for (const links of [{ type: { href: '/api/v3/types/2' } }, {}]) {
+    const { context, calls } = harness([form, { body: { ...upstream, _links: links } }], { sameScalarWorkValue });
+    const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream, {
+      openProjectCustomFields: [{ key: 'customField9', type: 'Integer', value: 0 }],
+    }, async () => true);
+    assert.match(warning, /type changed before write-back/);
+    assert.deepEqual(calls.map(call => call.options.method || 'GET'), ['POST', 'GET']);
+  }
+});
+
 test('OpenProject List Sync mirrors complete version references without resolving display names', () => {
   const { OPENPROJECT_TEXT_FIELDS } = require('../models/lib/openProjectDurations.js');
   const { syncTimeMappings, addSyncTimeEstimates } = require('../models/lib/listSyncTimeEstimates.js');
