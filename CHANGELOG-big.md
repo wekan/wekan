@@ -1775,6 +1775,15 @@ confirmation.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/23cbaddd1f11fbbf983e5efa420f98ba8361253c">Confirm Jira component and version changes during List Sync</a>. Thanks to xet7.</summary>
+
+List Sync reads the saved component, fix version, and affected version
+assignments after writing them. Missing or different values are reported
+as unconfirmed, leaving the local label edits pending.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
