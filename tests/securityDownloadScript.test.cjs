@@ -81,6 +81,10 @@ if (p.startsWith('/orgs/acme/security-advisories')) {
     secret: 'ghp_SHOULDNOTBEWRITTEN0123456789' }]));
 } else if (p.startsWith('/repos/acme/app/security-advisories')) {
   out(JSON.stringify([{ ghsa_id: 'GHSA-aaaa-bbbb-cccc', state: 'triage', severity: 'medium', summary: 'A report' }]));
+} else if (p.startsWith('/repos/acme/app/check-runs/9001/annotations')) {
+  out(JSON.stringify([{ annotation_level: 'failure', message: 'Dependency graph is disabled.' }]));
+} else if (p.startsWith('/repos/acme/app/check-runs/9003/annotations')) {
+  process.stderr.write('gh: Not Found (HTTP 404)\\n'); process.exit(1);
 } else if (p.startsWith('/repos/acme/app/actions/runs/503/jobs')) {
   out(JSON.stringify({ jobs: [
     { id: 9003, name: 'Image build', conclusion: 'cancelled', steps: [] },
@@ -215,6 +219,9 @@ test('builds: the newest run of each workflow, and the failed jobs\' logs of tho
     assert.equal(run({ FAKE_GH_LOGS: 'redirect', FAKE_GH_RUNVIEW: 'fail' }, ['acme', '--repo', 'app', '--out', neither], t).status, 0);
     const errorFile = path.join(runDir(neither, 'app'), 'builds', 'Release-All', 'run-501', 'job-9001-Build-arm64.log-error.txt');
     assert.match(fs.readFileSync(errorFile, 'utf8'), /HTTP 302.*run view failed/s);
+    assert.match(fs.readFileSync(errorFile, 'utf8'), /GitHub check annotation:\s+Dependency graph is disabled/);
+    const cancelledError = path.join(path.dirname(errorFile), 'job-9003-macOS.log-error.txt');
+    assert.match(fs.readFileSync(cancelledError, 'utf8'), /Check annotations were not downloaded:.*HTTP 404/);
     assert.match(fs.readFileSync(path.join(runDir(neither, 'app'), 'SUMMARY.md'), 'utf8'), /log not available \(302\)/);
     // --builds 0: no builds at all.
     const none = path.join(t.dir, 'none');
