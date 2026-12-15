@@ -279,6 +279,15 @@ existing workspace.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/25c9edb0ba77dea05493532097526aa9a285ab69">Stage the tested Wena Haiku amd64 recovery</a>. Thanks to xet7.</summary>
+
+The desktop release smoke test created and reopened the same board in Haiku
+amd64. The packaged executable passed the dependency and license checks, and
+its SHA-256 was verified locally.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
