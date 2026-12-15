@@ -210,17 +210,13 @@ details; WeKan's are below.
   still reports `Needs building`. The last estimated finish was December 17.
   When Launchpad finishes, rerun the RISC-V matrix job to reconnect to that
   build. Verify both release assets and their Snap Store channels.
-- Verify and attach the v13.57 ARMHF AppImage and its checksums. The
-  [hosted job](https://github.com/wekan/wekan/actions/runs/49358681827/job/151923779144)
-  packed the AppImage, but the smoke-test container could not execute its
-  ARM shell. The workflow installs the emulator before registering Docker
-  ARM emulation and starts the shell through the mounted emulator. Verify
-  both startup checks on the hosted runner. For a local rebuild, the
-  published ARMHF bundle and its checksum are staged in
-  `.tools/recovery/v13.57-armhf-appimage-input/`. The ZIP passed SHA-256
-  and CRC verification, and its bundled Node.js is v26.15.0. Node.js and
-  FerretDB are both 32-bit ARM ELF executables. The updated smoke job
-  checks the bundled Node.js before launching the packed AppImage.
+- Recover and attach the v13.57 ARMHF AppImage and both checksums. The
+  [v13.57 job](https://github.com/wekan/wekan/actions/runs/49358681827/job/151923779144)
+  packed the AppImage but failed to start its ARM shell. The corrected
+  smoke test passed on [v13.58](https://github.com/wekan/wekan/actions/runs/49443141739/job/152209738492).
+  Use the corrected workflow with the original v13.57 ARMHF bundle,
+  staged with its verified SHA-256 file in
+  `.tools/recovery/v13.57-armhf-appimage-input/`.
 - Verify hosted Dependabot closure of ferretdb-test alert 96. The
   MongoDB 3.2 fixture now pins compatible driver 3.2.7 in the Node, Bun,
   and Deno lockfiles. It passed live insert and read checks on all three
