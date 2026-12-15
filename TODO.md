@@ -181,6 +181,8 @@ details; WeKan's are below.
   respective Ubuntu and Alpine runtimes.
   Both Linux x64 single files passed the same checks in a full x64 VM
   with Debian glibc and an Alpine musl userspace.
+  Both Android ZIPs passed Termux HTTP, DDP and Chromium checks. ARM64
+  ran in its native container and x64 ran in a full x64 VM.
   Attach the tested artifacts to the GitHub release. The December 15
   asset inventory still lists only the Windows Bun packages.
 
