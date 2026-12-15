@@ -261,6 +261,11 @@ details; WeKan's are below.
 - weror: decide whether the demo account `user@demo.test` may sign in with any
   password, as its tests ask; restored as tested, and a risk if weror is
   public.
+- Verify Wekango's native and browser jobs after publishing the FerretDB
+  provenance fix. The [last hosted matrix](https://github.com/wekan/wekango/actions/runs/49346483259)
+  stopped before compilation because the imported module did not match
+  its manifest. The local fix passes provenance verification from clean
+  checkouts with Git line-ending conversion enabled and disabled.
 - wekango: confirm the review of the new mongo-tools license notices (only
   permissive attributions changed).
 
