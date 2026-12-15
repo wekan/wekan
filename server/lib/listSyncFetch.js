@@ -1004,7 +1004,13 @@ export async function updateJiraIssuePriority(source, credential, issue, name, a
       jiraPriorityId(current.fields?.priority) !== jiraPriorityId(issue.fields?.priority) ||
       !await assertCurrent()) return undefined;
   await writeSyncJson(url, 'PUT', auth, { fields: { priority: id ? { id } : null } }, true);
-  return jiraPriorityId(id ? { id } : null);
+  const saved = await fetchJson(`${url}?fields=priority,project`, headers)
+    .then(result => result.body).catch(() => undefined);
+  const expected = id || 'none';
+  if (String(saved?.id) !== String(issue.id) || saved.key !== issue.key ||
+      saved.fields?.project?.key?.toUpperCase() !== source.projectKey.toUpperCase() ||
+      jiraPriorityId(saved.fields?.priority) !== expected) return undefined;
+  return expected;
 }
 
 export async function updateJiraIssueOptions(source, credential, issue, optionChanges, assertCurrent) {

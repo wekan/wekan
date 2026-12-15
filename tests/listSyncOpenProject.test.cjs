@@ -1731,6 +1731,32 @@ test('Jira confirms Start and due date clears independently on the same issue', 
   }
 });
 
+test('Jira confirms the saved priority or clear before advancing the label baseline', async () => {
+  const { jiraPriorityId } = require('../models/lib/jiraLabelWriteBack');
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const issue = { id: '10', key: 'DEMO-1', fields: { project: { key: 'DEMO' }, priority: { id: '1' } } };
+  const metadata = { body: { fields: { priority: {
+    operations: ['set'], required: false, allowedValues: [{ id: '2', name: 'Low' }],
+  } } } };
+  const saved = priority => ({ ...issue, fields: { ...issue.fields, priority } });
+  for (const [name, response, expected] of [
+    ['low', { body: saved({ id: '2' }) }, '2'],
+    [null, { body: saved(null) }, 'none'],
+    ['low', { body: issue }, undefined],
+    [null, { body: saved(undefined) }, undefined],
+    ['low', { body: { ...saved({ id: '2' }), key: 'OTHER-1' } }, undefined],
+    ['low', { status: 403 }, undefined],
+  ]) {
+    const { context, calls } = harness([metadata, { body: issue }, { status: 204 }, response], {
+      require: name => name === '/models/lib/jiraLabelWriteBack' ? { jiraPriorityId } : require(name),
+    });
+    const result = await context.updateJiraIssuePriority(source, { token: 'fixture' }, issue, name, async () => true);
+    assert.equal(result, expected);
+    assert.equal(calls[3].url, calls[1].url);
+    assert.deepEqual(JSON.parse(calls[2].options.body), { fields: { priority: name === null ? null : { id: '2' } } });
+  }
+});
+
 test('Jira preserves upstream date changes while applying other current edits', async () => {
   const start = 'customfield_105';
   const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
