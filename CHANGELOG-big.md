@@ -1700,6 +1700,15 @@ cannot be verified.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/333b047709dd6bf1dc817e3f2cb586322b15595b">Verify assignees and reporters saved by Jira export</a>. Thanks to xet7.</summary>
+
+Jira API export reads back the assignee and reporter of the created
+issue. The receipt reports missing or changed assignments using
+account IDs on Jira Cloud and usernames on Data Center.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
