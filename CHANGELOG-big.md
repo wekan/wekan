@@ -123,6 +123,15 @@ and MD5 checksums.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f371e2df0f76773940ca582ddf876112d4cb0e27">Clean up when the single-file WeKan server cannot start</a>. Thanks to xet7.</summary>
+
+If the single-file launcher cannot spawn the server, it reports the
+error, stops the stack, removes its PID file, and unregisters its
+shutdown handlers.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
