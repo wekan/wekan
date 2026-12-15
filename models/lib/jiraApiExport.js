@@ -880,6 +880,8 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (selectedSprint) fieldsToConfirm.push(sprintField);
     if (fields.priority) fieldsToConfirm.push('priority');
     if (fields.timetracking) fieldsToConfirm.push('timetracking');
+    if (fields.duedate) fieldsToConfirm.push('duedate');
+    if (startDate && startField) fieldsToConfirm.push(startField);
     const optionListsToConfirm = Object.keys(optionLabels).filter(field => fields[field]?.length);
     fieldsToConfirm.push(...optionListsToConfirm);
     if (fieldsToConfirm.length) {
@@ -889,6 +891,8 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
         typeof savedProjectKey === 'string' && savedProjectKey.toUpperCase() === projectKey.toUpperCase();
       skippedWorkFields += assignments.filter(([id, value, type]) => !confirmed || !sameJiraCustomFieldValue(saved.fields?.[id], value, type)).length;
       if (fields.priority && (!confirmed || saved.fields?.priority?.id !== fields.priority.id)) skippedWorkFields += 1;
+      if (fields.duedate && (!confirmed || saved.fields?.duedate !== fields.duedate)) skippedDueDates += 1;
+      if (startDate && startField && (!confirmed || saved.fields?.[startField] !== startDate)) skippedStartDates += 1;
       for (const [field, minutes] of Object.entries(fields.timetracking || {})) {
         const seconds = Number(minutes.slice(0, -1)) * 60;
         if (!confirmed || saved.fields?.timetracking?.[field + 'Seconds'] !== seconds) skippedTimeEstimates += 1;

@@ -891,6 +891,9 @@ test('exports a start date only when there is one writable date field on the cre
     [{ ...first, fieldId: 'customfield_10401', operations: [] }, false]]) {
     const offsets = [];
     const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async (url, { method, body }) => {
+      if (method === 'GET' && url.endsWith('/issue/PROJ-9?fields=project,customfield_10400')) {
+        return { key: 'PROJ-9', id: '90', fields: { project: { key: 'PROJ' }, customfield_10400: '2026-12-07' } };
+      }
       if (method === 'GET') {
         const startAt = Number(new URL(url).searchParams.get('startAt'));
         offsets.push(startAt);
@@ -898,10 +901,34 @@ test('exports a start date only when there is one writable date field on the cre
       }
       assert.equal(body.fields.customfield_10400, ambiguous ? undefined : '2026-12-07');
       assert.equal(Object.hasOwn(body.fields, 'customfield_10401'), false);
-      return { key: 'PROJ-9' };
+      return { key: 'PROJ-9', id: '90' };
     });
     assert.deepEqual(offsets, [0, 1]);
     assert.equal(result.skippedStartDates, ambiguous ? 1 : undefined);
+  }
+});
+
+test('Jira export reports start and due dates that the destination did not save', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const start = { fieldId: 'customfield_10400', name: 'Start date', schema: { type: 'date' }, operations: ['set'] };
+  const due = { fieldId: 'duedate', operations: ['set'] };
+  const card = { cardId: 'one', title: 'Card', startAt: '2026-12-07', dueAt: '2026-12-09' };
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
+  for (const [saved, omissions] of [
+    [{ duedate: '2026-12-09', customfield_10400: '2026-12-07' }, {}],
+    [{ duedate: '2026-12-10', customfield_10400: null }, { skippedDueDates: 1, skippedStartDates: 1 }],
+  ]) {
+    const result = await createJiraIssues(credentials, 'PROJ', '12', [card], async (url, { method, body }) => {
+      if (url.includes('/createmeta/')) return { fields: [start, due], startAt: 0, total: 2 };
+      if (method === 'POST') {
+        assert.equal(body.fields.customfield_10400, card.startAt);
+        assert.equal(body.fields.duedate, card.dueAt);
+        return { key: 'PROJ-9', id: '90' };
+      }
+      assert.equal(new URL(url).searchParams.get('fields'), 'project,duedate,customfield_10400');
+      return { key: 'PROJ-9', id: '90', fields: { project: { key: 'PROJ' }, ...saved } };
+    });
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, ...omissions });
   }
 });
 
@@ -953,6 +980,9 @@ test('reads the selected issue type field metadata from older Jira Data Center',
   const credentials = { url: 'https://jira.example.test', token: 'test-token' };
   const cards = [{ cardId: 'one', title: 'First', dueAt: new Date('2026-12-09') }];
   const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async (url, { method, body }) => {
+    if (method === 'GET' && url.endsWith('/issue/PROJ-9?fields=project,duedate')) {
+      return { key: 'PROJ-9', id: '90', fields: { project: { key: 'PROJ' }, duedate: '2026-12-09' } };
+    }
     if (method === 'GET') {
       if (url.includes('/issuetypes/12?')) throw Object.assign(new Error('Missing endpoint'), { status: 404 });
       assert.equal(new URL(url).searchParams.get('expand'), 'projects.issuetypes.fields');
@@ -962,7 +992,7 @@ test('reads the selected issue type field metadata from older Jira Data Center',
       ] }] };
     }
     assert.equal(body.fields.duedate, '2026-12-09');
-    return { key: 'PROJ-9' };
+    return { key: 'PROJ-9', id: '90' };
   });
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0 });
 });
