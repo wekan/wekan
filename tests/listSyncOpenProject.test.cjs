@@ -1921,6 +1921,18 @@ test('Jira preserves concurrent title and fix version changes independently', as
   }
 });
 
+test('Jira rejects a direct edit when the current read reports a different or invalid project', async () => {
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const issue = { id: '10', key: 'DEMO-1', fields: { summary: 'Old' } };
+  for (const project of [{ key: 'OTHER' }, null, { key: 42 }]) {
+    const { context, calls } = harness([{ body: { ...issue, fields: { ...issue.fields, project } } }], { require });
+    const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue, { summary: 'New' }, async () => true);
+    assert.equal(result.updated, false);
+    assert.equal(calls.length, 1);
+    assert.equal(new URL(calls[0].url).searchParams.get('fields'), 'summary,project');
+  }
+});
+
 test('Jira confirms titles independently from other issue fields', async () => {
   const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
   const issue = { id: '10', key: 'DEMO-1', fields: { summary: 'Old', description: 'Old body' } };
@@ -2206,7 +2218,7 @@ test('Jira skips unavailable time estimate edits and still writes an eligible ti
     const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue,
       { summary: 'New' }, async () => true, { remainingEstimate: '0m' });
     assert.deepEqual({ ...result }, { updated: true, skippedStartDate: false, skippedEstimates: 1 });
-    assert.equal(new URL(calls[1].url).searchParams.get('fields'), 'summary');
+    assert.equal(new URL(calls[1].url).searchParams.get('fields'), 'summary,project');
     assert.deepEqual(JSON.parse(calls[2].options.body), { fields: { summary: 'New' } });
   }
 });
