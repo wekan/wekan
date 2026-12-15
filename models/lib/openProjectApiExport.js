@@ -1759,7 +1759,21 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           `/api/v3/work_packages/${parentId}`) {
       skippedParents += 1;
     }
-    if (Object.hasOwn(result, 'subject') && result.subject !== body.subject) skipped += 1;
+    let savedSubject = result.subject;
+    const self = result._links?.self?.href;
+    if (!Object.hasOwn(result, 'subject') &&
+        openProjectDurations.openProjectResourcePath(self, credentials.url) === `/api/v3/work_packages/${result.id}`) {
+      try {
+        const saved = await request(`${credentials.url}/api/v3/work_packages/${result.id}`, { method: 'GET', headers });
+        if (saved?._type === 'WorkPackage' && saved.id === result.id && matchesDestinationProject(saved)) {
+          openProjectDurations.validateOpenProjectWorkPackageIdentity(saved, credentials.url);
+          savedSubject = saved.subject;
+        }
+      } catch {
+        // An unavailable read-back leaves the title unconfirmed.
+      }
+    }
+    if ((Object.hasOwn(result, 'subject') || self) && savedSubject !== body.subject) skipped += 1;
     if (sprintLink && openProjectVersions.openProjectSprintAssignment(result) !== sprintLink.href) skippedSprints += 1;
     if (completionStatus && (!body._links?.status || !sameCustomChoice(result._links?.status, body._links.status, servicePath, credentials.url))) {
       skippedDueComplete += 1;

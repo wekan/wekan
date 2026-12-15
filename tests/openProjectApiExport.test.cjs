@@ -277,6 +277,27 @@ test('reports a changed subject when the OpenProject creation response includes 
   }
 });
 
+test('reads back an omitted OpenProject subject using the confirmed work package identity', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const self = { href: '/api/v3/work_packages/1' };
+  const created = packageResponse(1);
+  created._links.self = self;
+  for (const [mode, skipped] of [['saved', false], ['changed', true], ['wrong-id', true], ['unavailable', true]]) {
+    let reads = 0;
+    const result = await createOpenProjectWorkPackages(credentials, '5', [cards[0]], async (url, { method }) => {
+      if (method === 'POST') return created;
+      assert.equal(method, 'GET');
+      assert.equal(url, credentials.url + self.href);
+      reads++;
+      if (mode === 'unavailable') throw new Error('Unavailable');
+      return { ...created, id: mode === 'wrong-id' ? 2 : 1, subject: mode === 'changed' ? 'Other' : 'First' };
+    });
+    assert.equal(reads, 1);
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }], remaining: 0,
+      ...(skipped ? { skippedWorkFields: 1 } : {}) });
+  }
+});
+
 test('reports when OpenProject omits or changes the description in the creation response', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const description = '## Details';
