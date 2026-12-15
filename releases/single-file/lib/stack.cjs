@@ -188,7 +188,10 @@ async function runStack(ctx, layout, { log = console.log, once = false } = {}) {
       log(`Starting WeKan ${manifest.version} on ${cfg.rootUrl} (port ${cfg.port}), files under ${layout.files} ...`);
       const srv = selfCommand(ctx, 'server', [], env);
       server = spawn(srv.cmd, srv.args, { env: srv.env, stdio: 'inherit', cwd: layout.files, windowsHide: true });
-      const code = await new Promise(resolve => server.on('exit', (c, s) => resolve(s || c)));
+      const code = await new Promise((resolve, reject) => {
+        server.once('error', reject);
+        server.once('exit', (code, signal) => resolve(signal || code));
+      });
       killChild(ferret);
       if (ferret) await new Promise(resolve => (ferret.exitCode !== null || ferret.signalCode !== null ? resolve() : ferret.on('exit', resolve)));
       ferret = null;
@@ -202,6 +205,9 @@ async function runStack(ctx, layout, { log = console.log, once = false } = {}) {
     }
     if (proxyError) throw proxyError;
   } finally {
+    process.off('SIGINT', finish);
+    process.off('SIGTERM', finish);
+    if (process.platform !== 'win32') process.off('SIGHUP', finish);
     finish();
     try {
       const info = JSON.parse(fs.readFileSync(layout.pidFile, 'utf8'));

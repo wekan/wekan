@@ -57,6 +57,27 @@ const PAGE_SIZE = process.platform === 'linux'
   ? Number(spawnSync('getconf', ['PAGESIZE'], { encoding: 'utf8' }).stdout) || 4096
   : 4096;
 
+test('a single-file server spawn failure removes its PID file and shutdown handlers', async () => {
+  const dir = tmp('wekan-single-spawn-');
+  const exePath = path.join(dir, 'missing-executable');
+  const paths = layout({ exePath });
+  const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+  const before = signals.map(signal => process.listeners(signal));
+  try {
+    fs.mkdirSync(paths.files, { recursive: true });
+    fs.writeFileSync(paths.envFile, 'WEKAN_DB=mongodb\n');
+    fs.writeFileSync(path.join(dir, 'single-file.json'), JSON.stringify({ version: '13.58' }));
+    await assert.rejects(lib('stack.cjs').runStack({ exePath, appRoot: dir, self: [exePath] }, paths, {
+      log: () => {},
+      once: true,
+    }), { code: 'ENOENT' });
+    assert.equal(fs.existsSync(paths.pidFile), false);
+    assert.deepEqual(signals.map(signal => process.listeners(signal)), before);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // --- where files go --------------------------------------------------------
 
 test('WRITABLE_PATH: "files" keeps its old rule exactly, "wekan-files" is a files root too', () => {
