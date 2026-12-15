@@ -260,6 +260,15 @@ credentials and exported the restored project-wide totals.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/588c84e6b0f68764fdef11fa88323f609e31abd0">Verify the Wena AROS i386 recovery build</a>. Thanks to xet7.</summary>
+
+The [Wena SDL fix](https://github.com/wekan/wena/commit/4540d52995bf9fd59ed795f5338600a6fe2c93ab)
+removed unresolved audio and atomic symbols. The pinned cross-toolchain
+built and packaged the executable, and its SHA-256 was verified locally.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
