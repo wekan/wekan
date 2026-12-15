@@ -187,6 +187,15 @@ affected target.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/87cc0a49fa77612dcb6bddb5a8e1bbfc1d40fe37">List the missing v13.58 Windows single-file executables for recovery</a>. Thanks to xet7.</summary>
+
+Release All Missing recognizes the x64, ARM64 and x86 targets when their
+published input ZIP and checksum are present. It counts the missing
+executables even when neither the executable nor its checksum was attached.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
