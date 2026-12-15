@@ -1591,6 +1591,17 @@ the reported dependency.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/cf7aa67aa7142df6fae95aa50d2704703f6ebaab">Use one scoped lookup for Caddy REST card reads</a>. Thanks to xet7.</summary>
+
+Caddy reads the card response with one board- and list-scoped query.
+A card moved or deleted before that lookup now returns the usual
+missing-card response.
+
+[Caddy plugin change](https://github.com/wekan/caddy-wekan-plugin/commit/72748b91c3a245cce8fcc76928d68c4790c6b6b3).
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
