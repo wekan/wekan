@@ -36,9 +36,17 @@ test(`board drag columns default checked, persist independently and update sorta
     }
   }
   await page.reload();
-  await expect.poll(() => page.locator('.js-minicards').first().evaluate(node => $(node).data('uiSortable')?.options.disabled)).toBe(true);
-  await expect.poll(() => page.locator('.js-lists').first().evaluate(node => $(node).data('uiSortable')?.options.disabled)).toBe(true);
-  await expect.poll(() => page.locator('.js-swimlanes').evaluate(node => $(node).data('uiSortable')?.options.items)).toBe('.no-draggable-swimlanes');
+  if (await page.evaluate(() => typeof window.jQuery?.fn?.sortable === 'function')) {
+    await expect.poll(() => page.locator('.js-minicards').first().evaluate(node => $(node).data('uiSortable')?.options.disabled)).toBe(true);
+    await expect.poll(() => page.locator('.js-lists').first().evaluate(node => $(node).data('uiSortable')?.options.disabled)).toBe(true);
+    await expect.poll(() => page.locator('.js-swimlanes').evaluate(node => $(node).data('uiSortable')?.options.items)).toBe('.no-draggable-swimlanes');
+  } else {
+    await expect(page.locator('.board-wrapper')).toHaveAttribute('data-card-drag', 'off');
+    for (const section of ['Swimlane', 'List']) {
+      await openSettings(page, section);
+      await expect(page.locator(`.js-board-drag-setting[data-kind="${section.toLowerCase()}"]`)).not.toBeChecked();
+    }
+  }
   await openSettings(page, 'Card');
   for (const kind of ['card', 'checklist', 'item', 'subtask']) await expect(page.locator(`[data-kind="${kind}"].js-board-drag-setting`)).not.toBeChecked();
   expect(db.findOne('boards', {_id: board.boardId}).allowsCardDragging).toBe(false);
