@@ -31,6 +31,7 @@ const args = process.argv.slice(2);
 if (args[0] === 'auth') { process.exit(process.env.FAKE_GH_AUTH === 'out' ? 1 : 0); }
 if (args[0] === 'run' && args[1] === 'view') {
   if (process.env.FAKE_GH_RUNVIEW === 'fail') { process.stderr.write('run view failed (HTTP 403)\\n'); process.exit(1); }
+  if (args.includes('9003') && !args.includes('--log')) process.exit(0);
   process.stdout.write('from run view\\nError: 3 tests failed\\n'); process.exit(0);
 }
 const p = args[args.length - 1];
@@ -90,7 +91,7 @@ if (p.startsWith('/orgs/acme/security-advisories')) {
     { id: 9001, name: 'Build arm64', conclusion: 'failure', steps: [{ name: 'Checkout', conclusion: 'success' }, { name: 'npm test', conclusion: 'failure' }] },
     { id: 9002, name: 'Lint', conclusion: 'success', steps: [] },
     { id: 9003, name: 'macOS', conclusion: 'cancelled', steps: [{ name: 'Go tests', conclusion: 'cancelled' }] }] }));
-} else if (p.startsWith('/repos/acme/app/actions/jobs/9001/logs') && process.env.FAKE_GH_LOGS === 'redirect') {
+} else if (['9001', '9003'].some(id => p.startsWith('/repos/acme/app/actions/jobs/' + id + '/logs')) && process.env.FAKE_GH_LOGS === 'redirect') {
   process.stderr.write('gh: Found (HTTP 302)\\n'); process.exit(1);
 } else if (p.startsWith('/repos/acme/app/actions/jobs/9001/logs')) {
   out(Array.from({ length: 300 }, (_, i) => 'line ' + i).join('\\n') + '\\nError: 3 tests failed\\n');
@@ -209,6 +210,7 @@ test('builds: the newest run of each workflow, and the failed jobs\' logs of tho
     const viaRun = path.join(t.dir, 'viarun');
     assert.equal(run({ FAKE_GH_LOGS: 'redirect' }, ['acme', '--repo', 'app', '--out', viaRun], t).status, 0);
     assert.match(fs.readFileSync(path.join(runDir(viaRun, 'app'), 'builds', 'Release-All', 'run-501', 'job-9001-Build-arm64.log'), 'utf8'), /from run view/);
+    assert.match(fs.readFileSync(path.join(runDir(viaRun, 'app'), 'builds', 'Release-All', 'run-501', 'job-9003-macOS.log'), 'utf8'), /from run view/);
     const neither = path.join(t.dir, 'neither');
     assert.equal(run({ FAKE_GH_LOGS: 'redirect', FAKE_GH_RUNVIEW: 'fail' }, ['acme', '--repo', 'app', '--out', neither], t).status, 0);
     const errorFile = path.join(runDir(neither, 'app'), 'builds', 'Release-All', 'run-501', 'job-9001-Build-arm64.log-error.txt');

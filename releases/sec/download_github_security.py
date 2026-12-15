@@ -240,7 +240,10 @@ def download_builds(org, repo, run_dir, runs_limit, log):
                     # The log endpoint answers with a redirect to storage that
                     # some gh versions and tokens do not follow; `gh run view`
                     # reads the same log through the run's archive.
-                    proc = subprocess.run(["gh", "run", "view", str(run["id"]), "--job", str(job["id"]), "--log-failed",
+                    # Cancelled jobs can have no failed steps, so --log-failed
+                    # returns empty output even when the archive has their log.
+                    log_flag = "--log" if job_conclusion == "cancelled" else "--log-failed"
+                    proc = subprocess.run(["gh", "run", "view", str(run["id"]), "--job", str(job["id"]), log_flag,
                                            "-R", f"{org}/{repo}"], capture_output=True)
                     if proc.returncode != 0 or not proc.stdout.strip():
                         raise GhError(f"{first}; gh run view: "
