@@ -138,13 +138,25 @@ case "$MONGO_URL" in *"$FERRETDB_LISTEN_ADDR"*) : ;; *) want_ferret=false ;; esa
 
 ulimit -s 65500 2>/dev/null || true
 
-# Run the bundled FerretDB (this platform's ./ferretdb) and WeKan (./main.js on
-# the bundled ./node) together in a restart loop: start FerretDB in the
-# background, run WeKan in the foreground, and if WeKan exits, stop FerretDB and
-# restart the whole stack. Ctrl-C stops both and exits.
+# Wait for WeKan with the shell's interruptible wait builtin so signals sent
+# to the launcher also stop its children. Restart the stack if WeKan exits.
 FERRET_PID=""
-stop_ferret() { [ -n "$FERRET_PID" ] && kill "$FERRET_PID" 2>/dev/null || true; }
-trap 'stop_ferret; exit 0' INT TERM
+WEKAN_PID=""
+RECOVERY_PID=""
+stop_ferret() {
+  [ -n "$FERRET_PID" ] || return 0
+  kill "$FERRET_PID" 2>/dev/null || true
+  wait "$FERRET_PID" 2>/dev/null || true
+}
+stop_stack() {
+  for pid in "$WEKAN_PID" "$RECOVERY_PID" "$FERRET_PID"; do
+    [ -z "$pid" ] || kill "$pid" 2>/dev/null || true
+  done
+  for pid in "$WEKAN_PID" "$RECOVERY_PID" "$FERRET_PID"; do
+    [ -z "$pid" ] || wait "$pid" 2>/dev/null || true
+  done
+}
+trap 'stop_stack; exit 0' INT TERM
 
 # FerretDB v1 SQLite is standalone and polling-only. Replica sets and OpLog
 # tailing belong to real MongoDB deployments. #6467/#6468: Meteor's defaults (re-poll
@@ -287,16 +299,20 @@ while true; do
     _rgrace="${WEKAN_RECOVERY_BRIDGE_SECONDS:-20}"
     echo "Recovery in progress: bridging with the recovery page for up to ${_rgrace}s before starting WeKan."
     PORT="$PORT" PRODUCT_NAME="${PRODUCT_NAME:-WeKan}" "$NODE" "$DIR/recovery-bridge.mjs" &
-    _rpid=$!
+    RECOVERY_PID=$!
     _rw=0
     while [ -f "$FERRETDB_SQLITE_DIR/RECOVERY_IN_PROGRESS" ] && [ "$_rw" -lt "$_rgrace" ]; do
       sleep 2; _rw=$((_rw + 2))
     done
-    kill "$_rpid" 2>/dev/null || true
-    wait "$_rpid" 2>/dev/null || true
+    kill "$RECOVERY_PID" 2>/dev/null || true
+    wait "$RECOVERY_PID" 2>/dev/null || true
+    RECOVERY_PID=""
   fi
   echo "Starting WeKan on $ROOT_URL (port $PORT), files under $WRITABLE_PATH ..."
-  ${CPU_EXEC:+"$CPU_EXEC"} "$NODE" "$DIR/main.js" || true
+  ${CPU_EXEC:+"$CPU_EXEC"} "$NODE" "$DIR/main.js" <&0 &
+  WEKAN_PID=$!
+  wait "$WEKAN_PID" || true
+  WEKAN_PID=""
 
   stop_ferret
   FERRET_PID=""
