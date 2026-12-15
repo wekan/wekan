@@ -1305,7 +1305,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
         if (operations.length) {
           const updated = await updateJiraIssueLabels(source, credential, issue, operations, assertCard);
           if (!updated) {
-            rejectedUpdates.push('Jira labels changed during write-back. Sync will retry.');
+            rejectedUpdates.push('Jira label changes could not be confirmed. Sync will retry.');
             continue;
           }
         }

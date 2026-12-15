@@ -1073,15 +1073,24 @@ export async function updateJiraIssueLabels(source, credential, issue, operation
   const base = source.url.replace(/\/+$/, '');
   const url = `${base}/rest/api/${isJiraCloud(base) ? 3 : 2}/issue/${issue.id}`;
   const auth = { Authorization: jiraAuthorization(base, credential) };
-  const { body: current } = await fetchJson(`${url}?fields=labels,project`, { ...auth, Accept: 'application/json' });
-  if (String(current?.id) !== String(issue.id) || current.key !== issue.key ||
-      current.fields?.project?.key?.toUpperCase() !== source.projectKey.toUpperCase() ||
-      !Array.isArray(current.fields?.labels) || current.fields.labels.some(label => typeof label !== 'string')) return false;
-  const labels = new Set(current.fields.labels);
+  const readLabels = async () => {
+    const { body: row } = await fetchJson(`${url}?fields=labels,project`, { ...auth, Accept: 'application/json' });
+    const labels = row?.fields?.labels;
+    if (String(row?.id) !== String(issue.id) || row.key !== issue.key ||
+        row.fields?.project?.key?.toUpperCase() !== source.projectKey.toUpperCase() ||
+        !Array.isArray(labels) || labels.some(label => typeof label !== 'string')) return undefined;
+    return labels;
+  };
+  const current = await readLabels();
+  if (!current) return false;
+  const labels = new Set(current);
   const remaining = operations.filter(op => op.add ? !labels.has(op.add) : labels.has(op.remove));
-  if (!await assertCurrent(current.fields.labels)) return false;
-  if (remaining.length) await writeSyncJson(url, 'PUT', auth, { update: { labels: remaining } }, true);
-  return true;
+  if (!await assertCurrent(current)) return false;
+  if (!remaining.length) return true;
+  await writeSyncJson(url, 'PUT', auth, { update: { labels: remaining } }, true);
+  const saved = await readLabels().catch(() => undefined);
+  const { jiraLabelsReflectWriteBack } = require('/models/lib/jiraLabelWriteBack');
+  return !!saved && jiraLabelsReflectWriteBack(saved, operations);
 }
 
 export async function addJiraIssueComment(source, credential, issue, body, claim, deliveryId) {

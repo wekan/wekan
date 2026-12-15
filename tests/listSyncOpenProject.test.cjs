@@ -1731,6 +1731,24 @@ test('Jira confirms Start and due date clears independently on the same issue', 
   }
 });
 
+test('Jira confirms ordinary label edits while allowing unrelated remote labels', async () => {
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const issue = { id: '10', key: 'DEMO-1' };
+  const row = labels => ({ body: { ...issue, fields: { project: { key: 'DEMO' }, labels } } });
+  const operations = [{ add: 'local' }, { remove: 'obsolete' }];
+  const run = async (responses, expected, methods) => {
+    const { context, calls } = harness(responses, { require: () => require('../models/lib/jiraLabelWriteBack') });
+    assert.equal(await context.updateJiraIssueLabels(source, { token: 'fixture' }, issue, operations, async () => true), expected);
+    assert.deepEqual(calls.map(call => call.options.method || 'GET'), methods);
+    if (methods.includes('PUT')) assert.deepEqual(JSON.parse(calls[1].options.body), { update: { labels: operations } });
+  };
+  const current = row(['obsolete', 'remote']);
+  await run([current, { status: 204 }, row(['local', 'remote', 'concurrent'])], true, ['GET', 'PUT', 'GET']);
+  await run([current, { status: 204 }, row(['obsolete', 'local'])], false, ['GET', 'PUT', 'GET']);
+  await run([current, { status: 204 }, { status: 403 }], false, ['GET', 'PUT', 'GET']);
+  await run([row(['local'])], true, ['GET']);
+});
+
 test('Jira verifies each saved component and affected version assignment independently', async () => {
   const component = { id: '2', name: 'Frontend' };
   const oldVersion = { id: '3', name: 'Old' };
