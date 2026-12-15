@@ -179,6 +179,8 @@ details; WeKan's are below.
   Both macOS executables also completed a DDP version 1 handshake.
   Both Linux ARM64 single files passed health, sign-in and DDP on their
   respective Ubuntu and Alpine runtimes.
+  Both Linux x64 single files passed the same checks in a full x64 VM
+  with Debian glibc and an Alpine musl userspace.
   Attach the tested artifacts to the GitHub release. The December 15
   asset inventory still lists only the Windows Bun packages.
 
