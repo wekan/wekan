@@ -325,6 +325,16 @@ Alpine userspace against a disposable MongoDB.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7054f12e6de0c03031748d7100b679270a4e80d7">Verify both v13.56 Bun Android bundles</a>. Thanks to xet7.</summary>
+
+The staged ARM64 and x64 bundles served health and sign-in and completed a DDP
+version 1 handshake in Termux. Chromium verified signup, private board
+creation and anonymous rejection on both builds. The native ARM64 addon
+checks passed with Termux's libvips installed.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
