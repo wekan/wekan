@@ -150,6 +150,41 @@ test('single-file startup waits for the recovery page to close before starting W
   }
 });
 
+test('single-file startup stops the server if bundled FerretDB exits unexpectedly', {
+  skip: process.platform === 'win32',
+  timeout: 10000,
+}, async () => {
+  const dir = tmp('wekan-single-db-exit-');
+  const exePath = path.join(dir, 'wekan');
+  const paths = layout({ exePath });
+  const binary = path.join(dir, 'ferretdb');
+  const ready = path.join(dir, 'server-pid');
+  const runner = path.join(dir, 'fixture.cjs');
+  try {
+    fs.mkdirSync(paths.files, { recursive: true });
+    fs.writeFileSync(paths.envFile, 'WEKAN_DB=ferretdb\nMONGO_URL=mongodb://127.0.0.1:27017/wekan\n');
+    fs.writeFileSync(path.join(paths.files, 'settings.json'), JSON.stringify({
+      database: 'postgresql', connection: 'postgres://localhost/wekan',
+    }));
+    fs.writeFileSync(binary, '#!/bin/sh\nwhile [ ! -s ../server-pid ]; do sleep 0.05; done\nexit 17\n');
+    fs.writeFileSync(runner, `
+      require('node:fs').writeFileSync(${JSON.stringify(ready)}, String(process.pid));
+      setTimeout(() => process.exit(0), 4000);
+    `);
+    fs.writeFileSync(path.join(dir, 'single-file.json'), JSON.stringify({
+      version: '13.58', ferretdb: { path: 'ferretdb', sha256: ferret.sha256File(binary) },
+    }));
+    await assert.rejects(lib('stack.cjs').runStack({ exePath, appRoot: dir, self: [process.execPath, runner] }, paths, {
+      log: () => {},
+      once: true,
+    }), /Bundled FerretDB exited \(17\)/);
+    assert.throws(() => process.kill(Number(fs.readFileSync(ready, 'utf8')), 0), { code: 'ESRCH' });
+    assert.equal(fs.existsSync(paths.pidFile), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // --- where files go --------------------------------------------------------
 
 test('WRITABLE_PATH: "files" keeps its old rule exactly, "wekan-files" is a files root too', () => {
