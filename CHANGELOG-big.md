@@ -1819,6 +1819,14 @@ upstream while continuing to send other eligible field edits.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/33314911fd83c9e433abeb8816b32c0bf2100f1f">Preserve concurrent Jira assignee and reporter edits</a>. Thanks to xet7.</summary>
+
+Jira List Sync skips a changed or unavailable assignee or reporter
+field while continuing to send other eligible edits.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
