@@ -200,11 +200,12 @@ test('F09 F10 T02: custom long locale tags save, duplicate forms remain, punctua
   } finally { db.deleteMany('translation', { text: key }); }
 });
 
-test('A05: password reveal is reachable by Tab and never submits', async ({ page }) => {
+test('A05: password reveal is reachable by Tab and never submits', async ({ page, browserName }) => {
   await page.goto('/sign-in');
   const field = page.locator('input.password-field').first();
   await field.fill('test password');
-  await field.press('Tab');
+  // macOS WebKit uses Option-Tab to include native buttons in the focus order.
+  await field.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
   const toggle = page.locator('.password-toggle-btn').first();
   await expect(toggle).toBeFocused();
   await page.keyboard.press('Enter'); await expect(field).toHaveAttribute('type', 'text');
