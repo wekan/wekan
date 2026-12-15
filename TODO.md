@@ -156,10 +156,10 @@ details; WeKan's are below.
   handling, resume without configure, and archive timestamp preservation.
   Verify the staged path on Actions, or attach the locally staged
   native-tested runtime.
-  The v13.57 source ZIP, FreeBSD ARM64 FerretDB v1.121.0, Node.js
-  v26.15.0, and npm 12.2.3 are staged with verified checksums in
-  `.tools/recovery/v13.57-standard-freebsd-arm64-inputs/`. Verify the
-  recovered ZIP and single-file executable with their SHA-256 files.
+- Attach the recovered v13.57 standard FreeBSD ARM64 ZIP and single-file
+  executable with their SHA-256 files from
+  `.tools/recovery/v13.57-standard-freebsd-arm64/` to the
+  [v13.57 release](https://github.com/wekan/wekan/releases/tag/v13.57).
 - Attach the recovered v13.58 standard FreeBSD ARM64 ZIP and single-file
   executable with their SHA-256 files from
   `.tools/recovery/v13.58-standard-freebsd-arm64/` to the
