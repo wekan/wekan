@@ -1807,21 +1807,23 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     created.push({ cardId, id: result.id });
     createdIds.set(index, result.id);
     let attachmentLinks;
+    const original = body.description?.raw;
+    let descriptionConfirmed = original === undefined || result.description?.raw === original;
     if (readAttachment && cards[index].attachments?.length) {
       const files = await exportWorkPackageAttachments(credentials.url, headers, result.id, cards[index], readAttachment, request);
       skippedAttachments += files.skipped;
       unknownAttachments += files.unknown;
       attachmentLinks = files.links;
-      const original = body.description?.raw;
       if (original && attachmentSourceUrl && files.links.size) {
         const rewrite = wekanAttachmentLinkExporter(attachmentSourceUrl, id => files.links.get(id));
         const raw = rewrite(original);
-        if (raw !== original && !await updateAttachmentDescription(credentials.url, headers, result.id, original, raw, request,
-          matchesDestinationProject)) {
-          skippedWorkFields += 1;
+        if (raw !== original) {
+          descriptionConfirmed = await updateAttachmentDescription(credentials.url, headers, result.id, original, raw, request,
+            matchesDestinationProject);
         }
       }
     }
+    if (!descriptionConfirmed) skippedWorkFields += 1;
     const commentRecords = rewriteAttachmentComments(cards[index].comments || [], attachmentSourceUrl, attachmentLinks);
     const comments = await exportWorkPackageComments(credentials.url, headers, result.id, commentRecords, request);
     skippedComments += comments.skipped;

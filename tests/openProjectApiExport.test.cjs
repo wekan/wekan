@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 
 const credentials = { url: 'https://projects.example.test/subpath', token: 'test-token' };
 const cards = [
-  { cardId: 'one', title: ' First  ', description: '## Details' },
+  { cardId: 'one', title: ' First  ' },
   { cardId: 'two', title: 'Second', dueAt: 'invalid' },
   { cardId: 'three', title: 'Third' },
 ];
@@ -140,7 +140,7 @@ test('OpenProject descriptions and comments keep WeKan attachment links when fil
       if (url.endsWith('/activities?notify=false')) {
         return { id: 21, comment: body.comment, _links: { workPackage: { href: '/api/v3/work_packages/1' } } };
       }
-      return packageResponse(1);
+      return { ...packageResponse(1), description: body.description };
     }, { attachmentSourceUrl: source });
   assert.deepEqual(requests.map(({ body, method }) => [method, (body.description || body.comment).raw]), [
     ['POST', `![Preview](${source}/cdn/storage/attachments/id/thumbnail)`],
@@ -219,7 +219,7 @@ test('updates exported description links only for confirmed uploads and preserve
             self: { href: credentials.url + '/api/v3/attachments/' + (scenario === 'wrong-self' ? 9 : 8) },
           } };
         }
-        if (method === 'POST') return packageResponse(1);
+        if (method === 'POST') return { ...packageResponse(1), description: body.description };
         if (method === 'GET') {
           const current = packageResponse(1);
           current._links.self = { href: credentials.url + (scenario === 'wrong-current' ? '/api/v3/work_packages/9' : path) };
@@ -251,7 +251,7 @@ test('creates work packages in the chosen project in card order', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const sent = [];
   const result = await createOpenProjectWorkPackages(credentials, '5', [
-    { ...cards[0], startAt: new Date('2026-12-03T22:17:00Z'), dueAt: '2026-12-09' },
+    { ...cards[0], description: '## Details', startAt: new Date('2026-12-03T22:17:00Z'), dueAt: '2026-12-09' },
     ...cards.slice(1),
   ], async (url, options) => {
     sent.push({ url, ...options });
@@ -262,6 +262,21 @@ test('creates work packages in the chosen project in card order', async () => {
     call.method === 'POST' && call.headers.Authorization === `Basic ${Buffer.from('apikey:test-token').toString('base64')}`));
   assert.deepEqual(sent[0].body, { subject: 'First', startDate: '2026-12-03', dueDate: '2026-12-09', description: { format: 'markdown', raw: '## Details' } });
   assert.deepEqual(sent[1].body, { subject: 'Second' });
+});
+
+test('reports when OpenProject omits or changes the description in the creation response', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const description = '## Details';
+  for (const raw of [description, 'Different text', undefined]) {
+    const result = await createOpenProjectWorkPackages(credentials, '5', [{ ...cards[0], description }],
+      async (url, { method, body }) => {
+        assert.equal(method, 'POST');
+        assert.equal(body.description.raw, description);
+        return { ...packageResponse(1), ...(raw === undefined ? {} : { description: { raw } }) };
+      });
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }], remaining: 0,
+      ...(raw === description ? {} : { skippedWorkFields: 1 }) });
+  }
 });
 
 test('uses the workspace creation route after the old OpenProject route is retired', async () => {
