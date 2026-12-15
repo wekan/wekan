@@ -1987,13 +1987,29 @@ test('Jira confirms each selected estimate independently in the same project', a
     ['OTHER', 5, timetracking, 3],
   ]) {
     const saved = { ...issue, fields: { project: { key: project }, [estimateField]: estimate, timetracking: savedTimes } };
-    const { context, calls } = harness([{ body: issue }, { status: 204 }, { body: saved }], { require });
+    const metadata = { body: { fields: { timetracking: { operations: ['set', 'edit'] } } } };
+    const { context, calls } = harness([metadata, { body: issue }, { status: 204 }, { body: saved }], { require });
     const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue,
       fields, async () => true, edit, undefined, estimateField);
     assert.equal(result.updated, true);
     assert.equal(result.skippedEstimates || 0, skipped);
-    assert.deepEqual(JSON.parse(calls[1].options.body), { fields, update: { timetracking: [{ edit }] } });
-    assert.equal(new URL(calls[2].url).searchParams.get('fields'), `${estimateField},timetracking,project`);
+    assert.deepEqual(JSON.parse(calls[2].options.body), { fields, update: { timetracking: [{ edit }] } });
+    assert.equal(new URL(calls[3].url).searchParams.get('fields'), `${estimateField},timetracking,project`);
+  }
+});
+
+test('Jira skips unavailable time estimate edits and still writes an eligible title', async () => {
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const issue = { id: '10', key: 'DEMO-1', fields: { summary: 'Old', timetracking: { remainingEstimateSeconds: 1800 } } };
+  const saved = { ...issue, fields: { summary: 'New', project: { key: 'DEMO' } } };
+  for (const metadata of [{ status: 404 }, { body: { fields: {} } },
+    { body: { fields: { timetracking: { operations: ['set'] } } } }]) {
+    const { context, calls } = harness([metadata, { body: issue }, { status: 204 }, { body: saved }], { require });
+    const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue,
+      { summary: 'New' }, async () => true, { remainingEstimate: '0m' });
+    assert.deepEqual({ ...result }, { updated: true, skippedStartDate: false, skippedEstimates: 1 });
+    assert.equal(new URL(calls[1].url).searchParams.get('fields'), 'summary');
+    assert.deepEqual(JSON.parse(calls[2].options.body), { fields: { summary: 'New' } });
   }
 });
 
