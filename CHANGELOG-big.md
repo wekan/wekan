@@ -1802,6 +1802,15 @@ eligible edits such as a title change.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b5209d22a2f4d84f71c9264503710818c6b9cca3">Preserve concurrent Jira description and environment edits</a>. Thanks to xet7.</summary>
+
+Jira List Sync skips a description or Environment edit if the field
+changed upstream or became unavailable. Other eligible fields can
+still be saved in the same sync.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
