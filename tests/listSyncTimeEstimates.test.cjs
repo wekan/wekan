@@ -36,6 +36,11 @@ test('Jira Environment maps rich text, explicit clears and missing values throug
   const after = { ...before, ...time.syncValueChanges({ jiraEnvironment: null }, before, null, mappings),
     syncLastSource: time.syncTimeBaseline(clear, mappings) };
   assert.deepEqual(after.customFields, []);
+  assert.equal(time.jiraEnvironmentExportValue(after, 'env'), null);
+  assert.equal(time.jiraEnvironmentExportValue(after, 'other'), undefined);
+  assert.equal(time.jiraEnvironmentExportValue({ ...after, syncSourceType: 'openproject' }, 'env'), undefined);
+  assert.equal(time.jiraEnvironmentExportValue({ customFields: [] }, 'env'), undefined);
+  assert.equal(time.jiraEnvironmentExportValue({ ...after, customFields: [{ _id: 'env', value: 'Production' }] }, 'env'), 'Production');
   assert.doesNotThrow(() => validateStep({ kind: 'update', cardId: 'card', before, after }));
   assert.throws(() => validateStep({ kind: 'update', cardId: 'card', before,
     after: { ...after, customFields: [{ _id: 'unmapped', value: 'extra' }] } }), /unmapped-field-change/);
