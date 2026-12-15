@@ -1881,6 +1881,14 @@ the pending update unsent.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/327f80cc8a362009e1c9f87f6ee9668db5c37b69">Stop OpenProject write-back when the lock version changed</a>. Thanks to xet7.</summary>
+
+If the pre-write check returns a different work package lock version,
+List Sync reports the concurrent edit before sending the pending update.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
