@@ -1562,6 +1562,16 @@ structured JSON fields still carry the original values.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ec7fca22747cdb850f1d1786d8c9744b12039d4b">Keep Caddy sign-in colors under template escaping</a>. Thanks to xet7.</summary>
+
+The sign-in template renders fixed CSS declarations and escapes each
+validated color value. Invalid background settings are ignored.
+
+[Caddy plugin change](https://github.com/wekan/caddy-wekan-plugin/commit/c46e3c2acc3107e70cef8b8ead86becacaddc48a).
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
