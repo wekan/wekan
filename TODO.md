@@ -223,6 +223,8 @@ details; WeKan's are below.
 - Verify hosted closure of Caddy plugin webhook quoting alert 184.
   The December 15 CodeQL report still lists it as open. Check the
   hosted alert after the updated formatter is scanned.
+- Verify hosted closure of Caddy plugin template CSS alert 206 after
+  CodeQL scans the updated sign-in template.
 - Verify the Caddy plugin's
   [hosted test matrix](https://github.com/wekan/caddy-wekan-plugin/actions/runs/49346393375).
   Go setup warned on all three platforms that it searched for dependency
