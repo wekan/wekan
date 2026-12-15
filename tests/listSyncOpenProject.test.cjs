@@ -3268,6 +3268,18 @@ test('OpenProject skips a custom choice that invalidates an already confirmed cu
   }
 });
 
+test('OpenProject rejects an assignment schema from a different work package or lock version', async () => {
+  const item = { id: 41, lockVersion: 7 };
+  for (const payload of [{ id: 42, lockVersion: 7 }, { id: 41, lockVersion: 8 }]) {
+    const { context, calls } = harness([{ body: { _type: 'Form', _embedded: { schema: {}, payload } } }]);
+    const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, item, {
+      type: 'Bug', title: 'Local edit',
+    });
+    assert.match(warning, /did not confirm the work package in the edit form/);
+    assert.deepEqual(calls.map(call => call.options.method || 'GET'), ['POST']);
+  }
+});
+
 test('OpenProject skips a custom edit approved for a different lock version', async () => {
   const { sameScalarWorkValue } = await import('../models/lib/openProjectApiExport.js');
   const upstream = { id: 41, lockVersion: 7, customField9: 5 };

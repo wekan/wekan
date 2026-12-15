@@ -1401,6 +1401,22 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   if (completion && (typeof fields.dueComplete !== 'boolean' || source.statusId || source.filterId)) {
     throw new Error('OpenProject completion requires a boolean on an unfiltered list.');
   }
+  const projectId = openProjectWriteBackProjectId(workPackage, base);
+  const matchesCurrentProject = response => !projectId || response?._links?.project?.href === undefined ||
+    openProjectWriteBackProjectId(response, base) === projectId;
+  const matchesFormWorkPackage = preview => {
+    if (!preview || (preview.id !== undefined && preview.id !== id) ||
+        (preview.lockVersion !== undefined && preview.lockVersion !== lockVersion) ||
+        !matchesCurrentProject(preview)) return false;
+    try {
+      validateOpenProjectWorkPackageIdentity({ ...preview, id }, base);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const matchesSchemaPreview = form => form?._embedded?.payload === undefined ||
+    matchesFormWorkPackage(form._embedded.payload);
   const linkFields = [
     ['budget', /^\/api\/v3\/budgets\/[1-9]\d*$/],
     ['status', /^\/api\/v3\/statuses\/[1-9]\d*$/],
@@ -1418,6 +1434,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
     const form = await writeSyncJson(`${base}/api/v3/work_packages/${id}/form`, 'POST', auth, { lockVersion });
     if (stillCurrent && !await stillCurrent()) return;
+    if (!matchesSchemaPreview(form)) return 'OpenProject did not confirm the work package in the edit form.';
     for (const [field, path] of linkFields) {
       const schema = form?._embedded?.schema;
       const currentCategories = workPackage._links?.categories;
@@ -1610,20 +1627,6 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       delete payload[field];
     }
   }
-  const projectId = openProjectWriteBackProjectId(workPackage, base);
-  const matchesCurrentProject = response => !projectId || response?._links?.project?.href === undefined ||
-    openProjectWriteBackProjectId(response, base) === projectId;
-  const matchesFormWorkPackage = preview => {
-    if (!preview || (preview.id !== undefined && preview.id !== id) ||
-        (preview.lockVersion !== undefined && preview.lockVersion !== lockVersion) ||
-        !matchesCurrentProject(preview)) return false;
-    try {
-      validateOpenProjectWorkPackageIdentity({ ...preview, id }, base);
-      return true;
-    } catch {
-      return false;
-    }
-  };
   for (const [field, { valid }] of Object.entries(OPENPROJECT_PEOPLE_FIELDS)) {
     if (!Object.hasOwn(fields, field)) continue;
     const value = fields[field];
@@ -1745,7 +1748,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       if (![403, 404, 405, 422].includes(error.status)) throw error;
     }
     if (stillCurrent && !await stillCurrent()) return;
-    let property = form?._type === 'Form' ? form._embedded?.schema?.[field] : undefined;
+    let property = form?._type === 'Form' && matchesSchemaPreview(form) ? form._embedded?.schema?.[field] : undefined;
     const allowed = property?._links?.allowedValues?.href;
     const allowedPath = openProjectResourcePath(allowed, base);
     const projectId = /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d{0,15})$/.exec(workPackage._links?.project?.href || '')?.[1];
