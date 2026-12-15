@@ -78,6 +78,9 @@ test('the public-board export menu applies its column checkboxes to CSV and TSV'
 
 test('CSV exports only the selected list, swimlane or card', async ({ request, boardPage: page, board, user }) => {
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const otherLane = db.uid('csv-lane');
+  db.insertOne('swimlanes', { _id: otherLane, boardId: board.boardId, title: 'Other lane', sort: 10 });
+  db.updateOne('cards', { boardId: board.boardId, title: 'Gamma Card' }, { $set: { swimlaneId: otherLane } });
   const url = `/api/boards/${board.boardId}/export/csv`;
   const params = { authToken: user.token, fields: 'description' };
   for (const [field, id] of Object.entries({ swimlaneId: card.swimlaneId, listId: card.listId, cardId: card._id })) {
@@ -93,5 +96,9 @@ test('CSV exports only the selected list, swimlane or card', async ({ request, b
   await page.locator('.js-pop-over .js-export-list').click();
   const csv = page.locator('.js-pop-over a[href*="/export/csv?"]').first();
   await expect(csv).toBeVisible();
-  expect(new URL(await csv.getAttribute('href'), page.url()).searchParams.get('listId')).toBe(card.listId);
+  const link = new URL(await csv.getAttribute('href'), page.url());
+  expect(link.searchParams.get('listId')).toBe(card.listId);
+  link.searchParams.set('authToken', user.token);
+  const rows = await readRows(await request.get(link.href), ',');
+  expect(rows.slice(1).map(row => row[0])).toEqual(['Alpha Card']);
 });
