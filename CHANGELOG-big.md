@@ -1541,6 +1541,16 @@ dates against that final schedule.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/11d89fa4b186f9f960e838b63b06d275ebbf68cf">Bound PFM dimensions before thumbnail allocation in the Caddy plugin</a>. Thanks to xet7.</summary>
+
+PFM thumbnail decoding checks positive dimensions and the pixel limit
+before multiplying the dimensions or allocating an image.
+
+[Caddy plugin change](https://github.com/wekan/caddy-wekan-plugin/commit/73db188b48c560051e39cb8ae595cb03e2a68e05).
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
