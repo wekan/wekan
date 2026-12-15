@@ -239,13 +239,6 @@ details; WeKan's are below.
   at the plugin's nested `go.sum`. The plugin also uses one scoped read
   for REST card responses. The targeted regression passed three times
   on macOS ARM64. Rerun the corrected matrix on all three hosted platforms.
-- Verify the updated Caddy FerretDB plugin test matrix on hosted Linux,
-  macOS, and Windows. Its local module and cache path now match the
-  nested FerretDB checkout. Go vet and the full CGO-disabled test suite
-  passed on macOS ARM64. Both plugin test packages also cross-compiled
-  for Linux and Windows amd64 with read-only module resolution. The
-  [previous hosted matrix](https://github.com/wekan/caddy-ferretdb-plugin/actions/runs/49337189591)
-  passed on Linux and Windows, and its macOS job was cancelled.
 - Dependabot reports returned HTTP 403 in 15 repositories: migratemongo,
   minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
