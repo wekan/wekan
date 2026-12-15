@@ -1670,6 +1670,16 @@ when its saved source state identifies the same Environment field.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/709f00afa45a1ddf6acd07445766ea6b010c7d94">Preserve explicit Jira Resolution clears on export</a>. Thanks to xet7.</summary>
+
+Jira API export retains an explicit Resolution clear, including one
+recorded in a synced card's source state. It sends a clear only to a
+writable, optional create field and can also confirm a clear performed
+by a workflow transition.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
