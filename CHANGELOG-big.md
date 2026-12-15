@@ -298,6 +298,16 @@ verified locally.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6a0f35102c1d01a26b3d1ec280e0e927101156eb">Stage the v13.58 Windows single-file executables</a>. Thanks to xet7.</summary>
+
+Rebuilt the x64, ARM64 and x86 executables from the verified release ZIPs.
+The PE architectures, embedded archive contents, FerretDB and Caddy
+payloads, and SHA-256 files passed local checks. The native startup and
+release publication checks remain on the TODO list.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
