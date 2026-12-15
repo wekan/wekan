@@ -1793,6 +1793,15 @@ Unrelated Jira labels can still change while the update runs.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c21e3c275c410793a09b436772370e758cd5f278">Preserve changed Jira story points during List Sync</a>. Thanks to xet7.</summary>
+
+When the Jira issue's mapped story-point field has changed or is
+no longer visible, List Sync skips the estimate edit and still sends
+eligible edits such as a title change.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
