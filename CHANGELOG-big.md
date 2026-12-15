@@ -1572,6 +1572,16 @@ validated color value. Invalid background settings are ignored.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/fb1317bfcfbc233ccf451928aa65b790d7b7dc08">Verify closure of two Caddy plugin CodeQL alerts</a>. Thanks to xet7.</summary>
+
+The December 15 GitHub CodeQL export marks alerts 178 and 179 fixed.
+[Alert 178](https://github.com/wekan/caddy-wekan-plugin/security/code-scanning/178)
+and [alert 179](https://github.com/wekan/caddy-wekan-plugin/security/code-scanning/179)
+were removed from the verification backlog.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
