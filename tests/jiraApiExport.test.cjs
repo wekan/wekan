@@ -1081,6 +1081,12 @@ test('creates parents before their subtasks and reports unrepresentable parent l
   const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async (url, { method, body }) => {
     const path = new URL(url).pathname;
     if (method === 'GET') {
+      const key = path.match(/\/issue\/(PROJ-\d+)$/)?.[1];
+      if (key) {
+        const index = Number(key.split('-')[1]);
+        return { key, id: String(index), fields: { project: { key: 'PROJ' },
+          parent: payloads[index - 1].parent, duedate: payloads[index - 1].duedate } };
+      }
       if (path.endsWith('/issuetypes')) return { start: 0, last: true, values: [
         { id: '12', name: 'Task', subtask: false }, { id: '13', name: 'Subtask', subtask: true },
       ] };
@@ -1088,7 +1094,7 @@ test('creates parents before their subtasks and reports unrepresentable parent l
       return { start: 0, last: true, values: [{ fieldId: 'duedate' }] };
     }
     payloads.push(body.fields);
-    return { key: `PROJ-${payloads.length}` };
+    return { key: `PROJ-${payloads.length}`, id: String(payloads.length) };
   }, '13');
   assert.deepEqual(payloads.map(fields => [fields.summary, fields.issuetype.id, fields.parent?.key]), [
     ['Parent', '12', undefined], ['Grandchild', '13', 'PROJ-1'], ['Child', '13', 'PROJ-1'],
@@ -1235,9 +1241,15 @@ test('preserves a three-level hierarchy with verified Jira Cloud issue types', a
       if (path.endsWith('/issuetypes')) return { startAt: 0, total: types.length, issueTypes: types };
       if (path.endsWith('/issuetypes/12')) return { startAt: 0, total: 1,
         fields: [{ fieldId: 'parent', operations: writable ? ['set'] : [] }] };
+      const key = path.match(/\/issue\/(PROJ-\d+)$/)?.[1];
+      if (key) {
+        const index = Number(key.split('-')[1]);
+        return { key, id: String(index), fields: { project: { key: 'PROJ' },
+          parent: { key: issued[index - 1][2] } } };
+      }
       assert.equal(method, 'POST');
       issued.push([body.fields.summary, body.fields.issuetype.id, body.fields.parent?.key]);
-      return { key: `PROJ-${issued.length}` };
+      return { key: `PROJ-${issued.length}`, id: String(issued.length) };
     }, '13');
     if (writable) {
       assert.deepEqual(issued, [['Root', '11', undefined], ['Middle', '12', 'PROJ-1'], ['Leaf', '13', 'PROJ-2']]);
@@ -1261,7 +1273,7 @@ test('exports a four-level Jira hierarchy only with a unique, writable path', as
   const cards = ['Leaf', 'Task', 'Epic', 'Initiative'].map((title, index, names) => ({
     cardId: title, title, parentId: names[index + 1],
   }));
-  for (const mode of ['supported', 'ambiguous', 'read-only']) {
+  for (const mode of ['supported', 'changed-parent', 'ambiguous', 'read-only']) {
     const types = mode === 'ambiguous' ? [...supported, { ...supported[1], id: '14' }] : supported;
     const issued = [];
     const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async (url, { method, body }) => {
@@ -1272,16 +1284,22 @@ test('exports a four-level Jira hierarchy only with a unique, writable path', as
         const operations = mode === 'read-only' && path.endsWith('/11') ? [] : ['set'];
         return { startAt: 0, total: 1, fields: [{ fieldId: 'parent', operations }] };
       }
+      const key = path.match(/\/issue\/(PROJ-\d+)$/)?.[1];
+      if (key) {
+        const index = Number(key.split('-')[1]);
+        return { key, id: String(index), fields: { project: { key: 'PROJ' },
+          parent: { key: mode === 'changed-parent' && index === 2 ? 'PROJ-99' : issued[index - 1][2] } } };
+      }
       assert.equal(method, 'POST');
       issued.push([body.fields.summary, body.fields.issuetype.id, body.fields.parent?.key]);
-      return { key: `PROJ-${issued.length}` };
+      return { key: `PROJ-${issued.length}`, id: String(issued.length) };
     }, '13');
-    if (mode === 'supported') {
+    if (mode === 'supported' || mode === 'changed-parent') {
       assert.deepEqual(issued, [
         ['Initiative', '10', undefined], ['Epic', '11', 'PROJ-1'],
         ['Task', '12', 'PROJ-2'], ['Leaf', '13', 'PROJ-3'],
       ]);
-      assert.equal(result.skippedParents, undefined);
+      assert.equal(result.skippedParents, mode === 'changed-parent' ? 1 : undefined);
     } else {
       assert.equal(result.skippedParents, 2);
       assert.ok(issued.every(([, type]) => type === '12' || type === '13'));

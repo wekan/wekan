@@ -662,7 +662,8 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       }
     }
   }
-  const { parentOf, order, skippedParents } = hierarchy;
+  const { parentOf, order } = hierarchy;
+  let { skippedParents } = hierarchy;
   const base = `/rest/api/${cloud ? '3' : '2'}`;
   const requestedByType = new Map();
   const requests = cards.map(({ cardId, title, description, dueAt, startAt, labelNames, timetracking, environment, resolution, workflowStatus, assignee, reporter, fixVersions, sprint, storyPoints, customFieldValues = [] }, index) => {
@@ -881,6 +882,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (fields.priority) fieldsToConfirm.push('priority');
     if (fields.timetracking) fieldsToConfirm.push('timetracking');
     if (fields.duedate) fieldsToConfirm.push('duedate');
+    if (fields.parent) fieldsToConfirm.push('parent');
     if (startDate && startField) fieldsToConfirm.push(startField);
     const optionListsToConfirm = Object.keys(optionLabels).filter(field => fields[field]?.length);
     fieldsToConfirm.push(...optionListsToConfirm);
@@ -892,6 +894,12 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       skippedWorkFields += assignments.filter(([id, value, type]) => !confirmed || !sameJiraCustomFieldValue(saved.fields?.[id], value, type)).length;
       if (fields.priority && (!confirmed || saved.fields?.priority?.id !== fields.priority.id)) skippedWorkFields += 1;
       if (fields.duedate && (!confirmed || saved.fields?.duedate !== fields.duedate)) skippedDueDates += 1;
+      if (fields.parent) {
+        const parentKey = saved?.fields?.parent?.key;
+        if (!confirmed || typeof parentKey !== 'string' || parentKey.toUpperCase() !== fields.parent.key.toUpperCase()) {
+          skippedParents += 1;
+        }
+      }
       if (startDate && startField && (!confirmed || saved.fields?.[startField] !== startDate)) skippedStartDates += 1;
       for (const [field, minutes] of Object.entries(fields.timetracking || {})) {
         const seconds = Number(minutes.slice(0, -1)) * 60;
