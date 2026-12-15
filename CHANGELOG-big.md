@@ -1754,6 +1754,17 @@ estimate edits while allowing other eligible edits to proceed.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b450b31406477639cd5c4bc708260165c91bdffd">Verify minicard settings in desktop Brave</a>. Thanks to xet7.</summary>
+
+On macOS ARM64, all three #6943 Playwright tests passed with Brave
+159.1.101.63 against the local Meteor release bundle. They cover Board
+Settings, saving and reloading across two board tabs, and the site-wide
+Admin Panel setting. The board controls also passed in Chrome for Testing
+159.0.8154.59.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:

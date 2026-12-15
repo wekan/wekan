@@ -279,12 +279,8 @@ details; WeKan's are below.
 
 - [#6943](https://github.com/wekan/wekan/issues/6943#issuecomment-7190880990):
   investigate the reporter's desktop Chrome settings changes failing while
-  Brave on a phone works. The current controls pass in Chrome for Testing
-  158.0.8127.89 and 159.0.8154.59 on macOS ARM64. The
-  [upcoming changelog](CHANGELOG-big.md#upcoming-wekan--release) records the
-  browser verification and the [November changelog](old-CHANGELOG/2026/11.md)
-  records the compact spacing changes. The reporter's
-  failure still needs their Chrome version, affected popup, board role,
+  Brave on a phone works. The failure still needs their Chrome version,
+  affected popup, board role,
   and any console error. With that browser executable available, run
   `WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chrome ./build.sh --playwright-spec minicard-controls-6943 chromium`
   to exercise saving and reloading the settings against that version.
