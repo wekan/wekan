@@ -1906,6 +1906,15 @@ using the form to determine writable fields or allowed assignments.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7ae32ccb61076a40de05db4ba3b4518e1280d468">Check OpenProject scheduling preview revision during export</a>. Thanks to xet7.</summary>
+
+When the scheduling form previews a different lock version, API export
+keeps the work package it created and reports the automatic scheduling
+change as skipped.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
