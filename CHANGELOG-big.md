@@ -1836,6 +1836,15 @@ can still be saved in the same sync.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ae0d8c41edcb2928ec550ddae4d3943b413ca3d1">Stop Jira workflow write-back when the issue type changes</a>. Thanks to xet7.</summary>
+
+If Jira changes or hides the issue type while WeKan is preparing a
+type edit, List Sync reports the conflict and skips the pending edit
+and any accompanying workflow transition.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
