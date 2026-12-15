@@ -1603,13 +1603,14 @@ missing-card response.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/8ad9d0e80cdf9a3677dd46057070deb9ae6b8353">Keep the MongoDB 3.2 fixture on its direct loopback connection</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/4e1cf5ea63fb7ec71c087261c52cefdf377cec1e">Restore the MongoDB 3.2 fixture with a compatible driver</a>. Thanks to xet7.</summary>
 
-The ferretdb-test MongoDB 3.2 fixture enables direct connection on its
-fixed loopback endpoint. The locked legacy driver accepts this option
-and the current driver remains available for DNS SRV connections.
+The ferretdb-test fixture pins driver 3.2.7 for MongoDB 3.2. Driver
+4.17.2 rejected the server's wire protocol version. Node, Bun, and Deno
+all passed a live insert and read against MongoDB 3.2.22 on loopback.
+The modern driver remains the choice for DNS SRV connections.
 
-[Fixture change](https://github.com/wekan/ferretdb-test/commit/c1c6f09e50b91445c6994cfb61745bf2306f7c73).
+[Fixture change](https://github.com/wekan/ferretdb-test/commit/bb3c2669e689ef19e6e26de02e6d04c9655193d4).
 
 </details>
 
