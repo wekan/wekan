@@ -1385,7 +1385,7 @@ test('every external export menu link returns text and refuses an unrelated user
   if (await details.getAttribute('aria-checked') !== 'true') await details.click();
   for (const format of ['trello', 'jira', 'kanboard', 'deck', 'openproject', 'github', 'gitlab', 'gitea', 'forgejo', 'asana', 'zenkit', 'markdown', 'leo', 'todotxt', 'taskwarrior', 'focalboard', 'todoist', 'meistertask', 'obsidian', 'linear', 'ticktick', 'clickup', 'nullboard', 'kanri', 'pivotal', 'redmine', 'tasksorg', 'superproductivity', 'taiga', 'quire', 'notion', 'opml', 'orgmode']) {
     await test.step(format, async () => {
-      const anchor = page.locator(`.js-pop-over a[href*="/export/${format}?"]`);
+      const anchor = page.locator(`.js-pop-over a[href*="/export/${format}?"]:not([href*="archived=true"])`);
       await expect(anchor).toBeVisible();
       const href = await anchor.getAttribute('href');
       const response = await page.request.get(href);
@@ -1411,7 +1411,7 @@ test('Jira: the board menu exports issue fields and honors field selection', asy
   await bp.openSidebar();
   await page.locator('.board-sidebar .js-open-board-menu').click();
   await page.locator('.js-pop-over .js-export-board').click();
-  const anchor = page.locator('.js-pop-over a[href*="/export/jira?"]');
+  const anchor = page.locator('.js-pop-over a[href*="/export/jira?"]:not([href*="archived=true"])');
   await expect(anchor).toBeVisible();
   const downloaded = page.waitForEvent('download');
   await anchor.click();
