@@ -1636,6 +1636,15 @@ architecture of FreeBSD ARM64 FerretDB v1.121.0.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1ed13891c2d25190d809df4619629cc78fb4ab95">Use the tagged npm version when rebuilding BSD bundles</a>. Thanks to xet7.</summary>
+
+BSD bundle recovery reads Node.js and npm versions from the release
+tag. The v13.57 FreeBSD ARM64 recovery inputs now include the verified
+npm 12.2.3 archive and the exact Node.js runtime.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
