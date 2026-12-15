@@ -1614,7 +1614,9 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   const matchesCurrentProject = response => !projectId || response?._links?.project?.href === undefined ||
     openProjectWriteBackProjectId(response, base) === projectId;
   const matchesFormWorkPackage = preview => {
-    if (!preview || (preview.id !== undefined && preview.id !== id) || !matchesCurrentProject(preview)) return false;
+    if (!preview || (preview.id !== undefined && preview.id !== id) ||
+        (preview.lockVersion !== undefined && preview.lockVersion !== lockVersion) ||
+        !matchesCurrentProject(preview)) return false;
     try {
       validateOpenProjectWorkPackageIdentity({ ...preview, id }, base);
       return true;

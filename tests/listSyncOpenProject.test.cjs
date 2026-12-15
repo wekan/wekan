@@ -3268,6 +3268,21 @@ test('OpenProject skips a custom choice that invalidates an already confirmed cu
   }
 });
 
+test('OpenProject skips a custom edit approved for a different lock version', async () => {
+  const { sameScalarWorkValue } = await import('../models/lib/openProjectApiExport.js');
+  const upstream = { id: 41, lockVersion: 7, customField9: 5 };
+  const form = { body: { _type: 'Form', _embedded: {
+    schema: { customField9: { type: 'Integer', writable: true } },
+    payload: { id: 41, lockVersion: 8, customField9: 0 },
+  } } };
+  const { context, calls } = harness([form], { sameScalarWorkValue });
+  const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream, {
+    openProjectCustomFields: [{ key: 'customField9', type: 'Integer', value: 0 }],
+  });
+  assert.match(warning, /did not confirm the requested custom field customField9/);
+  assert.deepEqual(calls.map(call => call.options.method || 'GET'), ['POST']);
+});
+
 test('OpenProject stops a form-approved update when the work package lock version advances', async () => {
   const { sameScalarWorkValue } = await import('../models/lib/openProjectApiExport.js');
   const upstream = { id: 41, lockVersion: 7, customField9: 5 };
