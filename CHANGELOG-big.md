@@ -1658,6 +1658,15 @@ Windows amd64.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d06d50c36cf5adb4c172e68f484f9ede0c8b3516">Preserve explicit Jira Environment clears on export</a>. Thanks to xet7.</summary>
+
+Jira API export sends an explicit Environment clear when the destination
+create field is writable and optional. The receipt reports clears that
+cannot be sent or verified.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
