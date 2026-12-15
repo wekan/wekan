@@ -212,11 +212,10 @@ details; WeKan's are below.
   The published Node lockfile resolved the modern MongoDB driver to
   7.10.0 and retained 4.17.2 for the MongoDB 3.2 fixture, which uses a
   direct loopback URI. Keep DNS SRV connections on the modern driver.
-- Verify CodeQL closure for caddy-wekan-plugin alerts 176–179 with
-  authenticated access. All three jobs in the
-  [hosted CodeQL run](https://github.com/wekan/caddy-wekan-plugin/actions/runs/49346392307)
-  passed on `d98ff9b7`, which contains both the history selector and
-  date-picker fixes. The public alert endpoint returned HTTP 401.
+- Verify CodeQL closure for Caddy plugin database query alerts 118, 176,
+  177, and 185–205. The December 15 alert export lists them as open on
+  the earlier [CodeQL run](https://github.com/wekan/caddy-wekan-plugin/actions/runs/49346392307).
+  Check the hosted results after the current query changes are scanned.
 - Verify hosted closure of Caddy plugin PFM thumbnail alerts 180–183.
   The December 15 report still lists them as open. Run CodeQL on the
   updated decoder and check each alert in the hosted results.
