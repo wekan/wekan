@@ -918,6 +918,30 @@ test('restores automatic scheduling after relationships and retains rejected pac
     remaining: 0, skippedWorkFields: 1 });
 });
 
+test('verifies derived duration against the final OpenProject automatic schedule', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const card = { ...cards[0], startAt: '2026-12-03', dueAt: '2026-12-06',
+    workFields: { duration: 'P4D', scheduleManually: false } };
+  for (const [mode, finalDuration] of [['already-automatic', 'P4D'], ['recalculated', 'P4D'], ['changed', 'P5D']]) {
+    const calls = [];
+    const result = await createOpenProjectWorkPackages(credentials, '5', [card], async (url, { method, body }) => {
+      if (url.endsWith('/work_packages/form')) return { _type: 'Form', _embedded: { schema: {} } };
+      calls.push(method);
+      const saved = packageResponse(1);
+      if (url.endsWith('/work_packages')) {
+        return { ...saved, ...body, duration: mode === 'changed' ? 'P4D' : 'P5D' };
+      }
+      if (method === 'GET') return { ...saved, lockVersion: 4, scheduleManually: mode !== 'already-automatic', duration: finalDuration };
+      if (method === 'POST') return { _type: 'Form', _embedded: { schema: { scheduleManually: { writable: true } } } };
+      assert.equal(method, 'PATCH');
+      return { ...saved, scheduleManually: false, duration: finalDuration };
+    });
+    assert.deepEqual(calls, mode === 'already-automatic' ? ['POST', 'GET'] : ['POST', 'GET', 'POST', 'PATCH']);
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }], remaining: 0,
+      ...(mode === 'changed' ? { skippedWorkFields: 1 } : {}) });
+  }
+});
+
 test('OpenProject export skips automatic scheduling when the preview keeps manual scheduling', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   for (const mode of ['manual', 'moved']) {

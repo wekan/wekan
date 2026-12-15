@@ -1016,13 +1016,17 @@ async function createRelations(credentials, headers, cards, createdIds, request)
   return counts();
 }
 
+function matchesDerivedDuration(workPackage, expected) {
+  return expected === null ? workPackage.duration === null : sameOpenProjectDuration(workPackage.duration, expected);
+}
+
 async function applyAutomaticScheduling(base, headers, id, request, matchesDestinationProject) {
   const url = `${base}/api/v3/work_packages/${id}`;
   try {
     const current = await request(url, { method: 'GET', headers });
     if (current?._type !== 'WorkPackage' || current.id !== id || !matchesDestinationProject(current)) return false;
     openProjectDurations.validateOpenProjectWorkPackageIdentity(current, base);
-    if (current.scheduleManually === false) return true;
+    if (current.scheduleManually === false) return current;
     if (!Number.isSafeInteger(current.lockVersion) || current.lockVersion < 0) return false;
     const body = { lockVersion: current.lockVersion, scheduleManually: false };
     const form = await request(`${url}/form`, { method: 'POST', headers, body });
@@ -1035,7 +1039,7 @@ async function applyAutomaticScheduling(base, headers, id, request, matchesDesti
     const updated = await request(url, { method: 'PATCH', headers, body });
     if (updated?._type !== 'WorkPackage' || updated.id !== id || !matchesDestinationProject(updated) || updated.scheduleManually !== false) return false;
     openProjectDurations.validateOpenProjectWorkPackageIdentity(updated, base);
-    return true;
+    return updated;
   } catch {
     // The exported package is already confirmed. Keep it and report the
     // unconfirmed scheduling field without retrying a potentially applied write.
@@ -1794,8 +1798,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     // Cleared values are already checked with the form-confirmed scalars.
     if (typeof body.duration === 'string' && !sameOpenProjectDuration(result.duration, body.duration)) skipped += 1;
     if (work.derivedDuration !== undefined &&
-        (work.derivedDuration === null ? result.duration !== null
-          : !sameOpenProjectDuration(result.duration, work.derivedDuration))) skipped += 1;
+        (work.automatic || !matchesDerivedDuration(result, work.derivedDuration))) skipped += 1;
     for (const field of confirmedWorkLinks) {
       if (field === 'status' && completionStatus) continue;
       const expected = body._links?.[field];
@@ -1860,10 +1863,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   skippedWorkFields += skippedDetails;
   // Automatic mode is validated only after parents, children and relations exist.
   for (const [index, id] of createdIds) {
-    if (requests[index].work.automatic && await applyAutomaticScheduling(credentials.url, headers, id, request,
-      matchesDestinationProject)) {
-      skippedWorkFields -= 1;
-    }
+    const { automatic, derivedDuration } = requests[index].work;
+    if (!automatic) continue;
+    const scheduled = await applyAutomaticScheduling(credentials.url, headers, id, request, matchesDestinationProject);
+    if (!scheduled) continue;
+    skippedWorkFields -= 1;
+    if (derivedDuration !== undefined && matchesDerivedDuration(scheduled, derivedDuration)) skippedWorkFields -= 1;
   }
   for (const [name, pending] of pendingVersionStatuses) {
     if (versionsWithUnconfirmedCards.has(name)) continue;
