@@ -183,6 +183,8 @@ details; WeKan's are below.
   with Debian glibc and an Alpine musl userspace.
   Both Android ZIPs passed Termux HTTP, DDP and Chromium checks. ARM64
   ran in its native container and x64 ran in a full x64 VM.
+  Both FreeBSD ZIPs passed health, sign-in, DDP and Chromium checks
+  with MongoDB on FreeBSD 14.5 ARM64 and x64.
   Attach the tested artifacts to the GitHub release. The December 15
   asset inventory still lists only the Windows Bun packages.
 
