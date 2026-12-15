@@ -47,6 +47,8 @@ if (Meteor.isServer) {
       await exporter.buildStream(res);
       res.end();
     } catch (error) {
+      // Preserve the individual route's authorization response from safeRoute.
+      if (exporter._attachmentId && !res.headersSent && error?.error === 'not-authorized') throw error;
       console.error('board export stream failed:', error);
       // If we have not flushed any body yet the headers are still mutable, so we
       // can return a clean JSON error; otherwise the partial body is already on
@@ -486,10 +488,7 @@ if (Meteor.isServer) {
       if (board.isPublic()) {
         // Public boards don't require authentication - skip hash operations
         const exporter = new Exporter(boardId, attachmentId);
-        sendJsonResult(res, {
-          code: 200,
-          data: await exporter.build(),
-        });
+        await streamJsonBoardExport(res, exporter);
         return;
       }
 
@@ -541,10 +540,7 @@ if (Meteor.isServer) {
             reason: 'exportJSONattachment',
           });
         }
-        sendJsonResult(res, {
-          code: 200,
-          data: await exporter.build(),
-        });
+        await streamJsonBoardExport(res, exporter);
       } else {
         // we could send an explicit error message, but on the other hand the only
         // way to get there is by hacking the UI so let's keep it raw.
