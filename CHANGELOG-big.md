@@ -1727,6 +1727,15 @@ source values are current.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8173421ce1012b982d038ea94f2b9966b06d4c02">Check Jira time tracking edit metadata before List Sync writes</a>. Thanks to xet7.</summary>
+
+Jira List Sync checks that the issue's Time Tracking field permits the
+edit operation before sending original or remaining estimates. It
+reports omitted estimates and still saves other permitted edits.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
