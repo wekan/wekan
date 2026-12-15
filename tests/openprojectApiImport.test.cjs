@@ -36,14 +36,15 @@ test('OpenProject labels-only import resolves untitled target versions without r
 });
 
 test('OpenProject API import round-trips prefixed work-package source paths without fetching them', async () => {
-  const { fetch } = await import('../models/lib/apiImport/openproject.js');
+  const { fetch, normalizeOpenProjectWorkPackagePaths } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
   const source = {
     id: 16, subject: 'References', _links: {
       activities: { href: '/tracker/api/v3/work_packages/16/activities' },
       watchers: { href: '/tracker/api/v3/work_packages/16/watchers' },
-      timeEntries: { href: '/tracker/work_packages/16/time_entries' },
+      timeEntries: { href: 'https://example.test/tracker/work_packages/16/time_entries' },
+      markdown: { href: 'https://example.test/tracker/work_packages/DEMO-16.md' },
       attachments: { href: '/tracker/api/v3/work_packages/17/attachments' },
       availableWatchers: { href: '/other/api/v3/work_packages/16/available_watchers' },
       availableRelationCandidates: { href: 'https://other.example/tracker/api/v3/work_packages/16/available_relation_candidates' },
@@ -62,12 +63,24 @@ test('OpenProject API import round-trips prefixed work-package source paths with
     'OpenProject source activities path': '/api/v3/work_packages/16/activities',
     'OpenProject source watchers path': '/api/v3/work_packages/16/watchers',
     'OpenProject source time entries path': '/work_packages/16/time_entries',
+    'OpenProject source Markdown path': '/work_packages/DEMO-16.md',
   };
   const customFields = parseOpenProject(raw).tasks[0].custom_fields;
   assert.deepEqual(customFields, expected);
   const output = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
   assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, expected);
   assert.equal(source._links.activities.href, '/tracker/api/v3/work_packages/16/activities');
+  const base = 'https://example.test/tracker';
+  for (const [field, href] of [
+    ['markdown', 'https://other.example/tracker/work_packages/16.md'],
+    ['markdown', base + '/../work_packages/16.md'],
+    ['markdown', base + '/work_packages/16.md?token=redacted'],
+    ['timeEntries', base + '/work_packages/17/time_entries'],
+  ]) {
+    const row = { ...source, _links: { [field]: { href } } };
+    const normalized = normalizeOpenProjectWorkPackagePaths(row, '/tracker', base);
+    assert.deepEqual(parseOpenProject([normalized]).tasks[0].custom_fields, {}, href);
+  }
 });
 
 test('OpenProject API import preserves distinct collection IDs under a URL prefix', async () => {
