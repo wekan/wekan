@@ -41,6 +41,20 @@ function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
 
 console.log('imageBuildOnlyModules:');
 
+test('the container drops the standalone web server before staging the runtime', () => {
+  const drop = dockerfile.indexOf('rm -f bundle/caddy bundle/Caddy-LICENSE.txt');
+  assert.ok(drop > dockerfile.indexOf('test -s bundle/node') && drop < dockerfile.indexOf('mv bundle /out/build'));
+  assert.doesNotMatch(read('releases/ferretdb/wekan-entrypoint.mjs'), /\bcaddy\b/i);
+});
+
+test('native bcrypt rebuilds omit the development tree containing glob 7', () => {
+  for (const file of ['.github/workflows/release-all.yml', 'releases/repack-bundle-for-arch.sh',
+    'releases/bsd/build-bundle.sh', 'releases/musl/build-bundle.sh', 'releases/android/build-bundle.sh']) {
+    const installs = read(file).split('\n').filter(line => line.includes('npm install') && line.includes('node-addon-api@'));
+    assert.ok(installs.length && installs.every(line => line.includes('--omit=dev')), file);
+  }
+});
+
 test('the pruner exists and is driven by reachability, not by a list', () => {
   // A hardcoded list of 83 package names would be wrong the first time Meteor
   // changed a dev-bundle dependency, and wrong silently.

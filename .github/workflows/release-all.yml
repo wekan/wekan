@@ -3405,7 +3405,7 @@ jobs:
           # compiles it (and any other native module) for the target arch.
           BCRYPT_DIR="$(pwd)/bundle/programs/server/npm/node_modules/meteor/accounts-password/node_modules/bcrypt"
           if [ -d "$BCRYPT_DIR" ]; then
-            (cd "$BCRYPT_DIR" && npm install --no-save node-addon-api@^8 >/dev/null 2>&1 || true)
+            (cd "$BCRYPT_DIR" && npm install --omit=dev --no-save node-addon-api@^8 >/dev/null 2>&1 || true)
           fi
 
           # The official node:${NODE_VERSION} image publishes only amd64 and

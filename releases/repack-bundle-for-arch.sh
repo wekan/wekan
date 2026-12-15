@@ -70,7 +70,7 @@ bash releases/record-provenance.sh "$ARCH" 'Node.js' \
 # other native module) for the target arch.
 BCRYPT_DIR="$(pwd)/bundle/programs/server/npm/node_modules/meteor/accounts-password/node_modules/bcrypt"
 if [ -d "$BCRYPT_DIR" ]; then
-  (cd "$BCRYPT_DIR" && npm install --no-save node-addon-api@^8 >/dev/null 2>&1 || true)
+  (cd "$BCRYPT_DIR" && npm install --omit=dev --no-save node-addon-api@^8 >/dev/null 2>&1 || true)
 fi
 
 echo "Using Node ${NODE_FULL} (${NODE_ARCH}) for ${ARCH}, from ${NODE_FROM}"

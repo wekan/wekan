@@ -72,7 +72,7 @@ rm -rf "$appmods/@img/sharp-linux-"* "$appmods/@img/sharp-libvips-linux-"* \
   "$appmods/@napi-rs/canvas-linux-"*
 bcrypt="$server/npm/node_modules/meteor/accounts-password/node_modules/bcrypt"
 if [ -d "$bcrypt" ]; then
-  (cd "$bcrypt" && npm install --no-save node-addon-api@^8 >/dev/null 2>&1 || true)
+  (cd "$bcrypt" && npm install --omit=dev --no-save node-addon-api@^8 >/dev/null 2>&1 || true)
 fi
 # Every rebuild directory declares the reviewed native installers it holds,
 # so npm 12 runs their install scripts (releases/prepare-bundle-npm.mjs). A

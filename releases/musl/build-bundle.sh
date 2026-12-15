@@ -42,7 +42,7 @@ node -e 'if (process.arch !== process.argv[1]) { console.error(`node says ${proc
 server="$root/bundle/programs/server"
 bcrypt="$server/npm/node_modules/meteor/accounts-password/node_modules/bcrypt"
 if [ -d "$bcrypt" ]; then
-  (cd "$bcrypt" && npm install --no-save node-addon-api@^8 >/dev/null 2>&1 || true)
+  (cd "$bcrypt" && npm install --omit=dev --no-save node-addon-api@^8 >/dev/null 2>&1 || true)
 fi
 node "$root/releases/prepare-bundle-npm.mjs" "$root/bundle"
 (cd "$server" && bash "$root/releases/npm-retry.sh" npm install)

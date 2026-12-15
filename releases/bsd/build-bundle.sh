@@ -46,7 +46,7 @@ node -e '
 # not compile on Node 26 - the same bump every Linux bundle gets.
 bcrypt="$root/bundle/programs/server/npm/node_modules/meteor/accounts-password/node_modules/bcrypt"
 if [ -d "$bcrypt" ]; then
-  (cd "$bcrypt" && npm install --no-save node-addon-api@^8 >/dev/null 2>&1 || true)
+  (cd "$bcrypt" && npm install --omit=dev --no-save node-addon-api@^8 >/dev/null 2>&1 || true)
 fi
 
 # Native modules are compiled here, by the BSD's own C++ compiler (cc/c++).
