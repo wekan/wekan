@@ -1540,9 +1540,11 @@ test('Jira export sends story points only to one writable destination story poin
   const points = { fieldId: 'customfield_100', schema, operations: ['set'] };
   const legacyPoints = { ...points, name: 'Story Points',
     schema: { type: 'number', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:float' } };
-  for (const [metadata, expected] of [
-    [[points], 0],
-    [[legacyPoints], 0],
+  for (const [metadata, expected, saved] of [
+    [[points], 0, 0],
+    [[points], 0, 1],
+    [[points], 0, null],
+    [[legacyPoints], 0, 0],
     [[legacyPoints, { ...points, fieldId: 'customfield_101' }], undefined],
     [[{ ...legacyPoints, name: 'Business Value' }], undefined],
     [[points, { ...points, fieldId: 'customfield_101' }], undefined],
@@ -1552,12 +1554,15 @@ test('Jira export sends story points only to one writable destination story poin
     const result = await createJiraIssues(credentials, 'PROJ', '10000', [
       { cardId: 'one', title: 'First', storyPoints: 0 },
     ], async (url, request) => {
+      if (url.endsWith('/issue/PROJ-9?fields=project,customfield_100')) {
+        return { key: 'PROJ-9', id: '10003', fields: { project: { key: 'PROJ' }, customfield_100: saved } };
+      }
       if (request.method === 'GET') return { start: 0, last: true, values: metadata };
       assert.equal(request.body.fields.customfield_100, expected);
       assert.equal(request.body.fields.customfield_101, undefined);
       return { key: 'PROJ-9', id: '10003' };
     });
-    assert.equal(result.skippedWorkFields, expected === undefined ? 1 : undefined);
+    assert.equal(result.skippedWorkFields, saved === 0 ? undefined : 1);
   }
 });
 
