@@ -308,6 +308,14 @@ release publication checks remain on the TODO list.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a7abb4df4219e05a20f67d6909266a9c1860f8ba">Verify both v13.56 Bun Linux ARM64 single files</a>. Thanks to xet7.</summary>
+
+The staged glibc and musl executables served health and sign-in and completed
+a DDP version 1 handshake with a disposable MongoDB on Ubuntu and Alpine.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.58 2026-12-15 WeKan ® release
