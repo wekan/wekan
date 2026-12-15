@@ -179,7 +179,7 @@ test.describe('Admin – user management', () => {
     await expect(errorMessage).toBeVisible({ timeout: 15_000 });
   });
 
-  test('sign-up tabs through fields and visibility buttons, and Enter in the bottom field submits', async ({ page }) => {
+  test('sign-up tabs through fields and visibility buttons, and Enter in the bottom field submits', async ({ page, browserName }) => {
     const suffix = db.uniqueSuffix();
     const username = `keyboard_${suffix}`;
     await page.goto(`${BASE_URL}/sign-up`, { waitUntil: 'domcontentloaded' });
@@ -211,9 +211,11 @@ test.describe('Admin – user management', () => {
       // Both native buttons must activate without submitting a valid form.
       const toggles = page.locator('.password-toggle-btn');
       await expect(toggles).toHaveCount(2);
+      // macOS WebKit uses Option-Tab to include native buttons in the focus order.
+      const tabKey = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
       await fields[0].focus();
       for (const control of [fields[1], fields[2], toggles.nth(0), fields[3], toggles.nth(1)]) {
-        await page.keyboard.press('Tab');
+        await page.keyboard.press(tabKey);
         await expect(control).toBeFocused();
         const toggleIndex = await control.evaluate(el =>
           el.classList.contains('password-toggle-btn')
