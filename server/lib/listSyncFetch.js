@@ -750,7 +750,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   if (String(current?.id) !== String(issue.id) || current.key !== issue.key) return result(false);
   const changedFields = selected.filter(field => !Object.hasOwn(current.fields || {}, field) || !sameCurrentValue(field));
   if (changedFields.length) {
-    const independentlySkipped = [startDateField, 'duedate', estimateField, 'description', 'environment'];
+    const independentlySkipped = [startDateField, 'duedate', estimateField, 'description', 'environment', 'summary', 'fixVersions'];
     if (changedFields.some(field => !independentlySkipped.includes(field))) return result(false);
     fields = { ...fields };
     for (const field of changedFields) {
@@ -758,6 +758,8 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
       if (field === 'duedate') skippedDueDate = true;
       else if (field === 'description') skippedDescription = true;
       else if (field === 'environment') skippedEnvironment = true;
+      else if (field === 'summary') skippedTitle = true;
+      else if (field === 'fixVersions') skippedFixVersions = true;
       else if (field === estimateField) skippedEstimates += 1;
       else skippedStartDate = true;
     }

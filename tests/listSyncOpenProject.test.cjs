@@ -1893,6 +1893,24 @@ test('Jira Environment writes require edit permission, an unchanged issue and a 
   }
 });
 
+test('Jira preserves concurrent title and fix version changes independently', async () => {
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const issue = { id: '10', key: 'DEMO-1', fields: { summary: 'Old', fixVersions: [{ id: '1' }] } };
+  const fields = { summary: 'Local', fixVersions: [{ id: '2' }] };
+  const metadata = { body: { fields: { fixVersions: { operations: ['set'], allowedValues: [{ id: '2' }] } } } };
+  for (const [stale, concurrent, accepted, skipped] of [
+    ['summary', 'Upstream', 'fixVersions', 'skippedTitle'],
+    ['fixVersions', [{ id: '3' }], 'summary', 'skippedFixVersions'],
+  ]) {
+    const current = { ...issue, fields: { ...issue.fields, [stale]: concurrent } };
+    const saved = { ...issue, fields: { ...current.fields, project: { key: 'DEMO' }, [accepted]: fields[accepted] } };
+    const { context, calls } = harness([metadata, { body: current }, { status: 204 }, { body: saved }], { require });
+    const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue, fields, async () => true);
+    assert.deepEqual({ ...result }, { updated: true, skippedStartDate: false, [skipped]: true });
+    assert.deepEqual(JSON.parse(calls[2].options.body), { fields: { [accepted]: fields[accepted] } });
+  }
+});
+
 test('Jira confirms titles independently from other issue fields', async () => {
   const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
   const issue = { id: '10', key: 'DEMO-1', fields: { summary: 'Old', description: 'Old body' } };
