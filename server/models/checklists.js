@@ -277,6 +277,13 @@ WebApp.handlers.post(
       sendJsonResult(res, { code: 400, data: { error: deadline.error } });
       return;
     }
+    // Validate every item before saving the checklist or any earlier items.
+    let items = req.body.items ?? [];
+    if (typeof items === 'string') items = items === '' ? [] : [items];
+    if (!Array.isArray(items) || items.some(item => typeof item !== 'string' || !item.trim())) {
+      sendJsonResult(res, { code: 400, data: { error: 'Checklist items must be non-empty strings' } });
+      return;
+    }
     const id = await Checklists.insertAsync({
       title: req.body.title,
       ...(deadline.dueAt ? { dueAt: deadline.dueAt } : {}),
@@ -284,14 +291,6 @@ WebApp.handlers.post(
       sort: 0,
     });
     if (id) {
-      let items = req.body.items || [];
-      if (typeof items === 'string') {
-        if (items === '') {
-          items = [];
-        } else {
-          items = [items];
-        }
-      }
       for (const [idx, item] of items.entries()) {
         await ChecklistItems.insertAsync({
           cardId: paramCardId,
