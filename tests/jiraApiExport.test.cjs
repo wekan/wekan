@@ -538,6 +538,38 @@ test('round-trips Jira Environment and reports when the destination does not all
   }
 });
 
+test('Jira export clears Environment only when the create field is optional and writable', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const card = { cardId: 'one', title: 'Card', environment: null };
+  for (const [url, metadataKey] of [['https://example.atlassian.net', 'fields'], ['https://jira.example.test/jira', 'values']]) {
+    for (const [required, operations, saved, skipped] of [
+      [false, ['set'], null, false],
+      [false, ['set'], undefined, true],
+      [true, ['set'], undefined, true],
+      [undefined, ['set'], undefined, true],
+      [false, [], undefined, true],
+    ]) {
+      const writable = required === false && operations.includes('set');
+      const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000', [card],
+        async (target, { method, body }) => {
+          if (target.includes('/createmeta/')) {
+            return { startAt: 0, total: 1, [metadataKey]: [{ fieldId: 'environment', required, operations }] };
+          }
+          if (method === 'POST') {
+            assert.equal(Object.hasOwn(body.fields, 'environment'), writable);
+            if (writable) assert.equal(body.fields.environment, null);
+            return { key: 'PROJ-9', id: '90' };
+          }
+          assert.ok(writable);
+          return { key: 'PROJ-9', id: '90', fields: { project: { key: 'PROJ' },
+            ...(saved === undefined ? {} : { environment: saved }) } };
+        });
+      assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
+        ...(skipped ? { skippedWorkFields: 1 } : {}) });
+    }
+  }
+});
+
 test('exports Jira Cloud highlights and inline dates as ADF', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };

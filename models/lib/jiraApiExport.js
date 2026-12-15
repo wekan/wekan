@@ -196,6 +196,8 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
     if (peopleFields.includes(field) && requested.has(field) && Array.isArray(metadata?.operations) &&
         metadata.operations.includes('set')) {
       available.set(field, metadata);
+    } else if (field === 'environment' && requested.has(field) && canSet) {
+      available.set(field, metadata);
     } else if (optionFields.has(field) && requested.has(field) && canSet && Array.isArray(metadata.allowedValues)) {
       available.set(field, metadata.allowedValues);
     } else if (!optionFields.has(field) && field !== 'startDate' && field !== 'storyPoints' && field !== 'sprint' && !peopleFields.includes(field) && requested.has(field) && canSet) {
@@ -676,7 +678,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     const fields = { project: { key: projectKey }, issuetype: { id: typeId }, summary };
     if (sprint?.id || sprint?.name) requested.add('sprint');
     if (typeof description === 'string' && description.trim()) requested.add('description');
-    if (typeof environment === 'string' && environment.trim()) requested.add('environment');
+    if (environment === null || (typeof environment === 'string' && environment.trim())) requested.add('environment');
     if (validJiraResolution(resolution)) requested.add('resolution');
     const people = { assignee, reporter };
     for (const field of peopleFields) if (typeof people[field] === 'string' && people[field]) requested.add(field);
@@ -730,7 +732,12 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const sourceLinks = attachmentSourceUrl ? sourceAttachmentLinkExporter(attachmentSourceUrl) : undefined;
   for (const { fields, typeId, description, environment } of requests) {
     for (const [field, value] of Object.entries({ description, environment })) {
-      if (typeof value !== 'string' || !value.trim() || !availableByType.get(typeId).has(field)) continue;
+      const available = availableByType.get(typeId);
+      if (field === 'environment' && value === null && available.get(field)?.required === false) {
+        fields[field] = null;
+        continue;
+      }
+      if (typeof value !== 'string' || !value.trim() || !available.has(field)) continue;
       const text = field === 'description' && sourceLinks ? sourceLinks(value) : value;
       fields[field] = cloud ? jiraCloudDescription(text, null, { mediaReferencesAsText: true })
         : jiraDataCenterDescription(text, null, jiraWikiToMarkdown);
@@ -998,7 +1005,8 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       }
     }
     for (const [field, value] of Object.entries({ description, environment })) {
-      if (typeof value === 'string' && value.trim() && !available.has(field)) skippedWorkFields += 1;
+      const requested = (field === 'environment' && value === null) || (typeof value === 'string' && value.trim());
+      if (requested && !Object.hasOwn(fields, field)) skippedWorkFields += 1;
     }
     if (resolutionOption) {
       const issue = await client.get(`${base}/issue/${key}?fields=project,resolution`).catch(() => undefined);
