@@ -94,6 +94,21 @@ function importedAttachments(task, index, unsupported) {
   });
 }
 
+export const isClickUpStatusId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+
+export function clickUpStatusChoices(list) {
+  const statuses = list.statuses;
+  if (!Array.isArray(statuses) || statuses.length > 1000) return null;
+  const choices = new Map();
+  for (const status of statuses) {
+    if (!isClickUpStatusId(status?.id) || typeof status.status !== 'string' || !status.status.trim() || choices.has(status.id)) {
+      return null;
+    }
+    choices.set(status.id, status.status.trim());
+  }
+  return choices;
+}
+
 export function parseClickUpApi({ list, tasks }, fields) {
   const selected = new Set(fields);
   const include = part => selected.size === 0 || selected.has(part);
@@ -106,11 +121,19 @@ export function parseClickUpApi({ list, tasks }, fields) {
     }
   }
   const statusTitles = distinctTaskListTitles(namesByStatus);
+  const choices = clickUpStatusChoices(list);
+  const hints = new Map();
   const columns = new Set();
   const unsupported = [];
   const cards = tasks.map((task, index) => {
     const column = statusTitles.get(task.status?.id) || task.status?.status || 'Tasks';
     columns.add(column);
+    // Whole-list reads include shared tasks. Never suggest a status filter
+    // that would exclude another card in the same imported column.
+    const id = task.status?.id;
+    const target = choices?.has(id) && task.list?.id != null && String(task.list.id) === String(list.id) ? id : null;
+    if (!hints.has(column)) hints.set(column, target);
+    else if (hints.get(column) !== target) hints.set(column, null);
     return {
       ref: task.id,
       externalId: task.id,
@@ -132,5 +155,6 @@ export function parseClickUpApi({ list, tasks }, fields) {
       } : {}),
     };
   });
-  return { board: { name: list.name }, columns: [...columns].map(title => ({ title })), tasks: cards, unsupported };
+  const importStatusIds = Object.fromEntries([...hints].filter(([, id]) => id));
+  return { importStatusIds, board: { name: list.name }, columns: [...columns].map(title => ({ title })), tasks: cards, unsupported };
 }

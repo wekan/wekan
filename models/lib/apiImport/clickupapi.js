@@ -1,3 +1,4 @@
+import { clickUpStatusChoices, isClickUpStatusId as statusIdOf } from '../clickupApiFormat.js';
 import { distinctTaskListTitles } from '../taskListTitles.js';
 const API = 'https://api.clickup.com/api/v2';
 const MAX_PAGES = 200;
@@ -80,8 +81,6 @@ async function readTaskDetails(credentials, request, tasks, { comments, attachme
   }
 }
 
-const statusIdOf = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
-
 async function readList(credentials, id, request) {
   if (!listId(id)) throw new Error('Invalid ClickUp list ID');
   const list = await get(credentials, request, `list/${id}`);
@@ -90,15 +89,8 @@ async function readList(credentials, id, request) {
 }
 
 function statusChoices(list) {
-  const statuses = list.statuses;
-  if (!Array.isArray(statuses) || statuses.length > 1000) throw new Error('ClickUp returned an invalid status catalog');
-  const choices = new Map();
-  for (const status of statuses) {
-    if (!statusIdOf(status?.id) || typeof status.status !== 'string' || !status.status.trim() || choices.has(status.id)) {
-      throw new Error('ClickUp returned an invalid or repeated status');
-    }
-    choices.set(status.id, status.status.trim());
-  }
+  const choices = clickUpStatusChoices(list);
+  if (!choices) throw new Error('ClickUp returned an invalid or repeated status catalog');
   return choices;
 }
 

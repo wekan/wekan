@@ -100,7 +100,11 @@ same lookup to choose an individual task list for each selected WeKan
 list. Enter the exact list ID when filling it in manually.
 For ClickUp or Asana, the lookup lists ClickUp lists or Asana projects.
 Choose a ClickUp list and look up its statuses to map WeKan lists by
-`list/status` ID. Status mappings use the task's home list and move
+`list/status` ID. Direct API imports suggest a status only when every
+task in the column identifies the selected list as its home and the
+list confirms the status ID. Columns with shared tasks or missing home
+list IDs stay visible without a status suggestion.
+Status mappings use the task's home list and move
 the existing card when the destination confirms the new status. Missing
 tasks stay in their current WeKan lists. Whole-list mappings include
 shared tasks and block status mappings for the same ClickUp list.

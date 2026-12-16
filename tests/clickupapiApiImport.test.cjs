@@ -167,3 +167,30 @@ test('ClickUp maps list statuses by ID and retains whole-list Sync', async () =>
   assert.deepEqual(includeShared, ['false', 'false', 'true']);
   await assert.rejects(() => fetchForSync(credentials, '100/p200_review', request), /did not confirm the selected status/);
 });
+
+test('ClickUp import suggests only confirmed home-list statuses for the entire column', async () => {
+  const { parseClickUpApi } = await import('../models/lib/clickupApiFormat.js');
+  const { listSyncClickUpStatuses } = await import('../models/lib/apiImport/clickupapi.js');
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity.js');
+  const open = { id: 's_open', status: 'Review' };
+  const closed = { id: 's_done', status: 'Review', type: 'closed' };
+  const list = { id: 100, name: 'Team', statuses: [open, closed] };
+  const local = { id: 'A', name: 'Parent', list: { id: '100' }, status: open };
+  const child = { id: 'B', name: 'Child', parent: 'A', list: { id: 100 }, status: { ...closed, status: 'Old name' } };
+  const shared = { ...local, id: 'C', list: { id: '200' } };
+  const hints = tasks => parseClickUpApi({ list, tasks }).importStatusIds;
+  assert.deepEqual(hints([local, child]), { 'Review (s_open)': 's_open', 'Review (s_done)': 's_done' });
+  for (const tasks of [[local, shared, child], [shared, local, child]]) {
+    assert.deepEqual(hints(tasks), { 'Review (s_done)': 's_done' });
+    assert.equal(parseClickUpApi({ list, tasks }).tasks.length, 3);
+  }
+  assert.deepEqual(hints([{ ...local, list: undefined }]), {});
+  assert.deepEqual(hints([{ ...local, status: { id: 'other', status: 'Other' } }]), {});
+  for (const statuses of [undefined, [open, open], [open, { id: 'bad/id', status: 'Bad' }]]) {
+    const invalid = { ...list, statuses };
+    assert.deepEqual(parseClickUpApi({ list: invalid, tasks: [local] }).importStatusIds, {});
+    await assert.rejects(listSyncClickUpStatuses({ token: 'fixture' }, '100', async () => invalid), /status catalog/);
+  }
+  assert.equal(plannedApiImportSource('clickupapi', undefined, '100').url, 'https://api.clickup.com');
+  assert.equal(plannedApiImportSource('clickupapi', undefined, '100/s_open'), undefined);
+});

@@ -3,7 +3,7 @@
 const { syncSourceKey } = require('./listSyncSourceIdentity');
 
 // These providers store the list target as a suffix of the project key.
-const importedColumnTypes = ['planeapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'ticktickapi', 'azuredevopsapi', 'youtrackapi'];
+const importedColumnTypes = ['planeapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'ticktickapi', 'azuredevopsapi', 'youtrackapi'];
 
 // A filter is only a useful hint when a list corresponds to one status,
 // and that status does not also appear in another list.
