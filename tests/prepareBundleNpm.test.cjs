@@ -122,7 +122,7 @@ test('npm 12 rebuild policy is scoped to reviewed installers and bundle paths', 
   } finally { fs.rmSync(bundle, { recursive: true, force: true }); }
 });
 
-test('bundle preparation updates Underscore and node-pre-gyp archive tools before installation', async () => {
+test('bundle preparation updates vulnerable runtime and archive tools before installation', async () => {
   const { prepareBundleNpm } = await import('../releases/prepare-bundle-npm.mjs');
   const bundle = fs.mkdtempSync(path.join(os.tmpdir(), 'bundle-security-pins-'));
   const server = path.join(bundle, 'programs/server');
@@ -130,11 +130,12 @@ test('bundle preparation updates Underscore and node-pre-gyp archive tools befor
   const manifest = path.join(server, 'package.json');
   try {
     fs.writeFileSync(manifest, JSON.stringify({
-      name: 'meteor-dev-bundle', dependencies: { underscore: '1.13.7', promise: '8.3.0', '@mapbox/node-pre-gyp': '2.0.3' },
+      name: 'meteor-dev-bundle', dependencies: { underscore: '1.13.7', semver: '7.6.3', promise: '8.3.0', '@mapbox/node-pre-gyp': '2.0.3' },
     }));
     assert.equal(prepareBundleNpm(bundle), true);
     const result = JSON.parse(fs.readFileSync(manifest, 'utf8'));
     assert.equal(result.dependencies.underscore, '1.13.8');
+    assert.equal(result.dependencies.semver, '7.8.6');
     assert.equal(result.dependencies.promise, '8.3.0');
     assert.deepEqual(result.overrides, { '@mapbox/node-pre-gyp@2.0.3': { tar: '8.1.8' } });
     assert.equal(prepareBundleNpm(bundle), false);

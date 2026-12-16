@@ -45,6 +45,7 @@ test('the manifest lists the packages the scan found, at fixed versions', () => 
     'nanoid': '3.3', 'lodash': '4.18', 'qs': '6.16.1', 'body-parser': '1.20.9', 'body-parser@2': '2.4',
     'uuid': '11.1.1', 'postcss-selector-parser': '6.1.5',
     'cookie': '0.7', 'on-headers': '1.1', 'tmp': '0.2', 'diff': '3.5',
+    'semver@5': '5.7.3', 'semver@6': '6.3.2', 'semver@7': '7.8.6',
     '@babel/runtime': '7.', 'underscore': '1.13.8',
     'css-what': '8.1.0', 'mongodb@6': '7.10.0', 'websocket-driver': '0.8.3',
     // Artifact Hub's Trivy report of the v12.38 image: same-major fixes.
@@ -128,7 +129,7 @@ test('nodemailer 10 gets back the lib/ files meteor/email was built against', ()
   }
 });
 
-test('body-parser 1.x and 2.x are each raised inside their own major', () => {
+test('body-parser and semver are raised inside their own majors', () => {
   assert.strictEqual(manifest.minimums['body-parser'], '1.20.9');
   assert.strictEqual(manifest.minimums['body-parser@2'], '2.4.0');
   const fs2 = require('fs'), os = require('os'), cp = require('child_process');
@@ -145,6 +146,10 @@ test('body-parser 1.x and 2.x are each raised inside their own major', () => {
   put('meteor/e/node_modules/uuid', '8.3.2');
   put('meteor/f/node_modules/uuid', '14.0.2');
   put('meteor/g/node_modules/nodemailer', '8.0.11');
+  put('meteor/h/node_modules/semver', '5.7.2');
+  put('meteor/i/node_modules/semver', '6.3.1');
+  put('meteor/j/node_modules/semver', '7.6.3');
+  put('meteor/k/node_modules/semver', '7.8.6');
   const out = cp.execFileSync(process.execPath,
     [path.join(repoRoot, 'releases/bump-bundle-npm-deps.mjs'), bundle, '--dry-run'], { encoding: 'utf8' });
   fs2.rmSync(bundle, { recursive: true, force: true });
@@ -157,6 +162,10 @@ test('body-parser 1.x and 2.x are each raised inside their own major', () => {
   assert.ok(!has(/body-parser 2\.4\.0 ->/) && !has(/body-parser 1\.20\.9 ->/));
   assert.ok(has(/uuid 8\.3\.2 -> 11\.1\.1/) && !has(/uuid 14\./), 'uuid 14 is above the minimum');
   assert.ok(has(/nodemailer 8\.0\.11 -> 10\.3\.1/));
+  assert.ok(has(/semver 5\.7\.2 -> 5\.7\.3/));
+  assert.ok(has(/semver 6\.3\.1 -> 6\.3\.2/));
+  assert.ok(has(/semver 7\.6\.3 -> 7\.8\.6/));
+  assert.ok(!has(/semver 7\.8\.6 ->/));
 });
 
 test('dependency checks leave no install workspace after a preview, a failed npm install, or a retry', () => {

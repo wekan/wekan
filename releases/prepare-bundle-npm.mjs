@@ -36,10 +36,14 @@ export function prepareBundleNpm(bundle) {
     }
   }
   let changed = false;
-  const underscore = pkg.dependencies?.underscore;
-  if (/^\d+\.\d+\.\d+$/.test(underscore) && isBelow(underscore, securityMinimums.underscore)) {
-    pkg.dependencies.underscore = securityMinimums.underscore;
-    changed = true;
+  for (const name of ['underscore', 'semver']) {
+    const current = pkg.dependencies?.[name];
+    if (!/^\d+\.\d+\.\d+$/.test(current)) continue;
+    const minimum = securityMinimums[`${name}@${current.split('.')[0]}`] ?? securityMinimums[name];
+    if (minimum && isBelow(current, minimum)) {
+      pkg.dependencies[name] = minimum;
+      changed = true;
+    }
   }
   // This node-pre-gyp release still declares tar 7, whose latest version
   // is affected. Its package and install commands use tar.create/extract.
