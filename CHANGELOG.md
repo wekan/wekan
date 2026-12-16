@@ -5,6 +5,15 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+**Boards** have larger list and card titles, more consistent
+spacing and a softer default blue. **Keyboard users** can rename boards,
+lists and swimlanes from their titles. Collapse controls announce their
+state, and menu icons and destructive buttons have stronger contrast.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.60 2026-12-16 WeKan ® release
 
 **Card voting** and **Planning Poker** now enforce deadlines and

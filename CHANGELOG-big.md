@@ -97,6 +97,32 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** **Boards** have larger list and card titles, more consistent
+spacing and a softer default blue. **Keyboard users** can rename boards,
+lists and swimlanes from their titles. Collapse controls announce their
+state, and menu icons and destructive buttons have stronger contrast.
+
+This release improves the user interface and accessibility:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d95219c5dc9c3603c33b5dd552863cc79249ff66">Make boards easier to scan and title editing accessible by keyboard</a>. Thanks to xet7.</summary>
+
+Desktop list headings now start at 16 px and card titles at 14 px.
+The default header and existing Belize boards share the new blue. Card
+details, menus and forms use the same spacing and corner sizes.
+[Design plan and results](docs/Design/Pass/2026-12-16.md).
+
+Tab used to skip editable titles. Enter now opens their editors, and
+Space works on the full-screen and collapse controls. The
+[accessibility audit](docs/Features/Accessibility/Audit.md) records
+the keyboard checks, contrast measurements and browser coverage.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v13.60 2026-12-16 WeKan ® release
 
 **In short:** **Card voting** and **Planning Poker** now enforce deadlines and
