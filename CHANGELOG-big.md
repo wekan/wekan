@@ -134,6 +134,16 @@ alert 207.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5eba8118c6e53f7dfd2ca24996f8031d9082e891">Keep distribution APT sources during release retries</a>. Thanks to xet7.</summary>
+
+When the build runner retries its package index update, it moves aside
+only the known third-party source files. Ubuntu and Debian keep their
+distribution sources, so QEMU and other build dependencies remain
+available on the fallback attempt.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.62 2026-12-16 WeKan ® release
