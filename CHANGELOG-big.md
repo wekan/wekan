@@ -99,8 +99,24 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The recovered **LoongArch** executables for v13.55 and v13.56
+**In short:** Assigned-only members can no longer delete or restore
+**whole lists**. The recovered **LoongArch** executables for v13.55 and v13.56
 passed startup with default Node.js settings in a full QEMU guest.
+
+This release fixes the following CRITICAL SECURITY ISSUES:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/bb0e1debc8b133f92db0d1553150ddc4b9da758e">Protect lists and their cards from changes by assigned-only members</a>. Thanks to Subhan1794 and xet7.</summary>
+
+[ListDeleteBleed](https://wekan.fi/hall-of-fame/listdeletebleed/)
+([GHSA-jw3p-pffx-r44m](https://github.com/wekan/wekan/security/advisories/GHSA-jw3p-pffx-r44m)).
+Deleting or restoring a list affects cards that assigned-only members
+cannot see. The server now requires unrestricted board write access for
+both actions and for direct list updates and removals. The list menu and
+sidebar can request these changes during ordinary use, so a refusal does
+not trigger a security alert.
+
+</details>
 
 This release records completed build verification:
 

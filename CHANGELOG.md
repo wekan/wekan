@@ -7,7 +7,8 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The recovered **LoongArch** executables for v13.55 and v13.56
+Assigned-only members can no longer delete or restore
+**whole lists**. The recovered **LoongArch** executables for v13.55 and v13.56
 passed startup with default Node.js settings in a full QEMU guest.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
