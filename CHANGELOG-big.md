@@ -111,10 +111,21 @@ suggest columns.
 **monday.com** suggests groups. **Todoist**, **Asana**, **MeisterTask**
 and **OneNote** suggest sections. **Teamwork** suggests task lists.
 **Microsoft Planner** imports keep bucket mappings and checklist item IDs.
-**Plane**, **Linear**, YouTrack, **ClickUp**, **Quire** and Azure DevOps
-suggest workflow states.
+**Plane**, **Linear**, YouTrack, **ClickUp**, **Quire**, **Wrike** and
+Azure DevOps suggest workflow states.
 
 This release fixes the following import and sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/180a31e4a069ccafae54fe33fec352e59308326d">Keep Wrike custom statuses separate after API import</a>. Thanks to xet7.</summary>
+
+When multiple statuses share a category such as Active, each gets a
+list with its status ID. Board Settings and List Sync suggest the folder
+and status mappings. A Chromium test with a local Wrike fixture confirmed
+that moving a subtask between statuses kept its card ID, parent and local
+note even when the old list synced first.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/0144a275c40cf4405475f2340f075110d12b6356">Suggest OneNote sections after a Microsoft Graph import</a>. Thanks to xet7.</summary>
