@@ -253,7 +253,9 @@ details; WeKan's are below.
   provenance fix. The [last hosted matrix](https://github.com/wekan/wekango/actions/runs/49346483259)
   stopped before compilation because the imported module did not match
   its manifest. The local fix passes provenance verification from clean
-  checkouts with Git line-ending conversion enabled and disabled.
+  checkouts with Git line-ending conversion enabled and disabled. A local
+  Linux ARM64 build also passed the database tools, API, Chromium, Firefox
+  and restart checks. The hosted matrix still needs to run on the fix.
 - wekango: confirm the review of the new mongo-tools license notices (only
   permissive attributions changed).
 
