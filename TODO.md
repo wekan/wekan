@@ -239,12 +239,13 @@ details; WeKan's are below.
   [v13.62 release](https://github.com/wekan/wekan/releases/tag/v13.62).
   Both passed health and sign-in on FreeBSD 14.5 ARM64 after the semver
   update. The hosted build skipped this target when it could not find a
-  verified Node.js v26.15.0 for FreeBSD ARM64. The
-  [v13.63 FreeBSD ARM64 job](https://github.com/wekan/wekan/actions/runs/49796526819/job/153428511989)
-  also skipped its build, startup test, and upload. The release resolver
-  found no verified runtime at its three sources on December 16. Publish
-  the verified runtime, then build, smoke-test, and attach the v13.63 ZIP
-  and single-file executable with their SHA-256 files.
+  verified Node.js v26.15.0 for FreeBSD ARM64.
+- Attach the recovered standard FreeBSD ARM64 ZIP and single-file executable
+  with their SHA-256 files from `.tools/recovery/v13.63-standard-freebsd-arm64/`
+  to the [v13.63 release](https://github.com/wekan/wekan/releases/tag/v13.63).
+  Publish the verified Node.js v26.15.0 runtime so future builds can find
+  it. The [hosted job](https://github.com/wekan/wekan/actions/runs/49796526819/job/153428511989)
+  skipped this target because the runtime was unavailable.
 - Verify native startup and publication of the v13.58 standard Windows
   single-file executables for x64, ARM64 and x86 with Release All Missing.
   The [release smoke jobs](https://github.com/wekan/wekan/actions/runs/49443141739)
