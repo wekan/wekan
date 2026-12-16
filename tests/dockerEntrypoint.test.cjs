@@ -260,6 +260,7 @@ test('the whole start with FerretDB: recovery by this node, FerretDB, then WeKan
     assert.deepEqual(json(dir, 'recovery'), ['startup', path.join(data, 'files/db'), path.join(dir, 'ferretdb')]);
     const db = json(dir, 'ferretdb');
     assert.deepEqual(db.argv, ['--handler=sqlite', `--sqlite-url=file:${data}/files/db/`, '--listen-addr=127.0.0.1:27017', '--telemetry=disable', '--log-level=error']);
+    assert.equal(db.env.FERRETDB_STATE_DIR, path.join(data, 'files/db'));
     assert.equal(db.env.GODEBUG, 'multipathtcp=0');
     assert.match(db.env.GOMEMLIMIT, /^\d+MiB$/);
     const main = json(dir, 'main');

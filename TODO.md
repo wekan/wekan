@@ -228,10 +228,6 @@ details; WeKan's are below.
 - Attach the recovered v13.57 ARMHF AppImage and both checksums from
   `.tools/recovery/v13.57-armhf-appimage/` to the
   [v13.57 release](https://github.com/wekan/wekan/releases/tag/v13.57).
-- Verify the rebuilt Docker image in Artifact Hub. The v13.58 report
-  found 19 issues in the standalone Caddy executable and one in bcrypt’s
-  development copy of glob 7. Check that the image omits both and that
-  password sign-in still works.
 - Verify hosted CodeQL results for Caddy WeKan after the history selector
   changes. The December 15 afternoon report covers commit 12bc19d2 and
   lists history alerts 176–177, 189–190 and 192–199 plus webhook alert 207.

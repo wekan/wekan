@@ -383,7 +383,8 @@ export async function main({ build = path.dirname(fileURLToPath(import.meta.url)
       '--telemetry=disable',
       '--log-level=error',
     ], { ...cpuOptions(), name: 'FerretDB' });
-    const db = spawn(cmd, args, { env, stdio: 'inherit' });
+    const ferretEnv = { ...env, FERRETDB_STATE_DIR: env.FERRETDB_STATE_DIR ?? dbDir };
+    const db = spawn(cmd, args, { env: ferretEnv, stdio: 'inherit' });
     db.on('error', e => warn(`FerretDB could not start: ${e.message}`));
     db.on('exit', (code, signal) => { if (!stopping) warn(`FerretDB exited (${signal || code}).`); });
     children.push(db);
