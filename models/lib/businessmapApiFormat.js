@@ -122,6 +122,7 @@ export function parseBusinessmapApi(document, fields) {
   const people = !fields?.length || fields.includes('people')
     ? new Map((Array.isArray(document.people) ? document.people : []).map(user => [user?.id, user?.name])) : null;
   const columns = businessmapPlacementNames(board.columns);
+  const columnIds = new Map([...columns].map(([id, name]) => [name, id]));
   const lanes = businessmapPlacementNames(board.lanes);
   const tags = new Map((Array.isArray(document.tags) ? document.tags : []).flatMap(tag =>
     Number.isSafeInteger(tag?.tag_id) && typeof tag.label === 'string' && tag.label.trim()
@@ -141,7 +142,9 @@ export function parseBusinessmapApi(document, fields) {
     ids.add(row.card_id);
     const id = String(row.card_id);
     const archived = row.archived === true;
-    const column = columns.get(String(archived ? row.last_column_id : row.column_id)) || 'Imported';
+    const columnId = String(archived ? row.last_column_id : row.column_id);
+    const column = columns.get(columnId) || 'Imported';
+    if (!columns.has(columnId)) columnIds.delete(column);
     const lane = lanes.get(String(archived ? row.last_lane_id : row.lane_id)) || 'Default';
     if (!positions.has(column)) positions.set(column, new Map());
     const lanesInColumn = positions.get(column);
@@ -212,6 +215,7 @@ export function parseBusinessmapApi(document, fields) {
   const description = (!fields?.length || fields.includes('description')) && typeof board.description === 'string'
     ? plainMarkdown(board.description) : undefined;
   return { board: { name: board.name.trim(), ...(description ? { description } : {}) },
+    importStatusIds: Object.fromEntries(columnIds),
     columns: [...new Set([...columns.values(), ...tasks.map(task => task.column_name)])].map(title => ({ title })),
     swimlanes: [...new Set([...lanes.values(), ...tasks.map(task => task.swimlane_name)])].map(name => ({ name })), tasks: orderedTasks, warnings };
 }

@@ -313,8 +313,9 @@ export function planImportedTask(task, { members = {}, allowedColors = [], board
     comments: threadImportedComments((Array.isArray(task.comments) ? task.comments : [])
       .map(comment => {
         const imported = importedComment(comment, members);
-        if (imported && source === 'youtrackapi' && typeof comment.externalId === 'string' &&
-            /^youtrack:\d{1,15}-\d{1,15}$/.test(comment.externalId)) {
+        if (imported && typeof comment.externalId === 'string' &&
+            ((source === 'youtrackapi' && /^youtrack:\d{1,15}-\d{1,15}$/.test(comment.externalId)) ||
+             (source === 'businessmapapi' && /^businessmap:[1-9]\d{0,15}$/.test(comment.externalId)))) {
           imported.syncCommentId = comment.externalId;
         }
         return imported;

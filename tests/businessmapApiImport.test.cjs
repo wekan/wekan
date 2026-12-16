@@ -276,8 +276,8 @@ test('Businessmap checklist Sync previews and applies complete snapshots while p
   const ChecklistItems = collection();
   const Cards = { findOneAsync: async () => ({ _id: 'card' }) };
   const source = readFileSync(join(__dirname, '../server/lib/listSyncChecklists.js'), 'utf8');
-  const sync = vm.runInNewContext(source.replace(/^import .*$/gm, '').replace(/^export /gm, '') +
-    '\nsourceChecklistSync.businessmapapi', { Checklists, ChecklistItems, Cards, Date, createHash, isDeepStrictEqual,
+  const { sync, importedChecklistIdentity } = vm.runInNewContext(source.replace(/^import .*$/gm, '').replace(/^export /gm, '') +
+    '\n({ sync: sourceChecklistSync.businessmapapi, importedChecklistIdentity })', { Checklists, ChecklistItems, Cards, Date, createHash, isDeepStrictEqual,
     syncPlankaChecklists: () => assert.fail('Unexpected Planka checklist Sync'),
     require: () => require('../models/lib/exactFieldSelector.js') });
   const from = (subtasks, count = subtasks.length) => parseBusinessmapApi({
@@ -297,6 +297,18 @@ test('Businessmap checklist Sync previews and applies complete snapshots while p
   assert.equal(await apply(from(initial)), false);
   assert.equal(await apply(from([], 1)), false);
   const items = [...ChecklistItems.rows.values()];
+  const { planImportedTask } = await import('../models/lib/importedTaskPlan.js');
+  const snapshot = from(initial);
+  const [checklist] = planImportedTask(snapshot, { source: 'businessmapapi' }).checklists;
+  const identity = importedChecklistIdentity('businessmapapi', snapshot, 'key', 'card', checklist);
+  assert.equal(identity.checklistId, items[0].checklistId);
+  for (const item of checklist.items) {
+    const fields = identity.itemFields(item);
+    const synced = ChecklistItems.rows.get(fields._id);
+    assert.equal(fields.businessmapSyncSourceKey, synced.businessmapSyncSourceKey);
+    assert.deepEqual(structuredClone(fields.businessmapSyncBaseline), synced.businessmapSyncBaseline);
+  }
+  assert.equal(importedChecklistIdentity('businessmapapi', from(initial, 4), 'key', 'card', checklist), undefined);
   items[0].title = 'My title';
   items[2].assigneeId = 'local-member';
   assert.equal(await apply(from([
@@ -492,4 +504,18 @@ test('Businessmap Board Sync maps distinct column IDs across swimlanes', async (
     ['Review (3) (2)', 'Review (3) (2)', 'Review (4)']);
   await assert.rejects(() => fetchForSync(credentials, '12/5', request), /did not confirm the column/);
   await assert.rejects(() => fetchForSync(credentials, '12/3/6', request), /Choose a Businessmap board/);
+});
+
+test('Businessmap import maps same-name columns by board and keeps the fallback unlinked', async () => {
+  const { parseBusinessmapApi } = await import('../models/lib/businessmapApiFormat.js');
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity');
+  const source = (key, site = url) => plannedApiImportSource('businessmapapi', site, key);
+  assert.deepEqual(source('12', url + '/'), { type: 'businessmapapi', url, projectKey: '12' });
+  for (const key of ['12/3', '0', 12]) assert.equal(source(key), undefined);
+  for (const site of ['https://example.org', url + '/board', url + '?query']) assert.equal(source('12', site), undefined);
+  const columns = { 3: { name: 'Review' }, 4: { name: 'Review' }, 5: { name: 'Imported' } };
+  const parse = tasks => parseBusinessmapApi({ businessmapApi: true, board: { ...board, columns }, tasks });
+  const reviews = { 'Review (3)': '3', 'Review (4)': '4' };
+  assert.deepEqual(parse([card]).importStatusIds, { ...reviews, Imported: '5' });
+  assert.deepEqual(parse([{ ...card, archived: true, last_column_id: 99 }]).importStatusIds, reviews);
 });

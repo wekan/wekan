@@ -306,6 +306,12 @@ function plannedApiImportSource(type, url, projectKey) {
     try { return normalizeSyncSource({ type, projectKey }); }
     catch (_) { return undefined; }
   }
+  if (type === 'businessmapapi') {
+    const { businessmapOrigin } = require('./apiImport/businessmapapi');
+    const origin = businessmapOrigin(url);
+    if (!origin || typeof projectKey !== 'string' || !/^[1-9]\d{0,14}$/.test(projectKey)) return undefined;
+    return normalizeSyncSource({ type, url: origin, projectKey });
+  }
   if (type === 'teamworkapi') {
     if (typeof projectKey !== 'string' || !/^[1-9]\d{0,15}$/.test(projectKey)) return undefined;
     try {

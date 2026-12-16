@@ -279,7 +279,7 @@ export class KanboardCreator {
       const plan = planImportedTask(task, { members: this.members, allowedColors: CARD_COLORS, source: this.source,
         boardMemberIds: (board.members || []).filter(m => m.isActive !== false).map(m => m.userId) });
       let cardSource = this.importSyncSource;
-      if (['planeapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'quireapi', 'teamworkapi'].includes(cardSource?.type)) {
+      if (['planeapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'quireapi', 'businessmapapi', 'teamworkapi'].includes(cardSource?.type)) {
         const state = data.importStatusIds && Object.hasOwn(data.importStatusIds, columnName) && data.importStatusIds[columnName];
         if (state) cardSource = { ...cardSource, projectKey: cardSource.projectKey + '/' + state };
       }
@@ -323,23 +323,17 @@ export class KanboardCreator {
           await TimeEntries.insertAsync({ ...entry, cardId, boardId });
         }
       }
-      if (Meteor.isServer && cardSource?.type === 'plannerapi' && task.plannerChecklist?.length) {
-        // Use the same item IDs and edit baselines on import and on later Sync.
-        const { syncPlannerChecklists } = require('/server/lib/listSyncChecklists');
-        await syncPlannerChecklists({
-          card: { _id: cardId, syncExternalId: cardToCreate.syncExternalId }, task,
-          scope: { boardId, listId: cardToCreate.listId, syncSourceKey: cardToCreate.syncSourceKey },
-          // The card was just inserted. There is no saved Sync configuration yet.
-          assertCurrent: () => {},
-        });
-      } else {
-        await insertImportedChecklists(plan.checklists, { boardId, cardId, now: this._now() });
+      let syncChecklist;
+      if (Meteor.isServer && cardToCreate.syncSourceKey && plan.checklists.length === 1) {
+        const { importedChecklistIdentity } = require('/server/lib/listSyncChecklists');
+        syncChecklist = importedChecklistIdentity(cardSource.type, task, cardToCreate.syncSourceKey, cardId, plan.checklists[0]);
       }
+      await insertImportedChecklists(plan.checklists, { boardId, cardId, now: this._now(), syncChecklist });
       const urls = await this.createAttachments(task.attachments, { boardId, cardId, index });
       const comments = urls && Object.keys(urls).length
         ? plan.comments.map(comment => restorePortableAttachmentComment(comment, urls)) : plan.comments;
       await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user(),
-        keepSyncIds: this.source === 'youtrackapi' && !!cardToCreate.syncSourceKey });
+        keepSyncIds: ['youtrackapi', 'businessmapapi'].includes(this.source) && !!cardToCreate.syncSourceKey });
       // Reactions WeKan could not keep (models/lib/importedReactions.js).
       const unknown = plan.comments.reduce((sum, c) => sum + (c.reactionsUnknown || 0), 0);
       const unmapped = plan.comments.reduce((sum, c) => sum + (c.reactionsUnmapped || 0), 0);

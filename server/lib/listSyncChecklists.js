@@ -13,6 +13,33 @@ function stableId(...parts) {
   return createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 }
 
+function sourceChecklistId(provider, sourceKey, cardId) {
+  return stableId(provider + '-checklist', sourceKey, cardId);
+}
+
+function sourceItemId(provider, checklistId, externalId) {
+  return stableId(provider + '-subtask', checklistId, externalId);
+}
+
+// Only complete snapshots carry stable IDs for every item in import order.
+export function importedChecklistIdentity(type, task, sourceKey, cardId, checklist) {
+  const snapshot = type === 'plannerapi' ? task.plannerChecklist
+    : type === 'businessmapapi' ? task.businessmapSubtasks : undefined;
+  if (!snapshot?.length || snapshot.length !== checklist.items.length) return undefined;
+  const provider = type === 'plannerapi' ? 'planner' : 'businessmap';
+  const checklistId = sourceChecklistId(provider, sourceKey, cardId);
+  return {
+    checklistId,
+    itemFields({ title, sort, isFinished, dueAt }) {
+      return {
+        _id: sourceItemId(provider, checklistId, snapshot[sort].externalId),
+        [provider + 'SyncSourceKey']: sourceKey,
+        [provider + 'SyncBaseline']: { title, sort, isFinished, ...(dueAt ? { dueAt } : {}) },
+      };
+    },
+  };
+}
+
 export function syncBusinessmapChecklists(options) {
   return syncSourceChecklist(options, options.task?.businessmapSubtasks, 'businessmap', 'Subtasks');
 }
@@ -43,7 +70,7 @@ async function syncSourceChecklist({ card, scope, assertCurrent, dryRun = false 
   const shared = { boardId: scope.boardId, cardId: card._id };
   const checklistSourceKey = card.syncChecklistSourceKey
     ? syncDetailSourceKey(scope.syncSourceKey, card.syncChecklistSourceKey) : scope.syncSourceKey;
-  const checklistId = stableId(provider + '-checklist', checklistSourceKey, card._id);
+  const checklistId = sourceChecklistId(provider, checklistSourceKey, card._id);
   const checklist = { ...shared, _id: checklistId };
   const ownershipField = provider + 'SyncSourceKey';
   const baselineField = provider + 'SyncBaseline';
@@ -65,7 +92,7 @@ async function syncSourceChecklist({ card, scope, assertCurrent, dryRun = false 
   }
   const visible = [];
   for (const item of items) {
-    const itemId = stableId(provider + '-subtask', checklistId, item.externalId);
+    const itemId = sourceItemId(provider, checklistId, item.externalId);
     visible.push(itemId);
     const identity = { ...owned, _id: itemId };
     const { title, sort, isFinished } = item;

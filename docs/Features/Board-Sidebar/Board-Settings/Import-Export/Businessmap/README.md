@@ -314,6 +314,12 @@ Choose **Businessmap (API)** in the Import menu. In the List Sync settings,
 choose **Businessmap**. Enter the HTTPS address of your Businessmap account
 on kanbanize.com and an API key, then choose a board accessible to the key.
 
+After importing a fetched board, Board Settings and List Sync suggest the
+site, board and columns. Check the IDs beside duplicate column names.
+Editing the fetched JSON before import discards these suggestions.
+For linked imports, Sync can match comments and complete subtask lists
+by their Businessmap IDs, including after a rename.
+
 Import reads active and archived cards and uses the board structure to
 place them in lists and swimlanes. Archived cards stay archived and use
 their last lane and column when those are still available. If the API key

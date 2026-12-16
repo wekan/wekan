@@ -11,13 +11,15 @@ import { importLossReport } from '/models/lib/importLossReport';
 // models/lib/importedTaskPlan.js), written the same way for every source.
 // .direct inserts bypass the hooks that would derive boardId, and the writer
 // keeps each source creation date.
-export async function insertImportedChecklists(checklists, { boardId, cardId, now }) {
+export async function insertImportedChecklists(checklists, { boardId, cardId, now, syncChecklist }) {
   for (const checklist of checklists) {
     const checklistId = await writeImportedEntity(Checklists, {
+      ...(syncChecklist ? { _id: syncChecklist.checklistId } : {}),
       boardId, cardId, title: checklist.title, sort: checklist.sort, createdAt: now,
     });
     for (const item of checklist.items) {
       await ChecklistItems.direct.insertAsync({
+        ...syncChecklist?.itemFields(item),
         boardId, cardId, checklistId, title: item.title, sort: item.sort, isFinished: item.isFinished,
         ...(item.dueAt ? { dueAt: item.dueAt } : {}), ...(item.assigneeId ? { assigneeId: item.assigneeId } : {}),
       });

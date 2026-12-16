@@ -397,6 +397,12 @@ const syncFormFixtures = [
       tasks: [{ id: 8, oid: 'Task_8', name: 'Form issue', status: { name: 'Open', value: 0 } },
         { id: 9, oid: 'Task_9', name: 'Closed', parentOid: 'Task_8', status: { name: 'Done', value: 110 } },
         { id: 10, oid: 'Task_10', name: 'Released', status: { name: 'Done', value: 100 } }] } },
+  { type: 'businessmapapi', url: 'https://work.kanbanize.com', id: '12', externalId: '201',
+    columnId: '3', data: { businessmapApi: true, board: { board_id: 12, name: 'Form project',
+      columns: { 3: { name: 'Review' }, 4: { name: 'Review' } }, lanes: { 5: { name: 'Engineering' } } },
+      tasks: [{ card_id: 201, board_id: 12, column_id: 3, lane_id: 5, title: 'Form issue',
+        comments: [{ comment_id: 7, text: 'Ready' }],
+        subtasks: [{ subtask_id: 9, description: 'Check draft', deadline: '2026-12-11T08:30:00Z' }] }] } },
   { type: 'teamworkapi', url: 'https://example.teamwork.com', id: '70', externalId: '72',
     columnId: '71', data: { project: { id: 70, name: 'Form project' },
       tasklists: [{ id: 71, projectId: 70, name: 'Ready' }, { id: 73, projectId: 70, name: 'Ready' }],
@@ -450,6 +456,14 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           const child = db.findOne('cards', { boardId, syncExternalId: type === 'asana' ? '22' : '902' });
           expect(child.syncSourceKey).toBe(card.syncSourceKey);
           expect(child.parentId).toBe(card._id);
+        }
+        if (type === 'businessmapapi') {
+          const item = db.findOne('checklistItems', { cardId: card._id });
+          expect(item.title).toBe('Check draft');
+          expect(item.businessmapSyncSourceKey).toBe(edited ? undefined : card.syncSourceKey);
+          if (!edited) expect(item.businessmapSyncBaseline.dueAt).toEqual(item.dueAt);
+          const comment = db.findOne('card_comments', { cardId: card._id });
+          expect(comment.syncCommentId).toBe(edited ? undefined : 'businessmap:7');
         }
         if (type === 'plannerapi') {
           const items = db.find('checklistItems', { cardId: card._id });
@@ -509,7 +523,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           await expect(form.locator('#board-sync-source-lists option[value="target"]')).toHaveAttribute('label', 'Workflow target');
           expect(await page.evaluate(() => window.__columnLookup)).toEqual([boardId, type, type === 'kanbanflow' ? '' : project.id]);
           if (columnId) {
-            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'quireapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
+            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'quireapi', 'businessmapapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
             expect(JSON.parse(card.syncSourceKey)).toEqual([type, url, cardScope]);
             await expect(form.locator('[data-list-id="' + card.listId + '"]')).toHaveValue(projectKey);
           }
