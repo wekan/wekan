@@ -11,6 +11,13 @@ const root = path.resolve(__dirname, '..');
 const workflow = fs.readFileSync(path.join(root, '.github/workflows/release-all.yml'), 'utf8');
 const body = workflow.split('\n  snap-launchpad:\n')[1].split(/\n  [a-z0-9-]+:\n/)[0];
 const helper = path.join(root, 'releases/prepare-launchpad-source.sh');
+test('Launchpad only audits source when the bundle check enabled checkout', () => {
+  for (const step of ['uses: actions/checkout@', 'name: Audit telemetry source']) {
+    const block = body.split('      - ').find(line => line.startsWith(step));
+    assert.match(block, /\n        if: steps\.bundle\.outputs\.available == 'true'\n/);
+  }
+});
+
 function run(cwd, cmd, args) {
   const result = spawnSync(cmd, args, { cwd, encoding: 'utf8', env: { ...process.env, TMPDIR: path.join(root, '.tools/tmp') } });
   assert.equal(result.status, 0, result.stderr);

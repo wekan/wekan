@@ -17,8 +17,8 @@
 # THE FALLBACK. ferretdb-sqlite-<platform> appeared in a FerretDB release
 # later than ferretdb-<platform>, and wekan/FerretDB is released separately
 # from WeKan. So the newest release that HAS ferretdb-sqlite-<platform> is
-# taken, and when no recent release has it, the full ferretdb-<platform> of
-# the newest release is - which has the SQLite handler too, so the bundle
+# taken, and when no recent release has it, the newest available full
+# ferretdb-<platform> is - which has the SQLite handler too, so the bundle
 # works either way, only larger. The log says which one was taken and why.
 #
 # Usage:
@@ -52,7 +52,7 @@
 #                      handler takes the full binary
 #   FERRETDB_TAG       use this release instead of the newest one
 #   FERRETDB_RELEASES  how many of the newest releases are looked through for
-#                      the SQLite-only binary (default 10)
+#                      a platform binary (default 10)
 #   GH_TOKEN / GITHUB_TOKEN  used for the one API call that lists the releases
 #
 # The answer is cached for the life of the job (one file per platform under
@@ -165,6 +165,22 @@ resolve() {
 
     if [ -z "$asset" ]; then
         tag="$latest"; asset="$full_asset"; chosen_variant=full
+        # A release can be published before every platform has built. Only a
+        # definite 404 permits fallback. Never change a pin or an unknown result.
+        if [ -z "${FERRETDB_TAG:-}" ] && [ -n "$latest" ]; then
+            exists "$(url_for "$latest" "$full_asset")"; rc=$?
+            if [ "$rc" = 1 ]; then
+                for t in $(recent_tags); do
+                    [ "$t" = "$latest" ] && continue
+                    exists "$(url_for "$t" "$full_asset")"; rc=$?
+                    [ "$rc" = 1 ] && continue
+                    [ "$rc" = 0 ] || break
+                    tag="$t"
+                    say "::warning::$latest lacks $full_asset. Using the full build from $tag."
+                    break
+                done
+            fi
+        fi
     fi
     local url; url="$(url_for "$tag" "$asset")"
 

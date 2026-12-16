@@ -188,6 +188,21 @@ test('FERRETDB_VARIANT=full takes the full binary even when the SQLite-only one 
   assert.strictEqual(r.meta.FERRET_VARIANT, 'full');
 });
 
+test('incomplete full releases use the newest available matching platform and checksum', () => {
+  for (const arch of ['armhf', 'win32', 'openbsd-amd64']) {
+    const asset = 'ferretdb-' + arch + (arch === 'win32' ? '.exe' : '');
+    const gh = github([rel('v1.126.0', 'ferretdb-amd64'), rel('v1.125.0', asset), rel('v1.124.0', asset)]);
+    const out = path.join(gh, 'binary');
+    const r = run(gh, [arch, '-o', out], { FERRETDB_VARIANT: 'full' });
+    assert.strictEqual(r.status, 0, r.stderr);
+    assert.strictEqual(r.meta.FERRET_TAG, 'v1.125.0');
+    assert.strictEqual(r.meta.FERRET_SHA, sha(Buffer.from('binary v1.125.0 ' + asset)));
+    const pinned = run(gh, [arch, '-o', out], { FERRETDB_VARIANT: 'full', FERRETDB_TAG: 'v1.126.0' });
+    assert.strictEqual(pinned.status, 1);
+    assert.ok(!fs.existsSync(out));
+  }
+});
+
 test('a pinned FERRETDB_TAG is that release, without looking at older ones', () => {
   const gh = github([rel('v1.101.0', 'ferretdb-sqlite-amd64', 'ferretdb-amd64'), rel('v1.98.0', 'ferretdb-amd64')]);
   const pinned = run(gh, ['amd64'], { FERRETDB_TAG: 'v1.98.0' });

@@ -127,7 +127,7 @@ test.describe('Attachments & links', () => {
     for (const upload of uploads) {
       if (!(await input.count())) await cp.openAttachmentPanel();
       await input.setInputFiles(upload);
-      const tile = boardPage.locator(`.open-preview[data-name="${upload.name}"]`);
+      const tile = boardPage.locator(`.open-preview[aria-label$="${upload.name}"]`);
       await expect(tile).toBeVisible({ timeout: 30_000 });
       attachmentIds.push(await tile.getAttribute('data-attachment-id'));
     }
