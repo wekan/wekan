@@ -145,6 +145,16 @@ SQLite board, and the executable passed the process restart checks.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/29f116ef6bc66cb1738d16341b1bc3057f4b231e">Verify Wekango's pinned mongo-tools notices</a>. Thanks to xet7.</summary>
+
+The upstream license file is byte-identical across the two pinned
+revisions. The eight added or modified notice sections identify MIT, BSD,
+ISC, or Apache-2.0 terms. Both files match the pinned SHA-256 digests,
+and all 19 notice collection and packaging tests passed.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.61 2026-12-16 WeKan ® release
