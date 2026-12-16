@@ -1770,3 +1770,55 @@ test('Quire API project and scoped imports preserve task details, comments and w
     db.cleanup({ boardIds: [_id] });
   }
 });
+
+test('Jira board JSON distinguishes cleared custom fields from omitted fields and zero', async ({ request, user }) => {
+  const specs = [
+    ['Day', 'date', 'datepicker', null], ['Time', 'datetime', 'datetime', null],
+    ['Reference', 'string', 'url', null], ['Short note', 'string', 'textfield', null],
+    ['Count', 'number', 'float', null], ['Channel', 'option', 'select', ''],
+    ['Radio', 'option', 'radiobuttons', ''], ['Regions', 'array', 'multiselect', []],
+    ['Targets', 'array', 'multicheckboxes', []],
+  ];
+  const schema = {};
+  const names = {};
+  const fields = { summary: 'Cleared' };
+  specs.forEach(([name, type, plugin], index) => {
+    const key = 'customfield_' + (10 + index);
+    names[key] = name;
+    schema[key] = { type, custom: 'com.atlassian.jira.plugin.system.customfieldtypes:' + plugin,
+      ...(type === 'array' ? { items: 'option' } : {}) };
+    fields[key] = null;
+  });
+  const boardIds = [];
+  const importAndCheck = async board => {
+    const response = await request.post('/api/boards/import/jira', {
+      headers: headers(user.token), data: { board, membersMode: 'me' },
+    });
+    expect(response.status()).toBe(200);
+    const { _id: boardId } = await response.json();
+    boardIds.push(boardId);
+    const cleared = db.findOne('cards', { boardId, title: '[TEST-1] Cleared' });
+    const other = db.findOne('cards', { boardId, title: '[TEST-2] Zero' });
+    for (const [name, , , value] of specs) {
+      const field = db.findOne('customFields', { boardIds: boardId, name });
+      expect(field, name).toBeTruthy();
+      expect(cleared.customFields, name).toContainEqual({ _id: field._id, value });
+      const entries = other.customFields.filter(entry => entry._id === field._id);
+      expect(entries, name).toEqual(name === 'Count' ? [{ _id: field._id, value: 0 }] : []);
+    }
+    return boardId;
+  };
+  try {
+    const id = await importAndCheck({ board: { name: 'Jira clears' }, names, schema,
+      issues: [{ key: 'TEST-1', fields }, { key: 'TEST-2', fields: { summary: 'Zero', customfield_14: 0 } }] });
+    const url = '/api/boards/' + id + '/export/jira?authToken=' + encodeURIComponent(user.token);
+    const { listId } = db.findOne('cards', { boardId: id, title: '[TEST-1] Cleared' });
+    for (const target of [url, url + '&listId=' + encodeURIComponent(listId)]) {
+      const response = await request.get(target);
+      expect(response.status()).toBe(200);
+      await importAndCheck(await response.json());
+    }
+  } finally {
+    db.cleanup({ boardIds });
+  }
+});
