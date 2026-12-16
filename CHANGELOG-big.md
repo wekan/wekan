@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.61 2026-12-16 WeKan ® release
 
 **In short:** **Boards** have larger list and card titles, more consistent
 spacing and a softer default blue. **Keyboard users** can rename boards,
