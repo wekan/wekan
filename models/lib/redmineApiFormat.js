@@ -1,3 +1,4 @@
+import { statusIdsByList } from './importSyncMappings.js';
 import { REDMINE_RELATIONS } from './redmineCsvFormat.js';
 
 const relationTypes = new Map(REDMINE_RELATIONS.map(relation =>
@@ -41,6 +42,13 @@ function importRelations(issues, tasks, statusScoped) {
     }
   }
   return unsupported;
+}
+
+export function redmineImportedStatuses(issues) {
+  return Object.fromEntries(statusIdsByList(issues.map(({ status }) => [
+    status?.name || 'Issues',
+    status?.name && /^[1-9]\d{0,14}$/.test(status.id) ? status.id : null,
+  ])));
 }
 
 export function parseRedmineApi({ project, issues, issueStatuses, syncStatusId }, fields) {

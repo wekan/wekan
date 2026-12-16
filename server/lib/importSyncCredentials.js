@@ -5,7 +5,7 @@ const ImportSyncCredentials = new Mongo.Collection('importSyncCredentials');
 const LIFE_MS = 24 * 60 * 60 * 1000;
 
 export async function rememberImportSyncCredential(boardId, userId, source, { token, username }) {
-  if (!source || !token) return;
+  if (!source || !token || !['jira', 'openproject'].includes(source.type)) return;
   await ImportSyncCredentials.upsertAsync({ _id: boardId }, { $set: {
     userId, type: source.type, url: source.url, token, username: username || '',
     expiresAt: new Date(Date.now() + LIFE_MS),

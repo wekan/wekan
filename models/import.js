@@ -857,6 +857,15 @@ Meteor.methods({
         creator.importSyncSource = plannedApiImportSource(importSource, undefined, data.apiImportProject);
         importedBoard.importStatusIds = oneNoteSectionMappings(board.notebooks[0]);
       }
+      if (importSource === 'redmineapi' && data.attachmentAuth?.url &&
+          data.apiImportProject === String(board.project?.id)) {
+        const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
+        creator.importSyncSource = plannedApiImportSource(importSource, data.attachmentAuth.url, data.apiImportProject);
+        if (creator.importSyncSource) {
+          const { redmineImportedStatuses } = require('./lib/redmineApiFormat');
+          importedBoard.importStatusIds = redmineImportedStatuses(board.issues);
+        }
+      }
       if (importSource === 'mslistsapi') {
         const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
         creator.importSyncSource = plannedApiImportSource(importSource, board.siteUrl, board.id);

@@ -259,3 +259,22 @@ test('Redmine Board Sync looks up stable status IDs and scopes the issue request
   outOfScope = true;
   await assert.rejects(() => fetchForSync(credentials, '5/3', request), /outside the selected status/);
 });
+
+test('Redmine import suggests only unambiguous project status mappings', async () => {
+  const { redmineImportedStatuses } = await import('../models/lib/redmineApiFormat.js');
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity');
+  const statuses = [
+    ['Active', 1], ['Active', '1'], ['Closed', 2], ['Closed', 3],
+    ['Old', 4], ['Renamed', 4], ['Mixed', 5], ['Mixed', undefined],
+    ['', 6], ['Too long', '1234567890123456'],
+  ];
+  assert.deepEqual(redmineImportedStatuses(statuses.map(([name, id]) => ({ status: { name, id } }))),
+    { Active: '1' });
+  const url = 'https://redmine.example/tracker';
+  const type = 'redmineapi';
+  assert.deepEqual(plannedApiImportSource(type, url + '/', '4'), { type, url, projectKey: '4' });
+  for (const id of ['4/1', '04', '0', '1234567890123456', 4]) {
+    assert.equal(plannedApiImportSource(type, url, id), undefined);
+  }
+  assert.equal(plannedApiImportSource(type, url + '?key=secret', '4'), undefined);
+});

@@ -313,6 +313,11 @@ function plannedApiImportSource(type, url, projectKey) {
   if (type === 'onenote') {
     return validOneNoteMappingId(projectKey) ? normalizeSyncSource({ type, projectKey }) : undefined;
   }
+  if (type === 'redmineapi') {
+    if (typeof projectKey !== 'string' || !/^[1-9]\d{0,14}$/.test(projectKey)) return undefined;
+    try { return normalizeSyncSource({ type, url, projectKey }); }
+    catch (_) { return undefined; }
+  }
   if (type === 'basecamp') {
     if (typeof projectKey !== 'string' || !/^[1-9]\d{0,19}$/.test(projectKey)) return undefined;
     try { return normalizeSyncSource({ type, url, projectKey }); }

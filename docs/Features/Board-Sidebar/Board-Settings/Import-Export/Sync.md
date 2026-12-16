@@ -197,6 +197,13 @@ to sync cards from that column across swimlanes. When the destination
 confirms the new column ID, Sync moves the same card into the mapped
 WeKan list and swimlane and keeps local edits and links. A whole-board
 mapping for the same source blocks column mappings.
+
+After a Redmine API import, Board Settings and List Sync suggest the
+server and project. A list also gets a status filter when its issues
+agree on a single status ID unique to that list. Check the filter
+before saving, especially if several statuses share a name.
+Enter your Redmine API key again to start Sync.
+
 For Taiga and Redmine, enter the server URL and a Taiga access token or
 Redmine API key. Use the lookup to assign individual projects to WeKan
 lists. For Taiga, select a project and look up its statuses for user

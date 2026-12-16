@@ -734,14 +734,21 @@ test('Redmine imports a selected project and syncs the same source into a list',
   let importedBoardId;
   try {
     expect(await call('apiImportList', 'redmineapi', { url, token })).toEqual([{ id: '4', name: project.name }]);
-    const imported = await call('apiImportProjects', 'redmineapi', { url, token }, ['4'], ['description', 'dependencies', 'comments', 'attachments', 'dates'], 'me');
+    const imported = await call('apiImportProjects', 'redmineapi', { url, token }, ['4'], ['description', 'dependencies', 'comments', 'attachments', 'dates'], 'me', true);
     expect(imported).toEqual([{ id: '4', ok: true, boardId: expect.any(String) }]);
     importedBoardId = imported[0].boardId;
     expect(db.findOne('boards', { _id: importedBoardId })?.title).toBe(project.name);
+    expect(db.find('importSyncCredentials', { _id: importedBoardId })).toEqual([]);
     const pump = db.findOne('cards', { boardId: importedBoardId, title: subject });
     const valve = db.findOne('cards', { boardId: importedBoardId, title: 'Open valve' });
     expect(pump.cardDependencies.map(({ cardId, type }) => [cardId, type])).toEqual([[valve._id, 'blocks']]);
     expect(valve.cardDependencies || []).toEqual([]);
+    for (const [card, key] of [[pump, '4/1'], [valve, '4/2']]) {
+      expect(await call('listSyncImportSource', card.listId)).toEqual({
+        type: 'redmineapi', url, projectKey: key, hasCredential: false,
+      });
+      expect(JSON.parse(card.syncSourceKey)).toEqual(['redmineapi', url, key]);
+    }
     expect(pump.dueComplete).toBe(false);
     expect(valve.dueComplete).toBe(true);
     expect(valve.dueAt).toBeFalsy();
