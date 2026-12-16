@@ -113,6 +113,18 @@ QEMU 10.0.13.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5c8b052f3ad99cf34e586f5dba1b9b79010d7658">Fix bundled FerretDB startup in Docker</a>. Thanks to xet7.</summary>
+
+Bundled FerretDB now writes its process state in the writable database
+directory by default. The patched entrypoint passed a password sign-in
+test in the published v13.59 ARM64 image. The published image also passed
+password sign-in with external MongoDB, and confirmed the removal of
+standalone Caddy and bcrypt's development copy of glob. Artifact Hub's
+v13.59 scan reports zero findings.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.61 2026-12-16 WeKan ® release
