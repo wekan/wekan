@@ -136,7 +136,7 @@ PYBUN
 # Their hosted jobs skipped this target before that runtime was available.
 staged_freebsd_arm64=false
 case "$v" in
-    13.56|13.57|13.58)
+    13.56|13.57|13.58|13.62|13.63|13.64)
         staged_freebsd_arm64=true
         echo "bsd freebsd-arm64 wekan-${v}-freebsd-arm64.zip sums"
         echo "single-file freebsd-arm64 wekan-${v}-freebsd-arm64-single-file sums"

@@ -210,13 +210,18 @@ test('the release manifest reports staged FreeBSD ARM64 assets and incomplete BS
     'bsd freebsd-arm64 wekan-13.56-freebsd-arm64.zip sums',
     'single-file freebsd-arm64 wekan-13.56-freebsd-arm64-single-file sums',
   ]);
-  for (const version of ['13.57', '13.58']) {
+  for (const version of ['13.57', '13.58', '13.62', '13.63', '13.64']) {
     const required = [
       `bsd freebsd-arm64 wekan-${version}-freebsd-arm64.zip sums`,
       `single-file freebsd-arm64 wekan-${version}-freebsd-arm64-single-file sums`,
     ];
     assert.deepEqual(expected(version, ''), required);
     assert.deepEqual(expected(version, `wekan-${version}-freebsd-arm64.zip\n`), required);
+    const published = required.flatMap(row => {
+      const name = row.split(' ')[2];
+      return [name, name + '.sha256sum'];
+    });
+    assert.deepEqual(expected(version, published.join('\n')), required);
   }
   assert.deepEqual(expected('13.59', ''), []);
   assert.deepEqual(expected('13.55', 'wekan-13.55-openbsd-arm64.zip.sha256sum\n'), [

@@ -252,7 +252,8 @@ details; WeKan's are below.
   it. The [hosted job](https://github.com/wekan/wekan/actions/runs/49796526819/job/153428511989)
   skipped this target because the runtime was unavailable.
 - After publishing the verified FreeBSD ARM64 Node.js v26.15.0 runtime,
-  rerun the standard FreeBSD ARM64 ZIP and single-file builds for v13.64.
+  run Release All Missing for v13.64 to rebuild the standard FreeBSD
+  ARM64 ZIP and single-file executable.
   The [release workflow](https://github.com/wekan/wekan/actions/runs/49811352831)
   skipped the build and upload steps. Verify both packages and their
   SHA-256 files in the [release assets](https://github.com/wekan/wekan/releases/expanded_assets/v13.64).
