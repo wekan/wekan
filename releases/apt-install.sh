@@ -23,7 +23,7 @@
 # dropping the extras costs nothing - and the runner is thrown away afterwards.
 #
 # Tunables (env): APT_ATTEMPTS (default 3), APT_SLEEPS ("15 45"; "0" in tests),
-# APT_SOURCES_DIR (default /etc/apt/sources.list.d - the third-party lists;
+# APT_SOURCES_DIR (default /etc/apt/sources.list.d;
 # under $PREFIX in Termux).
 set -uo pipefail
 
@@ -71,17 +71,20 @@ done
 
 sources_dir=${APT_SOURCES_DIR:-$apt_root/etc/apt/sources.list.d}
 if [ -z "$ok" ]; then
-    echo "::warning::apt-get update still fails. Dropping the third-party repositories this release does not use (google-chrome, microsoft, docker ...) and updating from the distribution archive alone."
-    if [ -d "$sources_dir" ]; then
-      $SUDO mkdir -p "${sources_dir}.disabled"
-      $SUDO sh -c "mv ${sources_dir}/* ${sources_dir}.disabled/ 2>/dev/null || true"
-    fi
+    echo "::warning::apt-get update still fails. Moving the known third-party runner sources aside and refreshing the remaining indexes."
+    # Noble and newer Debian images keep the distribution index in a
+    # .sources file here too. Move only the known runner additions.
+    for source in "$sources_dir"/{google-chrome,microsoft-prod,azure-cli,docker}.{list,sources}; do
+        [ -f "$source" ] || continue
+        $SUDO mkdir -p "${sources_dir}.disabled" || exit 100
+        $SUDO mv -- "$source" "${sources_dir}.disabled/" || exit 100
+    done
     $SUDO rm -rf "$lists_dir"/*
     if update; then ok=yes; fi
 fi
 
 if [ -z "$ok" ]; then
-    echo "::error::apt-get update failed $attempts times, and again with only the distribution archive. That is an outage at the mirror, not WeKan: re-run this job."
+    echo "::error::apt-get update failed $attempts times, and again after moving the known third-party sources aside. That is an outage at the mirror, not WeKan: re-run this job."
     exit 100
 fi
 

@@ -107,10 +107,15 @@ test('a repository the release does not use is dropped, not fatal', () => {
   const sources = path.join(dir, 'sources.list.d');
   fs.mkdirSync(sources);
   fs.writeFileSync(path.join(sources, 'google-chrome.list'), 'deb https://dl.google.com/... stable main\n');
+  for (const name of ['ubuntu.sources', 'debian.sources', 'custom-mirror.list', 'docker.sources']) {
+    fs.writeFileSync(path.join(sources, name), '');
+  }
   const r = run(dir, ['python3'], { APT_ATTEMPTS: '3', APT_SOURCES_DIR: sources });
   assert.strictEqual(r.status, 0, 'the packages still install');
-  assert.ok(/sources\.list\.d/.test(apt.sudo()),
-    'the third-party lists are moved aside');
+  const moveCommands = apt.sudo().split('\n').filter(line => line.startsWith('mv -- '));
+  assert.deepEqual(moveCommands, ['google-chrome.list', 'docker.sources'].map(
+    name => `mv -- ${path.join(sources, name)} ${sources}.disabled/`),
+    'only known runner additions are moved aside');
   assert.ok(/::warning::.*third-party/.test(r.stdout),
     'and the log says so - a silent change of package sources would be worse');
 });
