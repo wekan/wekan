@@ -15,14 +15,14 @@ All three recovered v13.58 **Windows** executables passed the local
 workflow checksum check.
 **KanbanFlow** import and Sync now stop on incomplete task pages.
 **Jira** imports preserve explicitly cleared custom fields.
-**YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
+**YouTrack**, **TickTick** and **Azure DevOps** imports prefill List Sync
 and Board Settings. TickTick, KanbanFlow and **Businessmap**
 suggest columns. **Basecamp** suggests lists and columns.
 **monday.com** suggests groups. **Todoist**, **Asana**, **MeisterTask**
 and **OneNote** suggest sections. **Teamwork** suggests task lists.
 **Microsoft Planner** imports keep bucket mappings and checklist item IDs.
 **Plane**, **Linear**, YouTrack, **ClickUp**, **Quire**, **Wrike**,
-**Notion** and Azure DevOps suggest workflow states.
+**Notion**, **Redmine** and Azure DevOps suggest workflow states.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

@@ -107,16 +107,26 @@ All three recovered v13.58 **Windows** executables passed the local
 workflow checksum check.
 **KanbanFlow** import and Sync now stop on incomplete task pages.
 **Jira** imports preserve explicitly cleared custom fields.
-**YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
+**YouTrack**, **TickTick** and **Azure DevOps** imports prefill List Sync
 and Board Settings. TickTick, KanbanFlow and **Businessmap**
 suggest columns. **Basecamp** suggests lists and columns.
 **monday.com** suggests groups. **Todoist**, **Asana**, **MeisterTask**
 and **OneNote** suggest sections. **Teamwork** suggests task lists.
 **Microsoft Planner** imports keep bucket mappings and checklist item IDs.
 **Plane**, **Linear**, YouTrack, **ClickUp**, **Quire**, **Wrike**,
-**Notion** and Azure DevOps suggest workflow states.
+**Notion**, **Redmine** and Azure DevOps suggest workflow states.
 
 This release fixes the following import and sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/cbd2c1253ca5bdaa7cc32831c1abd38927e86f0b">Suggest Redmine status filters after API import</a>. Thanks to xet7.</summary>
+
+Board Settings and List Sync suggest the imported server and project.
+Lists get a filter when their issues share one status ID unique to the
+list. Conflicting IDs leave the filter blank. The temporary Sync
+credential store accepts only Jira and OpenProject sign-ins.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/61fc7f74f0a266da56c927e53bfb7a198101c002">Keep Basecamp list and step IDs after API import</a>. Thanks to xet7.</summary>
