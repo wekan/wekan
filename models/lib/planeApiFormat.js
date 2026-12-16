@@ -17,6 +17,7 @@ export function parsePlaneApi({ project, states, tasks } = {}) {
       !Array.isArray(tasks) || tasks.length > MAX_PLANE_API_TASKS) throw new Error('Invalid Plane project data.');
   const stateNames = planeStateTitles(states);
   const columns = new Set(stateNames.values());
+  const importedStates = new Map([...stateNames].map(([id, title]) => [title, id]));
   const ids = new Set();
   const rows = tasks.map(task => {
     if (!isPlaneId(task?.id) || ids.has(task.id) || task.project_id !== project.id || !text(task.name)) {
@@ -25,6 +26,8 @@ export function parsePlaneApi({ project, states, tasks } = {}) {
     ids.add(task.id);
     const column = stateNames.get(task.state_id) ||
       (isPlaneId(task.state_id) && task.state?.id === task.state_id && text(task.state.name)) || 'To do';
+    // A fallback title may coincide with a real state. Never map that mixed list.
+    if (!stateNames.has(task.state_id)) importedStates.delete(column);
     columns.add(column);
     const item = { title: text(task.name), column_name: column, ref: task.id, externalId: task.id };
     if (typeof task.description === 'string') item.description = task.description;
@@ -54,5 +57,6 @@ export function parsePlaneApi({ project, states, tasks } = {}) {
   const description = text(project.description);
   if (!columns.size) columns.add('To do');
   return { board: { name: text(project.name), description },
+    importStatusIds: Object.fromEntries(importedStates),
     columns: [...columns].map(title => ({ title })), tasks: rows };
 }

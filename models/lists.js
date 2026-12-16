@@ -354,7 +354,7 @@ Lists.attachSchema(
     syncCredentialFence: { type: String, optional: true },
     importSyncStatus: { type: Object, optional: true },
     'importSyncStatus.sourceKey': { type: String },
-    'importSyncStatus.statusId': { type: String, regEx: /^[1-9]\d{0,15}$/ },
+    'importSyncStatus.statusId': { type: String, regEx: /^(?:[1-9]\d{0,15}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/ },
     syncSource: {
       type: Object,
       optional: true,

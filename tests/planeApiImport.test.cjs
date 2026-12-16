@@ -267,3 +267,24 @@ test('Plane live check verifies both states before and after a move with limited
   failure = 'v1';
   await assert.rejects(check(), /configured API v2 workspace/);
 });
+
+test('Plane import suggests stable state IDs and skips a mixed fallback column', async () => {
+  const { parsePlaneApi } = await import('../models/lib/planeApiFormat.js');
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity');
+  const source = plannedApiImportSource('planeapi', credentials.url, project);
+  assert.deepEqual(source, { type: 'planeapi', url: credentials.url, projectKey: project });
+  assert.equal(plannedApiImportSource('planeapi', 'https://plane.example.test/', project), undefined);
+  assert.equal(plannedApiImportSource('planeapi', credentials.url, project + '/' + state), undefined);
+  const doc = {
+    project: { id: project, name: 'Roadmap' },
+    states: [{ id: state, name: 'To do' }, { id: label, name: 'Review' }],
+    tasks: [{ id: parent, project_id: project, state_id: state, name: 'Assigned' }],
+  };
+  assert.deepEqual(parsePlaneApi(doc).importStatusIds, { 'To do': state, Review: label });
+  doc.tasks.push({ id: child, project_id: project, name: 'Unknown state' });
+  assert.deepEqual(parsePlaneApi(doc).importStatusIds, { Review: label });
+  doc.states[1].name = 'To do';
+  const duplicate = parsePlaneApi({ ...doc, tasks: [] });
+  assert.equal(duplicate.columns.length, 2);
+  assert.deepEqual(duplicate.columns.map(column => duplicate.importStatusIds[column.title]), [state, label]);
+});

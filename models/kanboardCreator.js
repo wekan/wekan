@@ -250,7 +250,7 @@ export class KanboardCreator {
         createdAt: this._now(),
         title: name,
         sort,
-        ...importedStatusHint(this.importSyncSource, this.source === 'openproject' &&
+        ...importedStatusHint(this.importSyncSource, ['openproject', 'planeapi'].includes(this.source) &&
           data.importStatusIds && Object.hasOwn(data.importStatusIds, name) ? data.importStatusIds[name] : undefined),
         ...(wipLimit ? { wipLimit } : {}),
         ...(color ? { color } : {}),
@@ -278,9 +278,14 @@ export class KanboardCreator {
       const swimlaneName = task.swimlane_name || task.swimlane || 'Default';
       const plan = planImportedTask(task, { members: this.members, allowedColors: CARD_COLORS, source: this.source,
         boardMemberIds: (board.members || []).filter(m => m.isActive !== false).map(m => m.userId) });
+      let cardSource = this.importSyncSource;
+      if (cardSource?.type === 'planeapi') {
+        const state = data.importStatusIds && Object.hasOwn(data.importStatusIds, columnName) && data.importStatusIds[columnName];
+        if (state) cardSource = { ...cardSource, projectKey: cardSource.projectKey + '/' + state };
+      }
       const cardToCreate = {
         ...plan.card,
-        ...importedSyncCard(this.importSyncSource, task.externalId),
+        ...importedSyncCard(cardSource, task.externalId),
         boardId,
         dateLastActivity: this._now(),
         listId: sourceListId || this.lists[columnName] || Object.values(this.lists)[0],

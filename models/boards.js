@@ -489,7 +489,7 @@ Boards.attachSchema(
     importSyncSource: { type: Object, optional: true },
     'importSyncSource.type': {
       type: String,
-      allowedValues: ['jira', 'openproject', 'ticktickapi', 'youtrackapi', 'azuredevopsapi', 'mslistsapi'],
+      allowedValues: ['jira', 'openproject', 'ticktickapi', 'youtrackapi', 'azuredevopsapi', 'mslistsapi', 'planeapi'],
     },
     'importSyncSource.url': { type: String },
     'importSyncSource.projectKey': { type: String },

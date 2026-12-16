@@ -351,7 +351,13 @@ test('the fetch methods refuse a stranger, an unknown service, bad credentials a
     'api-import-credentials', 'api-import-failed', 'api-import-failed']);
 });
 
+const planeProject = '12345678-1234-1234-1234-123456789abc';
+const planeState = '22345678-1234-1234-1234-123456789abc';
+const planeItem = '32345678-1234-1234-1234-123456789abc';
 const syncFormFixtures = [
+  { type: 'planeapi', url: 'https://plane.example.test/workspace', id: planeProject, externalId: planeItem,
+    data: { states: [{ id: planeState, name: 'Review' }],
+      tasks: [{ id: planeItem, project_id: planeProject, state_id: planeState, name: 'Form issue' }] } },
   { type: 'youtrackapi', url: 'https://issues.example.test', id: '0-6', externalId: '2-7',
     data: { issues: [{ id: '2-7', idReadable: 'EX-1', summary: 'Form issue' }] } },
   { type: 'ticktickapi', url: 'https://api.ticktick.com', id: 'project1', externalId: 'task1',
@@ -390,7 +396,8 @@ for (const { type, url, id, externalId, data } of syncFormFixtures) {
         expect(await page.evaluate(() => window.__sentAttachmentAuth)).toBe(false);
         const card = db.findOne('cards', { boardId, title: 'Form issue' });
         const source = await page.evaluate(id => Meteor.callAsync('listSyncImportSource', id), card.listId);
-        expect(source).toEqual(edited ? null : { type, url, projectKey: project.id, hasCredential: false });
+        const projectKey = type === 'planeapi' ? project.id + '/' + planeState : project.id;
+        expect(source).toEqual(edited ? null : { type, url, projectKey, hasCredential: false });
         if (!edited) expect(card.syncExternalId).toBe(externalId);
         await new BoardPage(page).openSidebar();
         await page.locator('.board-sidebar .js-open-board-menu').click();
@@ -415,7 +422,11 @@ for (const { type, url, id, externalId, data } of syncFormFixtures) {
           await form.locator('.js-board-sync-find-lists').click();
           await expect(form.locator('#board-sync-source-lists option[value="target"]')).toHaveAttribute('label', 'Workflow target');
           expect(await page.evaluate(() => window.__columnLookup)).toEqual([boardId, type, project.id]);
-          await provider.selectOption('planeapi');
+          if (type === 'planeapi') {
+            expect(JSON.parse(card.syncSourceKey)).toEqual([type, url, projectKey]);
+            await expect(form.locator('[data-list-id="' + card.listId + '"]')).toHaveValue(projectKey);
+          }
+          await provider.selectOption(type === 'planeapi' ? 'youtrackapi' : 'planeapi');
           await expect(form.locator('[name=lookupProject]')).toHaveValue('');
           await expect(form.locator('[name=url]')).toHaveValue('');
         }

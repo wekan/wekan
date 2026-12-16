@@ -808,7 +808,7 @@ Meteor.methods({
     }
     if (Meteor.isServer) {
       const projectMatches = data.apiImportProject && data.apiImportProject === board.project?.id;
-      const projectSource = ['youtrackapi', 'azuredevopsapi', 'ticktickapi'].includes(importSource);
+      const projectSource = ['youtrackapi', 'azuredevopsapi', 'ticktickapi', 'planeapi'].includes(importSource);
       const sourceUrl = projectSource ? data.apiImportUrl ?? data.attachmentAuth?.url : data.attachmentAuth?.url;
       if ((['jira', 'openproject'].includes(importSource) && sourceUrl && data.apiImportProject) ||
           (projectSource && projectMatches && (importSource === 'ticktickapi' || sourceUrl))) {

@@ -305,6 +305,14 @@ function plannedApiImportSource(type, url, projectKey) {
     return typeof projectKey === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(projectKey)
       ? normalizeSyncSource({ type, projectKey }) : undefined;
   }
+  if (type === 'planeapi') {
+    try {
+      const source = normalizeSyncSource({ type, url, projectKey });
+      const workspace = new URL(source.url).pathname.split('/').at(-1);
+      if (!source.projectKey.includes('/') && /^[a-z0-9][a-z0-9-]{0,62}$/.test(workspace)) return source;
+    } catch (_) { return undefined; }
+    return undefined;
+  }
   if (['youtrackapi', 'azuredevopsapi', 'mslistsapi'].includes(type)) {
     try { return normalizeSyncSource({ type, url, projectKey }); }
     catch (_) { return undefined; }

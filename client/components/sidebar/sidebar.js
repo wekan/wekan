@@ -1191,6 +1191,15 @@ Template.boardSyncPopup.onRendered(function () {
   form.elements.type.value = source.type;
   if (form.elements.url) form.elements.url.value = source.url;
   form.elements.lookupProject.value = source.projectKey;
+  if (source.type === 'planeapi') {
+    const { syncSourceKey } = require('/models/lib/listSyncSourceIdentity');
+    const key = syncSourceKey(source);
+    const lists = new Map(boardSyncLists().map(list => [list._id, list]));
+    for (const field of form.querySelectorAll('input[data-list-id]')) {
+      const hint = lists.get(field.dataset.listId)?.importSyncStatus;
+      if (hint?.sourceKey === key) field.value = source.projectKey + '/' + hint.statusId;
+    }
+  }
 });
 
 Template.boardSyncPopup.helpers({
