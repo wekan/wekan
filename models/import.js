@@ -811,10 +811,11 @@ Meteor.methods({
     if (Meteor.isServer) {
       const projectId = importSource === 'businessmapapi' && Number.isSafeInteger(board.board?.board_id)
         ? String(board.board.board_id)
-        : importSource === 'teamworkapi'
-        ? require('./lib/teamworkApiFormat').teamworkId(board.project?.id) : board.project?.id;
+        : importSource === 'wrikeapi' ? board.folder?.id
+        : importSource === 'teamworkapi' ? require('./lib/teamworkApiFormat').teamworkId(board.project?.id)
+        : board.project?.id;
       const projectMatches = data.apiImportProject && data.apiImportProject === projectId;
-      const projectSource = ['youtrackapi', 'azuredevopsapi', 'ticktickapi', 'todoistapi', 'planeapi', 'businessmapapi', 'teamworkapi'].includes(importSource);
+      const projectSource = ['youtrackapi', 'azuredevopsapi', 'ticktickapi', 'todoistapi', 'planeapi', 'businessmapapi', 'wrikeapi', 'teamworkapi'].includes(importSource);
       const sourceUrl = projectSource ? data.apiImportUrl ?? data.attachmentAuth?.url : data.attachmentAuth?.url;
       if ((['jira', 'openproject'].includes(importSource) && sourceUrl && data.apiImportProject) ||
           (projectSource && projectMatches && (['ticktickapi', 'todoistapi'].includes(importSource) || sourceUrl))) {

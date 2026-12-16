@@ -129,3 +129,23 @@ test('Wrike maps custom workflow statuses and validates the paginated results', 
   wrongStatus = true;
   await assert.rejects(() => fetchForSync(credentials, 'Folder1/' + review, request), /outside the selected status/);
 });
+
+test('Wrike imports separate custom statuses and leave ambiguous tasks in the standard list', async () => {
+  const { parseWrikeApi } = await import('../models/lib/wrikeApiFormat.js');
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity');
+  const source = (key, url = credentials.url) => plannedApiImportSource('wrikeapi', url, key);
+  assert.deepEqual(source(folder.id), { type: 'wrikeapi', url: credentials.url, projectKey: folder.id });
+  for (const key of ['Folder1/AAAAAAAAAAAAAAAA', '..', 'Folder1 ', 7]) assert.equal(source(key), undefined);
+  assert.equal(source(folder.id, credentials.url + '?query'), undefined);
+  const a = 'AAAAAAAAAAAAAAAA';
+  const b = 'BBBBBBBBBBBBBBBB';
+  const parse = tasks => parseWrikeApi({ folder: { id: folder.id, name: folder.title }, tasks });
+  const active = { ...first, customStatusId: a };
+  const reviewed = { ...second, status: 'Active', customStatusId: b };
+  assert.deepEqual(parse([active]).importStatusIds, { Active: a });
+  const mixed = parse([active, reviewed, { ...first, id: 'Task3', customStatusId: 'invalid' }]);
+  assert.deepEqual(mixed.tasks.map(task => task.column_name), ['Active (' + a + ')', 'Active (' + b + ')', 'Active']);
+  assert.deepEqual(mixed.importStatusIds, { ['Active (' + a + ')']: a, ['Active (' + b + ')']: b });
+  assert.equal(mixed.tasks[1].parent_ref, first.id);
+  assert.deepEqual(parse([active, { ...second, customStatusId: a }]).importStatusIds, {});
+});

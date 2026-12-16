@@ -409,6 +409,10 @@ const syncFormFixtures = [
         { id: 'pg!1', title: 'Form issue', level: 0, order: 0, content: '<p>Parent</p>' },
         { id: 'pg!2', title: 'Subpage', level: 1, order: 1, content: '<p>Child</p>' },
       ] }, { id: 'section!2', displayName: 'Notes (section!2)', pages: [] }] }] } },
+  { type: 'wrikeapi', url: 'https://www.wrike.com', id: 'Folder1', externalId: 'Task1',
+    columnId: 'AAAAAAAAAAAAAAAA', data: { folder: { id: 'Folder1', name: 'Form project' },
+      tasks: [{ id: 'Task1', title: 'Form issue', status: 'Active', customStatusId: 'AAAAAAAAAAAAAAAA' },
+        { id: 'Task2', title: 'Child', status: 'Active', customStatusId: 'BBBBBBBBBBBBBBBB', superTaskIds: ['Task1'] }] } },
   { type: 'teamworkapi', url: 'https://example.teamwork.com', id: '70', externalId: '72',
     columnId: '71', data: { project: { id: 70, name: 'Form project' },
       tasklists: [{ id: 71, projectId: 70, name: 'Ready' }, { id: 73, projectId: 70, name: 'Ready' }],
@@ -477,6 +481,12 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           const child = db.findOne('cards', { boardId, syncExternalId: type === 'asana' ? '22' : '902' });
           expect(child.syncSourceKey).toBe(card.syncSourceKey);
           expect(child.parentId).toBe(card._id);
+        }
+        if (!edited && type === 'wrikeapi') {
+          const child = db.findOne('cards', { boardId, syncExternalId: 'Task2' });
+          expect(child.parentId).toBe(card._id);
+          expect(child.listId).not.toBe(card.listId);
+          expect(JSON.parse(child.syncSourceKey)).toEqual([type, url, 'Folder1/BBBBBBBBBBBBBBBB']);
         }
         if (!edited && type === 'onenote') {
           const child = db.findOne('cards', { boardId, syncExternalId: 'pg!2' });
@@ -551,7 +561,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           await expect(form.locator('#board-sync-source-lists option[value="target"]')).toHaveAttribute('label', 'Workflow target');
           expect(await page.evaluate(() => window.__columnLookup)).toEqual([boardId, type, type === 'kanbanflow' ? '' : project.id]);
           if (columnId) {
-            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'quireapi', 'businessmapapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
+            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'quireapi', 'businessmapapi', 'wrikeapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
             expect(JSON.parse(card.syncSourceKey)).toEqual([type, url, cardScope]);
             await expect(form.locator('[data-list-id="' + card.listId + '"]')).toHaveValue(projectKey);
           }

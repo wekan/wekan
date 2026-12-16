@@ -2332,9 +2332,11 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
 });
 
 test('Wrike List Sync uses stable task IDs and updates dates and completion', async ({ page, user, board }) => {
+  const ready = 'AAAAAAAAAAAAAAAA';
+  const review = 'BBBBBBBBBBBBBBBB';
   let records = [
-    { id: 'Task1', title: 'Prepare release', status: 'Active', dates: { type: 'Planned', start: '2026-12-02', due: '2026-12-03' } },
-    { id: 'Task2', title: 'Publish', status: 'Active', superTaskIds: ['Task1'] },
+    { id: 'Task1', customStatusId: ready, title: 'Prepare release', status: 'Active', dates: { type: 'Planned', start: '2026-12-02', due: '2026-12-03' } },
+    { id: 'Task2', customStatusId: review, title: 'Publish', status: 'Active', superTaskIds: ['Task1'] },
   ];
   const fixture = http.createServer((request, response) => {
     const url = new URL(request.url, 'http://localhost');
@@ -2345,8 +2347,10 @@ test('Wrike List Sync uses stable task IDs and updates dates and completion', as
       response.writeHead(404).end();
       return;
     }
-    const tasks = url.searchParams.get('subTasks') === 'true'
+    let tasks = url.searchParams.get('subTasks') === 'true'
       ? records : records.filter(row => !row.superTaskIds?.length);
+    const filter = url.searchParams.get('customStatuses');
+    if (filter) tasks = tasks.filter(task => JSON.parse(filter).includes(task.customStatusId));
     response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(
       catalog ? { kind: 'folders', data: [folder] } : { kind: 'tasks', data: tasks }));
   });
@@ -2363,6 +2367,29 @@ test('Wrike List Sync uses stable task IDs and updates dates and completion', as
     expect(imported).toMatchObject({ id: 'Folder1', ok: true });
     expect(db.findOne('boards', { _id: importedBoardId }).title).toBe('Release project');
     expect(db.find('cards', { boardId: importedBoardId }).map(card => card.title).sort()).toEqual(['Prepare release', 'Publish']);
+    const parent = db.findOne('cards', { boardId: importedBoardId, syncExternalId: 'Task1' });
+    const descendant = db.findOne('cards', { boardId: importedBoardId, syncExternalId: 'Task2' });
+    expect(descendant.parentId).toBe(parent._id);
+    expect(descendant.listId).not.toBe(parent.listId);
+    try {
+      for (const [id, status] of [[parent.listId, ready], [descendant.listId, review]]) {
+        const projectKey = 'Folder1/' + status;
+        expect(await call(page, 'listSyncImportSource', id)).toEqual({ type: 'wrikeapi', url, projectKey, hasCredential: false });
+        await call(page, 'setListSyncSource', id, { type: 'wrikeapi', url, projectKey,
+          token: 'wrike-test', fields: ['title', 'subtasks'] });
+        expect(await call(page, 'syncListNow', id)).toMatchObject({ created: 0 });
+      }
+      db.updateOne('cards', { _id: descendant._id }, { $set: { description: 'Local note' } });
+      records[1].customStatusId = ready;
+      expect(await call(page, 'syncListNow', descendant.listId)).toMatchObject({ archived: 0 });
+      expect(await call(page, 'syncListNow', parent.listId)).toMatchObject({ moved: 1, created: 0 });
+      expect(db.findOne('cards', { _id: descendant._id })).toMatchObject({
+        listId: parent.listId, parentId: parent._id, description: 'Local note',
+      });
+    } finally {
+      records[1].customStatusId = review;
+      for (const id of [parent.listId, descendant.listId]) db.deleteMany('listSyncCredentials', { listId: id });
+    }
     await call(page, 'setListSyncSource', listId, { type: 'wrikeapi', url, projectKey: 'Folder1',
       token: 'wrike-test', fields: ['title', 'startDate', 'dueDate', 'dueComplete', 'subtasks'] });
     await openSync(page, listId);

@@ -1,5 +1,5 @@
 import { distinctTaskListTitles } from '../taskListTitles.js';
-import { isWrikeId } from '../wrikeApiFormat.js';
+import { isWrikeId, validCustomStatus } from '../wrikeApiFormat.js';
 import { assigneeEmailSnapshots, lookupAssigneeContacts } from '../notionSyncMembers.js';
 
 const MAX_PAGES = 100;
@@ -40,8 +40,6 @@ export async function list(credentials, request) {
   return folders.filter(row => typeof row.title === 'string' && row.title.trim() && row.scope !== 'Rb')
     .map(row => ({ id: row.id, name: row.title }));
 }
-
-const validCustomStatus = id => typeof id === 'string' && /^[A-Z0-9]{16}$/.test(id);
 
 export async function listSyncWrikeStatuses(credentials, id, request) {
   const { path } = await readFolder(credentials, id, request);

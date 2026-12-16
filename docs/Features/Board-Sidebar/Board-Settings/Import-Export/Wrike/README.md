@@ -38,8 +38,16 @@ same from a script through the REST API.
 
 For API import, choose **Wrike** and enter your Wrike base URL and access
 token. Search for a folder or project, select it, and import. The board uses
-Wrike's standard statuses as lists. It imports the tasks, descriptions as
-text, start and due dates, completion and supported parent links.
+Wrike's standard statuses as lists. If several custom statuses share a
+category, each gets a separate list with its status ID in parentheses.
+Tasks without a usable status ID stay in the standard list. The import
+keeps descriptions as text, start and due dates, completion and supported
+parent links.
+
+Board Settings and List Sync suggest the folder and custom status IDs
+from the fetched tasks, including statuses from space workflows. Review
+the mappings and enter your token again to configure Sync. Editing the
+fetched JSON before import discards the suggestions.
 
 #### Tasks, from Wrike's Excel export
 

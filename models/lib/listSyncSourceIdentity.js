@@ -319,6 +319,11 @@ function plannedApiImportSource(type, url, projectKey) {
     if (!origin || typeof projectKey !== 'string' || !/^[1-9]\d{0,14}$/.test(projectKey)) return undefined;
     return normalizeSyncSource({ type, url: origin, projectKey });
   }
+  if (type === 'wrikeapi') {
+    if (typeof projectKey !== 'string' || projectKey.includes('/') || projectKey !== projectKey.trim()) return undefined;
+    try { return normalizeSyncSource({ type, url, projectKey }); }
+    catch (_) { return undefined; }
+  }
   if (type === 'teamworkapi') {
     if (typeof projectKey !== 'string' || !/^[1-9]\d{0,15}$/.test(projectKey)) return undefined;
     try {
