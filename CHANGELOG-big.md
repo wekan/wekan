@@ -109,7 +109,7 @@ workflow checksum check.
 **Jira** imports preserve explicitly cleared custom fields.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
 and Board Settings. TickTick, KanbanFlow and **Businessmap**
-suggest columns.
+suggest columns. **Basecamp** suggests lists and columns.
 **monday.com** suggests groups. **Todoist**, **Asana**, **MeisterTask**
 and **OneNote** suggest sections. **Teamwork** suggests task lists.
 **Microsoft Planner** imports keep bucket mappings and checklist item IDs.
@@ -117,6 +117,16 @@ and **OneNote** suggest sections. **Teamwork** suggests task lists.
 **Notion** and Azure DevOps suggest workflow states.
 
 This release fixes the following import and sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/61fc7f74f0a266da56c927e53bfb7a198101c002">Keep Basecamp list and step IDs after API import</a>. Thanks to xet7.</summary>
+
+Card columns and to-do lists with the same name stay separate.
+Sync can match comments and complete checklists by their Basecamp IDs
+even when steps arrive out of order. Editing the fetched JSON clears
+the automatic suggestions.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/2afdd4248b9732b2cfbccb00931f3d067056da6f">Keep Notion status option IDs after API import</a>. Thanks to xet7.</summary>
