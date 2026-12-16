@@ -102,6 +102,8 @@ Which databases WeKan supports
 **In short:** The recovered **RISC-V Snaps** for v13.60 passed startup
 and desktop registration under strict confinement.
 
+This release records completed build verification:
+
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/469773b77080d6241e9661eec42ef7a8f4e2a1d2">Verify the v13.60 RISC-V Snaps under strict confinement</a>. Thanks to xet7.</summary>
 
