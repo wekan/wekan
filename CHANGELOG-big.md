@@ -100,7 +100,8 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** Assigned-only members can no longer delete or restore
-**whole lists**. The recovered **LoongArch** executables for v13.55 and v13.56
+**whole lists**. BSD builds refresh QEMU packages before starting a guest.
+The recovered **LoongArch** executables for v13.55 and v13.56
 passed startup with default Node.js settings in a full QEMU guest.
 
 This release fixes the following CRITICAL SECURITY ISSUES:
@@ -115,6 +116,18 @@ cannot see. The server now requires unrestricted board write access for
 both actions and for direct list updates and removals. The list menu and
 sidebar can request these changes during ordinary use, so a refusal does
 not trigger a security alert.
+
+</details>
+
+This release fixes the following build issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/423d87ad8c06b4e092a0947ff41caa5c262bf73d">Refresh QEMU packages before BSD builds</a>. Thanks to xet7.</summary>
+
+The Ubuntu runner used an outdated package index and requested QEMU files
+that the mirror had removed. The v13.61 NetBSD job stopped before the guest
+could start. BSD jobs now refresh the host index with the release package
+installer, which retries temporary mirror failures.
 
 </details>
 

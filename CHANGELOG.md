@@ -8,7 +8,8 @@ make changes there.
 # Upcoming WeKan ® release
 
 Assigned-only members can no longer delete or restore
-**whole lists**. The recovered **LoongArch** executables for v13.55 and v13.56
+**whole lists**. BSD builds refresh QEMU packages before starting a guest.
+The recovered **LoongArch** executables for v13.55 and v13.56
 passed startup with default Node.js settings in a full QEMU guest.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
