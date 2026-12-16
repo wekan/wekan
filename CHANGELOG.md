@@ -8,7 +8,7 @@ make changes there.
 # Upcoming WeKan ® release
 
 The recovered v13.63 **FreeBSD ARM64** ZIP and single-file
-executable both passed startup checks.
+executable and both **RISC-V Snaps** passed startup checks.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
