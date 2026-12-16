@@ -108,13 +108,22 @@ for v13.62 through v13.64.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
 and Board Settings. TickTick, KanbanFlow and **Businessmap**
 suggest columns.
-**monday.com** suggests groups. **Todoist**, **Asana** and **MeisterTask**
-suggest sections. **Teamwork** suggests task lists.
+**monday.com** suggests groups. **Todoist**, **Asana**, **MeisterTask**
+and **OneNote** suggest sections. **Teamwork** suggests task lists.
 **Microsoft Planner** imports keep bucket mappings and checklist item IDs.
 **Plane**, **Linear**, YouTrack, **ClickUp**, **Quire** and Azure DevOps
 suggest workflow states.
 
 This release fixes the following import and sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0144a275c40cf4405475f2340f075110d12b6356">Suggest OneNote sections after a Microsoft Graph import</a>. Thanks to xet7.</summary>
+
+Board Settings and List Sync use the notebook and section IDs to keep
+same-name sections in nested groups separate. Editing the fetched JSON
+or importing a ZIP leaves the board unlinked.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/62d1e2c830dd0f24b788ef9bd0f35af20686074f">Keep Businessmap columns, comments and subtasks linked for Sync</a>. Thanks to xet7.</summary>

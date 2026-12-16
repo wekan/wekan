@@ -16,8 +16,8 @@ for v13.62 through v13.64.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
 and Board Settings. TickTick, KanbanFlow and **Businessmap**
 suggest columns.
-**monday.com** suggests groups. **Todoist**, **Asana** and **MeisterTask**
-suggest sections. **Teamwork** suggests task lists.
+**monday.com** suggests groups. **Todoist**, **Asana**, **MeisterTask**
+and **OneNote** suggest sections. **Teamwork** suggests task lists.
 **Microsoft Planner** imports keep bucket mappings and checklist item IDs.
 **Plane**, **Linear**, YouTrack, **ClickUp**, **Quire** and Azure DevOps
 suggest workflow states.
