@@ -114,8 +114,10 @@ details; WeKan's are below.
   executable, and their checksums from `.tools/recovery/v13.54-appimage-output/`
   and `.tools/recovery/v13.54-loong64/`. The
   [v13.54 release](https://github.com/wekan/wekan/releases/tag/v13.54)
-  still lacked those assets on December 13. Verify default startup on native
-  LoongArch before uploading its two packages. The release also lacks the WeKan and Ondra Snaps for armhf, ppc64el, s390x
+  still lacked those assets on December 16. The ZIP and single-file executable
+  passed startup in a Debian LoongArch QEMU guest with default Node settings.
+  Verify startup on native LoongArch before uploading both packages. The release
+  also lacks the WeKan and Ondra Snaps for armhf, ppc64el, s390x
   and riscv64 after the [Launchpad matrix was skipped](https://github.com/wekan/wekan/actions/runs/48997247304/job/150713502898).
   All eight rebuilt Snaps passed strict snapd startup and are staged with
   their verified checksums in `.tools/recovery/v13.54-snap/`. Attach the
