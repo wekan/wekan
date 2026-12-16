@@ -232,6 +232,7 @@ const CATALOG = {
   'authz.share':     { category: 'authz', bleed: 'RevokeBleed', severity: 'high', cwe: 'CWE-863' },
   'authz.readonly':  { category: 'authz', bleed: 'ReadOnlyBleed', severity: 'medium', cwe: 'CWE-863' },
   'authz.calendar':  { category: 'authz', bleed: 'CalendarBleed', severity: 'medium', cwe: 'CWE-863' },
+  'authz.vote-scope': { category: 'authz', bleed: 'VoteScopeBleed', severity: 'medium', cwe: 'CWE-863', blocksAccount: false },
   'authz.assigned':  { category: 'authz', bleed: 'AssignedBleed', severity: 'medium', cwe: 'CWE-863' },
   // UnassignedAttachBleed (GHSA-w26g-rc43-q6cm): an assigned-only member
   // added or soft-deleted attachments, through the REST API, on a card that

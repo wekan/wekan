@@ -37,7 +37,7 @@ describe('cards methods security', function() {
       const cardId = 'card1';
       const callerId = 'user-nonmember';
       const board = { hasMember: id => id === 'someone-else' };
-      const card = { _id: cardId, boardId: 'board1', vote: { allowNonBoardMembers: false } };
+      const card = { _id: cardId, boardId: 'board1', vote: { question: 'Vote?', allowNonBoardMembers: false } };
 
       ReactiveCache.getCard = () => card;
       ReactiveCache.getBoard = () => board;
@@ -56,7 +56,7 @@ describe('cards methods security', function() {
       const cardId = 'card2';
       const callerId = 'user-guest';
       const board = { hasMember: id => id === 'someone-else' };
-      const card = { _id: cardId, boardId: 'board2', vote: { allowNonBoardMembers: true } };
+      const card = { _id: cardId, boardId: 'board2', vote: { question: 'Vote?', allowNonBoardMembers: true } };
 
       ReactiveCache.getCard = () => card;
       ReactiveCache.getBoard = () => board;
@@ -76,7 +76,7 @@ describe('cards methods security', function() {
       const callerId = 'member1';
       const otherId = 'member2';
       const board = { hasMember: id => (id === callerId || id === otherId) };
-      const card = { _id: cardId, boardId: 'board3', vote: { allowNonBoardMembers: false } };
+      const card = { _id: cardId, boardId: 'board3', vote: { question: 'Vote?', allowNonBoardMembers: false } };
 
       ReactiveCache.getCard = () => card;
       ReactiveCache.getBoard = () => board;
@@ -96,7 +96,7 @@ describe('cards methods security', function() {
       const cardId = 'card4';
       const callerId = 'nm';
       const board = { hasMember: id => id === 'someone-else' };
-      const card = { _id: cardId, boardId: 'board4', poker: { allowNonBoardMembers: false } };
+      const card = { _id: cardId, boardId: 'board4', poker: { question: true, allowNonBoardMembers: false } };
 
       ReactiveCache.getCard = () => card;
       ReactiveCache.getBoard = () => board;
@@ -115,13 +115,13 @@ describe('cards methods security', function() {
       const cardId = 'card5';
       const callerId = 'guest';
       const board = { hasMember: id => id === 'someone-else' };
-      // cards.pokerVote delegates modifier-building to the card's setPoker helper,
+      // cards.pokerVote delegates modifier-building to the card's pokerModifier helper,
       // then adds modifiedAt/dateLastActivity before Cards.updateAsync.
       const card = {
         _id: cardId,
         boardId: 'board5',
-        poker: { allowNonBoardMembers: true },
-        setPoker: (userId, state) => ({
+        poker: { question: true, allowNonBoardMembers: true },
+        pokerModifier: (userId, state) => ({
           $addToSet: { [`poker.${state}`]: userId },
           $pull: { 'poker.one': userId },
         }),

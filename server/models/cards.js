@@ -6,7 +6,7 @@ import { cardWithChecklists } from '/server/lib/checklistDeadlines';
 import { canWriteSubtaskDeposit, recordSubtaskDepositDenial } from '/server/lib/subtaskDepositAccess';
 import { getFeatureFlags } from '/models/lib/featureFlags';
 import { recordLinkedWriteDenial } from '/models/lib/linkedWritePolicy';
-const { isAssignedOnlyMember } = require('/models/lib/boardCardScope');
+const { isAssignedOnlyMember, assignedOnlyAllowsCard, assignedOnlyCardScope } = require('/models/lib/boardCardScope');
 const { restCardListItem } = require('/models/lib/restCardListItem');
 import { Meteor } from 'meteor/meteor';
 import { WebApp } from 'meteor/webapp';
@@ -155,6 +155,37 @@ async function createLinkedCardFor(userId, sourceCardId, boardId, swimlaneId, li
     cardNumber: await destinationBoard.getNextCardNumber(),
     userId: userId,
   });
+}
+
+// Recheck the poll and assignment in the write selector in case the card
+// changes while linked-board permissions are being resolved.
+async function voteSelector(userId, card, board, kind) {
+  const poll = card[kind];
+  if (!assignedOnlyAllowsCard(board, userId, card)) {
+    try {
+      require('/server/lib/securityLog').record({
+        key: 'authz.vote-scope', action: 'blocked', userId, source: `card:${kind}`,
+        detail: 'Assigned-only member tried to vote on an unassigned card.',
+      });
+    } catch (e) { /* logging must never break the guard */ }
+    throw new Meteor.Error('not-authorized');
+  }
+  if (!(allowIsBoardMember(userId, board) || poll?.allowNonBoardMembers ||
+      await canEditCardOrLinkedCard(userId, card, board))) {
+    throw new Meteor.Error('not-authorized');
+  }
+  const now = new Date();
+  const active = kind === 'poker' ? poll?.question === true : poll?.question?.trim();
+  if (!active || (poll.end != null && !(poll.end > now))) {
+    throw new Meteor.Error('vote-closed');
+  }
+  return {
+    _id: card._id,
+    boardId: card.boardId,
+    ...assignedOnlyCardScope(board, userId),
+    [`${kind}.question`]: poll.question,
+    $or: [{ [`${kind}.end`]: null }, { [`${kind}.end`]: { $gt: now } }],
+  };
 }
 
 Meteor.methods({
@@ -582,20 +613,10 @@ Meteor.methods({
     const board = (await ReactiveCache.getBoard(card.boardId)) || (await Boards.findOneAsync(card.boardId));
     if (!board) throw new Meteor.Error('not-found');
 
-    const isMember = allowIsBoardMember(this.userId, board) ||
-      await canEditCardOrLinkedCard(this.userId, card, board);
-    const allowNBM = !!(card.poker && card.poker.allowNonBoardMembers);
-    if (!(isMember || allowNBM)) {
-      throw new Meteor.Error('not-authorized');
-    }
-
-    let mod = card.setPoker(this.userId, state);
-    if (!mod || typeof mod !== 'object') mod = {};
-    mod.$set = Object.assign({}, mod.$set, {
-      modifiedAt: new Date(),
-      dateLastActivity: new Date(),
-    });
-    return await Cards.updateAsync({ _id: cardId }, mod);
+    const selector = await voteSelector(this.userId, card, board, 'poker');
+    const modifier = card.pokerModifier(this.userId, state);
+    modifier.$set = { modifiedAt: new Date(), dateLastActivity: new Date() };
+    return await Cards.updateAsync(selector, modifier);
   },
 
   async 'cards.setPokerQuestion'(cardId, question, allowNonBoardMembers) {
@@ -859,13 +880,7 @@ Meteor.methods({
     const board = (await ReactiveCache.getBoard(card.boardId)) || (await Boards.findOneAsync(card.boardId));
     if (!board) throw new Meteor.Error('not-found');
 
-    const isMember = allowIsBoardMember(this.userId, board) ||
-      await canEditCardOrLinkedCard(this.userId, card, board);
-    const allowNBM = !!(card.vote && card.vote.allowNonBoardMembers);
-    if (!(isMember || allowNBM)) {
-      throw new Meteor.Error('not-authorized');
-    }
-
+    const selector = await voteSelector(this.userId, card, board, 'vote');
     let modifier;
     if (forIt === true) {
       modifier = {
@@ -889,7 +904,7 @@ Meteor.methods({
       };
     }
 
-    return await Cards.updateAsync({ _id: cardId }, modifier);
+    return await Cards.updateAsync(selector, modifier);
   },
 
   async copyCard(cardId, boardId, swimlaneId, listId, insertAtTop, mergeCardValues) {

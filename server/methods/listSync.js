@@ -393,12 +393,20 @@ const listSyncMethods = {
 
     const list = await Lists.findOneAsync(listId);
     if (!list) throw new Meteor.Error('list-not-found', 'List not found.');
-    await assertListWriteAccess(this.userId, list);
+    const initialBoard = await assertListWriteAccess(this.userId, list);
+    if (assignedOnlyCardScope(initialBoard, this.userId)) throw new Meteor.Error('not-authorized');
 
     return withListSyncLease(listId, async ({ assertCurrent }) => {
       const list = await Lists.findOneAsync(listId);
       if (!list) throw new Meteor.Error('list-not-found', 'List not found.');
       const board = await assertListWriteAccess(this.userId, list);
+      if (assignedOnlyCardScope(board, this.userId)) throw new Meteor.Error('not-authorized');
+
+      // Configuring a source affects the whole list, even when clearing it.
+      const assertFullAccess = async () => {
+        await assertCurrent();
+        if (await assertConflictAccess(this.userId, list)) throw new Meteor.Error('not-authorized');
+      };
       if (config?.type === 'openproject' && config.fields?.includes('openProjectHierarchy') && !board.hasAdmin(this.userId)) {
         throw new Meteor.Error('not-authorized');
       }
@@ -411,7 +419,7 @@ const listSyncMethods = {
       }
       const targetMapping = source && Object.hasOwn(boardSyncTargetPatterns, source.type);
       if (config?.setupBoardId && (!source || (!targetMapping && !source.statusId && !source.filterId) || list.boardId !== config.setupBoardId || list.archived ||
-          list.syncSource?.type || assignedOnlyCardScope(board, this.userId))) {
+          list.syncSource?.type)) {
         throw new Meteor.Error('sync-config-changed');
       }
       if (config?.useImportedStatus && (!board.importSyncSource ||
@@ -478,8 +486,7 @@ const listSyncMethods = {
           'This list has legacy Sync cards without a known source. Configure Sync in a new list.');
       }
       if (oldKey) {
-        await assertCurrent();
-        await assertConflictAccess(this.userId, list);
+        await assertFullAccess();
         await Cards.updateAsync({ ...legacyCards, syncSourceType: list.syncSource.type },
           { $set: { syncSourceKey: oldKey } }, { multi: true });
       }
@@ -492,7 +499,7 @@ const listSyncMethods = {
         (!previousCredential.sourceKey || previousCredential.sourceKey === sourceKey)) {
         credential = { ...previousCredential, sourceKey };
       } else if (source && config.reuseImportCredential) {
-        await assertConflictAccess(this.userId, list);
+        await assertFullAccess();
         const saved = await readImportSyncCredential(list.boardId, this.userId, source);
         if (!saved) throw new Meteor.Error('invalid-sync-source', 'Enter the Sync credential again.');
         credential = { token: saved.token, username: saved.username, sourceKey };
@@ -583,11 +590,7 @@ const listSyncMethods = {
         return await commitSyncConfiguration({ lists: Lists, credentials: ListSyncCredentials,
           list, source: publicSource,
           credential: credential && { ...credential, runAsUserId: this.userId },
-          previousCredential, assertCurrent: async () => {
-            await assertCurrent();
-            const assigned = await assertConflictAccess(this.userId, list);
-            if (config?.setupBoardId && assigned) throw new Meteor.Error('not-authorized');
-          } });
+          previousCredential, assertCurrent: assertFullAccess });
       } catch (error) {
         if (error.code === 'sync-config-changed') {
           throw new Meteor.Error(error.code, error.message);

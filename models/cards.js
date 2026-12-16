@@ -4189,19 +4189,19 @@ Cards.helpers({
     return Cards.updateAsync(this.getRealId(), { $unset: { 'poker.end': '' } });
   },
 
-  setPoker(userId, state) {
+  pokerModifier(userId, state) {
     const pokerFields = ['one', 'two', 'three', 'five', 'eight', 'thirteen', 'twenty', 'forty', 'oneHundred', 'unsure'];
     const pullFields = {};
     pokerFields.forEach(f => { pullFields[`poker.${f}`] = userId; });
 
     if (pokerFields.includes(state)) {
       delete pullFields[`poker.${state}`];
-      return Cards.updateAsync(this.getRealId(), {
+      return {
         $pull: pullFields,
         $addToSet: { [`poker.${state}`]: userId },
-      });
+      };
     } else {
-      return Cards.updateAsync(this.getRealId(), { $pull: pullFields });
+      return { $pull: pullFields };
     }
   },
 
