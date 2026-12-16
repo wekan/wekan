@@ -339,3 +339,16 @@ test('MeisterTask section lookup and Sync use section IDs and preserve project S
   }, { title: 'Updated title' }, () => true);
   assert.equal(changed, false);
 });
+
+test('MeisterTask import suggests only unambiguous project and section mappings', async () => {
+  const { parseMeisterTaskApi } = await import('../models/lib/meisterTaskApiFormat.js');
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity');
+  const plan = key => plannedApiImportSource('meistertaskapi', undefined, key);
+  assert.deepEqual(plan('8'), { type: 'meistertaskapi', url: 'https://www.meistertask.com', projectKey: '8' });
+  for (const key of ['8/20', '0', '9007199254740992', 8]) assert.equal(plan(key), undefined);
+  const sections = [section, { ...section, id: 21 }];
+  const parse = tasks => parseMeisterTaskApi({ project, sections, tasks });
+  assert.deepEqual(parse([open]).importStatusIds, { 'Review (20)': '20', 'Review (21)': '21' });
+  const unconfirmed = { ...completed, section_id: 99, section_name: 'Review (20)' };
+  assert.deepEqual(parse([open, unconfirmed]).importStatusIds, { 'Review (21)': '21' });
+});

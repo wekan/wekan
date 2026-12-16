@@ -10,6 +10,9 @@ export function parseMeisterTaskApi({
   const wants = field => !fields?.length || fields.includes(field);
   const names = distinctTaskListTitles(new Map(sections.map(section => [section.id, section.name.trim()])));
   const columns = new Set(names.values());
+  const sectionIds = new Map([...names]
+    .filter(([id]) => Number.isSafeInteger(id) && id > 0)
+    .map(([id, title]) => [title, String(id)]));
   const peopleNames = new Map();
   const personCounts = new Map();
   for (const person of Array.isArray(people) ? people : []) {
@@ -44,6 +47,8 @@ export function parseMeisterTaskApi({
   let skippedAttachments = 0;
   const tasks = source.map(item => {
     const column = names.get(item.section_id) || (typeof item.section_name === 'string' && item.section_name.trim()) || 'Imported';
+    // A fallback name can coincide with a real section without belonging to it.
+    if (!names.has(item.section_id)) sectionIds.delete(column);
     columns.add(column);
     const id = String(item.id);
     const due = parseDate(item.due);
@@ -93,6 +98,7 @@ export function parseMeisterTaskApi({
     };
   });
   return { board: { name: project.name.trim() }, columns: [...columns].map(title => ({ title })),
+    importStatusIds: Object.fromEntries(sectionIds),
     swimlanes: [{ name: 'Default' }], tasks,
     warnings: [
       ...(wants('dates') && intervalsUnavailable ? [{ path: '/workIntervals', reason: 'MeisterTask work intervals were unavailable.' }] : []),

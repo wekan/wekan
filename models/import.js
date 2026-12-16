@@ -825,6 +825,7 @@ Meteor.methods({
         : importSource === 'mondayapi' ? board.board?.id
         : importSource === 'asana' ? board.project?.gid
         : importSource === 'clickupapi' ? String(board.list?.id ?? '')
+        : importSource === 'meistertaskapi' && Number.isSafeInteger(board.project?.id) ? String(board.project.id)
         : importSource === 'kanbanflow' ? board.board?._id : undefined;
       if (data.apiImportProject && data.apiImportProject === containerId) {
         const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
