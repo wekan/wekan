@@ -105,7 +105,11 @@ the existing card when the destination confirms the new status. Missing
 tasks stay in their current WeKan lists. Whole-list mappings include
 shared tasks and block status mappings for the same ClickUp list.
 Choose an Asana project and look up its sections to map individual
-WeKan lists by `project/section` ID. When the destination confirms the
+WeKan lists by `project/section` ID. A direct API import suggests the
+selected project's sections in List Sync and Board Settings. A subtask
+without a membership in that project follows its nearest ancestor with
+one. A subtask with its own membership keeps its own section.
+When the destination confirms the
 task's section, Sync moves the existing card within that project. Cards
 for the task's other project memberships stay in their own lists. A
 whole-project mapping blocks section mappings for that project.

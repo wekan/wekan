@@ -171,6 +171,9 @@ test('Asana section Sync follows selected-project memberships and keeps nested t
     [{ id: '20/81', name: 'Review (81)' }, { id: '20/82', name: 'Review (82)' }]);
   assert.deepEqual((await fetchForSync(credentials, '20/81', request, ['subtasks'])).data.map(row => row.gid), ['21', '23']);
   assert.deepEqual((await fetchForSync(credentials, '20/82', request)).data.map(row => row.gid), ['22']);
+  const nested = parseAsana(await fetchForSync(credentials, '20', request, ['subtasks']));
+  assert.deepEqual(nested.tasks.map(task => [task.externalId, nested.importStatusIds[task.column_name]]),
+    [['21', '81'], ['22', '82'], ['23', '81']]);
   const whole = await fetchForSync(credentials, '20', request);
   assert.deepEqual(parseAsana(whole).tasks.map(task => task.column_name), ['Review (81)', 'Review (82)']);
   await assert.rejects(() => fetchForSync(credentials, '20/89', request), /did not confirm the selected section/);
@@ -178,4 +181,28 @@ test('Asana section Sync follows selected-project memberships and keeps nested t
   await assert.rejects(() => fetchForSync(credentials, '20/81', request, ['subtasks']), /inconsistent section memberships/);
   task.memberships = [membership('20', '81'), membership('20', '82')];
   await assert.rejects(() => fetchForSync(credentials, '20/81', request), /multiple memberships/);
+});
+
+test('Asana import follows the nearest membership in the selected project, independent of task order', async () => {
+  const { parseAsana } = await import('../models/lib/externalParsers.js');
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity.js');
+  const parse = data => parseAsana({ project: { gid: '20', name: 'Selected' }, data });
+  const membership = (project, gid, name) => ({ project: { gid: project }, section: { gid, name } });
+  const ready = membership('20', '81', 'Ready');
+  const other = membership('19', '82', 'Elsewhere');
+  const child = (gid, parent, ...memberships) => ({ gid, name: gid, parent: { gid: parent }, memberships });
+  const root = { gid: '1', name: 'Parent', memberships: [other, ready] };
+  const imported = parse([child('3', '2'), child('2', '1', other), root,
+    child('4', '1', other, membership('20', '83', 'Review')),
+    child('5', '1', { project: { gid: '20' }, section: null }),
+    child('6', '7'), child('7', '6'), child('8', '99', other)]);
+  assert.deepEqual(imported.tasks.map(task => task.column_name),
+    ['Ready', 'Ready', 'Ready', 'Review', 'In Progress', 'In Progress', 'In Progress', 'In Progress']);
+  assert.deepEqual(imported.importStatusIds, { Ready: '81', Review: '83' });
+  assert.deepEqual(parse([root, child('4', '1', membership('20', '84', 'Ready'))]).importStatusIds, {});
+  assert.deepEqual(parse([child('2', '1', ready, ready), child('3', '2')]).importStatusIds, {});
+  const source = plannedApiImportSource('asana', 'https://other.example.test', '20');
+  assert.equal(source.url, 'https://app.asana.com');
+  assert.equal(source.projectKey, '20');
+  assert.equal(plannedApiImportSource('asana', undefined, '20/81'), undefined);
 });

@@ -1479,16 +1479,47 @@ function asanaUser(user) {
   return user && (user.email || user.name || user.gid) || undefined;
 }
 
+// A task without a membership in the selected project follows its nearest
+// ancestor with one. Cache chains so deep or unordered exports stay linear.
+function asanaProjectSections(items, projectId) {
+  const resolved = new Map();
+  if (typeof projectId !== 'string' || !/^\d{1,32}$/.test(projectId)) return resolved;
+  const byId = new Map(items.map(item => [item.gid, item]));
+  for (const item of items) {
+    const chain = new Set();
+    let task = item;
+    while (task && !resolved.has(task) && !chain.has(task)) {
+      const memberships = (Array.isArray(task.memberships) ? task.memberships : [])
+        .filter(membership => membership?.project?.gid === projectId);
+      if (memberships.length) {
+        resolved.set(task, memberships.length === 1 ? memberships[0].section : undefined);
+        break;
+      }
+      chain.add(task);
+      task = task.parent?.gid ? byId.get(task.parent.gid) : undefined;
+    }
+    const section = resolved.get(task);
+    for (const child of chain) resolved.set(child, section);
+  }
+  return resolved;
+}
+
 export function parseAsana(data) {
+  const sectionIds = new Map();
   const items = Array.isArray(data) ? data : (Array.isArray(data.data) ? data.data : []);
+  const sections = asanaProjectSections(items, data.project?.gid);
   const listed = new Set(items.map(t => t && t.gid).filter(Boolean).map(String));
   const unsupported = [];
   const tasks = items.map((t, index) => {
     const at = `/data/${index}`;
-    const section =
-      (t.memberships && t.memberships[0] && t.memberships[0].section &&
-        t.memberships[0].section.name) ||
-      (t.completed ? 'Done' : 'In Progress');
+    const membershipSection = sections.has(t) ? sections.get(t) : t.memberships?.[0]?.section;
+    const section = membershipSection?.name || (t.completed ? 'Done' : 'In Progress');
+    if (sections.has(t)) {
+      const id = typeof membershipSection?.gid === 'string' && /^\d{1,32}$/.test(membershipSection.gid) &&
+        typeof membershipSection.name === 'string' && membershipSection.name.trim() ? membershipSection.gid : null;
+      if (!sectionIds.has(section)) sectionIds.set(section, id);
+      else if (sectionIds.get(section) !== id) sectionIds.set(section, null);
+    }
     const custom = {};
     (Array.isArray(t.custom_fields) ? t.custom_fields : []).forEach(field => {
       const value = asanaCustomValue(field);
@@ -1567,6 +1598,7 @@ export function parseAsana(data) {
   // Milestone tasks as releases; Asana has no sprint record.
   const scrum = asanaScrumPlanning(items);
   return {
+    importStatusIds: Object.fromEntries([...sectionIds].filter(([, id]) => id)),
     board: { name: (data.project && data.project.name)
       || (items[0] && items[0].memberships && items[0].memberships[0] && items[0].memberships[0].project
         && items[0].memberships[0].project.name)
