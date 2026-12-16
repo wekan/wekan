@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.64 2026-12-16 WeKan ® release
 
 **In short:** The recovered **RISC-V Snaps** for v13.61 and v13.62
 passed startup and desktop registration under strict confinement on Ubuntu.

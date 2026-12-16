@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.64 2026-12-16 WeKan ® release
 
 The recovered **RISC-V Snaps** for v13.61 and v13.62
 passed startup and desktop registration under strict confinement on Ubuntu.
@@ -13,7 +13,7 @@ Imported **YouTrack** boards can retain their Sync source.
 With self-registration off, only site admins can invite people to register
 unless an admin explicitly enables domain invitations.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.64](CHANGELOG-big.md#v1364-2026-12-16-wekan--release)
 
 # v13.63 2026-12-16 WeKan ® release
 
@@ -51,13 +51,3 @@ list’s **Sync source**. Release builds can find a missing platform binary
 in an earlier FerretDB release.
 
 [All changes in v13.60](CHANGELOG-big.md#v1360-2026-12-16-wekan--release)
-
-# v13.59 2026-12-15 WeKan ® release
-
-The **Unix bundle launcher** now shuts down WeKan and its
-bundled FerretDB when it receives a stop signal. **List permissions** now
-apply when moving entire lists and swimlanes in a selection. WeKan also
-checks **Cloud Panel customer identities**, **OIDC invitations** and
-**Shop order destinations** before granting access.
-
-[All changes in v13.59](CHANGELOG-big.md#v1359-2026-12-15-wekan--release)
