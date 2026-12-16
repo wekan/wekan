@@ -102,7 +102,7 @@ Which databases WeKan supports
 **In short:** The recovered v13.63 **FreeBSD ARM64** ZIP and single-file
 executable and both **RISC-V Snaps** passed startup checks.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
-and Board Settings.
+and Board Settings. **Plane** imports also suggest workflow states.
 
 This release fixes the following import and sync issues:
 
@@ -122,6 +122,16 @@ Board Settings preselects the imported YouTrack, TickTick or Azure DevOps
 project, or the Microsoft Lists site and list. Enter a token to look up
 workflow states, columns or choices. Switching providers clears the
 previous selection.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d72d903d0b87a5a5a810bc61c5d7d850975f8628">Match imported Plane lists to workflow states</a>. Thanks to xet7.</summary>
+
+Board Settings and List Sync suggest the original Plane state for each
+imported list. Cards use the same project and state IDs for Sync. States
+with identical names stay separate. A list containing items with unknown
+states gets no state suggestion.
 
 </details>
 
