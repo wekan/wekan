@@ -39,6 +39,11 @@ same from a script through the REST API.
    **People** to import individual task assignees as card members using
    the selected import people mode.
 
+After import, Board Settings and List Sync suggest the Teamwork site,
+project and task lists. Review the IDs beside duplicate list names before
+saving. Empty task lists have mappings too. Editing a fetched project’s
+JSON before importing it discards these suggestions.
+
 ### Sync a project with an existing list
 
 1. Open a list's menu, select **Sync Settings**, then select **Teamwork**.

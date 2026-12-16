@@ -263,6 +263,8 @@ test('Teamwork maps named task lists and rejects write-back after a task moves',
   assert.deepEqual((await fetchForSync(credentials, '70/71', request)).tasks.map(row => row.id), [72]);
   assert.deepEqual((await fetchForSync(credentials, '70/74', request)).tasks.map(row => row.id), [73]);
   const whole = await fetchForSync(credentials, '70', request);
+  assert.deepEqual(parseTeamworkApi(whole).importStatusIds,
+    { 'Review (71) (2)': '71', 'Review (74)': '74', 'Review (71)': '76' });
   assert.deepEqual(parseTeamworkApi(whole).tasks.map(row => row.column_name), ['Review (71) (2)', 'Review (74)']);
   await assert.rejects(() => fetchForSync(credentials, '70/75', request), /did not confirm the selected task list/);
   wrongList = true;
@@ -271,4 +273,15 @@ test('Teamwork maps named task lists and rejects write-back after a task moves',
     assert.equal(method, 'GET');
     return { task: { ...task, tasklistId: 74 } };
   }, { title: 'Updated' }, () => true), false);
+});
+
+test('Teamwork import suggests Sync only for a project at a site root', () => {
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity');
+  const url = 'https://example.teamwork.com';
+  const plan = (key, site = url) => plannedApiImportSource('teamworkapi', site, key);
+  assert.deepEqual(plan('70', url + '/'), { type: 'teamworkapi', url, projectKey: '70' });
+  for (const key of ['0', '70/71', '70 ', '']) assert.equal(plan(key), undefined);
+  for (const site of ['http://example.teamwork.com', url + '/projects', url + '?query', 'https://user@example.teamwork.com', '']) {
+    assert.equal(plan('70', site), undefined);
+  }
 });

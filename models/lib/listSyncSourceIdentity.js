@@ -306,6 +306,15 @@ function plannedApiImportSource(type, url, projectKey) {
     try { return normalizeSyncSource({ type, projectKey }); }
     catch (_) { return undefined; }
   }
+  if (type === 'teamworkapi') {
+    if (typeof projectKey !== 'string' || !/^[1-9]\d{0,15}$/.test(projectKey)) return undefined;
+    try {
+      const source = normalizeSyncSource({ type, url, projectKey });
+      const site = new URL(url);
+      const local = ['localhost', '127.0.0.1', '[::1]'].includes(site.hostname);
+      return site.pathname === '/' && (site.protocol === 'https:' || local) ? source : undefined;
+    } catch (_) { return undefined; }
+  }
   if (type === 'kanbanflow') {
     return typeof projectKey === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(projectKey)
       ? normalizeSyncSource({ type, projectKey }) : undefined;

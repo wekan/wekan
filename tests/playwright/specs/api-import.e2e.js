@@ -387,6 +387,10 @@ const syncFormFixtures = [
     columnId: '92-1/4-1', data: { issues: [{ id: '2-7', idReadable: 'EX-1', summary: 'Form issue',
       customFields: [{ $type: 'StateIssueCustomField', name: 'Workflow', projectCustomField: { id: '92-1' },
         value: { id: '4-1', name: 'Ready' } }] }] } },
+  { type: 'teamworkapi', url: 'https://example.teamwork.com', id: '70', externalId: '72',
+    columnId: '71', data: { project: { id: 70, name: 'Form project' },
+      tasklists: [{ id: 71, projectId: 70, name: 'Ready' }, { id: 73, projectId: 70, name: 'Ready' }],
+      tasks: [{ id: 72, projectId: 70, tasklistId: 71, name: 'Form issue', status: 'active' }] } },
   { type: 'meistertaskapi', url: 'https://www.meistertask.com', id: '8', externalId: '30',
     columnId: '20', data: { meistertask: true, project: { id: 8, name: 'Form project' },
       sections: [{ id: 20, project_id: 8, name: 'Ready' }],
@@ -476,7 +480,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           await expect(form.locator('#board-sync-source-lists option[value="target"]')).toHaveAttribute('label', 'Workflow target');
           expect(await page.evaluate(() => window.__columnLookup)).toEqual([boardId, type, type === 'kanbanflow' ? '' : project.id]);
           if (columnId) {
-            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi'].includes(type) ? projectKey : project.id;
+            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
             expect(JSON.parse(card.syncSourceKey)).toEqual([type, url, cardScope]);
             await expect(form.locator('[data-list-id="' + card.listId + '"]')).toHaveValue(projectKey);
           }

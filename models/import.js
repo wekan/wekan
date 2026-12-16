@@ -809,8 +809,10 @@ Meteor.methods({
       }
     }
     if (Meteor.isServer) {
-      const projectMatches = data.apiImportProject && data.apiImportProject === board.project?.id;
-      const projectSource = ['youtrackapi', 'azuredevopsapi', 'ticktickapi', 'todoistapi', 'planeapi'].includes(importSource);
+      const projectId = importSource === 'teamworkapi'
+        ? require('./lib/teamworkApiFormat').teamworkId(board.project?.id) : board.project?.id;
+      const projectMatches = data.apiImportProject && data.apiImportProject === projectId;
+      const projectSource = ['youtrackapi', 'azuredevopsapi', 'ticktickapi', 'todoistapi', 'planeapi', 'teamworkapi'].includes(importSource);
       const sourceUrl = projectSource ? data.apiImportUrl ?? data.attachmentAuth?.url : data.attachmentAuth?.url;
       if ((['jira', 'openproject'].includes(importSource) && sourceUrl && data.apiImportProject) ||
           (projectSource && projectMatches && (['ticktickapi', 'todoistapi'].includes(importSource) || sourceUrl))) {

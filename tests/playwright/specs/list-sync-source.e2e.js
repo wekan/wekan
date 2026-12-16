@@ -2014,7 +2014,25 @@ test('Teamwork API imports a project and List Sync updates its stable task ID', 
       { _id: priority._id, value: 'High' },
       { _id: estimate._id, value: 31 / 60 },
     ]));
-    expect(db.findOne('lists', { boardId: importedBoardId, title: 'Empty list' })).toBeTruthy();
+    const empty = db.findOne('lists', { boardId: importedBoardId, title: 'Empty list' });
+    for (const [id, projectKey] of [[imported.listId, '70/71'], [empty._id, '70/73']]) {
+      expect(await call(page, 'listSyncImportSource', id)).toEqual({
+        type: 'teamworkapi', url: sign.url, projectKey, hasCredential: false,
+      });
+    }
+    expect(imported.syncExternalId).toBe('72');
+    await call(page, 'setListSyncSource', imported.listId, {
+      type: 'teamworkapi', projectKey: '70/71', ...sign, fields: ['title'],
+    });
+    try {
+      expect(await call(page, 'syncListNow', imported.listId)).toMatchObject({ created: 0 });
+      teamworkTasks[0].name = 'Renamed in Teamwork';
+      expect(await call(page, 'syncListNow', imported.listId)).toMatchObject({ created: 0, updated: 1 });
+      expect(db.findOne('cards', { _id: imported._id }).title).toBe('Renamed in Teamwork');
+    } finally {
+      teamworkTasks[0].name = 'Teamwork task';
+      db.deleteMany('listSyncCredentials', { listId: imported.listId });
+    }
     await openSync(page, listId);
     await page.locator('.js-list-sync-type').selectOption({ label: 'Teamwork' });
     await page.locator('.js-list-sync-url').fill(sign.url);

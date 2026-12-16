@@ -104,5 +104,6 @@ export function parseTeamworkApi(document, fields) {
     };
   });
   return { board: { name: document.project.name },
+    importStatusIds: Object.fromEntries([...lists].map(([id, title]) => [title, id])),
     columns: [...lists.values()].map(title => ({ title })), tasks, unsupported };
 }
