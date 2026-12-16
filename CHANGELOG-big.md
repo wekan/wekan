@@ -102,6 +102,7 @@ Which databases WeKan supports
 **In short:** The recovered v13.63 **FreeBSD ARM64** ZIP and single-file
 executable and both **RISC-V Snaps** passed startup checks.
 **KanbanFlow** import and Sync now stop on incomplete task pages.
+**Jira** imports preserve explicitly empty choices.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
 and Board Settings. TickTick and KanbanFlow suggest columns.
 **monday.com** suggests groups. **Todoist** and **Asana** suggest sections.
@@ -232,6 +233,15 @@ reads at the page limit now stop the operation before it applies changes.
 After a direct API import, List Sync and Board Settings use the original
 board and column IDs. Columns with identical names stay separate, and
 cards in the same column share a mapping across swimlanes.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/277b5636472ede4405c151ae8f074c77f89755cb">Preserve empty Jira select and radio fields</a>. Thanks to xet7.</summary>
+
+Jira import keeps explicit nulls in single-select, multi-select and radio
+fields as empty selections. They survive Jira JSON transfers. API export
+clears only writable, optional fields and skips omitted source fields.
 
 </details>
 
