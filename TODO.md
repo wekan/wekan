@@ -256,8 +256,8 @@ details; WeKan's are below.
   checkouts with Git line-ending conversion enabled and disabled. A local
   Linux ARM64 build also passed the database tools, API, Chromium, Firefox
   and restart checks. The hosted matrix still needs to run on the fix.
-- wekango: confirm the review of the new mongo-tools license notices (only
-  permissive attributions changed).
+- wekango: confirm the mongo-tools license notice review. The byte comparison,
+  changed notice inventory and packaging checks are recorded in the changelog.
 
 ## Repositories left out, and why
 
