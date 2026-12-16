@@ -7,7 +7,7 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The recovered **v13.61 RISC-V Snaps** for WeKan and Ondra
+The recovered **RISC-V Snaps** for v13.61 and v13.62
 passed startup and desktop registration under strict confinement on Ubuntu.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
