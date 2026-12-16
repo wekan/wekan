@@ -243,6 +243,11 @@ details; WeKan's are below.
 - Attach the recovered v13.57 ARMHF AppImage and both checksums from
   `.tools/recovery/v13.57-armhf-appimage/` to the
   [v13.57 release](https://github.com/wekan/wekan/releases/tag/v13.57).
+- Correct the patched version in
+  [GHSA-f3jc-rx74-57pg](https://github.com/wekan/wekan/security/advisories/GHSA-f3jc-rx74-57pg)
+  to v13.63 and include v13.62 in the affected range. The public advisory
+  lists v13.62 as patched, but the v13.62 tag predates the fix and v13.63
+  contains it.
 - Verify hosted CodeQL results for Caddy WeKan after the typed history
   selector fix. The December 16 hosted report still lists history alerts
   176–177, 189–190 and 192–198 on the previous source. The local
