@@ -252,6 +252,10 @@ Jira import and JSON export preserve explicit nulls for number, URL,
 single-line text, date and date-time fields. Numeric zero stays zero.
 API export can carry these clears to writable, optional fields.
 
+[Verified board and list JSON exports](https://github.com/wekan/wekan/commit/5dbd33e8f5b04c2a9b5762566b954c70090e6e62)
+with a running WeKan server. Reimport preserved nine cleared fields on
+one card and a zero with all other fields omitted on another.
+
 </details>
 
 This release records completed build verification:
