@@ -113,6 +113,15 @@ sign-in, and registered the desktop launchers for their respective brands.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/dc7e1a5446382acd66594125ec07dc65934f0a73">Verify PDF preview navigation in a Linux ARM64 single file</a>. Thanks to xet7.</summary>
+
+The upload, navigation and reopening test passed in Chromium against a
+single-file executable rebuilt from the released v13.59 Linux ARM64 ZIP.
+The same test passed against the published ARM64 Docker image.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.62 2026-12-16 WeKan ® release
