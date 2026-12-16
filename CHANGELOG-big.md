@@ -171,6 +171,16 @@ and all 19 notice collection and packaging tests passed.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6dc8521ce0e4c5815bdb1062aa57bc8abaf5ef2d">Rebuild the v13.60 WeKan and Ondra RISC-V Snaps</a>. Thanks to xet7.</summary>
+
+Both packages were rebuilt from the published v13.60 ZIP using the
+RISC-V Snap template. The recovery verified 31,165 staged application
+files against the ZIP, passed the telemetry audit, and checked both
+package manifests and checksums.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.61 2026-12-16 WeKan ® release
