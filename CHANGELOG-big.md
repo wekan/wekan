@@ -102,8 +102,9 @@ Which databases WeKan supports
 **In short:** The recovered v13.63 **FreeBSD ARM64** ZIP and single-file
 executable and both **RISC-V Snaps** passed startup checks.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
-and Board Settings. TickTick suggests column mappings. **Plane**, **Linear**,
-YouTrack and Azure DevOps suggest workflow states.
+and Board Settings. TickTick suggests columns and **Todoist** suggests
+sections. **Plane**, **Linear**, YouTrack and Azure DevOps suggest
+workflow states.
 
 This release fixes the following import and sync issues:
 
@@ -174,6 +175,15 @@ Missing values and ambiguous workflow fields leave the mapping open.
 List Sync and Board Settings use the team and state IDs from a fetched
 Linear board. Imported cards keep their issue IDs. Lists with the same
 state name stay separate, and editing the JSON clears the suggestions.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c0a1f17344e8b8a9a04e3d5957bbc707e470e3fe">Suggest Todoist sections after API import</a>. Thanks to xet7.</summary>
+
+List Sync and Board Settings distinguish sections with the same name by
+their IDs. A section named Inbox gets its own list. Project discussions
+and tasks outside active sections stay in the default Inbox.
 
 </details>
 
