@@ -1,3 +1,4 @@
+import { verifiedEmailAddresses, emailDomain } from '/models/lib/orgAutoAddByDomain';
 const { CALENDAR_SYSTEM_IDS } = require('/imports/lib/calendarSystems');
 import { Meteor } from 'meteor/meteor';
 import { ReactiveCache, ReactiveMiniMongoIndex } from '/imports/reactiveCache';
@@ -1883,21 +1884,9 @@ Users.helpers({
   sharesOrgOrTeamWith(otherUser) {
     return this.sharesOrgWith(otherUser) || this.sharesTeamWith(otherUser);
   },
-  // #5850: the email-address domain(s) of this user, used for domain-based board
-  // sharing (board.domains). Lower-cased; primary email's domain.
+  // #5850: only verified addresses establish domain-based board access.
   emailDomains() {
-    const domains = [];
-    (this.emails || []).forEach((email) => {
-      const addr = (email && email.address) || '';
-      const at = addr.lastIndexOf('@');
-      if (at !== -1) {
-        const domain = addr.slice(at + 1).toLowerCase().trim();
-        if (domain && !domains.includes(domain)) {
-          domains.push(domain);
-        }
-      }
-    });
-    return domains;
+    return [...new Set(verifiedEmailAddresses(this.emails).map(emailDomain).filter(Boolean))];
   },
   orgsUserBelongs() {
     if (this.orgs) {

@@ -156,7 +156,7 @@ import {
 } from '/models/lib/notificationCleanup';
 import { chooseInviteEmailLanguage } from '/models/lib/inviteEmailLanguage';
 import { paginateDomains } from '/models/lib/domainTablePage';
-import { orgsToAutoAddForEmail } from '/models/lib/orgAutoAddByDomain';
+import { verifiedEmailAddresses, orgsToAutoAddForEmail } from '/models/lib/orgAutoAddByDomain';
 const { grantOf, planGain, planLoss, updateFor, groupChanges } = require('/models/lib/groupBoardMembership');
 
 // #4593: when a team is assigned to a board (addBoardTeamPopup), every user in
@@ -2129,7 +2129,7 @@ Meteor.methods({
 // #5351: honour the Organization setting "Automatically add users with the
 // domain name". Each org may store a domain in `orgAutoAddUsersWithDomainName`;
 // when a new user signs up, every org whose configured domain matches the
-// domain part of the user's email(s) must gain that user as a member. The
+// domain part of a verified address must gain that user as a member. The
 // membership shape is the same `{ orgId, orgDisplayName }` used everywhere else
 // (see editUser / admin People UI). This mutates `user.orgs` in place BEFORE the
 // document is inserted, so the membership is stored atomically with the user and
@@ -2159,7 +2159,7 @@ const addDefaultOauthOrganization = async user => {
 
 const autoAddOrgsByDomain = async user => {
   try {
-    const emails = Array.isArray(user.emails) ? user.emails : [];
+    const emails = verifiedEmailAddresses(user.emails);
     if (!emails.length) return;
 
     const orgs = await ReactiveCache.getOrgs({
@@ -2171,8 +2171,8 @@ const autoAddOrgsByDomain = async user => {
       (user.orgs || []).map(o => o && o.orgId).filter(Boolean),
     );
     const toAdd = [];
-    emails.forEach(e => {
-      orgsToAutoAddForEmail(e && e.address, orgs).forEach(orgId => {
+    emails.forEach(address => {
+      orgsToAutoAddForEmail(address, orgs).forEach(orgId => {
         if (seen.has(orgId)) return;
         seen.add(orgId);
         const org = orgs.find(o => o._id === orgId);

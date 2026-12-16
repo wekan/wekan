@@ -6,11 +6,19 @@
 //
 // #5351: an organization can store an email domain in
 // `orgAutoAddUsersWithDomainName`. When a new user signs up, every organization
-// whose configured domain equals the domain part of the user's email must gain
+// whose configured domain equals the domain part of a verified email must gain
 // that user as a member. The sign-up hook never read this field, so the feature
 // did nothing. This helper is the pure decision extracted from that hook so it
 // can be unit-tested without Meteor: given an email and the list of orgs, it
 // returns the ids of the orgs the user should be auto-added to.
+
+// Verification belongs to the individual address, not the account.
+function verifiedEmailAddresses(emails) {
+  if (!Array.isArray(emails)) return [];
+  return emails
+    .filter(email => email && email.verified === true && typeof email.address === 'string')
+    .map(email => email.address);
+}
 
 // Return the lower-cased domain part of an email address (the text after the
 // last '@'), or '' when there is no usable domain. Whitespace is trimmed.
@@ -59,6 +67,7 @@ function orgsToAutoAddForEmail(email, orgs) {
 }
 
 module.exports = {
+  verifiedEmailAddresses,
   emailDomain,
   normalizeOrgDomain,
   orgsToAutoAddForEmail,

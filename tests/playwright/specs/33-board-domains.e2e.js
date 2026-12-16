@@ -111,10 +111,18 @@ test.describe('#5850 domain-based board sharing', () => {
     const domain = `${db.uid('share').toLowerCase()}.com`;
     const title = db.uid('SharedByDomain');
     const board = db.seedBoard({ ownerId: adminUser.id, title });
+    const hidden = db.seedBoard({ ownerId: adminUser.id, title: db.uid('UnverifiedDomain') });
+    const other = 'other.' + domain;
     try {
+      db.updateOne('boards', { _id: hidden.boardId }, {
+        $set: { domains: [{ domain: other, isActive: true }] },
+      });
       // Put `user` on the shared domain and share the board with that domain.
       db.updateOne('users', { _id: user.id }, {
-        $set: { 'emails.0.address': `member@${domain}`, 'emails.0.verified': true },
+        $set: { emails: [
+          { address: `member@${domain}`, verified: true },
+          { address: `member@${other}`, verified: false },
+        ] },
       });
       db.updateOne('boards', { _id: board.boardId }, {
         $set: { domains: [{ domain, isActive: true }] },
@@ -143,8 +151,10 @@ test.describe('#5850 domain-based board sharing', () => {
         .then(() => true)
         .catch(() => false);
       expect(titleVisible).toBe(true);
+      const hiddenTitle = db.findOne('boards', { _id: hidden.boardId }).title;
+      await expect(page.locator('.board-list-item-name', { hasText: hiddenTitle })).toHaveCount(0);
     } finally {
-      db.cleanup({ boardIds: [board.boardId] });
+      db.cleanup({ boardIds: [board.boardId, hidden.boardId] });
     }
   });
 });

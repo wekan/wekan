@@ -48,18 +48,7 @@ Meteor.methods({
       }));
     }
 
-    // Domains have no per-record flag; include the user's email domains.
-    const domains = [];
-    (user.emails || []).forEach((email) => {
-      const addr = (email && email.address) || '';
-      const at = addr.lastIndexOf('@');
-      if (at !== -1) {
-        const domain = addr.slice(at + 1).toLowerCase().trim();
-        if (domain && !domains.includes(domain)) {
-          domains.push(domain);
-        }
-      }
-    });
+    const domains = user.emailDomains();
     result.domains = domains.map(d => ({ type: 'domain', id: d, name: d }));
 
     return result;
