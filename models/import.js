@@ -609,7 +609,9 @@ Meteor.methods({
         // pasted) - see models/lib/<key>ApiFormat.js.
         check(board, Object);
         try {
-          importedBoard = EXTERNAL_PARSERS[importSource](importedBoard, data.importFields);
+          const options = importSource === 'todoistapi' && data.apiImportProject && data.apiImportProject === board.project?.id
+            ? { forSync: true } : undefined;
+          importedBoard = EXTERNAL_PARSERS[importSource](importedBoard, data.importFields, options);
         } catch (error) {
           throw new Meteor.Error('invalid-import-format', error.message);
         }
@@ -808,10 +810,10 @@ Meteor.methods({
     }
     if (Meteor.isServer) {
       const projectMatches = data.apiImportProject && data.apiImportProject === board.project?.id;
-      const projectSource = ['youtrackapi', 'azuredevopsapi', 'ticktickapi', 'planeapi'].includes(importSource);
+      const projectSource = ['youtrackapi', 'azuredevopsapi', 'ticktickapi', 'todoistapi', 'planeapi'].includes(importSource);
       const sourceUrl = projectSource ? data.apiImportUrl ?? data.attachmentAuth?.url : data.attachmentAuth?.url;
       if ((['jira', 'openproject'].includes(importSource) && sourceUrl && data.apiImportProject) ||
-          (projectSource && projectMatches && (importSource === 'ticktickapi' || sourceUrl))) {
+          (projectSource && projectMatches && (['ticktickapi', 'todoistapi'].includes(importSource) || sourceUrl))) {
         const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
         creator.importSyncSource = plannedApiImportSource(importSource, sourceUrl, data.apiImportProject);
         if (creator.importSyncSource?.type === 'azuredevopsapi') {

@@ -398,3 +398,29 @@ test('Todoist maps active sections and checks section membership before writes',
   await assert.rejects(() => fetchForSync(credentials, 'P1/S1', request), /invalid item/);
   assert.deepEqual(mutations, ['/api/v1/tasks/Task1']);
 });
+
+test('Todoist suggests only active section IDs and reserves Inbox for the project', async () => {
+  const { parseTodoistApi } = await import('../models/lib/todoistApiFormat.js');
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity.js');
+  const result = parseTodoistApi({
+    project: { id: 'P1', name: 'Errands' },
+    sections: [
+      { id: 'S1', name: 'Inbox' }, { id: 'S2', name: 'Inbox' },
+      { id: 'S3', name: 'Old', is_archived: true }, { id: 'S4', name: 'Gone', is_deleted: true },
+      { id: 'bad/id', name: 'Invalid' },
+    ],
+    tasks: ['S2', 'S1', null, 'S3', 'S4', 'bad/id'].map((section_id, index) =>
+      ({ id: 'T' + index, section_id, content: 'Task' })),
+    projectComments: [{ id: 'C1', content: 'Discussion' }],
+  }, undefined, { forSync: true });
+  assert.deepEqual(result.importStatusIds, { 'Inbox (2)': 'S1', 'Inbox (3)': 'S2' });
+  assert.deepEqual(result.tasks.map(task => result.importStatusIds[task.column_name]),
+    ['S2', 'S1', undefined, undefined, undefined, undefined, undefined]);
+  assert.equal(result.tasks.at(-1).externalId, 'todoist-project:P1');
+  const source = plannedApiImportSource('todoistapi', 'https://other.example.test', 'P1');
+  assert.equal(source.url, 'https://api.todoist.com');
+  assert.equal(source.projectKey, 'P1');
+  for (const invalid of ['P1/S1', 'invalid-id', null]) {
+    assert.equal(plannedApiImportSource('todoistapi', undefined, invalid), undefined);
+  }
+});

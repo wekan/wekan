@@ -85,6 +85,9 @@ export function parseTodoistApi(data, fields, { forSync = false, includeEmptyDis
   }
   return {
     board: { name, description: text(data.project.description) },
+    importStatusIds: Object.fromEntries([...sections]
+      .filter(([id]) => typeof id === 'string' && /^[A-Za-z0-9]{1,128}$/.test(id))
+      .map(([id, title]) => [title, id])),
     columns,
     swimlanes: [{ name: DEFAULT_SWIMLANE }],
     tasks,
