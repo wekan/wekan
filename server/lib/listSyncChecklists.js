@@ -24,10 +24,11 @@ function sourceItemId(provider, checklistId, externalId) {
 // Only complete snapshots carry stable IDs for every item in import order.
 export function importedChecklistIdentity(type, task, sourceKey, cardId, checklist) {
   const snapshot = type === 'plannerapi' ? task.plannerChecklist
+    : type === 'fizzyapi' ? task.fizzySteps
     : type === 'basecamp' ? task.basecampSteps
     : type === 'businessmapapi' ? task.businessmapSubtasks : undefined;
   if (!snapshot?.length || snapshot.length !== checklist.items.length) return undefined;
-  const provider = type === 'basecamp' ? 'basecamp' : type === 'plannerapi' ? 'planner' : 'businessmap';
+  const provider = { basecamp: 'basecamp', plannerapi: 'planner', businessmapapi: 'businessmap', fizzyapi: 'fizzy' }[type];
   const checklistId = sourceChecklistId(provider, sourceKey, cardId);
   return {
     checklistId,

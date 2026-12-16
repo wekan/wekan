@@ -55,6 +55,13 @@ In **Import from API** or a list's **Sync** settings, choose **Fizzy**.
 Enter the account URL, including its numeric account path, and a Fizzy
 access token. Choose the board you want to import or sync.
 
+Import the fetched board unchanged to prefill Board Settings and List
+Sync. WeKan suggests the account URL and board ID. It maps columns by
+ID, including empty columns and columns with identical names. Only
+columns in the board's current column list get filter suggestions.
+Editing the fetched JSON clears the suggestions. Enter your token
+again when configuring Sync.
+
 API import creates lists from the board's columns and imports the
 published cards the token can read, including closed and postponed cards.
 Cards carry their titles, plain-text descriptions, tags, creation times,

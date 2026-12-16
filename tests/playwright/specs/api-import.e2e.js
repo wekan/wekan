@@ -420,6 +420,11 @@ const syncFormFixtures = [
       statusOptions: [{ id: 'to%2Fdo', title: 'Review (to/do)' }, { id: 'other', title: 'Review (other)' }] },
       pages: [{ id: '00aa1234-1234-1234-1234-123456789abd', title: 'Form issue', status: 'Review (to/do)', statusId: 'to%2Fdo' }],
       nextImportBodyAfter: null } },
+  { type: 'fizzyapi', url: 'https://fizzy.example.test/42', id: 'board1', externalId: 'card1',
+    columnId: 'qa', data: { fizzyApi: true, board: { id: 'board1', name: 'Form project' },
+      columns: [{ id: 'qa', name: 'Review' }, { id: 'other', name: 'Review' }],
+      tasks: [{ id: 'card1', title: 'Form issue', column: { id: 'qa', name: 'Review' },
+        comments: [{ id: 'comment1', text: 'Comment' }], steps: [{ id: 'step1', content: 'First', completed: true }] }] } },
   { type: 'basecamp', url: 'https://3.basecampapi.com/123', id: '77', externalId: '501',
     columnId: '12', data: { basecamp: true, project: { id: '77', name: 'Form project' },
       cardTables: [{ title: 'Board', lists: [{ id: '12', title: 'Ready', cards: [{ id: '501', title: 'Form issue',
@@ -493,7 +498,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
       await waitForImportedBoard(page);
       const boardId = page.url().match(/\/b\/([^/]+)/)[1];
       try {
-        expect(await page.evaluate(() => window.__sentAttachmentAuth)).toBe(['linearapi', 'asana', 'basecamp'].includes(type) && !edited);
+        expect(await page.evaluate(() => window.__sentAttachmentAuth)).toBe(['linearapi', 'asana', 'basecamp', 'fizzyapi'].includes(type) && !edited);
         const card = db.findOne('cards', { boardId, title: 'Form issue' });
         const source = await page.evaluate(id => Meteor.callAsync('listSyncImportSource', id), card.listId);
         const projectKey = columnId ? project.id + '/' + columnId : project.id;
@@ -502,6 +507,15 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           const child = db.findOne('cards', { boardId, syncExternalId: type === 'asana' ? '22' : '902' });
           expect(child.syncSourceKey).toBe(card.syncSourceKey);
           expect(child.parentId).toBe(card._id);
+        }
+        if (!edited && type === 'fizzyapi') {
+          const other = db.findOne('lists', { boardId, title: 'Review (2)' });
+          expect(other.importSyncStatus.statusId).toBe('other');
+          expect(db.findOne('card_comments', { cardId: card._id }).syncCommentId).toBe('fizzy:comment1');
+          const step = db.findOne('checklistItems', { cardId: card._id });
+          expect(step.fizzySyncSourceKey).toBe(card.syncSourceKey);
+          expect(step._id).toBe(require('node:crypto').createHash('sha256')
+            .update(JSON.stringify(['fizzy-subtask', step.checklistId, 'step1'])).digest('hex'));
         }
         if (!edited && type === 'basecamp') {
           const todo = db.findOne('cards', { boardId, syncExternalId: '502' });
@@ -594,7 +608,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           await expect(form.locator('#board-sync-source-lists option[value="target"]')).toHaveAttribute('label', 'Workflow target');
           expect(await page.evaluate(() => window.__columnLookup)).toEqual([boardId, type, type === 'kanbanflow' ? '' : project.id]);
           if (columnId) {
-            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'wrikeapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
+            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'wrikeapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
             expect(JSON.parse(card.syncSourceKey)).toEqual([type, url, cardScope]);
             await expect(form.locator('[data-list-id="' + card.listId + '"]')).toHaveValue(projectKey);
           }

@@ -406,6 +406,7 @@ test('Fizzy keeps card-reported columns separate from same-name board columns', 
     { id: 'closed', title: 'Closed', column: { id: 'old', name: 'Old' }, closed: true },
   ] };
   const imported = parseFizzyApi(snapshot);
+  assert.deepEqual(imported.importStatusIds, { Review: 'listed' });
   assert.deepEqual(imported.tasks.map(card => card.column_name), ['Review', 'Review (2)', 'Done']);
   assert.deepEqual(imported.columns.map(column => column.title), ['Review', 'Review (2)', 'Done']);
   snapshot.tasks.push({ id: 'third', title: 'Conflicting', column: { ...unlisted, name: 'Different' } });
@@ -423,6 +424,10 @@ test('Fizzy API import keeps same-name columns and workflow lists distinct', asy
     { id: 'postponed', title: 'Postponed card', column: columns[5], postponed: true },
     { id: 'triage', title: 'Unassigned card' });
   const result = parseFizzyApi({ board, columns, tasks });
+  assert.deepEqual(result.importStatusIds, {
+    Review: 'a', 'Review (3)': 'b', 'Review (2)': 'c',
+    'Done (2)': 'd', 'Maybe? (2)': 'e', 'Not now (2)': 'f',
+  });
   assert.deepEqual(result.tasks.map(card => card.column_name), [
     'Review', 'Review (3)', 'Review (2)', 'Done (2)', 'Maybe? (2)', 'Not now (2)', 'Done', 'Not now', 'Maybe?',
   ]);
@@ -449,4 +454,14 @@ test('Fizzy Board Sync identifies duplicate column names with their stable IDs',
   assert.equal(choices[0].name.length, 300);
   assert.equal(choices[1].name.length, 300);
   assert.equal(choices[2].name, 'Done');
+});
+
+test('Fizzy Sync suggestions require a numeric account path and a single board ID', () => {
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity');
+  const plan = (url, id = board.id) => plannedApiImportSource('fizzyapi', url, id);
+  assert.deepEqual(plan(credentials.url), { type: 'fizzyapi', url: origin + '/42', projectKey: board.id });
+  for (const url of [undefined, origin, origin + '/abc', origin + '/42/extra', origin + '/42?token=x']) {
+    assert.equal(plan(url), undefined);
+  }
+  for (const id of ['', 'board1/qa', 'a'.repeat(65), 42]) assert.equal(plan(credentials.url, id), undefined);
 });

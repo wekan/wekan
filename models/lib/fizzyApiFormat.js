@@ -73,5 +73,8 @@ export function parseFizzyApi({ board, columns, tasks: source }, fields) {
     };
   });
   return { board: { name: board.name }, columns: orderedColumns(byId.values(), used).map(title => ({ title })),
+    // Sync only accepts columns confirmed by the board's column endpoint.
+    importStatusIds: Object.fromEntries([...byId].flatMap(([id, title]) =>
+      listedIds.has(id) && typeof id === 'string' && /^[a-z0-9]{1,64}$/i.test(id) ? [[title, id]] : [])),
     swimlanes: [{ title: 'Default' }], tasks };
 }
