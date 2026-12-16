@@ -122,6 +122,18 @@ The same test passed against the published ARM64 Docker image.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/858923f99df0a89bcba462043e2a836ee3e64683">Use typed values in Caddy WeKan history replay filters</a>. Thanks to xet7.</summary>
+
+History replay accepts typed BSON scalar comparisons and rejects invalid
+snapshot keys before writes. The focused replay tests passed and the
+local CodeQL SQL injection query reported zero findings. The December 16
+hosted report also confirmed closure of history alert 199 and webhook
+alert 207.
+[Caddy WeKan fix](https://github.com/wekan/caddy-wekan-plugin/commit/d802bc1b1efd9f2d8a138adec53bcb8eeda4ae6c)
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.62 2026-12-16 WeKan ® release
