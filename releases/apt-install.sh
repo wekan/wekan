@@ -54,7 +54,8 @@ lists_dir="$apt_root/var/lib/apt/lists"
 # Acquire::Retries covers a dropped connection inside one run; the loop covers
 # an index that is briefly inconsistent, which no number of retries inside a
 # single apt-get run will fix.
-update() { $SUDO apt-get update -o Acquire::Retries=3; }
+# APT can return success with stale lists when one download fails.
+update() { $SUDO apt-get update -o Acquire::Retries=3 -o APT::Update::Error-Mode=any; }
 
 attempt=1
 ok=""
