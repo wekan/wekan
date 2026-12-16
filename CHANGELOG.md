@@ -15,7 +15,8 @@ for v13.62 through v13.64.
 **Jira** imports preserve explicitly cleared custom fields.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
 and Board Settings. TickTick and KanbanFlow suggest columns.
-**monday.com** suggests groups. **Todoist** and **Asana** suggest sections.
+**monday.com** suggests groups. **Todoist**, **Asana** and **MeisterTask**
+suggest sections.
 **Plane**, **Linear**, YouTrack, **ClickUp** and Azure DevOps suggest
 workflow states.
 

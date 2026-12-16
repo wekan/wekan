@@ -107,11 +107,21 @@ for v13.62 through v13.64.
 **Jira** imports preserve explicitly cleared custom fields.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
 and Board Settings. TickTick and KanbanFlow suggest columns.
-**monday.com** suggests groups. **Todoist** and **Asana** suggest sections.
+**monday.com** suggests groups. **Todoist**, **Asana** and **MeisterTask**
+suggest sections.
 **Plane**, **Linear**, YouTrack, **ClickUp** and Azure DevOps suggest
 workflow states.
 
 This release fixes the following import and sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0b3e63a87eac532c2bd96b4390e263985e063a00">Suggest MeisterTask sections in List Sync and Board Settings</a>. Thanks to xet7.</summary>
+
+Importing a fetched project keeps the project and section IDs so lists
+with the same section name stay separate. Editing the JSON before import
+drops the suggestions. The import does not save the access token.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/2096bda50454965349fcdb8f7027c18e4d3bce66">Keep the selected project when importing a fetched board</a>. Thanks to xet7.</summary>
