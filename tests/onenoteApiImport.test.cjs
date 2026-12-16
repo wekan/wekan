@@ -180,6 +180,8 @@ test('Import and Sync follow section groups and keep same-name sections separate
   };
   const withoutContent = await client.fetchForSync({ token: 'fixture' }, 'nb', request, ['title', 'subtasks']);
   assert.ok(!calls.some(route => route.startsWith('pages/')));
+  assert.deepStrictEqual(one.oneNoteSectionMappings(withoutContent.notebooks[0]),
+    { 'Notes (s1)': 's1', 'Notes (s2)': 's2' });
   const tasks = one.parseOnenoteApi(withoutContent, { forSync: true }).tasks;
   assert.deepStrictEqual(tasks.map(task => [task.externalId, task.parent_ref]), [['p1', null], ['p2', 'p1'], ['p3', null]]);
   const withContent = await client.fetchForSync({ token: 'fixture' }, 'nb', request, ['description']);
@@ -203,4 +205,22 @@ test('Import and Sync follow section groups and keep same-name sections separate
     [['Parent', 'Notes (s1)'], ['Child', 'Notes (s1)'], ['Independent', 'Notes (s2)']]);
   duplicate = true;
   await assert.rejects(client.fetchForSync({ token: 'fixture' }, 'nb', request, ['title']), /repeated identity/);
+});
+
+test('OneNote import accepts Graph IDs and omits ambiguous section suggestions', () => {
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity');
+  const source = id => plannedApiImportSource('onenote', undefined, id);
+  const key = 'nb!1:ab.+@=-_';
+  assert.deepStrictEqual(source(key), { type: 'onenote', url: 'https://graph.microsoft.com', projectKey: key });
+  const sections = (...ids) => one.oneNoteSectionMappings({
+    sections: ids.map(id => ({ id, displayName: 'Notes' })),
+  });
+  assert.deepStrictEqual(sections(key), { Notes: key });
+  assert.deepStrictEqual(sections('s1', 's2'), {});
+  assert.deepStrictEqual(sections('s1', 's1'), {});
+  for (const id of ['.', '..', 'nb/section', '', null, 'x'.repeat(257)]) {
+    assert.equal(source(id), undefined);
+    assert.deepStrictEqual(sections(id), {});
+  }
+  assert.deepStrictEqual(sections('x'.repeat(256)), { Notes: 'x'.repeat(256) });
 });

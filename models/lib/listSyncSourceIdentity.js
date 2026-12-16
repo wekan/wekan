@@ -12,6 +12,10 @@ function validYouTrackSyncTarget(key) {
   return typeof key === 'string' && /^\d{1,15}-\d{1,15}(?:\/\d{1,15}-\d{1,15}\/(?:\d{1,15}-\d{1,15}|~))?$/.test(key);
 }
 
+function validOneNoteMappingId(id) {
+  return typeof id === 'string' && /^[A-Za-z0-9!_.+@=:-]{1,256}$/.test(id) && id !== '.' && id !== '..';
+}
+
 function validMeisterTaskTarget(key) {
   return typeof key === 'string' && /^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/.test(key) &&
     key.split('/').every(id => Number.isSafeInteger(Number(id)));
@@ -115,7 +119,7 @@ function normalizeSyncSource(source) {
   }
   if (source.type === 'onenote' && projectKey.includes('/')) {
     const ids = projectKey.split('/');
-    if (ids.length !== 2 || !ids.every(id => /^[A-Za-z0-9!_.+@=:-]{1,256}$/.test(id) && !['.', '..'].includes(id))) {
+    if (ids.length !== 2 || !ids.every(validOneNoteMappingId)) {
       throw new Error('Use a OneNote notebook ID or notebook/section.');
     }
   }
@@ -306,6 +310,9 @@ function plannedApiImportSource(type, url, projectKey) {
     try { return normalizeSyncSource({ type, projectKey }); }
     catch (_) { return undefined; }
   }
+  if (type === 'onenote') {
+    return validOneNoteMappingId(projectKey) ? normalizeSyncSource({ type, projectKey }) : undefined;
+  }
   if (type === 'businessmapapi') {
     const { businessmapOrigin } = require('./apiImport/businessmapapi');
     const origin = businessmapOrigin(url);
@@ -352,4 +359,4 @@ function isProjectStatusMapping(source) {
   return ['jira', 'openproject'].includes(source?.type) && Boolean(source.statusId) && !source.filterId;
 }
 
-module.exports = { isProjectStatusMapping, msListsSyncTargetPattern, validMsListsSyncTarget, validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource, mappedListSourceKeyPattern, syncDetailSourceKey, zenkitCollectionStageKeyPattern, taigaProjectStatusKeyPattern, taigaSyncSourceUrls };
+module.exports = { validOneNoteMappingId, isProjectStatusMapping, msListsSyncTargetPattern, validMsListsSyncTarget, validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource, mappedListSourceKeyPattern, syncDetailSourceKey, zenkitCollectionStageKeyPattern, taigaProjectStatusKeyPattern, taigaSyncSourceUrls };

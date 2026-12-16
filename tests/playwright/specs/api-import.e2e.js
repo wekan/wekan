@@ -403,6 +403,12 @@ const syncFormFixtures = [
       tasks: [{ card_id: 201, board_id: 12, column_id: 3, lane_id: 5, title: 'Form issue',
         comments: [{ comment_id: 7, text: 'Ready' }],
         subtasks: [{ subtask_id: 9, description: 'Check draft', deadline: '2026-12-11T08:30:00Z' }] }] } },
+  { type: 'onenote', url: 'https://graph.microsoft.com', id: 'nb!1', externalId: 'pg!1',
+    columnId: 'section!1:ab', data: { onenote: true, notebooks: [{ id: 'nb!1', displayName: 'Form project',
+      sections: [{ id: 'section!1:ab', displayName: 'Notes (section!1:ab)', pages: [
+        { id: 'pg!1', title: 'Form issue', level: 0, order: 0, content: '<p>Parent</p>' },
+        { id: 'pg!2', title: 'Subpage', level: 1, order: 1, content: '<p>Child</p>' },
+      ] }, { id: 'section!2', displayName: 'Notes (section!2)', pages: [] }] }] } },
   { type: 'teamworkapi', url: 'https://example.teamwork.com', id: '70', externalId: '72',
     columnId: '71', data: { project: { id: 70, name: 'Form project' },
       tasklists: [{ id: 71, projectId: 70, name: 'Ready' }, { id: 73, projectId: 70, name: 'Ready' }],
@@ -420,6 +426,21 @@ const syncFormFixtures = [
       workItems: [{ id: 7, fields: { 'System.Title': 'Form issue', 'System.TeamProject': 'Form project',
       'System.WorkItemType': 'Task', 'System.State': 'New' } }] } },
 ];
+test('Sync form import for onenote keeps an archive independent of Graph', async ({ loggedInPage: page }) => {
+  const { zipSync, strToU8 } = require('fflate');
+  const notebook = syncFormFixtures.find(row => row.type === 'onenote').data;
+  const zipBase64 = Buffer.from(zipSync({ 'onenote.json': strToU8(JSON.stringify(notebook)) })).toString('base64');
+  const boardId = await page.evaluate(zipBase64 => Meteor.callAsync('importBoard', { zipBase64 },
+    { membersMapping: {}, membersMode: 'me' }, 'onenote', null), zipBase64);
+  try {
+    const card = db.findOne('cards', { boardId, title: 'Form issue' });
+    expect(card.syncSourceKey).toBeUndefined();
+    expect(db.findOne('boards', { _id: boardId }).importSyncSource).toBeUndefined();
+  } finally {
+    db.cleanup({ boardIds: [boardId] });
+  }
+});
+
 for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
   for (const edited of [false, true]) {
     test(`Sync form import for ${type} ${edited ? 'drops the source after editing' : 'prefills Sync with the fetched source'}`, async ({ loggedInPage: page }) => {
@@ -434,7 +455,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           return call.call(this, name, ...args);
         };
       }, { project, data });
-      if (!['ticktickapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'quireapi'].includes(type)) await page.locator('#api-import-url').fill(url);
+      if (!['ticktickapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'quireapi'].includes(type)) await page.locator('#api-import-url').fill(url);
       await page.locator('#api-import-token').fill('fixture-token');
       await page.locator('.js-api-import-list').click();
       await page.locator('.js-api-import-item').selectOption(project.id);
@@ -456,6 +477,13 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           const child = db.findOne('cards', { boardId, syncExternalId: type === 'asana' ? '22' : '902' });
           expect(child.syncSourceKey).toBe(card.syncSourceKey);
           expect(child.parentId).toBe(card._id);
+        }
+        if (!edited && type === 'onenote') {
+          const child = db.findOne('cards', { boardId, syncExternalId: 'pg!2' });
+          expect(child.parentId).toBe(card._id);
+          expect(child.syncSourceKey).toBe(card.syncSourceKey);
+          const empty = db.findOne('lists', { boardId, title: 'Notes (section!2)' });
+          expect(empty.importSyncStatus.statusId).toBe('section!2');
         }
         if (type === 'businessmapapi') {
           const item = db.findOne('checklistItems', { cardId: card._id });
@@ -505,7 +533,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           if (type === 'kanbanflow') await expect(form.locator('[name=lookupProject]')).toHaveCount(0);
           else await expect(form.locator('[name=lookupProject]')).toHaveValue(project.id);
           await expect(form.locator('[name=token]')).toHaveValue('');
-          if (!['ticktickapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'quireapi'].includes(type)) await expect(form.locator('[name=url]')).toHaveValue(url);
+          if (!['ticktickapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'quireapi'].includes(type)) await expect(form.locator('[name=url]')).toHaveValue(url);
           await page.evaluate(() => {
             const callAsync = Meteor.callAsync;
             Meteor.callAsync = function (name, ...args) {
@@ -523,7 +551,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           await expect(form.locator('#board-sync-source-lists option[value="target"]')).toHaveAttribute('label', 'Workflow target');
           expect(await page.evaluate(() => window.__columnLookup)).toEqual([boardId, type, type === 'kanbanflow' ? '' : project.id]);
           if (columnId) {
-            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'quireapi', 'businessmapapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
+            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'quireapi', 'businessmapapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
             expect(JSON.parse(card.syncSourceKey)).toEqual([type, url, cardScope]);
             await expect(form.locator('[data-list-id="' + card.listId + '"]')).toHaveValue(projectKey);
           }

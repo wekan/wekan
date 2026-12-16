@@ -32,6 +32,14 @@ same from a script through the REST API.
 The `.zip` WeKan exports for OneNote, or the JSON a fetch returns, can be
 chosen as a file instead.
 
+### Sync notebook sections
+
+After importing a fetched notebook, open **Board Settings** or **List Sync**.
+WeKan suggests the notebook and section IDs, including sections inside
+nested groups. Check the IDs in parentheses when names repeat. Enter your
+token again to configure Sync. Editing the JSON or importing a file skips
+these suggestions.
+
 ### How to import many boards at once
 
 1. On the import page, choose **Microsoft OneNote**, then under **Import many boards**

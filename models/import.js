@@ -837,6 +837,13 @@ Meteor.methods({
         const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
         creator.importSyncSource = plannedApiImportSource(importSource, undefined, data.apiImportProject);
       }
+      if (importSource === 'onenote' && data.apiImportProject && board.notebooks?.length === 1 &&
+          board.notebooks[0]?.id === data.apiImportProject) {
+        const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
+        const { oneNoteSectionMappings } = require('./lib/onenoteApiFormat');
+        creator.importSyncSource = plannedApiImportSource(importSource, undefined, data.apiImportProject);
+        importedBoard.importStatusIds = oneNoteSectionMappings(board.notebooks[0]);
+      }
       if (importSource === 'mslistsapi') {
         const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
         creator.importSyncSource = plannedApiImportSource(importSource, board.siteUrl, board.id);

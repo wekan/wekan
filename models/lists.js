@@ -354,10 +354,10 @@ Lists.attachSchema(
     syncCredentialFence: { type: String, optional: true },
     importSyncStatus: { type: Object, optional: true },
     'importSyncStatus.sourceKey': { type: String },
-    // YouTrack identifies a choice by field/value, with ~ for an empty value.
+    // Graph section IDs can contain punctuation. YouTrack uses field/value.
     'importSyncStatus.statusId': {
       type: String,
-      regEx: /^(?:[A-Za-z0-9_-]{1,128}|\d{1,15}-\d{1,15}\/(?:\d{1,15}-\d{1,15}|~))$/,
+      regEx: /^(?:(?!\.{1,2}$)[A-Za-z0-9!_.+@=:-]{1,256}|\d{1,15}-\d{1,15}\/(?:\d{1,15}-\d{1,15}|~))$/,
     },
     syncSource: {
       type: Object,

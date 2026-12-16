@@ -6,6 +6,7 @@
 // The token is a Microsoft Graph access token with Notes.Read (Graph
 // Explorer shows one). It goes only into the Authorization header of
 // requests to graph.microsoft.com.
+import sourceIdentity from '../listSyncSourceIdentity.js';
 import { distinctTaskListTitles } from '../taskListTitles.js';
 import { GRAPH, graphHeaders, graphAll } from './graph.js';
 
@@ -25,7 +26,7 @@ export async function fetch(credentials, notebookId, request) {
   return fetchNotebook(credentials, notebookId, request);
 }
 
-const mappingId = value => /^[A-Za-z0-9!_.+@=:-]{1,256}$/.test(value) && value !== '.' && value !== '..';
+const { validOneNoteMappingId: mappingId } = sourceIdentity;
 
 export async function listSyncOneNoteSections(credentials, notebookId, request) {
   if (!mappingId(notebookId)) throw new Error('Choose a OneNote notebook');

@@ -25,6 +25,7 @@
 // the shape above, which the import reads back. The XHTML is written after
 // the export boundary (onenoteArchiveFiles).
 
+import sourceIdentity from './listSyncSourceIdentity.js';
 import { vikunjaHtmlToText } from './vikunjaFormat.js';
 
 export const MAX_ONENOTE_PAGES = 20000;
@@ -85,6 +86,20 @@ export function onenotePage(html) {
   source = source.replace(/<(img|object)\b[^>]*>(<\/object>)?/gi, '');
   const text = vikunjaHtmlToText(source, { checklists: false }).text;
   return { text, todos, images, files, created };
+}
+
+export function oneNoteSectionMappings(notebook) {
+  const { validOneNoteMappingId } = sourceIdentity;
+  const sections = list(notebook.sections).filter(isObject);
+  const seen = new Set();
+  const names = new Map();
+  for (const section of sections) {
+    const title = str(section.displayName).trim() || 'Section';
+    if (seen.has(section.id)) return {};
+    seen.add(section.id);
+    names.set(title, names.has(title) || !validOneNoteMappingId(section.id) ? null : section.id);
+  }
+  return Object.fromEntries([...names].filter(([, id]) => id));
 }
 
 export function parseOnenoteApi(input, { forSync = false } = {}) {
