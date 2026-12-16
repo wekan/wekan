@@ -449,6 +449,8 @@ export function parseNextcloudDeck(data) {
   return {
     board: { name: board.title || 'Imported NextCloud Deck board' },
     columns: stacks.map(stack => ({ title: stack.title || 'Imported' })),
+    // Stack titles may repeat. Use the same sorted index as task.column_index.
+    importStatusIds: Object.fromEntries(statusIdsByList(stacks.map((stack, index) => [index, stack.id]))),
     swimlanes: [{ name: 'Default' }],
     tasks,
     warnings,

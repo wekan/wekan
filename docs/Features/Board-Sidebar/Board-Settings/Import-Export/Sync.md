@@ -119,7 +119,11 @@ for the task's other project memberships stay in their own lists. A
 whole-project mapping blocks section mappings for that project.
 Enter one access token and assign a different list or project to each
 selected WeKan list. You can also paste its numeric ID directly.
-For Nextcloud Deck, enter the instance URL, username and app password.
+
+After a Nextcloud Deck API import, Board Settings and List Sync suggest
+the instance URL and the board and stack IDs, even for empty stacks or
+stacks with identical names. Editing the fetched JSON clears these
+suggestions. Enter your username and app password again to start Sync.
 Use `boardID/stackID` beside each selected WeKan list, for example
 `7/12`. Each mapping reads one stack. Existing whole-board Sync for the
 same source board takes precedence over new stack mappings. After a card

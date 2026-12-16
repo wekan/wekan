@@ -77,6 +77,24 @@ async function main() {
     ['First card', 0], ['Later card', 1],
   ]);
 
+  const mapped = parseNextcloudDeck({ stacks: [
+    { id: 13, title: 'Review', order: 2 },
+    { id: 10, title: 'Deleted', order: 0, deletedAt: 123 },
+    { id: '12', title: 'Review', order: 1 },
+    { id: 14, title: 'Empty', order: 3 },
+  ] });
+  assert.deepEqual(mapped.importStatusIds, { 0: '12', 1: '13', 2: '14' });
+  assert.deepEqual(parseNextcloudDeck({ stacks: [
+    { id: 1 }, { id: '1' }, { id: '2/3' }, { id: 0 }, { id: Number.MAX_SAFE_INTEGER + 1 },
+  ] }).importStatusIds, {});
+
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity');
+  const url = 'https://cloud.example.test/nextcloud';
+  const deckSource = (id, server = url) => plannedApiImportSource('deck', server, id);
+  assert.deepEqual(deckSource('7', url + '/'), { type: 'deck', url, projectKey: '7' });
+  for (const id of ['7/12', '0', '01', '12345678901234567', 7]) assert.equal(deckSource(id), undefined);
+  assert.equal(deckSource('7', url + '?token=test'), undefined);
+
   // Negative: malformed members and comments are ignored, not thrown on.
   const odd = parseNextcloudDeck({ stacks: [{ title: 'S', cards: [{ assignedUsers: [null, {}, 'plain-uid'], comments: 'x', archived: 'true', attachmentCount: 2 }] }] });
   assert.equal(odd.tasks[0].owner_username, 'plain-uid');

@@ -238,6 +238,11 @@ export class KanboardCreator {
     return Number.isInteger(limit) && limit > 0 ? { value: limit, enabled: true, soft: false } : undefined;
   }
 
+  _importStatusId(data, title, index) {
+    const key = this.source === 'deck' ? index : title;
+    return data.importStatusIds && Object.hasOwn(data.importStatusIds, key) ? data.importStatusIds[key] : undefined;
+  }
+
   async createLists(data, boardId) {
     let sort = 0;
     for (const name of this._columnNames(data)) {
@@ -251,7 +256,7 @@ export class KanboardCreator {
         title: name,
         sort,
         ...importedStatusHint(this.importSyncSource, (this.source === 'openproject' || importedColumnTypes.includes(this.source)) &&
-          data.importStatusIds && Object.hasOwn(data.importStatusIds, name) ? data.importStatusIds[name] : undefined),
+          this._importStatusId(data, name, sort)),
         ...(wipLimit ? { wipLimit } : {}),
         ...(color ? { color } : {}),
         ...(typeof cardsUseListColor === 'boolean' ? { cardsUseListColor } : {}),
@@ -279,8 +284,8 @@ export class KanboardCreator {
       const plan = planImportedTask(task, { members: this.members, allowedColors: CARD_COLORS, source: this.source,
         boardMemberIds: (board.members || []).filter(m => m.isActive !== false).map(m => m.userId) });
       let cardSource = this.importSyncSource;
-      if (['planeapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'redmineapi', 'fizzyapi', 'wrikeapi', 'teamworkapi'].includes(cardSource?.type)) {
-        const state = data.importStatusIds && Object.hasOwn(data.importStatusIds, columnName) && data.importStatusIds[columnName];
+      if (['planeapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'redmineapi', 'fizzyapi', 'deck', 'wrikeapi', 'teamworkapi'].includes(cardSource?.type)) {
+        const state = this._importStatusId(data, columnName, task.column_index);
         if (state) cardSource = { ...cardSource, projectKey: cardSource.projectKey + '/' + state };
       }
       const cardToCreate = {

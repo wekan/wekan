@@ -857,6 +857,10 @@ Meteor.methods({
         creator.importSyncSource = plannedApiImportSource(importSource, undefined, data.apiImportProject);
         importedBoard.importStatusIds = oneNoteSectionMappings(board.notebooks[0]);
       }
+      if (importSource === 'deck' && data.apiImportProject && data.apiImportProject === String(board.id)) {
+        const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
+        creator.importSyncSource = plannedApiImportSource(importSource, data.attachmentAuth?.url, data.apiImportProject);
+      }
       if (importSource === 'fizzyapi' && data.apiImportProject && data.apiImportProject === board.board?.id) {
         const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
         creator.importSyncSource = plannedApiImportSource(importSource, data.attachmentAuth?.url, data.apiImportProject);

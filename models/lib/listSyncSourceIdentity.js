@@ -313,6 +313,11 @@ function plannedApiImportSource(type, url, projectKey) {
   if (type === 'onenote') {
     return validOneNoteMappingId(projectKey) ? normalizeSyncSource({ type, projectKey }) : undefined;
   }
+  if (type === 'deck') {
+    if (typeof projectKey !== 'string' || !/^[1-9]\d{0,15}$/.test(projectKey)) return undefined;
+    try { return normalizeSyncSource({ type, url, projectKey }); }
+    catch (_) { return undefined; }
+  }
   if (type === 'fizzyapi') {
     if (typeof projectKey !== 'string' || !/^[a-z0-9]{1,64}$/i.test(projectKey)) return undefined;
     try {
