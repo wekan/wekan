@@ -1469,11 +1469,11 @@ Meteor.methods({
     if (!board.hasAdmin(this.userId)) throw new Meteor.Error('not-authorized');
     if (board.isAnyTemplateBoard()) throw new Meteor.Error('already-a-template');
 
-    const { ensureTemplatesBoardForUserId } = require('/server/models/users');
+    const { ensureTemplatesBoardForUserId, requireTemplateSwimlane } = require('/server/models/users');
     const templatesBoardId = await ensureTemplatesBoardForUserId(this.userId);
     const user = await ReactiveCache.getUser(this.userId);
     const swimlaneId = user && user.profile && user.profile.boardTemplatesSwimlaneId;
-    if (!swimlaneId) throw new Meteor.Error('not-found', 'board-templates-swimlane-missing');
+    await requireTemplateSwimlane(templatesBoardId, swimlaneId);
 
     const { boardWithCopyProperties } = require('/models/lib/boardCopyProperties');
     const templateId = await boardWithCopyProperties(board, { type: 'template-board' }).copy(false);

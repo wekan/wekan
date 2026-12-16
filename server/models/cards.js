@@ -988,12 +988,12 @@ Meteor.methods({
     if (!require('/models/lib/boardCardScope').mayCopyFromBoard(sourceBoard, this.userId, card))
       throw new Meteor.Error('not-authorized');
 
-    const { ensureTemplatesBoardForUserId } = require('/server/models/users');
+    const { ensureTemplatesBoardForUserId, requireTemplateSwimlane } = require('/server/models/users');
     const templatesBoardId = await ensureTemplatesBoardForUserId(this.userId);
 
     const user = await ReactiveCache.getUser(this.userId);
     const swimlaneId = user && user.profile && user.profile.cardTemplatesSwimlaneId;
-    if (!swimlaneId) throw new Meteor.Error('not-found', 'card-templates-swimlane-missing');
+    await requireTemplateSwimlane(templatesBoardId, swimlaneId);
 
     let list = await Lists.findOneAsync({
       boardId: templatesBoardId,

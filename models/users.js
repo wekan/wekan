@@ -1580,7 +1580,16 @@ Users.attachSchema(
 // Security helpers for user updates
 export const USER_UPDATE_ALLOWED_EXACT = ['username', 'profile', 'modifiedAt'];
 export const USER_UPDATE_ALLOWED_PREFIXES = ['profile.'];
+const TEMPLATE_POINTERS = [
+  'profile.templatesBoardId',
+  'profile.cardTemplatesSwimlaneId',
+  'profile.listTemplatesSwimlaneId',
+  'profile.boardTemplatesSwimlaneId',
+  'profile.defaultBoardTemplateId',
+  'profile.defaultBoardTemplateBoardId',
+];
 export const USER_UPDATE_FORBIDDEN_PREFIXES = [
+  ...TEMPLATE_POINTERS,
   'notificationDeliveryRevision',
   'notificationDeliveryPending',
   'profile.invitedBoards',
@@ -1605,15 +1614,24 @@ export function isUserUpdateAllowed(fields) {
   return result;
 }
 
-export function hasForbiddenUserUpdateField(fields, modifier) {
+function userUpdatePaths(fields, modifier) {
   // Meteor may report the top-level "profile" field for a leaf update. Inspect
   // operator paths so ordinary preferences do not become forbidden merely
   // because another profile descendant is a server-issued capability.
-  const paths = modifier && typeof modifier === 'object'
+  return modifier && typeof modifier === 'object'
     ? Object.entries(modifier).flatMap(([operator, value]) => {
       if (!operator.startsWith('$') || !value || typeof value !== 'object') return [operator];
       return operator === '$rename' ? [...Object.keys(value), ...Object.values(value)] : Object.keys(value);
     }) : fields;
+}
+
+export function writesTemplatePointer(fields, modifier) {
+  return userUpdatePaths(fields, modifier).some(path =>
+    TEMPLATE_POINTERS.some(field => path === field || path.startsWith(field + '.')));
+}
+
+export function hasForbiddenUserUpdateField(fields, modifier) {
+  const paths = userUpdatePaths(fields, modifier);
   const result = paths.some((f) => USER_UPDATE_FORBIDDEN_PREFIXES.some((p) => f === p || f.startsWith(p + '.') || p.startsWith(f + '.')));
   return result || writesNotificationList(modifier);
 }

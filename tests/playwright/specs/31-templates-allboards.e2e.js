@@ -103,6 +103,43 @@ test.describe('#2339 #5850 All Boards / Templates redesign', () => {
       .toContain('^Subtasks for archived card^');
   });
 
+  test('TemplatePointerBleed: a client cannot redirect template saves', async ({ page, user }) => {
+    await loginWithToken(page, user.id, user.token);
+    const denied = await page.evaluate(async () => {
+      try {
+        await Meteor.users.updateAsync(Meteor.userId(), { $set: { 'profile.templatesBoardId': 'other' } });
+        return false;
+      } catch (error) {
+        return error.error === 403;
+      }
+    });
+    expect(denied).toBe(true);
+    expect(db.findOne('users', { _id: user.id }).profile.templatesBoardId).toBeFalsy();
+  });
+
+  test('TemplatePointerBleed: saving a card ignores a foreign profile destination', async ({ page, user, user2 }) => {
+    const source = db.seedBoard({ ownerId: user.id, cardTitlesPerList: [['Original']] });
+    const foreign = db.seedBoard({ ownerId: user2.id, listCount: 0 });
+    try {
+      // Simulate profile data stored before the server protected these fields.
+      db.updateOne('users', { _id: user.id }, { $set: {
+        'profile.templatesBoardId': foreign.boardId,
+        'profile.cardTemplatesSwimlaneId': foreign.swimlaneId,
+      } });
+      await loginWithToken(page, user.id, user.token);
+      const card = db.findOne('cards', { boardId: source.boardId });
+      const saved = await callMethod(page, 'saveCardAsTemplate', card._id);
+      expect(saved.error).toBeUndefined();
+      expect(db.find('lists', { boardId: foreign.boardId })).toHaveLength(0);
+      expect(db.find('cards', { boardId: foreign.boardId })).toHaveLength(0);
+      const own = db.findOne('boards', { type: 'template-container', 'members.userId': user.id });
+      expect(db.findOne('cards', { boardId: own._id, title: card.title })).toBeTruthy();
+    } finally {
+      const owned = db.find('boards', { type: 'template-container', 'members.userId': user.id });
+      db.cleanup({ boardIds: [source.boardId, foreign.boardId, ...owned.map(b => b._id)] });
+    }
+  });
+
   test('ensureTemplatesBoard creates the templates container and is idempotent', async ({ page, user }) => {
     let templatesBoardId;
     try {

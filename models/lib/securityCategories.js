@@ -9,6 +9,7 @@
 // so both the server ESM code and the tests/*.test.cjs guards can load it.
 
 const CATALOG = {
+  'authz.template-pointer': { category: 'authz', bleed: 'TemplatePointerBleed', severity: 'medium', cwe: 'CWE-863' },
   // Meteor 3.5.3's security fixes, carried by WeKan's forks of Meteor's own
   // packages (packages/) until a Meteor 3.6 release has them. None of them is
   // a WeKan hall-of-fame entry, and none blocks an account: each fires before,

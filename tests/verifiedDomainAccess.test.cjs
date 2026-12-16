@@ -1,4 +1,5 @@
 'use strict';
+// DomainProofBleed, GHSA-mprq-vg65-wjvw
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

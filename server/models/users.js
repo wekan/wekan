@@ -272,8 +272,8 @@ Meteor.methods({
 
   // Lazily create the per-user templates-container board on first use (#2339,
   // #5850). New users no longer get one auto-created at signup; this method is
-  // called right before a template is actually saved/copied. If the current
-  // user already has profile.templatesBoardId, it is returned unchanged.
+  // called right before a template is actually saved/copied. Only reuse a live
+  // template container the caller still administers.
   // Otherwise the Templates board and its three swimlanes ('Card Templates',
   // 'List Templates', 'Board Templates'), all of type 'template-container', are
   // created exactly as the removed signup hook did, and the id is returned.
@@ -282,6 +282,21 @@ Meteor.methods({
     return await ensureTemplatesBoardForUserId(this.userId);
   },
 });
+
+// A legacy or stale profile is a hint, never permission to write to a board.
+async function ownsTemplatesBoard(userId, boardId) {
+  if (!userId || typeof boardId !== 'string' || !boardId) return false;
+  const board = await Boards.findOneAsync(boardId);
+  return !!board && board.type === 'template-container' && !board.archived && board.hasAdmin(userId);
+}
+
+export async function requireTemplateSwimlane(boardId, swimlaneId) {
+  if (typeof swimlaneId !== 'string' || !swimlaneId || !await Swimlanes.findOneAsync({
+    _id: swimlaneId, boardId, type: 'template-container', archived: { $ne: true },
+  }, { fields: { _id: 1 } })) {
+    throw new Meteor.Error('not-found', 'Template swimlane not found');
+  }
+}
 
 // #2209: "Create template from element" — extracted from the ensureTemplatesBoard
 // Meteor method above so a plain server-side caller (saveCardAsTemplate in
@@ -299,13 +314,7 @@ export async function ensureTemplatesBoardForUserId(userId) {
     });
     const existingId =
       existing && existing.profile && existing.profile.templatesBoardId;
-    if (existingId) {
-      // Make sure the board still exists; if it was deleted, recreate below.
-      const board = await Boards.findOneAsync(existingId);
-      if (board) {
-        return existingId;
-      }
-    }
+    if (await ownsTemplatesBoard(userId, existingId)) return existingId;
   }
 
   const fakeUser = {
@@ -740,6 +749,9 @@ Meteor.methods({
     }
 
     const templatesBoardId = user.profile && user.profile.templatesBoardId;
+    if (!await ownsTemplatesBoard(this.userId, templatesBoardId)) {
+      throw new Meteor.Error('not-found', 'Board template not found');
+    }
     const card = await Cards.findOneAsync({
       _id: cardId,
       type: 'cardType-linkedBoard',

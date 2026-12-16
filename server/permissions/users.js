@@ -1,4 +1,4 @@
-import Users, { isUserUpdateAllowed, hasForbiddenUserUpdateField, writesNotificationList } from '/models/users';
+import Users, { isUserUpdateAllowed, hasForbiddenUserUpdateField, writesNotificationList, writesTemplatePointer } from '/models/users';
 const { writesUnsafeAvatarUrl } = require('/models/lib/avatarUrlScheme');
 
 Users.allow({
@@ -31,7 +31,14 @@ Users.allow({
 Users.deny({
   update(userId, doc, fields, modifier) {
     const denied = hasForbiddenUserUpdateField(fields, modifier);
-    if (denied && fields.some(field => field === 'profile' ||
+    if (denied && writesTemplatePointer(fields, modifier)) {
+      try {
+        require('/server/lib/securityLog').record({
+          key: 'authz.template-pointer', action: 'blocked', source: 'ddp:user-profile', userId,
+          detail: 'Client modification of server-managed template references denied.',
+        });
+      } catch (e) { /* logging must never break the guard */ }
+    } else if (denied && fields.some(field => field === 'profile' ||
       field === 'profile.invitedBoards' || field.startsWith('profile.invitedBoards.'))) {
       try {
         require('/server/lib/securityLog').record({
