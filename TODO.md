@@ -233,12 +233,6 @@ details; WeKan's are below.
   lists history alerts 176–177, 189–190 and 192–199 plus webhook alert 207.
   The subsequent local fixes passed the Go suite on macOS ARM64. Confirm
   the remaining alerts against the new commit before closing this item.
-- Verify the Caddy WeKan plugin's Windows tests after the Excel thumbnail
-  fixture fix. The [December 15 matrix](https://github.com/wekan/caddy-wekan-plugin/actions/runs/49440810012)
-  passed on Linux and macOS. Windows rejected a colon in a generated
-  attachment fixture filename. The corrected test passed on macOS ARM64,
-  and the test package cross-compiled for Windows amd64. A hosted Windows
-  run is still needed.
 - Dependabot reports returned HTTP 403 in 15 repositories: migratemongo,
   minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
