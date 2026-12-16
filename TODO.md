@@ -233,6 +233,11 @@ details; WeKan's are below.
   The [hosted job](https://github.com/wekan/wekan/actions/runs/49776394038/job/153371212640)
   was cancelled during the Launchpad build. The recovered packages include
   the semver update and passed startup under enforced AppArmor.
+- Attach the recovered WeKan and Ondra RISC-V Snaps and their SHA-256
+  files from `.tools/recovery/v13.63-riscv64-snap/` to the
+  [v13.63 release](https://github.com/wekan/wekan/releases/tag/v13.63).
+  The [hosted job](https://github.com/wekan/wekan/actions/runs/49796526819/job/153436183712)
+  was cancelled during the Launchpad build.
 - Attach the recovered v13.62 standard FreeBSD ARM64 ZIP and single-file
   executable with their SHA-256 files from
   `.tools/recovery/v13.62-standard-freebsd-arm64/` to the
