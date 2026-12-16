@@ -102,6 +102,21 @@ Which databases WeKan supports
 **In short:** The recovered **RISC-V Snaps** for v13.61 and v13.62
 passed startup and desktop registration under strict confinement on Ubuntu.
 Imported **YouTrack** boards can retain their Sync source.
+With self-registration off, only site admins can invite people to register
+unless an admin explicitly enables domain invitations.
+
+This release fixes the following registration issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/issues/7034">#7034</a> <a href="https://github.com/wekan/wekan/commit/b0e8cf42058cd3d97b544a0985dfafbb512d877d">Require permission to invite new accounts</a>. Thanks to titver968 and xet7.</summary>
+
+To keep allowing members to invite new accounts after upgrading, tick the
+checkbox beside the invitation domain in Admin Panel / Settings / E-mail
+and save. Members need a verified address at that exact domain. Password
+and OIDC signup also check the sender's current permission for older codes.
+Board invitations to existing users are unchanged.
+
+</details>
 
 This release records completed build verification:
 

@@ -10,6 +10,8 @@ make changes there.
 The recovered **RISC-V Snaps** for v13.61 and v13.62
 passed startup and desktop registration under strict confinement on Ubuntu.
 Imported **YouTrack** boards can retain their Sync source.
+With self-registration off, only site admins can invite people to register
+unless an admin explicitly enables domain invitations.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
