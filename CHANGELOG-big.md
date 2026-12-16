@@ -111,10 +111,20 @@ suggest columns.
 **monday.com** suggests groups. **Todoist**, **Asana**, **MeisterTask**
 and **OneNote** suggest sections. **Teamwork** suggests task lists.
 **Microsoft Planner** imports keep bucket mappings and checklist item IDs.
-**Plane**, **Linear**, YouTrack, **ClickUp**, **Quire**, **Wrike** and
-Azure DevOps suggest workflow states.
+**Plane**, **Linear**, YouTrack, **ClickUp**, **Quire**, **Wrike**,
+**Notion** and Azure DevOps suggest workflow states.
 
 This release fixes the following import and sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2afdd4248b9732b2cfbccb00931f3d067056da6f">Keep Notion status option IDs after API import</a>. Thanks to xet7.</summary>
+
+Board Settings and List Sync suggest the original data source and
+status options, including empty lists. The mappings use option IDs so
+renamed and same-name statuses stay separate. Lists with conflicting
+or missing status IDs get no status suggestion.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/180a31e4a069ccafae54fe33fec352e59308326d">Keep Wrike custom statuses separate after API import</a>. Thanks to xet7.</summary>

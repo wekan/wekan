@@ -19,8 +19,8 @@ suggest columns.
 **monday.com** suggests groups. **Todoist**, **Asana**, **MeisterTask**
 and **OneNote** suggest sections. **Teamwork** suggests task lists.
 **Microsoft Planner** imports keep bucket mappings and checklist item IDs.
-**Plane**, **Linear**, YouTrack, **ClickUp**, **Quire**, **Wrike** and
-Azure DevOps suggest workflow states.
+**Plane**, **Linear**, YouTrack, **ClickUp**, **Quire**, **Wrike**,
+**Notion** and Azure DevOps suggest workflow states.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
