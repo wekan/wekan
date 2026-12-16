@@ -1171,13 +1171,26 @@ function clearBoardSyncScope(form) {
 
 Template.boardSyncPopup.onCreated(function () {
   this.syncBusy = new ReactiveVar('');
-  this.boardSyncSource = new ReactiveVar('jira');
+  const source = Utils.getCurrentBoard()?.importSyncSource;
+  this.importedProject = boardSyncColumnTypes.includes(source?.type) ? source : null;
+  this.boardSyncSource = new ReactiveVar(this.importedProject?.type || 'jira');
   this.boardSyncUsesFilter = new ReactiveVar(false);
   this.boardSyncTargetChoices = new ReactiveVar([]);
   this.boardSyncLookupProjects = new ReactiveVar([]);
   this.boardSyncLookupRequest = null;
   this.syncResults = new ReactiveVar([]);
   this.syncError = new ReactiveVar('');
+});
+
+// Prefill once so subsequent changes to the provider or server clear the
+// imported scope just like a manually selected project.
+Template.boardSyncPopup.onRendered(function () {
+  const form = this.find('.js-configure-board-sync');
+  const source = this.importedProject;
+  if (!form || !source) return;
+  form.elements.type.value = source.type;
+  if (form.elements.url) form.elements.url.value = source.url;
+  form.elements.lookupProject.value = source.projectKey;
 });
 
 Template.boardSyncPopup.helpers({

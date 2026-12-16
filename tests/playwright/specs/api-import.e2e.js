@@ -362,7 +362,7 @@ const syncFormFixtures = [
 ];
 for (const { type, url, id, externalId, data } of syncFormFixtures) {
   for (const edited of [false, true]) {
-    test(`YouTrack and other Sync form imports - ${type} ${edited ? 'drops the source after editing' : 'prefills Sync without forwarding the token'}`, async ({ loggedInPage: page }) => {
+    test(`Sync form import for ${type} ${edited ? 'drops the source after editing' : 'prefills Sync without forwarding the token'}`, async ({ loggedInPage: page }) => {
       const project = { id, name: 'Form project', shortName: 'EX' };
       await navigateInApp(page, `/import/${type}`);
       await page.evaluate(({ project, data }) => {
@@ -392,6 +392,33 @@ for (const { type, url, id, externalId, data } of syncFormFixtures) {
         const source = await page.evaluate(id => Meteor.callAsync('listSyncImportSource', id), card.listId);
         expect(source).toEqual(edited ? null : { type, url, projectKey: project.id, hasCredential: false });
         if (!edited) expect(card.syncExternalId).toBe(externalId);
+        await new BoardPage(page).openSidebar();
+        await page.locator('.board-sidebar .js-open-board-menu').click();
+        await page.locator('.js-open-board-sync').click();
+        const form = page.locator('.js-configure-board-sync');
+        await form.locator('xpath=..').locator('summary').click();
+        const provider = form.locator('select[name=type]');
+        await expect(provider).toHaveValue(edited ? 'jira' : type);
+        if (!edited) {
+          await expect(form.locator('[name=lookupProject]')).toHaveValue(project.id);
+          await expect(form.locator('[name=token]')).toHaveValue('');
+          if (type !== 'ticktickapi') await expect(form.locator('[name=url]')).toHaveValue(url);
+          await page.evaluate(() => {
+            const callAsync = Meteor.callAsync;
+            Meteor.callAsync = function (name, ...args) {
+              if (name !== 'listBoardSyncColumns') return callAsync.call(this, name, ...args);
+              window.__columnLookup = args.slice(0, 3);
+              return Promise.resolve([{ id: 'target', name: 'Workflow target' }]);
+            };
+          });
+          await form.locator('[name=token]').fill('lookup-token');
+          await form.locator('.js-board-sync-find-lists').click();
+          await expect(form.locator('#board-sync-source-lists option[value="target"]')).toHaveAttribute('label', 'Workflow target');
+          expect(await page.evaluate(() => window.__columnLookup)).toEqual([boardId, type, project.id]);
+          await provider.selectOption('planeapi');
+          await expect(form.locator('[name=lookupProject]')).toHaveValue('');
+          await expect(form.locator('[name=url]')).toHaveValue('');
+        }
       } finally {
         db.cleanup({ boardIds: [boardId] });
       }

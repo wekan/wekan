@@ -8,11 +8,12 @@ const vm = require('node:vm');
 const source = fs.readFileSync('client/components/sidebar/sidebar.js', 'utf8');
 const lookup = 'click .js-board-sync-find-lists';
 
-function setup() {
+function setup(importSyncSource) {
+  let render;
   let create;
   let handlers;
   let reply;
-  const board = { _id: 'board' };
+  const board = { _id: 'board', importSyncSource };
   const methods = [];
   class ReactiveVar {
     constructor(value) { this.value = value; }
@@ -28,6 +29,7 @@ function setup() {
   ) + '});', {
     Template: { boardSyncPopup: {
       onCreated: fn => { create = fn; },
+      onRendered: fn => { render = fn; },
       helpers() {},
       events: value => { handlers = value; },
     } },
@@ -42,9 +44,15 @@ function setup() {
   });
   const tpl = { view: { isDestroyed: false } };
   create.call(tpl);
-  tpl.boardSyncSource.set('ticktickapi');
+  if (!importSyncSource) tpl.boardSyncSource.set('ticktickapi');
   const field = value => ({ value, reportValidity: () => true });
   const elements = { token: field('first-token'), lookupProject: field('first-project'), username: field('operator') };
+  if (importSyncSource) {
+    elements.type = field('jira');
+    elements.url = field('');
+    tpl.find = () => ({ elements });
+    render.call(tpl);
+  }
   const start = () => handlers[lookup]({
     preventDefault() {},
     currentTarget: { form: { elements } },
@@ -202,4 +210,17 @@ for (const [type, sign, selected, choice, credentials] of [
   assert.deepEqual(call, ['listBoardSyncColumns', 'wekan-board', type, 'remote-board', credentials]);
   assert.deepEqual(results[0].map(item => item.id), [selected, choice]);
   assert.equal(input.value, selected);
+});
+
+test('Microsoft Lists import preselects the site and list for choice lookup', async () => {
+  const source = { type: 'mslistsapi', url: 'https://example.sharepoint.com/sites/project',
+    projectKey: '12345678-1234-1234-1234-123456789abc' };
+  const { elements, start, methods, reply } = setup(source);
+  assert.equal(elements.type.value, source.type);
+  assert.equal(elements.url.value, source.url);
+  assert.equal(elements.lookupProject.value, source.projectKey);
+  const pending = start();
+  assert.deepEqual(methods, ['listBoardSyncColumns']);
+  reply().resolve([]);
+  await pending;
 });
