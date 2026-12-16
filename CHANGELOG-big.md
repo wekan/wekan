@@ -104,7 +104,7 @@ executable and both **RISC-V Snaps** passed startup checks.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
 and Board Settings. TickTick suggests columns and **monday.com** suggests
 groups. **Todoist** and **Asana** suggest sections. **Plane**, **Linear**,
-YouTrack and Azure DevOps suggest workflow states.
+YouTrack, **ClickUp** and Azure DevOps suggest workflow states.
 
 This release fixes the following import and sync issues:
 
@@ -202,6 +202,16 @@ same group as their parent.
 When a subtask has no membership in the selected project, import follows
 the nearest ancestor that does. Subtasks with their own section keep it.
 List Sync and Board Settings suggest the imported section IDs.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f285839af358a8d3a7c88e244fc3ad1300090b00">Suggest ClickUp statuses for tasks in their home list</a>. Thanks to xet7.</summary>
+
+List Sync and Board Settings suggest a status when the selected ClickUp
+list confirms its ID and every task in the column belongs to that home
+list. Columns with shared tasks or missing home list IDs stay visible
+without a status suggestion.
 
 </details>
 
