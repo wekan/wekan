@@ -33,6 +33,7 @@ function setup(importSyncSource) {
       helpers() {},
       events: value => { handlers = value; },
     } },
+    importedColumnTypes: require('../models/lib/importSyncMappings').importedColumnTypes,
     boardSyncLists() {},
     ReactiveVar,
     Utils: { getCurrentBoard: () => board },

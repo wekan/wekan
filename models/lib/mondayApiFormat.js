@@ -4,6 +4,8 @@ import issueDates from './listSyncIssueDueDates.js';
 const { isCalendarDate } = issueDates;
 const maxTasks = 20000;
 
+export const isMondayGroupId = id => typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id);
+
 export function isMondayId(value) {
   return typeof value === 'string' && /^[1-9]\d{0,19}$/.test(value);
 }
@@ -61,5 +63,8 @@ export function parseMondayApi(document) {
       add(subitem, column, item.id);
     }
   }
-  return { board: { name: document.board.name }, columns: [...groupTitles.values()].map(title => ({ title })), tasks };
+  const importStatusIds = Object.fromEntries(document.board.groups
+    .filter(group => isMondayGroupId(group.id) && group.title.trim() && !group.archived && !group.deleted)
+    .map(group => [groupTitles.get(group.id), group.id]));
+  return { importStatusIds, board: { name: document.board.name }, columns: [...groupTitles.values()].map(title => ({ title })), tasks };
 }

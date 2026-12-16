@@ -232,7 +232,11 @@ missing from a status response stays in its current list. A whole-folder
 mapping blocks its status mappings.
 For monday.com, enter an API token to look up boards.
 Choose a board and look up its groups. Assign each group to a WeKan
-list using its `board/group` ID. A whole-board mapping blocks group
+list using its `board/group` ID. A direct API import suggests active
+groups in List Sync and Board Settings. Groups with identical names
+stay separate. Subitems use the same group as their parent. Editing
+the fetched JSON clears the suggestions.
+A whole-board mapping blocks group
 mappings for the same monday.com board. When a destination confirms the
 new group, Sync moves the same card and any linked subitems with
 **Subtasks** enabled. Items missing from a group response stay in their

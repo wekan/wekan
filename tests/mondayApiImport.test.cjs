@@ -118,7 +118,19 @@ test('monday.com Board Sync scopes group pages by ID and retains subitems', asyn
   assert.deepEqual(result.items.map(row => row.id), ['901']);
   assert.equal(result.items[0].subitems[0].id, '902');
   const whole = await fetchForSync(credential, '90', request);
-  assert.deepEqual(parseMondayApi(whole).tasks.map(task => [task.externalId, task.column_name]),
+  const imported = parseMondayApi(whole);
+  assert.deepEqual(imported.importStatusIds, { 'To do (todo)': 'todo', 'To do (next)': 'next' });
+  assert.deepEqual(imported.tasks.map(task => imported.importStatusIds[task.column_name]), ['todo', 'todo', 'next']);
+  const inactive = [{ id: 'gone', title: 'Deleted', deleted: true }, { id: 'bad/id', title: 'Invalid' }];
+  assert.deepEqual(parseMondayApi({ board: { ...board, groups: inactive }, items: [] }).importStatusIds, {});
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity.js');
+  const source = plannedApiImportSource('mondayapi', 'https://other.example.test', '90');
+  assert.equal(source.url, 'https://api.monday.com');
+  assert.equal(source.projectKey, '90');
+  for (const invalid of ['90/next', '0', 'abc', null]) {
+    assert.equal(plannedApiImportSource('mondayapi', undefined, invalid), undefined);
+  }
+  assert.deepEqual(imported.tasks.map(task => [task.externalId, task.column_name]),
     [['901', 'To do (todo)'], ['902', 'To do (todo)'], ['903', 'To do (next)']]);
   await assert.rejects(() => fetchForSync(credential, '90/missing', request), /did not confirm the selected active group/);
   await assert.rejects(() => fetchForSync(credential, '90/old', request), /did not confirm the selected active group/);

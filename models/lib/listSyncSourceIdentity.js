@@ -301,7 +301,7 @@ function taigaProjectStatusKeyPattern(sourceKey) {
 }
 
 function plannedApiImportSource(type, url, projectKey) {
-  if (['linearapi', 'todoistapi'].includes(type)) {
+  if (['linearapi', 'todoistapi', 'mondayapi'].includes(type)) {
     if (typeof projectKey !== 'string' || projectKey.includes('/')) return undefined;
     try { return normalizeSyncSource({ type, projectKey }); }
     catch (_) { return undefined; }

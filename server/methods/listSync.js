@@ -73,7 +73,7 @@ const SANDSTORM_GRANT_HOLDS_SIGN_IN = 'sandstorm-powerbox-grant';
 const { readSyncCredential, commitSyncConfiguration } = require('/server/lib/listSyncConfiguration');
 const { csvLine } = require('/models/lib/adminCsvExport');
 const { listCan } = require('/models/lib/listPermissions');
-const { importedSyncCandidates } = require('/models/lib/importSyncMappings');
+const { importedColumnTypes, importedSyncCandidates } = require('/models/lib/importSyncMappings');
 const { assignedOnlyAllowsCard, assignedOnlyCardScope } = require('/models/lib/boardCardScope');
 
 const { SCOPED_SYNC_CONFLICT_FIELDS } = require('/server/lib/listSyncConflict');
@@ -621,7 +621,7 @@ const listSyncMethods = {
     const hasCredential = !!await readImportSyncCredential(board._id, this.userId, { type, url });
     const hint = list.importSyncStatus;
     const statusId = hint && hint.sourceKey === syncSourceKey(board.importSyncSource) ? hint.statusId : undefined;
-    if (['planeapi', 'linearapi', 'todoistapi', 'ticktickapi', 'azuredevopsapi', 'youtrackapi'].includes(type) && statusId) {
+    if (importedColumnTypes.includes(type) && statusId) {
       return { type, url, projectKey: projectKey + '/' + statusId, hasCredential };
     }
     return { type, url, projectKey, hasCredential, ...(statusId ? { statusId } : {}) };

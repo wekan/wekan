@@ -355,6 +355,9 @@ const planeProject = '12345678-1234-1234-1234-123456789abc';
 const planeState = '22345678-1234-1234-1234-123456789abc';
 const planeItem = '32345678-1234-1234-1234-123456789abc';
 const syncFormFixtures = [
+  { type: 'mondayapi', url: 'https://api.monday.com', id: '90', externalId: '901', columnId: 'next',
+    data: { board: { id: '90', name: 'Board', groups: [{ id: 'todo', title: 'Ready' }, { id: 'next', title: 'Ready' }] },
+      items: [{ id: '901', name: 'Form issue', group: { id: 'next' }, subitems: [{ id: '902', name: 'Child', parent_item: { id: '901' } }] }] } },
   { type: 'todoistapi', url: 'https://api.todoist.com', id: 'P1', externalId: 'T1', columnId: 'S2',
     data: { sections: [{ id: 'S1', project_id: 'P1', name: 'Ready' }, { id: 'S2', project_id: 'P1', name: 'Ready' }],
       tasks: [{ id: 'T1', project_id: 'P1', section_id: 'S2', content: 'Form issue' }],
@@ -387,12 +390,12 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
         const call = Meteor.call;
         Meteor.call = function (name, ...args) {
           if (name === 'apiImportList') return args.at(-1)(null, [project]);
-          if (name === 'apiImportFetch') return args.at(-1)(null, data.team ? data : { project, ...data });
+          if (name === 'apiImportFetch') return args.at(-1)(null, data.team || data.board ? data : { project, ...data });
           if (name === 'importBoard') window.__sentAttachmentAuth = Boolean(args[1].attachmentAuth);
           return call.call(this, name, ...args);
         };
       }, { project, data });
-      if (!['ticktickapi', 'linearapi', 'todoistapi'].includes(type)) await page.locator('#api-import-url').fill(url);
+      if (!['ticktickapi', 'linearapi', 'todoistapi', 'mondayapi'].includes(type)) await page.locator('#api-import-url').fill(url);
       await page.locator('#api-import-token').fill('fixture-token');
       await page.locator('.js-api-import-list').click();
       await page.locator('.js-api-import-item').selectOption(project.id);
@@ -410,6 +413,11 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
         const source = await page.evaluate(id => Meteor.callAsync('listSyncImportSource', id), card.listId);
         const projectKey = columnId ? project.id + '/' + columnId : project.id;
         expect(source).toEqual(edited ? null : { type, url, projectKey, hasCredential: false });
+        if (!edited && type === 'mondayapi') {
+          const child = db.findOne('cards', { boardId, syncExternalId: '902' });
+          expect(child.syncSourceKey).toBe(card.syncSourceKey);
+          expect(child.parentId).toBe(card._id);
+        }
         if (!edited && type === 'todoistapi') {
           const discussion = db.findOne('cards', { boardId, syncExternalId: 'todoist-project:P1' });
           expect(JSON.parse(discussion.syncSourceKey)).toEqual([type, url, project.id]);
@@ -425,7 +433,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
         if (!edited) {
           await expect(form.locator('[name=lookupProject]')).toHaveValue(project.id);
           await expect(form.locator('[name=token]')).toHaveValue('');
-          if (!['ticktickapi', 'linearapi', 'todoistapi'].includes(type)) await expect(form.locator('[name=url]')).toHaveValue(url);
+          if (!['ticktickapi', 'linearapi', 'todoistapi', 'mondayapi'].includes(type)) await expect(form.locator('[name=url]')).toHaveValue(url);
           await page.evaluate(() => {
             const callAsync = Meteor.callAsync;
             Meteor.callAsync = function (name, ...args) {
@@ -439,7 +447,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           await expect(form.locator('#board-sync-source-lists option[value="target"]')).toHaveAttribute('label', 'Workflow target');
           expect(await page.evaluate(() => window.__columnLookup)).toEqual([boardId, type, project.id]);
           if (columnId) {
-            const cardScope = ['linearapi', 'planeapi', 'todoistapi'].includes(type) ? projectKey : project.id;
+            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi'].includes(type) ? projectKey : project.id;
             expect(JSON.parse(card.syncSourceKey)).toEqual([type, url, cardScope]);
             await expect(form.locator('[data-list-id="' + card.listId + '"]')).toHaveValue(projectKey);
           }

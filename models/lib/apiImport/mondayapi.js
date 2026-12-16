@@ -1,5 +1,5 @@
 import { distinctTaskListTitles } from '../taskListTitles.js';
-import { isMondayId } from '../mondayApiFormat.js';
+import { isMondayId, isMondayGroupId as isGroupId } from '../mondayApiFormat.js';
 import { assigneeEmailSnapshots, lookupAssigneeContacts } from '../notionSyncMembers.js';
 
 const endpoint = 'https://api.monday.com/v2';
@@ -80,8 +80,6 @@ async function readMondayAssignees(credentials, request, board, items) {
     item => assignments.get(item.id)?.map(id => users.get(id)));
 }
 
-const isGroupId = id => typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id);
-
 function confirmedBoard(boards, id) {
   if (!Array.isArray(boards) || boards.length !== 1 || boards[0]?.id !== id || typeof boards[0].name !== 'string') {
     throw new Error('monday.com did not return the selected board');
@@ -126,7 +124,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     ${subtasks ? `subitems { id name created_at parent_item { id } ${subitemPeople} }` : ''}`;
   const pageFields = `items_page(limit: $limit) { cursor items { ${itemFields} } }`;
   const { boards } = await query(credentials, request, `query WeKanBoard($ids: [ID!]!, $limit: Int!${groupId ? ', $group: String!' : ''}) {
-    boards(ids: $ids, state: active) { id name groups { id title }
+    boards(ids: $ids, state: active) { id name groups { id title archived deleted }
       ${columns || people ? 'columns { id title type }' : ''}
       ${groupId ? `selectedGroups: groups(ids: [$group]) { id archived deleted ${pageFields} }` : pageFields}
     }

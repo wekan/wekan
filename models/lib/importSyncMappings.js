@@ -2,6 +2,9 @@
 
 const { syncSourceKey } = require('./listSyncSourceIdentity');
 
+// These providers store the list target as a suffix of the project key.
+const importedColumnTypes = ['planeapi', 'linearapi', 'todoistapi', 'mondayapi', 'ticktickapi', 'azuredevopsapi', 'youtrackapi'];
+
 // A filter is only a useful hint when a list corresponds to one status,
 // and that status does not also appear in another list.
 function statusIdsByList(entries) {
@@ -57,4 +60,4 @@ function importedSyncCandidates(source, lists) {
     list.importSyncStatus?.sourceKey === key && statuses.get(list.importSyncStatus.statusId) === 1);
 }
 
-module.exports = { statusIdsByList, importedStatusHint, importedSyncCard, importedSyncCandidates };
+module.exports = { importedColumnTypes, statusIdsByList, importedStatusHint, importedSyncCard, importedSyncCandidates };
