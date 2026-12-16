@@ -137,7 +137,10 @@ For KanbanFlow, enter one board's API token and use `boardID/columnID`
 beside each WeKan list. Each mapping reads one column across its
 swimlanes. When a task changes to another mapped column, the destination
 sync moves the existing card and keeps its local checklist. A whole-board
-mapping for the same source blocks new column mappings.
+mapping for the same source blocks new column mappings. Import and Sync
+stop before applying changes if a requested continuation page is missing
+or ambiguous, a cursor repeats, or the page limit is reached with more
+tasks still to read.
 Use the lookup to find boards for Deck and Planka, then choose a board
 in **Project key** and run the lookup again to find its stacks or lists.
 For KanbanFlow, the lookup goes directly to the token's board columns.

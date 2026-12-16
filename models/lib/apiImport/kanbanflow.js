@@ -84,33 +84,34 @@ async function fetchBoard(credentials, id, request, people = false, columnId) {
     tasks.push({ ...task, columnId: task.columnId || cell.columnId, swimlaneId: task.swimlaneId || cell.swimlaneId });
   };
   const answer = await get(request, credentials, '/tasks');
-  if (columnId && (!answer || typeof answer !== 'object' ||
-      cellsOf(answer).some(cell => typeof cell?.columnId !== 'string' || !Array.isArray(cell.tasks)))) {
+  const cells = cellsOf(answer);
+  if (!answer || typeof answer !== 'object' ||
+      cells.some(cell => typeof cell?.columnId !== 'string' || !cell.columnId || !Array.isArray(cell.tasks))) {
     throw new Error('KanbanFlow returned an invalid task snapshot.');
   }
-  for (const cell of cellsOf(answer)) {
+  for (const cell of cells) {
     if (columnId && cell.columnId !== columnId) continue;
-    (Array.isArray(cell.tasks) ? cell.tasks : []).forEach(task => add(cell, task));
-    // A column with more tasks than one answer holds: page through it.
-    let next = cell.tasksLimited ? cell.nextTaskId : null;
+    cell.tasks.forEach(task => add(cell, task));
+    // A partial board is unsafe for import and Sync alike. Follow only
+    // the continuation for this exact column and swimlane.
+    let page = cell;
     const visited = new Set();
-    if (columnId && cell.tasksLimited && !next) throw new Error('KanbanFlow pagination did not finish.');
-    for (let page = 0; next && page < MAX_PAGES_PER_CELL; page += 1) {
-      if (columnId && visited.has(next)) throw new Error('KanbanFlow pagination did not finish.');
+    while (page.tasksLimited) {
+      const next = page.nextTaskId;
+      if (typeof next !== 'string' || !next || visited.has(next) || visited.size >= MAX_PAGES_PER_CELL) {
+        throw new Error('KanbanFlow pagination did not finish.');
+      }
       visited.add(next);
-      const query = new URLSearchParams({ columnId: String(cell.columnId), startTaskId: String(next), limit: String(PAGE_SIZE) });
+      const query = new URLSearchParams({ columnId: cell.columnId, startTaskId: next, limit: String(PAGE_SIZE) });
       if (cell.swimlaneId) query.set('swimlaneId', String(cell.swimlaneId));
-      const more = cellsOf(await get(request, credentials, `/tasks?${query}`))
-        .find(c => c?.columnId === cell.columnId && (!cell.swimlaneId || c.swimlaneId === cell.swimlaneId));
-      if (columnId && (!Array.isArray(more?.tasks) || (more.tasksLimited && !more.nextTaskId))) {
+      const matches = cellsOf(await get(request, credentials, `/tasks?${query}`))
+        .filter(c => c?.columnId === cell.columnId && (c.swimlaneId || '') === (cell.swimlaneId || ''));
+      if (matches.length !== 1 || !Array.isArray(matches[0].tasks)) {
         throw new Error('KanbanFlow returned an incomplete column page.');
       }
-      if (!more) break;
-      (Array.isArray(more.tasks) ? more.tasks : []).forEach(task => add(cell, task));
-      if (columnId && more.tasksLimited && more.nextTaskId === next) throw new Error('KanbanFlow pagination did not finish.');
-      next = more.tasksLimited && more.nextTaskId !== next ? more.nextTaskId : null;
+      page = matches[0];
+      page.tasks.forEach(task => add(cell, task));
     }
-    if (columnId && next) throw new Error('KanbanFlow pagination did not finish.');
   }
 
   let users;
