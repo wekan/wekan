@@ -222,7 +222,25 @@ test('Quire board Sync distinguishes completed status values and finds matching 
   assert.deepEqual((await fetchForSync(credentials, 'Project_1/0', request, ['title'])).tasks.map(task => task.oid), [root.oid]);
   const whole = await fetchForSync(credentials, 'Project_1', request, ['title']);
   const parsed = parseQuireApi(whole);
+  assert.deepEqual(parsed.importStatusIds, { Open: '0', 'Completed (100)': '100', 'Completed (110)': '110' });
   assert.deepEqual(parsed.tasks.filter(task => task.dueComplete).map(task => task.column_name).sort(),
     ['Completed (100)', 'Completed (110)']);
   await assert.rejects(() => fetchForSync(credentials, 'Project_1/101', request), /did not confirm the selected status/);
+});
+
+test('Quire import only suggests unambiguous status values within the fetched project', async () => {
+  const { parseQuireApi } = await import('../models/lib/quireApiFormat.js');
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity');
+  const plan = key => plannedApiImportSource('quireapi', undefined, key);
+  assert.deepEqual(plan('Project_1'), { type: 'quireapi', url: 'https://quire.io', projectKey: 'Project_1' });
+  for (const key of ['Project_1/0', '..', '', 1]) assert.equal(plan(key), undefined);
+  const parse = value => parseQuireApi({ project: { name: 'Release' }, tasks: [
+    { oid: 'a', name: 'First', status: { name: 'Ready', value: 0 } },
+    { oid: 'b', name: 'Second', status: { name: 'Ready', value } },
+    { oid: 'c', name: 'Third', status: { name: 'Done', value: 110 } },
+  ] }).importStatusIds;
+  assert.deepEqual(parse(0), { Ready: '0', Done: '110' });
+  for (const value of [undefined, null, '0', -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.deepEqual(parse(value), { Done: '110' });
+  }
 });

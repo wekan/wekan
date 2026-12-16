@@ -45,6 +45,7 @@ export function parseQuireApi({ project, tasks: source, taskCountWarnings }, fie
     }
   }
   const statusTitles = distinctTaskListTitles(namesByStatus);
+  const statusIds = new Map([...statusTitles].map(([value, name]) => [name, String(value)]));
   const columns = new Set();
   const warnings = (Array.isArray(taskCountWarnings) ? taskCountWarnings : [])
     .filter(path => typeof path === 'string' && /^\/tasks(?:\/[1-9]\d*\/subtasks)?$/.test(path))
@@ -70,6 +71,8 @@ export function parseQuireApi({ project, tasks: source, taskCountWarnings }, fie
     const people = Array.isArray(item.assignees) ? item.assignees.map(person => text(person?.name)).filter(Boolean) : [];
     const tags = Array.isArray(item.tags) && item.tags.every(tag => text(tag?.name))
       ? item.tags.map(tag => text(tag.name)) : undefined;
+    // A name alone cannot identify a status, even if it matches another task.
+    if (!statusTitles.has(item.status?.value)) statusIds.delete(status);
     columns.add(status);
     if (item.commentsUnavailable === true) {
       warnings.push({ path: '/tasks/' + item.id + '/comments', reason: 'Quire did not allow reading the task comments.' });
@@ -109,6 +112,7 @@ export function parseQuireApi({ project, tasks: source, taskCountWarnings }, fie
   });
   return {
     board: { name: text(project.name) || 'Imported Quire project' },
+    importStatusIds: Object.fromEntries(statusIds),
     columns: Array.from(columns, title => ({ title })),
     swimlanes: [{ name: 'Default' }],
     tasks, warnings,

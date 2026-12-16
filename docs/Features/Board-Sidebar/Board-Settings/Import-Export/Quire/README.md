@@ -57,6 +57,12 @@ imports the same way.
    when both tasks are imported. Time logs can include the date and
    duration, the author with **People**, and the note with **Comments**.
 
+After a whole-board API import, Board Settings and List Sync suggest the
+project and each list’s Quire status. If two statuses share a name, check
+the numbers in parentheses to distinguish them. Editing the fetched JSON
+before import discards the suggestions. Enter your token again to set up
+Sync.
+
 To keep a list up to date, open its **Sync** settings, choose Quire, and
 select the project and fields. WeKan uses Quire task IDs to match cards
 across renames and parent changes. Available fields include description,
