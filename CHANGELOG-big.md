@@ -102,8 +102,8 @@ Which databases WeKan supports
 **In short:** The recovered v13.63 **FreeBSD ARM64** ZIP and single-file
 executable and both **RISC-V Snaps** passed startup checks.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
-and Board Settings. TickTick suggests columns, **Todoist** suggests
-sections and **monday.com** suggests groups. **Plane**, **Linear**,
+and Board Settings. TickTick suggests columns and **monday.com** suggests
+groups. **Todoist** and **Asana** suggest sections. **Plane**, **Linear**,
 YouTrack and Azure DevOps suggest workflow states.
 
 This release fixes the following import and sync issues:
@@ -193,6 +193,15 @@ and tasks outside active sections stay in the default Inbox.
 List Sync and Board Settings use group IDs to distinguish groups with
 the same name. Imported subitems keep their parent link and use the
 same group as their parent.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a4f2f6f6343eeeab0d04ad511ffa56c448e49b97">Keep Asana subtasks in the selected project's sections</a>. Thanks to xet7.</summary>
+
+When a subtask has no membership in the selected project, import follows
+the nearest ancestor that does. Subtasks with their own section keep it.
+List Sync and Board Settings suggest the imported section IDs.
 
 </details>
 
