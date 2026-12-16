@@ -89,6 +89,7 @@ function buildHook(env) {
     // (server/lib/oauthProviders.js); an OIDC user has no such service.
     providerOfUser: () => undefined,
     onCreateProviderUser: async () => { throw new Error('not an OAuth provider user'); },
+    registrationInvitationAllowed: require('../models/lib/invitationBoardPermission').registrationInvitationAllowed,
     ReactiveCache: null, // set per scenario below
     InvitationCodes: { removeAsync: async () => {} },
     // server/lib/authConfig.js: Admin Panel override, else the env var. No
@@ -279,6 +280,22 @@ test('NEGATIVE: brand-new OIDC user (no matching account) still gets a fresh pro
   assert.strictEqual(result.profile.boardView, 'board-view-swimlanes');
 });
 
+test('#7034 password signup checks the sender of a previously issued code', async () => {
+  const { hook, context } = buildHook({});
+  context.require = id => require('..' + id);
+  const sender = { isAdmin: false };
+  const code = 'a'.repeat(22);
+  context.ReactiveCache = {
+    getUser: async () => sender,
+    getCurrentSetting: async () => ({ disableRegistration: true }),
+    getInvitationCode: async () => ({ code, authorId: 'sender', valid: true }),
+  };
+  const signup = () => hook({ email: 'new@example.com', profile: { invitationcode: code } }, {});
+  await assert.rejects(signup(), e => e.error === 'error-invitation-code-not-exist');
+  sender.isAdmin = true;
+  assert.equal((await signup()).profile.icode, code);
+});
+
 test('OidcInviteBleed: invitation-only OIDC refuses every uninvited attempt before provisioning', async () => {
   const { hook, context } = buildHook({});
   stubCaches(context, null);
@@ -289,7 +306,13 @@ test('OidcInviteBleed: invitation-only OIDC refuses every uninvited attempt befo
     await assert.rejects(hook({}, oidcIncoming()), e => e.error === 'error-invitation-code-not-exist');
   }
   context.ReactiveCache.getInvitationCode = async query =>
-    query.email === 'jdoe@example.com' && query.valid ? { _id: 'invite' } : null;
+    query.email === 'jdoe@example.com' && query.valid ? { _id: 'invite', authorId: 'sender' } : null;
+  const lookup = context.ReactiveCache.getUser;
+  let admin = false;
+  context.ReactiveCache.getUser = async selector =>
+    selector === 'sender' ? { isAdmin: admin } : lookup(selector);
+  await assert.rejects(hook({}, oidcIncoming()), e => e.error === 'error-invitation-code-not-exist');
+  admin = true;
   await assert.rejects(hook({}, oidcIncoming({ email_verified: false })), e => e.error === 'error-invitation-code-not-exist');
   assert.equal(provisioned, 0);
   const created = await hook({}, oidcIncoming({ email: 'JDOE@example.com' }));

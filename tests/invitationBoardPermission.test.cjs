@@ -27,3 +27,43 @@ test('negative: complete board grant is checked before either invitation mutatio
   assert.match(body, /for \(const boardId of new Set\(boards\)\)/);
   assert.match(body, /key: 'authz.invitation-boards'/);
 });
+
+test('#7034 registration invitations require current site permission, even for board admins', async () => {
+  const { mayInviteToRegister, registrationInvitationAllowed } = require('../models/lib/invitationBoardPermission');
+  const settings = { disableRegistration: true, mailDomainName: 'Example.com' };
+  const sender = { _id: 'member', emails: [{ address: 'person@example.com', verified: true }] };
+  const cache = { getUser: async id => id === sender._id && sender, getCurrentSetting: async () => settings };
+  const redeem = () => registrationInvitationAllowed({ authorId: sender._id }, cache);
+  assert.equal(mayInviteToRegister(sender, settings), false);
+  assert.equal(await redeem(), false);
+  settings.allowDomainInvitations = true;
+  assert.equal(await redeem(), true);
+  sender.emails[0].address = 'person@otherexample.com';
+  assert.equal(await redeem(), false);
+  sender.emails[0] = { address: 'person@example.com', verified: false };
+  assert.equal(await redeem(), false);
+  settings.allowDomainInvitations = false;
+  sender.isAdmin = true;
+  assert.equal(await redeem(), true);
+  sender.loginDisabled = true;
+  assert.equal(await redeem(), false);
+  assert.equal(await registrationInvitationAllowed({ authorId: 'deleted' }, cache), false);
+});
+
+test('#7034 sendInvitation refuses a domain member before board lookup, code mutation or mail', async () => {
+  const src = fs.readFileSync('server/models/settings.js', 'utf8');
+  const cache = {
+    getCurrentUser: async () => ({ emails: [{ address: 'member@example.com', verified: true }] }),
+    getCurrentSetting: async () => ({ disableRegistration: true, mailDomainName: 'example.com' }),
+  };
+  const method = require('node:vm').runInNewContext(`
+    ${src.match(/async function isNonAdminAllowedToSendMail[\s\S]*?\n}/)[0]}
+    ({${src.match(/async sendInvitation\(emails, boards\)[\s\S]*?\n  },/)[0]}})
+  `, {
+    check() {}, Meteor: { Error }, getReactiveCache: () => cache,
+    mayInviteToRegister: require('../models/lib/invitationBoardPermission').mayInviteToRegister,
+  });
+  for (const boards of [[], ['board']]) {
+    await assert.rejects(method.sendInvitation.call({ userId: 'member' }, ['new@example.com'], boards), /not-allowed/);
+  }
+});

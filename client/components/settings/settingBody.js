@@ -1588,6 +1588,7 @@ Template.email.events({
       // #mailDomainNamevalue, which is not in that pane any more - so saving
       // Layout would have written an empty domain over the stored one.
       if ($('#mailDomainNamevalue').length) {
+        $set.allowDomainInvitations = $('#allowDomainInvitations').prop('checked');
         $set.mailDomainName = ($('#mailDomainNamevalue').val() || '').trim();
       }
       if (Object.keys($set).length) {

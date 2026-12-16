@@ -73,24 +73,10 @@ Template.memberMenuPopup.helpers({
     return setting && setting.supportPageEnabled;
   },
   isSameDomainNameSettingValue(){
-    const currSett = ReactiveCache.getCurrentSetting();
-    if(currSett && currSett != undefined && currSett.disableRegistration && currSett.mailDomainName !== undefined && currSett.mailDomainName != ""){
-      const currentUser = ReactiveCache.getCurrentUser();
-      if (currentUser) {
-        let found = false;
-        for(let i = 0; i < currentUser.emails.length; i++) {
-          if(currentUser.emails[i].address.endsWith(currSett.mailDomainName)){
-            found = true;
-            break;
-          }
-        }
-        return found;
-      } else {
-        return true;
-      }
-    }
-    else
-      return false;
+    const settings = ReactiveCache.getCurrentSetting();
+    const user = ReactiveCache.getCurrentUser();
+    const { mayInviteToRegister } = require('/models/lib/invitationBoardPermission');
+    return !!settings?.disableRegistration && mayInviteToRegister(user, settings);
   },
   isNotOAuth2AuthenticationMethod(){
     const currentUser = ReactiveCache.getCurrentUser();

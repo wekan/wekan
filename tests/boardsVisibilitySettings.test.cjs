@@ -549,8 +549,9 @@ test('the invite-domain label says what the setting does', () => {
     'and nothing renders it any more');
   // The behaviour the label now describes, in the code it describes.
   const settings = read('server/models/settings.js');
-  assert.ok(/disableRegistration &&\s*\n\s*currSett\.mailDomainName/.test(settings),
-    'the domain only grants invites while self-registration is disabled');
+  assert.match(jade, /input#allowDomainInvitations.*checked=currentSetting.allowDomainInvitations/);
+  assert.match(js, /\$set.allowDomainInvitations = .*prop\('checked'\)/);
+  assert.match(settings, /mayInviteToRegister\(currentUser,/);
   assert.ok(/isNonAdminAllowedToSendMail/.test(settings), 'and only for non-admins');
 });
 

@@ -133,6 +133,7 @@ const SETTING_FIELDS = {
   defaultAuthenticationMethod: 1,
   spinnerName: 1,
   oidcBtnText: 1,
+  allowDomainInvitations: 1,
   mailDomainName: 1,
   // #2022: admin-customizable transactional-email templates (Admin Panel ->
   // Email -> Email Templates). Unset is the default and means "use the

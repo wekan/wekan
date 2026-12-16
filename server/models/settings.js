@@ -11,7 +11,7 @@ import Settings from '/models/settings';
 import InvitationCodes from '/models/invitationCodes';
 import Boards from '/models/boards';
 import InviteToBoardRolesSettings from '/models/inviteToBoardRolesSettings';
-import { canInviteToBoard } from '/models/lib/invitationBoardPermission';
+import { canInviteToBoard, mayInviteToRegister } from '/models/lib/invitationBoardPermission';
 import EmailLocalization from '/server/lib/emailLocalization';
 import { ensureIndex } from '/server/lib/mongoStartup';
 import { Authentication } from '/server/authentication';
@@ -185,22 +185,7 @@ async function sendInvitationEmail(_id, { isNewInvitation = true } = {}) {
 }
 
 async function isNonAdminAllowedToSendMail(currentUser) {
-  const currSett = await getReactiveCache().getCurrentSetting();
-  let isAllowed = false;
-  if (
-    currSett &&
-    currSett.disableRegistration &&
-    currSett.mailDomainName !== undefined &&
-    currSett.mailDomainName !== ''
-  ) {
-    for (let i = 0; i < currentUser.emails.length; i++) {
-      if (currentUser.emails[i].address.endsWith(currSett.mailDomainName)) {
-        isAllowed = true;
-        break;
-      }
-    }
-  }
-  return isAllowed;
+  return mayInviteToRegister(currentUser, await getReactiveCache().getCurrentSetting());
 }
 
 // Admin Panel / People override first, then the environment (authConfig.js).
@@ -690,6 +675,11 @@ Meteor.methods({
           const modifier = buildReinviteModifier(invitation, boards, () =>
             generateInvitationCode(),
           );
+          // A different sender must not inherit the previous sender's authority.
+          if (invitation.authorId !== this.userId) {
+            modifier.$set.authorId = this.userId;
+            modifier.$set.code = generateInvitationCode();
+          }
           const updated = await InvitationCodes.updateAsync(
             invitation._id,
             modifier,
@@ -911,6 +901,7 @@ const REST_SETTINGS_FIELDS = [
   'customTopLeftCornerLogoLinkUrl',
   'customTopLeftCornerLogoHeight',
   'oidcBtnText',
+  'allowDomainInvitations',
   'mailDomainName',
   'legalNotice',
   'customHeadEnabled',

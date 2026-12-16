@@ -15,4 +15,20 @@ function roleMayInvite(role, allowedRoles) {
   if (role.startsWith(CUSTOM_ROLE_PREFIX)) return roleCan(role, 'inviteToBoard');
   return Array.isArray(allowedRoles) && allowedRoles.includes(role);
 }
-module.exports = { canInviteToBoard, roleMayInvite };
+// A board role alone never grants permission to create site accounts.
+function mayInviteToRegister(user, settings) {
+  if (!user || user.loginDisabled) return false;
+  if (user.isAdmin) return true;
+  if (!settings?.disableRegistration || settings.allowDomainInvitations !== true) return false;
+  const domain = settings.mailDomainName?.trim().toLowerCase().replace(/^@/, '');
+  return !!domain && !!user.emails?.some(({ address, verified }) =>
+    verified === true && address?.toLowerCase().endsWith(`@${domain}`));
+}
+
+async function registrationInvitationAllowed(invitation, cache) {
+  if (!invitation?.authorId) return false;
+  const author = await cache.getUser(invitation.authorId);
+  return mayInviteToRegister(author, await cache.getCurrentSetting());
+}
+
+module.exports = { mayInviteToRegister, registrationInvitationAllowed, canInviteToBoard, roleMayInvite };

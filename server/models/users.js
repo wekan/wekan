@@ -144,7 +144,7 @@ const {
 } = require('/models/lib/starredPages');
 import InvitationCodes from '/models/invitationCodes';
 import InviteToBoardRolesSettings from '/models/inviteToBoardRolesSettings';
-const { canInviteToBoard } = require('/models/lib/invitationBoardPermission');
+const { canInviteToBoard, registrationInvitationAllowed } = require('/models/lib/invitationBoardPermission');
 import AccountSettings from '/models/accountSettings';
 import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
@@ -2351,7 +2351,7 @@ Accounts.onCreateUser(async (options, user) => {
       if ((await ReactiveCache.getCurrentSetting()).disableRegistration) {
         const invitation = email && user.emails[0].verified &&
           await ReactiveCache.getInvitationCode({ email, valid: true });
-        if (!invitation?._id) {
+        if (!invitation?._id || !(await registrationInvitationAllowed(invitation, ReactiveCache))) {
           throw new Meteor.Error('error-invitation-code-not-exist');
         }
         // Claim this exact invitation only after the insert succeeds.
@@ -2470,7 +2470,7 @@ Accounts.onCreateUser(async (options, user) => {
     email: options.email,
     valid: true,
   });
-  if (!invitationCode) {
+  if (!invitationCode || !(await registrationInvitationAllowed(invitationCode, ReactiveCache))) {
     // A wrong code is what guessing looks like (InviteBleed); a typo looks the
     // same, so it is 'detected', and the fold shows a count, not a row each.
     try {

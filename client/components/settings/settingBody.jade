@@ -309,11 +309,9 @@ template(name='email')
       button.js-email-templates-save.primary {{_ 'save'}}
 
     li.smtp-form
-      //- Not "Email domain name": the field decides who may INVITE. A non-admin
-      //- whose address ends with this domain can send board invitations, and only
-      //- while self-registration is disabled - see isNonAdminAllowedToSendMail()
-      //- in server/models/settings.js. It restricts nothing about signing in.
-      .title {{_ 'email-domain-allowed-to-invite'}}
+      label.title
+        input#allowDomainInvitations(type="checkbox" checked=currentSetting.allowDomainInvitations)
+        | {{_ 'email-domain-allowed-to-invite'}}
       .form-group
         input.wekan-form-control#mailDomainNamevalue(type="text", placeholder="" value="{{currentSetting.mailDomainName}}" aria-label="{{_ 'email-domain-allowed-to-invite'}}")
     li.accounts-form

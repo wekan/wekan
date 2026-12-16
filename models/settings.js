@@ -490,6 +490,11 @@ Settings.attachSchema(
       type: String,
       optional: true,
     },
+    allowDomainInvitations: {
+      type: Boolean,
+      optional: true,
+      defaultValue: false,
+    },
     mailDomainName: {
       type: String,
       optional: true,
