@@ -5,14 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.62 2026-12-16 WeKan ® release
 
 Assigned-only members can no longer delete or restore
 **whole lists**. BSD builds refresh QEMU packages before starting a guest.
 The recovered **LoongArch** executables for v13.55 and v13.56
 passed startup with default Node.js settings in a full QEMU guest.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.62](CHANGELOG-big.md#v1362-2026-12-16-wekan--release)
 
 # v13.61 2026-12-16 WeKan ® release
 
@@ -54,17 +54,3 @@ The database guide and Compose cover Amazon DocumentDB and Azure Cosmos DB.
 Security reports can recover cancelled build logs from GitHub Actions archives.
 
 [All changes in v13.58](CHANGELOG-big.md#v1358-2026-12-15-wekan--release)
-
-# v13.57 2026-12-14 WeKan ® release
-
-The Jira Cloud description check verifies block link cards
-inside expandable sections while checking that existing media and managed
-links survive the same edit. The v13.55 hosted builds also confirmed the
-AppImage and LoongArch build fixes. WeKan ZIP imports now recover uniquely
-named attachments from older exports. Jira imports reconnect attachments
-whose names use different Unicode forms, and Board Sync supports Tasks.org
-CalDAV collections. OpenProject imports preserve work package cost totals
-and meeting agenda records. Node and Bun release bundles receive the
-MongoDB driver, WebSocket driver, and CSS parser security updates.
-
-[All changes in v13.57](CHANGELOG-big.md#v1357-2026-12-14-wekan--release)

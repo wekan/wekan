@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.62 2026-12-16 WeKan ® release
 
 **In short:** Assigned-only members can no longer delete or restore
 **whole lists**. BSD builds refresh QEMU packages before starting a guest.
