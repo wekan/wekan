@@ -1,3 +1,5 @@
+import { distinctTaskListTitles } from '../taskListTitles.js';
+
 const projectFields = 'id,name,shortName';
 const stateFields = 'customFields($type,name,projectCustomField(id),value(id,name))';
 const issueFields = 'id,idReadable,summary,description,created,resolved,commentsCount,tags(name),' + stateFields;
@@ -127,9 +129,27 @@ const copyableComment = comment => validId(comment?.id) && comment.deleted === f
 export function parseYouTrackApi({ project, issues }) {
   if (!validId(project?.id) || !validProject(project) || !Array.isArray(issues) ||
       issues.some(issue => !validId(issue?.id) || !validIssue(issue))) throw new Error('Invalid YouTrack import document.');
-  const tasks = issues.map(issue => {
-    const states = issueStates(issue).filter(field => typeof field.value?.name === 'string');
-    const column = states.length === 1 ? states[0].value.name.trim() : '';
+  const targets = new Map();
+  const columns = issues.map(issue => {
+    const fields = issueStates(issue);
+    const named = fields.filter(field => typeof field.value?.name === 'string');
+    const title = named.length === 1 ? named[0].value.name.trim() : '';
+    const field = fields.length === 1 ? fields[0] : undefined;
+    const target = field && stateTarget(field);
+    if (!target || typeof field.name !== 'string' || !field.name.trim() || (!title && field.value !== null)) {
+      return { title: title || 'Issues' };
+    }
+    targets.set(target, title || field.name.trim() + ' · ∅');
+    return { target };
+  });
+  const titles = distinctTaskListTitles(targets);
+  const unmapped = new Set(columns.filter(column => !column.target).map(column => column.title));
+  const hints = new Map();
+  for (const [target, title] of titles) {
+    if (!unmapped.has(title)) hints.set(title, target);
+  }
+  const tasks = issues.map((issue, index) => {
+    const column = titles.get(columns[index].target) || columns[index].title;
     const created = new Date(issue.created);
     const completed = issue.resolved === null ? false
       : Number.isSafeInteger(issue.resolved) && issue.resolved >= 0 ? true : undefined;
@@ -154,6 +174,6 @@ export function parseYouTrackApi({ project, issues }) {
       ...(tags ? { tags, youtrackLabels: tags } : {}),
     };
   });
-  return { board: { name: project.name.trim() }, tasks, swimlanes: [{ name: 'Default' }],
+  return { board: { name: project.name.trim() }, tasks, importStatusIds: Object.fromEntries(hints), swimlanes: [{ name: 'Default' }],
     columns: [...new Set(tasks.map(task => task.column_name))].map(title => ({ title })) };
 }

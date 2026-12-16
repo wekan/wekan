@@ -621,7 +621,7 @@ const listSyncMethods = {
     const hasCredential = !!await readImportSyncCredential(board._id, this.userId, { type, url });
     const hint = list.importSyncStatus;
     const statusId = hint && hint.sourceKey === syncSourceKey(board.importSyncSource) ? hint.statusId : undefined;
-    if (['planeapi', 'ticktickapi', 'azuredevopsapi'].includes(type) && statusId) {
+    if (['planeapi', 'ticktickapi', 'azuredevopsapi', 'youtrackapi'].includes(type) && statusId) {
       return { type, url, projectKey: projectKey + '/' + statusId, hasCredential };
     }
     return { type, url, projectKey, hasCredential, ...(statusId ? { statusId } : {}) };

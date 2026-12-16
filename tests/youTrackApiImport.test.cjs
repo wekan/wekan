@@ -158,7 +158,7 @@ test('YouTrack live checker requires a second issue page and a restricted view',
 });
 
 test('YouTrack workflow targets distinguish state IDs, field IDs and explicit empty values', async () => {
-  const { fetchForSync, listSyncYouTrackStates } = await import('../models/lib/apiImport/youtrackapi.js');
+  const { fetchForSync, listSyncYouTrackStates, parseYouTrackApi } = await import('../models/lib/apiImport/youtrackapi.js');
   const { normalizeSyncSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity.js');
   const credentials = { url: 'https://issues.example.test', token: 'fixture' };
   const state = (fieldId, name, value) => ({ $type: 'StateIssueCustomField', name, value,
@@ -173,6 +173,14 @@ test('YouTrack workflow targets distinguish state IDs, field IDs and explicit em
     issue('2-4', state('92-1', 'Workflow', null)),
     issue('2-5', state('92-1', 'Workflow', undefined)),
   ];
+  const parse = rows => parseYouTrackApi({ project: { id: '0-6', name: 'Test' }, issues: rows });
+  const imported = parse(issues);
+  assert.equal(new Set(imported.tasks.slice(0, 3).map(task => task.column_name)).size, 3);
+  assert.deepEqual(imported.tasks.map(task => imported.importStatusIds[task.column_name]),
+    ['92-1/4-1', '92-1/4-2', '92-2/4-1', '92-1/~', undefined]);
+  const ambiguous = issue('2-6', state('92-1', 'Workflow', a));
+  ambiguous.customFields.push(state('92-2', 'QA', null));
+  assert.deepEqual(parse([ambiguous, issues[0]]).importStatusIds, {});
   const request = async (target, options) => {
     const url = new URL(target);
     assert.equal(options.method, 'GET');

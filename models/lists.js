@@ -354,8 +354,11 @@ Lists.attachSchema(
     syncCredentialFence: { type: String, optional: true },
     importSyncStatus: { type: Object, optional: true },
     'importSyncStatus.sourceKey': { type: String },
-    // Numeric issue statuses, Plane UUIDs and TickTick column IDs.
-    'importSyncStatus.statusId': { type: String, regEx: /^[A-Za-z0-9_-]{1,128}$/ },
+    // YouTrack identifies a choice by field/value, with ~ for an empty value.
+    'importSyncStatus.statusId': {
+      type: String,
+      regEx: /^(?:[A-Za-z0-9_-]{1,128}|\d{1,15}-\d{1,15}\/(?:\d{1,15}-\d{1,15}|~))$/,
+    },
     syncSource: {
       type: Object,
       optional: true,
