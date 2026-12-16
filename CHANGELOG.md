@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The recovered **RISC-V Snaps** for v13.60 passed startup
+and desktop registration under strict confinement.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.62 2026-12-16 WeKan ® release
 
 Assigned-only members can no longer delete or restore

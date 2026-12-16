@@ -97,6 +97,22 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The recovered **RISC-V Snaps** for v13.60 passed startup
+and desktop registration under strict confinement.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/469773b77080d6241e9661eec42ef7a8f4e2a1d2">Verify the v13.60 RISC-V Snaps under strict confinement</a>. Thanks to xet7.</summary>
+
+In Ubuntu 24.04.5 on RISC-V, snapd installed both rebuilt packages.
+Both services ran under enforced AppArmor profiles, served health and
+sign-in, and registered the desktop launchers for their respective brands.
+
+</details>
+
+Thanks to above GitHub users for their contributions.
+
 # v13.62 2026-12-16 WeKan ® release
 
 **In short:** Assigned-only members can no longer delete or restore
