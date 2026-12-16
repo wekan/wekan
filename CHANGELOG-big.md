@@ -140,7 +140,10 @@ alert 207.
 When the build runner retries its package index update, it moves aside
 only the known third-party source files. Ubuntu and Debian keep their
 distribution sources, so QEMU and other build dependencies remain
-available on the fallback attempt.
+available on the fallback attempt. The
+[update treats partial refreshes as failures](https://github.com/wekan/wekan/commit/f85e7ae4d96a8c4a253e628a87bca4e4e4f5156f).
+In Ubuntu 24.04, the fallback moved the unavailable source aside, kept
+the Ubuntu source file byte-identical, and installed QEMU utilities.
 
 </details>
 
