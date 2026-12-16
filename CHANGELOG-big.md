@@ -147,6 +147,16 @@ the Ubuntu source file byte-identical, and installed QEMU utilities.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/dc1e5b3f7e5376b9b8caecb1f5a9feeb3e637530">Verify default startup of staged v13.54 LoongArch packages</a>. Thanks to xet7.</summary>
+
+The staged ZIP and single-file executable passed SHA-256 verification.
+Both started with bundled FerretDB and default Node settings in a Debian
+LoongArch QEMU guest and served the health and sign-in endpoints. The ZIP
+also passed its archive integrity check.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.62 2026-12-16 WeKan ® release
