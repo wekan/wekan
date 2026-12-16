@@ -130,8 +130,8 @@ This release fixes the following import and sync issue:
 <summary><a href="https://github.com/wekan/wekan/commit/56a3b0f38b3e0f4a02e673282b81e4a1974a0ebf">Keep YouTrack API import sources on boards</a>. Thanks to xet7.</summary>
 
 The board schema now accepts the YouTrack project and server recorded by
-API import. Opening List Sync on an imported board can use those values
-to select the provider and prefill the source.
+API import. A Chromium test against a fresh build verified that the
+import keeps the issue ID and that List Sync receives the saved source.
 
 </details>
 

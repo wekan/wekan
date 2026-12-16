@@ -351,6 +351,27 @@ test('the fetch methods refuse a stranger, an unknown service, bad credentials a
     'api-import-credentials', 'api-import-failed', 'api-import-failed']);
 });
 
+test('YouTrack import saves the project used to prefill List Sync', async ({ loggedInPage: page }) => {
+  const url = 'https://issues.example.test';
+  const projectKey = '0-6';
+  const project = { id: projectKey, name: 'YouTrack Sync fixture', shortName: 'EX' };
+  const issues = [{ id: '2-7', idReadable: 'EX-1', summary: 'Imported YouTrack issue' }];
+  const boardId = await page.evaluate(({ url, project, issues }) =>
+    Meteor.callAsync('importBoard', { project, issues }, {
+      apiImportProject: project.id,
+      attachmentAuth: { url, token: 'fixture-token' },
+    }, 'youtrackapi'), { url, project, issues });
+  try {
+    expect(boardId).toBeTruthy();
+    const card = db.findOne('cards', { boardId, title: issues[0].summary });
+    expect(card.syncExternalId).toBe(issues[0].id);
+    const prefill = await page.evaluate(listId => Meteor.callAsync('listSyncImportSource', listId), card.listId);
+    expect(prefill).toEqual({ type: 'youtrackapi', url, projectKey, hasCredential: false });
+  } finally {
+    if (boardId) db.cleanup({ boardIds: [boardId] });
+  }
+});
+
 test('API batch selection reports each project and keeps failed projects available', async ({ loggedInPage: page }) => {
   for (const service of ['jira', 'openproject', 'notionapi']) {
     await navigateInApp(page, `/import/${service}`);
