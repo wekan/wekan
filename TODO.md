@@ -499,8 +499,7 @@ not have:
   completion write-back against a live account. The v3 update schema lists
   `descriptionContentType`, `startAt`, and `dueAt`. Verify which rich-text
   content types Teamwork accepts and how it clears dates before enabling
-  write-back for those fields. Docker Firefox passed the project import,
-  subtask Sync, and title and completion write-back cases with the API fixture.
+  write-back for those fields.
   Verify task-list mappings on a live project with duplicate list names.
   Move a task with subtasks and sync the old list first. Confirm that the
   destination keeps the card IDs and links and handles later write-back.

@@ -108,11 +108,22 @@ for v13.62 through v13.64.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
 and Board Settings. TickTick and KanbanFlow suggest columns.
 **monday.com** suggests groups. **Todoist**, **Asana** and **MeisterTask**
-suggest sections.
+suggest sections. **Teamwork** suggests task lists.
 **Plane**, **Linear**, YouTrack, **ClickUp** and Azure DevOps suggest
 workflow states.
 
 This release fixes the following import and sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8ed066d758805a2527d3dabdd7cb7c52c00f23d5">Keep Teamwork task list IDs for Sync after API import</a>. Thanks to xet7.</summary>
+
+Board Settings and List Sync suggest the original project and task lists,
+including empty lists and lists with duplicate names. Chromium tests with
+the API fixture confirmed that Sync updates a renamed task on its original
+card. Firefox tests in Docker also covered project import, subtask Sync
+and write-back of titles and completion.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/0b3e63a87eac532c2bd96b4390e263985e063a00">Suggest MeisterTask sections in List Sync and Board Settings</a>. Thanks to xet7.</summary>
