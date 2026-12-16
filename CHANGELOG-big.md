@@ -103,9 +103,10 @@ Which databases WeKan supports
 executable and both **RISC-V Snaps** passed startup checks.
 **KanbanFlow** import and Sync now stop on incomplete task pages.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
-and Board Settings. TickTick suggests columns and **monday.com** suggests
-groups. **Todoist** and **Asana** suggest sections. **Plane**, **Linear**,
-YouTrack, **ClickUp** and Azure DevOps suggest workflow states.
+and Board Settings. TickTick and KanbanFlow suggest columns.
+**monday.com** suggests groups. **Todoist** and **Asana** suggest sections.
+**Plane**, **Linear**, YouTrack, **ClickUp** and Azure DevOps suggest
+workflow states.
 
 This release fixes the following import and sync issues:
 
@@ -222,6 +223,15 @@ without a status suggestion.
 WeKan checks that each continuation page matches the requested column
 and swimlane. Missing or ambiguous pages, repeated cursors and unfinished
 reads at the page limit now stop the operation before it applies changes.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e13715fb3d515d0d6390be54ef49c906af9aa950">Suggest KanbanFlow column mappings across swimlanes</a>. Thanks to xet7.</summary>
+
+After a direct API import, List Sync and Board Settings use the original
+board and column IDs. Columns with identical names stay separate, and
+cards in the same column share a mapping across swimlanes.
 
 </details>
 

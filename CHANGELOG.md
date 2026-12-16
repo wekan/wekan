@@ -11,9 +11,10 @@ The recovered v13.63 **FreeBSD ARM64** ZIP and single-file
 executable and both **RISC-V Snaps** passed startup checks.
 **KanbanFlow** import and Sync now stop on incomplete task pages.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
-and Board Settings. TickTick suggests columns and **monday.com** suggests
-groups. **Todoist** and **Asana** suggest sections. **Plane**, **Linear**,
-YouTrack, **ClickUp** and Azure DevOps suggest workflow states.
+and Board Settings. TickTick and KanbanFlow suggest columns.
+**monday.com** suggests groups. **Todoist** and **Asana** suggest sections.
+**Plane**, **Linear**, YouTrack, **ClickUp** and Azure DevOps suggest
+workflow states.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
