@@ -58,6 +58,7 @@ const NOT_COVERAGE = new Set([
 const GUARDED = {
   cloudcustomerbleed: ['tests/cloudPanelAccess.test.cjs'],
   listlockselectionbleed: ['tests/listLockStructure.test.cjs'],
+  listdeletebleed: ['tests/voteAndListSyncAccess.test.cjs'],
   listsyncsourcebleed: ['tests/voteAndListSyncAccess.test.cjs'],
   oidcinvitebleed: ['tests/oidcProfileMerge.test.cjs'],
   shopinsertbleed: ['tests/shop.test.cjs'],
@@ -400,7 +401,8 @@ test('the whole published list is accounted for', () => {
   // 154 -> 155: ListReactionBleed (GHSA-vcr5-cx5m-rwr9), guarded.
   // 155 -> 156: SamlBrowserBleed (GHSA-p9wj-h32w-7qv9), guarded.
   // 156 -> 162: the six advisories in v13.59 and v13.60, all guarded.
-  assert.strictEqual(total, 162, 'the Hall of Fame and this list disagree on how many there are');
+  // 162 -> 163: ListDeleteBleed (GHSA-jw3p-pffx-r44m).
+  assert.strictEqual(total, 163, 'the Hall of Fame and this list disagree on how many there are');
 });
 
 test('the companion Hall of Fame names match the inventory when available', () => {
@@ -420,7 +422,7 @@ test('advisories with regression tests stay guarded', () => {
   // fix has lost its test.
   ['sheetcolorbleed', 'pathbleed', 'revokebleed', 'parentbleed',
     'commentbleed', 'cloudcustomerbleed', 'listlockselectionbleed',
-    'listsyncsourcebleed', 'oidcinvitebleed', 'shopinsertbleed', 'votescopebleed'].forEach(v => {
+    'listdeletebleed', 'listsyncsourcebleed', 'oidcinvitebleed', 'shopinsertbleed', 'votescopebleed'].forEach(v => {
     assert.ok(v in GUARDED, `${v} must stay guarded`);
   });
 });

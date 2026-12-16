@@ -25,6 +25,7 @@ import { assertListNotRefused, assertListsWritable } from '/server/lib/listPermi
 // ErrorBleed: refusals answer with their real status and a safe message.
 const { publicErrorData } = require('/server/lib/apiResponseHelpers');
 
+const { isAssignedOnlyMember } = require('/models/lib/boardCardScope');
 const hasBoardWriteAccess = allowIsBoardMemberWithWriteAccess;
 
 // Soft delete (docs/Features/Undo/README.md): mark a list — and cascade-mark its live
@@ -100,7 +101,7 @@ Meteor.methods({
       throw new Meteor.Error('not-found', 'List not found');
     }
     const board = await ReactiveCache.getBoard(list.boardId);
-    if (!hasBoardWriteAccess(this.userId, board)) {
+    if (!hasBoardWriteAccess(this.userId, board) || isAssignedOnlyMember(board, this.userId)) {
       throw new Meteor.Error('not-authorized', 'You cannot modify this board.');
     }
     // Decided 2026-11-18 (TODO.md): a list that refuses this role a write
@@ -124,7 +125,7 @@ Meteor.methods({
       throw new Meteor.Error('not-found', 'List not found');
     }
     const board = await ReactiveCache.getBoard(list.boardId);
-    if (!hasBoardWriteAccess(this.userId, board)) {
+    if (!hasBoardWriteAccess(this.userId, board) || isAssignedOnlyMember(board, this.userId)) {
       throw new Meteor.Error('not-authorized', 'You cannot modify this board.');
     }
     // Decided 2026-11-18 (TODO.md): a list that refuses this role a write
