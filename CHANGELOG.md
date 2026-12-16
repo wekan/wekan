@@ -11,6 +11,7 @@ make changes there.
 spacing and a softer default blue. **Keyboard users** can rename boards,
 lists and swimlanes from their titles. Collapse controls announce their
 state, and menu icons and destructive buttons have stronger contrast.
+Regression tests now cover all ten **Planning Poker** choices on linked cards.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

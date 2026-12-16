@@ -103,6 +103,7 @@ Which databases WeKan supports
 spacing and a softer default blue. **Keyboard users** can rename boards,
 lists and swimlanes from their titles. Collapse controls announce their
 state, and menu icons and destructive buttons have stronger contrast.
+Regression tests now cover all ten **Planning Poker** choices on linked cards.
 
 This release improves the user interface and accessibility:
 
@@ -118,6 +119,17 @@ Tab used to skip editable titles. Enter now opens their editors, and
 Space works on the full-screen and collapse controls. The
 [accessibility audit](docs/Features/Accessibility/Audit.md) records
 the keyboard checks, contrast measurements and browser coverage.
+
+</details>
+
+and improves regression testing:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c5974bc50fff5d24ce8c082a7770fd9a7bcf8a97">Check linked-card voting and track six more security advisories</a>. Thanks to xet7.</summary>
+
+The tests verify that each Planning Poker choice targets the source card
+and check link creation permissions separately from voting permissions.
+The security inventory now links six advisories to their existing tests.
 
 </details>
 
