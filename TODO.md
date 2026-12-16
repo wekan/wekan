@@ -219,10 +219,9 @@ details; WeKan's are below.
   v13.37 for both brands. Use the strict-tested packages and SHA-256 files in
   `.tools/recovery/v13.58-riscv64-snap/`. Verify both GitHub release assets
   and the RISC-V Snap Store channels.
-- Verify strict snapd startup and publication of the recovered v13.60 RISC-V
-  WeKan and Ondra Snaps. The [v13.60 release run](https://github.com/wekan/wekan/actions/runs/49760386967)
-  cancelled the RISC-V Snap job. Both packages and their verified SHA-256
-  files are staged in `.tools/recovery/v13.60-riscv64-snap/`.
+- Publish the strict-tested v13.60 RISC-V WeKan and Ondra Snaps and their
+  SHA-256 files from `.tools/recovery/v13.60-riscv64-snap/`. Verify both
+  packages in the [v13.60 release](https://github.com/wekan/wekan/releases/tag/v13.60).
 - Verify native startup and publication of the v13.58 standard Windows
   single-file executables for x64, ARM64 and x86 with Release All Missing.
   The [release smoke jobs](https://github.com/wekan/wekan/actions/runs/49443141739)
