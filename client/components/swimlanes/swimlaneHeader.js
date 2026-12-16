@@ -31,6 +31,11 @@ function swimlaneHeaderCollapsed(check = undefined) {
 }
 
 Template.swimlaneHeader.events({
+  'keydown .js-collapse-swimlane'(event) {
+    if (event.key !== ' ') return;
+    event.preventDefault();
+    if (!event.repeat) event.currentTarget.click();
+  },
   'click .js-collapse-swimlane'(event) {
     event.preventDefault();
     swimlaneHeaderCollapsed(!swimlaneHeaderCollapsed());

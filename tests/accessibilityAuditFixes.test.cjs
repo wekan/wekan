@@ -46,13 +46,41 @@ test('WCAG 1.4.3: the default theme\'s blue carries the header text at AA, and t
   assert.ok(belize, 'the default theme names its accent');
   assert.ok(ratio('#ffffff', belize[1]) >= 4.5, `white on ${belize[1]}`);
   assert.ok(ratio('#f2f2f2', belize[1]) >= 4.5, `the #f2f2f2 button labels on ${belize[1]}`);
-  const header = /#header \{[^}]*background: (#[0-9a-f]{6});/.exec(read('client/components/main/header.css'));
-  assert.equal(header[1], belize[1], 'the header bar is the same blue as the theme');
+  // New boards use Belize. Keep the unthemed header and picker in sync.
+  const tokens = read('client/components/main/designTokens.css');
+  const primary = /--wekan-primary: (#[0-9a-f]{6});/.exec(tokens)[1];
+  assert.match(tokens, /--theme-accent: var\(--wekan-primary\);/);
+  assert.match(read('client/components/main/header.css'), /#header \{[^}]*background: var\(--wekan-primary\);/);
+  assert.equal(primary, belize[1]);
+  assert.ok(read('client/components/main/themeColorPicker.js').includes("DEFAULT_WHEEL = ['" + primary + "'"));
+  const hover = /\.board-color-belize \{[^}]*--board-theme-hover: (#[0-9a-f]{6});/.exec(colors)[1];
+  assert.ok(ratio('#ffffff', hover) >= 4.5);
   // negative: nowhere in the stylesheets or the accent table does the old blue remain
   for (const file of [...css, 'models/lib/themeAccents.js', 'client/components/main/themeColorPicker.js']) {
     assert.ok(!/#2980b9/i.test(read(file)) || /\/\*[^*]*#2980b9/.test(read(file)), `${file} still has #2980b9 as a colour`);
   }
-  assert.match(read('models/lib/themeAccents.js'), /belize: '#2573a7'/);
+  assert.match(read('models/lib/themeAccents.js'), /belize: '#35658a'/);
+});
+
+test('default board controls and destructive buttons have sufficient contrast', () => {
+  const tokens = read('client/components/main/designTokens.css');
+  const token = key => new RegExp('--wekan-' + key + ': (#[0-9a-f]+);').exec(tokens)[1];
+  for (const surface of ['border', 'surface-muted', 'surface']) {
+    assert.ok(ratio(token('text-muted'), token(surface)) >= 3, surface);
+  }
+  const danger = /button\.negate \{\s*background: (#[0-9a-f]+);/.exec(read('client/components/forms/forms.css'));
+  assert.ok(ratio('#ffffff', danger[1]) >= 4.5);
+});
+
+test('the sidebar and board disclose the state that controls their content', () => {
+  for (const key of ['board-controls', 'members', 'labels']) {
+    const file = key === 'board-controls' ? 'boards/boardHeader' : 'sidebar/sidebar';
+    const source = read('client/components/' + file + '.jade');
+    const start = source.indexOf('data-fold="' + key + '"');
+    assert.ok(start >= 0);
+    const tag = source.slice(start, source.indexOf(')', start));
+    assert.ok(tag.includes("aria-expanded=\"{{#if isFoldOpen '" + key + "'}}true{{else}}false{{/if}}\""));
+  }
 });
 
 test('WCAG 1.4.3: every label colour has text of at least 4.5 on it', () => {

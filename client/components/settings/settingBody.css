@@ -582,7 +582,7 @@ body.left-menu-resizing-active {
   border: none;
   font-weight: 700;
   line-height: 1.3;
-  padding: 9px 35px;
+  padding: var(--wekan-space-sm) var(--wekan-space-xl);
   cursor: pointer;
 }
 

@@ -122,6 +122,10 @@ Template.listHeader.helpers({
   currentUser() {
     return currentUserWith(['username']);
   },
+  canRenameList() {
+    const user = currentUserWith(['username']);
+    return user && user.isBoardMember() && !user.isCommentOnly() && !user.isWorker();
+  },
   isCurrentList() {
     const list = Template.currentData();
     return Boolean(list && Utils.getCurrentListId() === list._id);
@@ -403,6 +407,11 @@ Template.listHeader.events({
     const list = Template.currentData();
     const status = list.isStarred();
     await list.star(!status);
+  },
+  'keydown .js-collapse'(event) {
+    if (event.key !== ' ') return;
+    event.preventDefault();
+    if (!event.repeat) event.currentTarget.click();
   },
   'click .js-collapse'(event) {
     event.preventDefault();

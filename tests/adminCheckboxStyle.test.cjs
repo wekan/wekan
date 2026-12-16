@@ -155,7 +155,7 @@ test('the Admin Panel Save buttons are one button, in the panes and in the popup
     'the rule must not claim every popup in the app');
   assert.ok(/background: var\(--theme-accent, #005377\);/.test(save),
     'the theme accent, like every other Admin Panel button');
-  assert.ok(/padding: 9px 35px;/.test(save) && /font-weight: 700;/.test(save),
+  assert.ok(/padding: var\(--wekan-space-sm\) var\(--wekan-space-xl\);/.test(save) && /font-weight: 700;/.test(save),
     'and the same size and weight');
   // …with the hover/focus and active states listed for both as well.
   assert.ok(/button\.primary:hover,[\s\S]*?input\[type="submit"\]\.primary:hover/.test(admin));

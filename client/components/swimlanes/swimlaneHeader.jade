@@ -12,6 +12,7 @@ template(name="swimlaneHeader")
 
 template(name="swimlaneFixedHeader")
   .swimlane-header(
+    tabindex="{{#if currentUser.isBoardMember}}0{{else}}-1{{/if}}"
     class="{{#if currentUser.isBoardMember}}js-open-inlined-form is-editable{{/if}}")
       if $eq title 'Card Templates'
         | {{_ 'card-templates-swimlane'}}
@@ -30,7 +31,7 @@ template(name="swimlaneFixedHeader")
         unless currentUser.isReadOnly
           unless currentUser.isReadAssignedOnly
             unless currentUser.isWorker
-              a.swimlane-collapse-indicator.js-collapse-swimlane.swimlane-header-collapse(title="{{_ 'collapse'}}")
+              a.swimlane-collapse-indicator.js-collapse-swimlane.swimlane-header-collapse(role="button" aria-expanded="{{#if collapseSwimlane}}false{{else}}true{{/if}}" title="{{#if collapseSwimlane}}{{_ 'uncollapse'}}{{else}}{{_ 'collapse'}}{{/if}}")
                 if collapseSwimlane
                   i.fa.fa-caret-right
                 else
@@ -45,7 +46,7 @@ template(name="swimlaneFixedHeader")
 
 template(name="editSwimlaneTitleForm")
   .list-composer
-    textarea.list-name-input.full-line(rows="2" autofocus dir="auto") {{isTitleDefault title}}
+    textarea.list-name-input.full-line(rows="2" autofocus dir="auto" aria-label="{{_ 'rename'}} · {{_ 'swimlane'}}") {{isTitleDefault title}}
     .edit-controls.clearfix
       button.primary.confirm(type="submit") {{_ 'save'}}
       a.js-close-inlined-form(title="{{_ 'close'}}")

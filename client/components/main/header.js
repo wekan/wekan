@@ -394,6 +394,12 @@ Template.header.helpers({
 Template.header.events({
   // Full screen on and off. The request is made inside this click, which is the
   // user gesture browsers require; a refusal is not an error (models/lib/fullscreen.js).
+  // The anchor activates on Enter. Its button role also promises Space.
+  'keydown .js-toggle-fullscreen'(event) {
+    if (event.key !== ' ') return;
+    event.preventDefault();
+    if (!event.repeat) event.currentTarget.click();
+  },
   'click .js-toggle-fullscreen'(event) {
     event.preventDefault();
     fullscreen.toggle(document);

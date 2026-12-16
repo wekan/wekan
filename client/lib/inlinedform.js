@@ -74,6 +74,13 @@ Template.inlinedForm.events({
   'click .js-close-inlined-form'(evt, tpl) {
     closeForm(currentlyOpenedForm, tpl);
   },
+  // These editable headings can contain links. Only activate the heading
+  // itself, leaving keystrokes on its descendants to the browser.
+  'keydown .js-open-inlined-form[tabindex="0"]'(event) {
+    if (event.target !== event.currentTarget || event.key !== 'Enter') return;
+    event.preventDefault();
+    event.currentTarget.click();
+  },
   'click .js-open-inlined-form'(evt, tpl) {
     evt.preventDefault();
     EscapeActions.clickExecute(evt.target, 'inlinedForm');

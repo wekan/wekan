@@ -74,12 +74,12 @@ test('every theme paints the tile itself', () => {
 
 test('and none of them paints the link inside it instead (negative)', () => {
   // The link is inside `.board-list-item`'s padding: a background on it stops
-  // 8px short on each side and 24px short at the top, which is the pink
+  // 12px short on each side and 24px short at the top, which is the pink
   // rectangle in the report.
   assert.ok(!/^\.board-list \.board-color-[a-z0-9]+ a/m.test(colors),
     'no theme colours the tile through its link any more');
   const item = list.slice(list.indexOf('.board-list .board-list-item {'));
-  assert.ok(/padding: 24px 8px 18px 8px/.test(item.slice(0, item.indexOf('}'))),
+  assert.ok(/padding: var\(--wekan-space-xl\) var\(--wekan-space-md\) var\(--wekan-space-lg\)/.test(item.slice(0, item.indexOf('}'))),
     'which is the padding that made it visible');
 });
 

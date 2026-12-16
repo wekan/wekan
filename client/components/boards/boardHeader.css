@@ -42,7 +42,6 @@
 
 .mobile-mode .minicard {
   font-size: calc(16px * var(--wekan-ui-font-scale, 1));
-  padding: 11px 21px 5px;
   min-height: 24px;
 }
 
@@ -248,7 +247,7 @@
   min-width: 100% !important;
   max-width: 100% !important;
   font-size: calc(16px * var(--wekan-ui-font-scale, 1)) !important;
-  padding: 11px 21px 5px !important;
+  padding: var(--wekan-space-md) var(--wekan-space-lg) var(--wekan-space-sm) !important;
   min-height: 24px !important;
   margin-bottom: 0.5rem !important;
   display: block !important;
@@ -292,13 +291,13 @@
 .desktop-mode .list-header {
   width: auto !important;
   min-width: auto !important;
-  padding: 23px 21px 5px !important;
-  font-size: calc(14px * var(--wekan-ui-font-scale, 1)) !important;
+  padding: var(--wekan-space-lg) var(--wekan-space-lg) var(--wekan-space-sm) !important;
+  font-size: var(--wekan-text-lg) !important;
   display: block !important;
 }
 
 .desktop-mode .list-header .list-header-name {
-  font-size: calc(14px * var(--wekan-ui-font-scale, 1)) !important;
+  font-size: var(--wekan-text-lg) !important;
   display: inline !important;
   grid-row: auto !important;
   grid-column: auto !important;
@@ -337,20 +336,20 @@
 .desktop-mode .list-body {
   width: auto !important;
   min-width: auto !important;
-  padding: 5px 11px !important;
+  padding: var(--wekan-space-xs) var(--wekan-space-md) !important;
 }
 
 .desktop-mode .minicard {
   width: auto !important;
   min-width: auto !important;
-  font-size: calc(12px * var(--wekan-ui-font-scale, 1)) !important;
-  padding: 5px 11px !important;
+  font-size: var(--wekan-text-md) !important;
+  padding: var(--wekan-space-md) !important;
   min-height: auto !important;
-  margin-bottom: 9px !important;
+  margin-bottom: var(--wekan-space-sm) !important;
 }
 
 .desktop-mode .minicard .minicard-title {
-  font-size: calc(12px * var(--wekan-ui-font-scale, 1)) !important;
+  font-size: var(--wekan-text-md) !important;
 }
 
 .desktop-mode .minicard .minicard-members {
@@ -938,7 +937,7 @@ body.board-view.mobile-mode #header #header-main-bar .board-header-sidebar-toggl
 
 /* Additional Desktop Mode Styles for Other Elements */
 .desktop-mode .swimlane-header .swimlane-title {
-  font-size: calc(14px * var(--wekan-ui-font-scale, 1)) !important;
+  font-size: var(--wekan-text-lg) !important;
 }
 
 .desktop-mode .swimlane-header .swimlane-description {
@@ -959,12 +958,12 @@ body.board-view.mobile-mode #header #header-main-bar .board-header-sidebar-toggl
 }
 
 .desktop-mode .board-header .board-header-btn {
-  font-size: calc(12px * var(--wekan-ui-font-scale, 1)) !important;
-  padding: 5px 11px !important;
+  font-size: var(--wekan-text-sm) !important;
+  padding: var(--wekan-space-xs) var(--wekan-space-sm) !important;
 }
 
 .desktop-mode .board-header .board-header-btn i {
-  font-size: calc(12px * var(--wekan-ui-font-scale, 1)) !important;
+  font-size: var(--wekan-icon-size) !important;
 }
 
 /* #6419: make the board-header action buttons touch-friendly by VIEWPORT WIDTH,

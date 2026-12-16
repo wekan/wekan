@@ -35,16 +35,21 @@
   --board-theme-sidebar-scrollbar: #c0392bf2;
 }
 
+/* Default board controls need contrast against the lane, list and card.
+   Restrict the neutral ink to Belize so dark themes keep their own icons. */
+.board-color-belize :is(.swimlane-header-menu, .list-header) a:not(:hover, .disabled) > i.fa,
+.board-color-belize .js-open-minicard-details-menu:not(:hover) > i.fa,
+.board-color-belize .minicard .minicard-collapse:not(:hover),
+.board-color-belize .open-minicard-composer:not(:hover) > i.fa {
+  color: var(--wekan-text-muted);
+}
+
 .board-color-belize {
-  /* The default theme. The earlier blue #2980b9 gave the header's white text a ratio of 4.30 and
-     its #f2f2f2 button labels 3.84, below the 4.5 WCAG 2.1 AA (1.4.3) asks of
-     small text; this blue keeps the hue and gives 5.14 and 4.59. */
-  --board-theme-accent: #2573a7;
-  --board-theme-dark: #216694;
-  /* The hover of a popup menu item, under white bold text: #2e90d0 gave 3.49
-     (spec 47 found it on the list and swimlane menus); #277bb3 is 4.60 and
-     still lighter than the accent, so a hovered header item stays visible. */
-  --board-theme-hover: #277bb3;
+  /* Match the unthemed header and the initial color picker. Both the
+     accent and menu hover must carry white text at AA contrast. */
+  --board-theme-accent: #35658a;
+  --board-theme-dark: #294f6e;
+  --board-theme-hover: #407294;
   --board-theme-emphasis: #b96229;
   --board-theme-emphasis-hover: #a75825;
   --board-theme-emphasis-close: #944e21;
@@ -52,8 +57,8 @@
   --board-theme-selected-bg: #e8f3fa;
   --board-theme-selected-hover-bg: #f8fbfd;
   --board-theme-bright: #459cd6;
-  --board-theme-canvas-scrollbar: #2573a7f2;
-  --board-theme-sidebar-scrollbar: #2573a7f2;
+  --board-theme-canvas-scrollbar: #35658af2;
+  --board-theme-sidebar-scrollbar: #35658af2;
 }
 
 .board-color-wisteria {
@@ -1131,6 +1136,7 @@ THEME - Apple Glass Pastel
 }
 
 .board-color-appleglasspastel#header-quick-access {
+  --wekan-header-focus: #0f172a;
   border-bottom: 1px solid rgba(255, 255, 255, 0.7);
 }
 

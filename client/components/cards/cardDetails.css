@@ -103,11 +103,11 @@
   will-change: flex-basis;
   overflow-y: auto;
   overflow-x: hidden;
-  background: #f7f7f7;
-  border-radius: 0 0 6px 6px;
+  background: var(--wekan-surface-muted);
+  border-radius: 0 0 var(--wekan-radius-md) var(--wekan-radius-md);
   z-index: 30;
   animation: flexGrowIn 0.1s;
-  box-shadow: 0 0 8px 0 #b3b3b3;
+  box-shadow: var(--wekan-shadow-popup);
   transition: flex-basis 0.1s, box-shadow 0.15s;
   box-sizing: border-box;
 }
@@ -126,7 +126,7 @@ body.desktop-mode .card-details:not(.card-details-popup) {
      made the handle capable of shrinking only. */
   max-width: calc(100vw - 16px);
   flex-basis: auto;
-  border-radius: 3px;
+  border-radius: var(--wekan-radius-md);
   z-index: 2001;
 }
 
@@ -394,7 +394,7 @@ body.card-window-dragging {
 .card-details .card-details-header .card-details-title {
   font-weight: bold;
   font-size: 1.35em;
-  margin: 7px 0 0;
+  margin: var(--wekan-space-sm) 0 0;
   padding: 0;
   display: inline-block;
   vertical-align: middle;

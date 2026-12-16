@@ -103,12 +103,13 @@ test('the force-all-card-text-to-title-size block is gone', () => {
   assert.ok(!cardDetails.includes('.card-details p,'));
 });
 
-test('desktop card window uses a small 3px radius', () => {
+test('desktop card window shares the card radius', () => {
   const fixed = cardDetails.match(
     /body\.desktop-mode \.card-details:not\(\.card-details-popup\) \{[\s\S]*?\}/,
   );
   assert.ok(fixed, 'desktop-mode rule found');
-  assert.ok(fixed[0].includes('border-radius: 3px'));
+  // The design pass keeps this in step with the minicard, including future changes.
+  assert.ok(fixed[0].includes('border-radius: var(--wekan-radius-md)'));
   assert.ok(!fixed[0].includes('border-radius: 8px'));
 });
 

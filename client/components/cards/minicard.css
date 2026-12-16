@@ -6,7 +6,7 @@
   margin-bottom: 8px;
 }
 /* #6943: in desktop and in mobile mode the minicard has a bottom margin of
-   its own (boardHeader.css: 9px, 0.5rem), so the wrapper's 8px - 12px on the
+   its own (boardHeader.css: 8px, 0.5rem), so the wrapper's 8px - 12px on the
    moderndark color - doubled the space between two cards to 17px or more.
    One margin is the gap; `body.` outranks a board color's wrapper rule. */
 body.desktop-mode .minicard-wrapper,
@@ -63,15 +63,15 @@ body.mobile-mode .minicard-wrapper {
 }
 @media only screen {
   .minicard {
-    padding: 8px 14px 3px;
+    padding: var(--wekan-space-md);
     position: relative;
     flex: 1;
     flex-wrap: wrap;
-    background-color: #fff;
+    background-color: var(--wekan-surface);
     min-height: 25px;
-    box-shadow: 0 2px 3px rgba(0,0,0,0.15);
-    border-radius: 4px;
-    color: #4d4d4d;
+    box-shadow: var(--wekan-shadow-card);
+    border-radius: var(--wekan-radius-md);
+    color: var(--wekan-text);
     overflow: hidden;
     transition: transform 0.2s, border-radius 0.2s;
   }
@@ -153,11 +153,14 @@ body.mobile-mode .minicard-wrapper {
 }
 .minicard .minicard-cover {
   height: 120px;
-  margin: 0 -14px 8px -14px;
+  margin: 0 calc(-1 * var(--wekan-space-md)) var(--wekan-space-sm);
   overflow: hidden;
   background: #f4f5f7;
   border-radius: 0;
   user-select: none;
+}
+.mobile-mode .minicard .minicard-cover {
+  margin-inline: calc(-1 * var(--wekan-space-lg));
 }
 /* Cover, not contain: the banner fills the card width. The attachment row
    (attachments.css) uses contain, where the whole file must stay visible. */
@@ -568,8 +571,8 @@ body.desktop-mode .minicard.minicard-with-handle.minicard-no-menu .handle {
 
 .minicard .badges {
   float: inline-start;
-  margin-top: 8px;
-  color: #808080;
+  margin-top: var(--wekan-space-sm);
+  color: var(--wekan-text-muted);
 }
 .minicard .badges:empty {
   display: none;
@@ -582,9 +585,9 @@ body.desktop-mode .minicard.minicard-with-handle.minicard-no-menu .handle {
 }
 .minicard .badges .badge {
   float: inline-start;
-  margin-inline-end: 21px;
-  margin-bottom: 4px;
-  font-size: 0.9em;
+  margin-inline-end: var(--wekan-space-lg);
+  margin-bottom: var(--wekan-space-xs);
+  font-size: var(--wekan-text-sm);
 }
 .minicard .badges .badge.is-finished {
   background: #3cb500;

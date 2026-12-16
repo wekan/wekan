@@ -43,7 +43,9 @@ test.describe('Board-level actions', () => {
         if (await header.getAttribute('data-header-icons-collapsed') === 'true') await toggle.click();
         const mode = header.locator('.mobile-mode-toggle');
         await expect(mode).toBeVisible();
-        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await toggle.press('Space');
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
         await expect(header).toHaveAttribute('data-header-icons-collapsed', 'true');
         await expect(mode).not.toBeVisible();
         await expect(home).toBeVisible();
@@ -120,6 +122,39 @@ test.describe('Board-level actions', () => {
 
   });
 
+  test('board disclosures announce their state and titles open from the keyboard', async ({ boardPage: page }) => {
+    const header = page.locator('#header-quick-access');
+    const fold = header.locator('[data-fold="board-controls"]');
+    await expect(fold).toHaveAttribute('aria-expanded', 'true');
+    await fold.press('Space');
+    await expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await expect(header.locator('.js-open-filter-view')).toBeHidden();
+    await fold.press('Enter');
+    await expect(fold).toHaveAttribute('aria-expanded', 'true');
+    await expect(fold).toHaveCSS('outline-color', 'rgb(255, 255, 255)');
+
+    for (const selector of ['.js-collapse-swimlane', '.list-collapse-indicator']) {
+      const toggle = page.locator(selector).first();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await toggle.press('Space');
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await toggle.press('Enter');
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    }
+    for (const selector of ['.js-open-swimlane-menu', '.js-open-list-menu', '.js-open-minicard-details-menu']) {
+      await expect(page.locator(selector + ' > i').first()).toHaveCSS('color', 'rgb(82, 98, 119)');
+    }
+    for (const selector of ['.list-header-name.is-editable', '.swimlane-header.is-editable']) {
+      const heading = page.locator(selector).first();
+      await expect(heading).toHaveAttribute('tabindex', '0');
+      await heading.press('Enter');
+      const editor = page.locator('textarea.list-name-input:visible').first();
+      await expect(editor).toHaveAccessibleName(/Rename/);
+      await editor.press('Escape');
+      await expect(heading).toBeVisible();
+    }
+  });
+
   test('renaming board via popup updates the board title', async ({ boardPage, board }) => {
     const errors = [];
     boardPage.on('pageerror', e => errors.push(e.message));
@@ -127,7 +162,9 @@ test.describe('Board-level actions', () => {
     // The board name in the main header opens the existing rename form.
     const editTitle = boardPage.locator('#header-quick-access .js-edit-board-title');
     await expect(editTitle).toBeVisible();
-    await editTitle.click();
+    await expect(editTitle).toHaveRole('button');
+    await expect(editTitle).toHaveAccessibleName(/Rename Board/);
+    await editTitle.press('Enter');
     const pop = boardPage.locator('.js-pop-over');
     await expect(pop).toBeVisible();
     const renamedTitle = `Renamed ${board.boardId}`;

@@ -1,0 +1,30 @@
+/* Default surfaces and dimensions. Theme selectors and member font settings
+   still control the cascade. rem follows the font preset on html. */
+:root {
+  --wekan-space-xs: 4px;
+  --wekan-space-sm: 8px;
+  --wekan-space-md: 12px;
+  --wekan-space-lg: 16px;
+  --wekan-space-xl: 24px;
+
+  --wekan-text-sm: 0.8125rem;
+  --wekan-text-md: 0.875rem;
+  --wekan-text-lg: 1rem;
+  --wekan-icon-size: 1rem;
+
+  --wekan-surface: #fff;
+  --wekan-surface-muted: #f1f5f9;
+  --wekan-border: #dce3eb;
+  --wekan-text: #1e293b;
+  --wekan-text-muted: #526277;
+  --wekan-primary: #35658a;
+  /* globalThemeColor.js sets an inline accent for a chosen theme. Removing
+     it restores one default for tabs, tiles, buttons and both menus. */
+  --theme-accent: var(--wekan-primary);
+
+  --wekan-radius-sm: 4px;
+  --wekan-radius-md: 8px;
+  --wekan-radius-lg: 12px;
+  --wekan-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --wekan-shadow-popup: 0 4px 16px rgba(15, 23, 42, 0.12);
+}

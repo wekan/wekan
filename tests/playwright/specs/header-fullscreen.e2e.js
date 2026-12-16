@@ -36,8 +36,8 @@ test('the header has a full screen button beside the logo that enters and leaves
   await expect(button).toHaveAttribute('title', 'Minimize');
   await expect(button).toHaveAttribute('aria-label', 'Minimize');
 
-  // Leaving by the button...
-  await button.click();
+  // Space must work as well as a pointer on a role=button link.
+  await button.press('Space');
   await expect.poll(() => inFullscreen(page)).toBe(false);
   await expect(button).toHaveAttribute('aria-pressed', 'false');
   await expect(button.locator('.fa-expand')).toBeVisible();

@@ -1,4 +1,69 @@
-# Accessibility audit: automated axe-core trial
+# Accessibility audit
+
+## Current status · 16 December 2026
+
+The Chromium checks below passed on the local Meteor 3.6.3 app with an
+isolated MongoDB database and seeded test accounts. The [design pass](../../Design/Pass/2026-12-16.md)
+also included keyboard navigation and a review of rendered controls. These
+exposed issues that the automated page scan missed. In particular, axe found
+no violations on a board where Tab skipped the editable board title.
+
+### Findings and fixes
+
+| Finding | Change and verification |
+| --- | --- |
+| Tab skipped the board rename action. | Board admins now get a native button inside the level-one heading. Its name includes the board title and the translated Rename Board action. Enter opened the popup and saved a new name. Other viewers retain the heading. |
+| Editable list and swimlane titles had a click handler but no keyboard entry point. | Editable titles join the tab order. Enter opens the editor and Escape closes it. Each textarea has a translated name. Enter on a link inside a title stays with the link. |
+| Collapse controls did not consistently expose state. Some links with a button role lacked Space activation. | The header disclosure is a native button. Header icons, board controls, lists, swimlanes and the sidebar member and label groups now expose expanded state. Space operates the list, swimlane and full-screen controls. |
+| A blue focus outline could blend into the blue header. | An inset outline stays inside the bar. It is white on the default blue and dark on the pale glass header. The member preference to hide outlines still applies. |
+| Menu icons were hard to distinguish from the board. | The default menu icons now use a darker neutral. The table below gives the ratios on the standard surfaces. |
+| White text on the destructive button was below 4.5 to 1. | The default red changed from `#eb5a46` to `#b42318`. |
+
+### Contrast measurements
+
+Ratios use the CSS foreground and background colors. The icon measurements
+refer to the default Belize board without user-applied card or lane fills.
+
+| Foreground and surface | Before | After |
+| --- | ---: | ---: |
+| White on the default header | 5.14:1 | 6.21:1 |
+| Header labels in `#f2f2f2` | 4.59:1 | 5.55:1 |
+| White on destructive buttons | 3.45:1 | 6.57:1 |
+| Swimlane menu icon | 1.52:1 | 4.81:1 |
+| List menu icon | 1.91:1 | 5.68:1 |
+| Card menu icon | 2.43:1 | 6.23:1 |
+
+### Scope and limits
+
+- Chromium with axe-core 4.14.1, at 1280 × 720 by default. Spec 45 checked
+  four signed-out pages, 16 signed-in routes, six admin routes, a board and
+  an open card. It used the WCAG A and AA tags through 2.2 supported by
+  the suite plus best-practice rules. It also checked focus visibility and
+  card section keyboard controls.
+- Spec 47 visited 71 Admin Panel pane addresses and checked four popup menus,
+  report action sizes, reduced motion and six reflow cases at 320 CSS pixels.
+  Specs 45 and 47 passed all ten tests on the earlier local bundle and on the
+  updated source. The pane count includes routes that can redirect depending
+  on configuration.
+- Spec 46 checked text contrast across the other 24 named themes and four
+  custom color cases. Relax and Corteza timed out finding controls during a
+  client refresh and passed on rerun. These scans do not measure icon contrast.
+- All three keyboard-only checks in spec 48 passed. They covered signing in,
+  opening and closing a card, adding two cards, and help placement in admin
+  panes. The board action and full-screen checks also passed.
+- The CSS fixture passed in Chromium and WebKit. Firefox could not open a
+  test page locally. No screen-reader, physical touch device or user study
+  was performed. A pass cannot establish WCAG conformance.
+
+To repeat the live checks, start a test instance and point `WEKAN_BASE_URL`
+and `WEKAN_MONGO_URL` at that instance and its disposable database. From
+`tests/playwright` run the following with the repository dependencies installed.
+
+```sh
+npx playwright test --project=chromium 45-axe-accessibility 46-axe-theme-contrast 47-accessibility-everywhere 48-keyboard-only 15-board-actions header-fullscreen design-pass
+```
+
+## Historical audit · 2 November 2026
 
 This page records the result of a small automated accessibility trial run on
 2026-11-02. It is a **measurement, not a conformance claim**. WeKan aims for
@@ -11,7 +76,7 @@ be decided by a program, and the rest needs people using a keyboard and a
 screen reader. A clean result here would not have meant "accessible", and a
 finding here is a starting point, not a verdict.
 
-## Status: fixed, and checked again
+### November follow-up
 
 The findings below were **fixed the same day** in the default theme and the scan
 was run again. The result: **axe-core finds no violation on any of 22 pages**,
@@ -55,7 +120,7 @@ same tool, browser and viewport.
 
 | Finding | What was done |
 |---|---|
-| 1. Colour contrast | The default theme's blue is `#2573a7` (white 5.14, `#f2f2f2` 4.59) instead of `#2980b9`, everywhere the stylesheets, the theme accent table and the colour picker name it. The label colours green, red, sky, magenta and gray, and the Global search list chips, have black text instead of white. The quiet text greys `#8c8c8c` and `#727479` are `#595959` and `#5a5c61`; the grey board tiles are `#767676`; the "no items" text is `#595959`. |
+| 1. Colour contrast | The November default blue was `#2573a7` (white 5.14, `#f2f2f2` 4.59) instead of `#2980b9`, everywhere the stylesheets, the theme accent table and the colour picker name it. The label colours green, red, sky, magenta and gray, and the Global search list chips, have black text instead of white. The quiet text greys `#8c8c8c` and `#727479` are `#595959` and `#5a5c61`; the grey board tiles are `#767676`; the "no items" text is `#595959`. |
 | 2. Label in Name | The Starred menu's name starts with the star count; the user menu link's name is the avatar's initials, the user's name and "Member Settings"; an avatar drawn as initials has the initials in its name. axe reads the letters inside the avatar's SVG as visible text whatever `aria-hidden` says, so the name has to contain them. |
 | 3. Fields without a label | The Pomodoro minutes field and the comment, description and edit-comment editors have an `aria-label`. The editor takes the key of its name (`labelKey`) and translates it, like every included template. |
 | 4 and 5. Button holding controls, role not allowed | A section heading in the card details is a real `h3` holding a real `button` (the WAI disclosure pattern) with `aria-expanded="true"` or `"false"`; the section menu and the layout toggle are beside the button. Enter, Space and a click on the heading still fold the section; this was checked in the browser. |

@@ -301,7 +301,7 @@ template(name="membersWidget")
     collapsible section of an opened card: folding Members hides the People /
     Organizations / Teams / Domains tabs and the avatars in them.
     client/lib/foldState.js
-  h3.js-toggle-fold(data-fold="members" role="button" tabindex="0")
+  h3.js-toggle-fold(data-fold="members" role="button" tabindex="0" aria-expanded="{{#if isFoldOpen 'members'}}true{{else}}false{{/if}}")
     i.fa(class="{{foldCaret 'members'}}")
     i.fa.fa-users
     | {{_ 'members'}}
@@ -1537,7 +1537,7 @@ template(name="importBoardIntoPopup")
 template(name="labelsWidget")
   .board-widget.board-widget-labels
     //- Same caret as Members above: folding Labels hides the labels under it.
-    h3.js-toggle-fold(data-fold="labels" role="button" tabindex="0")
+    h3.js-toggle-fold(data-fold="labels" role="button" tabindex="0" aria-expanded="{{#if isFoldOpen 'labels'}}true{{else}}false{{/if}}")
       i.fa(class="{{foldCaret 'labels'}}")
       i.fa.fa-tag
       | {{_ 'labels'}}

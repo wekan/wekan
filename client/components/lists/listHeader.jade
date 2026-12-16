@@ -27,7 +27,8 @@ template(name="listHeader")
       if isMiniScreen
         h2.list-header-name(
           title="{{ displayDate modifiedAt 'LLL' }}"
-          class="{{#if currentUser.isBoardMember}}{{#unless currentUser.isCommentOnly}}{{#unless currentUser.isWorker}}js-open-inlined-form is-editable{{/unless}}{{/unless}}{{/if}}"
+          class="{{#if canRenameList}}js-open-inlined-form is-editable{{/if}}"
+          tabindex="{{#if canRenameList}}0{{else}}-1{{/if}}"
           class="{{#if exceededWipLimitGroup}}highlight{{/if}}")
           +viewer
             = title
@@ -54,7 +55,7 @@ template(name="listHeader")
           //- relative to that small rotated box instead - see the expanded
           //- branch below for why nesting is right for THAT case and not
           //- this one.
-          a.list-collapse-indicator.js-collapse(title="{{_ 'uncollapse'}}" aria-label="{{_ 'uncollapse'}}")
+          a.list-collapse-indicator.js-collapse(title="{{_ 'uncollapse'}}" aria-label="{{_ 'uncollapse'}}" role="button" aria-expanded="false")
             i.fa.fa-caret-right
           div.list-rotated
             h2.list-header-name(title="{{ displayDate modifiedAt 'LLL' }}" class="{{#if exceededWipLimitGroup}}highlight{{/if}}")
@@ -66,12 +67,13 @@ template(name="listHeader")
                |/#{wipLimit.value})
         else
           //- Keep the collapse control outside the click-to-rename heading.
-          a.list-collapse-indicator.js-collapse(title="{{_ 'collapse'}}" aria-label="{{_ 'collapse'}}")
+          a.list-collapse-indicator.js-collapse(title="{{_ 'collapse'}}" aria-label="{{_ 'collapse'}}" role="button" aria-expanded="true")
             i.fa.fa-caret-down
           .list-header-title
             h2.list-header-name(
               title="{{ displayDate modifiedAt 'LLL' }}"
-              class="{{#if currentUser.isBoardMember}}{{#unless currentUser.isCommentOnly}}{{#unless currentUser.isWorker}}js-open-inlined-form is-editable{{/unless}}{{/unless}}{{/if}}"
+              class="{{#if canRenameList}}js-open-inlined-form is-editable{{/if}}"
+              tabindex="{{#if canRenameList}}0{{else}}-1{{/if}}"
               class="{{#if exceededWipLimitGroup}}highlight{{/if}}")
               +viewer
                 = title
@@ -151,7 +153,7 @@ template(name="listHeader")
 
 template(name="editListTitleForm")
   .list-composer
-    textarea.list-name-input.full-line(rows="2" autofocus dir="auto") {{title}}
+    textarea.list-name-input.full-line(rows="2" autofocus dir="auto" aria-label="{{_ 'rename'}} · {{_ 'list'}}") {{title}}
     .edit-controls.clearfix
       button.primary.confirm(type="submit") {{_ 'save'}}
       a.js-close-inlined-form(title="{{_ 'close'}}")

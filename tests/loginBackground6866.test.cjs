@@ -49,11 +49,11 @@ test('only the sign-in layout is coloured, only through the validated value, and
   assert.doesNotMatch(js, /loginBackgroundColor[^;\n]*(innerHTML|cssText|setAttribute\('style')/);
 });
 
-test('the page background applies only under the class; the grey stays otherwise', () => {
+test('the page background applies only under the class; the neutral surface stays otherwise', () => {
   const css = read('client/components/main/layouts.css');
   assert.match(css, /body\.has-login-background \{\n\s+background: var\(--login-background\);/);
   assert.match(css, /body\.has-login-background \.textBelowCustomLoginLogo a \{\n\s+color: var\(--login-foreground\);/);
-  assert.match(css, /\nbody \{\n\s+background: #dedede;/);
+  assert.match(css, /\nbody \{\n\s+background: var\(--wekan-surface-muted\);/);
 });
 
 test('the support page is a readable column with real headings', () => {

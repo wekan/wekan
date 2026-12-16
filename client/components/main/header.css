@@ -17,7 +17,7 @@
 #header {
   color: #fff;
   transition: background-color 0.4s;
-  background: #2573a7;
+  background: var(--wekan-primary);
   z-index: 17;
 }
 /* An opened card covers the header bars, in every browser. iOS WebKit - iPad Safari and
@@ -135,7 +135,7 @@ body:has(.card-details) #header-quick-access {
    height and no line-height, so they rendered as cramped bare glyphs jammed
    against each other. Same look, stated for this bar too. */
 #header-quick-access .board-header-btn {
-  border-radius: 3px;
+  border-radius: var(--wekan-radius-sm);
   color: #f2f2f2;
   padding: 0 6px;
   height: 28px;
@@ -146,6 +146,18 @@ body:has(.card-details) #header-quick-access {
   line-height: calc(28px * var(--wekan-ui-font-scale, 1));
   margin: 0 4px;
   white-space: nowrap;
+}
+/* A native disclosure button with the same dimensions as adjacent links. */
+#header-quick-access .js-toggle-header-icons-collapsed {
+  min-height: 0;
+  background: transparent;
+  box-shadow: none;
+}
+/* The board's blue focus ring blends into this bar. Keep an inset white
+   edge on the dark surface even when the bar clips its contents. */
+body:not(.has-hide-focus-outline) #header-quick-access :is(a, button):focus-visible {
+  outline: 2px solid var(--wekan-header-focus, #fff) !important;
+  outline-offset: -2px !important;
 }
 #header-quick-access .board-header-btn:hover {
   background: rgba(0, 0, 0, 0.15);
@@ -217,7 +229,7 @@ body:has(.card-details) #header-quick-access {
 }
 
 #header #header-main-bar .board-header-btn {
-  border-radius: 3px;
+  border-radius: var(--wekan-radius-sm);
   color: #f2f2f2;
   padding: 0;
   height: 28px;
@@ -310,7 +322,7 @@ body:not(.board-view) #header #header-main-bar h1 {
      of colour now, so the header reads as one header. The per-theme rules do
      the same, by naming this bar in the selector list the main bar already has
      (boardColors.css) rather than by restating each hex a second time. */
-  background: #2573a7;
+  background: var(--wekan-primary);
   font-size: calc(12px * var(--wekan-ui-font-scale, 1));
   display: flex;
   z-index: 1000;
@@ -369,8 +381,15 @@ body:not(.board-view) #header #header-main-bar h1 {
    and cannot be clicked. The minimum keeps a strip of the bar clickable, so an
    empty title can still be given one. `min-height` does the same for the other
    axis, and the padding makes the target bigger than the glyphs. */
-#header-quick-access .header-page-title.is-editable {
-  cursor: text;
+#header-quick-access .header-page-title .is-editable {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  margin: 0;
+  text-align: start;
+  cursor: pointer;
   display: inline-block;
   min-width: 4em;
   min-height: 1.3em;
@@ -379,7 +398,7 @@ body:not(.board-view) #header #header-main-bar h1 {
   transition: background-color 0.2s ease;
 }
 
-#header-quick-access .header-page-title.is-editable:hover {
+#header-quick-access .header-page-title .is-editable:hover {
   background-color: rgba(255, 255, 255, 0.1);
 }
 
@@ -474,6 +493,10 @@ body.mobile-mode #header-quick-access .allBoards {
 #header-quick-access i.fa {
   color: #fff;
 }
+#header-quick-access .board-header-btn > i.fa,
+#header #header-main-bar .board-header-btn > i.fa {
+  font-size: var(--wekan-icon-size);
+}
 #header-quick-access i.fa:hover {
   color: #ccc;
 }
@@ -526,7 +549,7 @@ body.mobile-mode #header-quick-access .allBoards {
   display: flex; /* Use flexbox for better control */
   align-items: center;
   overflow-x: auto;
-  scrollbar-color: white #2573a7;
+  scrollbar-color: white var(--wekan-primary);
 }
 
 /* Hide scrollbar completely */
@@ -1832,6 +1855,7 @@ body.mobile-mode #header-quick-access .allBoards {
    adjacent because they describe how many items are starred and whether this
    one is among them. */
 #header-quick-access .header-star-group {
+  background: rgba(0, 0, 0, 0.1);
   display: flex;
   align-items: center;
   border: 0;

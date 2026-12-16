@@ -1,3 +1,4 @@
+import '/client/components/main/designTokens.css';
 import '/client/components/activities/activities.css';
 import '/client/components/activities/comments.css';
 import '/client/components/boardConversionProgress.css';

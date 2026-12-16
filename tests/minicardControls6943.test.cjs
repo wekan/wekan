@@ -94,7 +94,9 @@ test('the move buttons take no line of the card, and one margin is the gap betwe
   assert.doesNotMatch(group, /display:\s*none/);
   assert.match(layouts, /\.minicard-move-buttons\.sr-only a:focus,/);
   // Each mode gives the minicard its own bottom margin...
-  assert.match(rule(header, '.desktop-mode .minicard'), /margin-bottom: 9px !important;/);
+  // The design pass keeps one gap, now the shared 8px step.
+  assert.match(rule(header, '.desktop-mode .minicard'), /margin-bottom: var\(--wekan-space-sm\) !important;/);
+  assert.match(read('client/components/main/designTokens.css'), /--wekan-space-sm: 8px;/);
   assert.match(rule(header, '.mobile-mode .minicard'), /margin-bottom: 0\.5rem !important;|font-size/);
   // ...so the wrapper adds none there, whatever the board color says.
   assert.match(css, /body\.desktop-mode \.minicard-wrapper,\nbody\.mobile-mode \.minicard-wrapper \{\n\s+margin-bottom: 0;/);

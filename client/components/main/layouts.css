@@ -249,7 +249,7 @@ text-size-adjust: 100%;
 
 }
 body {
-  background: #dedede;
+  background: var(--wekan-surface-muted);
   margin: 0;
   position: relative;
   z-index: 0;

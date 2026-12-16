@@ -24,7 +24,7 @@ template(name="boardHeaderButtons")
           them: somebody added those to this board on purpose.
           client/lib/foldState.js
         a.board-header-btn.js-toggle-fold(data-fold="board-controls"
-          title="{{#if isFoldOpen 'board-controls'}}{{_ 'collapse'}}{{else}}{{_ 'uncollapse'}}{{/if}}" role="button" tabindex="0")
+          title="{{#if isFoldOpen 'board-controls'}}{{_ 'collapse'}}{{else}}{{_ 'uncollapse'}}{{/if}}" role="button" tabindex="0" aria-expanded="{{#if isFoldOpen 'board-controls'}}true{{else}}false{{/if}}")
           i.fa(class="{{foldCaret 'board-controls'}}")
         if isFoldOpen 'board-controls'
           with currentBoard

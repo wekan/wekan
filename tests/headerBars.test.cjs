@@ -87,8 +87,8 @@ test('both bars are the same colour, in every theme', () => {
   }
   // The unthemed default, too.
   const header = read('client/components/main/header.css');
-  const mainDefault = /^#header \{[^}]*background: (#[0-9a-f]+);/m.exec(header);
-  const quickDefault = /^#header-quick-access \{[\s\S]*?background: (#[0-9a-f]+);/m.exec(header);
+  const mainDefault = /^#header \{[^}]*background: (var\(--wekan-primary\));/m.exec(header);
+  const quickDefault = /^#header-quick-access \{[\s\S]*?background: (var\(--wekan-primary\));/m.exec(header);
   assert.ok(mainDefault && quickDefault, 'both bars must declare a background');
   assert.strictEqual(quickDefault[1], mainDefault[1], 'and it must be the same one');
 });

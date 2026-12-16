@@ -19,7 +19,7 @@ import { readableAccent } from './contrastColor.js';
 // parses that stylesheet and fails if the two ever disagree, so a new theme cannot
 // be added in CSS alone and quietly fall back to blue.
 const THEME_ACCENTS = {
-  belize: '#2573a7',
+  belize: '#35658a',
   nephritis: '#217d49',
   pomegranate: '#c0392b',
   pumpkin: '#a75919',

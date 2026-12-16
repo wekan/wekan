@@ -39,11 +39,11 @@ test('the toggle button sits immediately after Home and before the title', () =>
   // The maintainer moved this control beside Home; keep its ordering pinned.
   const homeAt = jade.indexOf('a.header-home-link');
   const titleAt = jade.indexOf('span.header-page-title');
-  const toggleAt = jade.indexOf('a.board-header-btn.js-toggle-header-icons-collapsed');
+  const toggleAt = jade.indexOf('button.board-header-btn.js-toggle-header-icons-collapsed');
   assert.ok(titleAt !== -1 && toggleAt !== -1, 'both elements exist');
   assert.ok(homeAt !== -1 && homeAt < toggleAt && toggleAt < titleAt,
     'the order is Home, collapse, then title');
-  assert.strictEqual(jade.match(/a\.board-header-btn\.js-toggle-header-icons-collapsed/g).length, 1,
+  assert.strictEqual(jade.match(/button\.board-header-btn\.js-toggle-header-icons-collapsed/g).length, 1,
     'no duplicate toggle remains after the title');
   // Both are 8-space-indented children of "span.home-icon.allBoards" (6
   // spaces): the toggle line itself must be indented exactly like the title.
@@ -64,8 +64,9 @@ test('the toggle button sits immediately after Home and before the title', () =>
 
 test('the icon swaps by headerIconsCollapsed, and the tooltip is translated', () => {
   const block = jade.slice(jade.indexOf('js-toggle-header-icons-collapsed'),
-    jade.indexOf('js-toggle-header-icons-collapsed') + 300);
+    jade.indexOf('js-toggle-header-icons-collapsed') + 440);
   assert.ok(/title="\{\{_ 'toggle-header-icons-collapsed'\}\}"/.test(block));
+  assert.ok(block.includes('aria-expanded="{{#if headerIconsCollapsed}}false{{else}}true{{/if}}"'));
   assert.ok(/if headerIconsCollapsed/.test(block));
   assert.ok(block.includes('fa-angle-double-right') && block.includes('fa-angle-double-left'),
     'both icon states are drawn');

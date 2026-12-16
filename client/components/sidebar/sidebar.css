@@ -6,8 +6,8 @@
   overflow-y: scroll;
 }
 .sidebar {
-  background: #f7f7f7;
-  box-shadow: -10px 0px 5px -10px #b3b3b3;
+  background: var(--wekan-surface-muted);
+  box-shadow: var(--wekan-shadow-popup);
 }
 .sidebar-xmark {
   position: absolute;
@@ -27,7 +27,7 @@
   padding: 10px 10px 0px 10px;
 }
 .sidebar .sidebar-content {
-  padding: 0 12px;
+  padding: 0 var(--wekan-space-md);
 }
 /* Sidebar text inputs (Filter List by Title, Filter by card title, advanced
    filter, etc.) fill the padded content width, so there is equal empty space on

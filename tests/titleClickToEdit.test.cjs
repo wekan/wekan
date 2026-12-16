@@ -193,8 +193,8 @@ const headerCss = read('client/components/main/header.css');
 const boardHeaderJade = read('client/components/boards/boardHeader.jade');
 
 test('the board title text opens the rename popup', () => {
-  assert.ok(/class="\{\{#if canEditBoardTitle\}\}js-edit-board-title is-editable\{\{\/if\}\}"/
-    .test(headerJade), 'the title itself carries the handle');
+  // Keep the heading, with a native keyboard target only for board admins.
+  assert.match(headerJade, /if canEditBoardTitle\s+button\.js-edit-board-title\.is-editable\(type="button" aria-label="\{\{headerTitleText\}\} \{\{_ 'rename-board'\}\}"/);
   assert.ok(/Popup\.open\('boardChangeTitle'\)\.call\(board, evt\)/.test(headerJs),
     'and opens the popup that already existed, with the board as its context');
   assert.ok(/template\(name="boardChangeTitlePopup"\)/.test(boardHeaderJade),
@@ -226,7 +226,7 @@ test('an empty board title can still be clicked (negative)', () => {
   // The trap: a board with no title renders no text, and an element with no
   // content is zero pixels wide. Without a minimum there would be nothing to
   // aim at, and an empty title could never be given one.
-  const rule = headerCss.slice(headerCss.indexOf('.header-page-title.is-editable {'));
+  const rule = headerCss.slice(headerCss.indexOf('.header-page-title .is-editable {'));
   const body = rule.slice(0, rule.indexOf('}'));
   assert.ok(/min-width: 4em/.test(body), 'a strip of the bar stays clickable');
   assert.ok(/min-height: 1\.3em/.test(body), 'in the other axis too');

@@ -35,7 +35,10 @@ let passed = 0;
 function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
 
 // Comments out, so a note above or inside a rule cannot be read as a declaration.
-const popupCss = strip(read('client/components/main/popup.css'));
+// Resolve the spacing scale before measuring the actual gutter.
+const tokens = read('client/components/main/designTokens.css');
+const popupCss = strip(read('client/components/main/popup.css'))
+  .replace(/var\((--wekan-space-\w+)\)/g, (_, key) => new RegExp(key + ': (\\d+px);').exec(tokens)[1]);
 
 function rule(css, selector) {
   const i = css.indexOf(selector + ' {');
@@ -53,8 +56,8 @@ console.log('popupSpacing:');
 test('the space above the first row equals the space beside it', () => {
   const header = rule(popupCss, '.pop-over .header');
   const content = rule(popupCss, '.pop-over .content-container .content');
-  // `padding: <top> <side> <bottom>` on .content.
-  const parts = /padding:\s*([\d.]+)px\s+([\d.]+)px\s+([\d.]+)px/.exec(content);
+  // `padding: <top> <side>` on .content.
+  const parts = /padding:\s*([\d.]+)px\s+([\d.]+)px/.exec(content);
   assert.ok(parts, '.content declares its padding');
   const [, top, side] = parts.map(Number);
   const gap = px(header, 'margin-bottom') + top;

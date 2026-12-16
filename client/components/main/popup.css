@@ -1,9 +1,8 @@
 .pop-over {
-  background: #fff;
-  border-radius: 6px;
-  border: 1px solid #dbdbdb;
-  border-bottom-color: #c2c2c2;
-  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.3);
+  background: var(--wekan-surface);
+  border-radius: var(--wekan-radius-lg);
+  border: 1px solid var(--wekan-border);
+  box-shadow: var(--wekan-shadow-popup);
   position: absolute;
   /* Wider default to fit full color palette */
   width: min(380px, 55vw);
@@ -36,8 +35,8 @@
   padding: 0 10px;
 }
 /* The gap under the header plus `.content`'s 12px top padding is the space above the
-   first row of a popup, and it must match the space beside it: `.content` has 18px of
-   side padding, so 6 + 12 = 18 makes the top gap and the left gutter the same. */
+   first row of a popup, and it must match the space beside it: `.content` has 16px of
+   side padding, so 4 + 12 = 16 makes the top gap and the left gutter the same. */
 .pop-over .header {
   /* A popup is moved by its title bar (popup.js, Pointer Events). Without this a
      finger drag on it is taken for a scroll and the pointer is cancelled, so only a
@@ -45,7 +44,7 @@
   touch-action: none;
   height: calc(41px * var(--wekan-ui-font-scale, 1));
   position: relative;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   background: #f7f7f7;
   border-bottom: 1px solid #dcdcdc;
   color: #666;
@@ -144,8 +143,8 @@
 }
 .pop-over[data-popup='memberMenuPopup'] > .content-wrapper {
   /* The header is out of the flow here, so its height is padding instead: 41px of
-     header + its 1px bottom border + the same 6px gap every other popup has. */
-  padding-top: calc(41px * var(--wekan-ui-font-scale, 1) + 1px + 6px);
+     header + its 1px bottom border + the same 4px gap every other popup has. */
+  padding-top: calc(41px * var(--wekan-ui-font-scale, 1) + 1px + 4px);
   box-sizing: border-box;
 }
 
@@ -642,7 +641,7 @@ html[dir='rtl'] .pop-over > button.js-date-popup-resize > span {
 .pop-over .content-container .content {
   /* Match wider popover, leave padding */
   width: 100%;
-  padding: 12px 18px 12px;
+  padding: var(--wekan-space-md) var(--wekan-space-lg);
   box-sizing: border-box;
   /* Ensure content is not shifted left */
   margin-inline-start: 0 !important;
