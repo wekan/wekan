@@ -1,3 +1,5 @@
+import sourceIdentity from './listSyncSourceIdentity.js';
+
 export const MAX_NOTION_IMPORT_MARKDOWN_BYTES = 10 * 1024 * 1024;
 
 const NOTION_ID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -11,6 +13,22 @@ export function parseNotionApi(document) {
     throw new Error('Invalid Notion data source');
   }
   const columns = new Set(document.source.statuses || []);
+  // The catalog includes empty lists. A page name alone cannot identify an
+  // option, especially when an unset status falls back to a real To do list.
+  const mappings = new Map();
+  const ids = new Set();
+  if (isNotionId(document.source.id) && Array.isArray(document.source.statusOptions)) {
+    for (const option of document.source.statusOptions) {
+      if (!columns.has(option?.title) || typeof option?.id !== 'string' ||
+          !sourceIdentity.validNotionSyncTarget(document.source.id + '/' + option.id)) continue;
+      if (ids.has(option.id) || mappings.has(option.title)) {
+        mappings.clear();
+        break;
+      }
+      ids.add(option.id);
+      mappings.set(option.title, option.id);
+    }
+  }
   const unsupported = [];
   const omittedBodies = {
     limit: 'Notion page body exceeded the import limit.',
@@ -22,6 +40,7 @@ export function parseNotionApi(document) {
     if (!isNotionId(page?.id) || typeof page.title !== 'string') throw new Error('Invalid Notion page');
     const column = page.status || 'To do';
     columns.add(column);
+    if (mappings.get(column) !== page.statusId) mappings.delete(column);
     if (Object.hasOwn(omittedBodies, page.bodyOmitted)) {
       unsupported.push({ path: `/pages/${index}/body`, reason: omittedBodies[page.bodyOmitted] });
     }
@@ -49,7 +68,8 @@ export function parseNotionApi(document) {
       ...(page.due ? { date_due: page.due } : {}),
     };
   });
-  return { board: { name: document.source.name }, columns: [...columns].map(title => ({ title })), tasks, unsupported };
+  return { board: { name: document.source.name }, importStatusIds: Object.fromEntries(mappings),
+    columns: [...columns].map(title => ({ title })), tasks, unsupported };
 }
 
 export function addNotionSyncFields(document, tasks, fields = []) {

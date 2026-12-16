@@ -305,7 +305,7 @@ function taigaProjectStatusKeyPattern(sourceKey) {
 }
 
 function plannedApiImportSource(type, url, projectKey) {
-  if (['linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'meistertaskapi', 'plannerapi', 'quireapi'].includes(type)) {
+  if (['linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'meistertaskapi', 'plannerapi', 'notionapi', 'quireapi'].includes(type)) {
     if (typeof projectKey !== 'string' || projectKey.includes('/')) return undefined;
     try { return normalizeSyncSource({ type, projectKey }); }
     catch (_) { return undefined; }

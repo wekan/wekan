@@ -868,7 +868,7 @@ test('Notion Sync resumes a rollup with more than 25 unverified external pages',
 });
 
 test('Notion status mapping uses option IDs and retains paginated matching pages', async () => {
-  const { fetchForSync, listSyncNotionStatuses } = await import('../models/lib/apiImport/notionapi.js');
+  const { fetch, fetchForSync, listSyncNotionStatuses } = await import('../models/lib/apiImport/notionapi.js');
   const first = { id: 'to/do', name: 'Review' };
   const second = { id: 'other', name: 'Review' };
   const remoteSource = { ...source, properties: { ...source.properties,
@@ -890,5 +890,29 @@ test('Notion status mapping uses option IDs and retains paginated matching pages
   const whole = await fetchForSync(credentials, id, request, ['title']);
   assert.deepEqual(whole.source.statuses, ['Review (to/do)', 'Review (other)']);
   assert.deepEqual(whole.pages.map(page => page.status), ['Review (other)', 'Review (to/do)']);
+  const { parseNotionApi } = await import('../models/lib/notionApiFormat.js');
+  const imported = await fetch(credentials, id, request, ['title']);
+  assert.equal(imported.source.id, id);
+  assert.deepEqual(imported.pages.map(page => page.statusId), ['other', 'to%2Fdo']);
+  assert.deepEqual(parseNotionApi(imported).importStatusIds, { 'Review (to/do)': 'to%2Fdo', 'Review (other)': 'other' });
   await assert.rejects(() => fetchForSync(credentials, id + '/missing', request, ['title']), /did not confirm the selected status/);
+});
+
+test('Notion import skips ambiguous statuses, missing option IDs and malformed targets', async () => {
+  const { parseNotionApi } = await import('../models/lib/notionApiFormat.js');
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity');
+  const plan = key => plannedApiImportSource('notionapi', undefined, key);
+  assert.deepEqual(plan(id), { type: 'notionapi', url: 'https://api.notion.com', projectKey: id });
+  assert.equal(plan(id + '/open'), undefined);
+  const options = [{ id: 'open', title: 'To do' }, { id: 'done', title: 'Done' }];
+  const parse = (pages, statusOptions = options) => parseNotionApi({
+    source: { id, name: 'Board', statuses: ['To do', 'Done'], statusOptions }, pages,
+  }).importStatusIds;
+  assert.deepEqual(parse([]), { 'To do': 'open', Done: 'done' });
+  assert.deepEqual(parse([{ id: card.id, title: 'Missing status' }]), { Done: 'done' });
+  assert.deepEqual(parse([{ id: card.id, title: 'Stale', status: 'Done', statusId: 'old' }]), { 'To do': 'open' });
+  assert.deepEqual(parse([], [...options, { id: 'other', title: 'Done' }]), {});
+  for (const key of ['..', 'a/b', '%2f', '%ZZ', 'x'.repeat(385)]) {
+    assert.deepEqual(parse([], [{ id: key, title: 'Done' }]), {});
+  }
 });

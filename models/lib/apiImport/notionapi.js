@@ -611,6 +611,8 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
       ...(forSync && formulaDescription && descriptionText !== null && typeof descriptionText !== 'string'
         ? { descriptionUnavailable: true } : {}),
       status: titlesByStatus.get(props[status]?.[statusType]?.id) || props[status]?.[statusType]?.name,
+      ...(!forSync && titlesByStatus.has(props[status]?.[statusType]?.id)
+        ? { statusId: statusOptionKey(props[status][statusType].id) } : {}),
       ...(!forSync || completeLabels ? { tags: [...new Set(labels)] } : {}),
       ...(typeof complete === 'boolean' ? { complete } : {}),
       ...(estimate === null || (Number.isFinite(estimate) && estimate >= 0 && estimate <= 1e12) ? { estimate } : {}),
@@ -633,6 +635,8 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     ...(forSync && bodyState ? { nextBodyAfter: bodyState.nextBodyAfter, bodyCheckpoint: bodyState.checkpoint } : {}),
     ...(importBodyAfter !== undefined ? { nextImportBodyAfter: bodyState?.limited ? bodyState.nextBodyAfter : null } : {}),
     source: {
+      ...(!forSync ? { id, statusOptions: [...titlesByStatus].map(([key, title]) =>
+        ({ id: statusOptionKey(key), title })) } : {}),
       name: textOf(source.title).trim() || 'Untitled',
       statuses: (source.properties[status]?.[statusType]?.options || [])
         .map(option => titlesByStatus.get(option?.id) || option?.name).filter(name => typeof name === 'string' && name),

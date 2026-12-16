@@ -830,6 +830,7 @@ Meteor.methods({
         : importSource === 'mondayapi' ? board.board?.id
         : importSource === 'asana' ? board.project?.gid
         : importSource === 'clickupapi' ? String(board.list?.id ?? '')
+        : importSource === 'notionapi' ? board.source?.id
         : importSource === 'plannerapi' ? board.plan?.id
         : importSource === 'quireapi' ? board.project?.oid
         : importSource === 'meistertaskapi' && Number.isSafeInteger(board.project?.id) ? String(board.project.id)

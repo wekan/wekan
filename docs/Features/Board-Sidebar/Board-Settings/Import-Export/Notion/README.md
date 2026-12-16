@@ -111,6 +111,12 @@ even when that relation appears on another page of the source.
 An empty or incomplete rollup, or a target that cannot be verified,
 keeps existing links intact.
 
+After importing a fetched data source, Board Settings and List Sync
+suggest the data source and status options by ID. Renaming a status
+keeps the mapping. If two options have the same name, check the IDs in
+parentheses. Lists with missing or conflicting status IDs have no status
+suggestion. Editing the JSON before import discards the connection details.
+
 For recurring import into a list, select **Notion (API)** in List Sync and
 choose the data source. Sync matches cards by their Notion page IDs.
 Select **Start date** and **Due date** to mirror the date fields. For a date
@@ -121,8 +127,9 @@ Labels added on the WeKan card are kept when a Notion label is removed.
 Select **Due complete** to mirror a **Done**, **Complete** or **Completed**
 checkbox. An unchecked box clears the completion mark.
 Select **Dependencies** to mirror relations between pages in the selected
-data source as related-card links. For List Sync, both cards must belong
-to the synced list.
+data source as related-card links. List Sync can resolve a related page in
+another mapped list on the same board. The data source and page IDs must
+identify a single active card.
 
 When importing with **Description** selected, WeKan appends the page body
 to the Description property. If Notion returns a truncated body, WeKan
