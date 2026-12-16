@@ -5,6 +5,15 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+**Card voting** and **Planning Poker** now enforce deadlines and
+card assignments. Only members with full-list write access can change a
+list’s **Sync source**. Release builds can find a missing platform binary
+in an earlier FerretDB release.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.59 2026-12-15 WeKan ® release
 
 The **Unix bundle launcher** now shuts down WeKan and its

@@ -97,6 +97,55 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** **Card voting** and **Planning Poker** now enforce deadlines and
+card assignments. Only members with full-list write access can change a
+list’s **Sync source**. Release builds can find a missing platform binary
+in an earlier FerretDB release.
+
+This release fixes the following CRITICAL SECURITY ISSUES:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/82faad6ec27d8f37bbfa580a9772224e5ec0c8af">Enforce card voting and list Sync permissions</a>. Thanks to Subhan1794 and xet7.</summary>
+
+[VoteScopeBleed](https://wekan.fi/hall-of-fame/votescopebleed/)
+([GHSA-4c76-w5pg-2qjj](https://github.com/wekan/wekan/security/advisories/GHSA-4c76-w5pg-2qjj)).
+Voting and withdrawing a vote require an open question. Admin Panel → Problems
+records attempts to vote outside a member’s assignment. A stale dialog can
+submit a vote after the deadline, so that refusal stays out of the log.
+
+[ListSyncSourceBleed](https://wekan.fi/hall-of-fame/listsyncsourcebleed/)
+([GHSA-7m6p-v2vj-r39h](https://github.com/wekan/wekan/security/advisories/GHSA-7m6p-v2vj-r39h)).
+Assigned-only members can still run manual Sync on their cards. The server
+rechecks full-list access before changing the source or its credentials.
+The shared Sync dialog can trigger this refusal during ordinary use.
+
+</details>
+
+This release fixes the following build issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/dc7e1a5446382acd66594125ec07dc65934f0a73">Handle incomplete FerretDB releases and missing Snap bundles</a>. Thanks to xet7.</summary>
+
+When the latest release lacks a platform’s full binary, the resolver checks
+recent releases for that platform. Explicit pins stay fixed. Launchpad audits
+source only when checkout ran. The PDF navigation test finds each uploaded
+file by the preview button’s accessible label.
+
+</details>
+
+This release updates the following dependencies:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3f8348730c27edef8658d5339df1d1374fdc46a5">Update semver in Meteor globals and the vendored Jade lockfile</a>. Thanks to xet7.</summary>
+
+The nested locks use semver 5.7.3, 6.3.2 and 7.8.6 for their respective
+major versions. A regression test checks every tracked npm lockfile for
+versions affected by [CVE-2026-137201](https://github.com/advisories/GHSA-rfgr-cjwv-66j6).
+
+</details>
+
 # v13.59 2026-12-15 WeKan ® release
 
 **In short:** The **Unix bundle launcher** now shuts down WeKan and its
