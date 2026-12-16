@@ -306,6 +306,10 @@ function plannedApiImportSource(type, url, projectKey) {
     try { return normalizeSyncSource({ type, projectKey }); }
     catch (_) { return undefined; }
   }
+  if (type === 'kanbanflow') {
+    return typeof projectKey === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(projectKey)
+      ? normalizeSyncSource({ type, projectKey }) : undefined;
+  }
   if (type === 'ticktickapi') {
     return typeof projectKey === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(projectKey)
       ? normalizeSyncSource({ type, projectKey }) : undefined;

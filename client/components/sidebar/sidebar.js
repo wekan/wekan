@@ -1172,7 +1172,7 @@ function clearBoardSyncScope(form) {
 Template.boardSyncPopup.onCreated(function () {
   this.syncBusy = new ReactiveVar('');
   const source = Utils.getCurrentBoard()?.importSyncSource;
-  this.importedProject = boardSyncColumnTypes.includes(source?.type) ? source : null;
+  this.importedProject = (source?.type === 'kanbanflow' || boardSyncColumnTypes.includes(source?.type)) ? source : null;
   this.boardSyncSource = new ReactiveVar(this.importedProject?.type || 'jira');
   this.boardSyncUsesFilter = new ReactiveVar(false);
   this.boardSyncTargetChoices = new ReactiveVar([]);
@@ -1190,7 +1190,7 @@ Template.boardSyncPopup.onRendered(function () {
   if (!form || !source) return;
   form.elements.type.value = source.type;
   if (form.elements.url) form.elements.url.value = source.url;
-  form.elements.lookupProject.value = source.projectKey;
+  if (form.elements.lookupProject) form.elements.lookupProject.value = source.projectKey;
   if (importedColumnTypes.includes(source.type)) {
     const { syncSourceKey } = require('/models/lib/listSyncSourceIdentity');
     const key = syncSourceKey(source);

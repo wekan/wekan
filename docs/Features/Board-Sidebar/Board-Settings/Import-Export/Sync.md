@@ -134,8 +134,10 @@ checklist items. With the corresponding write-back fields enabled on the
 destination, pending edits and deletions follow the card. Sync checks
 the card’s current Planka list before sending each write.
 For KanbanFlow, enter one board's API token and use `boardID/columnID`
-beside each WeKan list. Each mapping reads one column across its
-swimlanes. When a task changes to another mapped column, the destination
+beside each WeKan list. Direct API imports suggest these IDs in List Sync
+and Board Settings, even for columns with identical names. Editing the
+fetched JSON clears the suggestions. Each mapping reads one column across
+its swimlanes. When a task changes to another mapped column, the destination
 sync moves the existing card and keeps its local checklist. A whole-board
 mapping for the same source blocks new column mappings. Import and Sync
 stop before applying changes if a requested continuation page is missing

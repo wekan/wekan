@@ -824,7 +824,8 @@ Meteor.methods({
       const containerId = importSource === 'linearapi' ? board.team?.id
         : importSource === 'mondayapi' ? board.board?.id
         : importSource === 'asana' ? board.project?.gid
-        : importSource === 'clickupapi' ? String(board.list?.id ?? '') : undefined;
+        : importSource === 'clickupapi' ? String(board.list?.id ?? '')
+        : importSource === 'kanbanflow' ? board.board?._id : undefined;
       if (data.apiImportProject && data.apiImportProject === containerId) {
         const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
         creator.importSyncSource = plannedApiImportSource(importSource, undefined, data.apiImportProject);

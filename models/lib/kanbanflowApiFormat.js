@@ -192,6 +192,11 @@ export function parseKanbanflowApi(input) {
 
   return {
     board: { name: text(board.name).trim() || 'Imported KanbanFlow board' },
+    // Match the column lookup's ID rules. A repeated ID cannot identify
+    // which of the imported lists should receive the remote tasks.
+    importStatusIds: columns.byId.size === board.columns.length &&
+      board.columns.every(column => typeof column.uniqueId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(column.uniqueId))
+      ? Object.fromEntries([...columns.byId].map(([id, title]) => [title, id])) : {},
     columns: columns.titles.map(title => ({ title })),
     swimlanes: lanes.titles.map(name => ({ name })),
     tasks,
