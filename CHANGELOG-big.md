@@ -109,10 +109,19 @@ for v13.62 through v13.64.
 and Board Settings. TickTick and KanbanFlow suggest columns.
 **monday.com** suggests groups. **Todoist**, **Asana** and **MeisterTask**
 suggest sections. **Teamwork** suggests task lists.
-**Plane**, **Linear**, YouTrack, **ClickUp** and Azure DevOps suggest
-workflow states.
+**Plane**, **Linear**, YouTrack, **ClickUp**, **Quire** and Azure DevOps
+suggest workflow states.
 
 This release fixes the following import and sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a3b14c2eec10a590f547a71b226991a6f7c2abda">Suggest Quire status mappings after API import</a>. Thanks to xet7.</summary>
+
+Board Settings and List Sync use Quire’s numeric status values, including
+zero, to distinguish lists with the same status name. The import skips a
+suggestion if a task in the list lacks a valid status value.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/8ed066d758805a2527d3dabdd7cb7c52c00f23d5">Keep Teamwork task list IDs for Sync after API import</a>. Thanks to xet7.</summary>
