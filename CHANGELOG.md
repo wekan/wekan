@@ -9,6 +9,7 @@ make changes there.
 
 The recovered v13.63 **FreeBSD ARM64** ZIP and single-file
 executable and both **RISC-V Snaps** passed startup checks.
+**YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
