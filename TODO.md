@@ -262,7 +262,7 @@ details; WeKan's are below.
   The [release smoke jobs](https://github.com/wekan/wekan/actions/runs/49443141739)
   stopped at checksum verification. Rebuilt executables and checksums from
   the published ZIPs are in `.tools/recovery/v13.58-windows-single-file/`.
-  Run the patched checksum gate and native smoke tests before publication.
+  Confirm the hosted Windows jobs start each executable before publication.
 - Attach the recovered v13.57 ARMHF AppImage and both checksums from
   `.tools/recovery/v13.57-armhf-appimage/` to the
   [v13.57 release](https://github.com/wekan/wekan/releases/tag/v13.57).

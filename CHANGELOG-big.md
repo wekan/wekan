@@ -103,6 +103,8 @@ Which databases WeKan supports
 executable and both **RISC-V Snaps** passed startup checks.
 **Release All Missing** now detects skipped FreeBSD ARM64 packages
 for v13.62 through v13.64.
+All three recovered v13.58 **Windows** executables passed the local
+workflow checksum check.
 **KanbanFlow** import and Sync now stop on incomplete task pages.
 **Jira** imports preserve explicitly cleared custom fields.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
@@ -343,6 +345,16 @@ one card and a zero with all other fields omitted on another.
 </details>
 
 This release updates build recovery and records completed verification:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3dbd74f530b65ea6870b79fa2ad7f0d6996a4926">Verify the v13.58 Windows single-file checksums</a>. Thanks to xet7.</summary>
+
+On macOS, the patched workflow step accepted the staged x64, ARM64 and
+x86 executables. It rejected a changed file and a mismatched filename
+for each target. The regression test now hashes binary data and checks
+the Git Bash output format for all three targets.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/7e85f06c77583fc62b54f31b8f64a7b6a01c0188">Detect missing FreeBSD ARM64 packages for v13.62 through v13.64</a>. Thanks to xet7.</summary>
