@@ -99,8 +99,24 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The recovered **RISC-V Snaps** for v13.60 passed startup
-and desktop registration under strict confinement.
+**In short:** Domain sharing and automatic organization membership now
+require a **verified email address**. The recovered **RISC-V Snaps** for
+v13.60 passed startup and desktop registration under strict confinement.
+
+This release fixes the following CRITICAL SECURITY ISSUES:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f0983ca1d89d3022782e045b00ebaf2d9508d53c">Require verified email addresses for domain shares and organization signup</a>. Thanks to Subhan1794 and xet7.</summary>
+
+[DomainProofBleed](https://wekan.fi/hall-of-fame/domainproofbleed/)
+([GHSA-mprq-vg65-wjvw](https://github.com/wekan/wekan/security/advisories/GHSA-mprq-vg65-wjvw)).
+WeKan now checks each email address separately before showing private
+boards shared with its domain or adding a user to an organization at
+signup. Administrators should review existing memberships in organizations
+that used domain auto-add. Ordinary signups and board listings can include
+unverified addresses, so filtering them does not trigger a security alert.
+
+</details>
 
 This release updates the following dependencies:
 
