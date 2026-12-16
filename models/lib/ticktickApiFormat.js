@@ -63,5 +63,6 @@ export function parseTickTickApi(data) {
   const names = [...columns.values()];
   if (!names.length || tasks.some(task => task.column_name === DEFAULT_LIST)) names.push(DEFAULT_LIST);
   return { board: { name: data.project.name }, columns: names.map(title => ({ title })),
+    importStatusIds: Object.fromEntries([...columns].map(([id, title]) => [title, id])),
     swimlanes: [{ name: 'Default' }], tasks, warnings: [], unsupported };
 }

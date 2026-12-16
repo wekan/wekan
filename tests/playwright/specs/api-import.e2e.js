@@ -355,18 +355,19 @@ const planeProject = '12345678-1234-1234-1234-123456789abc';
 const planeState = '22345678-1234-1234-1234-123456789abc';
 const planeItem = '32345678-1234-1234-1234-123456789abc';
 const syncFormFixtures = [
-  { type: 'planeapi', url: 'https://plane.example.test/workspace', id: planeProject, externalId: planeItem,
+  { type: 'planeapi', url: 'https://plane.example.test/workspace', id: planeProject, externalId: planeItem, columnId: planeState,
     data: { states: [{ id: planeState, name: 'Review' }],
       tasks: [{ id: planeItem, project_id: planeProject, state_id: planeState, name: 'Form issue' }] } },
   { type: 'youtrackapi', url: 'https://issues.example.test', id: '0-6', externalId: '2-7',
     data: { issues: [{ id: '2-7', idReadable: 'EX-1', summary: 'Form issue' }] } },
   { type: 'ticktickapi', url: 'https://api.ticktick.com', id: 'project1', externalId: 'task1',
-    data: { tasks: [{ id: 'task1', projectId: 'project1', title: 'Form issue' }] } },
+    columnId: 'ready-1', data: { columns: [{ id: 'ready-1', name: 'Ready' }],
+      tasks: [{ id: 'task1', projectId: 'project1', columnId: 'ready-1', title: 'Form issue' }] } },
   { type: 'azuredevopsapi', url: 'https://dev.azure.com/fixture', id: '12345678-1234-1234-1234-123456789abc', externalId: '7',
     data: { workItems: [{ id: 7, fields: { 'System.Title': 'Form issue', 'System.TeamProject': 'Form project',
       'System.WorkItemType': 'Task', 'System.State': 'New' } }] } },
 ];
-for (const { type, url, id, externalId, data } of syncFormFixtures) {
+for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
   for (const edited of [false, true]) {
     test(`Sync form import for ${type} ${edited ? 'drops the source after editing' : 'prefills Sync without forwarding the token'}`, async ({ loggedInPage: page }) => {
       const project = { id, name: 'Form project', shortName: 'EX' };
@@ -396,7 +397,7 @@ for (const { type, url, id, externalId, data } of syncFormFixtures) {
         expect(await page.evaluate(() => window.__sentAttachmentAuth)).toBe(false);
         const card = db.findOne('cards', { boardId, title: 'Form issue' });
         const source = await page.evaluate(id => Meteor.callAsync('listSyncImportSource', id), card.listId);
-        const projectKey = type === 'planeapi' ? project.id + '/' + planeState : project.id;
+        const projectKey = columnId ? project.id + '/' + columnId : project.id;
         expect(source).toEqual(edited ? null : { type, url, projectKey, hasCredential: false });
         if (!edited) expect(card.syncExternalId).toBe(externalId);
         await new BoardPage(page).openSidebar();
@@ -422,8 +423,9 @@ for (const { type, url, id, externalId, data } of syncFormFixtures) {
           await form.locator('.js-board-sync-find-lists').click();
           await expect(form.locator('#board-sync-source-lists option[value="target"]')).toHaveAttribute('label', 'Workflow target');
           expect(await page.evaluate(() => window.__columnLookup)).toEqual([boardId, type, project.id]);
-          if (type === 'planeapi') {
-            expect(JSON.parse(card.syncSourceKey)).toEqual([type, url, projectKey]);
+          if (columnId) {
+            const cardScope = type === 'ticktickapi' ? project.id : projectKey;
+            expect(JSON.parse(card.syncSourceKey)).toEqual([type, url, cardScope]);
             await expect(form.locator('[data-list-id="' + card.listId + '"]')).toHaveValue(projectKey);
           }
           await provider.selectOption(type === 'planeapi' ? 'youtrackapi' : 'planeapi');

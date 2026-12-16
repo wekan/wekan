@@ -79,6 +79,19 @@ test('TickTick column lookup and Sync keep the project identity and scope tasks 
   })), /Invalid or repeated TickTick column/);
 });
 
+test('TickTick column hints follow duplicate titles and exclude the unassigned Tasks list', async () => {
+  const { parseTickTickApi } = await import('../models/lib/ticktickApiFormat.js');
+  const project = { id: 'release-project', name: 'Release project' };
+  const columns = [{ id: 'first', name: 'Tasks' }, { id: 'second', name: 'Tasks' }];
+  const tasks = ['second', 'first', null, 'missing'].map((columnId, index) => ({
+    id: 'task-' + index, projectId: project.id, title: 'Release', columnId,
+  }));
+  const imported = parseTickTickApi({ project, columns, tasks });
+  assert.deepEqual(imported.importStatusIds, { 'Tasks (2)': 'first', 'Tasks (3)': 'second' });
+  assert.deepEqual(imported.tasks.map(task => imported.importStatusIds[task.column_name]),
+    ['second', 'first', undefined, undefined]);
+});
+
 test('TickTick API import keeps completion without a due date', async () => {
   const { parseTickTickApi } = await import('../models/lib/ticktickApiFormat.js');
   const { planImportedTask } = await import('../models/lib/importedTaskPlan.js');
