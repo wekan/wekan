@@ -17,6 +17,17 @@ const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const targets = JSON.parse(read('releases/bsd/targets.json'));
 const workflow = read('.github/workflows/bsd.yml');
 
+test('refresh host QEMU packages before any BSD guest starts, except on skipped targets', () => {
+  const prepare = workflow.indexOf('      - name: Prepare QEMU on the Ubuntu host');
+  assert.ok(prepare > workflow.indexOf('id: node') && prepare >= 0);
+  const step = workflow.slice(prepare, workflow.indexOf('      - name:', prepare + 1));
+  assert.match(step, /if: steps\.node\.outputs\.skip != 'true'/);
+  assert.match(step, /run: bash releases\/apt-install\.sh --no-install-recommends qemu-utils/);
+  for (const os of ['freebsd', 'openbsd', 'netbsd']) {
+    assert.ok(workflow.indexOf(`uses: vmactions/${os}-vm@`) > prepare);
+  }
+});
+
 test('the targets: FreeBSD x64/arm64, OpenBSD x64/arm64, NetBSD x64, each with its FerretDB name', () => {
   assert.deepEqual(targets.map(t => t.target), ['freebsd-x64', 'freebsd-arm64', 'openbsd-x64', 'openbsd-arm64', 'netbsd-x64']);
   for (const t of targets) {

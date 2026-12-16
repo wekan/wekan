@@ -171,6 +171,12 @@ jobs:
           [ "$rc" = 0 ] || echo "::warning::No MongoDB Database Tools for ${FERRETDB_ARCH}; the bundle ships without them."
           file bsd-tools/bin/node bundle/ferretdb
 
+      # The runner image can reference retired QEMU packages (v13.61).
+      # Refresh the host index before the VM action installs its dependencies.
+      - name: Prepare QEMU on the Ubuntu host
+        if: steps.node.outputs.skip != 'true'
+        run: bash releases/apt-install.sh --no-install-recommends qemu-utils
+
       - name: Build and start in FreeBSD
         if: steps.node.outputs.skip != 'true' && matrix.os == 'freebsd'
         uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b
