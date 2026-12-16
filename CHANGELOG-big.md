@@ -125,6 +125,16 @@ v13.59 scan reports zero findings.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0d5060b0fa42f8279a7c4eb102841cd34553e972">Verify the Caddy WeKan Excel thumbnail test on Windows</a>. Thanks to xet7.</summary>
+
+The Windows runner passed the Go suite after the Excel thumbnail test
+stopped using a colon in its fixture filename. Linux and macOS also
+passed the same test matrix.
+[Windows test job](https://github.com/wekan/caddy-wekan-plugin/actions/runs/49759785045/job/153291557713)
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.61 2026-12-16 WeKan ® release
