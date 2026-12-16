@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The recovered v13.63 **FreeBSD ARM64** ZIP and single-file
+executable both passed startup checks.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.64 2026-12-16 WeKan ® release
 
 The recovered **RISC-V Snaps** for v13.61 and v13.62
