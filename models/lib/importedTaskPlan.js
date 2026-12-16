@@ -367,6 +367,8 @@ const openProjectScalarTypes = new Map([
 
 function explicitImportScalarType(hint, value) {
   if (value === null) {
+    const jiraType = JIRA_PORTABLE_FIELD_TYPES.get(hint);
+    if (jiraType === 'date' || jiraType === 'text') return jiraType;
     if (hint === 'openProjectDuration') return 'text';
     if (['date', 'openProjectDate', 'openProjectDerivedDate', 'DateTime'].includes(hint)) return 'date';
     if (['openProjectLink', 'openProjectFormattable'].includes(hint)) return 'text';
@@ -468,15 +470,15 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
     if (hints.every(({ hint, rawValue }) => hint === 'openProjectDerivedDate' && (rawValue === null || importedDate(rawValue)))) {
       return { name, type: 'date', settings: { openProjectDerivedDate: true } };
     }
-    if (hints.every(({ hint, rawValue }) => hint === 'jiraDateOnly' && importedDate(rawValue))) {
+    if (hints.every(({ hint, rawValue }) => hint === 'jiraDateOnly' && (rawValue === null || importedDate(rawValue)))) {
       return { name, type: 'date', settings: { jiraDateOnly: true } };
     }
     const jiraTextKind = hints[0].hint;
     if (JIRA_PORTABLE_FIELD_TYPES.get(jiraTextKind) === 'text' &&
-        hints.every(({ hint, rawValue }) => hint === jiraTextKind && typeof rawValue === 'string')) {
+        hints.every(({ hint, rawValue }) => hint === jiraTextKind && (rawValue === null || typeof rawValue === 'string'))) {
       return { name, type: 'text', settings: { [jiraTextKind]: true } };
     }
-    if (hints.every(({ hint, rawValue }) => hint === 'jiraDateTime' && importedDate(rawValue))) {
+    if (hints.every(({ hint, rawValue }) => hint === 'jiraDateTime' && (rawValue === null || importedDate(rawValue)))) {
       return { name, type: 'date', settings: { jiraDateTime: true } };
     }
     if (hints.every(({ hint, rawValue }) => hint === 'date' && (rawValue === null || importedDate(rawValue)))) {

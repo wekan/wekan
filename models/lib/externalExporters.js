@@ -434,8 +434,13 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       }
       const multi = type === 'dropdownMultiSelect' && Array.isArray(field.value);
       const jiraTextKind = format === 'jira' && type === 'text' ? jiraPortableFieldType(field.definition) : undefined;
+      if (format === 'jira' && type === 'number' && (value === null || Number.isFinite(value))) {
+        customFieldTypes[name] = 'number';
+        customFields[name] = value;
+        continue;
+      }
       if (jiraTextKind) {
-        if (typeof value === 'string' && (value || jiraTextKind === 'jiraRichText')) {
+        if (value === null || (typeof value === 'string' && (value || jiraTextKind === 'jiraRichText'))) {
           customFieldTypes[name] = jiraTextKind;
           customFields[name] = value;
         }
@@ -445,9 +450,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         const dateTime = settings?.jiraDateTime === true;
         const day = exportDay(value);
         const date = dateTime && day ? iso(value) : day;
-        if (date) {
+        if (date || value === null) {
           customFieldTypes[name] = dateTime ? 'jiraDateTime' : 'date';
-          customFields[name] = date;
+          customFields[name] = value === null ? null : date;
         }
         continue;
       }

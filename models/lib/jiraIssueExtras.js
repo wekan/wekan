@@ -93,6 +93,7 @@ export function validJiraCustomUrl(value) {
 }
 
 export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
+  number: { type: 'number', custom: jiraFieldPlugin + 'float' },
   jiraCascade: { type: 'option-with-child', custom: jiraFieldPlugin + 'cascadingselect' },
   jiraLabels: { type: 'array', items: 'string', custom: jiraFieldPlugin + 'labels' },
   jiraSingleLine: { type: 'string', custom: jiraFieldPlugin + 'textfield' },
@@ -280,7 +281,9 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     const typed = Object.entries(JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS).find(([type, spec]) =>
       jiraCustomFieldSchemaMatches(metadata, type, spec))?.[0];
     let value;
-    if (typed === 'jiraRichText') {
+    if (sourceValue === null && ['number', 'date', 'jiraDateTime', 'jiraUrl', 'jiraSingleLine'].includes(typed)) {
+      value = null;
+    } else if (typed === 'jiraRichText') {
       if (sourceValue === null || typeof sourceValue === 'string' || sourceValue?.type === 'doc') {
         value = text(sourceValue);
       }
@@ -301,6 +304,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     if (typed === 'dropdown' && (sourceValue === null || sourceValue === '')) value = '';
     if (typed && sourceValue != null) {
       const valid = typed === 'stringtemplate' ? markdown && isPortableStringTemplateValue(sourceValue)
+        : typed === 'number' ? Number.isFinite(sourceValue)
         : typed === 'date' ? isCalendarDate(sourceValue)
         : typed === 'jiraDateTime' ? validJiraResolutionTimestamp(sourceValue)
         : typed === 'jiraUrl' ? validJiraCustomUrl(sourceValue)

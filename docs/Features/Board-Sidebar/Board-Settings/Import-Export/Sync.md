@@ -548,7 +548,9 @@ as multi-select dropdowns. The same WeKan fields can populate matching Jira
 radio-button or checkbox fields through API export. An explicit null in
 a Jira select, radio, multi-select or checkbox field preserves an empty
 selection. API export sends that clear only when the destination field is
-writable and optional. A field absent from the source issue stays omitted.
+writable and optional. The same rule applies to explicit nulls in Jira
+number, single-line text, URL, date and date-time fields. A numeric zero
+stays zero. A field absent from the source issue stays omitted.
 Jira custom label fields
 also import as multi-select dropdowns. Jira JSON preserves the custom label
 type, and API export sends the selected names to a matching Jira custom

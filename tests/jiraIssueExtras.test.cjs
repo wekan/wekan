@@ -230,3 +230,39 @@ require('node:test').test('Jira scoped import resolves renamed issue references 
   assert.deepEqual(addJiraSyncDependencies(issues, [{ externalId: 'NEW-2' }])[0].dependencies,
     [{ ref: 'NEW-1', type: 'blocks' }]);
 });
+
+require('node:test').test('Jira keeps typed scalar clears distinct from missing values and zero', async () => {
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const { jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const specs = [
+    ['Day', 'date', 'datepicker', 'date'], ['Time', 'datetime', 'datetime', 'jiraDateTime'],
+    ['Address', 'string', 'url', 'jiraUrl'], ['Line', 'string', 'textfield', 'jiraSingleLine'],
+    ['Notes', 'string', 'textarea', 'jiraRichText'], ['Count', 'number', 'float', 'number'],
+  ];
+  const schema = {};
+  const names = {};
+  const fields = { summary: 'Empty' };
+  specs.forEach(([name, type, plugin], index) => {
+    const key = 'customfield_' + (10 + index);
+    names[key] = name;
+    schema[key] = { type, custom: 'com.atlassian.jira.plugin.system.customfieldtypes:' + plugin };
+    fields[key] = null;
+  });
+  const doc = { schema, names, issues: [{ key: 'X-1', fields },
+    { key: 'X-2', fields: { summary: 'Other', customfield_15: 0 } }] };
+  const expected = specs.map(([name, , , type]) => ({ name, type, value: type === 'jiraRichText' ? '' : null }));
+  const serialize = source => {
+    const board = scopedExternalDocument(source);
+    const definitions = new Map(board.customFields.map(field => [field._id, field]));
+    return board.cards.map(card => jiraExportCustomFields(card, definitions));
+  };
+  const values = serialize(doc);
+  assert.deepEqual(values, [expected, [{ name: 'Count', type: 'number', value: 0 }]]);
+  const exported = formatters.jira({ board: { title: 'Board' }, items: values.map((entries, index) => ({
+    cardId: String(index), title: 'Card ' + index,
+    customFields: Object.fromEntries(entries.map(({ name, value }) => [name, value])),
+    customFieldTypes: Object.fromEntries(entries.map(({ name, type }) => [name, type])),
+  })) });
+  assert.deepEqual(serialize(exported), values);
+});
