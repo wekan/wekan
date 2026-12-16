@@ -129,7 +129,8 @@ This release fixes the following build issues:
 <summary><a href="https://github.com/wekan/wekan/commit/dc7e1a5446382acd66594125ec07dc65934f0a73">Handle incomplete FerretDB releases and missing Snap bundles</a>. Thanks to xet7.</summary>
 
 When the latest release lacks a platform’s full binary, the resolver checks
-recent releases for that platform. Explicit pins stay fixed. Launchpad audits
+recent releases for that platform. [Access refusals and rate limits](https://github.com/wekan/wekan/commit/1b7cf72b58182a25e02eaaff7943d9b1b2653284)
+keep the selected version. Explicit pins stay fixed. Launchpad audits
 source only when checkout ran. The PDF navigation test finds each uploaded
 file by the preview button’s accessible label.
 
