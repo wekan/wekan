@@ -103,13 +103,13 @@ Which databases WeKan supports
 executable and both **RISC-V Snaps** passed startup checks.
 **Release All Missing** now detects skipped FreeBSD ARM64 packages
 for v13.62 through v13.64.
-All three recovered v13.58 **Windows** executables passed the local
+Three recovered v13.58 **Windows** executables passed the local
 workflow checksum check.
 **KanbanFlow** import and Sync now stop on incomplete task pages.
 **Jira** imports preserve explicitly cleared custom fields.
 **YouTrack**, **TickTick** and **Azure DevOps** imports prefill List Sync
-and Board Settings. TickTick, KanbanFlow and **Businessmap**
-suggest columns. **Basecamp** suggests lists and columns.
+and Board Settings. TickTick, KanbanFlow, **Fizzy** and
+**Businessmap** suggest columns. **Basecamp** suggests lists and columns.
 **monday.com** suggests groups. **Todoist**, **Asana**, **MeisterTask**
 and **OneNote** suggest sections. **Teamwork** suggests task lists.
 **Microsoft Planner** imports keep bucket mappings and checklist item IDs.
@@ -117,6 +117,16 @@ and **OneNote** suggest sections. **Teamwork** suggests task lists.
 **Notion**, **Redmine** and Azure DevOps suggest workflow states.
 
 This release fixes the following import and sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/225442dee87c7e0dbe99e01fe71b67dea5219e8c">Suggest Fizzy columns after API import</a>. Thanks to xet7.</summary>
+
+Board Settings and List Sync suggest the account, board and confirmed
+columns, including empty columns and those with identical names. Sync
+can match imported steps and comments by ID. Editing the fetched JSON
+clears the suggestions.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/cbd2c1253ca5bdaa7cc32831c1abd38927e86f0b">Suggest Redmine status filters after API import</a>. Thanks to xet7.</summary>
