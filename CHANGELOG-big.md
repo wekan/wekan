@@ -173,6 +173,16 @@ also passed its archive integrity check.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/41f2f34feec9730c5ce2eaaa87e097cf175fb237">Verify recovered v13.62 FreeBSD ARM64 packages</a>. Thanks to xet7.</summary>
+
+The ZIP and single-file executable served health and sign-in with bundled
+FerretDB on FreeBSD 14.5 ARM64. Both matched their SHA-256 checksums, and
+the ZIP passed its archive integrity check. The runtime npm audit found
+zero advisories after updating semver.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.62 2026-12-16 WeKan ® release
