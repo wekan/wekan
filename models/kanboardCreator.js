@@ -279,7 +279,7 @@ export class KanboardCreator {
       const plan = planImportedTask(task, { members: this.members, allowedColors: CARD_COLORS, source: this.source,
         boardMemberIds: (board.members || []).filter(m => m.isActive !== false).map(m => m.userId) });
       let cardSource = this.importSyncSource;
-      if (['planeapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'wrikeapi', 'teamworkapi'].includes(cardSource?.type)) {
+      if (['planeapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'wrikeapi', 'teamworkapi'].includes(cardSource?.type)) {
         const state = data.importStatusIds && Object.hasOwn(data.importStatusIds, columnName) && data.importStatusIds[columnName];
         if (state) cardSource = { ...cardSource, projectKey: cardSource.projectKey + '/' + state };
       }
@@ -333,7 +333,7 @@ export class KanboardCreator {
       const comments = urls && Object.keys(urls).length
         ? plan.comments.map(comment => restorePortableAttachmentComment(comment, urls)) : plan.comments;
       await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user(),
-        keepSyncIds: ['youtrackapi', 'businessmapapi'].includes(this.source) && !!cardToCreate.syncSourceKey });
+        keepSyncIds: ['youtrackapi', 'businessmapapi', 'basecamp'].includes(this.source) && !!cardToCreate.syncSourceKey });
       // Reactions WeKan could not keep (models/lib/importedReactions.js).
       const unknown = plan.comments.reduce((sum, c) => sum + (c.reactionsUnknown || 0), 0);
       const unmapped = plan.comments.reduce((sum, c) => sum + (c.reactionsUnmapped || 0), 0);

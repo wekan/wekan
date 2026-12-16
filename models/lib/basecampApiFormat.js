@@ -135,7 +135,7 @@ function readInput(input) {
 
 const personName = person => (isObject(person) ? text(person.name).trim() || text(person.email_address).trim() : '');
 
-export function parseBasecampApi(input) {
+export function parseBasecampApi(input, fields, { linkedBasecamp = false } = {}) {
   const data = readInput(input);
   if (!isObject(data) || data.basecamp !== true) throw new Error('Basecamp data must be what the Basecamp import fetched');
   if (!isObject(data.project)) throw new Error('Basecamp data has no project');
@@ -159,9 +159,15 @@ export function parseBasecampApi(input) {
     swimlaneColumns[name] = [];
     return name;
   };
-  const addColumn = (lane, base) => {
+  const targets = new Map();
+  const addColumn = (lane, base, id, prefix = '') => {
     let title = base;
-    for (let n = 2; swimlaneColumns[lane].includes(title); n += 1) title = `${base} (${n})`;
+    const used = linkedBasecamp ? columns : swimlaneColumns[lane];
+    for (let n = 2; used.includes(title); n += 1) title = `${base} (${n})`;
+    if (linkedBasecamp && (typeof id === 'string' || Number.isSafeInteger(id)) && /^[1-9]\d{0,19}$/.test(id)) {
+      const key = prefix + id;
+      targets.set(key, targets.has(key) ? null : title);
+    }
     swimlaneColumns[lane].push(title);
     if (!columns.includes(title)) columns.push(title);
     return title;
@@ -191,7 +197,11 @@ export function parseBasecampApi(input) {
       .filter(isObject)
       .map(comment => {
         const author = personName(comment.creator);
-        return { text: basecampText(comment.content), author, authorName: author, date: isoDate(comment.created_at) || undefined };
+        const id = text(comment.id);
+        const linked = linkedBasecamp && /^[1-9]\d{0,19}$/.test(id) &&
+          (typeof comment.id === 'string' || Number.isSafeInteger(comment.id));
+        return { ...(linked ? { externalId: 'basecamp:' + id } : {}),
+          text: basecampText(comment.content), author, authorName: author, date: isoDate(comment.created_at) || undefined };
       })
       .filter(comment => comment.text);
     if (comments.length) task.comments = comments;
@@ -242,6 +252,10 @@ export function parseBasecampApi(input) {
     if (data.basecampSync !== true && !matchesBasecampStepCounts(recording, rawSteps)) {
       unsupported.push({ path: `${at}/steps`, reason: 'Basecamp did not provide a complete step list.' });
     }
+    if (linkedBasecamp && items.length) {
+      const steps = basecampCardSteps(recording);
+      if (steps) task.basecampSteps = steps.sort((a, b) => a.sort - b.sort);
+    }
     if (data.syncCardSteps === true) {
       const steps = basecampCardSteps(recording);
       if (steps) task.basecampSteps = steps;
@@ -256,7 +270,7 @@ export function parseBasecampApi(input) {
     (Array.isArray(table.lists) ? table.lists : []).forEach((list, listIndex) => {
       const listAt = `${at}/lists/${listIndex}`;
       if (!isObject(list)) { unsupported.push({ path: listAt, reason: 'a Basecamp column that is not an object is not imported' }); return; }
-      const column = addColumn(lane, text(list.title).trim() || 'Untitled');
+      const column = addColumn(lane, text(list.title).trim() || 'Untitled', list.id);
       (Array.isArray(list.cards) ? list.cards : []).forEach((card, cardIndex) => {
         const cardAt = `${listAt}/cards/${cardIndex}`;
         if (!isObject(card)) { unsupported.push({ path: cardAt, reason: 'a Basecamp card that is not an object is not imported' }); return; }
@@ -273,7 +287,7 @@ export function parseBasecampApi(input) {
     todolists.forEach((todolist, listIndex) => {
       const listAt = `/todolists/${listIndex}`;
       if (!isObject(todolist)) { unsupported.push({ path: listAt, reason: 'a Basecamp to-do list that is not an object is not imported' }); return; }
-      const column = addColumn(lane, text(todolist.title).trim() || 'To-do list');
+      const column = addColumn(lane, text(todolist.title).trim() || 'To-do list', todolist.id, 'todos/');
       (Array.isArray(todolist.todos) ? todolist.todos : []).forEach((todo, todoIndex) => {
         const todoAt = `${listAt}/todos/${todoIndex}`;
         if (!isObject(todo)) { unsupported.push({ path: todoAt, reason: 'a Basecamp to-do that is not an object is not imported' }); return; }
@@ -293,6 +307,8 @@ export function parseBasecampApi(input) {
   if (!swimlanes.length) throw new Error('Basecamp project has no card table and no to-do lists to import');
   return {
     board: { name: text(data.project.name).trim() || 'Imported Basecamp project' },
+    ...(linkedBasecamp ? { importStatusIds: Object.fromEntries([...targets]
+      .filter(([, title]) => title).map(([id, title]) => [title, id])) } : {}),
     columns: columns.map(title => ({ title })),
     swimlanes: swimlanes.map(name => ({ name })),
     swimlane_columns: swimlaneColumns,

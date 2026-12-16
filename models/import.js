@@ -148,6 +148,7 @@ Meteor.methods({
     try { validateImportSourceShape(importSource, board, { uploadedFile }); }
     catch (error) { throw new Meteor.Error('invalid-import-format', error.message); }
     let creator;
+    let basecampSource;
     // The boards of an Excel workbook: one per sheet that has a header.
     let excelBoards = null;
     // A .leo or OPML outline is XML: sanitizing the raw text would strip its
@@ -609,7 +610,15 @@ Meteor.methods({
         // pasted) - see models/lib/<key>ApiFormat.js.
         check(board, Object);
         try {
-          const options = importSource === 'todoistapi' && data.apiImportProject && data.apiImportProject === board.project?.id
+          if (Meteor.isServer && importSource === 'basecamp' && data.apiImportProject &&
+              data.apiImportProject === String(board.project?.id)) {
+            const { attachmentSignIn } = require('./lib/importAttachmentAuth');
+            const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
+            const base = attachmentSignIn(importSource, data.attachmentAuth)?.base;
+            basecampSource = plannedApiImportSource(importSource, base, data.apiImportProject);
+          }
+          const options = basecampSource ? { linkedBasecamp: true }
+            : importSource === 'todoistapi' && data.apiImportProject && data.apiImportProject === board.project?.id
             ? { forSync: true } : undefined;
           importedBoard = EXTERNAL_PARSERS[importSource](importedBoard, data.importFields, options);
         } catch (error) {
@@ -796,6 +805,7 @@ Meteor.methods({
         let firstBoardId = null;
         for (const part of parts) {
           const partCreator = new KanboardCreator(data, importSource);
+          if (basecampSource) partCreator.importSyncSource = basecampSource;
           const tracked = require('/server/importRuns').trackImport({ userId: this.userId, source: importSource,
             creator: partCreator, execute: () => createWithProfile(partCreator, part, null) });
           const boardId = await withDeadline(
@@ -809,6 +819,7 @@ Meteor.methods({
       }
     }
     if (Meteor.isServer) {
+      if (basecampSource) creator.importSyncSource = basecampSource;
       const projectId = importSource === 'businessmapapi' && Number.isSafeInteger(board.board?.board_id)
         ? String(board.board.board_id)
         : importSource === 'wrikeapi' ? board.folder?.id

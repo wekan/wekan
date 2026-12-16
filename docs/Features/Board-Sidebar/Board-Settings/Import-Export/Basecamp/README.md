@@ -10,6 +10,11 @@ becomes a swimlane with its columns as lists, and the project's to-do lists
 become a swimlane "To-dos". Cards and to-dos keep their text, dates,
 assignees, steps and comments.
 
+Import the fetched project unchanged to get account, project and list
+suggestions in Sync. A card column and a to-do list with the same name
+stay separate. Complete step lists keep their Basecamp IDs in display
+order. Editing the fetched JSON removes the automatic suggestions.
+
 ## Read more
 
 - [Wikipedia: Basecamp, the company and its project management app](https://en.wikipedia.org/wiki/Basecamp_(company))

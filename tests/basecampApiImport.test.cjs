@@ -249,6 +249,23 @@ async function main() {
   }
 
   // The parser: every field.
+  {
+    const sample = structuredClone(data);
+    sample.todolists[0].title = 'Triage';
+    const lists = sample.cardTables[0].lists;
+    const card = lists[0].cards[0];
+    const linked = () => parseBasecampApi(sample, undefined, { linkedBasecamp: true });
+    assert.equal(parseBasecampApi(sample).importStatusIds, undefined);
+    assert.equal(linked().tasks[0].basecampSteps, undefined);
+    card.steps = [{ id: 9, position: 2, title: 'Review', completed: false },
+      { id: 6, position: 1, title: 'Draft', completed: true }];
+    const result = linked();
+    assert.equal(result.importStatusIds.Triage, String(lists[0].id));
+    assert.equal(result.importStatusIds['Triage (2)'], 'todos/41');
+    assert.deepEqual(result.tasks[0].basecampSteps.map(step => step.externalId), ['6', '9']);
+    lists[1].id = lists[0].id;
+    assert.equal(linked().importStatusIds.Triage, undefined);
+  }
   const board = parseBasecampApi(JSON.stringify(data));
   assert.equal(board.board.name, 'Website');
   assert.deepEqual(board.swimlanes, [{ name: 'Design' }, { name: 'To-dos' }]);

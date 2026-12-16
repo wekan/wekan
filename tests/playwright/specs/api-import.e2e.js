@@ -420,6 +420,12 @@ const syncFormFixtures = [
       statusOptions: [{ id: 'to%2Fdo', title: 'Review (to/do)' }, { id: 'other', title: 'Review (other)' }] },
       pages: [{ id: '00aa1234-1234-1234-1234-123456789abd', title: 'Form issue', status: 'Review (to/do)', statusId: 'to%2Fdo' }],
       nextImportBodyAfter: null } },
+  { type: 'basecamp', url: 'https://3.basecampapi.com/123', id: '77', externalId: '501',
+    columnId: '12', data: { basecamp: true, project: { id: '77', name: 'Form project' },
+      cardTables: [{ title: 'Board', lists: [{ id: '12', title: 'Ready', cards: [{ id: '501', title: 'Form issue',
+        comments: [{ id: 8, content: 'Comment' }], steps: [{ id: 7, position: 2, title: 'Second', completed: false },
+          { id: 6, position: 1, title: 'First', completed: true }] }] }] }],
+      todolists: [{ id: '13', title: 'Ready', todos: [{ id: 502, content: 'To-do' }] }] } },
   { type: 'teamworkapi', url: 'https://example.teamwork.com', id: '70', externalId: '72',
     columnId: '71', data: { project: { id: 70, name: 'Form project' },
       tasklists: [{ id: 71, projectId: 70, name: 'Ready' }, { id: 73, projectId: 70, name: 'Ready' }],
@@ -473,7 +479,8 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           return call.call(this, name, ...args);
         };
       }, { project, data });
-      if (!['ticktickapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi'].includes(type)) await page.locator('#api-import-url').fill(url);
+      if (type === 'basecamp') await page.locator('#api-import-account').fill('123');
+      else if (!['ticktickapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi'].includes(type)) await page.locator('#api-import-url').fill(url);
       await page.locator('#api-import-token').fill('fixture-token');
       await page.locator('.js-api-import-list').click();
       await page.locator('.js-api-import-item').selectOption(project.id);
@@ -486,7 +493,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
       await waitForImportedBoard(page);
       const boardId = page.url().match(/\/b\/([^/]+)/)[1];
       try {
-        expect(await page.evaluate(() => window.__sentAttachmentAuth)).toBe(['linearapi', 'asana'].includes(type) && !edited);
+        expect(await page.evaluate(() => window.__sentAttachmentAuth)).toBe(['linearapi', 'asana', 'basecamp'].includes(type) && !edited);
         const card = db.findOne('cards', { boardId, title: 'Form issue' });
         const source = await page.evaluate(id => Meteor.callAsync('listSyncImportSource', id), card.listId);
         const projectKey = columnId ? project.id + '/' + columnId : project.id;
@@ -495,6 +502,14 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           const child = db.findOne('cards', { boardId, syncExternalId: type === 'asana' ? '22' : '902' });
           expect(child.syncSourceKey).toBe(card.syncSourceKey);
           expect(child.parentId).toBe(card._id);
+        }
+        if (!edited && type === 'basecamp') {
+          const todo = db.findOne('cards', { boardId, syncExternalId: '502' });
+          expect(todo.listId).not.toBe(card.listId);
+          expect(JSON.parse(todo.syncSourceKey)).toEqual([type, url, '77/todos/13']);
+          expect(db.findOne('card_comments', { cardId: card._id }).syncCommentId).toBe('basecamp:8');
+          const first = db.findOne('checklistItems', { cardId: card._id, title: 'First' });
+          expect(first.basecampSyncSourceKey).toBe(card.syncSourceKey);
         }
         if (!edited && type === 'wrikeapi') {
           const child = db.findOne('cards', { boardId, syncExternalId: 'Task2' });
@@ -561,6 +576,10 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           await page.evaluate(() => {
             const callAsync = Meteor.callAsync;
             Meteor.callAsync = function (name, ...args) {
+              if (name === 'listBoardSyncBasecampTargets') {
+                window.__columnLookup = [args[0], 'basecamp', args[1]];
+                return Promise.resolve([{ id: 'target', name: 'Workflow target' }]);
+              }
               if (name === 'listBoardSyncPlannerBuckets') {
                 window.__columnLookup = [args[0], 'plannerapi', args[1]];
                 return Promise.resolve([{ id: 'target', name: 'Workflow target' }]);
@@ -575,7 +594,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           await expect(form.locator('#board-sync-source-lists option[value="target"]')).toHaveAttribute('label', 'Workflow target');
           expect(await page.evaluate(() => window.__columnLookup)).toEqual([boardId, type, type === 'kanbanflow' ? '' : project.id]);
           if (columnId) {
-            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'wrikeapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
+            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'wrikeapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
             expect(JSON.parse(card.syncSourceKey)).toEqual([type, url, cardScope]);
             await expect(form.locator('[data-list-id="' + card.listId + '"]')).toHaveValue(projectKey);
           }
