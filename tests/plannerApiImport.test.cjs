@@ -348,3 +348,18 @@ test('Planner import and bucket lookup keep same-name buckets distinct', async (
   assert.deepEqual(parsed.columns, names.map(title => ({ title })));
   assert.deepEqual(parsed.tasks.map(card => card.column_name), names.slice(0, 2));
 });
+
+test('Planner suggests bucket IDs for same-name and empty lists and skips an ambiguous fallback', async () => {
+  const { parsePlannerApi } = await import('../models/lib/plannerApiFormat.js');
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity');
+  const source = key => plannedApiImportSource('plannerapi', undefined, key);
+  assert.deepEqual(source(plan.id), { type: 'plannerapi', url: 'https://graph.microsoft.com', projectKey: plan.id });
+  for (const key of ['Plan_1/Bucket_1', 'Plan.1', '', 1]) assert.equal(source(key), undefined);
+  const buckets = ['Review', 'Review', 'Imported'].map((name, i) => ({
+    id: 'Bucket_' + (i + 1), name, planId: plan.id,
+  }));
+  const parse = tasks => parsePlannerApi({ plannerApi: true, plan, buckets, tasks }).importStatusIds;
+  const reviews = { 'Review (Bucket_1)': 'Bucket_1', 'Review (Bucket_2)': 'Bucket_2' };
+  assert.deepEqual(parse([task]), { ...reviews, Imported: 'Bucket_3' });
+  assert.deepEqual(parse([task, { ...task, id: 'Task_2', bucketId: 'Unknown' }]), reviews);
+});

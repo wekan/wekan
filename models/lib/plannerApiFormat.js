@@ -112,6 +112,9 @@ export function parsePlannerApi(document, fields) {
     throw new Error('Invalid Planner document');
   }
   const columns = bucketNames(buckets);
+  const bucketIds = new Map([...columns].map(([id, title]) => [title, id]));
+  // A missing bucket shares the fallback list with any real bucket named Imported.
+  if (rows.some(row => !columns.has(row?.bucketId))) bucketIds.delete('Imported');
   const warnings = [];
   const ids = new Set();
   const wants = field => !fields?.length || fields.includes(field);
@@ -168,6 +171,6 @@ export function parsePlannerApi(document, fields) {
       ...(complete !== undefined ? { due_complete: complete, dueComplete: complete } : {}),
     };
   });
-  return { board: { name: plan.title.trim() }, tasks, warnings,
+  return { board: { name: plan.title.trim() }, tasks, warnings, importStatusIds: Object.fromEntries(bucketIds),
     columns: [...new Set([...columns.values(), ...tasks.map(task => task.column_name)])].map(title => ({ title })) };
 }

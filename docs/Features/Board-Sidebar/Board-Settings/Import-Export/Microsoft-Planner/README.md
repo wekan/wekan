@@ -45,6 +45,12 @@ completion. Missing tasks stay in WeKan. If task details are inaccessible,
 Sync leaves the previously saved description in place. Each run reads
 details for up to 900 tasks and reports any additional unread details.
 
+After a whole-board API import, Board Settings and List Sync suggest the
+plan and bucket IDs. Review the IDs beside duplicate bucket names and
+enter the token again to configure Sync. With **Checklists** selected,
+complete imported checklists keep their Planner item IDs for later Sync.
+Editing the fetched JSON before import discards the connection details.
+
 When a destination bucket confirms a move within the plan, Sync keeps the
 card ID, local edits, and existing checklist. Later write-back uses the
 destination bucket mapping.

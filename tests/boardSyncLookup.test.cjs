@@ -34,7 +34,11 @@ function setup(importSyncSource) {
       events: value => { handlers = value; },
     } },
     importedColumnTypes: require('../models/lib/importSyncMappings').importedColumnTypes,
-    boardSyncLists() {},
+    require(name) {
+      assert.equal(name, '/models/lib/listSyncSourceIdentity');
+      return require('../models/lib/listSyncSourceIdentity');
+    },
+    boardSyncLists: () => [],
     ReactiveVar,
     Utils: { getCurrentBoard: () => board },
     Meteor: { callAsync(method) {
@@ -51,7 +55,7 @@ function setup(importSyncSource) {
   if (importSyncSource) {
     elements.type = field('jira');
     elements.url = field('');
-    tpl.find = () => ({ elements });
+    tpl.find = () => ({ elements, querySelectorAll: () => [] });
     render.call(tpl);
   }
   const start = () => handlers[lookup]({
@@ -222,6 +226,17 @@ test('Microsoft Lists import preselects the site and list for choice lookup', as
   assert.equal(elements.lookupProject.value, source.projectKey);
   const pending = start();
   assert.deepEqual(methods, ['listBoardSyncColumns']);
+  reply().resolve([]);
+  await pending;
+});
+
+test('Planner import preselects the plan and uses the bucket lookup', async () => {
+  const source = { type: 'plannerapi', url: 'https://graph.microsoft.com', projectKey: 'Plan_1' };
+  const { elements, start, methods, reply } = setup(source);
+  assert.equal(elements.type.value, source.type);
+  assert.equal(elements.lookupProject.value, source.projectKey);
+  const pending = start();
+  assert.deepEqual(methods, ['listBoardSyncPlannerBuckets']);
   reply().resolve([]);
   await pending;
 });

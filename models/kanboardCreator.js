@@ -279,7 +279,7 @@ export class KanboardCreator {
       const plan = planImportedTask(task, { members: this.members, allowedColors: CARD_COLORS, source: this.source,
         boardMemberIds: (board.members || []).filter(m => m.isActive !== false).map(m => m.userId) });
       let cardSource = this.importSyncSource;
-      if (['planeapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'quireapi', 'teamworkapi'].includes(cardSource?.type)) {
+      if (['planeapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'quireapi', 'teamworkapi'].includes(cardSource?.type)) {
         const state = data.importStatusIds && Object.hasOwn(data.importStatusIds, columnName) && data.importStatusIds[columnName];
         if (state) cardSource = { ...cardSource, projectKey: cardSource.projectKey + '/' + state };
       }
@@ -323,8 +323,18 @@ export class KanboardCreator {
           await TimeEntries.insertAsync({ ...entry, cardId, boardId });
         }
       }
-      // Subtasks of many sources arrive as checklists.
-      await insertImportedChecklists(plan.checklists, { boardId, cardId, now: this._now() });
+      if (Meteor.isServer && cardSource?.type === 'plannerapi' && task.plannerChecklist?.length) {
+        // Use the same item IDs and edit baselines on import and on later Sync.
+        const { syncPlannerChecklists } = require('/server/lib/listSyncChecklists');
+        await syncPlannerChecklists({
+          card: { _id: cardId, syncExternalId: cardToCreate.syncExternalId }, task,
+          scope: { boardId, listId: cardToCreate.listId, syncSourceKey: cardToCreate.syncSourceKey },
+          // The card was just inserted. There is no saved Sync configuration yet.
+          assertCurrent: () => {},
+        });
+      } else {
+        await insertImportedChecklists(plan.checklists, { boardId, cardId, now: this._now() });
+      }
       const urls = await this.createAttachments(task.attachments, { boardId, cardId, index });
       const comments = urls && Object.keys(urls).length
         ? plan.comments.map(comment => restorePortableAttachmentComment(comment, urls)) : plan.comments;
