@@ -13,14 +13,14 @@ executable and both **RISC-V Snaps** passed startup checks.
 for v13.62 through v13.64.
 Three recovered v13.58 **Windows** executables passed the local
 workflow checksum check.
-**KanbanFlow** import and Sync now stop on incomplete task pages.
+**KanbanFlow** import and Sync reject incomplete task pages.
 **Jira** imports preserve explicitly cleared custom fields.
 **YouTrack**, **TickTick** and **Azure DevOps** imports prefill List Sync
 and Board Settings. TickTick, KanbanFlow, **Fizzy** and
 **Businessmap** suggest columns. **Basecamp** suggests lists and columns.
 **monday.com** suggests groups. **Todoist**, **Asana**, **MeisterTask**
 and **OneNote** suggest sections. **Teamwork** suggests task lists.
-**Microsoft Planner** imports keep bucket mappings and checklist item IDs.
+**Microsoft Planner** keeps bucket and checklist IDs. **Deck** maps stacks.
 **Plane**, **Linear**, YouTrack, **ClickUp**, **Quire**, **Wrike**,
 **Notion**, **Redmine** and Azure DevOps suggest workflow states.
 
