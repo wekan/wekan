@@ -355,6 +355,9 @@ const planeProject = '12345678-1234-1234-1234-123456789abc';
 const planeState = '22345678-1234-1234-1234-123456789abc';
 const planeItem = '32345678-1234-1234-1234-123456789abc';
 const syncFormFixtures = [
+  { type: 'linearapi', url: 'https://api.linear.app', id: planeProject, externalId: planeItem, columnId: planeState,
+    data: { team: { id: planeProject, name: 'Team' },
+      issues: [{ id: planeItem, title: 'Form issue', state: { id: planeState, name: 'Ready' } }] } },
   { type: 'planeapi', url: 'https://plane.example.test/workspace', id: planeProject, externalId: planeItem, columnId: planeState,
     data: { states: [{ id: planeState, name: 'Review' }],
       tasks: [{ id: planeItem, project_id: planeProject, state_id: planeState, name: 'Form issue' }] } },
@@ -373,19 +376,19 @@ const syncFormFixtures = [
 ];
 for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
   for (const edited of [false, true]) {
-    test(`Sync form import for ${type} ${edited ? 'drops the source after editing' : 'prefills Sync without forwarding the token'}`, async ({ loggedInPage: page }) => {
+    test(`Sync form import for ${type} ${edited ? 'drops the source after editing' : 'prefills Sync with the fetched source'}`, async ({ loggedInPage: page }) => {
       const project = { id, name: 'Form project', shortName: 'EX' };
       await navigateInApp(page, `/import/${type}`);
       await page.evaluate(({ project, data }) => {
         const call = Meteor.call;
         Meteor.call = function (name, ...args) {
           if (name === 'apiImportList') return args.at(-1)(null, [project]);
-          if (name === 'apiImportFetch') return args.at(-1)(null, { project, ...data });
+          if (name === 'apiImportFetch') return args.at(-1)(null, data.team ? data : { project, ...data });
           if (name === 'importBoard') window.__sentAttachmentAuth = Boolean(args[1].attachmentAuth);
           return call.call(this, name, ...args);
         };
       }, { project, data });
-      if (type !== 'ticktickapi') await page.locator('#api-import-url').fill(url);
+      if (!['ticktickapi', 'linearapi'].includes(type)) await page.locator('#api-import-url').fill(url);
       await page.locator('#api-import-token').fill('fixture-token');
       await page.locator('.js-api-import-list').click();
       await page.locator('.js-api-import-item').selectOption(project.id);
@@ -398,7 +401,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
       await waitForImportedBoard(page);
       const boardId = page.url().match(/\/b\/([^/]+)/)[1];
       try {
-        expect(await page.evaluate(() => window.__sentAttachmentAuth)).toBe(false);
+        expect(await page.evaluate(() => window.__sentAttachmentAuth)).toBe(type === 'linearapi' && !edited);
         const card = db.findOne('cards', { boardId, title: 'Form issue' });
         const source = await page.evaluate(id => Meteor.callAsync('listSyncImportSource', id), card.listId);
         const projectKey = columnId ? project.id + '/' + columnId : project.id;
@@ -414,7 +417,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
         if (!edited) {
           await expect(form.locator('[name=lookupProject]')).toHaveValue(project.id);
           await expect(form.locator('[name=token]')).toHaveValue('');
-          if (type !== 'ticktickapi') await expect(form.locator('[name=url]')).toHaveValue(url);
+          if (!['ticktickapi', 'linearapi'].includes(type)) await expect(form.locator('[name=url]')).toHaveValue(url);
           await page.evaluate(() => {
             const callAsync = Meteor.callAsync;
             Meteor.callAsync = function (name, ...args) {
@@ -428,7 +431,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           await expect(form.locator('#board-sync-source-lists option[value="target"]')).toHaveAttribute('label', 'Workflow target');
           expect(await page.evaluate(() => window.__columnLookup)).toEqual([boardId, type, project.id]);
           if (columnId) {
-            const cardScope = type === 'planeapi' ? projectKey : project.id;
+            const cardScope = ['linearapi', 'planeapi'].includes(type) ? projectKey : project.id;
             expect(JSON.parse(card.syncSourceKey)).toEqual([type, url, cardScope]);
             await expect(form.locator('[data-list-id="' + card.listId + '"]')).toHaveValue(projectKey);
           }

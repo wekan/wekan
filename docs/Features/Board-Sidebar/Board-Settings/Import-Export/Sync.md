@@ -140,9 +140,11 @@ With archiving enabled, section Sync archives missing tasks only when
 recent completion history confirms them and they have no active record.
 A whole-project mapping blocks section mappings for that project. For
 Linear, use an API token to look up teams. Choose a team and look up its
-workflow states to map lists by
-`team/state` ID. A whole-team mapping blocks state mappings for that
-team. With two mapped states, Sync moves the same card when the destination
+workflow states to map lists by `team/state` ID. When you import a team
+directly from Linear, List Sync and Board Settings suggest the original
+team and state IDs. States with the same name stay separate. Editing the
+fetched JSON before import clears the suggestions. A whole-team mapping
+blocks state mappings for that team. With two mapped states, Sync moves the same card when the destination
 confirms the issue's new state. A missing issue stays in its current list.
 For Teamwork,
 enter the site URL and API key to look up projects. Choose a project

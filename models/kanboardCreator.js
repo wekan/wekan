@@ -250,7 +250,7 @@ export class KanboardCreator {
         createdAt: this._now(),
         title: name,
         sort,
-        ...importedStatusHint(this.importSyncSource, ['openproject', 'planeapi', 'ticktickapi', 'azuredevopsapi', 'youtrackapi'].includes(this.source) &&
+        ...importedStatusHint(this.importSyncSource, ['openproject', 'planeapi', 'linearapi', 'ticktickapi', 'azuredevopsapi', 'youtrackapi'].includes(this.source) &&
           data.importStatusIds && Object.hasOwn(data.importStatusIds, name) ? data.importStatusIds[name] : undefined),
         ...(wipLimit ? { wipLimit } : {}),
         ...(color ? { color } : {}),
@@ -279,7 +279,7 @@ export class KanboardCreator {
       const plan = planImportedTask(task, { members: this.members, allowedColors: CARD_COLORS, source: this.source,
         boardMemberIds: (board.members || []).filter(m => m.isActive !== false).map(m => m.userId) });
       let cardSource = this.importSyncSource;
-      if (cardSource?.type === 'planeapi') {
+      if (['planeapi', 'linearapi'].includes(cardSource?.type)) {
         const state = data.importStatusIds && Object.hasOwn(data.importStatusIds, columnName) && data.importStatusIds[columnName];
         if (state) cardSource = { ...cardSource, projectKey: cardSource.projectKey + '/' + state };
       }

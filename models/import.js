@@ -819,6 +819,10 @@ Meteor.methods({
           importedBoard.importStatusIds = azureImportedStates(board, importedBoard.tasks);
         }
       }
+      if (importSource === 'linearapi' && data.apiImportProject && data.apiImportProject === board.team?.id) {
+        const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
+        creator.importSyncSource = plannedApiImportSource(importSource, undefined, data.apiImportProject);
+      }
       if (importSource === 'mslistsapi') {
         const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
         creator.importSyncSource = plannedApiImportSource(importSource, board.siteUrl, board.id);

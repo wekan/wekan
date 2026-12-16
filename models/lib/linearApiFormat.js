@@ -82,11 +82,15 @@ export function parseLinearApi({ team, issues }, fields, { mappedState = false }
         !stateNames.has(state.id)) stateNames.set(state.id, state.name.trim());
   }
   const stateTitles = distinctTaskListTitles(stateNames);
+  const unmapped = new Set();
   const columns = new Set();
   const unsupported = [];
   const dependencies = include('dependencies') ? issueDependencies(issues, unsupported, mappedState) : new Map();
   const tasks = issues.map((issue, index) => {
     const column = stateTitles.get(issue.state?.id) || issue.state?.name || 'Issues';
+    if (!stateTitles.has(issue.state?.id) || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(issue.state.id)) {
+      unmapped.add(column);
+    }
     columns.add(column);
     if (include('labels') && issue.labels?.pageInfo?.hasNextPage) {
       unsupported.push({ path: `/issues/${index}/labels`, reason: 'Only the first 50 Linear labels were imported for this issue' });
@@ -125,6 +129,8 @@ export function parseLinearApi({ team, issues }, fields, { mappedState = false }
   });
   const scrum = include('scrum') ? linearApiScrumPlanning(issues) : null;
   return {
+    importStatusIds: Object.fromEntries([...stateTitles].filter(([, title]) => !unmapped.has(title))
+      .map(([id, title]) => [title, id])),
     board: { name: team.name }, columns: [...columns].map(title => ({ title })), tasks, unsupported,
     ...(scrum?.transfer ? { scrumTransfer: scrum.transfer } : {}),
     ...(scrum?.losses.length ? { scrumLosses: scrum.losses } : {}),

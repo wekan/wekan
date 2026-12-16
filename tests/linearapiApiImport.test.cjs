@@ -252,3 +252,26 @@ test('Linear Board Sync maps team workflow states by ID', async () => {
   await assert.rejects(() => fetchForSync(credentials, id + '/' + review, request), /outside the selected workflow state/);
   await assert.rejects(() => fetchForSync(credentials, id + '/' + id, request), /did not confirm the selected workflow state/);
 });
+
+test('Linear import maps duplicate workflow names by ID and leaves mixed lists unmapped', async () => {
+  const { parseLinearApi } = await import('../models/lib/linearApiFormat.js');
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity.js');
+  const team = { id: '12345678-1234-1234-1234-123456789abc', name: 'Team' };
+  const first = '22345678-1234-1234-1234-123456789abc';
+  const second = '32345678-1234-1234-1234-123456789abc';
+  const parse = states => parseLinearApi({ team, issues: states.map((state, index) =>
+    ({ id: String(index), title: 'Issue', state })) });
+  const ready = { id: first, name: 'Ready' };
+  const result = parse([ready, { id: second, name: 'Ready' }, ready]);
+  assert.equal(result.columns.length, 2);
+  assert.deepEqual(result.tasks.map(task => result.importStatusIds[task.column_name]), [first, second, first]);
+  assert.deepEqual(parse([ready, { name: 'Ready' }]).importStatusIds, {});
+  assert.deepEqual(parse([{ id: first, name: 'Issues' }, null]).importStatusIds, {});
+  assert.deepEqual(parse([{ id: 'bad', name: 'Invalid' }]).importStatusIds, {});
+  const source = plannedApiImportSource('linearapi', 'https://other.example.test', team.id);
+  assert.equal(source.url, 'https://api.linear.app');
+  assert.equal(source.projectKey, team.id);
+  for (const invalid of ['team', team.id + '/' + first, null]) {
+    assert.equal(plannedApiImportSource('linearapi', undefined, invalid), undefined);
+  }
+});

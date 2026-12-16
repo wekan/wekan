@@ -1191,7 +1191,7 @@ Template.boardSyncPopup.onRendered(function () {
   form.elements.type.value = source.type;
   if (form.elements.url) form.elements.url.value = source.url;
   form.elements.lookupProject.value = source.projectKey;
-  if (['planeapi', 'ticktickapi', 'azuredevopsapi', 'youtrackapi'].includes(source.type)) {
+  if (['planeapi', 'linearapi', 'ticktickapi', 'azuredevopsapi', 'youtrackapi'].includes(source.type)) {
     const { syncSourceKey } = require('/models/lib/listSyncSourceIdentity');
     const key = syncSourceKey(source);
     const lists = new Map(boardSyncLists().map(list => [list._id, list]));

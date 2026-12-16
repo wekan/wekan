@@ -301,6 +301,11 @@ function taigaProjectStatusKeyPattern(sourceKey) {
 }
 
 function plannedApiImportSource(type, url, projectKey) {
+  if (type === 'linearapi') {
+    if (typeof projectKey !== 'string' || projectKey.includes('/')) return undefined;
+    try { return normalizeSyncSource({ type, projectKey }); }
+    catch (_) { return undefined; }
+  }
   if (type === 'ticktickapi') {
     return typeof projectKey === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(projectKey)
       ? normalizeSyncSource({ type, projectKey }) : undefined;
