@@ -3,6 +3,20 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 
+test('the board schema accepts the Sync source recorded by a YouTrack API import', async () => {
+  const { readFileSync } = require('node:fs');
+  const { join } = require('node:path');
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity.js');
+  const { plannedBoardFields } = await import('../models/lib/importPipeline.js');
+  const importSyncSource = plannedApiImportSource('youtrackapi', 'https://issues.example.test/api', '0-6');
+  const board = plannedBoardFields({ importRun: { boardId: 'board', runId: 'run' }, importSyncSource });
+  assert.deepEqual(board.importSyncSource, { type: 'youtrackapi', url: 'https://issues.example.test', projectKey: '0-6' });
+  const schema = readFileSync(join(__dirname, '../models/boards.js'), 'utf8');
+  const allowed = schema.match(/'importSyncSource\.type':\s*\{[^}]*allowedValues:\s*\[([^\]]+)\]/);
+  assert.ok(allowed, 'board import Sync source schema declares allowed providers');
+  assert.ok(allowed[1].match(/'[^']+'/g).includes(`'${board.importSyncSource.type}'`));
+});
+
 test('YouTrack discovers projects, reads capped pages and preserves stable issue IDs', async () => {
   const { list, fetch, parseYouTrackApi } = await import('../models/lib/apiImport/youtrackapi.js');
   const { planListSyncReconcile } = await import('../models/lib/listSyncReconcile.js');
