@@ -3223,3 +3223,36 @@ require('node:test').test('Jira wiki attachment names match across Unicode forms
     [decomposed]: saved, [name]: '/files/other', [sourceUrl]: saved,
   }), wiki.replace(sourceUrl, saved));
 });
+
+require('node:test').test('Jira explicit empty choices survive JSON and API export without clearing omitted fields', async () => {
+  const { jiraIssueExtras, planJiraCustomFields } = await import('../models/lib/jiraIssueExtras.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { importedCustomFieldValues } = await import('../models/lib/importedTaskPlan.js');
+  const { jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
+  const choice = (plugin, multi = false) => ({
+    custom: 'com.atlassian.jira.plugin.system.customfieldtypes:' + plugin,
+    ...(multi ? { type: 'array', items: 'option' } : { type: 'option' }),
+  });
+  const data = {
+    names: { customfield_10: 'Channel', customfield_11: 'Radio', customfield_12: 'Regions',
+      customfield_13: 'Hidden', customfield_14: 'Unknown' },
+    schema: { customfield_10: choice('select'), customfield_11: choice('radiobuttons'),
+      customfield_12: choice('multiselect', true), customfield_13: choice('select'), customfield_14: choice('other') },
+  };
+  const task = jiraIssueExtras({ key: 'PROJ-9', fields: { summary: 'Empty choices',
+    customfield_10: null, customfield_11: null, customfield_12: null, customfield_14: null } }, data);
+  assert.deepEqual(task.custom_fields, { Channel: '', Radio: '', Regions: [] });
+  const doc = formatters.jira({ board: { title: 'Board' }, items: [{
+    cardId: 'card', title: 'Empty choices', customFields: task.custom_fields, customFieldTypes: task.custom_field_types,
+  }] });
+  const restored = jiraIssueExtras(doc.issues[0], doc);
+  assert.deepEqual(restored.custom_fields, task.custom_fields);
+  const { fields } = planJiraCustomFields([restored], doc);
+  const values = importedCustomFieldValues(restored, fields);
+  const definitions = new Map(fields.map(field => [field.name, field]));
+  assert.deepEqual(jiraExportCustomFields({ customFields: values.map(({ name, value }) => ({ _id: name, value })) }, definitions), [
+    { name: 'Channel', type: 'dropdown', value: null },
+    { name: 'Radio', type: 'dropdown', value: null },
+    { name: 'Regions', type: 'dropdownMultiSelect', value: [] },
+  ]);
+});

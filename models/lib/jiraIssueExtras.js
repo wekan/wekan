@@ -292,11 +292,13 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
       const child = jiraName(sourceValue.child, text);
       if (typeof value === 'string' && typeof child === 'string') value = [value, child];
     }
-    if (typed === 'dropdownMultiSelect' && ((Array.isArray(sourceValue) && !sourceValue.length) ||
-        (sourceValue === null && JIRA_CHOICE_FIELD_ALIASES[metadata?.custom] === typed))) value = [];
+    // Only keys present in the issue are visited. Preserve an explicit
+    // empty selection without manufacturing clears for omitted fields.
+    if (typed === 'dropdownMultiSelect' && (sourceValue === null ||
+        (Array.isArray(sourceValue) && !sourceValue.length))) value = [];
     if (typed === 'jiraCascade') value = jiraCascadeChoice(sourceValue);
     if (typed === 'jiraLabels') value = sourceValue === null ? [] : sourceValue;
-    if (typed === 'dropdown' && sourceValue === '') value = '';
+    if (typed === 'dropdown' && (sourceValue === null || sourceValue === '')) value = '';
     if (typed && sourceValue != null) {
       const valid = typed === 'stringtemplate' ? markdown && isPortableStringTemplateValue(sourceValue)
         : typed === 'date' ? isCalendarDate(sourceValue)

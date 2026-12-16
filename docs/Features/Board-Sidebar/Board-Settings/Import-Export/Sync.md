@@ -545,7 +545,11 @@ match must be unique. Dropdown options match by name within the destination
 field. If any selected option is unavailable, the export skips that field.
 Jira radio buttons import as single-select dropdowns, and checkboxes import
 as multi-select dropdowns. The same WeKan fields can populate matching Jira
-radio-button or checkbox fields through API export. Jira custom label fields
+radio-button or checkbox fields through API export. An explicit null in
+a Jira select, radio, multi-select or checkbox field preserves an empty
+selection. API export sends that clear only when the destination field is
+writable and optional. A field absent from the source issue stays omitted.
+Jira custom label fields
 also import as multi-select dropdowns. Jira JSON preserves the custom label
 type, and API export sends the selected names to a matching Jira custom
 label field. Jira's standard issue labels map to WeKan board labels.

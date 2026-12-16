@@ -2054,3 +2054,31 @@ test('exports a preserved Jira embedded card as a plain hyperlink on a new issue
     });
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0 });
 });
+
+test('Jira export clears only explicitly optional single and multiple choices', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const plugins = ['select', 'multiselect', 'radiobuttons', 'multicheckboxes'];
+  const metadata = [false, true, undefined].flatMap((required, group) => plugins.map((plugin, index) => {
+    const multi = index % 2 === 1;
+    const name = 'Choice ' + (10 + group * 4 + index);
+    return { fieldId: 'customfield_' + name.slice(7), name, operations: ['set'], required,
+      schema: { custom: 'com.atlassian.jira.plugin.system.customfieldtypes:' + plugin,
+        ...(multi ? { type: 'array', items: 'option' } : { type: 'option' }) } };
+  }));
+  const customFieldValues = metadata.map(({ name, schema }) => schema.type === 'array'
+    ? { name, type: 'dropdownMultiSelect', value: [] } : { name, type: 'dropdown', value: null });
+  const expected = { customfield_10: null, customfield_11: [], customfield_12: null, customfield_13: [] };
+  for (const [url, key] of [['https://example.atlassian.net', 'fields'], ['https://jira.example.test/jira', 'values']]) {
+    const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
+      [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
+        if (target.includes('/createmeta/')) return { startAt: 0, total: metadata.length, [key]: metadata };
+        if (options.method === 'POST') {
+          assert.deepEqual(Object.fromEntries(Object.entries(options.body.fields)
+            .filter(([id]) => id.startsWith('customfield_'))), expected);
+          return { id: '101', key: 'PROJ-9' };
+        }
+        return { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, ...expected } };
+      });
+    assert.equal(result.skippedWorkFields, 8);
+  }
+});
