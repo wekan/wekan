@@ -364,7 +364,9 @@ const syncFormFixtures = [
     columnId: 'ready-1', data: { columns: [{ id: 'ready-1', name: 'Ready' }],
       tasks: [{ id: 'task1', projectId: 'project1', columnId: 'ready-1', title: 'Form issue' }] } },
   { type: 'azuredevopsapi', url: 'https://dev.azure.com/fixture', id: '12345678-1234-1234-1234-123456789abc', externalId: '7',
-    data: { workItems: [{ id: 7, fields: { 'System.Title': 'Form issue', 'System.TeamProject': 'Form project',
+    columnId: require('node:crypto').createHash('sha256').update('["Task","New"]').digest('hex'),
+    data: { workItemTypes: [{ name: 'Task', states: [{ name: 'New', category: 'Proposed' }] }],
+      workItems: [{ id: 7, fields: { 'System.Title': 'Form issue', 'System.TeamProject': 'Form project',
       'System.WorkItemType': 'Task', 'System.State': 'New' } }] } },
 ];
 for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
@@ -424,7 +426,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           await expect(form.locator('#board-sync-source-lists option[value="target"]')).toHaveAttribute('label', 'Workflow target');
           expect(await page.evaluate(() => window.__columnLookup)).toEqual([boardId, type, project.id]);
           if (columnId) {
-            const cardScope = type === 'ticktickapi' ? project.id : projectKey;
+            const cardScope = type === 'planeapi' ? projectKey : project.id;
             expect(JSON.parse(card.syncSourceKey)).toEqual([type, url, cardScope]);
             await expect(form.locator('[data-list-id="' + card.listId + '"]')).toHaveValue(projectKey);
           }

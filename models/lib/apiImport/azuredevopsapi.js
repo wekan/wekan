@@ -104,6 +104,21 @@ export function azureStateKey(type, state) {
   return createHash('sha256').update(JSON.stringify([type, state])).digest('hex');
 }
 
+// Match the parser's disambiguated list titles by work item ID. A title
+// alone cannot identify a state shared by several work item types.
+export function azureImportedStates(snapshot, tasks) {
+  const types = azureWorkItemTypes(snapshot.workItemTypes);
+  const fieldsById = new Map(snapshot.workItems.map(item => [String(item.id), item.fields]));
+  const states = new Map();
+  for (const task of tasks) {
+    const fields = fieldsById.get(task.externalId);
+    const type = fields?.['System.WorkItemType'];
+    const state = fields?.['System.State'];
+    if (types.get(type)?.has(state)) states.set(task.column_name, azureStateKey(type, state));
+  }
+  return Object.fromEntries(states);
+}
+
 export async function listSyncAzureStates(credentials, id, request) {
   const projectId = azureProjectId(id);
   if (!projectId) throw new Error('Choose an Azure DevOps project by ID.');

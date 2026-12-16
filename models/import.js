@@ -814,6 +814,10 @@ Meteor.methods({
           (projectSource && projectMatches && (importSource === 'ticktickapi' || sourceUrl))) {
         const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
         creator.importSyncSource = plannedApiImportSource(importSource, sourceUrl, data.apiImportProject);
+        if (creator.importSyncSource?.type === 'azuredevopsapi') {
+          const { azureImportedStates } = require('./lib/apiImport/azuredevopsapi');
+          importedBoard.importStatusIds = azureImportedStates(board, importedBoard.tasks);
+        }
       }
       if (importSource === 'mslistsapi') {
         const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');

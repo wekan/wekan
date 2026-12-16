@@ -250,7 +250,7 @@ export class KanboardCreator {
         createdAt: this._now(),
         title: name,
         sort,
-        ...importedStatusHint(this.importSyncSource, ['openproject', 'planeapi', 'ticktickapi'].includes(this.source) &&
+        ...importedStatusHint(this.importSyncSource, ['openproject', 'planeapi', 'ticktickapi', 'azuredevopsapi'].includes(this.source) &&
           data.importStatusIds && Object.hasOwn(data.importStatusIds, name) ? data.importStatusIds[name] : undefined),
         ...(wipLimit ? { wipLimit } : {}),
         ...(color ? { color } : {}),

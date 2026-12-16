@@ -174,6 +174,17 @@ test('Azure DevOps API import gives shared states distinct, stable list names', 
   assert.deepEqual(tasks.slice(0, 3).map(task => task.dueComplete), [false, true, true]);
   const reversed = parseAzureDevOpsApi({ project, workItems: [...workItems].reverse(), workItemTypes });
   assert.deepEqual(reversed.tasks.map(task => task.column_name), [...names].reverse());
+  const { azureImportedStates, azureStateKey } = await import('../models/lib/apiImport/azuredevopsapi.js');
+  const expected = {
+    'Bug · Active': azureStateKey('Bug', 'Active'),
+    'Task · Active (2)': azureStateKey('Task', 'Active'),
+  };
+  const snapshot = { workItems, workItemTypes };
+  assert.deepEqual(azureImportedStates(snapshot, tasks), expected);
+  assert.deepEqual(azureImportedStates(snapshot, reversed.tasks), expected);
+  assert.deepEqual(azureImportedStates({ workItems }, tasks), {});
+  assert.deepEqual(azureImportedStates({ workItems, workItemTypes: [...workItemTypes, workItemTypes[0]] }, tasks),
+    { 'Task · Active (2)': expected['Task · Active (2)'] });
 });
 
 test('Azure DevOps List Sync maps the same state name separately for each work item type', async () => {
