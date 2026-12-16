@@ -193,3 +193,21 @@ test('fast-xml-parser gives up on an unterminated stop-node body at once (Depend
   const ms = Number(process.hrtime.bigint() - started) / 1e6;
   assert.ok(ms < 2000, `an unterminated stop node took ${ms} ms`);
 });
+
+test('all tracked npm locks exclude vulnerable semver ranges (CVE-2026-137201)', () => {
+  const files = execFileSync('git', ['ls-files', '-z', '*package-lock.json'], { cwd: root, encoding: 'utf8' });
+  const affected = '<5.7.3 || >=6.0.0 <6.3.2 || >=7.0.0 <7.8.6';
+  for (const file of files.split('\0').filter(Boolean)) {
+    const data = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+    function checkVersions(entries) {
+      for (const [location, pkg] of Object.entries(entries)) {
+        if (location.split('/').pop() === 'semver') {
+          assert.ok(semver.valid(pkg.version) && !semver.satisfies(pkg.version, affected),
+            `${file}: ${location}@${pkg.version}`);
+        }
+        if (!data.packages && pkg.dependencies) checkVersions(pkg.dependencies);
+      }
+    }
+    checkVersions(data.packages || data.dependencies || {});
+  }
+});
