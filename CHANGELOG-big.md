@@ -97,6 +97,24 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The recovered **LoongArch** executables for v13.55 and v13.56
+passed startup with default Node.js settings in a full QEMU guest.
+
+This release records completed build verification:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e784b4b2a9727f124638cfbc6c4084fb53683593">Verify default startup for the v13.55 and v13.56 LoongArch recoveries</a>. Thanks to xet7.</summary>
+
+Both staged single-file executables started their bundled FerretDB and
+served the health and sign-in endpoints in a LoongArch Linux guest under
+QEMU 10.0.13.
+
+</details>
+
+Thanks to above GitHub users for their contributions.
+
 # v13.61 2026-12-16 WeKan ® release
 
 **In short:** **Boards** have larger list and card titles, more consistent

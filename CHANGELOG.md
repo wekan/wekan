@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The recovered **LoongArch** executables for v13.55 and v13.56
+passed startup with default Node.js settings in a full QEMU guest.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.61 2026-12-16 WeKan ® release
 
 **Boards** have larger list and card titles, more consistent
