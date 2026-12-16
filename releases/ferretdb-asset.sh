@@ -166,13 +166,14 @@ resolve() {
     if [ -z "$asset" ]; then
         tag="$latest"; asset="$full_asset"; chosen_variant=full
         # A release can be published before every platform has built. Only a
-        # definite 404 permits fallback. Never change a pin or an unknown result.
+        # definite 404 or 410 permits fallback. Never change a pin or an unknown result.
         if [ -z "${FERRETDB_TAG:-}" ] && [ -n "$latest" ]; then
-            exists "$(url_for "$latest" "$full_asset")"; rc=$?
+            FETCH_REQUIRE_ABSENCE=1 exists "$(url_for "$latest" "$full_asset")"; rc=$?
             if [ "$rc" = 1 ]; then
                 for t in $(recent_tags); do
                     [ "$t" = "$latest" ] && continue
-                    exists "$(url_for "$t" "$full_asset")"; rc=$?
+                    [[ "$t" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
+                    FETCH_REQUIRE_ABSENCE=1 exists "$(url_for "$t" "$full_asset")"; rc=$?
                     [ "$rc" = 1 ] && continue
                     [ "$rc" = 0 ] || break
                     tag="$t"

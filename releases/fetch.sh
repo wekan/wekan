@@ -109,6 +109,11 @@ while : ; do
             exit 0
             ;;
         401|403|404|410)
+            # Selecting an older binary requires evidence of absence. An
+            # access refusal may instead be a temporary rate limit.
+            if [ "$mode" = check ] && [ "${FETCH_REQUIRE_ABSENCE:-}" = 1 ]; then
+                case "$code" in 401|403) exit 2 ;; esac
+            fi
             if [ "$mode" = check ]; then exit 1; fi
             if [ "$optional" = yes ]; then exit 1; fi
             echo "::error::$url is not published (HTTP $code). This is not an outage: the file has to be built and uploaded before this job can use it." >&2
