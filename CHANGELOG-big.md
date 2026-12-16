@@ -109,10 +109,21 @@ for v13.62 through v13.64.
 and Board Settings. TickTick and KanbanFlow suggest columns.
 **monday.com** suggests groups. **Todoist**, **Asana** and **MeisterTask**
 suggest sections. **Teamwork** suggests task lists.
+**Microsoft Planner** imports keep bucket mappings and checklist item IDs.
 **Plane**, **Linear**, YouTrack, **ClickUp**, **Quire** and Azure DevOps
 suggest workflow states.
 
 This release fixes the following import and sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/61cc181d62a06f926c2c6b0dcdb9675793ad62e3">Keep Microsoft Planner buckets and checklist items linked for Sync</a>. Thanks to xet7.</summary>
+
+Board Settings and List Sync suggest the original plan and bucket,
+including buckets with duplicate names. For complete checklists, import
+uses the same item IDs as Sync and records the original values so Sync
+can recognize local edits.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/a3b14c2eec10a590f547a71b226991a6f7c2abda">Suggest Quire status mappings after API import</a>. Thanks to xet7.</summary>

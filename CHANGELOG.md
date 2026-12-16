@@ -17,6 +17,7 @@ for v13.62 through v13.64.
 and Board Settings. TickTick and KanbanFlow suggest columns.
 **monday.com** suggests groups. **Todoist**, **Asana** and **MeisterTask**
 suggest sections. **Teamwork** suggests task lists.
+**Microsoft Planner** imports keep bucket mappings and checklist item IDs.
 **Plane**, **Linear**, YouTrack, **ClickUp**, **Quire** and Azure DevOps
 suggest workflow states.
 
