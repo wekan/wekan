@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.63 2026-12-16 WeKan ® release
 
 **In short:** WeKan checks the destination before saving a **template**.
 Domain sharing and automatic organization membership now

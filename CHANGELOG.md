@@ -5,14 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.63 2026-12-16 WeKan ® release
 
 WeKan checks the destination before saving a **template**.
 Domain sharing and automatic organization membership now
 require a **verified email address**. The recovered **RISC-V Snaps** for
 v13.60 passed startup and desktop registration under strict confinement.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.63](CHANGELOG-big.md#v1363-2026-12-16-wekan--release)
 
 # v13.62 2026-12-16 WeKan ® release
 
@@ -51,15 +51,3 @@ checks **Cloud Panel customer identities**, **OIDC invitations** and
 **Shop order destinations** before granting access.
 
 [All changes in v13.59](CHANGELOG-big.md#v1359-2026-12-15-wekan--release)
-
-# v13.58 2026-12-15 WeKan ® release
-
-**OpenProject** API export and List Sync handle people
-assignments on servers installed under a URL prefix. Export resolves
-assignees and responsible users from the destination catalog, and List
-Sync checks that the edit form and saved work package confirm the change.
-Export also preserves workspace label IDs when labels share a name.
-The database guide and Compose cover Amazon DocumentDB and Azure Cosmos DB.
-Security reports can recover cancelled build logs from GitHub Actions archives.
-
-[All changes in v13.58](CHANGELOG-big.md#v1358-2026-12-15-wekan--release)
