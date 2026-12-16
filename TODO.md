@@ -231,11 +231,10 @@ details; WeKan's are below.
 - Attach the recovered v13.57 ARMHF AppImage and both checksums from
   `.tools/recovery/v13.57-armhf-appimage/` to the
   [v13.57 release](https://github.com/wekan/wekan/releases/tag/v13.57).
-- Verify hosted CodeQL results for Caddy WeKan after the history selector
-  changes. The December 15 afternoon report covers commit 12bc19d2 and
-  lists history alerts 176–177, 189–190 and 192–199 plus webhook alert 207.
-  The subsequent local fixes passed the Go suite on macOS ARM64. Confirm
-  the remaining alerts against the new commit before closing this item.
+- Verify hosted CodeQL results for Caddy WeKan after the typed history
+  selector fix. The December 16 hosted report still lists history alerts
+  176–177, 189–190 and 192–198 on the previous source. The local
+  `go/sql-injection` query reports zero findings after the fix.
 - Dependabot reports returned HTTP 403 in 15 repositories: migratemongo,
   minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
