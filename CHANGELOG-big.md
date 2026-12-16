@@ -102,6 +102,18 @@ Which databases WeKan supports
 **In short:** The recovered **RISC-V Snaps** for v13.60 passed startup
 and desktop registration under strict confinement.
 
+This release updates the following dependencies:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6cb112f6580e432338f48a1b448dbcabd71689f6">Update semver in Meteor release bundles</a>. Thanks to dellalibera and xet7.</summary>
+
+The release build updates Meteor's server dependency before npm installs
+it and raises bundled copies to the fixed version in their own major.
+The [upstream advisory](https://github.com/advisories/GHSA-rfgr-cjwv-66j6)
+lists 5.7.3, 6.3.2 and 7.8.6 as the fixes for CVE-2026-137201.
+
+</details>
+
 This release records completed build verification:
 
 <details>
