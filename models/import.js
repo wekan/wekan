@@ -101,6 +101,7 @@ Meteor.methods({
     // List Sync setup. Credentials are never logged.
     check(data.attachmentAuth, Match.Maybe(Match.Where(isAttachmentAuthShape)));
     check(data.apiImportProject, Match.Optional(String));
+    check(data.apiImportUrl, Match.Optional(String));
     check(data.rememberSyncCredential, Match.Optional(Boolean));
     // An upload streamed to the local disk (server/routes/importUpload.js):
     // the file is read from there instead of `board`.
@@ -806,11 +807,13 @@ Meteor.methods({
       }
     }
     if (Meteor.isServer) {
-      if ((['jira', 'openproject'].includes(importSource) && data.attachmentAuth?.url && data.apiImportProject) ||
-          (importSource === 'ticktickapi' && data.attachmentAuth?.token && data.apiImportProject === board.project?.id) ||
-          (['youtrackapi', 'azuredevopsapi'].includes(importSource) && data.attachmentAuth?.url && data.apiImportProject === board.project?.id)) {
+      const projectMatches = data.apiImportProject && data.apiImportProject === board.project?.id;
+      const projectSource = ['youtrackapi', 'azuredevopsapi', 'ticktickapi'].includes(importSource);
+      const sourceUrl = projectSource ? data.apiImportUrl ?? data.attachmentAuth?.url : data.attachmentAuth?.url;
+      if ((['jira', 'openproject'].includes(importSource) && sourceUrl && data.apiImportProject) ||
+          (projectSource && projectMatches && (importSource === 'ticktickapi' || sourceUrl))) {
         const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
-        creator.importSyncSource = plannedApiImportSource(importSource, data.attachmentAuth.url, data.apiImportProject);
+        creator.importSyncSource = plannedApiImportSource(importSource, sourceUrl, data.apiImportProject);
       }
       if (importSource === 'mslistsapi') {
         const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');

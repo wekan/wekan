@@ -39,7 +39,14 @@ function takeAttachmentAuth(tpl, importTpl) {
   importTpl.rememberSyncCredential = false;
   const fetched = tpl.fetchedAttachmentAuth;
   tpl.fetchedAttachmentAuth = null;
-  if (!attachmentAuthFields(Session.get('importSource'))) return;
+  importTpl.syncProject = null;
+  const source = Session.get('importSource');
+  if (fetched?.syncProject && fetched.service === source && !tpl.find('.js-import-file')?.files.length &&
+      fetched.text === tpl.find('.js-import-json')?.value) {
+    importTpl.syncProject = fetched.syncProject;
+    return;
+  }
+  if (!attachmentAuthFields(source)) return;
   const field = cls => tpl.find(cls);
   const value = cls => (field(cls) ? field(cls).value.trim() : '');
   const auth = { url: value('.js-import-attachment-url'), username: value('.js-import-attachment-username'),
@@ -56,6 +63,11 @@ function takeAttachmentAuth(tpl, importTpl) {
 
 // Sent with ONE import call, then forgotten.
 function attachmentAuthData(importTpl) {
+  if (importTpl.syncProject) {
+    const project = importTpl.syncProject;
+    importTpl.syncProject = null;
+    return project;
+  }
   const auth = importTpl.attachmentAuth;
   const project = importTpl.apiImportProject;
   const remember = importTpl.rememberSyncCredential;
@@ -1615,7 +1627,11 @@ Template.apiImportFetch.events({
         const text = JSON.stringify(data);
         textarea.value = text;
         textarea.dispatchEvent(new Event('input', { bubbles: true }));
-        if ((apiImportService(service)?.batch || attachmentAuthFields(service)) && credentials.token && isAttachmentAuthShape(credentials)) {
+        if (['youtrackapi', 'azuredevopsapi', 'ticktickapi'].includes(service)) {
+          // These providers only need the selected project and server for Sync.
+          const syncProject = { apiImportProject: id, apiImportUrl: credentials.url || '' };
+          parent.fetchedAttachmentAuth = { text, service, syncProject };
+        } else if ((apiImportService(service)?.batch || attachmentAuthFields(service)) && credentials.token && isAttachmentAuthShape(credentials)) {
           // This credential is for the fetched document only, through the
           // upcoming import. Editing or replacing the document drops it.
           parent.fetchedAttachmentAuth = { text, credentials, projectId: id, rememberSyncCredential };

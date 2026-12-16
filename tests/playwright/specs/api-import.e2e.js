@@ -351,6 +351,54 @@ test('the fetch methods refuse a stranger, an unknown service, bad credentials a
     'api-import-credentials', 'api-import-failed', 'api-import-failed']);
 });
 
+const syncFormFixtures = [
+  { type: 'youtrackapi', url: 'https://issues.example.test', id: '0-6', externalId: '2-7',
+    data: { issues: [{ id: '2-7', idReadable: 'EX-1', summary: 'Form issue' }] } },
+  { type: 'ticktickapi', url: 'https://api.ticktick.com', id: 'project1', externalId: 'task1',
+    data: { tasks: [{ id: 'task1', projectId: 'project1', title: 'Form issue' }] } },
+  { type: 'azuredevopsapi', url: 'https://dev.azure.com/fixture', id: '12345678-1234-1234-1234-123456789abc', externalId: '7',
+    data: { workItems: [{ id: 7, fields: { 'System.Title': 'Form issue', 'System.TeamProject': 'Form project',
+      'System.WorkItemType': 'Task', 'System.State': 'New' } }] } },
+];
+for (const { type, url, id, externalId, data } of syncFormFixtures) {
+  for (const edited of [false, true]) {
+    test(`YouTrack and other Sync form imports - ${type} ${edited ? 'drops the source after editing' : 'prefills Sync without forwarding the token'}`, async ({ loggedInPage: page }) => {
+      const project = { id, name: 'Form project', shortName: 'EX' };
+      await navigateInApp(page, `/import/${type}`);
+      await page.evaluate(({ project, data }) => {
+        const call = Meteor.call;
+        Meteor.call = function (name, ...args) {
+          if (name === 'apiImportList') return args.at(-1)(null, [project]);
+          if (name === 'apiImportFetch') return args.at(-1)(null, { project, ...data });
+          if (name === 'importBoard') window.__sentAttachmentAuth = Boolean(args[1].attachmentAuth);
+          return call.call(this, name, ...args);
+        };
+      }, { project, data });
+      if (type !== 'ticktickapi') await page.locator('#api-import-url').fill(url);
+      await page.locator('#api-import-token').fill('fixture-token');
+      await page.locator('.js-api-import-list').click();
+      await page.locator('.js-api-import-item').selectOption(project.id);
+      await page.locator('.js-api-import-fetch').click();
+      await expect(page.locator('#api-import-token')).toHaveValue('');
+      const textarea = page.locator('#import-textarea');
+      await expect(textarea).toHaveValue(/Form issue/);
+      if (edited) await textarea.fill((await textarea.inputValue()) + ' ');
+      await page.locator('.js-import-without-mapping').click();
+      await waitForImportedBoard(page);
+      const boardId = page.url().match(/\/b\/([^/]+)/)[1];
+      try {
+        expect(await page.evaluate(() => window.__sentAttachmentAuth)).toBe(false);
+        const card = db.findOne('cards', { boardId, title: 'Form issue' });
+        const source = await page.evaluate(id => Meteor.callAsync('listSyncImportSource', id), card.listId);
+        expect(source).toEqual(edited ? null : { type, url, projectKey: project.id, hasCredential: false });
+        if (!edited) expect(card.syncExternalId).toBe(externalId);
+      } finally {
+        db.cleanup({ boardIds: [boardId] });
+      }
+    });
+  }
+}
+
 test('YouTrack import saves the project used to prefill List Sync', async ({ loggedInPage: page }) => {
   const url = 'https://issues.example.test';
   const projectKey = '0-6';
