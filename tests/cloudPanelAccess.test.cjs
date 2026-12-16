@@ -378,7 +378,7 @@ test('support boards: one per domain, the Cloud Admins its board admins; tickets
   await assert.rejects(as('boss').cloudPanelMoveTicket(mine, 'not-a-ticket', 'done'), /No such ticket/);
 });
 
-test('unverified local identities cannot read invoices or post to a listed domain', async () => {
+test('CloudCustomerBleed: unverified local identities cannot read invoices or post to a listed domain', async () => {
   const { as, records } = await configured();
   const id = await as('boss').cloudPanelSaveDomain(null, { domain: 'other.example.com', mode: 'shared',
     customerEmail: 'eve@evil.example', customerUsernames: ['eve'] });

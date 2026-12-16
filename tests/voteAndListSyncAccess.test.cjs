@@ -23,7 +23,7 @@ for (const [kind, name, question, choice] of [
   ['vote', 'cards.vote', 'Ready?', true],
   ['poker', 'cards.pokerVote', true, 'five'],
 ]) {
-  test(name + ' requires an open question and current card assignment, even for withdrawals', async () => {
+  test('VoteScopeBleed: ' + name + ' requires an open question and current card assignment, even for withdrawals', async () => {
     const text = source('server/models/cards.js');
     const card = { _id: 'card', boardId: 'board', assignees: [] };
     const board = { members: [] };
@@ -61,6 +61,8 @@ for (const [kind, name, question, choice] of [
     await vote(choice);
     assert.equal(writes.length, 1);
     const [selector, modifier] = writes[0];
+    assert.equal(selector._id, card._id);
+    assert.equal(selector.boardId, card.boardId);
     assert.equal(selector.assignees.$in[0], caller.userId);
     assert.equal(selector[kind + '.question'], question);
     assert.ok(selector.$or[1][kind + '.end'].$gt < card[kind].end);
@@ -72,7 +74,7 @@ for (const [kind, name, question, choice] of [
   });
 }
 
-test('list source changes require full access before leasing, inside the lease and at commit', async () => {
+test('ListSyncSourceBleed: list source changes require full access before leasing, inside the lease and at commit', async () => {
   const list = { _id: 'list', boardId: 'board' };
   let restrictedAt, checks, commits, leases;
   const board = () => ({ members: [{ ...caller, isActive: true, isNormalAssignedOnly: ++checks >= restrictedAt }] });

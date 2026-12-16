@@ -308,7 +308,7 @@ test('the server enforces every setting, and records the refusals no screen prod
   }
 });
 
-test('board creation refuses client Shop settings and checkout checks both admin roles', () => {
+test('ShopInsertBleed: board creation refuses client Shop settings and checkout checks both admin roles', () => {
   const src = read('server/shop.js');
   const deny = src.slice(src.indexOf('Boards.deny({'), src.indexOf('\n});', src.indexOf('Boards.deny({')) + 4);
   const records = [];

@@ -37,8 +37,11 @@ test('live links cannot promote explicit non-writing source roles', async () => 
 });
 test('negative: method, DDP insert and link-pointer updates enforce source write access', () => {
   const methods = fs.readFileSync('server/models/cards.js', 'utf8');
-  const at = methods.indexOf('async function createLinkedCardFor(');
-  const body = methods.slice(at, methods.indexOf('Meteor.methods({', at));
+  // Stop at the helper's own closing brace. The following voteSelector
+  // checks membership for a different operation.
+  const link = /^async function createLinkedCardFor\([\s\S]*?^\}/m.exec(methods);
+  assert.ok(link, 'the shared link-creation helper exists');
+  const body = link[0];
   assert.doesNotMatch(body, /allowIsBoardMember\(/);
   assert.match(body, /allowIsBoardMemberWithWriteAccess\(userId, sourceBoard\)/);
   // An assigned-only member links only cards assigned to them.

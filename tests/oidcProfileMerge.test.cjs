@@ -279,7 +279,7 @@ test('NEGATIVE: brand-new OIDC user (no matching account) still gets a fresh pro
   assert.strictEqual(result.profile.boardView, 'board-view-swimlanes');
 });
 
-test('invitation-only OIDC refuses every uninvited attempt before provisioning', async () => {
+test('OidcInviteBleed: invitation-only OIDC refuses every uninvited attempt before provisioning', async () => {
   const { hook, context } = buildHook({});
   stubCaches(context, null);
   context.ReactiveCache.getCurrentSetting = async () => ({ disableRegistration: true });

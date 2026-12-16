@@ -97,7 +97,7 @@ function loadStructuralMove() {
   return { move, firstWrite };
 }
 
-test('structural moves check every source list and lane before the first write', async () => {
+test('ListLockSelectionBleed: structural moves check every source list and lane before the first write', async () => {
   const { move, firstWrite } = loadStructuralMove();
   const locked = { kind: 'list', id: 'locked' };
   const lane = { kind: 'swimlane', id: 'lane' };

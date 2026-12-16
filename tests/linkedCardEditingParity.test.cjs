@@ -1,6 +1,7 @@
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const test = require('node:test');
 
 const root = path.resolve(__dirname, '..');
@@ -30,7 +31,7 @@ test('every linked-card content mutator writes the source id', () => {
     'setOvertime', 'setSpentTime', 'unsetSpentTime', 'setParentId',
     'setVoteQuestion', 'unsetVote', 'setVoteEnd', 'unsetVoteEnd', 'setVote',
     'setPokerQuestion', 'setPokerEstimation', 'unsetPokerEstimation',
-    'unsetPoker', 'setPokerEnd', 'unsetPokerEnd', 'setPoker', 'replayPoker',
+    'unsetPoker', 'setPokerEnd', 'unsetPokerEnd', 'replayPoker',
   ];
   for (const name of contentMutators) {
     assert.match(methodBody(name), /getRealId\(\)/, `${name} targets source`);
@@ -39,6 +40,25 @@ test('every linked-card content mutator writes the source id', () => {
   // Placement belongs to the linked representation on the current board.
   assert.match(methodBody('archive'), /Cards\.updateAsync\(this\._id/);
   assert.match(methodBody('move'), /Cards\.updateAsync\(this\._id/);
+});
+
+// Poker votes now go through the server's guarded update. pokerModifier
+// builds the changes only, so the client must send the real card id.
+test('every Planning Poker choice on a link is sent to the source card', () => {
+  const handler = /^  'click \.js-poker'\(e\) \{[\s\S]*?^  \},/m.exec(details);
+  assert.ok(handler, 'the poker click handler exists');
+  const calls = [];
+  const events = vm.runInNewContext('({' + handler[0] + '})', {
+    Template: { currentData: () => ({ _id: 'link', getRealId: () => 'source' }) },
+    Meteor: { call: (...args) => calls.push(args) },
+    $: target => ({ hasClass: name => target === name }),
+  });
+  const choices = ['one', 'two', 'three', 'five', 'eight', 'thirteen', 'twenty', 'forty', 'oneHundred', 'unsure'];
+  for (const choice of choices) {
+    const suffix = choice === 'oneHundred' ? 'one-hundred' : choice;
+    events['click .js-poker']({ target: 'js-poker-vote-' + suffix });
+  }
+  assert.deepStrictEqual(calls, choices.map(choice => ['cards.pokerVote', 'source', choice]));
 });
 
 test('opened-card method calls send the source id', () => {

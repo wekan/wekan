@@ -56,6 +56,12 @@ const NOT_COVERAGE = new Set([
 // GUARDED: vulnerability -> the suite(s) that name it.
 // ─────────────────────────────────────────────────────────────────────────────
 const GUARDED = {
+  cloudcustomerbleed: ['tests/cloudPanelAccess.test.cjs'],
+  listlockselectionbleed: ['tests/listLockStructure.test.cjs'],
+  listsyncsourcebleed: ['tests/voteAndListSyncAccess.test.cjs'],
+  oidcinvitebleed: ['tests/oidcProfileMerge.test.cjs'],
+  shopinsertbleed: ['tests/shop.test.cjs'],
+  votescopebleed: ['tests/voteAndListSyncAccess.test.cjs'],
   adminfieldbleed: ['tests/adminFieldBoundary.test.cjs', 'tests/playwright/specs/admin-only-custom-fields.e2e.js'],
   copyidentitybleed: ['tests/cardCopyOverrides.test.cjs', 'tests/playwright/specs/card-copy-boundary.e2e.js'],
   directorygroupbleed: ['tests/ldapAuthenticationBoundary.test.cjs', 'tests/casGroupBoundary.test.cjs'],
@@ -393,7 +399,8 @@ test('the whole published list is accounted for', () => {
   // row added 2026-11-23; fixed in v9.97 by #4897), guarded.
   // 154 -> 155: ListReactionBleed (GHSA-vcr5-cx5m-rwr9), guarded.
   // 155 -> 156: SamlBrowserBleed (GHSA-p9wj-h32w-7qv9), guarded.
-  assert.strictEqual(total, 156, 'the Hall of Fame and this list disagree on how many there are');
+  // 156 -> 162: the six advisories in v13.59 and v13.60, all guarded.
+  assert.strictEqual(total, 162, 'the Hall of Fame and this list disagree on how many there are');
 });
 
 test('the companion Hall of Fame names match the inventory when available', () => {
@@ -408,11 +415,12 @@ test('the companion Hall of Fame names match the inventory when available', () =
     'the companion website added, removed or renamed a vulnerability');
 });
 
-test('the five newest advisories are guarded, not recorded', () => {
+test('advisories with regression tests stay guarded', () => {
   // The ones this round fixed. If any of these ever slips into RECORDED, the
   // fix has lost its test.
   ['sheetcolorbleed', 'pathbleed', 'revokebleed', 'parentbleed',
-    'commentbleed'].forEach(v => {
+    'commentbleed', 'cloudcustomerbleed', 'listlockselectionbleed',
+    'listsyncsourcebleed', 'oidcinvitebleed', 'shopinsertbleed', 'votescopebleed'].forEach(v => {
     assert.ok(v in GUARDED, `${v} must stay guarded`);
   });
 });
