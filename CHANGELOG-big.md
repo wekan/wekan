@@ -101,6 +101,7 @@ Which databases WeKan supports
 
 **In short:** The recovered v13.63 **FreeBSD ARM64** ZIP and single-file
 executable and both **RISC-V Snaps** passed startup checks.
+**KanbanFlow** import and Sync now stop on incomplete task pages.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
 and Board Settings. TickTick suggests columns and **monday.com** suggests
 groups. **Todoist** and **Asana** suggest sections. **Plane**, **Linear**,
@@ -212,6 +213,15 @@ List Sync and Board Settings suggest a status when the selected ClickUp
 list confirms its ID and every task in the column belongs to that home
 list. Columns with shared tasks or missing home list IDs stay visible
 without a status suggestion.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8c8a2cb99b463e5974b4e8bd665f7ff630e6a465">Stop KanbanFlow imports and Sync on incomplete task pages</a>. Thanks to xet7.</summary>
+
+WeKan checks that each continuation page matches the requested column
+and swimlane. Missing or ambiguous pages, repeated cursors and unfinished
+reads at the page limit now stop the operation before it applies changes.
 
 </details>
 
