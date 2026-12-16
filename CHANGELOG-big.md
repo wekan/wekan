@@ -101,6 +101,7 @@ Which databases WeKan supports
 
 **In short:** The recovered **RISC-V Snaps** for v13.61 and v13.62
 passed startup and desktop registration under strict confinement on Ubuntu.
+Imported **YouTrack** boards can retain their Sync source.
 
 This release records completed build verification:
 
@@ -120,6 +121,17 @@ The recovered WeKan and Ondra packages include the semver security update.
 Both matched their SHA-256 checksums, served health and sign-in with bundled
 FerretDB under enforced AppArmor, and registered their desktop launchers
 on Ubuntu 24.04.5 RISC-V.
+
+</details>
+
+This release fixes the following import and sync issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/56a3b0f38b3e0f4a02e673282b81e4a1974a0ebf">Keep YouTrack API import sources on boards</a>. Thanks to xet7.</summary>
+
+The board schema now accepts the YouTrack project and server recorded by
+API import. Opening List Sync on an imported board can use those values
+to select the provider and prefill the source.
 
 </details>
 
