@@ -106,7 +106,8 @@ for v13.62 through v13.64.
 **KanbanFlow** import and Sync now stop on incomplete task pages.
 **Jira** imports preserve explicitly cleared custom fields.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
-and Board Settings. TickTick and KanbanFlow suggest columns.
+and Board Settings. TickTick, KanbanFlow and **Businessmap**
+suggest columns.
 **monday.com** suggests groups. **Todoist**, **Asana** and **MeisterTask**
 suggest sections. **Teamwork** suggests task lists.
 **Microsoft Planner** imports keep bucket mappings and checklist item IDs.
@@ -114,6 +115,16 @@ suggest sections. **Teamwork** suggests task lists.
 suggest workflow states.
 
 This release fixes the following import and sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/62d1e2c830dd0f24b788ef9bd0f35af20686074f">Keep Businessmap columns, comments and subtasks linked for Sync</a>. Thanks to xet7.</summary>
+
+Board Settings and List Sync suggest the original board and column IDs
+even when columns share a name. Imports keep comment IDs and match
+complete subtask lists by ID so Sync can reuse the imported items and
+recognize local edits.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/61cc181d62a06f926c2c6b0dcdb9675793ad62e3">Keep Microsoft Planner buckets and checklist items linked for Sync</a>. Thanks to xet7.</summary>

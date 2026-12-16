@@ -14,7 +14,8 @@ for v13.62 through v13.64.
 **KanbanFlow** import and Sync now stop on incomplete task pages.
 **Jira** imports preserve explicitly cleared custom fields.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
-and Board Settings. TickTick and KanbanFlow suggest columns.
+and Board Settings. TickTick, KanbanFlow and **Businessmap**
+suggest columns.
 **monday.com** suggests groups. **Todoist**, **Asana** and **MeisterTask**
 suggest sections. **Teamwork** suggests task lists.
 **Microsoft Planner** imports keep bucket mappings and checklist item IDs.
