@@ -144,6 +144,10 @@ available on the fallback attempt. The
 [update treats partial refreshes as failures](https://github.com/wekan/wekan/commit/f85e7ae4d96a8c4a253e628a87bca4e4e4f5156f).
 In Ubuntu 24.04, the fallback moved the unavailable source aside, kept
 the Ubuntu source file byte-identical, and installed QEMU utilities.
+The [v13.62 NetBSD x64 job](https://github.com/wekan/wekan/actions/runs/49776394038/job/153355942847)
+passed host QEMU setup and guest startup with the released QEMU preinstall
+change. The public ZIP matched its SHA-256 file and passed an archive
+integrity check.
 
 </details>
 
