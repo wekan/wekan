@@ -10,7 +10,8 @@ make changes there.
 The recovered v13.63 **FreeBSD ARM64** ZIP and single-file
 executable and both **RISC-V Snaps** passed startup checks.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
-and Board Settings. **Plane** imports also suggest workflow states.
+and Board Settings. TickTick suggests column mappings and **Plane**
+suggests workflow states.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
