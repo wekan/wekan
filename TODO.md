@@ -129,8 +129,9 @@ details; WeKan's are below.
 - Verify and replace the published v13.55 and v13.56 LoongArch single-file
   executables. Both crashed at startup under QEMU. The replacements and
   SHA-256 files are staged in `.tools/recovery/v13.55-loong64/` and
-  `.tools/recovery/v13.56-loong64/`. Both served the health and sign-in
-  endpoints under QEMU with Node.js JIT disabled. Verify startup on native
+  `.tools/recovery/v13.56-loong64/`. Both staged executables passed SHA-256
+  verification and served the health and sign-in endpoints in a full
+  LoongArch QEMU guest with default Node.js settings. Verify startup on native
   LoongArch before replacing the executables and checksums for
   [v13.55](https://github.com/wekan/wekan/releases/tag/v13.55) and
   [v13.56](https://github.com/wekan/wekan/releases/tag/v13.56).
@@ -213,8 +214,9 @@ details; WeKan's are below.
   is still queued. Keep newer revisions in the Store channels.
 - Verify publication of the v13.58 RISC-V WeKan and Ondra Snaps. The
   [hosted job](https://github.com/wekan/wekan/actions/runs/49443141739/job/152209520339)
-  is waiting for Launchpad. If it does not publish the pair, use the
-  strict-tested packages and SHA-256 files staged in
+  finished and skipped both GitHub and Snap Store publication. The release
+  inventory has neither Snap, and the RISC-V Store channels still report
+  v13.37 for both brands. Use the strict-tested packages and SHA-256 files in
   `.tools/recovery/v13.58-riscv64-snap/`. Verify both GitHub release assets
   and the RISC-V Snap Store channels.
 - Verify native startup and publication of the v13.58 standard Windows
