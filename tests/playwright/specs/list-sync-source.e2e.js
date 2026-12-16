@@ -12,7 +12,8 @@ let progressWritable, progressRequired;
 const planeProjectId = '00000000-0000-4000-8000-000000000001';
 const planeStateId = '00000000-0000-4000-8000-000000000002';
 const planeCardId = '00000000-0000-4000-8000-000000000003';
-let planeTask, planeApiVersion;
+let planeTask, planeApiVersion, planeStates, planeParent;
+let planeHidden = false;
 
 let teamworkTasks, teamworkWrites;
 let jiraProjectReleaseArchived = true;
@@ -306,11 +307,13 @@ test.beforeAll(async () => {
       const path = url.pathname.slice(planeRoot.length);
       const envelope = data => planeApiVersion === 1 ? { results: data, next_page_results: false, next_cursor: null }
         : { data, has_more: false, next_cursor: null };
-      const task = planeApiVersion === 1 ? { ...planeTask, project: planeTask.project_id,
-        state: { id: planeTask.state_id, name: 'Review' }, parent: planeTask.parent_id } : planeTask;
+      const states = planeStates || [{ id: planeStateId, name: 'Review', group: 'started' }];
+      const tasks = [planeParent, planeHidden ? null : planeTask].filter(Boolean).map(task =>
+        planeApiVersion === 1 ? { ...task, project: task.project_id,
+          state: states.find(state => state.id === task.state_id), parent: task.parent_id } : task);
       const body = path === '' ? envelope([project]) : path === planeProjectId + '/' ? project
-        : path === planeProjectId + '/states/' ? envelope([{ id: planeStateId, name: 'Review', group: 'started' }])
-          : path === planeProjectId + '/work-items/' ? envelope([task]) : undefined;
+        : path === planeProjectId + '/states/' ? envelope(states)
+          : path === planeProjectId + '/work-items/' ? envelope(tasks) : undefined;
       if (!body) return res.writeHead(404).end();
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
       return;
@@ -1828,6 +1831,59 @@ test('Vikunja write-back patches a linked card title, description, dates and com
   } finally {
     vikunjaTasks = vikunjaWrites = undefined;
     db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+for (const version of [1, 2]) test(`Plane mapped import keeps the child through a rename, move and hidden read on v${version}`, async ({ boardPage: page }) => {
+  const sign = { url: base + '/plane/our-team', token: 'plane-fixture' };
+  const done = '00000000-0000-4000-8000-000000000006';
+  const parentId = '00000000-0000-4000-8000-000000000007';
+  planeApiVersion = version;
+  planeStates = [{ id: planeStateId, name: 'Review', group: 'started' }, { id: done, name: 'Done', group: 'completed' }];
+  planeParent = { id: parentId, project_id: planeProjectId, state_id: planeStateId, name: 'Parent', parent_id: null };
+  planeTask = { ...planeParent, id: planeCardId, name: 'Child', parent_id: parentId };
+  let boardId;
+  const listIds = [];
+  try {
+    const data = await call(page, 'apiImportFetch', 'planeapi', sign, planeProjectId, []);
+    boardId = await call(page, 'importBoard', data, {
+      membersMode: 'me', apiImportProject: planeProjectId, apiImportUrl: sign.url,
+    }, 'planeapi');
+    const mappings = [];
+    for (const state of planeStates) {
+      const listId = db.findOne('lists', { boardId, title: state.name })._id;
+      listIds.push(listId);
+      const source = await call(page, 'listSyncImportSource', listId);
+      expect(source.projectKey).toBe(planeProjectId + '/' + state.id);
+      mappings.push({ listId, projectKey: source.projectKey });
+    }
+    const [origin, destination] = listIds;
+    const parent = db.findOne('cards', { boardId, syncExternalId: parentId });
+    const child = db.findOne('cards', { boardId, syncExternalId: planeCardId });
+    expect(child.parentId).toBe(parent._id);
+    db.updateOne('cards', { _id: child._id }, { $set: { color: 'blue' } });
+    const checkChild = listId => {
+      const cards = db.find('cards', { boardId, syncExternalId: planeCardId });
+      expect(cards).toHaveLength(1);
+      expect(cards[0]).toMatchObject({ _id: child._id, parentId: parent._id, listId, color: 'blue', archived: false });
+    };
+    await call(page, 'configureBoardSync', boardId, { type: 'planeapi', ...sign, projectKey: '', username: '' }, mappings);
+    planeStates[0].name = 'Renamed';
+    expect(await syncWhenIdle(page, origin)).not.toHaveProperty('error');
+    checkChild(origin);
+    planeTask.state_id = done;
+    expect(await syncWhenIdle(page, origin)).not.toHaveProperty('error');
+    checkChild(origin);
+    expect(await syncWhenIdle(page, destination)).not.toHaveProperty('error');
+    checkChild(destination);
+    planeHidden = true;
+    expect(await syncWhenIdle(page, destination)).not.toHaveProperty('error');
+    checkChild(destination);
+  } finally {
+    planeStates = planeParent = planeTask = planeApiVersion = undefined;
+    planeHidden = false;
+    for (const listId of listIds) db.deleteMany('listSyncCredentials', { listId });
+    if (typeof boardId === 'string') db.cleanup({ boardIds: [boardId] });
   }
 });
 
