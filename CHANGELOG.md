@@ -5,14 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.60 2026-12-16 WeKan ® release
 
 **Card voting** and **Planning Poker** now enforce deadlines and
 card assignments. Only members with full-list write access can change a
 list’s **Sync source**. Release builds can find a missing platform binary
 in an earlier FerretDB release.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.60](CHANGELOG-big.md#v1360-2026-12-16-wekan--release)
 
 # v13.59 2026-12-15 WeKan ® release
 
@@ -56,16 +56,3 @@ MongoDB driver, WebSocket driver, and CSS parser security updates.
 The release checks exercise browser loading and board operations after trimming.
 
 [All changes in v13.56](CHANGELOG-big.md#v1356-2026-12-13-wekan--release)
-
-# v13.55 2026-12-13 WeKan ® release
-
-This release upgrades to Meteor 3.6.3 and updates browser push
-notifications, Google Cloud backup storage, and build and test dependencies.
-Web Push 4 keeps Kerberos proxy authentication optional. Blockly stays at
-13.4.0 until the new labels are translated. The server stays on PDFKit 0.20.2
-for Meteor compatibility.
-AppImage release jobs can select architectures again, and LoongArch repacks
-run npm without the V8 JIT under QEMU and build native addons with verified
-Node.js headers.
-
-[All changes in v13.55](CHANGELOG-big.md#v1355-2026-12-13-wekan--release)

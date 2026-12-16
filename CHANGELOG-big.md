@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.60 2026-12-16 WeKan ® release
 
 **In short:** **Card voting** and **Planning Poker** now enforce deadlines and
 card assignments. Only members with full-list write access can change a
