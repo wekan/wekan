@@ -99,11 +99,24 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** Domain sharing and automatic organization membership now
+**In short:** WeKan checks the destination before saving a **template**.
+Domain sharing and automatic organization membership now
 require a **verified email address**. The recovered **RISC-V Snaps** for
 v13.60 passed startup and desktop registration under strict confinement.
 
 This release fixes the following CRITICAL SECURITY ISSUES:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/70b778a6da814fbb202741813a45d944c454292f">Prevent profile changes from redirecting template saves to private boards</a>. Thanks to Subhan1794 and xet7.</summary>
+
+[TemplatePointerBleed](https://wekan.fi/hall-of-fame/templatepointerbleed/)
+([GHSA-f3jc-rx74-57pg](https://github.com/wekan/wekan/security/advisories/GHSA-f3jc-rx74-57pg)).
+Before saving a card or board as a template, WeKan checks that the user
+administers the template container and that the swimlane belongs to it.
+Admin Panel → Problems records blocked attempts to change template
+references directly through the user profile.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/f0983ca1d89d3022782e045b00ebaf2d9508d53c">Require verified email addresses for domain shares and organization signup</a>. Thanks to Subhan1794 and xet7.</summary>

@@ -7,6 +7,7 @@ make changes there.
 
 # Upcoming WeKan ® release
 
+WeKan checks the destination before saving a **template**.
 Domain sharing and automatic organization membership now
 require a **verified email address**. The recovered **RISC-V Snaps** for
 v13.60 passed startup and desktop registration under strict confinement.
