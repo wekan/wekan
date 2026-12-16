@@ -135,6 +135,16 @@ passed the same test matrix.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e1a89313b129a8ed8fb91e572402849bf1160898">Verify the Wekango FerretDB provenance fix on Linux ARM64</a>. Thanks to xet7.</summary>
+
+The Wekango build verified the imported FerretDB module against its
+manifest. The resulting Linux ARM64 executable passed database tools,
+client address, and API checks. Chromium and Firefox opened the existing
+SQLite board, and the executable passed the process restart checks.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.61 2026-12-16 WeKan ® release
