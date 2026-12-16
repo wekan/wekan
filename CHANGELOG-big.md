@@ -102,8 +102,8 @@ Which databases WeKan supports
 **In short:** The recovered v13.63 **FreeBSD ARM64** ZIP and single-file
 executable and both **RISC-V Snaps** passed startup checks.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
-and Board Settings. TickTick suggests column mappings. **Plane**, YouTrack
-and Azure DevOps suggest workflow states.
+and Board Settings. TickTick suggests column mappings. **Plane**, **Linear**,
+YouTrack and Azure DevOps suggest workflow states.
 
 This release fixes the following import and sync issues:
 
@@ -165,6 +165,15 @@ states it cannot confirm in the project's workflow metadata.
 List Sync and Board Settings use field and state IDs to distinguish
 states with the same name. An explicitly empty state gets its own choice.
 Missing values and ambiguous workflow fields leave the mapping open.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0bbeb040a89dfbfb06929438835eca4d95f6b4e8">Suggest Linear team and workflow state mappings after import</a>. Thanks to xet7.</summary>
+
+List Sync and Board Settings use the team and state IDs from a fetched
+Linear board. Imported cards keep their issue IDs. Lists with the same
+state name stay separate, and editing the JSON clears the suggestions.
 
 </details>
 
