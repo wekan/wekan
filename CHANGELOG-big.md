@@ -101,6 +101,8 @@ Which databases WeKan supports
 
 **In short:** The recovered v13.63 **FreeBSD ARM64** ZIP and single-file
 executable and both **RISC-V Snaps** passed startup checks.
+**Release All Missing** now detects skipped FreeBSD ARM64 packages
+for v13.62 through v13.64.
 **KanbanFlow** import and Sync now stop on incomplete task pages.
 **Jira** imports preserve explicitly cleared custom fields.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
@@ -258,7 +260,16 @@ one card and a zero with all other fields omitted on another.
 
 </details>
 
-This release records completed build verification:
+This release updates build recovery and records completed verification:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7e85f06c77583fc62b54f31b8f64a7b6a01c0188">Detect missing FreeBSD ARM64 packages for v13.62 through v13.64</a>. Thanks to xet7.</summary>
+
+Release All Missing now checks for the standard ZIP and single-file
+executable even when the hosted build skipped both. Rebuilding requires
+the verified FreeBSD ARM64 Node.js v26.15.0 runtime to be published.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/fd27b5078d193cfa181b29e88bedbdf3d771401a">Verify the recovered v13.63 FreeBSD ARM64 packages</a>. Thanks to xet7.</summary>
