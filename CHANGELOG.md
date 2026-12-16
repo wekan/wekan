@@ -10,7 +10,7 @@ make changes there.
 The recovered v13.63 **FreeBSD ARM64** ZIP and single-file
 executable and both **RISC-V Snaps** passed startup checks.
 **KanbanFlow** import and Sync now stop on incomplete task pages.
-**Jira** imports preserve explicitly empty choices.
+**Jira** imports preserve explicitly cleared custom fields.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
 and Board Settings. TickTick and KanbanFlow suggest columns.
 **monday.com** suggests groups. **Todoist** and **Asana** suggest sections.

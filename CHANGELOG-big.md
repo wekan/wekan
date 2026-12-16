@@ -102,7 +102,7 @@ Which databases WeKan supports
 **In short:** The recovered v13.63 **FreeBSD ARM64** ZIP and single-file
 executable and both **RISC-V Snaps** passed startup checks.
 **KanbanFlow** import and Sync now stop on incomplete task pages.
-**Jira** imports preserve explicitly empty choices.
+**Jira** imports preserve explicitly cleared custom fields.
 **YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
 and Board Settings. TickTick and KanbanFlow suggest columns.
 **monday.com** suggests groups. **Todoist** and **Asana** suggest sections.
@@ -242,6 +242,15 @@ cards in the same column share a mapping across swimlanes.
 Jira import keeps explicit nulls in single-select, multi-select and radio
 fields as empty selections. They survive Jira JSON transfers. API export
 clears only writable, optional fields and skips omitted source fields.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5fcf9769f95401db2e89bdd1269c7b533735fab8">Keep cleared Jira custom fields distinct from omitted values</a>. Thanks to xet7.</summary>
+
+Jira import and JSON export preserve explicit nulls for number, URL,
+single-line text, date and date-time fields. Numeric zero stays zero.
+API export can carry these clears to writable, optional fields.
 
 </details>
 
