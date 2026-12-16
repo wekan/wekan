@@ -101,9 +101,10 @@ Which databases WeKan supports
 
 **In short:** The recovered v13.63 **FreeBSD ARM64** ZIP and single-file
 executable and both **RISC-V Snaps** passed startup checks.
-**YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync.
+**YouTrack**, **TickTick** and **Azure DevOps** imports now prefill List Sync
+and Board Settings.
 
-This release fixes the following import and sync issue:
+This release fixes the following import and sync issues:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/2096bda50454965349fcdb8f7027c18e4d3bce66">Keep the selected project when importing a fetched board</a>. Thanks to xet7.</summary>
@@ -111,6 +112,16 @@ This release fixes the following import and sync issue:
 The import form now carries the project and server into List Sync and
 keeps the original item IDs on imported cards. The API token stays out
 of the board import request. Editing the fetched JSON clears the link.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b353608e9b729982d27e374154f52b514711f6e9">Start board mapping from the imported project</a>. Thanks to xet7.</summary>
+
+Board Settings preselects the imported YouTrack, TickTick or Azure DevOps
+project, or the Microsoft Lists site and list. Enter a token to look up
+workflow states, columns or choices. Switching providers clears the
+previous selection.
 
 </details>
 
