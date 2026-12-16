@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The recovered **v13.61 RISC-V Snaps** for WeKan and Ondra
+passed startup and desktop registration under strict confinement on Ubuntu.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.63 2026-12-16 WeKan ® release
 
 WeKan checks the destination before saving a **template**.
