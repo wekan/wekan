@@ -133,6 +133,11 @@ imported list. Cards use the same project and state IDs for Sync. States
 with identical names stay separate. A list containing items with unknown
 states gets no state suggestion.
 
+[Chromium tests with Plane v1 and v2 fixtures](https://github.com/wekan/wekan/commit/02ee940b3acb3b7ba56dd569e5364c9d41bb85be)
+verified that a child kept its card ID, parent and local color after a
+state rename and a move with the old list synced first. The card stayed
+in place when the API stopped returning it.
+
 </details>
 
 This release records completed build verification:
