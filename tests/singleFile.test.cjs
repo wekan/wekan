@@ -873,28 +873,38 @@ test('Windows single-file smoke verification accepts a binary-mode checksum mark
     .split('        run: |\n')[1].replace(/^ {10}/gm, '');
   const dir = tmp('single-file-windows-checksum-');
   try {
-    const name = 'wekan-13.58-win64-single-file.exe';
-    const digest = 'a'.repeat(64);
+    const payload = Buffer.from([0x4d, 0x5a, 0, 13, 10, 0x1a, 0xff]);
+    const digest = require('node:crypto').createHash('sha256').update(payload).digest('hex');
     fs.mkdirSync(path.join(dir, 'sf'));
-    fs.writeFileSync(path.join(dir, 'sf', name), 'executable');
-    const checksum = path.join(dir, 'sf', name + '.sha256sum');
-    for (const [record, status] of [
-      [`${digest}  ${name}\n`, 0],
-      [`${'b'.repeat(64)}  ${name}\n`, 1],
-      [`${digest}  other.exe\n`, 1],
-    ]) {
-      fs.writeFileSync(checksum, record);
-      const result = spawnSync('bash', ['-c', `
-        TARGET=win64 TAG=v13.58 STEP_GET_OUTCOME=success MATRIX_SMOKE=windows-2025
-        GITHUB_OUTPUT=/dev/stdout
-        sha256sum() {
-          [ "$1" = -b ] && [ -f "$2" ] || return 1
-          printf '%s *%s\\n' '${digest}' "$2"
-        }
-        ${step}
-      `], { cwd: dir, encoding: 'utf8' });
-      assert.equal(result.status, status, result.stderr || result.stdout);
-      assert.match(result.stdout, status === 0 ? /run=true/ : /does not match its SHA-256 checksum/);
+    const targets = JSON.parse(read('releases/single-file/targets.json'));
+    for (const target of ['win64', 'win32', 'win-arm64']) {
+      const { smoke } = targets.find(row => row.target === target);
+      const name = `wekan-13.58-${target}-single-file.exe`;
+      const exe = path.join(dir, 'sf', name);
+      for (const [bytes, filename, status] of [
+        [payload, name, 0],
+        [Buffer.concat([payload, Buffer.from([1])]), name, 1],
+        [payload, 'other.exe', 1],
+      ]) {
+        fs.writeFileSync(exe, bytes);
+        fs.writeFileSync(exe + '.sha256sum', `${digest}  ${filename}\n`);
+        // Simulate Git Bash's marker even on hosts that print two spaces.
+        const result = spawnSync('bash', ['-c', `
+          TAG=v13.58 STEP_GET_OUTCOME=success GITHUB_OUTPUT=/dev/stdout
+          sha256sum() {
+            [ "$1" = -b ] && [ -f "$2" ] || return 1
+            "$TEST_NODE" -e '
+              const bytes = require("node:fs").readFileSync(process.argv[1]);
+              const hash = require("node:crypto").createHash("sha256").update(bytes).digest("hex");
+              console.log(hash + " *" + process.argv[1]);
+            ' "$2"
+          }
+          ${step}
+        `], { cwd: dir, encoding: 'utf8',
+          env: { ...process.env, TEST_NODE: process.execPath, TARGET: target, MATRIX_SMOKE: smoke } });
+        assert.equal(result.status, status, result.stderr || result.stdout);
+        assert.match(result.stdout, status === 0 ? /run=true/ : /does not match its SHA-256 checksum/);
+      }
     }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
