@@ -288,7 +288,9 @@ details; WeKan's are below.
 - Attach the recovered standard FreeBSD ARM64 ZIP and single-file executable
   with their SHA-256 files from `.tools/recovery/v13.67-standard-freebsd-arm64/`
   to the [v13.67 release](https://github.com/wekan/wekan/releases/tag/v13.67).
-  Verify both downloads and recover the other missing release assets.
+  Attach the Linux amd64 single-file executable and its SHA-256 file
+  from `.tools/recovery/v13.67-standard-amd64/`. Verify all three
+  downloads and recover the other missing release assets.
   The [cancelled run](https://github.com/wekan/wekan/actions/runs/50009996436)
   published only the amd64 ZIP and its checksum.
 - Attach the recovered standard FreeBSD ARM64 ZIP and single-file executable
