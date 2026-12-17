@@ -148,7 +148,7 @@ Meteor.methods({
     try { validateImportSourceShape(importSource, board, { uploadedFile }); }
     catch (error) { throw new Meteor.Error('invalid-import-format', error.message); }
     let creator;
-    let basecampSource;
+    let linkedImportSource;
     // The boards of an Excel workbook: one per sheet that has a header.
     let excelBoards = null;
     // A .leo or OPML outline is XML: sanitizing the raw text would strip its
@@ -625,12 +625,19 @@ Meteor.methods({
             const { attachmentSignIn } = require('./lib/importAttachmentAuth');
             const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
             const base = attachmentSignIn(importSource, data.attachmentAuth)?.base;
-            basecampSource = plannedApiImportSource(importSource, base, data.apiImportProject);
+            linkedImportSource = plannedApiImportSource(importSource, base, data.apiImportProject);
           }
-          const options = basecampSource ? { linkedBasecamp: true }
+          if (Meteor.isServer && importSource === 'focalboardapi' && data.apiImportProject &&
+              data.apiImportProject === board.board?.id && data.apiImportUrl) {
+            const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
+            linkedImportSource = plannedApiImportSource(importSource, data.apiImportUrl, data.apiImportProject);
+          }
+          const options = linkedImportSource?.type === 'basecamp' ? { linkedBasecamp: true }
             : importSource === 'todoistapi' && data.apiImportProject && data.apiImportProject === board.project?.id
             ? { forSync: true } : undefined;
-          importedBoard = EXTERNAL_PARSERS[importSource](importedBoard, data.importFields, options);
+          const fields = linkedImportSource?.type === 'focalboardapi'
+            ? { linkedImport: true, syncFields: ['comments', 'checklists'] } : data.importFields;
+          importedBoard = EXTERNAL_PARSERS[importSource](importedBoard, fields, options);
         } catch (error) {
           throw new Meteor.Error('invalid-import-format', error.message);
         }
@@ -815,7 +822,7 @@ Meteor.methods({
         let firstBoardId = null;
         for (const part of parts) {
           const partCreator = new KanboardCreator(data, importSource);
-          if (basecampSource) partCreator.importSyncSource = basecampSource;
+          if (linkedImportSource) partCreator.importSyncSource = linkedImportSource;
           const tracked = require('/server/importRuns').trackImport({ userId: this.userId, source: importSource,
             creator: partCreator, execute: () => createWithProfile(partCreator, part, null) });
           const boardId = await withDeadline(
@@ -829,7 +836,7 @@ Meteor.methods({
       }
     }
     if (Meteor.isServer) {
-      if (basecampSource) creator.importSyncSource = basecampSource;
+      if (linkedImportSource) creator.importSyncSource = linkedImportSource;
       const projectId = importSource === 'businessmapapi' && Number.isSafeInteger(board.board?.board_id)
         ? String(board.board.board_id)
         : importSource === 'wrikeapi' ? board.folder?.id

@@ -246,3 +246,29 @@ test('Focalboard Sync updates a comment by block ID and preserves local and miss
     insertComments: [], updateComments: [{ _id: 'stored', text: 'Revised' }], removeComments: [],
   });
 });
+
+test('linked imports use the board view, including duplicate option names and empty selections', async () => {
+  const { parseFocalboardApi } = await import('../models/lib/focalboardFormat.js');
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity');
+  const url = 'https://boards.example.test/site';
+  const plan = key => plannedApiImportSource('focalboardapi', url + '/api/v2/', key);
+  assert.deepEqual(plan('board'), { type: 'focalboardapi', url, projectKey: 'board' });
+  for (const id of ['board/stage/one', 'a'.repeat(101), 7, '']) assert.equal(plan(id), undefined);
+  const stage = { id: 'stage', name: 'Stage', type: 'select', options: [
+    { id: 'one', value: 'Review' }, { id: 'two', value: 'Review' }, { id: 'unused', value: 'Cards' },
+  ] };
+  const board = { id: 'board', title: 'Board', cardProperties: [
+    { id: 'other', name: 'Other', type: 'select', options: statusOptions }, stage,
+  ] };
+  const blocks = [{ id: 'view', type: 'view', fields: { viewType: 'board', groupById: 'stage' } },
+    ...[{ stage: 'two' }, { stage: 'one' }, {}, { stage: 'unknown' }, undefined].map((properties, index) =>
+      ({ id: 'card' + index, type: 'card', title: 'Task', fields: { properties } }))];
+  const linked = () => parseFocalboardApi({ board, blocks }, { linkedImport: true });
+  const result = linked();
+  assert.deepEqual(result.tasks.map(task => result.importStatusIds[task.column_name]),
+    ['stage/two', 'stage/one', 'stage/~', undefined, undefined]);
+  assert.equal(result.importStatusIds.Cards, 'stage/unused');
+  assert.equal(parseFocalboardApi({ board, blocks }).importStatusIds, undefined);
+  stage.options.push({ id: 'one', value: 'Duplicate' });
+  assert.equal(linked().importStatusIds, undefined);
+});

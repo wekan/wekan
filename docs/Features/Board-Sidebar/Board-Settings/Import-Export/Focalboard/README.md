@@ -52,6 +52,12 @@ standalone Focalboard server URL or the Mattermost Boards plugin URL and a
 session token, list the boards, and select the board to import. WeKan can
 also use this connection for [List Sync](../Sync.md).
 
+Import the fetched board unchanged to prefill Board Settings and List
+Sync. WeKan uses the board view's grouping field and option IDs, so
+columns with the same name stay separate. If the board has no grouped
+view, WeKan uses its first single-select field. Editing the fetched JSON
+clears the suggestions. Enter the session token again to configure Sync.
+
 Map options from the same Focalboard property to different WeKan lists to
 follow changes between those options. A single mapped option or an empty
 value in a fully read card moves the existing card and keeps its checklist.

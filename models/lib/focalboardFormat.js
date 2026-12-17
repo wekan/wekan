@@ -33,6 +33,7 @@
 // templates are reported, not imported. A deleted block is skipped.
 
 export const MAX_FOCALBOARD_BLOCKS = 50000;
+import { distinctTaskListTitles } from './taskListTitles.js';
 import { pagingOf, joinPage } from './exportPaging.js';
 const CUSTOM_TYPES = new Set(['text', 'number', 'email', 'url', 'phone', 'checkbox']);
 const COMPUTED_TYPES = new Set(['createdTime', 'updatedTime', 'createdBy', 'updatedBy']);
@@ -75,16 +76,29 @@ export function parseFocalboard(text) {
   return parseFocalboardRows(readLines(text));
 }
 
-export function parseFocalboardApi(data, { syncFields = [], includeColumnChoices = false } = {}) {
+function importedColumns(properties, groupBy) {
+  const valid = id => typeof id === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(id);
+  if (!valid(groupBy?.id) || !Array.isArray(groupBy.options) ||
+      properties.filter(property => property.id === groupBy.id).length !== 1) return;
+  const names = new Map();
+  for (const option of groupBy.options) {
+    if (!valid(option?.id) || typeof option.value !== 'string' || !option.value.trim() || names.has(option.id)) return;
+    names.set(option.id, option.value);
+  }
+  names.set('~', 'No ' + groupBy.name);
+  return distinctTaskListTitles(names);
+}
+
+export function parseFocalboardApi(data, { syncFields = [], includeColumnChoices = false, linkedImport = false } = {}) {
   if (!data?.board || typeof data.board.title !== 'string' || !Array.isArray(data.blocks) ||
       data.blocks.length >= MAX_FOCALBOARD_BLOCKS) throw new Error('Invalid Focalboard API document.');
   return parseFocalboardRows([
     { type: 'board', data: data.board, line: 1 },
     ...data.blocks.map((block, index) => ({ type: 'block', data: block, line: index + 2 })),
-  ], syncFields, data.columnTarget, includeColumnChoices);
+  ], syncFields, data.columnTarget, includeColumnChoices, linkedImport);
 }
 
-function parseFocalboardRows(rows, syncFields = [], columnTarget, includeColumnChoices = false) {
+function parseFocalboardRows(rows, syncFields = [], columnTarget, includeColumnChoices = false, linkedImport = false) {
   const unsupported = [];
   let board = null;
   const blocks = [];
@@ -136,6 +150,10 @@ function parseFocalboardRows(rows, syncFields = [], columnTarget, includeColumnC
       name: counts.get(choice.name) > 1 ? choice.name + ' (' + choice.id.slice(board.id.length + 1) + ')' : choice.name,
     }));
   }
+  const mapped = linkedImport && importedColumns(properties, groupBy);
+  const knownTitles = new Set(mapped ? mapped.values() : []);
+  let unknownTitle = 'Cards';
+  for (let n = 2; knownTitles.has(unknownTitle); n += 1) unknownTitle = 'Cards (' + n + ')';
   const labelProperties = syncFields.includes('labels')
     ? selectProperties.filter(property => property !== groupBy) : [];
 
@@ -244,7 +262,11 @@ function parseFocalboardRows(rows, syncFields = [], columnTarget, includeColumnC
       if (syncFields.includes('startDate')) syncDates.startDate = syncRange?.to ? syncRange.from : '';
       if (syncFields.includes('dueDate')) syncDates.dueDate = syncRange?.to || syncRange?.from || '';
     }
-    // Comments are children of the card too.
+    if (mapped) {
+      const value = values[groupBy.id];
+      const key = value == null || value === '' ? '~' : value;
+      column = (completeProperties && mapped.get(key)) || unknownTitle;
+    }
     tasks.push({
       ref: card.id,
       ...(columnTarget ? { exclusiveMappedChoice } : {}),
@@ -265,11 +287,14 @@ function parseFocalboardRows(rows, syncFields = [], columnTarget, includeColumnC
     });
   });
   // Lists in the group-by property's own option order, then any others.
-  const columns = [...new Set([...(groupBy ? (groupBy.options || []).map(item => item.value) : []),
+  if (mapped && !tasks.some(task => task.column_name === mapped.get('~'))) mapped.delete('~');
+  const columns = [...new Set([...(mapped ? mapped.values() : groupBy ? (groupBy.options || []).map(item => item.value) : []),
     ...tasks.map(task => task.column_name)])].filter(title => tasks.some(task => task.column_name === title) || groupBy);
   return {
     board: { name: typeof board.title === 'string' && board.title.trim() ? board.title.trim() : 'Imported Focalboard',
       ...(typeof board.description === 'string' && board.description ? { description: board.description } : {}) },
+    ...(mapped ? { importStatusIds: Object.fromEntries([...mapped].map(([key, title]) =>
+      [title, groupBy.id + '/' + key])) } : {}),
     columns: columns.map(title => ({ title })),
     swimlanes: [{ name: 'Default' }],
     tasks,

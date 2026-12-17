@@ -420,6 +420,14 @@ const syncFormFixtures = [
       statusOptions: [{ id: 'to%2Fdo', title: 'Review (to/do)' }, { id: 'other', title: 'Review (other)' }] },
       pages: [{ id: '00aa1234-1234-1234-1234-123456789abd', title: 'Form issue', status: 'Review (to/do)', statusId: 'to%2Fdo' }],
       nextImportBodyAfter: null } },
+  { type: 'focalboardapi', url: 'https://boards.example.test', id: 'B1', externalId: 'C1',
+    columnId: 'status/O1', data: { board: { id: 'B1', title: 'Form project', cardProperties: [
+      { id: 'status', name: 'Status', type: 'select', options: [{ id: 'O1', value: 'Review' }, { id: 'O2', value: 'Review' }] },
+    ] }, blocks: [
+      { id: 'C1', boardId: 'B1', type: 'card', title: 'Form issue', fields: { properties: { status: 'O1' }, contentOrder: ['step'] } },
+      { id: 'step', boardId: 'B1', parentId: 'C1', type: 'checkbox', title: 'Inspect', fields: { value: true } },
+      { id: 'note', boardId: 'B1', parentId: 'C1', type: 'comment', title: 'Comment' },
+    ] } },
   { type: 'zenkit', url: 'https://zenkit.com', id: 'list1', externalId: '00000000-0000-0000-0000-000000000001',
     columnId: 'stage/1', data: { list: { id: 7, shortId: 'list1', name: 'Form project' },
       elements: [{ uuid: 'stage', name: 'Stage', elementcategory: 6, elementData: {
@@ -538,6 +546,11 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           const child = db.findOne('cards', { boardId, syncExternalId: type === 'asana' ? '22' : '902' });
           expect(child.syncSourceKey).toBe(card.syncSourceKey);
           expect(child.parentId).toBe(card._id);
+        }
+        if (!edited && type === 'focalboardapi') {
+          expect(db.findOne('lists', { boardId, title: 'Review (O2)' }).importSyncStatus.statusId).toBe('status/O2');
+          expect(db.findOne('card_comments', { cardId: card._id }).syncCommentId).toBe('focalboard:note');
+          expect(db.findOne('checklistItems', { cardId: card._id }).focalboardSyncSourceKey).toBe(card.syncSourceKey);
         }
         if (!edited && type === 'zenkit') {
           const empty = db.findOne('cards', { boardId, title: 'No choice' });
@@ -669,7 +682,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           await expect(form.locator('#board-sync-source-lists option[value="target"]')).toHaveAttribute('label', 'Workflow target');
           expect(await page.evaluate(() => window.__columnLookup)).toEqual([boardId, type, type === 'kanbanflow' ? '' : project.id]);
           if (columnId) {
-            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'deck', 'planka', 'kanboard', 'zenkit', 'wrikeapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
+            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'deck', 'planka', 'kanboard', 'zenkit', 'focalboardapi', 'wrikeapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
             expect(JSON.parse(card.syncSourceKey)).toEqual([type, url, cardScope]);
             await expect(form.locator('[data-list-id="' + card.listId + '"]')).toHaveValue(projectKey);
           }

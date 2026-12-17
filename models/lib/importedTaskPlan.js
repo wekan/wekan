@@ -315,6 +315,7 @@ export function planImportedTask(task, { members = {}, allowedColors = [], board
         const imported = importedComment(comment, members);
         if (imported && typeof comment.externalId === 'string' &&
             ((source === 'youtrackapi' && /^youtrack:\d{1,15}-\d{1,15}$/.test(comment.externalId)) ||
+             (source === 'focalboardapi' && /^focalboard:[A-Za-z0-9_-]{1,100}$/.test(comment.externalId)) ||
              (source === 'planka' && /^planka:[A-Za-z0-9_-]{1,64}$/.test(comment.externalId)) ||
              (source === 'fizzyapi' && /^fizzy:[a-z0-9]{1,64}$/i.test(comment.externalId)) ||
              (source === 'basecamp' && /^basecamp:[1-9]\d{0,19}$/.test(comment.externalId)) ||
