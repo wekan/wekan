@@ -425,9 +425,11 @@ Completed import, export and sync changes are recorded in the
     Check that the existing card ID stays the same and that Sync sends
     no changes back to SharePoint for those source edits.
     Repeat with a token that cannot see one of the imported items and
-    confirm that its card stays in place. Map two values from a choice
-    column to different WeKan lists and verify a source choice change moves
-    the existing card. Use the [read-only choice check](releases/live-tests/README.md#microsoft-lists-import-and-sync)
+    confirm that its card stays in place. Import a list with a complete
+    Status choice column. Check the suggested mappings in Board Settings,
+    including an unused choice and an explicit empty value. Change a status
+    before first Sync and verify the same card moves with its local note.
+    Repeat with an omitted status and verify whole-list import into Items. Use the [read-only choice check](releases/live-tests/README.md#microsoft-lists-import-and-sync)
     for case-sensitive values and the empty mapping.
     Verify API export of titles,
     plain-text descriptions and dates into writable columns of a scratch

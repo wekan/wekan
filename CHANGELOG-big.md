@@ -100,14 +100,11 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** **Taiga** imports suggest status mappings and leave mixed
-lists blank. The first Sync applies renames from **Jira, OpenProject,
-Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
-Zenkit, Teamwork, MeisterTask, Quire, Businessmap, OneNote, Notion, Wrike,
-Linear, monday.com, ClickUp, Asana, Basecamp, Fizzy, Redmine, Microsoft
-Planner and Microsoft Lists** to existing cards, and **OpenProject** now
-supports comment export and write-back for scalar and linked fields,
-including same-name pairs across projects and cleared comments in JSON exports.
+**In short:** **Taiga** and **Microsoft Lists** imports suggest status
+mappings. The first Sync applies remote renames to existing cards across
+supported services. **OpenProject** supports comment export and write-back
+for scalar and linked fields, including same-name pairs across projects
+and cleared comments in JSON exports.
 Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
 images can build without write access to `/Volumes`. BSD and Linux musl
 builds keep FerretDB test data out of downloads, and startup retries a
@@ -115,6 +112,8 @@ schema check once if SQLite reports a concurrent schema change.
 Admin CSV downloads keep session tokens out of links. The Problems
 summary shows board repair progress and lets admins resolve duplicate
 card numbers one card at a time.
+
+This release fixes the following administration issues:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/0caa152ecb1809f0a794825fccd6847dae7bb07c">Protect admin CSV downloads and repair card references</a>. Thanks to xet7.</summary>
@@ -129,6 +128,15 @@ report labels.
 </details>
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2381b5e85de9d083a3049ea7f18561d06bd8620b">Import Microsoft Lists by status and prefill Sync mappings</a>. Thanks to xet7.</summary>
+
+Import creates a list for each known status choice and an empty-value
+list. A status change before the first Sync moves the existing card
+with its local notes. If any status is missing or unknown, import keeps
+the cards together in Items for whole-list Sync.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/db4db98e2a4eb44d196da95edc8bf0a82f3bca91">Avoid false conflicts on OpenProject timestamp and link comments</a>. Thanks to xet7.</summary>

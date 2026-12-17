@@ -7,14 +7,11 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-**Taiga** imports suggest status mappings and leave mixed
-lists blank. The first Sync applies renames from **Jira, OpenProject,
-Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
-Zenkit, Teamwork, MeisterTask, Quire, Businessmap, OneNote, Notion, Wrike,
-Linear, monday.com, ClickUp, Asana, Basecamp, Fizzy, Redmine, Microsoft
-Planner and Microsoft Lists** to existing cards, and **OpenProject** now
-supports comment export and write-back for scalar and linked fields,
-including same-name pairs across projects and cleared comments in JSON exports.
+**Taiga** and **Microsoft Lists** imports suggest status
+mappings. The first Sync applies remote renames to existing cards across
+supported services. **OpenProject** supports comment export and write-back
+for scalar and linked fields, including same-name pairs across projects
+and cleared comments in JSON exports.
 Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
 images can build without write access to `/Volumes`. BSD and Linux musl
 builds keep FerretDB test data out of downloads, and startup retries a
