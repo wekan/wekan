@@ -384,7 +384,9 @@ external media and caption keys to select this check.
 
 Set `WEKAN_LIVE_JIRA_PANEL_ISSUE` to check panels separately. Include a
 code block, divider, and block link card in panels both inside and outside
-a table. Include a divider in a table cell’s expandable section. The panel
+a table. Use wrapped code and hidden line numbers where available.
+The check compares each code block including its display settings.
+Include a divider in a table cell’s expandable section. The panel
 issue takes precedence over the alignment, indentation, and main description keys.
 
 Set `WEKAN_LIVE_JIRA_EXTERNAL_MEDIA_ISSUE` to check external media separately.

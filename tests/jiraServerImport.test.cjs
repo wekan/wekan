@@ -1504,7 +1504,7 @@ require('node:test').test('Jira Cloud table cells retain literal code and its la
   const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
   const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
   const code = '\n  const value = "<script>" | 2;\n\n\tconsole.log(value, "\\|", "&lt;", "javascript:");\n';
-  const block = { type: 'codeBlock', attrs: { language: 'TypeScript', localId: 'table code', uniqueId: 'table revision' }, content: [{ type: 'text', text: code }] };
+  const block = { type: 'codeBlock', attrs: { language: 'TypeScript', localId: 'table code', uniqueId: 'table revision', wrap: false, hideLineNumbers: true }, content: [{ type: 'text', text: code }] };
   const doc = { type: 'doc', version: 1, content: [{ type: 'table', content: [
     { type: 'tableRow', content: [{ type: 'tableCell', content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Example' }] }, block, { type: 'codeBlock' },
@@ -1514,6 +1514,7 @@ require('node:test').test('Jira Cloud table cells retain literal code and its la
   assert.match(imported, /data-jira-cell-block="code-TypeScript~table%20code"/);
   assert.match(imported, /data-jira-code-unique-id="table%20revision"/);
   assert.deepEqual(jiraCloudDescription(imported, null), doc);
+  assert.throws(() => jiraCloudDescription(imported.replace('false:true', 'true:true'), doc), /formatting/);
   const edited = imported.replace('console.log', 'console.warn');
   const sanitized = sanitizeInput(edited, { allowJiraTextColor: true, allowJiraCloudNodes: true });
   const written = jiraCloudDescription(sanitized, doc);
@@ -3069,7 +3070,7 @@ require('node:test').test('the Jira Cloud live check verifies panel blocks and t
     WEKAN_LIVE_JIRA_PANEL_ISSUE: 'test-5',
   };
   const makePanel = () => ({ type: 'panel', attrs: { panelType: 'note' }, content: [
-    { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'const x = 1;' }] },
+    { type: 'codeBlock', attrs: { language: 'js', wrap: true, hideLineNumbers: false }, content: [{ type: 'text', text: 'const x = 1;' }] },
     { type: 'rule' },
     { type: 'blockCard', attrs: { url: 'https://example.test/guide' } },
   ] });
@@ -3529,4 +3530,34 @@ require('node:test').test('read-only Jira Cloud check edits adjacent and nested 
   child.content.push({ type: 'paragraph', content: [text('More')] });
   doc.content.splice(1, 0, { type: 'paragraph', content: [text('Gap')] });
   await assert.rejects(run(), /adjacent task lists/);
+});
+
+require('node:test').test('Cloud code edits retain explicit wrapping and line-number settings independently', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const render = doc => jiraTextToMarkdown(doc, adfPlainText);
+  for (const wrap of [true, false, undefined]) {
+    for (const hideLineNumbers of [true, false, undefined]) {
+      const flags = { ...(wrap !== undefined ? { wrap } : {}),
+        ...(hideLineNumbers !== undefined ? { hideLineNumbers } : {}) };
+      if (!Object.keys(flags).length) continue;
+      for (const [attrs, ending] of [[flags, '\n'], [{ language: 'js', localId: 'a', uniqueId: 'b', ...flags }, '']]) {
+        const document = text => ({ type: 'doc', version: 1, content: [
+          { type: 'codeBlock', attrs, content: [{ type: 'text', text: text + ending }] },
+        ] });
+        const doc = document('before');
+        const md = render(doc);
+        assert.deepEqual(jiraCloudDescription(md, null), doc);
+        const edited = md.replace('before', 'after');
+        assert.deepEqual(jiraCloudDescription(edited, doc), document('after'));
+        const lost = md.replace(/ ?jira-code-display:\S+/, '');
+        assert.throws(() => jiraCloudDescription(lost, doc), /formatting/);
+        assert.throws(() => assertEquivalentDescription(md, lost), /formatting/);
+        assert.throws(() => jiraCloudDescription(md.replace(/jira-code-display:\S+/, 'jira-code-display:default:default'), null), /formatting/);
+        assert.throws(() => jiraCloudDescription(md,
+          { ...doc, content: [{ ...doc.content[0], attrs: { ...attrs, wrap: 'true' } }] }), /formatting/);
+      }
+    }
+  }
 });

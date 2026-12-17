@@ -30,6 +30,18 @@ const listItemBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const textColorHex = /^#[a-f0-9]{6}$/i;
 const safeLanguage = /^[a-z0-9_+.#-]{1,32}$/i;
 const jiraBreakTag = /^<br(?: data-jira-hard-break-text="(true)")?\s*\/?>$/;
+const codeDisplaySuffix = /(?:^| )jira-code-display:((?:true|false|default):(?:true|false|default))$/;
+
+function readCodeDisplay(value) {
+  if (!value) return {};
+  const [wrap, hide] = value.split(':');
+  if (wrap === 'default' && hide === 'default') unsupported();
+  return {
+    ...(wrap !== 'default' ? { wrap: wrap === 'true' } : {}),
+    ...(hide !== 'default' ? { hideLineNumbers: hide === 'true' } : {}),
+  };
+}
+
 const jiraCloudCodeFence = /^(?:([a-zA-Z0-9_+.#-]{1,32}) )?(?:jira-code-id:([^:\s]+)(:no-eol)?|(jira-code-no-eol)|jira-code-unique-id:([^:\s]+)(?::local:([^:\s]+))?(:no-eol)?)$/;
 const wikiAnchorTag = /^<span data-jira-anchor="([A-Za-z0-9%_.-]+)">$/;
 const jiraLinkMetadataMarker = /^<!-- jira-link-metadata:([^\s<>]+) -->$/;
@@ -267,7 +279,9 @@ function assertEditableBlock(block, inlineCards, inTableCell = false, allowConta
     if ((block.marks?.length && !jiraAdfTextLayout(block)) || Object.keys(block.attrs || {}).some(attr =>
       !((attr === 'localId' && validJiraAdfLocalId(block.attrs.localId)) ||
         (block.type === 'heading' && attr === 'level') ||
-        (block.type === 'codeBlock' && (attr === 'language' || (attr === 'uniqueId' && validJiraAdfLocalId(block.attrs.uniqueId))))))) unsupported();
+        (block.type === 'codeBlock' && (attr === 'language' ||
+          (['wrap', 'hideLineNumbers'].includes(attr) && typeof block.attrs[attr] === 'boolean') ||
+          (attr === 'uniqueId' && validJiraAdfLocalId(block.attrs.uniqueId))))))) unsupported();
     if (block.type === 'heading' && (!Number.isInteger(block.attrs?.level) || block.attrs.level < 1 || block.attrs.level > 6)) unsupported();
     if (block.type === 'codeBlock' && block.attrs?.language && !safeLanguage.test(block.attrs.language)) unsupported();
     for (const node of block.content || []) {
@@ -577,7 +591,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia, mediaRefer
   return content;
 }
 
-const jiraCellBlockStart = /^<span data-jira-cell-block="(p|card|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)(?:~([^"<>]+))?"(?: data-jira-code-unique-id="([^"<>\s]+)")?(?: data-jira-(?:text-align="(center|end)"|text-indent="([1-6])"|text-size="(small)"))?>$/;
+const jiraCellBlockStart = /^<span data-jira-cell-block="(p|card|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)(?:~([^"<>]+))?"(?: data-jira-code-unique-id="([^"<>\s]+)")?(?: data-jira-code-display="((?:true|false|default):(?:true|false|default))")?(?: data-jira-(?:text-align="(center|end)"|text-indent="([1-6])"|text-size="(small)"))?>$/;
 const wikiRuleMarker = /^<!-- jira-wiki-rule:([01]):([01]) -->$/;
 const wikiHeadingMarker = /^<!-- jira-wiki-heading:((?:%20|%09)*):([01]):([01]) -->$/;
 const wikiTableMarker = /^<!-- jira-wiki-table:([01]):([01])(:body)?(?::headers=([01]+))?(?::widths=([1-9]\d*(?:,[1-9]\d*)*))? -->$/;
@@ -649,9 +663,9 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGro
     }
     const blockTag = opener?.type === 'html_inline' && jiraCellBlockStart.exec(opener.content);
     if (!blockTag) unsupported();
-    const [, kind, encodedId, encodedUniqueId, align, indent, size] = blockTag;
+    const [, kind, encodedId, encodedUniqueId, display, align, indent, size] = blockTag;
     if (size && kind !== 'p') unsupported();
-    if ((encodedUniqueId && !kind.startsWith('code')) ||
+    if (((encodedUniqueId || display) && !kind.startsWith('code')) ||
         ((align || indent) && (kind === 'card' || kind.startsWith('code')))) unsupported();
     const start = index;
     let depth = 1;
@@ -674,7 +688,7 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGro
             unsupported();
           }).join('');
           const attrs = { ...(language ? { language } : {}), ...readLocalIdAttribute(encodedId),
-            ...readLocalIdAttribute(encodedUniqueId, 'uniqueId') };
+            ...readLocalIdAttribute(encodedUniqueId, 'uniqueId'), ...readCodeDisplay(display) };
           return { type: 'codeBlock', ...(Object.keys(attrs).length ? { attrs } : {}),
             ...(code ? { content: [{ type: 'text', text: code }] } : {}) };
         }
@@ -1051,9 +1065,11 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       } else if (token.type === 'fence' || token.type === 'code_block') {
         const info = token.info?.trim();
         const adjacency = wiki && wikiFenceAdjacency.exec(info || '');
-        const fenceMarker = jiraCloudCodeFence.exec(info || '');
+        const display = !wiki && codeDisplaySuffix.exec(info || '');
+        const header = display ? info.slice(0, display.index) : info;
+        const fenceMarker = jiraCloudCodeFence.exec(header || '');
         const codeMarker = !wiki || fenceMarker?.[4] ? fenceMarker : null;
-        const language = codeMarker ? codeMarker[1] : adjacency ? info.slice(0, adjacency.index) : info;
+        const language = codeMarker ? codeMarker[1] : adjacency ? info.slice(0, adjacency.index) : header;
         const code = codeMarker?.[3] || codeMarker?.[4] || codeMarker?.[7] ? token.content.replace(/\n$/, '') : token.content;
         const attrs = wiki && wikiMacroFence(language);
         if (!attrs && language && !safeLanguage.test(language)) unsupported();
@@ -1062,10 +1078,11 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         const joinAfter = adjacency?.[3];
         content.push({
           type: 'codeBlock',
-          ...(language || adjacency || codeMarker?.[2] || codeMarker?.[5] ? { attrs: {
+          ...(language || display || adjacency || codeMarker?.[2] || codeMarker?.[5] ? { attrs: {
             ...(attrs || (language ? { language } : {})),
             ...readLocalIdAttribute(codeMarker?.[2] ?? codeMarker?.[6]),
             ...readLocalIdAttribute(codeMarker?.[5], 'uniqueId'),
+            ...readCodeDisplay(display?.[1]),
             ...(indentation ? { wikiMacroIndent: decodeURIComponent(indentation) } : {}),
             ...(joinBefore ? { joinBefore: true } : {}), ...(joinAfter ? { joinAfter: true } : {}),
           } } : {}),
@@ -1220,7 +1237,7 @@ function* jiraCodeBlocks(node) {
 function preserveJiraCodeLineEndings(previous, doc) {
   const sources = new Map();
   const keyOf = ({ attrs }, text) =>
-    JSON.stringify([attrs?.language, attrs?.localId, attrs?.uniqueId, text.replace(/\r\n?/g, '\n')]);
+    JSON.stringify([attrs?.language, attrs?.localId, attrs?.uniqueId, attrs?.wrap, attrs?.hideLineNumbers, text.replace(/\r\n?/g, '\n')]);
 
   for (const block of jiraCodeBlocks(previous)) {
     if (!block.content?.every(node => node.type === 'text' && !node.marks?.length)) continue;
@@ -1355,6 +1372,10 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
         ...textLayouts(child)];
     });
     if (JSON.stringify(textLayouts(previous)) !== JSON.stringify(textLayouts(doc))) unsupported();
+    const displays = tree => [...jiraCodeBlocks(tree)].flatMap(({ attrs }) =>
+      attrs?.wrap !== undefined || attrs?.hideLineNumbers !== undefined
+        ? [[attrs.localId, attrs.uniqueId, attrs.wrap, attrs.hideLineNumbers]] : []);
+    if (JSON.stringify(displays(previous)) !== JSON.stringify(displays(doc || { content: [] }))) unsupported();
     const uniqueCodeIds = node => (node?.content || []).flatMap(child =>
       child.type === 'codeBlock' && child.attrs?.uniqueId !== undefined ? [child.attrs.uniqueId] : uniqueCodeIds(child));
     if (JSON.stringify(uniqueCodeIds(previous)) !== JSON.stringify(uniqueCodeIds(doc))) unsupported();
@@ -1692,8 +1713,10 @@ function assertEquivalentDescription(markdown, canonical) {
     }
     const codeMarkers = tokens.filter(token => token.type === 'fence' || token.type === 'code_block')
       .flatMap((token, index) => {
-        const marker = jiraCloudCodeFence.exec(token.info?.trim() || '');
-        return marker ? [[index, ...marker.slice(2)]] : [];
+        const info = token.info?.trim() || '';
+        const display = codeDisplaySuffix.exec(info);
+        const marker = jiraCloudCodeFence.exec(display ? info.slice(0, display.index) : info);
+        return marker || display ? [[index, ...(marker?.slice(2) || []), display?.[1]]] : [];
       });
     return JSON.stringify([parser.renderer.render(tokens, parser.options, env), codeMarkers]);
   };

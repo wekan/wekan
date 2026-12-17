@@ -512,7 +512,8 @@ Completed import, export and sync changes are recorded in the
     expandable section and table disclosure. Confirm Jira retains the size.
     Use its panel issue option to verify outgoing code blocks, dividers and
     block link cards in panels, and dividers in table disclosures, before
-    testing the write.
+    testing the write. Include wrapped code and hidden line numbers and
+    verify that Jira keeps both settings after a code edit.
     Use its external media issue option to verify the outgoing media blocks
     in an expandable section and a table cell before testing the write.
     Include a media group with an external image and an uploaded file.

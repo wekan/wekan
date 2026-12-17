@@ -1402,7 +1402,11 @@ export sanitization.
 Jira Cloud code blocks retain their language and optional local and unique
 IDs in Markdown, including code blocks inside tables. API export and
 Description List Sync restore the IDs when rebuilding the ADF and retain whether the
-code ended with a newline.
+code ended with a newline. The `jira-code-display:` marker records line
+wrapping and hidden line numbers in that order. Each setting can be
+`true`, `false` or `default` (unspecified). Table cells use the same
+values in `data-jira-code-display`. Keep these markers when editing code.
+See the [ADF schema](https://go.atlassian.com/adf-json-schema) and the
 [Jira ADF codeBlock node](https://developer.atlassian.com/platform/framework/adf-builder/reference/nodes/codeBlock/).
 
 A standalone Jira Cloud Smart Link with a URL imports as a clickable Markdown

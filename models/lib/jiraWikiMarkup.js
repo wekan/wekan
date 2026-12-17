@@ -225,6 +225,13 @@ export function decodeJiraWikiAnchor(value) {
   return undefined;
 }
 
+// Preserve omitted settings separately from an explicit false.
+function codeDisplay(attrs) {
+  const values = [attrs?.wrap, attrs?.hideLineNumbers];
+  return values.some(value => typeof value === 'boolean')
+    ? values.map(value => typeof value === 'boolean' ? String(value) : 'default').join(':') : '';
+}
+
 function fence(body, lang, { preserveBlankLines = false } = {}) {
   const text = preserveBlankLines ? body : body.replace(/^\n+|\n+$/g, '');
   const longest = (text.match(/`+/g) || []).reduce((length, run) => Math.max(length, run.length), 2);
@@ -820,7 +827,9 @@ function adfTableCellMarkdown(cell, readText) {
       const localId = validJiraAdfLocalId(block.attrs?.localId) ? '~' + encodeURIComponent(block.attrs.localId) : '';
       const uniqueId = validJiraAdfLocalId(block.attrs?.uniqueId)
         ? ` data-jira-code-unique-id="${encodeURIComponent(block.attrs.uniqueId)}"` : '';
-      return `<span data-jira-cell-block="${kind}${localId}"${uniqueId}>${body}</span>`;
+      const display = codeDisplay(block.attrs);
+      const settings = display ? ` data-jira-code-display="${display}"` : '';
+      return `<span data-jira-cell-block="${kind}${localId}"${uniqueId}${settings}>${body}</span>`;
     }
     const kind = block.type === 'heading' ? `h${block.attrs.level}` : 'p';
     const body = readText({ type: 'doc', content: adfMarkdownContent(block.content || [], readText) });
@@ -1271,7 +1280,8 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
         (validJiraAdfLocalId(localId) ? ':local:' + encodeURIComponent(localId) : '')
       : validJiraAdfLocalId(localId) ? 'jira-code-id:' + encodeURIComponent(localId) : '';
     const metadata = ids ? ids + (noFinalNewline ? ':no-eol' : '') : noFinalNewline ? 'jira-code-no-eol' : '';
-    const info = [safeLanguage, metadata].filter(Boolean).join(' ');
+    const display = codeDisplay(node.attrs);
+    const info = [safeLanguage, metadata, display && 'jira-code-display:' + display].filter(Boolean).join(' ');
     return { type: 'text', text: '\n' + fence(code, info, { preserveBlankLines: true }) + '\n\n' };
   }
   if (node.type === 'text' && typeof node.text === 'string') {
