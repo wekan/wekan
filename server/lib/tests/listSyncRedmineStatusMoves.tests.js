@@ -103,14 +103,16 @@ describe('Redmine mapped status List Sync', function () {
       const project = { id: 17, name: 'Release project' };
       const open = { id: 1, name: 'Review', is_closed: false };
       const closed = { id: 2, name: 'Reviewed', is_closed: true };
-      const relation = { id: 1, issue_id: 32, issue_to_id: 31, relation_type: 'blocks' };
-      const parent = { id: 31, subject: 'Release', project, status: open, relations: [relation] };
+      const relation = { id: 1, issue_id: 32, issue_to_id: 33, relation_type: 'blocks' };
+      // Redmine forbids a direct relation between an ancestor and descendant.
+      const parent = { id: 31, subject: 'Release', project, status: open, relations: [] };
+      const dependency = { id: 33, subject: 'Packaging', project, status: open, relations: [relation] };
       const child = { id: 32, subject: 'Release notes', project, status: open, parent: { id: parent.id }, relations: [relation] };
       const choices = axis === 'status' ? [open, closed] : axis === 'tracker'
         ? [{ id: 7, name: 'Bug' }, { id: 8, name: 'Feature' }]
         : [{ id: 3, name: 'Normal' }, { id: 4, name: 'High' }];
       if (axis === 'tracker') project.trackers = choices;
-      parent[axis] = child[axis] = choices[0];
+      dependency[axis] = parent[axis] = child[axis] = choices[0];
       let visible = true;
       const request = async (address, options) => {
         const target = new URL(address);
@@ -124,7 +126,7 @@ describe('Redmine mapped status List Sync', function () {
         assert.equal(target.searchParams.get('include'), 'relations');
         assert.equal(target.searchParams.get('subproject_id'), '!*');
         if (axis !== 'status') assert.equal(target.searchParams.get('status_id'), '*');
-        const issues = (visible ? [parent, child] : [parent]).filter(issue =>
+        const issues = (visible ? [parent, dependency, child] : [parent, dependency]).filter(issue =>
           String(issue[axis].id) === target.searchParams.get(axis + '_id'));
         return { issues, offset: 0, total_count: issues.length };
       };
@@ -144,11 +146,12 @@ describe('Redmine mapped status List Sync', function () {
             type: 'redmineapi', url, projectKey, token: 'fixture', fields: ['title', 'dependencies', 'subtasks', 'dueComplete'],
           }));
         }
-        assert.equal((await run(openList)).created, 2);
+        assert.equal((await run(openList)).created, 3);
         const original = await byIssue(child);
         const parentCard = await byIssue(parent);
+        const linkedCard = await byIssue(dependency);
         assert.equal(original.syncParentId, parentCard._id);
-        assert.deepEqual(original.cardDependencies.map(edge => edge.cardId), [parentCard._id]);
+        assert.deepEqual(original.cardDependencies.map(edge => edge.cardId), [linkedCard._id]);
         await Cards.rawCollection().updateOne({ _id: original._id }, { $set: { description: 'Local note' } });
         child.status = closed;
         child[axis] = choices[1];
@@ -160,14 +163,14 @@ describe('Redmine mapped status List Sync', function () {
         const moved = await run(closedList);
         assert.equal(moved.moved, 1, JSON.stringify(moved));
         const current = await byIssue(child);
-        assert.equal(await Cards.rawCollection().countDocuments({ boardId }), 2);
+        assert.equal(await Cards.rawCollection().countDocuments({ boardId }), 3);
         assert.equal(current._id, original._id);
         assert.equal(current.listId, closedList);
         assert.equal(current.description, 'Local note');
         assert.equal(current.dueComplete, true);
         assert.equal(current.syncParentId, parentCard._id);
         assert.deepEqual(current.cardDependencies, original.cardDependencies);
-        child.relations = [];
+        child.relations = dependency.relations = [];
         await run(closedList);
         assert.deepEqual((await byIssue(child)).cardDependencies, []);
       } finally {
