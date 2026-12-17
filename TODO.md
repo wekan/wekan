@@ -621,7 +621,8 @@ not have:
   card moves with its local edits. Verify a copy with a new ID gets its own
   card and that a missing page stays in place.
 - Verify Notion status mappings on a live data source with renamed statuses.
-  Move a page between mapped statuses and sync the old status first.
+  Before the first Sync, rename a page, clear its dates and tags, and
+  move it between mapped statuses. Sync the old status first.
   Check the card ID, local edits, and relations from both mapped lists.
   Repeat with a connection that cannot see the page.
 - Verify Wrike status mappings on a live account with account-wide and

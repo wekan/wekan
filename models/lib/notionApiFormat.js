@@ -64,6 +64,12 @@ export function parseNotionApi(document) {
       ...(Array.isArray(page.tags) ? { tags: page.tags } : {}),
       ...(typeof page.complete === 'boolean' ? { due_complete: page.complete } : {}),
       ...(page.created ? { date_creation: page.created } : {}),
+      // A linked import needs the same explicit clears as the first Sync.
+      ...(isNotionId(document.source.id) ? {
+        ...(page.start !== undefined ? { startDate: page.start ?? '' } : {}),
+        ...(page.due !== undefined ? { dueDate: page.due ?? '' } : {}),
+        ...(page.bodyOmitted || page.descriptionUnavailable ? { notionBodyOmitted: true } : {}),
+      } : {}),
       ...(page.start ? { date_started: page.start } : {}),
       ...(page.due ? { date_due: page.due } : {}),
     };

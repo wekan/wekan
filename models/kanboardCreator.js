@@ -305,7 +305,7 @@ export class KanboardCreator {
       // Keep the values read by the API import
       // so the normal three-way merge can distinguish a rename from a local edit.
       if ([
-        'azuredevopsapi', 'businessmapapi', 'kanbanflow', 'meistertaskapi', 'mslistsapi', 'onenote', 'openproject', 'planeapi',
+        'azuredevopsapi', 'businessmapapi', 'kanbanflow', 'meistertaskapi', 'mslistsapi', 'notionapi', 'onenote', 'openproject', 'planeapi',
         'plannerapi', 'quireapi', 'taiga', 'teamworkapi', 'ticktickapi', 'todoistapi', 'youtrackapi', 'zenkit',
       ].includes(cardToCreate.syncSourceType)) {
         cardToCreate.syncLastSource = {
@@ -318,8 +318,15 @@ export class KanboardCreator {
           ...(typeof task.dueDate === 'string'
             ? { dueDate: task.dueDate } : {}),
           ...(typeof task.due_complete === 'boolean' ? { dueComplete: task.due_complete } : {}),
-          ...(typeof task.description === 'string' ? { description: plan.card.description } : {}),
         };
+        if (typeof task.description === 'string') {
+          if (cardToCreate.syncSourceType !== 'notionapi') {
+            cardToCreate.syncLastSource.description = plan.card.description;
+          } else if (Meteor.isServer && !task.notionBodyOmitted) {
+            const { setSyncDescriptionBaseline } = require('/models/lib/listSyncTextMerge');
+            setSyncDescriptionBaseline(cardToCreate.syncLastSource, 'notionapi', plan.card.description);
+          }
+        }
       }
       if (this.source === 'openproject' && task.cardKind) cardToCreate.cardKind = task.cardKind;
       if (this.source === 'openproject' && task.splitDone && cardToCreate.listId) {
@@ -332,7 +339,7 @@ export class KanboardCreator {
         if (label) cardToCreate.labelIds.push(label._id);
       }
       if (cardToCreate.labelIds.length && [
-        'azuredevopsapi', 'businessmapapi', 'meistertaskapi', 'planeapi', 'plannerapi',
+        'azuredevopsapi', 'businessmapapi', 'meistertaskapi', 'notionapi', 'planeapi', 'plannerapi',
         'quireapi', 'teamworkapi', 'youtrackapi', 'zenkit',
       ].includes(cardToCreate.syncSourceType)) {
         cardToCreate.syncLabelIds = [...cardToCreate.labelIds];

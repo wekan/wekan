@@ -47,8 +47,25 @@ test('Notion searches data sources and queries all pages with the integration to
   assert.deepEqual(result.columns, [{ title: 'Doing' }, { title: 'Done' }]);
   assert.deepEqual(result.tasks, [{
     title: 'Inspect pump', description: 'Read gauge\n\n## Checklist\n- Read pressure', ref: card.id, externalId: card.id, column_name: 'Doing',
+    notionBodyOmitted: true, startDate: '2026-11-29T00:00:00.000Z', dueDate: '2026-12-03T00:00:00.000Z',
     tags: ['Maintenance'], date_started: '2026-11-29T00:00:00.000Z', date_due: '2026-12-03T00:00:00.000Z',
   }]);
+});
+
+test('Notion linked imports distinguish cleared dates from unread fields', async () => {
+  const { parseNotionApi } = await import('../models/lib/notionApiFormat.js');
+  const task = fields => parseNotionApi({
+    source: { id, title: 'Pumps', name: 'Pumps' },
+    pages: [{ id: card.id, title: 'Inspect pump', ...fields }],
+  }).tasks[0];
+  const cleared = task({ start: null, due: null });
+  assert.equal(cleared.startDate, '');
+  assert.equal(cleared.dueDate, '');
+  assert.equal(cleared.notionBodyOmitted, undefined);
+  const unread = task({ descriptionUnavailable: true });
+  assert.equal(unread.startDate, undefined);
+  assert.equal(unread.dueDate, undefined);
+  assert.equal(unread.notionBodyOmitted, true);
 });
 
 test('Notion refuses incomplete results, wrong parents and duplicate pages rather than syncing a partial list', async () => {
