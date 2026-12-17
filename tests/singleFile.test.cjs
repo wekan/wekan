@@ -960,8 +960,8 @@ test('recovery inventory includes staged v13.67 executables and partial best-eff
     'bash', ['releases/expected-assets.sh', version, '--published-assets'],
     { cwd: ROOT, encoding: 'utf8', input: names.join('\n') },
   ).trim().split('\n');
-  const staged = ['amd64', 'arm64', 'mac-arm64', 'mac-x64', 'freebsd-arm64']
-    .map(target => `single-file ${target} wekan-13.67-${target}-single-file sums`);
+  const staged = ['amd64', 'arm64', 'mac-arm64', 'mac-x64', 'freebsd-arm64', 'riscv64', 'ppc64le', 'win64', 'win-arm64']
+    .map(target => `single-file ${target} wekan-13.67-${target}-single-file${target.startsWith('win') ? '.exe' : ''} sums`);
   staged.push('repack mac-x64 wekan-13.67-mac-x64.zip sums', 'bsd freebsd-arm64 wekan-13.67-freebsd-arm64.zip sums');
   staged.push('extra armv7 wekan-13.67-armv7.zip sums', 'repack win32 wekan-13.67-win32.zip sums');
   for (const os of ['freebsd', 'netbsd', 'openbsd']) staged.push(`bsd ${os}-x64 wekan-13.67-${os}-x64.zip sums`);
@@ -981,7 +981,7 @@ test('recovery inventory includes staged v13.67 executables and partial best-eff
   for (const suffix of ['', '.sha256sum']) {
     assert.ok(inventory('13.68', ['wekan-13.68-armv7.zip' + suffix]).includes('extra armv7 wekan-13.68-armv7.zip sums'));
   }
-  assert.ok(!other.some(row => /^(repack (mac-x64|win32)|single-file (amd64|arm64|mac-x64|mac-arm64)) /.test(row)));
+  assert.ok(!other.some(row => /^(repack (mac-x64|win32)|single-file (amd64|arm64|mac-x64|mac-arm64|riscv64|ppc64le|win64|win-arm64)) /.test(row)));
   assert.ok(other.includes('bsd freebsd-arm64 wekan-13.68-freebsd-arm64.zip sums'));
   assert.ok(other.includes('single-file freebsd-arm64 wekan-13.68-freebsd-arm64-single-file sums'));
   for (const target of ['win32', 'mac-x64']) {

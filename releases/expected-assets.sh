@@ -219,7 +219,10 @@ with open(catalog, encoding="utf-8") as source:
             continue
         archive = row["zip"].format(version=version)
         # The cancelled v13.67 run left these verified builds staged locally.
-        staged = version == "13.67" and target in {"amd64", "arm64", "mac-arm64", "mac-x64"}
+        staged = version == "13.67" and target in {
+            "amd64", "arm64", "mac-arm64", "mac-x64",
+            "riscv64", "ppc64le", "win64", "win-arm64",
+        }
         # These native jobs can skip unavailable runtimes. A partial upload
         # or a published executable establishes that the ZIP was built.
         if target in {"mac-x64", "win32", "armv7"} and (version == "13.67" or published.intersection(
