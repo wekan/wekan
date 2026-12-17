@@ -19,6 +19,9 @@ Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
 images can build without write access to `/Volumes`. BSD and Linux musl
 builds keep FerretDB test data out of downloads, and startup retries a
 schema check once if SQLite reports a concurrent schema change.
+Admin CSV downloads keep session tokens out of links. The Problems
+summary shows board repair progress and lets admins resolve duplicate
+card numbers one card at a time.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

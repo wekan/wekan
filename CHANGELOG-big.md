@@ -112,6 +112,21 @@ Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
 images can build without write access to `/Volumes`. BSD and Linux musl
 builds keep FerretDB test data out of downloads, and startup retries a
 schema check once if SQLite reports a concurrent schema change.
+Admin CSV downloads keep session tokens out of links. The Problems
+summary shows board repair progress and lets admins resolve duplicate
+card numbers one card at a time.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0caa152ecb1809f0a794825fccd6847dae7bb07c">Protect admin CSV downloads and repair card references</a>. Thanks to xet7.</summary>
+
+Admin CSV requests now require the Authorization header. Broken cards
+get a list on their own swimlane or a shared list. A second check after
+insertion catches concurrent card number collisions. Admins can confirm
+repairs for missing parent links and mismatched checklist items on the
+same board. The summary removes duplicate warnings and improves Finnish
+report labels.
+
+</details>
 
 This release fixes the following import and Sync issues:
 
