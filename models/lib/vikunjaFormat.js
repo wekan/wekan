@@ -606,15 +606,46 @@ export function parseVikunjaExport(input) {
   };
 }
 
+import { distinctTaskListTitles } from './taskListTitles.js';
+
+function manualLayout(data) {
+  const { view, buckets } = data.layout || {};
+  const valid = value => (typeof value === 'string' || Number.isSafeInteger(value)) && /^[1-9]\d{0,14}$/.test(value);
+  if (!valid(view) || !Array.isArray(buckets) || !buckets.length ||
+      buckets.some(row => !valid(row?.id) || typeof row.title !== 'string' || !row.title.trim())) return;
+  const ordered = buckets.slice().sort(byPosition);
+  const names = distinctTaskListTitles(new Map(ordered.map(row => [String(row.id), row.title.trim()])));
+  if (names.size !== buckets.length) return;
+  const assigned = new Map();
+  for (const task of data.tasks) {
+    if (!Array.isArray(task?.buckets)) return;
+    const matches = task.buckets.filter(row => String(row?.project_view_id) === String(view));
+    if (matches.length !== 1 || !names.has(String(matches[0].id))) return;
+    assigned.set(String(task.id), names.get(String(matches[0].id)));
+  }
+  return {
+    assigned,
+    columns: ordered.map(row => ({ title: names.get(String(row.id)),
+      ...(Number.isSafeInteger(row.limit) && row.limit > 0 ? { task_limit: row.limit } : {}) })),
+    importStatusIds: Object.fromEntries([...names].map(([id, title]) => [title, view + '/' + id])),
+  };
+}
+
 export function parseVikunjaApi(data) {
   if (data?.vikunjaApi !== true || !isObject(data.project) || !Array.isArray(data.tasks)) {
     throw new Error('Vikunja API data must contain the selected project and its tasks.');
   }
   const parsed = parseVikunjaExport({ vikunjaApi: true, data: [{ ...data.project, tasks: data.tasks }] });
+  const layout = manualLayout(data);
+  if (layout) {
+    parsed.columns = layout.columns;
+    parsed.importStatusIds = layout.importStatusIds;
+  }
   const source = new Map(data.tasks.filter(isObject).map(task => [String(task.id), task]));
   for (const task of parsed.tasks) {
     if (!/^[1-9]\d{0,14}$/.test(task.ref || '')) continue;
     task.externalId = task.ref;
+    if (layout) task.column_name = layout.assigned.get(task.ref);
     const raw = source.get(task.ref);
     if (isObject(raw.related_tasks)) {
       task.parent_ref ??= null;

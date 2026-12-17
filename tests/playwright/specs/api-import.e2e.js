@@ -420,6 +420,11 @@ const syncFormFixtures = [
       statusOptions: [{ id: 'to%2Fdo', title: 'Review (to/do)' }, { id: 'other', title: 'Review (other)' }] },
       pages: [{ id: '00aa1234-1234-1234-1234-123456789abd', title: 'Form issue', status: 'Review (to/do)', statusId: 'to%2Fdo' }],
       nextImportBodyAfter: null } },
+  { type: 'vikunjaapi', url: 'https://vikunja.example.test/service', id: '12', externalId: '30',
+    columnId: '5/20', data: { vikunjaApi: true, project: { id: 12, title: 'Form project' },
+      layout: { view: '5', buckets: [{ id: 20, title: 'Review', limit: 3 }, { id: 21, title: 'Review' }] },
+      tasks: [{ id: 30, project_id: 12, title: 'Form issue', buckets: [{ project_view_id: 5, id: 20 }],
+        comments: [{ id: 17, comment: 'Comment' }] }] } },
   { type: 'focalboardapi', url: 'https://boards.example.test', id: 'B1', externalId: 'C1',
     columnId: 'status/O1', data: { board: { id: 'B1', title: 'Form project', cardProperties: [
       { id: 'status', name: 'Status', type: 'select', options: [{ id: 'O1', value: 'Review' }, { id: 'O2', value: 'Review' }] },
@@ -546,6 +551,11 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           const child = db.findOne('cards', { boardId, syncExternalId: type === 'asana' ? '22' : '902' });
           expect(child.syncSourceKey).toBe(card.syncSourceKey);
           expect(child.parentId).toBe(card._id);
+        }
+        if (!edited && type === 'vikunjaapi') {
+          expect(db.findOne('lists', { boardId, title: 'Review (21)' }).importSyncStatus.statusId).toBe('5/21');
+          expect(db.findOne('lists', { _id: card.listId }).wipLimit.value).toBe(3);
+          expect(db.findOne('card_comments', { cardId: card._id }).syncCommentId).toBe('vikunja:17');
         }
         if (!edited && type === 'focalboardapi') {
           expect(db.findOne('lists', { boardId, title: 'Review (O2)' }).importSyncStatus.statusId).toBe('status/O2');
@@ -682,7 +692,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           await expect(form.locator('#board-sync-source-lists option[value="target"]')).toHaveAttribute('label', 'Workflow target');
           expect(await page.evaluate(() => window.__columnLookup)).toEqual([boardId, type, type === 'kanbanflow' ? '' : project.id]);
           if (columnId) {
-            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'deck', 'planka', 'kanboard', 'zenkit', 'focalboardapi', 'wrikeapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
+            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'deck', 'planka', 'kanboard', 'zenkit', 'focalboardapi', 'vikunjaapi', 'wrikeapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
             expect(JSON.parse(card.syncSourceKey)).toEqual([type, url, cardScope]);
             await expect(form.locator('[data-list-id="' + card.listId + '"]')).toHaveValue(projectKey);
           }

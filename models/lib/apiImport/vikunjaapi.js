@@ -183,7 +183,7 @@ function inBucket(task, viewId, bucketId) {
   return buckets.length === 1 && idOf(buckets[0].id) === bucketId;
 }
 
-async function fetchProject(get, id, viewId, bucketId) {
+async function fetchProject(get, id, viewId, bucketId, importLayout = false) {
   const projectId = idOf(id);
   if (!projectId) throw new Error('Choose a Vikunja project.');
   const project = await readProject(get, projectId);
@@ -197,11 +197,33 @@ async function fetchProject(get, id, viewId, bucketId) {
   if (bucketId && !(await readBuckets(get, projectId, viewId)).some(bucket => idOf(bucket.id) === bucketId)) {
     throw new Error('Vikunja did not confirm the selected bucket.');
   }
-  const query = bucketId ? '?' + new URLSearchParams({ filter: 'bucket_id = ' + bucketId, expand: 'buckets' }) : '';
-  const tasks = await collection(get, `/projects/${projectId}/views/${view.id}/tasks${query}`, MAX_VIKUNJA_TASKS,
+  // Import still reads every task from the unfiltered flat view. A manual
+  // Kanban view adds placement information without changing that scope.
+  const manual = importLayout && kanbanViews(project, 'manual').find(item =>
+    !item.filter?.filter && !item.filter?.s);
+  const query = bucketId ? '?' + new URLSearchParams({ filter: 'bucket_id = ' + bucketId, expand: 'buckets' })
+    : manual ? '?expand=buckets' : '';
+  const readTasks = suffix => collection(get, `/projects/${projectId}/views/${view.id}/tasks${suffix}`, MAX_VIKUNJA_TASKS,
     task => idOf(task?.project_id) === projectId && typeof task.title === 'string' && task.title.trim() &&
       (!bucketId || inBucket(task, viewId, bucketId)) ? idOf(task.id) : undefined);
-  return { vikunjaApi: true, ...(bucketId ? { syncManualBucket: true } : {}),
+  let expanded = Boolean(manual);
+  const tasks = await readTasks(query).catch(error => {
+    // Older servers can reject optional expansion. Never relax a Sync filter.
+    if (!expanded || ![400, 403, 422].includes(error?.status)) throw error;
+    expanded = false;
+    return readTasks('');
+  });
+  let layout;
+  if (expanded) {
+    const view = idOf(manual.id);
+    try {
+      const buckets = await readBuckets(get, projectId, view);
+      layout = { view, buckets: buckets.map(({ id, title, position, limit }) => ({ id, title, position, limit })) };
+    } catch (error) {
+      if (![403, 404].includes(error?.status)) throw error;
+    }
+  }
+  return { vikunjaApi: true, ...(layout ? { layout } : {}), ...(bucketId ? { syncManualBucket: true } : {}),
     project: { id: project.id, title: project.title },
     tasks: tasks.map(({ comments, ...task }) => task) };
 }
@@ -229,7 +251,7 @@ async function readTaskComments(get, tasks) {
 
 export async function fetch(credentials, id, request, fields = []) {
   const get = client(credentials, request);
-  const data = await fetchProject(get, id);
+  const data = await fetchProject(get, id, undefined, undefined, true);
   if (!fields.length || fields.includes('comments')) await readTaskComments(get, data.tasks);
   return data;
 }

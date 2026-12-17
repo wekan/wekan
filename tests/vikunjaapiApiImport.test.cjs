@@ -306,3 +306,56 @@ test('Vikunja filter bucket mappings survive reordering and reject ambiguous or 
   await assert.rejects(write, /missing or ambiguous/);
   assert.equal(writes, 1);
 });
+
+test('Vikunja imports confirmed manual buckets without narrowing the project task query', async () => {
+  const { fetch, fetchForSync } = await import('../models/lib/apiImport/vikunjaapi.js');
+  const { parseVikunjaApi } = await import('../models/lib/vikunjaFormat.js');
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity');
+  const credentials = { url: 'https://vikunja.example.test/service', token: 'fixture' };
+  const source = id => plannedApiImportSource('vikunjaapi', credentials.url, id);
+  assert.equal(source('12').projectKey, '12');
+  for (const id of ['12/5/20', '0', '01', '1234567890123456']) assert.equal(source(id), undefined);
+  const manual = { id: 5, project_id: 12, view_kind: 'kanban', bucket_configuration_mode: 'manual' };
+  const project = { id: 12, title: 'Board', views: [
+    { ...manual, id: 4, filter: { filter: 'done = false' } }, manual,
+    { id: 6, project_id: 12, view_kind: 'table' },
+  ] };
+  const buckets = [
+    { id: 20, title: 'Review', project_view_id: 5, position: 2, limit: 3 },
+    { id: 21, title: 'Review', project_view_id: 5, position: 1 },
+  ];
+  const task = { id: 30, title: 'Issue', project_id: 12, done: true, buckets: [buckets[0]] };
+  let mode;
+  const request = async address => {
+    const url = new URL(address);
+    if (url.pathname.endsWith('/projects/12')) return project;
+    if (url.pathname.endsWith('/views/5/buckets')) {
+      if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+      return buckets;
+    }
+    assert.ok(url.pathname.endsWith('/views/6/tasks'));
+    assert.equal(url.searchParams.has('filter'), false);
+    if (mode === 'legacy' && url.searchParams.has('expand')) throw Object.assign(new Error(), { status: 400 });
+    assert.equal(url.searchParams.get('expand'), ['legacy', 'sync'].includes(mode) ? null : 'buckets');
+    return { data: [task], resultCount: 1, totalPages: 1 };
+  };
+  const read = async () => parseVikunjaApi(await fetch(credentials, '12', request, ['title']));
+  const parsed = await read();
+  assert.deepEqual(parsed.columns, [{ title: 'Review (21)' }, { title: 'Review (20)', task_limit: 3 }]);
+  assert.equal(parsed.tasks[0].column_name, 'Review (20)');
+  assert.deepEqual(parsed.importStatusIds, { 'Review (20)': '5/20', 'Review (21)': '5/21' });
+  assert.equal(parsed.tasks[0].dueComplete, true);
+  for (const value of ['legacy', 'denied']) {
+    mode = value;
+    assert.equal((await read()).importStatusIds, undefined);
+  }
+  mode = 'sync';
+  assert.equal((await fetchForSync(credentials, '12', request, ['title'])).layout, undefined);
+  mode = 'incomplete';
+  for (const values of [[], buckets, [{ project_view_id: 5, id: 99 }]]) {
+    task.buckets = values;
+    const fallback = await read();
+    assert.equal(fallback.importStatusIds, undefined);
+    assert.equal(fallback.tasks[0].column_name, 'Done');
+  }
+});

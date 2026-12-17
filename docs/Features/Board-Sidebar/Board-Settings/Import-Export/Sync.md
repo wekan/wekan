@@ -2285,7 +2285,13 @@ missing from the state response stays in its current list.
 For **Vikunja**, enter the instance URL and an API token with permission
 to read projects and their tasks, then select a project. WeKan reads an
 unfiltered List, Table or Gantt view, including completed tasks. API import
-uses the existing Vikunja task importer. List Sync follows task IDs and can
+uses the first unfiltered manual Kanban view for list order, names and
+limits when every task has one confirmed bucket there. Otherwise, tasks
+stay grouped by completion. Import the fetched JSON unchanged to prefill
+the project and any confirmed bucket mappings in Sync. Enter your API
+token again to start Sync.
+
+List Sync follows task IDs and can
 mirror titles, descriptions, start dates, due dates and completion.
 Select **Labels**, **Subtasks** or **Dependencies** to mirror the
 corresponding task data. A confirmed removal clears links or labels

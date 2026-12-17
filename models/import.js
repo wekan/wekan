@@ -874,6 +874,10 @@ Meteor.methods({
         creator.importSyncSource = plannedApiImportSource(importSource, undefined, data.apiImportProject);
         importedBoard.importStatusIds = oneNoteSectionMappings(board.notebooks[0]);
       }
+      if (importSource === 'vikunjaapi' && data.apiImportProject === String(board.project?.id) && data.apiImportUrl) {
+        const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
+        creator.importSyncSource = plannedApiImportSource(importSource, data.apiImportUrl, data.apiImportProject);
+      }
       if (importSource === 'kanboard' && data.apiImportProject && data.apiImportUrl) {
         const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
         const { kanboardImportMapping } = require('./lib/apiImport/kanboard');
