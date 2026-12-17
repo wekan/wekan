@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.68 2026-12-17 WeKan ® release
 
 **In short:** A typo in a card member or assignee ID sent through the
 REST API no longer locks the caller out of WeKan.

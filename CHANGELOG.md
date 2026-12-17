@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.68 2026-12-17 WeKan ® release
 
 A typo in a card member or assignee ID sent through the
 REST API no longer locks the caller out of WeKan.
@@ -14,7 +14,7 @@ executable passed startup checks. Both served the sign-in page with
 bundled FerretDB. **Release All Missing** now checks the tagged Node.js
 version to detect skipped FreeBSD ARM64 builds.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.68](CHANGELOG-big.md#v1368-2026-12-17-wekan--release)
 
 # v13.67 2026-12-17 WeKan ® release
 
@@ -66,12 +66,3 @@ With self-registration off, only site admins can invite people to register
 unless an admin explicitly enables domain invitations.
 
 [All changes in v13.64](CHANGELOG-big.md#v1364-2026-12-16-wekan--release)
-
-# v13.63 2026-12-16 WeKan ® release
-
-WeKan checks the destination before saving a **template**.
-Domain sharing and automatic organization membership now
-require a **verified email address**. The recovered **RISC-V Snaps** for
-v13.60 passed startup and desktop registration under strict confinement.
-
-[All changes in v13.63](CHANGELOG-big.md#v1363-2026-12-16-wekan--release)
