@@ -10,7 +10,8 @@ make changes there.
 The recovered v13.64 **FreeBSD ARM64** ZIP and single-file
 executable passed startup checks. Both served the sign-in page with
 bundled FerretDB. **Release All Missing** now detects the skipped
-v13.65 FreeBSD ARM64 packages.
+v13.65 FreeBSD ARM64 packages. Snap startup now includes the running
+database when comparing MongoDB and FerretDB after migration.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

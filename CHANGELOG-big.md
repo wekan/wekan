@@ -102,7 +102,19 @@ Which databases WeKan supports
 **In short:** The recovered v13.64 **FreeBSD ARM64** ZIP and single-file
 executable passed startup checks. Both served the sign-in page with
 bundled FerretDB. **Release All Missing** now detects the skipped
-v13.65 FreeBSD ARM64 packages.
+v13.65 FreeBSD ARM64 packages. Snap startup now includes the running
+database when comparing MongoDB and FerretDB after migration.
+
+This release fixes the following Snap issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/951c1187ea3aaa97f49403c377465a9a3f99fbde">Keep live database results readable during Snap startup</a>. <a href="https://github.com/wekan/wekan/issues/7037">#7037</a>. Thanks to markusst1982 and xet7 !</summary>
+
+A status message made the comparison ignore the running database.
+With the reported data, WeKan now recognizes FerretDB as the newer
+copy and no longer claims a merge happened when none ran.
+
+</details>
 
 This release fixes the following release packaging issues:
 
