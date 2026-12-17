@@ -386,11 +386,10 @@ WeKan, so that all their data can be imported and shown in WeKan.
 Completed import, export and sync changes are recorded in the
 [Upcoming changelog](CHANGELOG-big.md#upcoming-wekan--release).
 
-- **One Import / Export / Sync in every hamburger menu** (asked 2026-11-28):
-  the swimlane's, the list's, the card's and the board's menus each offer
-  Import, Export and Sync with any program that can, choosing the program and
-  typing its API key, token or password in the popup. Extend board-wide
-  mapping to additional provider-specific filters.
+- **Provider coverage for Import, Export and Sync** (asked 2026-11-28):
+  extend board-wide mapping to additional provider-specific filters.
+  Card and swimlane Sync currently require linked sources. Keep the
+  remaining provider checks below open until verified on those services.
   - **GitHub and GitLab** need a live check of milestone
     mappings. Map issues without a milestone and a numbered milestone to
     separate lists. Add a local note, assign the issue, then clear the

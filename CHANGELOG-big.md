@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/7bfc399634f109ede0e6321d53ac89959d2f76f7">Verify Import, Export and Sync in board, swimlane, list and card menus</a>. Thanks to xet7.</summary>
+
+All four menus share the API import and direct export choices. Tests
+check the selected destination, credential clearing on export and the
+Sync settings each menu opens. Card and swimlane Sync use linked
+sources. The tests simulate service calls.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/bb13d2cbef657a4944d8b3d3b2e5952a42d331a5">Separate custom and system fields with matching names in JSON exports</a>. Thanks to xet7.</summary>
 
 Jira JSON gives imported custom fields a free numbered suffix when
