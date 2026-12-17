@@ -293,7 +293,9 @@ details; WeKan's are below.
   ZIP and single-file executable with their SHA-256 files from
   `.tools/recovery/v13.67-standard-arm64/`. Attach the x86_64 and
   aarch64 glibc AppImages with their SHA-256 and MD5 files from
-  `.tools/recovery/v13.67-appimages/`. Verify all seven downloads
+  `.tools/recovery/v13.67-appimages/`. Attach the macOS ARM64 ZIP and
+  single-file executable with their SHA-256 files from
+  `.tools/recovery/v13.67-standard-mac-arm64/`. Verify all nine downloads
   and recover the other missing release assets.
   The [cancelled run](https://github.com/wekan/wekan/actions/runs/50009996436)
   published only the amd64 ZIP and its checksum.
