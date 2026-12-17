@@ -245,10 +245,13 @@ compares both state reads with the project import and verifies that the
 restricted read can see an item in the current state without seeing the
 selected work item. Keep the project stable during each run.
 
-1. In WeKan, map two lists to the two states and enable **Subtasks**.
-   Start the work item and its parent in the same state so the first Sync
-   links them. Record the card URL and add a local edit.
-2. Rename the destination state and move the work item there in Plane. Swap
+1. Import the project with the work item and its parent in the same state.
+   Map the two imported lists to their states and enable title, description,
+   dates, completion, labels and **Subtasks**. Record the card URL and add
+   a local description edit.
+2. Before the first Sync, rename the destination state and move the work
+   item there in Plane. Rename the item, clear its target date and remove
+   its labels. Check these changes on the original card after step 3. Swap
    the two environment state values and rerun the read-only check. Confirm
    WeKan still offers the renamed state under its original UUID.
 3. Sync the old list first and confirm the card stays in place. Sync the

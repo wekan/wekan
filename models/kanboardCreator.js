@@ -304,7 +304,10 @@ export class KanboardCreator {
       };
       // Keep the values read by the API import
       // so the normal three-way merge can distinguish a rename from a local edit.
-      if (['azuredevopsapi', 'openproject', 'taiga', 'ticktickapi', 'todoistapi', 'youtrackapi', 'mslistsapi', 'zenkit', 'kanbanflow'].includes(cardToCreate.syncSourceType)) {
+      if ([
+        'azuredevopsapi', 'kanbanflow', 'mslistsapi', 'openproject', 'planeapi',
+        'taiga', 'ticktickapi', 'todoistapi', 'youtrackapi', 'zenkit',
+      ].includes(cardToCreate.syncSourceType)) {
         cardToCreate.syncLastSource = {
           title: plan.card.title,
           ...(cardToCreate.syncSourceType === 'azuredevopsapi' && Number.isFinite(task.spentTime)
@@ -328,7 +331,7 @@ export class KanboardCreator {
         const label = name && (board.labels || []).find(l => l.name === name);
         if (label) cardToCreate.labelIds.push(label._id);
       }
-      if (['azuredevopsapi', 'youtrackapi', 'zenkit'].includes(cardToCreate.syncSourceType) && cardToCreate.labelIds.length) {
+      if (['azuredevopsapi', 'planeapi', 'youtrackapi', 'zenkit'].includes(cardToCreate.syncSourceType) && cardToCreate.labelIds.length) {
         cardToCreate.syncLabelIds = [...cardToCreate.labelIds];
       }
       if (plan.memberIds.length) cardToCreate.members = plan.memberIds;

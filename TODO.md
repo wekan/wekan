@@ -625,8 +625,9 @@ not have:
   Sync the old section first. Check that the destination keeps the card
   IDs, parent link, and local edits, and that other projects' cards stay put.
 - Verify Plane workflow state mappings against a live API v2 workspace.
-  Rename a state and move a work item between mapped states. Sync the old
-  state first, then confirm the destination keeps the card ID, local edits,
+  Before the first Sync, rename a state and move a renamed imported work
+  item there. Clear its target date and labels. Sync the old state first,
+  then confirm the destination keeps the card ID, local edits,
   and parent link. Use the [read-only Plane check](releases/live-tests/README.md#plane-import-and-sync)
   to compare both mappings and verify restricted visibility.
 - Verify Basecamp List Sync against a live account with card tables and
