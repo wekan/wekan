@@ -222,7 +222,11 @@ After a Redmine API import, Board Settings and List Sync suggest the
 server and project. A list also gets a status filter when its issues
 agree on a single status ID unique to that list. Check the filter
 before saving, especially if several statuses share a name.
-Enter your Redmine API key again to start Sync.
+Enter your Redmine API key again to start Sync. If an issue changes
+status before the first Sync, the existing card follows it to the mapped
+list. Sync can apply a rename, new tracker label, changed start date or
+cleared due date while keeping a local note when the source description
+is unchanged. Select the corresponding fields when setting up Sync.
 
 For Taiga and Redmine, enter the server URL and a Taiga access token or
 Redmine API key. Use the lookup to assign individual projects to WeKan

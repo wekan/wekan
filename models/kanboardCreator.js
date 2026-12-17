@@ -308,7 +308,7 @@ export class KanboardCreator {
         'asana', 'azuredevopsapi', 'basecamp', 'businessmapapi', 'clickupapi', 'fizzyapi',
         'kanbanflow', 'linearapi', 'meistertaskapi', 'mondayapi',
         'mslistsapi', 'notionapi', 'onenote', 'openproject', 'planeapi',
-        'plannerapi', 'quireapi', 'taiga', 'teamworkapi', 'ticktickapi', 'todoistapi', 'wrikeapi', 'youtrackapi', 'zenkit',
+        'plannerapi', 'quireapi', 'redmineapi', 'taiga', 'teamworkapi', 'ticktickapi', 'todoistapi', 'wrikeapi', 'youtrackapi', 'zenkit',
       ].includes(cardToCreate.syncSourceType)) {
         cardToCreate.syncLastSource = {
           title: plan.card.title,
@@ -321,6 +321,11 @@ export class KanboardCreator {
             ? { dueDate: task.dueDate } : {}),
           ...(typeof task.due_complete === 'boolean' ? { dueComplete: task.due_complete } : {}),
         };
+        if (cardToCreate.syncSourceType === 'redmineapi') {
+          const { isCalendarDate } = require('/models/lib/listSyncIssueDueDates');
+          if (isCalendarDate(task.date_started)) cardToCreate.syncLastSource.startDate = task.date_started;
+          if (isCalendarDate(task.date_due)) cardToCreate.syncLastSource.dueDate = task.date_due;
+        }
         if (cardToCreate.syncSourceType === 'asana') {
           if (plan.card.startAt) cardToCreate.syncLastSource.startDate = plan.card.startAt.toISOString();
           if (plan.card.dueAt) cardToCreate.syncLastSource.dueDate = plan.card.dueAt.toISOString();
@@ -346,7 +351,7 @@ export class KanboardCreator {
       }
       if (cardToCreate.labelIds.length && [
         'azuredevopsapi', 'businessmapapi', 'fizzyapi', 'linearapi', 'meistertaskapi', 'notionapi', 'planeapi', 'plannerapi',
-        'quireapi', 'teamworkapi', 'youtrackapi', 'zenkit',
+        'quireapi', 'redmineapi', 'teamworkapi', 'youtrackapi', 'zenkit',
       ].includes(cardToCreate.syncSourceType)) {
         cardToCreate.syncLabelIds = [...cardToCreate.labelIds];
       }

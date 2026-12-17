@@ -8,13 +8,89 @@ import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
-import { fetchForSync } from '/models/lib/apiImport/redmineapi';
+import { fetch as fetchSource, fetchForSync } from '/models/lib/apiImport/redmineapi';
 import { syncOneList } from '/server/listSync';
 
 const { apiSyncCredentials } = require('/models/lib/apiSyncSources');
 
 describe('Redmine mapped status List Sync', function () {
   this.timeout(60000);
+
+  it('merges Redmine changes when an imported issue moves before first Sync', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    const actor = Random.id();
+    const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
+    const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
+    const call = (name, ...args) => as(() => Meteor.server.method_handlers[name].call(invocation, ...args));
+    const credentials = { url: 'https://redmine.example.test', token: 'fixture' };
+    const project = { id: 17, name: 'Release project' };
+    const open = { id: 1, name: 'Review', is_closed: false };
+    const closed = { id: 2, name: 'Reviewed', is_closed: true };
+    const issue = { id: 31, subject: 'Release', description: 'Original', project, status: open,
+      tracker: { name: 'Task' }, start_date: '2027-01-02', due_date: '2027-01-04' };
+    const other = { id: 32, subject: 'Notes', project, status: closed, tracker: { name: 'Bug' } };
+    let visible = true;
+    const request = async address => {
+      const target = new URL(address);
+      if (target.pathname === '/projects/17.json') return { project };
+      if (target.pathname === '/issue_statuses.json') return { issue_statuses: [open, closed] };
+      assert.equal(target.pathname, '/issues.json');
+      const status = target.searchParams.get('status_id');
+      const issues = (visible ? [issue, other] : [other]).filter(row => status === '*' || String(row.status.id) === status);
+      return { issues, offset: 0, total_count: issues.length };
+    };
+    const fields = ['title', 'description', 'labels', 'dueComplete', 'startDate', 'dueDate'];
+    const fetchers = { redmineapi: source => fetchForSync(credentials, source.projectKey, request, source.fields) };
+    const run = listId => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers }));
+    let boardId;
+    let listIds = [];
+    try {
+      await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'redmine-' + actor, profile: {} });
+      const snapshot = await fetchSource(credentials, '17', request, ['title', 'description', 'labels', 'dates']);
+      boardId = await call('importBoard', snapshot, { apiImportProject: '17', attachmentAuth: credentials }, 'redmineapi', undefined);
+      const lists = await Lists.rawCollection().find({ boardId }).toArray();
+      listIds = lists.map(list => list._id);
+      const [origin, destination] = [open, closed].map(status =>
+        lists.find(list => list.importSyncStatus?.statusId === String(status.id))._id);
+      for (const listId of listIds) {
+        const source = await call('listSyncImportSource', listId);
+        await call('setListSyncSource', listId, { type: 'redmineapi', ...credentials, projectKey: source.projectKey, fields });
+      }
+      const original = await Cards.rawCollection().findOne({ boardId, listId: origin });
+      const reference = await Cards.rawCollection().findOne({ boardId, listId: destination });
+      assert.equal(original.labelIds.length, 1);
+      assert.notDeepEqual(original.labelIds, reference.labelIds);
+      assert.ok(original.dueAt);
+      await Cards.rawCollection().updateOne({ _id: original._id }, { $set: { description: 'Local note' } });
+      Object.assign(issue, { subject: 'Published', tracker: other.tracker, status: closed,
+        start_date: '2027-01-03', due_date: null });
+      visible = false;
+      assert.equal((await run(origin)).archived, 0);
+      assert.equal((await run(destination)).created, 0);
+      visible = true;
+      const moved = await run(destination);
+      assert.equal(moved.moved, 1, JSON.stringify(moved));
+      const current = await Cards.rawCollection().findOne({ _id: original._id });
+      assert.equal(current.listId, destination);
+      assert.equal(current.title, issue.subject);
+      assert.equal(current.description, 'Local note');
+      assert.deepEqual(current.labelIds, reference.labelIds);
+      assert.equal(current.startAt.toISOString().slice(0, 10), issue.start_date);
+      assert.ok(!current.dueAt);
+      assert.equal(current.dueComplete, true);
+      assert.equal(await Cards.rawCollection().countDocuments({ boardId }), 2);
+    } finally {
+      await ListSyncTargets.rawCollection().deleteMany({ listId: { $in: listIds } });
+      await ListSyncCredentials.rawCollection().deleteMany({ listId: { $in: listIds } });
+      if (boardId) {
+        await Cards.rawCollection().deleteMany({ boardId });
+        await Lists.rawCollection().deleteMany({ boardId });
+        await Swimlanes.rawCollection().deleteMany({ boardId });
+        await Boards.rawCollection().deleteOne({ _id: boardId });
+      }
+      await Meteor.users.rawCollection().deleteOne({ _id: actor });
+    }
+  });
 
   it('moves an issue while retaining its parent, dependency and local card data', async function () {
     if (!Meteor.isAppTest) this.skip();
