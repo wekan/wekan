@@ -223,8 +223,27 @@ function packageOf(spec) {
 // or reachable set. Case-insensitive filesystems may resolve a differently
 // cased specifier to the same package directory.
 const packagePaths = new Map();
+const directoryNames = new Map();
+function storedPackagePath(path) {
+  // On Docker Desktop's Linux bind mounts realpath can preserve the
+  // caller's case even when the host directory is case-insensitive.
+  const resolved = realpathSync.native(path);
+  const parent = dirname(resolved);
+  if (!directoryNames.has(parent)) directoryNames.set(parent, new Set(readdirSync(parent)));
+  const names = directoryNames.get(parent);
+  const name = basename(resolved);
+  if (names.has(name)) return resolved;
+  const actual = statSync(resolved, { bigint: true });
+  for (const candidate of names) {
+    if (candidate.toLowerCase() !== name.toLowerCase()) continue;
+    const stored = join(parent, candidate);
+    const info = statSync(stored, { bigint: true });
+    if (info.dev === actual.dev && info.ino === actual.ino) return stored;
+  }
+  return resolved;
+}
 function installedPackage(path) {
-  if (!packagePaths.has(path)) packagePaths.set(path, existsSync(path) ? realpathSync.native(path) : null);
+  if (!packagePaths.has(path)) packagePaths.set(path, existsSync(path) ? storedPackagePath(path) : null);
   return packagePaths.get(path);
 }
 

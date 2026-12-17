@@ -219,7 +219,11 @@ node "$(dirname "$0")/bump-bundle-npm-deps.mjs" /bundle
 # ddp-server requires that module only inside the uws transport's setup() - 121M
 # of prebuilt binaries for other OS/CPU/ABI combinations), the legacy client
 # build, and the source maps only a debugger reads.
-node "$(dirname "$0")/bundle-trim.mjs" /bundle --transport sockjs --drop-legacy-client
+trim_args=()
+if [ "${1:-}" = --modules-only ]; then
+    trim_args=(--trim-prebuilds --platform linux --arch "$NODE_ARCH")
+fi
+node "$(dirname "$0")/bundle-trim.mjs" /bundle --transport sockjs --drop-legacy-client "${trim_args[@]}"
 # And the npm tree rspack cannot tree-shake: only what it can prove is unreachable.
 node "$(dirname "$0")/prune-unreachable-npm.mjs" /bundle
 # sharp (attachment thumbnails): the amd64 bundle this one came from has only
@@ -228,6 +232,9 @@ node "$(dirname "$0")/prune-unreachable-npm.mjs" /bundle
 # every native addon's header. `process.arch` of THIS node is the name sharp
 # itself looks up: arm for armv6/armv7/armhf, ppc64 for ppc64le, ia32 for i386.
 node "$(dirname "$0")/platform-native-packages.mjs" /bundle linux "$(node -p process.arch)"
+
+# The native arm64 job embeds and records its own verified runtime on the host.
+if [ "${1:-}" = --modules-only ]; then exit 0; fi
 
 # Bundle the target-arch Node.js for the self-contained launcher. /bundle is the
 # host's bundle/ directory, mounted by the workflow.

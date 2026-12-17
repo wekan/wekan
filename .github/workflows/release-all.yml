@@ -989,7 +989,16 @@ jobs:
 
       - name: Rebuild native modules for arm64 in container
         if: steps.preflight.outputs.skip != 'true'
+        env:
+          NODE_FULL: ${{ steps.preflight.outputs.node_full }}
+          NODE_FROM: ${{ steps.preflight.outputs.node_from }}
+          NODE_URL: ${{ steps.preflight.outputs.node_url }}
+          NODE_KIND: ${{ steps.preflight.outputs.node_kind }}
+          NODE_MEMBER: ${{ steps.preflight.outputs.node_member }}
+          NODE_SHA256: ${{ steps.preflight.outputs.node_sha256 }}
         run: |
+          mkdir -p "$GITHUB_WORKSPACE/.tools/tmp"
+          export TMPDIR="$GITHUB_WORKSPACE/.tools/tmp"
           unzip wekan-${VERSION}-amd64.zip
           # Fix: bcrypt 5.0.1 (Meteor accounts-password) ships node-addon-api@3
           # which fails to compile on Node.js 26. Replace with bcrypt 6.0.0.
@@ -1000,18 +1009,24 @@ jobs:
             pushd "$TMP" > /dev/null
             bash "$GITHUB_WORKSPACE/releases/npm-retry.sh" npm pack bcrypt@6.0.0
             mkdir bcrypt && tar xzf bcrypt-*.tgz --strip-components=1 -C bcrypt
-            cd bcrypt && bash "$GITHUB_WORKSPACE/releases/npm-retry.sh" npm install --ignore-scripts && cd ..
+            cd bcrypt && bash "$GITHUB_WORKSPACE/releases/npm-retry.sh" npm install --ignore-scripts --omit=dev && cd ..
             cp -a bcrypt "$BCRYPT_DIR"
             popd > /dev/null
             rm -rf "$TMP"
           fi
+          # Node tarballs can ship before the corresponding Docker tag.
+          # Rebuild with the exact, checksummed arm64 binary from preflight.
+          CONTAINER_TMP="$(mktemp -d "$TMPDIR/arm64.XXXXXX")"
+          trap 'rm -rf -- "$CONTAINER_TMP"' EXIT
           docker run --rm --platform linux/arm64 \
+            -e TMPDIR=/tmp -v "$CONTAINER_TMP:/tmp" \
+            -e NODE_FULL -e NODE_FROM -e NODE_URL -e NODE_KIND -e NODE_MEMBER -e NODE_SHA256 \
+            -e ARCH=arm64 -e NODE_ARCH=arm64 \
             -v "$(pwd)/bundle:/bundle" \
             -v "$(pwd)/releases:/releases:ro" \
             -v "$(pwd)/Dockerfile:/Dockerfile:ro" \
             -w /bundle/programs/server \
-            node:${NODE_VERSION}-slim \
-            sh -c "bash /releases/apt-install.sh libatomic1 build-essential python3 && bash /releases/use-release-npm.sh && bash /releases/npm-retry.sh npm install && node /releases/prune-build-only-modules.mjs /bundle && node /releases/bump-bundle-npm-deps.mjs /bundle && node /releases/bundle-trim.mjs /bundle --transport sockjs --drop-legacy-client --trim-prebuilds --platform linux --arch arm64 && node /releases/prune-unreachable-npm.mjs /bundle && node /releases/platform-native-packages.mjs /bundle linux arm64"
+            debian:trixie-slim bash /releases/install-node-for-arch.sh --modules-only
 
       - name: Check the binaries the arm64 bundle needs exist
         if: steps.preflight.outputs.skip != 'true'
@@ -1576,7 +1591,7 @@ jobs:
             pushd "$TMP" > /dev/null
             bash "$SRC/releases/npm-retry.sh" npm pack bcrypt@6.0.0
             mkdir bcrypt && tar xzf bcrypt-*.tgz --strip-components=1 -C bcrypt
-            cd bcrypt && bash "$SRC/releases/npm-retry.sh" npm install --ignore-scripts && cd ..
+            cd bcrypt && bash "$SRC/releases/npm-retry.sh" npm install --ignore-scripts --omit=dev && cd ..
             cp -r bcrypt "$BCRYPT_DIR"
             popd > /dev/null
             rm -rf "$TMP"
@@ -1965,7 +1980,7 @@ jobs:
             pushd "$TMP" > /dev/null
             bash "$SRC/releases/npm-retry.sh" npm pack bcrypt@6.0.0
             mkdir bcrypt && tar xzf bcrypt-*.tgz --strip-components=1 -C bcrypt
-            cd bcrypt && bash "$SRC/releases/npm-retry.sh" npm install --ignore-scripts && cd ..
+            cd bcrypt && bash "$SRC/releases/npm-retry.sh" npm install --ignore-scripts --omit=dev && cd ..
             cp -r bcrypt "$BCRYPT_DIR"
             popd > /dev/null
             rm -rf "$TMP"
@@ -2347,7 +2362,7 @@ jobs:
             pushd "$TMP" > /dev/null
             bash "$SRC/releases/npm-retry.sh" npm pack bcrypt@6.0.0
             mkdir bcrypt && tar xzf bcrypt-*.tgz --strip-components=1 -C bcrypt
-            cd bcrypt && bash "$SRC/releases/npm-retry.sh" npm install --ignore-scripts && cd ..
+            cd bcrypt && bash "$SRC/releases/npm-retry.sh" npm install --ignore-scripts --omit=dev && cd ..
             cp -r bcrypt "$BCRYPT_DIR"
             popd > /dev/null
             rm -rf "$TMP"
@@ -2692,7 +2707,7 @@ jobs:
             pushd "$TMP" > /dev/null
             bash "$GITHUB_WORKSPACE/releases/npm-retry.sh" npm pack bcrypt@6.0.0
             mkdir bcrypt && tar xzf bcrypt-*.tgz --strip-components=1 -C bcrypt
-            cd bcrypt && bash "$GITHUB_WORKSPACE/releases/npm-retry.sh" npm install --ignore-scripts && cd ..
+            cd bcrypt && bash "$GITHUB_WORKSPACE/releases/npm-retry.sh" npm install --ignore-scripts --omit=dev && cd ..
             cp -a bcrypt "$BCRYPT_DIR"
             popd > /dev/null
             rm -rf "$TMP"
@@ -2984,7 +2999,7 @@ jobs:
             pushd "$TMP" > /dev/null
             bash "$GITHUB_WORKSPACE/releases/npm-retry.sh" npm pack bcrypt@6.0.0
             mkdir bcrypt && tar xzf bcrypt-*.tgz --strip-components=1 -C bcrypt
-            cd bcrypt && bash "$GITHUB_WORKSPACE/releases/npm-retry.sh" npm install --ignore-scripts && cd ..
+            cd bcrypt && bash "$GITHUB_WORKSPACE/releases/npm-retry.sh" npm install --ignore-scripts --omit=dev && cd ..
             cp -a bcrypt "$BCRYPT_DIR"
             popd > /dev/null
             rm -rf "$TMP"
@@ -5867,7 +5882,11 @@ jobs:
   # when one did not get there. It also runs by hand as "Push Snap to Store".
   snap-store:
     needs: [prepare, snap-native, snap-launchpad, snap-variants]
-    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    # A failed base build skips every Snap producer. Partial builds can
+    # still publish the architectures that finished.
+    if: >-
+      ${{ !cancelled() && needs.prepare.result == 'success' &&
+          (needs.snap-native.result != 'skipped' || needs.snap-launchpad.result != 'skipped' || needs.snap-variants.result != 'skipped') }}
     permissions:
       contents: read
     uses: ./.github/workflows/snap-store.yml

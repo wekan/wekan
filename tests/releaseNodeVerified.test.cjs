@@ -148,6 +148,16 @@ for (const b of NATIVE) {
   });
 }
 
+test('arm64 rebuild uses the preflight binary even before a Docker patch tag exists', () => {
+  const arm = job('build-arm64');
+  assert.doesNotMatch(arm, /node:\$\{NODE_VERSION\}-slim/);
+  assert.match(arm, /debian:trixie-slim bash \/releases\/install-node-for-arch.sh --modules-only/);
+  for (const field of ['FULL', 'FROM', 'URL', 'KIND', 'MEMBER', 'SHA256']) {
+    assert.ok(arm.includes('NODE_' + field + ': ${{ steps.preflight.outputs.node_' + field.toLowerCase() + ' }}'));
+    assert.ok(arm.includes('-e NODE_' + field));
+  }
+});
+
 test('build-arm64 no longer depends on the runner default node (the Node 22 bug)', () => {
   const body = job('build-arm64');
   assert.ok(/embed-verified-node\.sh\s+bundle\/node\s+node-arm64\s+"\$NODE_VERSION"/.test(body),

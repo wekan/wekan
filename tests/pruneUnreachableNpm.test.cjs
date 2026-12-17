@@ -404,7 +404,10 @@ test('a case-insensitive package alias shares the policy and reachable path', di
     // Exercise the same physical-directory alias on case-sensitive runners.
     fs.symlinkSync(path.join(bundle, NM, 'typescript'), alternate, 'junction');
   }
-  assert.strictEqual(fs.realpathSync.native(alternate), fs.realpathSync.native(path.join(bundle, NM, 'typescript')));
+  const physical = fs.statSync(path.join(bundle, NM, 'typescript'), { bigint: true });
+  const alias = fs.statSync(alternate, { bigint: true });
+  assert.equal(alias.dev, physical.dev);
+  assert.equal(alias.ino, physical.ino);
   const root = path.join(bundle, 'programs/server/app/app.js');
   fs.writeFileSync(root, 'require("TypeScript");');
   assert.match(prune(bundle), /KEEPING typescript/);

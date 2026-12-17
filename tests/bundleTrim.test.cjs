@@ -291,7 +291,9 @@ test('the grain PINS the transport the .spk was trimmed for', () => {
     'the grain must ask for sockjs - the .spk ships no uWebSockets.js to serve uws with');
 
   const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/release-all.yml'), 'utf8');
-  const trimArgs = /bundle-trim\.mjs [^\n]*--transport (\w+)/.exec(wf);
+  assert.match(wf, /bash releases\/sandstorm-slim-spk\.sh "\$SPK"/);
+  const grain = fs.readFileSync(path.join(ROOT, 'releases/sandstorm-slim-spk.sh'), 'utf8');
+  const trimArgs = /bundle-trim\.mjs [^\n]*--transport (\w+)/.exec(grain.replace(/\\\n/g, ' '));
   assert.ok(trimArgs, 'the Sandstorm leg must pass --transport to bundle-trim.mjs');
   assert.strictEqual(trimArgs[1], m[1],
     `the transport the bundle is trimmed for (${trimArgs[1]}) must be the one the grain ` +
@@ -507,13 +509,18 @@ test('build-amd64 does not trim prebuilds, the per-platform jobs do', () => {
   };
   assert.ok(!/--trim-prebuilds/.test(jobOf('build-amd64')),
     'build-amd64 is repacked into every other bundle; trimming there breaks them');
+  const arm = jobOf('build-arm64');
+  assert.match(arm, /-e NODE_ARCH=arm64/);
+  assert.match(arm, /install-node-for-arch\.sh --modules-only/);
+  const installer = fs.readFileSync(path.join(ROOT, 'releases/install-node-for-arch.sh'), 'utf8');
+  assert.ok(installer.includes('trim_args=(--trim-prebuilds --platform linux --arch "$NODE_ARCH")'));
+  assert.match(installer, /bundle-trim\.mjs[^\n]*trim_args/);
   for (const [job, target] of [
     ['build-win64', '--platform win32 --arch x64'],
     ['build-win-arm64', '--platform win32 --arch arm64'],
     ['build-win32', '--platform win32 --arch ia32'],
     ['build-mac-arm64', '--platform darwin --arch arm64'],
     ['build-mac-x64', '--platform darwin --arch x64'],
-    ['build-arm64', '--platform linux --arch arm64'],
   ]) {
     const body = jobOf(job);
     assert.ok(/--trim-prebuilds/.test(body), `${job} must trim its prebuilds`);

@@ -48,6 +48,8 @@ test('the container drops the standalone web server before staging the runtime',
 });
 
 test('native bcrypt rebuilds omit the development tree containing glob 7', () => {
+  const replacements = workflow.split('\n').filter(line => line.includes('cd bcrypt &&') && line.includes('npm install'));
+  assert.ok(replacements.length && replacements.every(line => line.includes('--omit=dev') && line.includes('--ignore-scripts')));
   for (const file of ['.github/workflows/release-all.yml', 'releases/repack-bundle-for-arch.sh',
     'releases/bsd/build-bundle.sh', 'releases/musl/build-bundle.sh', 'releases/android/build-bundle.sh']) {
     const installs = read(file).split('\n').filter(line => line.includes('npm install') && line.includes('node-addon-api@'));
@@ -118,8 +120,10 @@ test('every leg that installs programs/server prunes afterwards', () => {
 test('the container legs prune INSIDE the container, where node is', () => {
   // /releases is mounted read-only and /bundle read-write; the runner's own node
   // is not what those legs run.
-  assert.ok(/node \/releases\/prune-build-only-modules\.mjs \/bundle/.test(workflow),
-    'the arm64 leg prunes through the mounted path');
+  const arm = workflow.slice(workflow.indexOf('  build-arm64:'), workflow.indexOf('  release:'));
+  assert.match(arm, /bash \/releases\/install-node-for-arch\.sh --modules-only/);
+  const prune = installNode.indexOf('prune-build-only-modules.mjs');
+  assert.ok(prune > 0 && prune < installNode.indexOf('then exit 0; fi', prune));
 });
 
 if (process.platform !== 'win32') test('package pruning removes build-only npm symlinks before the Bun ZIP step', () => {

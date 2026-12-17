@@ -229,6 +229,7 @@ test('Release All builds both snaps, attaches them to the release and finishes t
   const all = read('.github/workflows/release-all.yml');
   const job = name => { const i = all.indexOf(`\n  ${name}:\n`); assert.ok(i > 0, name); const rest = all.slice(i + 1); const end = rest.search(/\n  [a-z0-9-]+:\n/); return rest.slice(0, end); };
   const store = job('snap-store');
+  assert.match(store, /needs\.snap-native\.result != 'skipped' \|\| needs\.snap-launchpad\.result != 'skipped' \|\| needs\.snap-variants\.result != 'skipped'/);
   assert.match(store, /needs: \[prepare, snap-native, snap-launchpad, snap-variants\]/);
   assert.match(store, /uses: \.\/\.github\/workflows\/snap-store\.yml/);
   assert.match(store, /tag: v\$\{\{ needs\.prepare\.outputs\.version \}\}/);
@@ -255,7 +256,7 @@ test('a complete release lists every snap, and Release All Missing makes the mis
   // Negative: no wekan-gantt-gpl snap is expected any more, so none is made.
   assert.doesNotMatch(expected, /wekan-gantt-gpl/);
   const missing = read('.github/workflows/release-all-missing.yml');
-  assert.match(missing, /for kind in [^\n;]*\bvariant snap; do/);
+  assert.match(missing, /for kind in [^\n;]*\bvariant snap sbom; do/);
   assert.match(missing, /bash releases\/snap-rename\.sh "source\/wekan_\$\{VERSION\}_\$\{arch\}\.snap" "\$name" "\$title" out/);
   assert.match(missing, /needs: \[plan, variants\]\n\s+if: \$\{\{ !cancelled\(\) && needs\.plan\.result == 'success' \}\}\n[\s\S]*?uses: \.\/\.github\/workflows\/snap-store\.yml/);
   // With no version: only the newest release can start a recovery run.

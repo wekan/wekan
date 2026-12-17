@@ -257,7 +257,11 @@ test('the amd64 build bumps, and that pass reaches every other arch', () => {
 test('every leg bumps again, because npm install puts underscore back', () => {
   // meteor-dev-bundle pins underscore 1.13.7 (CVE-2026-27601). Any leg that
   // reinstalls programs/server reinstalls that pin over the bumped copy.
-  const legs = (workflow.match(/bump-bundle-npm-deps\.mjs/g) || []).length;
+  const installer = read('releases/install-node-for-arch.sh');
+  const bump = installer.indexOf('bump-bundle-npm-deps.mjs');
+  assert.ok(bump > installer.indexOf('npm-retry.sh" npm install') &&
+    bump < installer.indexOf('then exit 0; fi', bump), 'arm64 refreshes dependencies before returning');
+  const legs = (workflow.match(/bump-bundle-npm-deps\.mjs|install-node-for-arch\.sh --modules-only/g) || []).length;
   assert.ok(legs >= 7, `expected a bump in each bundle leg, found ${legs}`);
   assert.ok(/bump-bundle-npm-deps\.mjs/.test(read('releases/install-node-for-arch.sh')),
     'the extra-arch containers too');
