@@ -226,6 +226,7 @@ def download_builds(org, repo, run_dir, runs_limit, log):
             log(f"  builds: {row['workflow']} run {run['id']}: jobs not available ({e.status or 'error'})")
             continue
         write_json(os.path.join(rdir, "jobs.json"), jobs)
+        row["skipped"] = [job.get("name") or "(unnamed)" for job in jobs if job.get("conclusion") == "skipped"]
         for job in jobs:
             job_conclusion = job.get("conclusion")
             if job_conclusion not in UNSUCCESSFUL or not re.match(r"^\d+$", str(job.get("id", ""))):
@@ -567,6 +568,9 @@ def write_summary(org, repo, run_dir, counts, rows, builds=None, database=None, 
                 logs = " ".join(j["log"] for j in b["jobs"] if j["log"])
                 result = b["conclusion"] or b["status"].replace("_", " ")
                 lines.append(f"| {md(b['workflow'])} | {md(b['branch'])} | {md(result)} | {md(jobs)} | {md(logs)} | {b['url']} |")
+            for b in builds:
+                if b.get("skipped"):
+                    lines += ["", f"Skipped in {md(b['workflow'])} ({b['sha']}): " + ", ".join(map(md, b["skipped"]))]
     if database is not None:
         in_db = [r for r in database if r["database"] and not r["database"].startswith("not ")]
         lines += ["", "## Advisory Database", "",

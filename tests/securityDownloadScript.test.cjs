@@ -91,7 +91,8 @@ if (p.startsWith('/orgs/acme/security-advisories')) {
     { id: 9004, name: 'Publish', conclusion: null, status: 'queued', steps: [] },
   ] }));
 } else if (p.startsWith('/repos/acme/app/actions/runs/501/jobs')) {
-  out(JSON.stringify({ total_count: 3, jobs: [
+  out(JSON.stringify({ total_count: 4, jobs: [
+    { id: 9005, name: 'Bun runtime bundles', conclusion: 'skipped', steps: [] },
     { id: 9001, name: 'Build arm64', conclusion: 'failure', steps: [{ name: 'Checkout', conclusion: 'success' }, { name: 'npm test', conclusion: 'failure' }] },
     { id: 9002, name: 'Lint', conclusion: 'success', steps: [] },
     { id: 9003, name: 'macOS', conclusion: 'cancelled', steps: [{ name: 'Go tests', conclusion: 'cancelled' }] }] }));
@@ -206,6 +207,8 @@ test('builds: the newest run of each workflow, and the failed jobs\' logs of tho
     const summary = fs.readFileSync(path.join(app, 'SUMMARY.md'), 'utf8');
     assert.match(summary, /## Builds/);
     assert.match(summary, /\| Release \.\.\/All \| main \| failure \| Build arm64 \(npm test\); macOS \[cancelled\] \(Go tests\) \| builds\/Release-All\/run-501\/job-9001-Build-arm64\.log builds\/Release-All\/run-501\/job-9003-macOS\.log \| https:\/\/github\.com\/acme\/app\/actions\/runs\/501 \|/);
+    assert.match(summary, /Skipped in Release .*Bun runtime bundles/);
+    assert.ok(!fs.readdirSync(runPath).some(file => file.startsWith('job-9005-')));
     assert.match(summary, /\| Docker \| main \| in progress \| Image build \[cancelled\]/);
     assert.doesNotMatch(summary, /\| Docker \| main \| success \|/);
     // A repository whose Actions GitHub does not answer: its reason.
