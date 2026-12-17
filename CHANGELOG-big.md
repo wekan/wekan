@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/a6f823c5d5c353862a735a5096528be485c0a3bf">Match version pickers between Jira and OpenProject during API export</a>. Thanks to xet7.</summary>
+
+Single and multiple version selections use the destination's version IDs.
+Jira selects, radio buttons and checkboxes map to OpenProject list options,
+even when a version field has the same name. Empty selections keep their
+field type too.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/2d84c0e3abe3c6bcb53106cf4613ad0c4b01a51a">Sync unassigned TickTick tasks to a separate list</a>. Thanks to xet7.</summary>
 
 Map the Tasks list to `project/~`. When TickTick returns a null or empty

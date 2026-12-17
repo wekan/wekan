@@ -511,8 +511,9 @@ Completed import, export and sync changes are recorded in the
   Verify classification configuration import on
   a live Jira Cloud project with data classification enabled, including the
   project default, organization default, and permitted levels.
-- **Export to the service**: support more fields in both services. Verify Jira Cloud hierarchy export
-  against a live project with levels above Epic.
+- **Export to the service**: support additional fields beyond the scalar,
+  list and version fields covered in the Upcoming changelog. Verify Jira
+  Cloud hierarchy export against a live project with levels above Epic.
   Jira issue descriptions link back to the original WeKan files. Linking
   descriptions to the uploaded copies still needs a Jira update that can
   reject concurrent description edits. Atlassian's published
