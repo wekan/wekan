@@ -2873,24 +2873,38 @@ test('OpenProject API export confirms an untitled principal choice only when the
 test('OpenProject export requires the matching source branch for hierarchy labels', async () => {
   const { createOpenProjectWorkPackages, openProjectExportChoiceFields } = await import('../models/lib/openProjectApiExport.js');
   const path = id => '/api/v3/custom_field_items/' + id;
-  const source = [{ _id: 'p', name: 'Engineering', openProjectHref: path(80) },
-    { _id: 'c', name: 'Review', openProjectHref: path(81), openProjectParentHref: path(80) }];
+  const source = [{ _id: 'p', name: 'Engineering (E)', openProjectLabel: 'Engineering', openProjectHref: path(80) },
+    { _id: 'c', name: 'Review (R)', openProjectLabel: 'Review', openProjectHref: path(81), openProjectParentHref: path(80) }];
   const fields = openProjectExportChoiceFields({ customFields: [{ _id: 'area', value: 'c' }] },
     [{ _id: 'area', name: 'Area', type: 'dropdown', settings: { dropdownItems: source } }]);
   assert.deepEqual(fields[0].choices[0].trail, ['Engineering', 'Review']);
+  const convert = dropdownItems => openProjectExportChoiceFields({ customFields: [{ _id: 'area', value: 'c' }] },
+    [{ _id: 'area', name: 'Area', type: 'dropdown', settings: { dropdownItems } }]);
+  for (const invalid of [[source[1]], [{ ...source[0], openProjectParentHref: path(81) }, source[1]],
+    [{ ...source[0], openProjectParentHref: path(99) }, source[1]]]) {
+    assert.deepEqual(convert(invalid)[0].choices, [{}]);
+  }
+  assert.deepEqual(convert([...source, { ...source[0], _id: 'duplicate' }]), []);
+  const deep = convert([{ _id: 'root', name: 'Company', openProjectHref: path(79) },
+    { ...source[0], openProjectParentHref: path(79) }, source[1]]);
+  assert.deepEqual(deep[0].choices[0].trail, ['Company', 'Engineering', 'Review']);
   const collection = '/api/v3/custom_fields/9/items?project=5';
   const schema = { customField9: { name: 'Area', type: 'CustomField::Hierarchy::Item', writable: true,
     _links: { allowedValues: { href: credentials.url + collection } } } };
   const entry = (id, label, parent) => ({ label, _links: {
     self: { href: credentials.url + path(id) }, ...(parent ? { parent: { href: credentials.url + path(parent) } } : {}),
   } });
-  for (const mode of ['matched', 'ambiguous', 'missing-parent', 'cycle', 'read-only-preview', 'wrong-branch', 'unverified-branch',
+  for (const mode of ['matched', 'ambiguous', 'missing-parent', 'cycle', 'read-only-preview', 'wrong-branch', 'unverified-branch', 'extra-ancestor', 'missing-grandparent',
     'duplicate-id', 'mismatched-id', 'incomplete-page', 'paged', 'repeated', 'wrong-offset', 'changed-total']) {
     const linked = { customField9: { href: path(7) } };
     const catalog = [entry(5, 'Engineering', mode === 'cycle' ? 7 : undefined),
       entry(6, mode === 'ambiguous' ? 'Engineering' : 'Product'),
       ...(['wrong-branch', 'unverified-branch'].includes(mode) ? [] : [entry(7, 'Review', 5)]),
       entry(8, 'Review', ['missing-parent', 'unverified-branch'].includes(mode) ? 99 : 6)];
+    if (mode === 'extra-ancestor' || mode === 'missing-grandparent') {
+      catalog[0] = entry(5, 'Engineering', 9);
+      if (mode === 'extra-ancestor') catalog.push(entry(9, 'Product'));
+    }
     if (mode === 'duplicate-id') catalog.push(entry(6, 'Other'));
     if (mode === 'mismatched-id') catalog[0].id = 999;
     let created;

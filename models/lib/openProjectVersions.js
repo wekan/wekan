@@ -71,16 +71,20 @@ function openProjectChoiceParent(href, value) {
     parent?.startsWith('/api/v3/custom_field_items/') && parent !== href ? parent : undefined;
 }
 
-function openProjectHierarchyTrail(choice, choicesByPath) {
+function openProjectHierarchyTrail(choice, choicesByPath, { complete = false } = {}) {
   const trail = [];
   const seen = new Set();
   for (let item = choice; item; item = choicesByPath.get(item.parent)) {
     if (seen.has(item.href) || trail.length === 100) return undefined;
-    if (typeof item.title !== 'string' || !item.title.trim()) break;
+    if (complete && item.parent != null && !choicesByPath.has(item.parent)) return undefined;
+    if (typeof item.title !== 'string' || !item.title.trim()) {
+      if (complete) return undefined;
+      break;
+    }
     seen.add(item.href);
     trail.unshift(item.title);
   }
-  return trail.length > 1 ? trail : undefined;
+  return trail.length > (complete ? 0 : 1) ? trail : undefined;
 }
 
 function openProjectChoiceText(href, value) {

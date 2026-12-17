@@ -336,19 +336,27 @@ export function openProjectExportChoiceFields(card, definitions) {
     const items = selected.map(id => options.get(id));
     if (items.some(item => isOpenProjectPrincipalPath(openProjectChoicePath(item?.openProjectHref)))) return [];
     const hierarchy = customChoicePaths['CustomField::Hierarchy::Item'];
-    const byPath = new Map([...options.values()].filter(item => hierarchy.test(item.openProjectHref || ''))
-      .map(item => [item.openProjectHref, { href: item.openProjectHref, title: item.name, parent: item.openProjectParentHref }]));
+    const byPath = new Map();
+    for (const option of options.values()) {
+      const href = openProjectChoicePath(option.openProjectHref);
+      if (!hierarchy.test(href)) continue;
+      if (byPath.has(href)) return [];
+      const parent = option.openProjectParentHref;
+      byPath.set(href, { href, title: option.openProjectLabel ?? option.name,
+        parent: parent == null ? undefined : openProjectChoicePath(parent) ?? parent });
+    }
     return [{ name, multi, ...(sourceType ? { sourceType } : {}), ...commentFor(field), choices: items.map(item => {
       if (jiraType === 'jiraCascade') {
         const selection = jiraCascadeSelection(item?.name);
         if (!selection) return {};
         const trail = [selection.value];
         if (selection.child) trail.push(selection.child.value);
-        return { title: trail.at(-1), trail, exactBranch: true };
+        return { title: trail.at(-1), trail };
       }
       const path = openProjectChoicePath(item?.openProjectHref);
-      const trail = openProjectHierarchyTrail(byPath.get(path), byPath);
-      return { title: item?.name, path, ...(trail ? { trail } : {}) };
+      if (!hierarchy.test(path)) return { title: item?.name, path };
+      const trail = openProjectHierarchyTrail(byPath.get(path), byPath, { complete: true });
+      return trail ? { title: trail.at(-1), path, trail } : {};
     }) }];
   });
 }
@@ -386,15 +394,16 @@ async function applyChoiceFields(body, fields, schema, loadChoices, comments) {
         choices.some(choice => typeof choice.title !== 'string' || !choice.title.trim())) continue;
     const allowed = await loadChoices(key, type, property, path);
     if (!allowed) continue;
-    const links = choices.map(({ title, trail, exactBranch }) => {
+    const links = choices.map(({ title, trail, path: sourcePath }) => {
       let matches = allowed.filter(choice => choice.titles.includes(title));
-      if (exactBranch) {
-        matches = matches.filter(choice => choice.branch?.length === trail.length &&
-          choice.branch.every((name, index) => name === trail[index]));
-      } else if (type === 'CustomField::Hierarchy::Item' && trail) {
+      // Flat link-only forms can confirm a unique native root by title.
+      // Nested choices and Jira cascades require a complete destination path.
+      const flatRoot = sourcePath && trail?.length === 1 && Array.isArray(property._links?.allowedValues) &&
+        !property._embedded?.allowedValues;
+      if (trail && !flatRoot) {
         if (matches.some(choice => !choice.trail)) return undefined;
-        matches = matches.filter(choice => choice.trail.length >= trail.length &&
-          choice.trail.slice(-trail.length).every((name, index) => name === trail[index]));
+        matches = matches.filter(choice => choice.trail.length === trail.length &&
+          choice.trail.every((name, index) => name === trail[index]));
       }
       const hrefs = new Set(matches.map(choice => choice.href));
       return hrefs.size === 1 ? { href: hrefs.values().next().value } : undefined;
@@ -1482,12 +1491,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       }
       return eligible.map(choice => {
         const item = byPath.get(choice.href);
-        const parent = byPath.get(item?.parent);
-        // Jira cascading selects have at most two levels. A missing ancestor
-        // or a deeper branch cannot confirm a matching parent and child.
-        const branch = !item ? undefined : !item.parent ? [item.title]
-          : parent && !parent.parent ? [parent.title, item.title] : undefined;
-        return { ...choice, trail: openProjectHierarchyTrail(item, byPath), branch };
+        return { ...choice, trail: openProjectHierarchyTrail(item, byPath, { complete: true }) };
       });
     }
     if (type !== 'CustomOption' && type !== 'Version') return eligible;

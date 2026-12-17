@@ -991,6 +991,12 @@ incomplete or missing a choice. Clearing an optional field needs no
 catalog read. When a later edit would invalidate an earlier
 confirmed edit, Sync skips the later edit and reports it.
 
+When exporting hierarchy choices to another OpenProject project, WeKan
+matches the original labels from the root to the selected item. Display
+suffixes do not affect the match. A missing ancestor or an extra level
+prevents export of that selection. A form that lists only flat links can
+still match an OpenProject root choice by a unique title.
+
 OpenProject board JSON export includes known list, version, and hierarchy
 choices even when no card selects them. Import restores the catalogs without
 assigning choices to cards.
