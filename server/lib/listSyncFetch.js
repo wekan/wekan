@@ -1925,7 +1925,9 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     if (confirmed) {
       if (linked) payload._links = proposed._links;
       else payload[key] = value;
-      customUpdates.push({ key, linked, matches, permits, property: schema[key] });
+      const parentProperty = parentKey && schema[parentKey];
+      const parentType = parentProperty?.location == null ? parentProperty?.type : undefined;
+      customUpdates.push({ key, linked, matches, permits, property: schema[key], parentType });
     } else {
       warnings.push(`OpenProject did not confirm the requested custom field ${key}.`);
     }
@@ -1997,7 +1999,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     const sameFieldLocations = key =>
       Object.hasOwn(workPackage, key) === Object.hasOwn(current, key) &&
       Object.hasOwn(workPackage._links || {}, key) === Object.hasOwn(current._links || {}, key);
-    const sameCommentParent = key => {
+    const sameCommentParent = (key, parentType) => {
       if (!key.startsWith('customComment')) return true;
       const parent = key.replace('customComment', 'customField');
       if (parentKeys.has(parent)) return true; // Checked by its own update.
@@ -2006,11 +2008,15 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
           !sameCustomChoice(current._links[parent], workPackage._links[parent] ?? { href: null }, servicePath)) return false;
       if (!Object.hasOwn(workPackage, parent)) return true;
       const original = workPackage[parent];
+      // Only a typed form can distinguish normalized values from literal text.
+      if (parentType === 'DateTime' || parentType === 'Link') {
+        return sameScalarWorkValue(current[parent], original, parentType);
+      }
       if (typeof original?.raw === 'string') return current[parent]?.raw === original.raw;
       return JSON.stringify(current[parent]) === JSON.stringify(original);
     };
-    for (const { key, linked, matches } of customUpdates) {
-      if (!sameCommentParent(key)) {
+    for (const { key, linked, matches, parentType } of customUpdates) {
+      if (!sameCommentParent(key, parentType)) {
         delete payload[key];
         warnings.push(`OpenProject changed the field for ${key} before write-back.`);
         continue;

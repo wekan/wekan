@@ -962,6 +962,9 @@ disappears or switches between a scalar and a link during that check,
 Sync keeps the comment local. Reordering the same set of selected links
 does not count as a change. Duplicate links or missing link addresses
 prevent Sync from confirming a selection or writing its comment.
+When the form identifies a DateTime or Link field, Sync accepts equivalent
+time zones or normalized URLs before writing a comment. It compares all
+fractional seconds and treats ordinary text literally.
 
 OpenProject JSON export keeps comments paired with their fields. API
 export pairs a text comment with its exported field, including dropdown

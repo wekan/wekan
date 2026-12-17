@@ -4024,3 +4024,34 @@ test('OpenProject confirms each saved selection once after normalizing service p
     else assert.match(warning, /did not confirm the update/);
   }
 });
+
+test('OpenProject compares comment parents by their confirmed timestamp and link types', async () => {
+  const { sameScalarWorkValue } = await import('../models/lib/openProjectApiExport.js');
+  const before = '2028-03-01T00:00:00.123456780Z';
+  const equivalent = '2028-03-01T02:00:00.12345678+02:00';
+  for (const [type, after, accepted, initial = before] of [
+    ['Link', 'https://example.test/', true, 'https://EXAMPLE.test:443'],
+    ['Link', 'https://example.test/new', false, 'https://example.test/old'],
+    ['Link', 'https://example.test/', false, 'invalid'],
+    ['String', 'https://example.test/', false, 'https://EXAMPLE.test:443'],
+    ['DateTime', equivalent, true],
+    ['DateTime', '2028-03-01T00:00:00.123456781Z', false],
+    ['DateTime', null, false],
+    ['String', equivalent, false],
+    [undefined, equivalent, false],
+  ]) {
+    const original = { id: 41, lockVersion: 7, customField9: initial, customComment9: 'Old' };
+    const schema = { customComment9: { type: 'String', writable: true },
+      ...(type ? { customField9: { type, writable: false } } : {}) };
+    const patch = { lockVersion: 7, subject: 'Independent', ...(accepted ? { customComment9: 'New' } : {}) };
+    const { context, calls } = harness([
+      { body: { _type: 'Form', _embedded: { schema, payload: { customComment9: 'New' } } } },
+      { body: { ...original, customField9: after } }, { body: { id: 41, ...patch } },
+    ], { sameScalarWorkValue });
+    const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, original, {
+      title: 'Independent', openProjectCustomFields: [{ key: 'customComment9', type: 'String', value: 'New' }],
+    });
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), patch, type);
+    assert.equal(Boolean(warning), !accepted);
+  }
+});

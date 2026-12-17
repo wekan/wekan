@@ -269,7 +269,8 @@ function applyScalarFields(body, fields, schema, comments) {
 
 export function sameScalarWorkValue(actual, expected, type) {
   if (expected === null) return actual === null;
-  if (type === 'Link') return validOpenProjectCustomLink(actual) && new URL(actual).href === new URL(expected).href;
+  if (type === 'Link') return validOpenProjectCustomLink(actual) && validOpenProjectCustomLink(expected) &&
+    new URL(actual).href === new URL(expected).href;
   if (type === 'Formattable') return actual?.raw === expected.raw;
   if (type === 'DateTime') {
     return validOpenProjectTimestamp(actual) && validOpenProjectTimestamp(expected) &&
