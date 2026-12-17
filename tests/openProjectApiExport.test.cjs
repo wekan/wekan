@@ -3183,3 +3183,78 @@ test('OpenProject export pairs text comments with the confirmed destination scal
       ...(['edit', 'clear'].includes(mode) ? { customComment9: value } : {}) }, mode);
   }
 });
+
+test('OpenProject pairs comments with confirmed linked fields after destination renumbering', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportChoiceFields, openProjectExportPrincipalFields,
+    openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
+  for (const [type, resource, multi] of [
+    ['CustomOption', 'custom_options', false], ['[]Version', 'versions', true],
+    ['CustomField::Hierarchy::Item', 'custom_field_items', false], ['User', 'users', false],
+    ['[]User', 'groups', true],
+  ]) {
+    for (const mode of ['edit', 'clear', 'private', 'duplicate', 'missing choice', 'parent rejected', 'comment rejected']) {
+      const field = { _id: 'field', name: 'Owner', type: multi ? 'dropdownMultiSelect' : 'dropdown',
+        settings: { openProjectCommentKey: 'customField17', dropdownItems: [
+          { _id: 'one', name: 'First', openProjectHref: '/api/v3/' + resource + '/15' },
+        ] } };
+      const comment = { _id: 'note', name: 'Reason', type: 'text', adminOnly: mode === 'private',
+        settings: { openProjectCommentKey: 'customComment17' } };
+      const definitions = [field, comment];
+      const value = mode === 'clear' ? null : 'Requested';
+      const card = { customFields: [{ _id: 'note', value }, { _id: 'field', value: multi ? ['one'] : 'one' }] };
+      if (mode === 'duplicate') card.customFields.push({ _id: 'note', value: 'Other' });
+      const href = '/api/v3/' + resource + '/33';
+      const schema = {
+        customField8: { name: field.name, type, location: '_links', writable: true,
+          _links: { allowedValues: [{ href, title: mode === 'missing choice' ? 'Other' : 'First' }] } },
+        customComment8: { name: comment.name, type: 'String', writable: true, required: false },
+        customField17: { name: comment.name, type: 'String', writable: true },
+      };
+      let sent;
+      const result = await createOpenProjectWorkPackages(credentials, '5', [{
+        cardId: 'item', title: 'Review', scalarFields: openProjectExportScalarFields(card, definitions),
+        choiceFields: openProjectExportChoiceFields(card, definitions),
+        principalFields: openProjectExportPrincipalFields(card, definitions),
+      }], async (url, { body }) => {
+        if (url.endsWith('/form')) {
+          const validationErrors = mode === 'parent rejected' ? { customField8: {} }
+            : mode === 'comment rejected' ? { customComment8: {} } : {};
+          return { _type: 'Form', _embedded: { schema, payload: body, validationErrors } };
+        }
+        sent = structuredClone(body);
+        return { ...packageResponse(9), ...body };
+      });
+      const linked = !['missing choice', 'parent rejected'].includes(mode);
+      const accepted = ['edit', 'clear'].includes(mode);
+      assert.deepEqual(sent, { subject: 'Review',
+        ...(linked ? { _links: { customField8: multi ? [{ href }] : { href } } } : {}),
+        ...(accepted ? { customComment8: value } : {}) }, type + ' ' + mode);
+      assert.equal(result.skippedWorkFields || 0, linked ? Number(mode === 'comment rejected') : 2);
+    }
+  }
+});
+
+test('OpenProject API import keeps different comments paired with a choice and a person', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { planImportedCustomFields, importedCustomFieldValues } = await import('../models/lib/importedTaskPlan.js');
+  const { openProjectExportChoiceFields, openProjectExportPrincipalFields,
+    openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
+  const { tasks } = parseOpenProject({ _embedded: {
+    schemas: [{
+      customField17: { name: 'Owner', type: 'User' }, customComment17: { name: 'Assignment', type: 'String' },
+      customField23: { name: 'Risk', type: 'CustomOption' }, customComment23: { name: 'Reason', type: 'String' },
+    }],
+    elements: [{ id: 1, subject: 'Review', customComment23: 'Delayed', customComment17: 'On call',
+      _links: { customField17: { href: '/api/v3/users/54', title: 'Pat' },
+        customField23: { href: '/api/v3/custom_options/10', title: 'High' } } }],
+  } });
+  const definitions = planImportedCustomFields(tasks).fields.map((field, index) => ({ ...field, _id: String(index) }));
+  const fieldIds = new Map(definitions.map(field => [field.name, field._id]));
+  const card = { customFields: importedCustomFieldValues(tasks[0], definitions)
+    .map(({ name, value }) => ({ _id: fieldIds.get(name), value })) };
+  assert.deepEqual(openProjectExportScalarFields(card, definitions), []);
+  assert.deepEqual(openProjectExportChoiceFields(card, definitions).map(field => field.comment),
+    [{ name: 'Reason', value: 'Delayed' }]);
+  assert.deepEqual(openProjectExportPrincipalFields(card, definitions).map(field => field.comment),
+    [{ name: 'Assignment', value: 'On call' }]);
+});

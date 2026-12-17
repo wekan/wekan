@@ -160,8 +160,7 @@ const reservedScalarNames = new Set([
   OPENPROJECT_RESPONSIBLE_FIELD,
 ]);
 
-export function openProjectExportScalarFields(card, definitions) {
-  const byId = new Map(definitions.map(field => [field._id, field]));
+function pairedCommentLookup(card, byId) {
   const paired = new Map();
   for (const entry of card.customFields || []) {
     const field = byId.get(entry._id);
@@ -169,6 +168,18 @@ export function openProjectExportScalarFields(card, definitions) {
     if (!key || field.adminOnly) continue;
     paired.set(key, paired.has(key) ? null : { field, value: entry.value });
   }
+  return field => {
+    const key = field.settings?.openProjectCommentKey;
+    if (paired.get(key)?.field !== field || !/^customField[1-9]\d{0,15}$/.test(key)) return {};
+    const comment = paired.get(key.replace('Field', 'Comment'));
+    if (comment?.field.type !== 'text' || (comment.value !== null && typeof comment.value !== 'string')) return {};
+    return { comment: { name: comment.field.name, value: comment.value } };
+  };
+}
+
+export function openProjectExportScalarFields(card, definitions) {
+  const byId = new Map(definitions.map(field => [field._id, field]));
+  const commentFor = pairedCommentLookup(card, byId);
   return (card.customFields || []).flatMap(({ _id, value }) => {
     const field = byId.get(_id);
     if (!field || field.adminOnly || (reservedScalarNames.has(field.name) && !hasOpenProjectScalarType(field))) return [];
@@ -187,16 +198,7 @@ export function openProjectExportScalarFields(card, definitions) {
     if (!['text', 'formattable', 'link', 'checkbox', 'number', 'dateOnly', 'date'].includes(type)) return [];
     const sourceType = field.settings?.openProjectScalarType;
     const numericType = type === 'number' && ['Integer', 'Float'].includes(sourceType) ? sourceType : undefined;
-    const result = [{ name: field.name, type, value, ...(numericType ? { numericType } : {}) }];
-    const key = field.settings?.openProjectCommentKey;
-    if (paired.get(key)?.field === field && /^customField[1-9]\d{0,15}$/.test(key)) {
-      const comment = paired.get(key.replace('Field', 'Comment'));
-      if (comment?.field.type === 'text' && (comment.value === null || typeof comment.value === 'string')) {
-        result[0].sourceKey = key;
-        result.push({ type: 'fieldComment', parentKey: key, name: comment.field.name, value: comment.value });
-      }
-    }
-    return result;
+    return [{ name: field.name, type, value, ...(numericType ? { numericType } : {}), ...commentFor(field) }];
   });
 }
 
@@ -217,24 +219,33 @@ const scalarTargetTypes = new Map([
   ['formattable', ['Formattable']], ['link', ['Link']], ['dateOnly', ['Date']], ['date', ['DateTime']],
 ]);
 
-function applyScalarFields(body, fields, schema) {
+function applyFieldComments(body, comments, schema) {
+  const aliases = openProjectDestinationFieldAliases(schema);
+  const applied = [];
+  for (const [key, comment] of comments) {
+    const commentKey = key.replace('Field', 'Comment');
+    const target = schema[commentKey];
+    if (target?.writable !== true || target.type !== 'String' || target.location != null ||
+        (target.name !== comment.name && aliases.get(commentKey) !== comment.name) ||
+        (comment.value === null ? target.required !== false : typeof comment.value !== 'string')) continue;
+    body[commentKey] = comment.value;
+    applied.push([commentKey, 'String', key]);
+  }
+  return applied;
+}
+
+function applyScalarFields(body, fields, schema, comments) {
   const applied = [];
   const assignments = new Map();
   const aliases = openProjectDestinationFieldAliases(schema);
-  const comments = new Map();
-  for (const field of fields) {
-    if (field.type !== 'fieldComment' || !field.parentKey) continue;
-    comments.set(field.parentKey, comments.has(field.parentKey) ? null : field);
-  }
-  for (const { name, type, value, numericType, sourceKey } of fields) {
-    if (type === 'fieldComment') continue;
+  for (const { name, type, value, numericType, comment } of fields) {
     const targetTypes = numericType ? [numericType] : scalarTargetTypes.get(type);
     const matches = Object.entries(schema || {}).filter(([key, field]) =>
       matchesCustomFieldName(key, field, name, aliases) && targetTypes?.includes(field.type));
     if (matches.length !== 1) continue;
     const [[key, property]] = matches;
     if (property.writable !== true || property.location != null) continue;
-    assignments.set(key, assignments.has(key) ? null : { type, value, property, comment: comments.get(sourceKey) });
+    assignments.set(key, assignments.has(key) ? null : { type, value, property, comment });
   }
   for (const [key, assignment] of assignments) {
     if (!assignment) continue;
@@ -244,15 +255,7 @@ function applyScalarFields(body, fields, schema) {
     if (converted === undefined) continue;
     body[key] = converted;
     applied.push([key, property.type]);
-    const comment = assignment.comment;
-    if (!comment) continue;
-    const commentKey = key.replace('Field', 'Comment');
-    const target = schema[commentKey];
-    if (target?.writable !== true || target.type !== 'String' || target.location != null ||
-        (target.name !== comment.name && aliases.get(commentKey) !== comment.name) ||
-        (comment.value === null ? target.required !== false : typeof comment.value !== 'string')) continue;
-    body[commentKey] = comment.value;
-    applied.push([commentKey, 'String', key]);
+    if (assignment.comment) comments.set(key, assignment.comment);
   }
   return applied;
 }
@@ -270,6 +273,7 @@ export function sameScalarWorkValue(actual, expected, type) {
 
 export function openProjectExportPrincipalFields(card, definitions) {
   const byId = new Map(definitions.map(field => [field._id, field]));
+  const commentFor = pairedCommentLookup(card, byId);
   return (card.customFields || []).flatMap(({ _id, value }) => {
     const field = byId.get(_id);
     if (!field || field.adminOnly || !['dropdown', 'dropdownMultiSelect'].includes(field.type)) return [];
@@ -281,7 +285,7 @@ export function openProjectExportPrincipalFields(card, definitions) {
       const sourcePaths = [...options.values()].map(item => openProjectChoicePath(item.openProjectHref)).filter(Boolean);
       const principal = sourcePaths.length ? sourcePaths.every(isOpenProjectPrincipalPath)
         : field.settings?.openProjectEmptyChoiceResource === 'principals';
-      return principal ? [{ name: field.name, multi, choices: [], complete: true, clear: true }] : [];
+      return principal ? [{ name: field.name, multi, ...commentFor(field), choices: [], complete: true, clear: true }] : [];
     }
     const choices = selected.map(id => {
       const option = options.get(id);
@@ -289,7 +293,7 @@ export function openProjectExportPrincipalFields(card, definitions) {
       return isOpenProjectPrincipalPath(path) && { title: option.name, kind: principalPath.exec(path)[1] };
     });
     if (!choices.some(Boolean)) return [];
-    return [{ name: field.name, multi, choices: choices.filter(Boolean), complete: choices.every(Boolean) }];
+    return [{ name: field.name, multi, ...commentFor(field), choices: choices.filter(Boolean), complete: choices.every(Boolean) }];
   });
 }
 
@@ -301,6 +305,7 @@ const customChoicePaths = {
 
 export function openProjectExportChoiceFields(card, definitions) {
   const byId = new Map(definitions.map(field => [field._id, field]));
+  const commentFor = pairedCommentLookup(card, byId);
   return (card.customFields || []).flatMap(({ _id, value }) => {
     const field = byId.get(_id);
     if (!field || field.adminOnly || reservedScalarNames.has(field.name) ||
@@ -314,14 +319,14 @@ export function openProjectExportChoiceFields(card, definitions) {
       const clearType = sourcePaths.length
         ? Object.entries(customChoicePaths).find(([, pattern]) => sourcePaths.every(path => pattern.test(path)))?.[0]
         : OPENPROJECT_CHOICE_TYPES_BY_RESOURCE[field.settings?.openProjectEmptyChoiceResource];
-      return Object.hasOwn(customChoicePaths, clearType) ? [{ name: field.name, multi, choices: [], clearType }] : [];
+      return Object.hasOwn(customChoicePaths, clearType) ? [{ name: field.name, multi, ...commentFor(field), choices: [], clearType }] : [];
     }
     const items = selected.map(id => options.get(id));
     if (items.some(item => isOpenProjectPrincipalPath(openProjectChoicePath(item?.openProjectHref)))) return [];
     const hierarchy = customChoicePaths['CustomField::Hierarchy::Item'];
     const byPath = new Map([...options.values()].filter(item => hierarchy.test(item.openProjectHref || ''))
       .map(item => [item.openProjectHref, { href: item.openProjectHref, title: item.name, parent: item.openProjectParentHref }]));
-    return [{ name: field.name, multi, choices: items.map(item => {
+    return [{ name: field.name, multi, ...commentFor(field), choices: items.map(item => {
       const path = openProjectChoicePath(item?.openProjectHref);
       const trail = openProjectHierarchyTrail(byPath.get(path), byPath);
       return { title: item?.name, path, ...(trail ? { trail } : {}) };
@@ -329,11 +334,11 @@ export function openProjectExportChoiceFields(card, definitions) {
   });
 }
 
-async function applyChoiceFields(body, fields, schema, loadChoices) {
+async function applyChoiceFields(body, fields, schema, loadChoices, comments) {
   const applied = [];
   const assignments = new Map();
   const aliases = openProjectDestinationFieldAliases(schema);
-  for (const { name, multi, choices, clearType } of fields) {
+  for (const { name, multi, comment, choices, clearType } of fields) {
     const matches = Object.entries(schema || {}).filter(([key, field]) => {
       if (!matchesCustomFieldName(key, field, name, aliases) || typeof field.type !== 'string') return false;
       const type = multi ? field.type.replace(/^\[\]/, '') : field.type;
@@ -344,7 +349,7 @@ async function applyChoiceFields(body, fields, schema, loadChoices) {
     if (matches.length !== 1) continue;
     const [[key, property]] = matches;
     if (property.writable !== true || (property.location != null && property.location !== '_links')) continue;
-    assignments.set(key, assignments.has(key) ? null : { multi, choices, property });
+    assignments.set(key, assignments.has(key) ? null : { multi, comment, choices, property });
   }
   for (const [key, assignment] of assignments) {
     if (!assignment) continue;
@@ -353,6 +358,7 @@ async function applyChoiceFields(body, fields, schema, loadChoices) {
     const path = customChoicePaths[type];
     if (!choices.length && property.required !== true) {
       (body._links ||= {})[key] = multi ? [] : { href: null };
+      if (assignment.comment) comments.set(key, assignment.comment);
       applied.push(key);
       continue;
     }
@@ -372,6 +378,7 @@ async function applyChoiceFields(body, fields, schema, loadChoices) {
     });
     if (links.some(link => !link) || new Set(links.map(link => link.href)).size !== links.length) continue;
     (body._links ||= {})[key] = multi ? links : links[0];
+    if (assignment.comment) comments.set(key, assignment.comment);
     applied.push(key);
   }
   return applied;
@@ -667,23 +674,24 @@ function principalChoicesFromResources(resources, base) {
   });
 }
 
-async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
+async function applyPrincipalFields(body, fields, schema, loadPrincipals, comments) {
   const applied = [];
   const candidates = new Map();
   const aliases = openProjectDestinationFieldAliases(schema);
-  for (const { name, multi, choices, complete, clear } of fields) {
+  for (const { name, multi, comment, choices, complete, clear } of fields) {
     const matches = Object.entries(schema || {}).filter(([key, field]) =>
       matchesCustomFieldName(key, field, name, aliases) && field.type === (multi ? '[]User' : 'User'));
     if (matches.length !== 1) continue;
     const [[key, property]] = matches;
     if (property.writable !== true || (property.location != null && property.location !== '_links')) continue;
-    candidates.set(key, candidates.has(key) || !complete ? null : { multi, choices, clear, property });
+    candidates.set(key, candidates.has(key) || !complete ? null : { multi, comment, choices, clear, property });
   }
   for (const [key, candidate] of candidates) {
     if (!candidate) continue;
     const { multi, choices, clear, property } = candidate;
     if (clear && choices.length === 0 && property.required !== true) {
       (body._links ||= {})[key] = multi ? [] : { href: null };
+      if (candidate.comment) comments.set(key, candidate.comment);
       applied.push(key);
       continue;
     }
@@ -698,6 +706,7 @@ async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
     });
     if (links.some(link => !link) || new Set(links.map(link => link.href)).size !== links.length) continue;
     (body._links ||= {})[key] = multi ? links : links[0];
+    if (candidate.comment) comments.set(key, candidate.comment);
     applied.push(key);
   }
   return applied;
@@ -1647,7 +1656,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         if (link) (body._links ||= {})[field] = link;
         else skipped += 1;
       }
-      const principals = await applyPrincipalFields(body, principalFields, schema, loadPrincipals);
+      const comments = new Map();
+      const principals = await applyPrincipalFields(body, principalFields, schema, loadPrincipals, comments);
       if (wantsAuthor && OPENPROJECT_TEXT_FIELDS.author.valid(authorName) &&
           schema?.author?.type === 'User' && (schema.author.location == null || schema.author.location === '_links')) {
         const userPath = /^\/api\/v3\/users\/[1-9]\d{0,15}$/;
@@ -1665,10 +1675,14 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         // tokens. Only the create form can validate this particular assignment.
         if (authorLink) (body._links ||= {}).author = authorLink;
       }
-      const customScalars = applyScalarFields(body, scalarFields, schema);
+      const customScalars = applyScalarFields(body, scalarFields, schema, comments);
       appliedScalars.push(...customScalars);
       skipped += scalarFields.length - customScalars.length;
-      appliedChoices = [...principals, ...await applyChoiceFields(body, choiceFields, schema, loadChoices)];
+      appliedChoices = [...principals, ...await applyChoiceFields(body, choiceFields, schema, loadChoices, comments)];
+      // Resolve comments only after each parent has a unique destination.
+      const fieldComments = applyFieldComments(body, comments, schema);
+      appliedScalars.push(...fieldComments);
+      skipped += [...scalarFields, ...principalFields, ...choiceFields].filter(field => field.comment).length - fieldComments.length;
       if (appliedScalars.length || appliedChoices.length || authorLink) {
         const defaultType = openProjectDurations.openProjectResourcePath(
           form?._embedded?.payload?._links?.type?.href, credentials.url);
@@ -1690,16 +1704,6 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
             (property?.type == null || property.type === schema[key]?.type) &&
             (!clears || property?.required !== true) && !Object.hasOwn(validationErrors || {}, key);
         };
-        appliedScalars = appliedScalars.filter(([key, type, parentKey]) => {
-          const property = previewSchema?.[key];
-          const paired = !parentKey || (Object.hasOwn(body, parentKey) && property?.writable === true &&
-            property.type === 'String' && property.location == null && property.name === schema[key].name &&
-            (body[key] !== null || property.required === false));
-          if (paired && confirmed(key, body[key] === null) && sameScalarWorkValue(payload?.[key], body[key], type)) return true;
-          delete body[key];
-          return false;
-        });
-        skipped += submittedScalars - appliedScalars.length;
         const previewLinks = normalizeOpenProjectWorkPackagePaths(payload, servicePath, credentials.url)?._links;
         appliedChoices = appliedChoices.filter(key => {
           const value = body._links[key];
@@ -1708,6 +1712,17 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           delete body._links[key];
           return false;
         });
+        appliedScalars = appliedScalars.filter(([key, type, parentKey]) => {
+          const property = previewSchema?.[key];
+          const paired = !parentKey || ((Object.hasOwn(body, parentKey) || appliedChoices.includes(parentKey)) &&
+            property?.writable === true &&
+            property.type === 'String' && property.location == null && property.name === schema[key].name &&
+            (body[key] !== null || property.required === false));
+          if (paired && confirmed(key, body[key] === null) && sameScalarWorkValue(payload?.[key], body[key], type)) return true;
+          delete body[key];
+          return false;
+        });
+        skipped += submittedScalars - appliedScalars.length;
         if (authorLink && (preview?._type !== 'Form' || !matchesDestinationProject(payload) ||
             Object.keys(validationErrors || {}).length ||
             openProjectDurations.openProjectResourcePath(payload?._links?.author?.href, credentials.url) !== authorLink.href)) {

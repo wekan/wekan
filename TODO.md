@@ -519,10 +519,10 @@ Completed import, export and sync changes are recorded in the
   before correcting a live calculation. Confirm that the next List Sync
   clears the error on the existing card.
   Verify field comment updates, clears and write-back on a live OpenProject
-  workspace. Export a scalar field with a comment to a project where the
-  field number differs. Check both values and try a read-only comment.
-  Extend API export to comments paired with linked fields and add typed
-  export and write-back for other fields whose destination forms permit edits.
+  workspace. Export scalar and linked fields with comments to a project
+  where the field numbers differ. Check the values and comments, including
+  a read-only comment and a choice missing from the destination.
+  Add typed export and write-back for other fields whose forms permit edits.
 
 ## Need accounts on the tools, or a running copy of one
 
