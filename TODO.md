@@ -129,7 +129,11 @@ details; WeKan's are below.
   SHA-256 files from `.tools/recovery/v13.56-riscv64-snap/` to the
   [v13.56 release](https://github.com/wekan/wekan/releases/tag/v13.56).
 - Verify and replace the published v13.55 and v13.56 LoongArch single-file
-  executables. Both crashed at startup under QEMU. The replacements and
+  executables. Both crashed at startup under QEMU. GitHub still reports
+  different SHA-256 digests for both packages and checksum files. After
+  replacement, compare the release with the staged files for each tag using
+  `node releases/verify-recovery-assets.mjs v13.55 .tools/recovery/v13.55-loong64/*-single-file`.
+  Repeat for v13.56. The replacements and
   SHA-256 files are staged in `.tools/recovery/v13.55-loong64/` and
   `.tools/recovery/v13.56-loong64/`. Both staged executables passed SHA-256
   verification and served the health and sign-in endpoints in a full
