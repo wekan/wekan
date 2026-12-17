@@ -15,8 +15,8 @@ Three recovered v13.58 **Windows** executables passed checksum checks.
 **KanbanFlow** import and Sync reject incomplete task pages.
 **Jira** imports preserve explicitly cleared custom fields.
 **YouTrack**, **TickTick** and **Azure DevOps** prefill Sync.
-TickTick, KanbanFlow, **Fizzy**, **Kanboard** and **Businessmap**
-suggest columns.
+TickTick, KanbanFlow, **Fizzy**, **Kanboard**, **Focalboard** and
+**Businessmap** suggest columns.
 **Basecamp** suggests lists and columns.
 **monday.com** suggests groups. **Todoist**, **Asana**, **MeisterTask**
 and **OneNote** suggest sections. **Teamwork** and **Planka** suggest lists.

@@ -107,8 +107,8 @@ Three recovered v13.58 **Windows** executables passed checksum checks.
 **KanbanFlow** import and Sync reject incomplete task pages.
 **Jira** imports preserve explicitly cleared custom fields.
 **YouTrack**, **TickTick** and **Azure DevOps** prefill Sync.
-TickTick, KanbanFlow, **Fizzy**, **Kanboard** and **Businessmap**
-suggest columns.
+TickTick, KanbanFlow, **Fizzy**, **Kanboard**, **Focalboard** and
+**Businessmap** suggest columns.
 **Basecamp** suggests lists and columns.
 **monday.com** suggests groups. **Todoist**, **Asana**, **MeisterTask**
 and **OneNote** suggest sections. **Teamwork** and **Planka** suggest lists.
@@ -117,6 +117,16 @@ and **OneNote** suggest sections. **Teamwork** and **Planka** suggest lists.
 **Notion**, **Redmine**, **Zenkit** and Azure DevOps suggest workflow states.
 
 This release fixes the following import and sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b845aa70765201d6695ac008330e1f1bc7c9a023">Suggest Focalboard view columns after API import</a>. Thanks to xet7.</summary>
+
+Board Settings and List Sync use the grouping field and option IDs
+to keep same-name columns separate, including empty columns. Sync
+can match imported comments and checkboxes by their block IDs.
+Editing the fetched JSON clears the suggestions.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/26b651440d9f6f3c1864cb26cb17480c15059316">Keep Zenkit import fields separate from stage filters</a>. Thanks to xet7.</summary>
