@@ -107,13 +107,23 @@ Zenkit, Teamwork, MeisterTask, Quire, Businessmap, OneNote, Notion, Wrike,
 Linear, monday.com, ClickUp, Asana, Basecamp, Microsoft Planner and
 Microsoft Lists** to existing cards, and **OpenProject** now supports
 comment export and write-back for scalar and linked fields, including
-same-name pairs with different field numbers across projects.
+same-name pairs across projects and cleared comments in JSON exports.
 Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
 images can build without write access to `/Volumes`. BSD and Linux musl
 builds keep FerretDB test data out of downloads, and startup retries a
 schema check once if SQLite reports a concurrent schema change.
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/251abf4f033de90b20061538276099b8799a479f">Keep OpenProject field comments paired through JSON export and import</a>. Thanks to xet7.</summary>
+
+Empty and cleared comments retain their field keys. When a field and
+its comment share a name, JSON export restores that name in the schema
+so a later API export can match the pair across projects. Local renames
+remain intact.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/5040b1abce40fbefe475333ac25b39c04b06655a">Export same-name OpenProject fields and comments across projects</a>. Thanks to xet7.</summary>
