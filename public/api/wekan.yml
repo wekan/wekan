@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.64
+  version: v13.65
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -6544,6 +6544,30 @@ definitions:
           - youtrackapi
           - azuredevopsapi
           - mslistsapi
+          - planeapi
+          - linearapi
+          - todoistapi
+          - mondayapi
+          - asana
+          - clickupapi
+          - kanbanflow
+          - meistertaskapi
+          - plannerapi
+          - onenote
+          - notionapi
+          - quireapi
+          - businessmapapi
+          - basecamp
+          - redmineapi
+          - fizzyapi
+          - deck
+          - planka
+          - kanboard
+          - zenkit
+          - focalboardapi
+          - vikunjaapi
+          - wrikeapi
+          - teamworkapi
       url:
         type: string
       projectKey:
@@ -9350,6 +9374,9 @@ definitions:
         description: |
            the title of the checklist
         type: string
+      startAt:
+        type: string
+        x-nullable: true
       dueAt:
         type: string
         x-nullable: true
