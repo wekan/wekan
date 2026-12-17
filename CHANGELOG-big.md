@@ -98,6 +98,20 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Jira JSON import and export now preserve cleared URL fields
+so an empty address stays distinct from a field missing from the issue.
+
+This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/feb2f1f734970a5827d228d41da758eeb95c7b0b">Preserve cleared Jira URL fields across JSON transfers</a>. Thanks to xet7.</summary>
+
+WeKan records an empty URL as an explicit null. Export to Jira can then
+clear an optional destination field without changing required fields.
+</details>
+
 # v13.70 2026-12-17 WeKan ® release
 
 **In short:** **Taiga** and **Microsoft Lists** imports suggest status

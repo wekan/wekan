@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Jira JSON import and export now preserve cleared URL fields
+so an empty address stays distinct from a field missing from the issue.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.70 2026-12-17 WeKan ® release
 
 **Taiga** and **Microsoft Lists** imports suggest status
