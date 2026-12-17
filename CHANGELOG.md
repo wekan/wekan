@@ -9,6 +9,8 @@ make changes there.
 
 The recovered v13.66 **RISC-V Snaps** for WeKan and Ondra
 passed startup checks. Both served the sign-in page with bundled FerretDB.
+Snap startup now repairs older OAuth and Sandstorm indexes that could
+still cause repeated restarts after upgrading to v13.68.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
