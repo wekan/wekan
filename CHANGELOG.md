@@ -23,6 +23,7 @@ and **OneNote** suggest sections. **Teamwork** and **Planka** suggest lists.
 **Microsoft Planner** and **Vikunja** map buckets. **Deck** maps stacks.
 **Plane**, **Linear**, YouTrack, **ClickUp**, **Quire**, **Wrike**,
 **Notion**, **Redmine**, **Zenkit** and Azure DevOps suggest workflow states.
+**Checklists** show date ranges and support ordering through the REST API.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

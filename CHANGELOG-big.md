@@ -115,8 +115,23 @@ and **OneNote** suggest sections. **Teamwork** and **Planka** suggest lists.
 **Microsoft Planner** and **Vikunja** map buckets. **Deck** maps stacks.
 **Plane**, **Linear**, YouTrack, **ClickUp**, **Quire**, **Wrike**,
 **Notion**, **Redmine**, **Zenkit** and Azure DevOps suggest workflow states.
+**Checklists** show date ranges and support ordering through the REST API.
 
-This release fixes the following import and sync issues:
+This release adds the following new feature:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f65d57ea8f5ee556a9950b5e378b591883345c24">Set checklist start dates and order checklists over REST</a>. Thanks to rmb82 and xet7.</summary>
+
+A checklist can start while another is still in progress. Its header shows
+the start and due dates together, and integrations can read both dates
+without guessing when each step begins. New checklists created over REST
+go last unless the caller supplies a position. Tests cover clearing dates,
+rejecting reversed ranges and moving a checklist with a fractional position.
+Fixes [#7035](https://github.com/wekan/wekan/issues/7035).
+
+</details>
+
+and fixes the following import and sync issues:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/5116ba0aa85cae48b2c36fd52250f77afdf8e598">Keep long OpenProject custom field text intact</a>. Thanks to xet7.</summary>
