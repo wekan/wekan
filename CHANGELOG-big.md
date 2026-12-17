@@ -101,14 +101,25 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** **Taiga** imports suggest status mappings and leave mixed
-lists blank. The first Sync applies renames from **KanbanFlow, Taiga,
-YouTrack, Zenkit and Microsoft Lists** to existing cards.
+lists blank. The first Sync applies renames from **Jira, OpenProject,
+KanbanFlow, Taiga, YouTrack, Zenkit and Microsoft Lists** to existing cards.
 The recovered v13.67 and v13.68 FreeBSD ARM64 packages, v13.67 Linux
 ARM64 ZIP and both v13.67 glibc AppImages passed startup checks.
 The v13.67 Linux amd64 and ARM64
 single-file executables each passed all 22 Chromium checks.
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d538dca28581223155d9abcb9497347a14d6dfe3">Keep local notes when imported Jira and OpenProject cards move</a>. Thanks to xet7.</summary>
+
+A rename and status change before the first Sync can now update an
+imported card without conflicting with a local description edit.
+Meteor tests with simulated Jira Cloud, Jira Data Center and OpenProject
+responses verified that the original card moved after visibility returned.
+Conflicting description edits still need review.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/f60d123f2c8ceafe69358285aeea7cb17f44fe15">Keep KanbanFlow edits when a task moves before its first Sync</a>. Thanks to xet7.</summary>
