@@ -22,6 +22,24 @@ async function main() {
   const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/import-formats/kanboard.json')));
   const expected = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/import-formats/expectations.json')));
 
+  {
+    const { kanboardImportMapping } = await import('../models/lib/apiImport/kanboard.js');
+    const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity');
+    const url = 'https://kanboard.example/tracker';
+    const source = key => plannedApiImportSource('kanboard', url + '/jsonrpc.php', key);
+    assert.deepEqual(source('7'), { type: 'kanboard', url, projectKey: '7' });
+    for (const key of ['7/12', '07', '0', '9007199254740992', ' 7', 7]) assert.equal(source(key), undefined);
+    const columns = [{ id: '12', title: 'Review' }, { id: 13, title: 'Review' }, { id: 14, title: 'Empty' }];
+    const tasks = [{ project_id: '7', column_id: 13 }, { project_id: 7, column_id: '12' }];
+    const map = changes => kanboardImportMapping({ board: { id: 7 }, columns, tasks, ...changes }, '7');
+    assert.deepEqual(map(), { taskColumns: [1, 0], statusIds: ['12', '13', '14'] });
+    assert.equal(map({ board: { id: 8 } }), undefined);
+    assert.equal(map({ columns: [...columns, { id: 12, title: 'Duplicate' }] }), undefined);
+    assert.equal(map({ columns: [...columns, { id: 15, title: 'Other', project_id: 8 }] }), undefined);
+    assert.equal(map({ tasks: [{ project_id: 7, column_id: 99 }] }), undefined);
+    assert.equal(map({ tasks: [{ project_id: 8, column_id: 12 }] }), undefined);
+  }
+
   const parsed = parseKanboard(fixture);
   assert.equal(parsed.board.name, 'Audit Kanboard');
   assert.deepEqual(parsed.columns, [{ title: 'Audit list' }]);

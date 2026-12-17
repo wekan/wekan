@@ -857,6 +857,16 @@ Meteor.methods({
         creator.importSyncSource = plannedApiImportSource(importSource, undefined, data.apiImportProject);
         importedBoard.importStatusIds = oneNoteSectionMappings(board.notebooks[0]);
       }
+      if (importSource === 'kanboard' && data.apiImportProject && data.apiImportUrl) {
+        const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
+        const { kanboardImportMapping } = require('./lib/apiImport/kanboard');
+        const mapping = kanboardImportMapping(board, data.apiImportProject);
+        if (mapping) {
+          creator.importSyncSource = plannedApiImportSource(importSource, data.apiImportUrl, data.apiImportProject);
+          importedBoard.importStatusIds = mapping.statusIds;
+          importedBoard.tasks.forEach((task, index) => { task.column_index = mapping.taskColumns[index]; });
+        }
+      }
       if (importSource === 'planka' && data.apiImportProject && data.apiImportProject === String(board.planka.item.id)) {
         const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
         creator.importSyncSource = plannedApiImportSource(importSource, data.apiImportUrl, data.apiImportProject);

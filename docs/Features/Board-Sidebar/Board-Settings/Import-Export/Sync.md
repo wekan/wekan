@@ -236,6 +236,11 @@ can overlap. They require the Vikunja v2 task-list API and use a key
 derived from the query and search term.
 Renaming or reordering rules preserves a mapping. When a rule is edited,
 removed, or duplicated, select a unique rule again before syncing.
+After a Kanboard API import, Board Settings and List Sync suggest the
+server, project and column IDs. Columns with identical titles keep
+their own cards and work-in-progress limits. Empty columns also get
+suggestions. Editing the fetched JSON clears the suggestions.
+
 For Kanboard, enter the URL, username and API token to look up
 projects. Choose a project and look up its columns, then map separate
 WeKan lists using the `project/column` IDs. A whole-project mapping

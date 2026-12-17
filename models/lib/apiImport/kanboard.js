@@ -91,6 +91,22 @@ function columnChoices(columns, projectId) {
   });
 }
 
+// Keep the column order used by parseKanboard, including empty columns.
+// A partial or inconsistent snapshot cannot identify the lists safely.
+export function kanboardImportMapping(board, projectKey) {
+  const projectId = idOf(projectKey);
+  if (!projectId || idOf(board.board?.id) !== projectId || !Array.isArray(board.tasks)) return;
+  let choices;
+  try { choices = columnChoices(board.columns, projectId); }
+  catch (_) { return; }
+  if (!choices.length) return;
+  const indices = new Map(board.columns.map((column, index) => [idOf(column.id), index]));
+  const taskColumns = board.tasks.map(task => idOf(task.project_id) === projectId
+    ? indices.get(idOf(task.column_id)) : undefined);
+  if (taskColumns.includes(undefined)) return;
+  return { taskColumns, statusIds: board.columns.map(column => String(column.id)) };
+}
+
 export async function listSyncKanboardColumns(credentials, project, request) {
   const projectId = idOf(project);
   if (!projectId) throw new Error('Choose a Kanboard project.');
