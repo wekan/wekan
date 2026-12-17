@@ -1234,28 +1234,40 @@ function preserveJiraCodeLineEndings(previous, doc) {
   }
 }
 
-function restoreTaskLists(doc, originals) {
-  for (const block of doc?.content || []) {
-    const original = originals.get(block.attrs?.localId);
-    if (!original) continue;
-    if (block.type !== 'bulletList' || block.content.length !== original.content.length) unsupported();
-    block.type = 'taskList';
-    block.content = block.content.map((item, index) => {
-      const task = original.content[index];
-      const [paragraph] = item.content;
-      if (item.attrs?.localId !== task.attrs.localId || item.content.length !== 1 ||
-          paragraph.type !== 'paragraph' || paragraph.attrs || paragraph.marks) unsupported();
-      const [first, ...rest] = paragraph.content || [];
-      const symbol = task.attrs.state === 'DONE' ? '☑' : '☐';
-      if (first?.type !== 'text' || first.marks?.length ||
-          (first.text !== symbol && !first.text.startsWith(symbol + ' '))) unsupported();
-      const text = first.text.slice(symbol.length + 1);
-      if (text) rest.unshift({ type: 'text', text });
-      return { type: 'taskItem', attrs: task.attrs, ...(rest.length || task.content ? { content: rest } : {}) };
-    });
-    originals.delete(original.attrs.localId);
+function restoreTaskList(block, original) {
+  if (block?.type !== 'bulletList' || block.attrs?.localId !== original.attrs.localId) unsupported();
+  const content = [];
+  let index = 0;
+  for (const item of block.content) {
+    const task = original.content[index++];
+    if (!task || task.type === 'taskList' || item.attrs?.localId !== task.attrs.localId) unsupported();
+    const count = task.type === 'blockTaskItem' ? task.content.length : 1;
+    const paragraphs = item.content.slice(0, count);
+    if (paragraphs.length !== count || paragraphs.some(p => p.type !== 'paragraph')) unsupported();
+    const [paragraph] = paragraphs;
+    const [first, ...rest] = paragraph.content || [];
+    const symbol = task.attrs.state === 'DONE' ? '☑' : '☐';
+    if (first?.type !== 'text' || first.marks?.length ||
+        (first.text !== symbol && !first.text.startsWith(symbol + ' '))) unsupported();
+    const text = first.text.slice(symbol.length + 1);
+    if (text) rest.unshift({ type: 'text', text });
+    if (task.type === 'blockTaskItem') {
+      if (rest.length || task.content[0].content) paragraph.content = rest;
+      else delete paragraph.content;
+      content.push({ ...task, content: paragraphs });
+    } else {
+      if (paragraph.attrs || paragraph.marks) unsupported();
+      content.push({ ...task, ...(rest.length || task.content ? { content: rest } : {}) });
+    }
+    for (const nested of item.content.slice(count)) {
+      const child = original.content[index++];
+      if (child?.type !== 'taskList') unsupported();
+      content.push(restoreTaskList(nested, child));
+    }
+    if (original.content[index]?.type === 'taskList') unsupported();
   }
-  if (originals.size) unsupported();
+  if (index !== original.content.length) unsupported();
+  return { ...original, content };
 }
 
 function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = false } = {}) {
@@ -1323,7 +1335,15 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
     if (previousMarkers.some(markers => markers.some(Boolean)) &&
         JSON.stringify(previousMarkers) !== JSON.stringify(tableMarkers(doc))) unsupported();
   }
-  if (taskLists.size) restoreTaskLists(doc, taskLists);
+  if (taskLists.size) {
+    doc.content = doc.content.map(block => {
+      const original = taskLists.get(block.attrs?.localId);
+      if (!original) return block;
+      taskLists.delete(original.attrs.localId);
+      return restoreTaskList(block, original);
+    });
+    if (taskLists.size) unsupported();
+  }
   return doc;
 }
 

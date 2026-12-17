@@ -1343,15 +1343,28 @@ export function jiraTaskListBullets(block) {
   const ids = new Set([block.attrs.localId]);
   const content = [];
   for (const item of block.content) {
+    // ADF stores a sublist after its parent task. Markdown nests it inside.
+    if (item?.type === 'taskList') {
+      if (!content.length) return block;
+      const nested = jiraTaskListBullets(item);
+      if (nested === item) return block;
+      content.at(-1).content.push(nested);
+      continue;
+    }
     const id = item?.attrs?.localId;
-    if (item?.type !== 'taskItem' || !validJiraAdfLocalId(id) || ids.has(id) ||
+    if (!['taskItem', 'blockTaskItem'].includes(item?.type) || !validJiraAdfLocalId(id) || ids.has(id) ||
         !['TODO', 'DONE'].includes(item.attrs.state) || Object.keys(item.attrs).length !== 2 ||
         Object.keys(item).some(key => !['type', 'attrs', 'content'].includes(key)) ||
         (item.content !== undefined && !Array.isArray(item.content))) return block;
     ids.add(id);
-    const text = (item.attrs.state === 'DONE' ? '☑' : '☐') + (item.content?.length ? ' ' : '');
+    const paragraphs = item.type === 'blockTaskItem' ? item.content : [{ type: 'paragraph', content: item.content }];
+    if (!paragraphs?.length || paragraphs.some(p => p?.type !== 'paragraph' ||
+        (p.content !== undefined && !Array.isArray(p.content)) ||
+        (p.marks?.length && jiraAdfTextLayout(p)?.type !== 'fontSize'))) return block;
+    const [first, ...rest] = paragraphs;
+    const text = (item.attrs.state === 'DONE' ? '☑' : '☐') + (first.content?.length ? ' ' : '');
     content.push({ type: 'listItem', attrs: { localId: id }, content: [
-      { type: 'paragraph', content: [{ type: 'text', text }, ...(item.content || [])] },
+      { ...first, content: [{ type: 'text', text }, ...(first.content || [])] }, ...rest,
     ] });
   }
   return { type: 'bulletList', attrs: block.attrs, content };

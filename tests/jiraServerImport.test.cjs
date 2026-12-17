@@ -3366,3 +3366,47 @@ require('node:test').test('Jira Cloud task lists keep item identities and states
   nested.content[1].content.push(nested.content.pop());
   assert.throws(() => jiraCloudDescription(input, nested), /formatting/);
 });
+
+require('node:test').test('Jira Cloud keeps nested task lists under their original task and preserves block paragraphs', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const text = value => ({ type: 'text', text: value });
+  const task = (localId, state) => ({ type: 'taskItem', attrs: { localId, state }, content: [text(localId)] });
+  const list = (localId, ...content) => ({ type: 'taskList', attrs: { localId }, content });
+  const block = { type: 'blockTaskItem', attrs: { localId: 'block', state: 'TODO' }, content: [
+    { type: 'paragraph', attrs: { localId: 'p1' }, content: [text('Draft')] },
+    { type: 'paragraph', marks: [{ type: 'fontSize', attrs: { fontSize: 'small' } }], content: [text('Details')] },
+  ] };
+  const doc = { type: 'doc', version: 1, content: [list('root', task('Parent', 'TODO'),
+    list('branch', task('Child', 'DONE'), list('leaf', block)), list('another', task('Sibling', 'TODO')),
+    task('Last', 'DONE'))] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, /☑ Child/);
+  assert.match(markdown, /☐ Draft/);
+  const input = sanitizeInput(markdown.replace('Draft', 'Final').replace('Details', 'Notes').replace('☑ Child', '☑ Edited'),
+    { allowJiraCloudNodes: true, allowJiraTextColor: true });
+  const result = jiraCloudDescription(input, doc);
+  const expected = structuredClone(doc);
+  expected.content[0].content[1].content[0].content[0].text = 'Edited';
+  const paragraphs = expected.content[0].content[1].content[1].content[0].content;
+  paragraphs[0].content[0].text = 'Final';
+  paragraphs[1].content[0].text = 'Notes';
+  assert.deepEqual(result, expected);
+  assertEquivalentDescription(input, jiraTextToMarkdown(result, adfPlainText));
+  assert.throws(() => jiraCloudDescription(input.replace('☑ Edited', '☐ Edited'), doc), /formatting/);
+  const moved = structuredClone(doc);
+  moved.content[0].content.splice(2, 0, moved.content[0].content[1].content.pop());
+  assert.throws(() => jiraCloudDescription(jiraTextToMarkdown(moved, adfPlainText), doc), /formatting/);
+  const orphan = { ...doc, content: [list('orphan', list('child', task('item', 'TODO')))] };
+  assert.throws(() => jiraCloudDescription(input, orphan), /formatting/);
+  const empty = { ...doc, content: [list('empty', { ...block, content: [{ type: 'paragraph' }] },
+    list('sub', { type: 'taskItem', attrs: { localId: 'blank', state: 'TODO' } }))] };
+  assert.deepEqual(jiraCloudDescription(jiraTextToMarkdown(empty, adfPlainText), empty), empty);
+  for (const content of [[], [{ type: 'extension', attrs: { extensionKey: 'external' } }],
+    [{ type: 'paragraph', marks: [{ type: 'alignment', attrs: { align: 'center' } }] }]]) {
+    const invalid = { ...doc, content: [list('unsupported', { ...block, content })] };
+    assert.throws(() => jiraCloudDescription(input, invalid), /formatting/);
+  }
+});
