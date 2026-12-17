@@ -302,6 +302,14 @@ export class KanboardCreator {
         userId: this._user(),
         labelIds: [],
       };
+      // A Taiga API import is already the first source read. Keep its values
+      // so the normal three-way merge can distinguish a rename from a local edit.
+      if (cardToCreate.syncSourceType === 'taiga') {
+        cardToCreate.syncLastSource = {
+          title: plan.card.title,
+          ...(typeof task.description === 'string' ? { description: plan.card.description } : {}),
+        };
+      }
       if (this.source === 'openproject' && task.cardKind) cardToCreate.cardKind = task.cardKind;
       if (this.source === 'openproject' && task.splitDone && cardToCreate.listId) {
         cardToCreate.flow = { ...cardToCreate.flow, splitDoneListId: cardToCreate.listId };
@@ -321,7 +329,10 @@ export class KanboardCreator {
       const values = importedCustomFieldValues(task, this.customFieldPlan)
         .map(({ name, value }) => ({ _id: fieldIds[name], value }));
       if (values.length) cardToCreate.customFields = values;
-      const cardId = await writeImportedEntity(Cards, cardToCreate, { preserveModifiedAt: true });
+      const cardId = await writeImportedEntity(Cards, cardToCreate, {
+        preserveModifiedAt: true,
+        preserveEmptyStrings: cardToCreate.syncSourceType === 'taiga',
+      });
       cardIds[index] = cardId;
       if (Meteor.isServer && task.worklogs?.length) {
         const TimeEntries = require('/models/timeEntries').default;

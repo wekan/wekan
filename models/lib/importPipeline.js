@@ -11,7 +11,11 @@ export async function writeImportedEntity(collection, document, options = {}) {
     const value = document?.[field];
     if (value instanceof Date && Number.isFinite(value.getTime())) dates[field] = value;
   }
-  const id = await collection.direct.insertAsync(document);
+  // An empty description in a Sync baseline is a known value. Removing it
+  // would turn a later source-only edit into a first-read conflict.
+  const id = options.preserveEmptyStrings
+    ? await collection.direct.insertAsync(document, { removeEmptyStrings: false })
+    : await collection.direct.insertAsync(document);
   if (Object.keys(dates).length && typeof collection.rawCollection === 'function') {
     await collection.rawCollection().updateOne({ _id: id }, { $set: dates });
   }

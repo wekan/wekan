@@ -229,7 +229,10 @@ Sync**. Check the suggested server, project and status IDs before saving.
 An empty user story column can have a suggestion. Lists shared by different
 statuses stay blank, as do lists containing tasks, because imported tasks
 follow their parent story or the default column. Map those lists manually
-if you want to filter tasks by their own status. Editing the fetched JSON
+if you want to filter tasks by their own status. On the first Sync, WeKan
+compares titles and descriptions with the values from the import. A rename
+in Taiga updates the existing card and keeps a local description if the
+Taiga description has not changed. Editing the fetched JSON
 or selecting a file clears the connection details.
 
 For Redmine, choose a project and

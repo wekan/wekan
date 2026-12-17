@@ -4,18 +4,93 @@ import { Meteor } from 'meteor/meteor';
 import { Random } from 'meteor/random';
 import Attachments from '/models/attachments';
 import Boards from '/models/boards';
+import CustomFields from '/models/customFields';
 import Cards from '/models/cards';
 import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
-import { fetchForSync } from '/models/lib/apiImport/taiga';
+import { fetch as fetchTaiga, fetchForSync } from '/models/lib/apiImport/taiga';
 import { syncOneList } from '/server/listSync';
 
 const { apiSyncCredentials } = require('/models/lib/apiSyncSources');
 
 describe('Taiga mapped status List Sync', function () {
   this.timeout(60000);
+
+  it('updates the original imported cards on the first Sync and skips mixed lists', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    const actor = Random.id();
+    const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
+    const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
+    const call = (name, ...args) => as(() => Meteor.server.method_handlers[name].call(invocation, ...args));
+    const { importedColumnCandidates } = require('/models/lib/importSyncMappings');
+    const url = 'https://taiga.example.test';
+    const credentials = { url, token: 'fixture' };
+    const item = (ref, status, subject) => ({ id: ref, ref, project: 25, subject, status, description: '' });
+    const data = {
+      projects: { id: 25, name: 'Board', us_statuses: [{ id: 1, name: 'New' }, { id: 2, name: 'Ready' }],
+        issue_statuses: [{ id: 3, name: 'Testing' }], epic_statuses: [{ id: 4, name: 'Planned' }] },
+      userstories: [item(1, 1, 'Mixed'), item(2, 2, 'Story')],
+      tasks: [{ ...item(3, 5, 'Task'), user_story: 1 }],
+      issues: [item(4, 3, 'Issue')],
+      epics: [item(5, 4, 'Epic')],
+    };
+    const request = async address => data[new URL(address).pathname.split('/')[3]];
+    const projectKey = '25';
+    const snapshot = await fetchTaiga(credentials, projectKey, request, ['title'], {});
+    let boardId;
+    let lists = [];
+    try {
+      await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'taiga-' + actor, profile: {} });
+      boardId = await call('importBoard', snapshot, { apiImportProject: projectKey, attachmentAuth: credentials }, 'taiga', undefined);
+      const board = await Boards.rawCollection().findOne({ _id: boardId });
+      lists = await Lists.rawCollection().find({ boardId }).toArray();
+      const targets = importedColumnCandidates(board.importSyncSource, lists);
+      const cards = await Cards.rawCollection().find({ boardId }).toArray();
+      assert.equal(cards.length, 5);
+      assert.equal(targets.some(list => list._id === cards.find(card => card.title === 'Task').listId), false);
+      const mappings = targets.filter(list => cards.some(card => card.listId === list._id)).map(list => ({
+        listId: list._id, projectKey: projectKey + '/' + list.importSyncStatus.statusId,
+      }));
+      assert.equal(mappings.length, 3);
+      const results = await call('configureBoardSync', boardId, {
+        type: 'taiga', ...credentials, username: '', projectKey: '',
+      }, mappings);
+      assert.ok(results.every(row => row.status === 'list-sync-enabled'), JSON.stringify(results));
+      const story = cards.find(card => card.title === 'Story');
+      assert.deepEqual(story.syncLastSource, { title: 'Story', description: '' });
+      await Cards.rawCollection().updateOne({ _id: story._id }, { $set: { description: 'Local note' } });
+      data.issues[0].description = 'New issue details';
+      for (const resource of ['userstories', 'issues', 'epics']) {
+        for (const row of data[resource]) row.subject += ' renamed';
+      }
+      const fetchers = { taiga: source => fetchForSync(credentials, source.projectKey, request, ['title', 'description']) };
+      for (const { listId } of mappings) {
+        const original = cards.find(card => card.listId === listId);
+        const result = await as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers }));
+        assert.equal(result.created, 0, JSON.stringify(result));
+        assert.equal((await Cards.rawCollection().findOne({ _id: original._id })).title, original.title + ' renamed');
+      }
+      const current = card => Cards.rawCollection().findOne({ _id: card._id });
+      assert.equal((await current(story)).description, 'Local note');
+      assert.equal((await current(cards.find(card => card.title === 'Issue'))).description, 'New issue details');
+      assert.equal((await current(cards.find(card => card.title === 'Mixed'))).title, 'Mixed');
+      assert.equal(await Cards.rawCollection().countDocuments({ boardId }), cards.length);
+    } finally {
+      const selector = { listId: { $in: lists.map(list => list._id) } };
+      await ListSyncTargets.rawCollection().deleteMany(selector);
+      await ListSyncCredentials.rawCollection().deleteMany(selector);
+      if (boardId) {
+        await CustomFields.rawCollection().deleteMany({ boardIds: boardId });
+        await Cards.rawCollection().deleteMany({ boardId });
+        await Lists.rawCollection().deleteMany({ boardId });
+        await Swimlanes.rawCollection().deleteMany({ boardId });
+        await Boards.rawCollection().deleteOne({ _id: boardId });
+      }
+      await Meteor.users.rawCollection().deleteOne({ _id: actor });
+    }
+  });
 
   it('moves a story by stable identity and retains its epic and synced attachment', async function () {
     if (!Meteor.isAppTest) this.skip();
