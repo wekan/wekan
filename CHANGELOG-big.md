@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/54fb81ab60ce0491a77b572da5db8ba44b7a8d6d">Keep OpenProject comments with confirmed field edits</a>. Thanks to xet7.</summary>
+
+When Sync submits a field and its comment together, it withholds the
+comment if the field is rejected or changes before write-back. Independent
+edits can still proceed. Export and Sync also recheck linked catalogs when
+a preview omits the schema or a previously confirmed field.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/52551c8bf4e9cc0518c448556b02a79524b20bcb">Refresh OpenProject choices when a form reuses a catalog URL</a>. Thanks to xet7.</summary>
 
 Export checks linked options, versions, hierarchies and people again
