@@ -117,6 +117,17 @@ selective repair as the Snap before loading Meteor. It preserves uniqueness
 and leaves custom indexes alone.
 </details>
 
+This release includes the following release recovery work:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/05f75ed1061ddbf1a3100f29ddf93c8801c80ef5">Recover v13.67 Windows packages for native testing</a>. Thanks to xet7.</summary>
+
+The staged x64 and ARM64 ZIPs combine the v13.67 application with Windows
+components from v13.68. Both passed archive integrity and telemetry checks.
+The x64 EXE passed payload verification against the recovered ZIP.
+Native Windows testing and publication remain pending.
+</details>
+
 This release adds the following release check:
 
 <details>
