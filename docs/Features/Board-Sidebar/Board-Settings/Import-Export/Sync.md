@@ -75,8 +75,12 @@ It also leaves a suggestion blank if another writable list already uses
 the target or has the same import hint. Archived lists are ignored.
 
 Board setup rejects a mix of statuses and filters for the same project.
-For GitHub, enter `owner/repo` for a whole repository or
-`owner/repo/7` for milestone number 7. Distinct milestones in the same
+For GitHub, enter `owner/repo` for a whole repository, `owner/repo/7`
+for milestone number 7, or `owner/repo/none` for issues without a milestone.
+Board Sync offers `milestone=none` in the milestone lookup. You can use it
+alongside numbered milestones. Sync stops if GitHub omits the milestone
+field or returns an assigned issue for that filter.
+Distinct milestones in the same
 repository can map to separate lists. Choose either the whole repository
 or milestone mappings for that repository.
 Leave the credential blank for public repositories or enter one token

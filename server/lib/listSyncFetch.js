@@ -463,6 +463,7 @@ export async function fetchSyncMilestoneChoices(source, token) {
       : await fetchArrayPages(source.url + '/api/v1/repos/' + source.projectKey + '/milestones?state=all&limit=50',
         { Authorization: 'token ' + token });
   const choices = new Map();
+  if (github) choices.set('none', { id: source.projectKey + '/none', name: 'milestone=none' });
   for (const row of rows) {
     const number = String((github ? row?.number : row?.id) ?? '');
     if (!/^[1-9]\d{0,15}$/.test(number) || typeof row.title !== 'string' || !row.title.trim() || choices.has(number)) {
@@ -488,16 +489,18 @@ async function withRepositoryMembers(source, issues, readProfile) {
 // (models/lib/listSyncIssueDetails.js).
 export async function fetchGithubIssues(syncSource, credential) {
   const milestone = syncSource.filterId;
-  if (milestone && !/^[1-9]\d{0,15}$/.test(milestone)) throw new Error('Invalid GitHub milestone number.');
+  const unassigned = milestone === 'none';
+  if (milestone && !unassigned && !/^[1-9]\d{0,15}$/.test(milestone)) throw new Error('Invalid GitHub milestone number.');
   const url = `https://api.github.com/repos/${syncSource.projectKey}/issues?state=all&per_page=100` +
     (milestone ? '&milestone=' + milestone : '');
   const headers = githubHeaders(credential.token);
-  if (milestone) {
+  if (milestone && !unassigned) {
     const record = await fetchGithubApi('/repos/' + syncSource.projectKey + '/milestones/' + milestone, credential.token);
     if (String(record?.number) !== milestone) throw new Error('GitHub did not confirm the configured milestone.');
   }
   let issues = await fetchArrayPages(url, headers);
-  if (milestone && issues.some(issue => String(issue?.milestone?.number) !== milestone)) {
+  if (milestone && issues.some(issue => unassigned
+    ? issue?.milestone !== null : String(issue?.milestone?.number) !== milestone)) {
     throw new Error('GitHub returned an issue outside the configured milestone.');
   }
   if (syncSource.issueDetails) {

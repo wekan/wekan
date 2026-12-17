@@ -252,7 +252,7 @@ async function scopedSettingsLists(userId, type, id) {
 const boardSyncTargetPatterns = {
   tasksorgcaldav: /^calendar$/,
   mslistsapi: msListsSyncTargetPattern,
-  github: /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}(?:\/[1-9]\d{0,15})?$/i,
+  github: /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}(?:\/(?:none|[1-9]\d{0,15}))?$/i,
   trellolist: /^[0-9a-f]{24}$/i,
   googletasks: /^[A-Za-z0-9_+=-]+$/,
   mstodo: /^[A-Za-z0-9_+/=-]+$/,

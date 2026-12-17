@@ -215,6 +215,12 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   await assert.rejects(github([{ listId: 'ready', projectKey: 'org/milestones' },
     { listId: 'done', projectKey: 'org/milestones/7' }]), /invalid-sync-source/);
   await assert.rejects(github([{ listId: 'ready', projectKey: 'org/milestones/07' }]), /invalid-sync-source/);
+  await assert.rejects(github([{ listId: 'ready', projectKey: 'org/milestones' },
+    { listId: 'done', projectKey: 'org/milestones/none' }]), /invalid-sync-source/);
+  await github([{ listId: 'ready', projectKey: 'Org/Milestones/none' },
+    { listId: 'done', projectKey: 'org/milestones/7' }]);
+  assert.deepEqual(Array.from(writes, row => row.projectKey), ['org/milestones/none', 'org/milestones/7']);
+  writes.length = 0;
   await github([{ listId: 'ready', projectKey: 'Org/Milestones/7' },
     { listId: 'done', projectKey: 'org/milestones/8' }]);
   assert.deepEqual(JSON.parse(JSON.stringify(writes)), [

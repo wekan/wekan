@@ -211,6 +211,26 @@ test('GitHub milestone Sync keeps the repository identity and checks the fetched
   await assert.rejects(mismatch.context.fetchGithubIssues(milestone, {}), /outside the configured milestone/);
 });
 
+test('GitHub Sync requires explicit null milestones for the none mapping', async () => {
+  const { normalizeSyncSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity');
+  const repo = { type: 'github', projectKey: 'team/project' };
+  const source = normalizeSyncSource({ ...repo, projectKey: 'team/project/none' });
+  assert.equal(source.filterId, 'none');
+  assert.equal(source.projectKey, repo.projectKey);
+  assert.deepEqual(normalizeSyncSource(source), source);
+  assert.equal(syncSourceKey(source), syncSourceKey(repo));
+  assert.throws(() => normalizeSyncSource({ ...source, type: 'gitlab' }));
+  assert.throws(() => normalizeSyncSource({ ...source, projectKey: 'team/project/7' }));
+  const match = harness([{ body: [{ number: 9, milestone: null }] }]);
+  assert.equal((await match.context.fetchGithubIssues(source, {})).length, 1);
+  assert.equal(match.calls.length, 1);
+  assert.equal(new URL(match.calls[0].url).searchParams.get('milestone'), 'none');
+  for (const issue of [{ number: 8 }, { number: 8, milestone: { number: 7 } }]) {
+    const bad = harness([{ body: [issue] }]);
+    await assert.rejects(bad.context.fetchGithubIssues(source, {}), /outside the configured milestone/);
+  }
+});
+
 test('GitLab milestone Sync uses the project milestone endpoint and validates each issue', async () => {
   const { normalizeSyncSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity');
   const repo = { type: 'gitlab', url: 'https://tracker.example/git', projectKey: 'group/sub/project' };
@@ -242,6 +262,7 @@ test('repository milestone lookup returns persistent mapping IDs and only displa
   const repo = { type: 'github', projectKey: 'team/project' };
   const names = await github.context.fetchSyncMilestoneChoices(repo, '');
   assert.deepEqual(JSON.parse(JSON.stringify(names)), [
+    { id: 'team/project/none', name: 'milestone=none' },
     { id: 'team/project/7', name: 'Release one' }, { id: 'team/project/8', name: 'Release two' },
   ]);
   assert.equal(new URL(github.calls[0].url).searchParams.get('state'), 'all');
