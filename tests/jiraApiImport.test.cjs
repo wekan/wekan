@@ -815,10 +815,10 @@ test('Jira project import fills sparse details from matching issue records', asy
   const credentials = { url: 'https://example.test', token: 'fixture' };
   const embedded = { key: 'DEMO', id: '84', name: 'Search name', projectTypeKey: 'software',
     projectCategory: { name: 'Research' }, lead: { displayName: 'Earlier lead' } };
-  const readBoard = async details => (await fetch(credentials, 'DEMO', async url => {
+  const readBoard = async (details, project = embedded) => (await fetch(credentials, 'DEMO', async url => {
     const path = new URL(url).pathname;
     if (path.endsWith('/search')) return { total: 1, startAt: 0,
-      issues: [{ key: 'DEMO-1', remotelinks: [], fields: { project: embedded } }] };
+      issues: [{ key: 'DEMO-1', remotelinks: [], fields: { project } }] };
     assert.equal(path, '/rest/api/2/project/DEMO');
     return { key: 'DEMO', ...details };
   }, ['description'])).board;
@@ -826,6 +826,16 @@ test('Jira project import fills sparse details from matching issue records', asy
     name: 'Current name', description: 'Overview', projectCategory: { name: 'Research' },
     projectIdentity: { key: 'DEMO', id: '84', name: 'Current name', projectTypeKey: 'software', leadDisplayName: 'Earlier lead' },
   });
+  const lifecycle = {
+    archived: true, archivedDate: '2024-01-02T10:00:00Z',
+    deleted: true, deletedDate: '2024-01-03T10:00:00Z',
+    retentionTillDate: '2024-02-02T10:00:00Z', isPrivate: true,
+  };
+  const stale = { ...embedded, ...lifecycle, archivedBy: { accountId: 'private' }, deletedBy: { emailAddress: 'secret' } };
+  const base = { key: 'DEMO', id: '84', name: 'Search name', projectTypeKey: 'software', leadDisplayName: 'Earlier lead' };
+  assert.deepEqual((await readBoard({ id: 84 }, stale)).projectIdentity, { ...base, ...lifecycle });
+  const restored = { archived: false, deleted: false, isPrivate: false };
+  assert.deepEqual((await readBoard({ id: 84, ...restored }, stale)).projectIdentity, { ...base, ...restored });
   assert.equal((await readBoard({ id: 84, projectCategory: null })).projectCategory, undefined);
   assert.equal((await readBoard({ id: 84, lead: null })).projectIdentity.leadDisplayName, undefined);
   assert.equal((await readBoard({ id: 84, lead: { displayName: 'Current lead' } })).projectIdentity.leadDisplayName, 'Current lead');
@@ -936,6 +946,9 @@ test('Jira project identity keeps valid management settings and ignores invalid 
     { key: 'DEMO', style: 'NEXT_GEN', simplified: true, name: 'Source name' });
   assert.deepEqual(jiraProjectIdentity({ key: 'DEMO', style: 'next gen', simplified: 'false', name: 'invalid\nname', leadDisplayName: 'invalid\nlead' }),
     { key: 'DEMO' });
+  assert.deepEqual(jiraProjectIdentity({ key: 'DEMO', isPrivate: 1, archived: 'true',
+    archivedDate: '2024-01-02T10:00:00Z', deleted: true, deletedDate: 'invalid',
+    retentionTillDate: '2023-02-29T10:00:00Z' }), { key: 'DEMO', deleted: true });
   for (const totalIssueCount of [-1, 1.5, '2', Infinity, Number.MAX_SAFE_INTEGER + 1]) {
     const insight = { totalIssueCount, lastIssueUpdateTime: '2021-02-29T05:37:05Z' };
     assert.deepEqual(jiraProjectIdentity({ key: 'DEMO', insight }), { key: 'DEMO' });

@@ -247,6 +247,10 @@ From the [format coverage](../Format-Coverage.md) audit:
   priority, reporter/assignee, labels, components, versions, sprint/epic/parent
   links, subtasks, dates, estimates, comments, attachments and
   schema-described custom fields.
+- Jira project metadata keeps privacy, archive and deletion flags when
+  supplied. Archived projects can include the archive date. Deleted projects
+  can include deletion and retention dates. These records do not change
+  WeKan board visibility or archive status.
 - Jira is one of the external adapters that map the listed fields that have a
   WeKan equivalent: comments (posted by the mapped user, otherwise by the
   importer with the source author's name leading the text), sub-tasks as child

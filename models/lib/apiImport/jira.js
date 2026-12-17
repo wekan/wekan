@@ -658,6 +658,12 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       (!detailsIdentity.id || !embeddedIdentity?.id || detailsIdentity.id === embeddedIdentity.id);
     const project = matchingDetails ? projectDetails : embeddedProject;
     const projectIdentity = matchingDetails ? { ...embeddedIdentity, ...detailsIdentity } : embeddedIdentity;
+    // A restored project can still appear archived or deleted in search results.
+    if (projectIdentity?.archived === false) delete projectIdentity.archivedDate;
+    if (projectIdentity?.deleted === false) {
+      delete projectIdentity.deletedDate;
+      delete projectIdentity.retentionTillDate;
+    }
     if (matchingDetails && embeddedIdentity) {
       for (const [field, normalize] of [
         ['issueTypeScheme', jiraIssueTypeScheme],

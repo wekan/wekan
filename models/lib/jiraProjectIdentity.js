@@ -436,6 +436,13 @@ function jiraProjectIdentity(project) {
   const name = typeof project.name === 'string' ? project.name.trim() : '';
   if (name && name.length <= 256 && !/[\x00-\x1f\x7f]/.test(name)) identity.name = name;
   if (typeof project.style === 'string' && /^[A-Z][A-Z0-9_]{0,31}$/.test(project.style)) identity.style = project.style;
+  for (const field of ['isPrivate', 'archived', 'deleted']) {
+    if (typeof project[field] === 'boolean') identity[field] = project[field];
+  }
+  for (const field of ['archivedDate', 'deletedDate', 'retentionTillDate']) {
+    const active = field === 'archivedDate' ? identity.archived : identity.deleted;
+    if (active && validJiraResolutionTimestamp(project[field])) identity[field] = project[field];
+  }
   if (typeof project.simplified === 'boolean') identity.simplified = project.simplified;
   if (['PROJECT_LEAD', 'UNASSIGNED'].includes(project.assigneeType)) identity.assigneeType = project.assigneeType;
   const rawLead = project.lead?.displayName ?? project.leadDisplayName;
