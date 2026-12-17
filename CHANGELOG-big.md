@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.72 2026-12-17 WeKan ® release
 
 **In short:** The s390x launcher starts under QEMU. Sixteen v13.67 ZIPs,
 sixteen single-file executables and two AppImages await testing.

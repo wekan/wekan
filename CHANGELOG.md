@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.72 2026-12-17 WeKan ® release
 
 The s390x launcher starts under QEMU. Sixteen v13.67 ZIPs,
 sixteen single-file executables and two AppImages await testing.
@@ -20,7 +20,7 @@ v13.31 onward. ARM64 builds can use verified Node.js archives when Docker
 tags lag. Advisory reports recover missing repository names.
 Build reports identify skipped jobs.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.72](CHANGELOG-big.md#v1372-2026-12-17-wekan--release)
 
 # v13.71 2026-12-17 WeKan ® release
 
@@ -68,12 +68,3 @@ bundled FerretDB. **Release All Missing** now checks the tagged Node.js
 version to detect skipped FreeBSD ARM64 builds.
 
 [All changes in v13.68](CHANGELOG-big.md#v1368-2026-12-17-wekan--release)
-
-# v13.67 2026-12-17 WeKan ® release
-
-The recovered v13.65 **FreeBSD ARM64** packages and
-**RISC-V Snaps** passed startup checks. All four served the sign-in
-page with bundled FerretDB. The **Snap** now repairs older FerretDB
-account indexes that caused WeKan to restart repeatedly after an update.
-
-[All changes in v13.67](CHANGELOG-big.md#v1367-2026-12-17-wekan--release)
