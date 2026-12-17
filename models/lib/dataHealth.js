@@ -79,11 +79,11 @@ const CHECKS = [
     todo: 'The startup upgrade step archived-flag-backfill fixes these.', repair: null },
   { id: 'card-duplicate-number', title: 'Card numbers used by more than one open card on a board',
     means: 'Two cards answer to the same number, in search and in links.',
-    todo: 'Not repaired: card numbers may already be written down elsewhere. Examples are board ids.', repair: null },
+    todo: 'Choose a card to renumber in Details. Check external references first. Examples are board ids.', repair: null },
   { id: 'card-link-gone', title: 'Linked cards or boards whose original is gone',
     means: 'The link opens nothing.', todo: 'Archive or delete the linked card.', repair: null },
   { id: 'card-parent-gone', title: 'Subtasks whose parent card is gone',
-    means: 'The subtask shows a parent that cannot be opened.', todo: 'Nothing urgent.', repair: null },
+    means: 'The subtask shows a parent that cannot be opened.', todo: 'Confirm to detach subtasks from missing parents.', repair: 'confirm' },
   { id: 'card-dead-field-values', title: 'Cards with values for a custom field that is not on their board',
     means: 'The value is shown nowhere, and copying or linking the card was refused before WeKan v12.63.',
     todo: 'Repair removes those values after you confirm. Values of fields on the card\'s board are kept.', repair: 'confirm' },
@@ -100,7 +100,7 @@ const CHECKS = [
     means: 'Deleting a checklist did not delete its items. They are shown nowhere.',
     todo: 'Repair deletes them after you confirm.', repair: 'confirm' },
   { id: 'checklist-item-other-card', title: 'Checklist items on another card than their checklist',
-    means: 'The item is counted on one card and shown on another.', todo: 'Nothing urgent.', repair: null },
+    means: 'The item is counted on one card and shown on another.', todo: 'Confirm to match the checklist within the same board.', repair: 'confirm' },
   { id: 'attachment-card-gone', title: 'Attachments (not deleted) whose card is gone',
     means: 'The file still takes disk space and is shown nowhere.',
     todo: 'Attachment retention (Admin Panel / Attachments) or the card\'s board admin can remove them.', repair: null },
@@ -664,7 +664,41 @@ async function runUpgradeSteps(db, names, { log = () => {} } = {}) {
   return fixed;
 }
 
+async function repairReferences(db, kind, { pause = async () => {} } = {}) {
+  let fixed = 0;
+  const cards = db.collection('cards');
+  let seen = 0;
+  for await (const row of brokenReferenceRows(db)) {
+    if (row.id !== kind) continue;
+    if (++seen % CHUNK === 0) await pause();
+    if (kind === 'card-parent-gone') {
+      if (typeof row.targetId !== 'string' || await cards.findOne({ _id: row.targetId })) continue;
+      const result = await cards.updateOne({
+        _id: row.recordId, boardId: row.boardId, parentId: row.targetId,
+      }, { $unset: { parentId: '' } });
+      fixed += result.modifiedCount;
+      continue;
+    }
+    // Never move content across a board boundary or guess a missing owner.
+    const { cardId, expectedCardId, targetId } = row;
+    if (![cardId, expectedCardId, targetId].every(id => typeof id === 'string' && id)) continue;
+    const source = await cards.findOne({ _id: cardId }, { projection: { boardId: 1 } });
+    const boardId = source?.boardId;
+    if (!boardId || (row.boardId && row.boardId !== boardId)) continue;
+    if (!await cards.findOne({ _id: expectedCardId, boardId })) continue;
+    const list = await db.collection('checklists').findOne({ _id: targetId, cardId: expectedCardId });
+    if (!list || (list.boardId && list.boardId !== boardId)) continue;
+    const result = await db.collection('checklistItems').updateOne({
+      _id: row.recordId, checklistId: targetId, cardId, boardId: row.boardId ?? null,
+    }, { $set: { cardId: expectedCardId } });
+    fixed += result.modifiedCount;
+  }
+  return fixed;
+}
+
 const REPAIRS = {
+  'card-parent-gone': (db, options) => repairReferences(db, 'card-parent-gone', options),
+  'checklist-item-other-card': (db, options) => repairReferences(db, 'checklist-item-other-card', options),
   async 'board-duplicate-member'(db) {
     let fixed = 0;
     for (const b of await db.collection('boards').find({}, { projection: { members: 1 } }).toArray()) {
@@ -777,7 +811,7 @@ async function repairListSwimlanes(db, foreign) {
 async function repairDataHealth(db, checkId, options = {}) {
   const check = CHECK_BY_ID.get(checkId);
   if (!check || !check.repair || !REPAIRS[checkId]) throw new Error(`no repair for ${checkId}`);
-  if (check.repair === 'confirm' && options.confirmed !== true) throw new Error(`repair ${checkId} deletes data and needs confirmation`);
+  if (check.repair === 'confirm' && options.confirmed !== true) throw new Error(`repair ${checkId} needs confirmation`);
   return REPAIRS[checkId](db, options);
 }
 

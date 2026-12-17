@@ -1,6 +1,5 @@
 template(name="problemsSummary")
   .global-search-results-list-wrapper
-    h1 {{_ 'summary'}}
     each summaryCsvLinks
       a.button(href="{{url}}" download)
         i.fa.fa-download
@@ -17,6 +16,8 @@ template(name="problemsSummary")
             .admin-problem-item
               i.fa.fa-spinner.fa-spin
               span.admin-problem-path {{item.message}}
+              if item.updatedAt
+                span.quiet  · {{_ 'last-modified'}} {{when item.updatedAt}}
       else
         p {{_ 'problems-none-in-progress'}}
       if statusOverview.anyProblems
@@ -29,6 +30,10 @@ template(name="problemsSummary")
                 span.admin-problem-count {{problem.count}}
               br
               span.quiet {{problem.detail}}
+              if problem.diagnostic
+                details
+                  summary {{_ 'details'}} (EN)
+                  p(lang="en") {{problem.diagnostic}}
               if detailedHealthCheck problem.checkId
                 .admin-problem-actions
                   button.js-health-details(type="button" data-check=problem.checkId aria-expanded="{{#if healthDetailsFor problem.checkId}}true{{else}}false{{/if}}") {{_ 'details'}}
@@ -40,6 +45,8 @@ template(name="problemsSummary")
                   else if error
                     p.error(role="alert") {{error}}
                   else
+                    if renumberResult
+                      p(role="status") {{renumberResult}}
                     unless rows.length
                       p {{_ 'no-results'}}
                     ul
@@ -56,6 +63,7 @@ template(name="problemsSummary")
                                     a(href="{{healthCardUrl row card._id}}") {{#if card.title}}{{card.title}}{{else}}{{card._id}}{{/if}}
                                   else
                                     span {{card._id}}
+                                  button.js-health-renumber(type="button" data-board=row.boardId data-card=card._id data-number=row.number) {{_ 'change'}} · {{_ 'card-number'}}
                           if row.members.length
                             form.js-health-members(data-board=row.boardId)
                               label
@@ -74,8 +82,8 @@ template(name="problemsSummary")
                 details
                   summary {{_ 'details'}}
                   ul
-                    each problem.examples
-                      li {{this}}
+                    each example in problem.examples
+                      li {{example}}
               //- Broken cards are one of the two detected problems the admin can
               //- fix from here: run the repair migration over every board.
               if isBrokenCards problem
@@ -145,7 +153,7 @@ template(name="problemsSummary")
           i.fa.fa-spinner.fa-spin
         else
           i.fa.fa-search
-        | {{_ 'start'}}
+        | {{_ 'r-run'}}
 
     //- #6942: why sign-ins were refused - one row per reason, how often, the
     //- latest account and address, and how to fix it. The person signing in
@@ -183,6 +191,7 @@ template(name="problemsSummary")
             span.admin-problem-count {{_ 'new-problems-count' count=area.count}}
           //- #6942: the area's most frequent kinds, as a status dashboard does.
           if area.top.length
+            strong {{_ 'history'}}
             ul.admin-problem-top
               each row in area.top
                 li

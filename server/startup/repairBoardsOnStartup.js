@@ -62,7 +62,7 @@ Meteor.startup(() => {
           // 146/146 boards" forever (#6520). The completion write owns the final
           // state; the getInProgress read guard (isStatusActive) is the backstop.
           if (boardsDone < boardsTotal && boardsDone % PERSIST_EVERY === 0) {
-            setBoardRepairStatus({
+            return setBoardRepairStatus({
               running: true, phase: 'repairing', kind: 'startup-repair',
               boardsDone, boardsTotal, repaired: { ...totals },
             });

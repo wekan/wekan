@@ -78,6 +78,7 @@ export async function getInProgress() {
   if (isStatusActive(br)) {
     items.push({
       kind: 'board-repair',
+      done: br.boardsDone || 0, total: br.boardsTotal || 0, updatedAt: br.updatedAt,
       active: true,
       message: `Board data-repair — ${br.boardsDone || 0}/${br.boardsTotal || 0} boards`,
     });

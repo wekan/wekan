@@ -1,7 +1,7 @@
 // CSV exports for access reviews and incidents (WP-10, the datasets in
 // models/lib/adminCsvExport.js):
 //
-//   GET /api/admin/export/<dataset>.csv?authToken=…
+//   GET /api/admin/export/<dataset>.csv with an Authorization: Bearer header
 //
 // A site administrator only; every download, refused ones included, is in
 // Admin Panel / People / Audit log as exportAdminCsv. The rows are streamed
@@ -49,7 +49,7 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
     sendJsonResult(res, { code: 404, data: { error: 'not-found' } });
     return;
   }
-  const token = req.query && req.query.authToken;
+  const token = /^Bearer ([^\s]+)$/i.exec(req.headers.authorization || '')?.[1];
   const user = token && String(token).length <= 10000
     ? await require('/server/lib/activeUser').activeUserByToken(token, 'export', req) : null;
   const ip = resolveClientKey({ headers: req.headers, socketAddress: req.socket && req.socket.remoteAddress,

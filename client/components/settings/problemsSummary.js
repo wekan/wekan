@@ -27,6 +27,28 @@ const STREAM_LABEL_KEY = {
   mail: 'mailReportTitle',
 };
 
+// Reuse the translated entity names in every locale. Keep the original
+// diagnostic for checks without a localized summary.
+function summaryProblem(problem) {
+  const t = key => TAPi18n.__(key);
+  if (problem.id === 'broken-cards') {
+    return { ...problem, title: t('broken-cards'), detail: t('help-admin-problems-broken-cards-how-it-works-description') };
+  }
+  if (TAPi18n.getLanguage().startsWith('en')) return problem;
+  const labels = {
+    'board-no-admin': ['boards', `${t('board-admin')} × 0 · ${t('members')} → ${t('board-admin')}`],
+    'card-duplicate-number': ['card-number', `${t('board')} · ${t('cards')} ≥ 2 · ${t('possible-duplicate')}`],
+    'card-link-gone': ['links-heading', `${t('field-link-not-found')} / ${t('board-not-found')}`],
+    'card-parent-gone': ['subtasks', `${t('parent-card')} · ${t('field-link-not-found')} · ${t('remove-parent-card')}`],
+    'checklist-card-gone': ['checklists', t('field-link-not-found')],
+    'comment-card-gone': ['comments', t('field-link-not-found')],
+    'checklist-item-other-card': ['checklists', `${t('card')} ≠ ${t('checklist')} → ${t('card')}`],
+    'attachment-card-gone': ['attachments', t('field-link-not-found')],
+  };
+  const label = labels[problem.checkId];
+  return label ? { ...problem, title: `${t('data-health')} · ${t(label[0])}`, detail: label[1], diagnostic: problem.detail } : problem;
+}
+
 Template.problemsSummary.onCreated(function () {
   this.areas = new ReactiveVar([]);
   this.loginRefusals = new ReactiveVar([]);
@@ -44,6 +66,7 @@ Template.problemsSummary.onCreated(function () {
   this.status = new ReactiveVar(null);
   // Data health: which check is being repaired, which waits for its
   // confirming second click, and what each repair said.
+  this.renumberResult = new ReactiveVar('');
   this.healthDetails = new ReactiveVar(null);
   this.loadHealthDetails = (checkId, offset) => {
     const request = { checkId, offset, loading: true };
@@ -77,6 +100,7 @@ Template.problemsSummary.onDestroyed(function () {
 });
 
 Template.problemsSummary.helpers({
+  renumberResult() { return Template.instance().renumberResult.get(); },
   summaryCsvLinks() {
     return adminCsvLinks([{ name: 'problems-summary', labelKey: 'export-csv' }]);
   },
@@ -119,11 +143,18 @@ Template.problemsSummary.helpers({
   },
   inProgress() {
     const s = Template.instance().status.get();
-    return s && s.overview ? s.overview.inProgress : [];
+    return (s?.overview?.inProgress || []).map(item => {
+      if (item.kind !== 'board-repair') return item;
+      if (!item.total) return { ...item, message: `${TAPi18n.__('boards')} · ${TAPi18n.__('repairing')}` };
+      const percent = Math.floor(item.done * 10000 / item.total) / 100;
+      return { ...item, message: `${TAPi18n.__('repairing')} ${item.done}/${item.total} · ${TAPi18n.__('boards')} · ${percent.toLocaleString()} %` };
+    });
   },
   statusProblems() {
     const s = Template.instance().status.get();
-    return s && s.overview ? s.overview.problems : [];
+    return (s?.overview?.problems || [])
+      .filter(problem => problem.id !== 'migration-in-progress' || !s.overview.inProgress?.length)
+      .map(summaryProblem);
   },
   // Only the two data problems get a button — the other detected problems
   // (login-page causes) are configuration, not repairable data.
@@ -190,7 +221,24 @@ Template.problemsSummary.helpers({
 });
 
 Template.problemsSummary.events({
+  'click .js-health-renumber'(event, template) {
+    const button = event.currentTarget;
+    const { board, card, number } = button.dataset;
+    const label = `${TAPi18n.__('card-number')} #${number} · ${card}`;
+    if (!window.confirm(`${TAPi18n.__('change')} · ${label}?
+${TAPi18n.__('links-heading')} · #${number}`)) return;
+    button.disabled = true;
+    Meteor.call('dataHealthRenumber', board, card, Number(number), true, (error, next) => {
+      button.disabled = false;
+      const state = template.healthDetails.get();
+      if (state?.checkId !== 'card-duplicate-number') return;
+      template.renumberResult.set(error ? error.reason || error.message : `${label} → #${next}`);
+      template.loadHealthDetails(state.checkId, state.offset);
+      template.reload();
+    });
+  },
   'click .js-health-details'(event, template) {
+    template.renumberResult.set('');
     const checkId = event.currentTarget.dataset.check;
     if (template.healthDetails.get()?.checkId === checkId) template.healthDetails.set(null);
     else template.loadHealthDetails(checkId, 0);

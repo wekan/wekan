@@ -52,4 +52,21 @@ function numberToCheckOnUpdate(doc, set) {
   return { boardId: movesBoard ? set.boardId : doc.boardId, cardNumber };
 }
 
-module.exports = { counterName, isCardNumber, needsNewCardNumber, counterFloor, numberToCheckOnUpdate };
+// Recheck after insertion: simultaneous inserts can both have seen the
+// requested number free. Change only the selected card, never its siblings.
+async function replaceDuplicateNumber(cards, boardId, counters, cardId, number, allocate) {
+  const group = { boardId, archived: false, cardNumber: number };
+  if (!isCardNumber(number) || !await cards.findOne({ ...group, _id: { $ne: cardId } }, { projection: { _id: 1 } })) return null;
+  if (!await cards.findOne({ ...group, _id: cardId }, { projection: { _id: 1 } })) return null;
+  const top = await cards.findOne({ boardId, cardNumber: { $gt: 0 } },
+    { sort: { cardNumber: -1 }, projection: { cardNumber: 1 } });
+  if (!isCardNumber(top?.cardNumber)) return null;
+  await counters.updateOne({ _id: counterName(boardId) },
+    { $max: { next_val: top.cardNumber } }, { upsert: true });
+  const next = await allocate();
+  if (!isCardNumber(next) || next <= top.cardNumber) return null;
+  const result = await cards.updateOne({ ...group, _id: cardId }, { $set: { cardNumber: next } });
+  return result.modifiedCount ? next : null;
+}
+
+module.exports = { replaceDuplicateNumber, counterName, isCardNumber, needsNewCardNumber, counterFloor, numberToCheckOnUpdate };

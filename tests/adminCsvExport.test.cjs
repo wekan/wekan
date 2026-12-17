@@ -196,3 +196,26 @@ test('the pages offer the downloads, and the person sees their own login history
   assert.match(offices, /async getMyLoginHistory\(\) \{/, 'it takes no user id: nobody asks for somebody else\'s');
   assert.match(read('client/components/users/userHeader.jade'), /each myLoginHistory/);
 });
+
+test('admin CSV links contain no credentials and downloads use only the bearer header', async () => {
+  const client = read('client/lib/adminCsvLinks.js').replace(/^import .*$/gm, '').replace('export function', 'function');
+  let click, request, alert;
+  const links = new Function('document', 'Accounts', 'fetch', 'window', 'TAPi18n', client + '\nreturn adminCsvLinks;')(
+    { addEventListener(name, fn) { click = fn; } },
+    { _storedLoginToken: () => 'session' },
+    async (url, options) => { request = { url, options }; return { ok: false }; },
+    { alert(message) { alert = message; } }, { __: key => key },
+  );
+  const [{ url }] = links([{ name: 'people' }]);
+  assert.equal(url, '/api/admin/export/people.csv');
+  const link = { getAttribute: () => url, hasAttribute: () => false, setAttribute() {}, removeAttribute() {} };
+  await click({ target: { closest: () => link }, preventDefault() {} });
+  assert.equal(alert, 'monitoring-export-failed');
+  assert.equal(request.url, url);
+  assert.equal(request.options.headers.Authorization, 'Bearer session');
+  assert.equal(request.options.redirect, 'error');
+  const route = read('server/routes/adminCsvExport.js');
+  const token = new Function('req', route.match(/const token = .*;/)[0] + ' return token;');
+  assert.equal(token({ query: { authToken: 'session' }, headers: {} }), undefined);
+  assert.equal(token({ headers: { authorization: 'Bearer session' } }), 'session');
+});

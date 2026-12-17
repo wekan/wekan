@@ -40,11 +40,12 @@ import {
 
 // The board's first usable list / swimlane, creating a default one when the
 // board has none. Mirrors firstSwimlaneId() in /server/lib/repairBoardData.js.
-async function firstListId(boardId) {
-  const existing = await Lists.findOneAsync(
-    { boardId, type: { $ne: 'template-list' }, archived: false },
-    { sort: { sort: 1 } },
-  );
+async function firstListId(boardId, swimlaneId) {
+  const usable = { boardId, type: { $ne: 'template-list' }, archived: false };
+  const options = { sort: { sort: 1, _id: 1 } };
+  const local = swimlaneId && await Lists.findOneAsync({ ...usable, swimlaneId }, options);
+  if (local) return local._id;
+  const existing = await Lists.findOneAsync({ ...usable, swimlaneId: { $in: ['', null] } }, options);
   if (existing) return existing._id;
   return Lists.insertAsync({
     title: 'Default',
@@ -89,30 +90,39 @@ async function repairCardsMissingListOrSwimlane() {
   let listsAssigned = 0;
   let swimlanesAssigned = 0;
   let typesAssigned = 0;
-  // Resolve each board's default list/swimlane ONCE, not once per card: a board
+  // Resolve lists per lane and default swimlanes per board. A board
   // with hundreds of broken cards would otherwise re-query (and possibly
   // re-create) them for every single card.
-  const listByBoard = new Map();
+  const listByLane = new Map();
+  const knownBoards = new Map();
   const swimlaneByBoard = new Map();
 
   for (const card of broken) {
     try {
       const set = {};
-      if (needsList.has(card._id)) {
-        if (!listByBoard.has(card.boardId)) {
-          listByBoard.set(card.boardId, await firstListId(card.boardId));
-        }
-        set.listId = listByBoard.get(card.boardId);
+      if (!knownBoards.has(card.boardId)) {
+        knownBoards.set(card.boardId, !!await Boards.findOneAsync(card.boardId, { fields: { _id: 1 } }));
       }
+      if (!knownBoards.get(card.boardId)) continue;
       if (needsSwimlane.has(card._id)) {
         if (!swimlaneByBoard.has(card.boardId)) {
           swimlaneByBoard.set(card.boardId, await firstSwimlaneId(card.boardId));
         }
         set.swimlaneId = swimlaneByBoard.get(card.boardId);
       }
+      if (needsList.has(card._id)) {
+        const lane = set.swimlaneId || card.swimlaneId;
+        const key = JSON.stringify([card.boardId, lane]);
+        if (!listByLane.has(key)) listByLane.set(key, await firstListId(card.boardId, lane));
+        set.listId = listByLane.get(key);
+      }
       if (needsType.has(card._id)) set.type = DEFAULT_CARD_TYPE;
       if (Object.keys(set).length === 0) continue;
-      await Cards.direct.updateAsync({ _id: card._id }, { $set: set });
+      const updated = await Cards.direct.updateAsync({
+        _id: card._id, boardId: card.boardId, listId: card.listId ?? null,
+        swimlaneId: card.swimlaneId ?? null, type: card.type ?? null,
+      }, { $set: set });
+      if (!updated) continue;
       if (set.listId) listsAssigned += 1;
       if (set.swimlaneId) swimlanesAssigned += 1;
       if (set.type) typesAssigned += 1;
@@ -169,6 +179,7 @@ Meteor.methods({
     await setBoardRepairStatus({
       running: true,
       phase: 'repairing',
+      boardsDone: 0, boardsTotal: 0,
       kind: 'admin-broken-cards',
       startedAt: new Date().toISOString(),
       success: null,
@@ -176,12 +187,15 @@ Meteor.methods({
     });
 
     try {
-      // 1. The standard per-board repair (missing/orphaned swimlaneId on every
-      //    non-archived board), the same pass that runs on startup.
-      const boards = await repairAllBoards();
-      // 2. The gaps that pass does not cover.
-      const archivedCardsFixed = await repairArchivedBoards();
+      // Fix the reported rows before walking every board. Await progress
+      // writes so a late update cannot overwrite the completion status.
       const { listsAssigned, swimlanesAssigned, typesAssigned } = await repairCardsMissingListOrSwimlane();
+      const archivedCardsFixed = await repairArchivedBoards();
+      const boards = await repairAllBoards(async (boardsDone, boardsTotal) => {
+        if (boardsDone === 1 || boardsDone % 100 === 0 || boardsDone === boardsTotal) {
+          await setBoardRepairStatus({ boardsDone, boardsTotal });
+        }
+      });
 
       // What is left: cards with no boardId cannot be placed on any board.
       // `remaining` uses the SAME selector the Summary counts with, so the

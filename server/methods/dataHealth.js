@@ -18,7 +18,7 @@ const { CHECKS, dataHealthDetailPage } = require('/models/lib/dataHealth');
 
 async function requireAdmin() {
   const user = await ReactiveCache.getCurrentUser();
-  if (!user || !user.isAdmin) {
+  if (user?.isAdmin !== true) {
     throw new Meteor.Error('not-authorized', 'Admin only');
   }
   return user;
@@ -60,6 +60,26 @@ Meteor.methods({
     startDataHealthScan();
   },
 
+  async dataHealthRenumber(boardId, cardId, number, confirmed) {
+    check(boardId, String);
+    check(cardId, String);
+    check(number, Match.Where(n => Number.isSafeInteger(n) && n > 0));
+    check(confirmed, Boolean);
+    const admin = await requireAdmin();
+    if (!confirmed) throw new Meteor.Error('data-health-confirm');
+    const cards = getRawDb().collection('cards');
+    const board = await Boards.findOneAsync(boardId);
+    if (!board) throw new Meteor.Error('not-found');
+    const { replaceDuplicateNumber } = require('/models/lib/cardNumberAssign');
+    const { Counters } = require('/models/counters');
+    const next = await replaceDuplicateNumber(cards, boardId, Counters.rawCollection(), cardId, number,
+      () => board.getNextCardNumber());
+    if (!next) throw new Meteor.Error('not-found');
+    await recordAdminRouteAction(admin, 'dataHealthRenumber', [boardId, cardId, number, next], this.connection?.clientAddress || '');
+    startDataHealthScan();
+    return next;
+  },
+
   async dataHealthScanNow() {
     await requireAdmin();
     startDataHealthScan();
@@ -72,7 +92,7 @@ Meteor.methods({
     await requireAdmin();
     const kind = (CHECKS.find(c => c.id === checkId) || {}).repair;
     if (kind === 'confirm' && confirmed !== true) {
-      throw new Meteor.Error('data-health-confirm', 'This repair deletes data: confirm it first.');
+      throw new Meteor.Error('data-health-confirm', 'Confirm this repair first.');
     }
     this.unblock();
     try {

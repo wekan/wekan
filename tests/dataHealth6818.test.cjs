@@ -574,14 +574,40 @@ async function test(name, fn) { await fn(); passed += 1; console.log('  ok -', n
     assert.deepStrictEqual(await dataHealthDetailPage(db, 'board-no-admin', 1, 1), []);
   });
 
+  await test('confirmed reference repairs preserve valid, cross-board and concurrently edited records', async () => {
+    const data = {
+      boards: [{ _id: 'A' }, { _id: 'B' }],
+      cards: [
+        { _id: 'a', boardId: 'A', parentId: 'gone' },
+        { _id: 'b', boardId: 'A', parentId: 'a' },
+        { _id: 'c', boardId: 'B' },
+      ],
+      checklists: [{ _id: 'list', cardId: 'b', boardId: 'A' }],
+      checklistItems: [
+        { _id: 'i', checklistId: 'list', cardId: 'a' },
+        { _id: 'foreign', checklistId: 'list', cardId: 'c' },
+        { _id: 'missing', checklistId: 'list', cardId: 'gone' },
+      ],
+    };
+    const repair = (kind, hooks) => repairDataHealth(fakeDb(data, hooks), kind, { confirmed: true });
+    assert.strictEqual(await repair('card-parent-gone'), 1);
+    assert.deepStrictEqual(data.cards.map(c => c.parentId), [undefined, 'a', undefined]);
+    assert.strictEqual(await repair('checklist-item-other-card'), 1);
+    assert.deepStrictEqual(data.checklistItems.map(i => i.cardId), ['b', 'c', 'gone']);
+    assert.strictEqual(await repair('checklist-item-other-card'), 0);
+    data.cards[0].parentId = 'gone';
+    assert.strictEqual(await repair('card-parent-gone', { beforeWrite() { data.cards[0].parentId = 'c'; } }), 0);
+    assert.strictEqual(data.cards[0].parentId, 'c');
+  });
+
   await test('the server wiring: nightly, one pod at a time, admin-only methods, shown in Problems', () => {
     const server = read('server/lib/dataHealthScan.js');
     assert.match(server, /runWhenCpuLow\('data health scan'/);
     assert.match(server, /NIGHT_HOURS\.includes\(new Date\(\)\.getHours\(\)\)/);
     assert.match(server, /runningSince/);   // the claim that keeps it to one pod
     const methods = read('server/methods/dataHealth.js');
-    for (const m of ['dataHealthScanNow', 'repairDataHealth', 'dataHealthDetails', 'dataHealthPromoteBoardMember']) assert.match(methods, new RegExp(`async ${m}\\(`));
-    assert.strictEqual((methods.match(/await requireAdmin\(\);/g) || []).length, 4);
+    for (const m of ['dataHealthScanNow', 'repairDataHealth', 'dataHealthDetails', 'dataHealthPromoteBoardMember', 'dataHealthRenumber']) assert.match(methods, new RegExp(`async ${m}\\(`));
+    assert.strictEqual((methods.match(/await requireAdmin\(\);/g) || []).length, 5);
     assert.match(read('server/lib/systemStatus.js'), /dataHealthProblemsNow\(\)/);
     assert.match(read('server/imports.js'), /import '\/server\/lib\/dataHealthScan';/);
     assert.match(read('server/imports.js'), /import '\/server\/methods\/dataHealth';/);

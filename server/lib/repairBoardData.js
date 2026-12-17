@@ -97,7 +97,7 @@ export async function repairAllBoards(onProgress) {
     }
     done += 1;
     if (typeof onProgress === 'function') {
-      try { onProgress(done, total, totals); } catch (_) {}
+      try { await onProgress(done, total, totals); } catch (_) {}
     }
   }
   return { boardsScanned: total, ...totals };

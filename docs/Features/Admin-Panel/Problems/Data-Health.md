@@ -33,7 +33,19 @@ diagnostics provide examples for checks with findings.
 Beside **Details** for boards without an active administrator or duplicate
 card numbers, **Export CSV** downloads the current findings. The board report
 lists board IDs and titles. The card report lists each affected card with its
-ID, title, board and shared card number.
+ID, title, board and shared card number. Save that CSV before changing
+numbers and check external links. In **Details**, choose the card to change
+and confirm. The other cards keep their numbers. The audit log records the
+old and new numbers. Refresh the scan after the last change.
+
+Before repairing references, take a database and attachment backup and
+review **Links** under **Details (CSV)**. Confirmation applies to all current
+matches of the chosen check. Restore missing cards from backup first if
+possible. The orphan CSV contains IDs only. Keep the original comments,
+checklists and files until their owners can be verified.
+
+Admin CSV downloads use the session token in the HTTP Authorization
+header (Bearer). A copied URL alone cannot download the report.
 
 Open **Details (CSV)** in the Data health section for the other live reports.
 These exports read the current database, so their rows can differ from the
@@ -136,12 +148,13 @@ the checks found something.
 | Cards on a list that does not exist, or on a list of ANOTHER board | Safe: runs the startup steps `card-list-other-board` and `swimlane-structure` - first list of their own board, or a new "Rescued Data" list |
 | Open cards in a swimlane that does not exist, or of another board | Safe: runs the startup step `swimlane-structure` |
 | Cards without the archived field | - (startup step `archived-flag-backfill`) |
-| Card numbers used by more than one open card on a board | - (numbers may be written down elsewhere) |
-| Linked cards or boards whose original is gone; subtasks whose parent is gone | - |
+| Card numbers used by more than one open card on a board | Choose one card at a time in Details |
+| Linked cards or boards whose original is gone | Review before archiving |
+| Subtasks whose parent is gone | Confirm to detach the subtask |
 | Cards with values for a custom field that is not on their board | Confirm: removes those values |
 | Checklists, comments, text notes whose card is gone, or with another board than their card | - (startup step `card-children-boardid` for the board) |
 | Checklist items whose checklist is gone | Confirm: deletes them |
-| Checklist items on another card than their checklist | - |
+| Checklist items on another card than their checklist | Confirm to align the item with its checklist when both cards exist on the same board |
 | Attachments (not deleted) whose card is gone | - (attachment retention) |
 | Custom fields on no board | - |
 | Custom fields listing a board that does not exist next to a live one (`boardIds`, or the legacy `boardId`) | Safe: removes the deleted boards from the field |

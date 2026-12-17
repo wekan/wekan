@@ -1198,6 +1198,16 @@ Cards.before.update(async (userId, doc, fieldNames, modifier) => {
 });
 
 Cards.after.insert(async (userId, doc) => {
+  const { isCardNumber, replaceDuplicateNumber } = require('/models/lib/cardNumberAssign');
+  if (doc.archived === false && doc.boardId && isCardNumber(doc.cardNumber)) {
+    const { Counters } = require('/models/counters');
+    const next = await replaceDuplicateNumber(Cards.rawCollection(), doc.boardId,
+      Counters.rawCollection(), doc._id, doc.cardNumber, async () => {
+        const owner = await Boards.findOneAsync(doc.boardId);
+        return owner?.getNextCardNumber();
+      });
+    if (next) doc.cardNumber = next;
+  }
   // Outside a method (a REST route, a server job) the hook has no user: the
   // card's own author is who created it (#6823).
   if (!deferSyncRecording('create', doc)) await cardCreation(userId || doc.userId, doc);

@@ -96,3 +96,58 @@ test('the pane, the Summary\'s count and the repair use this module, and only th
   for (const dir of ['server', 'models', 'client', 'imports']) walk(dir);
   assert.deepEqual(offenders, []);
 });
+
+test('57 cards missing a list share a lane lookup and concurrent edits survive', async () => {
+  const src = read('server/methods/repairBrokenCards.js');
+  const code = src.slice(src.indexOf('async function firstListId'), src.indexOf('async function repairArchivedBoards'));
+  const cards = Array.from({ length: 57 }, (_, i) => ({
+    _id: String(i), boardId: 'b', swimlaneId: 'lane', listId: '', type: 'cardType-card',
+  }));
+  const writes = [];
+  let reads = 0;
+  const repair = new Function('Lists', 'Boards', 'Cards', 'helpers',
+    'const { repairableCardsSelector, planBrokenCardRepair, DEFAULT_CARD_TYPE } = helpers;'
+      + code + 'return repairCardsMissingListOrSwimlane;')(
+    { async findOneAsync(query) {
+      reads++;
+      assert.equal(query.boardId, 'b');
+      assert.equal(query.swimlaneId, 'lane');
+      return { _id: 'same-lane-list' };
+    } },
+    { findOneAsync: async () => ({ _id: 'b' }) },
+    { find: () => ({ fetchAsync: async () => cards }), direct: {
+      async updateAsync(query, change) {
+        assert.equal(query.listId, '');
+        assert.equal(query.swimlaneId, 'lane');
+        if (query._id === '0') return 0;
+        writes.push(change.$set);
+        return 1;
+      },
+    } }, m);
+  assert.equal((await repair()).listsAssigned, 56);
+  assert.equal(reads, 1);
+  assert.equal(writes.length, 56);
+  assert.ok(writes.every(row => row.listId === 'same-lane-list'));
+});
+
+test('a concurrent duplicate gets a fresh number, a stale request changes nothing', async () => {
+  const { replaceDuplicateNumber } = require('../models/lib/cardNumberAssign');
+  let number = 7, counter = 2;
+  const cards = {
+    async findOne(q) {
+      if (!q._id) return { cardNumber: 42 };
+      if (q._id.$ne) return { _id: 'other' };
+      return number === q.cardNumber ? { _id: 'chosen' } : null;
+    },
+    async updateOne(q, change) {
+      assert.deepEqual(q, { _id: 'chosen', boardId: 'b', archived: false, cardNumber: 7 });
+      number = change.$set.cardNumber;
+      return { modifiedCount: 1 };
+    },
+  };
+  const counters = { updateOne: async (q, u) => { counter = Math.max(counter, u.$max.next_val); } };
+  const run = () => replaceDuplicateNumber(cards, 'b', counters, 'chosen', 7, async () => ++counter);
+  assert.equal(await run(), 43);
+  assert.equal(await run(), null);
+  assert.equal(counter, 43);
+});
