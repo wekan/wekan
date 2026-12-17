@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/0ed018c550e8b8d33f39f6f640b3ca01e43cf560">Check Jira Cloud attachment visibility across projects</a>. Thanks to xet7.</summary>
+
+The read-only check now confirms that anonymous visitors can read the
+public issue containing the restricted comment. An optional third file
+checks that the signed-in account can read a private project, issue and
+attachment while Jira denies anonymous access to all three.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/f60ef7d86db7511412dc85ffe3bf98ebd498bffe">Reuse imported Basecamp files after moving a card</a>. Thanks to xet7.</summary>
 
 Basecamp imports now save the source, file ID and revision with each
