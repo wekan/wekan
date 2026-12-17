@@ -8,7 +8,7 @@ const { htmlToText } = emailToCard;
 
 function businessmapDate(value) {
   return typeof value === 'string' &&
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
+    /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
     isCalendarDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value)) ? value : undefined;
 }
 
@@ -203,7 +203,7 @@ export function parseBusinessmapApi(document, fields) {
       ...(description !== undefined || files.length ? {
         description: files.length ? [description, files.join('\n')].filter(Boolean).join('\n\n') : description,
       } : {}),
-      ...(due ? { date_due: due, dueDate: due } : row.deadline === null ? { dueDate: '' } : {}),
+      ...(due ? { date_due: due, dueDate: new Date(due).toISOString() } : row.deadline === null ? { dueDate: '' } : {}),
       ...(created ? { date_creation: created } : {}),
       ...([1, 2, 3, 4, 5].includes(row.section) ? { due_complete: complete, dueComplete: complete } : {}),
     };

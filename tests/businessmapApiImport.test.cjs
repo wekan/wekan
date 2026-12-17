@@ -46,7 +46,7 @@ test('Businessmap API imports all active pages and List Sync uses stable card ID
   const [last, reopened] = parsed.tasks.slice(-2);
   assert.deepEqual(last, { externalId: '201', ref: '201', title: 'Review', column_name: 'Review',
     swimlane_name: 'Engineering', description: 'Review the change', date_due: card.deadline,
-    dueDate: card.deadline, due_complete: true, dueComplete: true });
+    dueDate: '2026-12-11T06:30:00.000Z', due_complete: true, dueComplete: true });
   assert.equal(reopened.dueComplete, false);
   assert.equal(reopened.dueDate, '');
   const [titleOnly] = selectSyncTextFields([last], ['title']);
@@ -518,4 +518,60 @@ test('Businessmap import maps same-name columns by board and keeps the fallback 
   const reviews = { 'Review (3)': '3', 'Review (4)': '4' };
   assert.deepEqual(parse([card]).importStatusIds, { ...reviews, Imported: '5' });
   assert.deepEqual(parse([{ ...card, archived: true, last_column_id: 99 }]).importStatusIds, reviews);
+});
+
+test('Businessmap keeps source deadlines for export and sends UTC milliseconds to Sync', async () => {
+  const { parseBusinessmapApi } = await import('../models/lib/businessmapApiFormat.js');
+  const { validateListSyncTasks } = await import('../models/lib/listSyncReconcile.js');
+  for (const [deadline, expected] of [
+    ['2027-01-03T00:30:00+02:00', '2027-01-02T22:30:00.000Z'],
+    ['2027-01-03T00:30:00.123456Z', '2027-01-03T00:30:00.123Z'],
+    ['2027-01-03T00:30:00Z', '2027-01-03T00:30:00.000Z'],
+    [null, ''], [undefined, undefined], ['2027-02-29T00:00:00Z', undefined],
+    ['2027-01-03T24:00:00Z', undefined],
+  ]) {
+    const { tasks } = parseBusinessmapApi({ businessmapApi: true, board, tasks: [{ ...card, deadline }] });
+    validateListSyncTasks(tasks);
+    assert.equal(tasks[0].dueDate, expected);
+    assert.equal(tasks[0].date_due, expected ? deadline : undefined);
+  }
+});
+
+test('Businessmap live comparison checks second-page checklist edits across same-name columns', async () => {
+  const { default: run } = await import('../releases/live-tests/businessmapapi-import.mjs');
+  const env = { WEKAN_LIVE_BUSINESSMAP_URL: url, WEKAN_LIVE_BUSINESSMAP_TOKEN: 'fixture', WEKAN_LIVE_BUSINESSMAP_BOARD: '12' };
+  const structure = { ...board, columns: { ...board.columns, 4: { name: 'Review' } },
+    lanes: { ...board.lanes, 6: { name: 'Operations' } } };
+  const base = { ...card, comment_count: 0, tag_ids: [], linked_cards: [], subtasks: [] };
+  let reads;
+  let changed = false;
+  const request = async (target, options) => {
+    const endpoint = new URL(target);
+    assert.equal(endpoint.origin, url);
+    assert.equal(options.method, 'GET');
+    assert.equal(options.headers.apikey, 'fixture');
+    if (endpoint.pathname.endsWith('/boards')) return { data: [structure] };
+    if (endpoint.pathname.endsWith('/currentStructure')) return { data: structure };
+    if (endpoint.pathname.endsWith('/tags')) return { data: [{ tag_id: 29, label: 'Customer' }] };
+    if (endpoint.pathname.endsWith('/201/comments')) return { data: [{ comment_id: 9, type: 'plain', text: 'Private' }] };
+    assert.equal(endpoint.pathname, '/api/v2/cards');
+    if (endpoint.searchParams.get('state') === 'archived') {
+      return page([{ ...base, card_id: 202, last_column_id: 3, last_lane_id: 5 }]);
+    }
+    if (endpoint.searchParams.get('page') === '1') {
+      reads++;
+      return page(Array.from({ length: 200 }, (_, index) => ({ ...base, card_id: index + 1 })), 1, 2);
+    }
+    return page([{ ...base, column_id: 4, lane_id: 6, tag_ids: [29], comment_count: 1,
+      linked_cards: [{ card_id: 1, link_type: 'parent' }, { card_id: 1, link_type: 'predecessor' }],
+      subtasks: [{ subtask_id: 5, description: changed && reads === 3 ? 'Edited' : 'Review draft' }] }], 2, 2);
+  };
+  const check = () => {
+    reads = 0;
+    return run({ env, request, log: line => assert.doesNotMatch(line, /Private|fixture|kanbanize/) });
+  };
+  assert.equal(await check(), 'passed');
+  assert.equal(reads, 3);
+  changed = true;
+  await assert.rejects(check(), /differs from the board/);
 });

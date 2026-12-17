@@ -31,6 +31,7 @@ repository, for example in your shell's profile.
 | `openproject-custom-field-objects` | checks object-valued custom fields through API import, JSON reimport and Sync planning, with an optional [calculation recovery check](#openproject-calculation-recovery) | `WEKAN_LIVE_OPENPROJECT_URL`, `WEKAN_LIVE_OPENPROJECT_TOKEN`, `WEKAN_LIVE_OPENPROJECT_PROJECT` (numeric project ID) |
 | `openproject-cost-summary` | compares project-wide and own cost units on one work package and verifies JSON reimport and read-only List Sync planning | `WEKAN_LIVE_OPENPROJECT_URL`, `WEKAN_LIVE_OPENPROJECT_TOKEN`, `WEKAN_LIVE_OPENPROJECT_OWN_COST_TOKEN`, `WEKAN_LIVE_OPENPROJECT_COST_WORK_PACKAGE`, `WEKAN_LIVE_OPENPROJECT_EXPECTED_COSTS`, `WEKAN_LIVE_OPENPROJECT_EXPECTED_OWN_COSTS` |
 | `jira-project-metadata` | verifies the selected custom avatar, Cloud classification and JSON export | `WEKAN_LIVE_JIRA_URL`, `WEKAN_LIVE_JIRA_PROJECT`, `WEKAN_LIVE_JIRA_TOKEN`, `WEKAN_LIVE_JIRA_USERNAME` (Cloud account email, optional for Data Center bearer authentication) |
+| `businessmapapi-import` | compares two same-name Businessmap columns with a paginated board import | `WEKAN_LIVE_BUSINESSMAP_URL`, `WEKAN_LIVE_BUSINESSMAP_TOKEN` (API key), `WEKAN_LIVE_BUSINESSMAP_BOARD` (numeric ID) |
 | `plannerapi-import` | compares Planner tasks and checklists across populated buckets | `WEKAN_LIVE_PLANNER_TOKEN` (Graph access token), `WEKAN_LIVE_PLANNER_PLAN` (plan ID) |
 | `meistertaskapi-import` | compares project tasks with two same-name sections | `WEKAN_LIVE_MEISTERTASK_TOKEN`, `WEKAN_LIVE_MEISTERTASK_PROJECT` (numeric project ID) |
 | `teamworkapi-import` | checks subtasks, assignee data and two same-name task-list mappings | `WEKAN_LIVE_TEAMWORK_URL`, `WEKAN_LIVE_TEAMWORK_TOKEN` (API key), `WEKAN_LIVE_TEAMWORK_PROJECT` (numeric project ID) |
@@ -401,6 +402,27 @@ one work-type override of its required setting. For legacy mode, use a
 company-managed project where the modern API is unavailable and a legacy
 field configuration identifies a work type and at least one required
 or optional field. Each mode verifies the imported settings and JSON export.
+
+## Businessmap import and Sync
+
+Use a test board with more than 200 active cards, two populated columns
+sharing a name, multiple lanes, archived and completed cards, tags, plain
+comments, subtasks, a parent card and a dependency. Set the account URL to
+your HTTPS kanbanize.com site. Run
+`node releases/live-tests/run.mjs businessmapapi-import` while the board
+is stable. This read-only check compares the first pair of populated
+same-name columns with the board import. It skips profiles and file
+downloads. A column read can confirm parents in that column only.
+
+1. Import the board and map those two columns by ID. Choose a destination
+   swimlane. Record a linked card URL, add a local note and edit a
+   checklist item title in WeKan.
+2. Before the first Sync, rename and complete the card in Businessmap,
+   clear its deadline and tags, finish the subtask and move the card.
+   Sync the old column first, preview the destination and then sync it.
+3. Check the original URL, destination swimlane, title, completion, cleared
+   date and labels, local note, parent and dependency. Verify that the
+   checked item kept its local title. Move the card back and reopen it.
 
 ## Microsoft Planner import and Sync
 

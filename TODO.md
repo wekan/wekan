@@ -607,8 +607,10 @@ not have:
   subtask import to copy file contents after verifying the download
   authentication on a live account. Verify checklist Sync against the
   same account, including remote removals and local edits. Verify imports
-  and Sync of parent cards and dependencies. On a live board with duplicate
-  column names and several swimlanes, move a card between mapped columns.
+  and Sync of parent cards and dependencies. Run the
+  [Businessmap live check](releases/live-tests/README.md#businessmap-import-and-sync).
+  Rename and move a second-page card between same-name columns before
+  the first Sync. Clear its deadline and tags and finish a subtask.
   Check that its ID, local edits, parent link, and dependencies survive and
   that it lands in the configured WeKan swimlane.
 - Verify OneNote section mappings on a live notebook with nested section
