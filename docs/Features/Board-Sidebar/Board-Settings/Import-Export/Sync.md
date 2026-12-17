@@ -669,6 +669,13 @@ confirm that branch. Custom labels must all match list options. When a
 name collision made WeKan use a Jira field ID as the local name, export
 uses the original title and the destination field type.
 
+Jira API and JSON exports map a single-select OpenProject hierarchy to
+a cascading select when every option is a root or a direct child of a
+known root. The parent distinguishes children with the same label. If
+the catalog has deeper branches, missing parents, duplicate paths or
+multiple selections, JSON keeps the dropdown labels and API export
+skips the field. An empty selection clears only an optional Jira picker.
+
 Jira radio buttons import as single-select dropdowns, and checkboxes import
 as multi-select dropdowns. Jira JSON keeps the original control type.
 When a radio group and a select share a name, API export matches each

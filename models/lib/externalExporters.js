@@ -7,7 +7,7 @@ import { jiraComponentMetadata } from './jiraProjectComponents.js';
 import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters';
-import { exportDay, jiraExportDateType, jiraExportFieldType, openProjectExportDateType, openProjectExportNumberType, openProjectExportTextType, jiraJsonFieldNames, openProjectJsonFieldNames } from './exportFields';
+import { exportDay, jiraExportDateType, jiraExportFieldType, jiraHierarchyChoices, openProjectExportDateType, openProjectExportNumberType, openProjectExportTextType, jiraJsonFieldNames, openProjectJsonFieldNames } from './exportFields';
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
@@ -333,7 +333,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     if (format === 'openproject' && (!exportNames.has(field._id) ||
         items.every(option => option.openProjectHref) ||
         items.some(option => isOpenProjectPrincipalPath(option.openProjectHref)))) return [];
+    const hierarchy = format === 'jira' && jiraHierarchyChoices(field);
     const options = items.map(option => {
+      if (hierarchy) return hierarchy.get(option._id);
       const href = format === 'openproject' ? openProjectChoicePath(option.openProjectHref) : undefined;
       return href ? { title: option.name, href, ...hierarchyChoiceDetails(href, option) } : option.name;
     }).filter(Boolean);
@@ -456,8 +458,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         }
         continue;
       }
-      if (format === 'jira' && type === 'dropdown' && settings?.jiraCascade === true) {
-        const nameOfChoice = field.value === '' ? '' : settings.dropdownItems?.find(item => item._id === field.value)?.name;
+      const hierarchy = format === 'jira' && type === 'dropdown' && jiraHierarchyChoices(field.definition);
+      if (format === 'jira' && type === 'dropdown' && (settings?.jiraCascade === true || hierarchy)) {
+        const nameOfChoice = field.value === '' ? '' : hierarchy?.get(field.value) ?? settings.dropdownItems?.find(item => item._id === field.value)?.name;
         const selection = jiraCascadeSelection(nameOfChoice);
         if (selection !== undefined) {
           customFieldTypes[name] = 'jiraCascade';

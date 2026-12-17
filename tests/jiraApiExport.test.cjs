@@ -1974,6 +1974,14 @@ test('Jira export resolves a cascading child only within the selected destinatio
   const definitions = new Map([['platform', { type: 'dropdown', name: 'Platform', settings: {
     jiraCascade: true, dropdownItems: ['Web › Shared', 'Web › Linux', 'Web › Disabled', 'Web'].map((name, index) => ({ name, _id: String(index) })),
   } }]]);
+  const path = id => '/api/v3/custom_field_items/' + id;
+  const hierarchy = new Map([['platform', { type: 'dropdown', name: 'Platform', settings: {
+    dropdownItems: [
+      { _id: '3', name: 'Web (W)', openProjectLabel: 'Web', openProjectHref: path(80) },
+      ...['Shared', 'Linux', 'Disabled'].map((name, i) => ({ _id: String(i), name,
+        openProjectHref: path(81 + i), openProjectParentHref: path(80) })),
+    ],
+  } }]]);
   const cases = [
     ['0', { id: '20', child: { id: '21' } }, { id: '20', child: { id: '21' } }, false],
     ['0', { id: '20', child: { id: '21' } }, { id: '20', child: { id: '31' } }, true],
@@ -1982,7 +1990,9 @@ test('Jira export resolves a cascading child only within the selected destinatio
   ];
   for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
     for (const [value, expected, saved, skipped] of cases) {
-      const customFieldValues = jiraExportCustomFields({ customFields: [{ _id: 'platform', value }] }, definitions);
+      const card = { customFields: [{ _id: 'platform', value }] };
+      const customFieldValues = jiraExportCustomFields(card, hierarchy);
+      assert.deepEqual(customFieldValues, jiraExportCustomFields(card, definitions));
       const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
         [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
           if (target.includes('/createmeta/')) {
@@ -2286,4 +2296,33 @@ test('OpenProject version catalogs retain picker type and clears through Jira JS
     assert.deepEqual(restored.map(task => task.custom_fields.Release), [value, clear]);
     assert.deepEqual(restored.map(task => task.custom_field_types.Release), [kind, kind]);
   }
+});
+
+test('Jira skips unsafe hierarchy assignments and escapes names in distinct branches', async () => {
+  const { jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
+  const { jiraExportFieldType } = await import('../models/lib/exportFields.js');
+  const path = id => '/api/v3/custom_field_items/' + id;
+  const item = (id, name, parent) => ({ _id: String(id), name, openProjectHref: path(id),
+    ...(parent ? { openProjectParentHref: path(parent) } : {}) });
+  const items = [item(1, 'Web › UI'), item(2, 'Review', 1), item(3, 'Desktop'), item(4, 'Review', 3)];
+  const convert = (field, value) => jiraExportCustomFields({ customFields: [{ _id: 'area', value }] },
+    new Map([['area', { name: 'Area', ...field }]]));
+  const field = { type: 'dropdown', settings: { dropdownItems: items } };
+  assert.equal(jiraExportFieldType(field), 'jiraCascade');
+  for (const [id, value] of [['2', 'Web › UI'], ['4', 'Desktop']]) {
+    assert.deepEqual(convert(field, id), [{ name: 'Area', type: 'jiraCascade', value: { value, child: { value: 'Review' } } }]);
+  }
+  for (const dropdownItems of [
+    items.slice(1), [...items, item(5, 'Deep', 2)], [...items, item(5, 'Review', 1)],
+    [...items, item(4, 'Duplicate ID')], [...items, { _id: '5', name: 'Local' }],
+    [item(1, 'Cycle', 2), item(2, 'Review', 1)], [item(2, 'x'.repeat(256))],
+  ]) {
+    const invalid = { type: 'dropdown', settings: { dropdownItems } };
+    assert.equal(jiraExportFieldType(invalid), undefined);
+    assert.deepEqual(convert(invalid, '2'), []);
+    assert.deepEqual(convert(invalid, ''), []);
+  }
+  assert.deepEqual(convert({ ...field, type: 'dropdownMultiSelect' }, ['2']), []);
+  assert.deepEqual(convert({ type: 'dropdown', settings: { openProjectEmptyChoiceResource: 'custom_field_items' } }, ''),
+    [{ name: 'Area', type: 'jiraCascade', value: null }]);
 });

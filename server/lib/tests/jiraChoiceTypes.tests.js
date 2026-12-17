@@ -57,6 +57,16 @@ describe('Jira choice types', function () {
         if (pass === 1) {
           // Exercise the same export with version catalogs from OpenProject.
           for (const { _id, settings } of definitions) {
+            if (settings?.jiraCascade) {
+              const dropdownItems = [
+                { _id: 'root', name: 'Design › UI', openProjectHref: '/api/v3/custom_field_items/90' },
+                { _id: settings.dropdownItems[0]._id, name: 'Review', openProjectHref: '/api/v3/custom_field_items/91',
+                  openProjectParentHref: '/api/v3/custom_field_items/90' },
+              ];
+              await CustomFields.rawCollection().updateOne({ _id }, {
+                $set: { 'settings.dropdownItems': dropdownItems }, $unset: { 'settings.jiraCascade': '' },
+              });
+            }
             if (!settings?.jiraVersion && !settings?.jiraVersions) continue;
             const dropdownItems = settings.dropdownItems.map((item, index) => ({
               ...item, openProjectHref: '/api/v3/versions/' + (900 + index),
@@ -71,6 +81,7 @@ describe('Jira choice types', function () {
           const exported = await as(() => buildExternalExport(boardId, pass === 2 ? 'openproject' : 'jira', ['custom-fields'], { _id: card._id }));
           doc = JSON.parse(JSON.stringify(exported));
           assert.ok(!JSON.stringify(doc).includes('/api/v3/versions/'));
+          assert.ok(!JSON.stringify(doc).includes('/api/v3/custom_field_items/'));
         }
       }
     } finally {

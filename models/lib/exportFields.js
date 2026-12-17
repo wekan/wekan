@@ -1,6 +1,7 @@
 'use strict';
 
 import { availableForNamedMapping, reservedJiraCustomFieldNames } from './systemFieldMappings.js';
+import { jiraCascadeChoice } from './jiraCascadingSelect.js';
 import { jiraPortableFieldType } from './jiraCustomFieldTypes.js';
 import { importedCustomFieldName, MAX_CUSTOM_FIELD_NAME } from './importedTaskPlan.js';
 import openProjectVersions from './openProjectVersions.js';
@@ -392,7 +393,34 @@ export function openProjectVersionCatalog(settings) {
   return items.every(version) ? 'versions' : 'mixed';
 }
 
-export function jiraExportFieldType(field) {
+// Undefined means an unrelated field. Null means a hierarchy that Jira
+// cannot represent safely, even if a plain select has the same title.
+export function jiraHierarchyChoices(field) {
+  if (!['dropdown', 'dropdownMultiSelect'].includes(field.type) || jiraPortableFieldType(field)) return;
+  const items = field.settings?.dropdownItems || [];
+  const path = href => openProjectVersions.openProjectChoicePath(href);
+  const hierarchy = item => path(item.openProjectHref)?.startsWith('/api/v3/custom_field_items/');
+  if (!items.some(hierarchy) && field.settings?.openProjectEmptyChoiceResource !== 'custom_field_items') return;
+  if (field.type !== 'dropdown' || !items.every(hierarchy)) return null;
+  const byPath = new Map(items.map(item => [path(item.openProjectHref), item]));
+  if (byPath.size !== items.length) return null;
+  const choices = new Map();
+  const names = new Set();
+  for (const item of items) {
+    const parent = byPath.get(path(item.openProjectParentHref));
+    if (item.openProjectParentHref != null && (!parent || parent.openProjectParentHref != null)) return null;
+    const root = parent || item;
+    const choice = jiraCascadeChoice({ value: root.openProjectLabel ?? root.name,
+      ...(parent ? { child: { value: item.openProjectLabel ?? item.name } } : {}) });
+    if (!choice || names.has(choice) || choices.has(item._id)) return null;
+    names.add(choice);
+    choices.set(item._id, choice);
+  }
+  return choices;
+}
+
+export function jiraExportFieldType(field, hierarchy = jiraHierarchyChoices(field)) {
+  if (hierarchy) return 'jiraCascade';
   if (field.type === 'date') return jiraExportDateType(field.settings);
   const native = jiraPortableFieldType(field);
   if (!native && ['dropdown', 'dropdownMultiSelect'].includes(field.type) &&
