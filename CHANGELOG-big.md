@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ca03c21a9a352b685ef465244b794ae9ff4a68e1">Check small paragraph edits before writing to Jira Cloud</a>. Thanks to xet7.</summary>
+
+Set `WEKAN_LIVE_JIRA_SMALL_TEXT_ISSUE` for the read-only description
+check. It edits text locally and compares paragraph size and placement
+in panels, list items, expandable sections and table disclosures.
+Fixture tests verify that missing examples fail the check.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/8a067541bb77e0607cc0c119d7eb8b246b2e2268">Keep small paragraphs in Jira Cloud descriptions</a>. Thanks to xet7.</summary>
 
 Card details show small text in panels, lists and expandable sections,
