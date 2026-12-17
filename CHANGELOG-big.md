@@ -104,8 +104,9 @@ Which databases WeKan supports
 lists blank. The first Sync applies renames from **Jira, OpenProject,
 Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
 Zenkit and Microsoft Lists** to existing cards.
-Intel Mac ZIPs now include the MongoDB Database Tools. Startup retries
-a schema check once if SQLite reports a concurrent schema change.
+Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
+images can build without write access to `/Volumes`. Startup retries a
+schema check once if SQLite reports a concurrent schema change.
 
 This release fixes the following import and Sync issues:
 
@@ -243,6 +244,19 @@ missing its archived flag was repaired and the version check recorded.
 </details>
 
 This release fixes the following release packaging issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/94e409c5e9516fd25f40ee5c3620b22e67f82289">Verify the recovered v13.67 Mac disk images</a>. Thanks to xet7.</summary>
+
+The packager now mounts each writable image inside its temporary
+directory so builds can run without write access to `/Volumes`.
+Rebuilt the Apple Silicon and Intel disk images from the recovered
+macOS ZIPs. Both images passed checksum and disk verification. Mounted
+read-only, each contained the Applications shortcut and an ad-hoc signed
+app that served the sign-in page with bundled Node.js and FerretDB.
+The Intel app ran under Rosetta on Apple Silicon.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/632be46ddcd06f2aff367621e56b0052781b4935">Include the MongoDB Database Tools in Intel Mac ZIPs</a>. Thanks to xet7.</summary>

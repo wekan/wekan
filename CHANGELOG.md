@@ -11,8 +11,9 @@ make changes there.
 lists blank. The first Sync applies renames from **Jira, OpenProject,
 Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
 Zenkit and Microsoft Lists** to existing cards.
-Intel Mac ZIPs now include the MongoDB Database Tools. Startup retries
-a schema check once if SQLite reports a concurrent schema change.
+Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
+images can build without write access to `/Volumes`. Startup retries a
+schema check once if SQLite reports a concurrent schema change.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
