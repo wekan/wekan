@@ -203,7 +203,14 @@ to a completed task without a due date in a mapped column to verify that
 both reads produce an undated, completed card.
 
 1. Import the project and check that assigned tasks land in their columns and
-   the unassigned task lands in **Tasks**.
+   the unassigned task lands in **Tasks**. Connect two imported columns
+   with the same name by their distinct IDs. On an open task with a due
+   date, record the card ID and edit its description in WeKan. Before
+   the first Sync, rename the task in TickTick, clear its due date, move
+   it to the other column and complete it. Sync the origin and then the
+   destination. If TickTick returns the completed task, check that the
+   original card moved with its local description, new title, completion
+   flag and no due date. Verify the unassigned task stayed in **Tasks**.
 2. On a separate WeKan test board, map two lists to distinct TickTick columns
    in **Board Settings → Sync**. Run Sync and check that each list contains
    its column's tasks. Record one existing card ID.

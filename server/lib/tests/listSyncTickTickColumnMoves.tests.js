@@ -8,11 +8,79 @@ import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
-import { fetchForSync } from '/models/lib/apiImport/ticktickapi';
+import { fetch as fetchTickTick, fetchForSync } from '/models/lib/apiImport/ticktickapi';
 import { syncOneList } from '/server/listSync';
 
 describe('TickTick mapped column List Sync', function () {
   this.timeout(60000);
+
+  const project = { id: 'release-project', name: 'Release project' };
+  const columns = [{ id: 'ready', name: 'Review' }, { id: 'done', name: 'Review' }];
+
+  it('moves an imported task between same-name columns before the first Sync', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    const actor = Random.id();
+    const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
+    const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
+    const call = (name, ...args) => as(() => Meteor.server.method_handlers[name].call(invocation, ...args));
+    const moving = { id: 't1', projectId: project.id, title: 'Release', content: 'Notes', columnId: 'ready',
+      status: 0, isAllDay: true, dueDate: '2026-12-17' };
+    const unassigned = { id: 't2', projectId: project.id, title: 'Unassigned', columnId: null, status: 0 };
+    const request = async () => structuredClone({ project, columns, tasks: [moving, unassigned] });
+    const credentials = { token: 'fixture' };
+    const snapshot = await fetchTickTick(credentials, project.id, request);
+    const listIds = [];
+    let boardId;
+    try {
+      await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'ticktick-' + actor, profile: {} });
+      boardId = await call('importBoard', snapshot, { apiImportProject: project.id }, 'ticktickapi', undefined);
+      const read = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
+      const original = await read(moving.id);
+      assert.equal(original.dueAt.toISOString(), '2026-12-17T00:00:00.000Z');
+      const tasks = await Lists.findOneAsync({ boardId, title: 'Tasks' });
+      const local = await Cards.rawCollection().findOne({ boardId, listId: tasks._id });
+      assert.equal(local.title, unassigned.title);
+      for (const [title, column] of [['Review', 'ready'], ['Review (2)', 'done']]) {
+        const list = await Lists.findOneAsync({ boardId, title });
+        listIds.push(list._id);
+        const source = await call('listSyncImportSource', list._id);
+        assert.equal(source.projectKey, project.id + '/' + column);
+        await call('setListSyncSource', list._id, {
+          type: 'ticktickapi', ...credentials, projectKey: source.projectKey,
+          fields: ['title', 'description', 'dueDate', 'dueComplete'],
+        });
+      }
+      assert.equal(original.listId, listIds[0]);
+      await Cards.rawCollection().updateOne({ _id: original._id }, { $set: { description: 'Local note' } });
+      Object.assign(moving, { title: 'Released', status: 2, dueDate: null, columnId: 'done' });
+      const fetchers = { ticktickapi: source => fetchForSync(credentials, source.projectKey, request) };
+      for (const listId of listIds) {
+        const result = await as(async () => syncOneList(await Lists.findOneAsync(listId), {
+          fetchers, assertConflictAccess: async () => null,
+        }));
+        assert.equal(result.created, 0, JSON.stringify(result));
+      }
+      const moved = await read(moving.id);
+      assert.equal(moved._id, original._id);
+      assert.equal(moved.listId, listIds[1]);
+      assert.equal(moved.title, moving.title);
+      assert.equal(moved.description, 'Local note');
+      assert.equal(moved.dueComplete, true);
+      assert.ok(!moved.dueAt);
+      assert.equal((await Cards.rawCollection().findOne({ _id: local._id })).listId, tasks._id);
+      assert.equal(await Cards.rawCollection().countDocuments({ boardId }), 2);
+    } finally {
+      if (boardId) {
+        await ListSyncTargets.rawCollection().deleteMany({ listId: { $in: listIds } });
+        await ListSyncCredentials.rawCollection().deleteMany({ listId: { $in: listIds } });
+        await Cards.rawCollection().deleteMany({ boardId });
+        await Lists.rawCollection().deleteMany({ boardId });
+        await Swimlanes.rawCollection().deleteMany({ boardId });
+        await Boards.rawCollection().deleteOne({ _id: boardId });
+      }
+      await Meteor.users.rawCollection().deleteOne({ _id: actor });
+    }
+  });
 
   it('moves an existing task only when its new column is confirmed', async function () {
     if (!Meteor.isAppTest) this.skip();
@@ -20,8 +88,6 @@ describe('TickTick mapped column List Sync', function () {
     const listIds = [readyList, doneList];
     const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
-    const project = { id: 'release-project', name: 'Release project' };
-    const columns = [{ id: 'ready', name: 'Review' }, { id: 'done', name: 'Review' }];
     const moving = { id: 't1', projectId: project.id, title: 'Release tasks', content: 'Source notes', columnId: 'ready', status: 0 };
     const stationary = { id: 't2', projectId: project.id, title: 'Unchanged task', columnId: 'ready', status: 0 };
     const unassigned = { id: 't3', projectId: project.id, title: 'Unassigned task', columnId: null, status: 0 };

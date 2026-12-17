@@ -538,8 +538,9 @@ not have:
 - Verify TickTick API import and List Sync against a live Kanban project
   with several columns. Check task column IDs, unassigned tasks, and
   completion on undated tasks with `WEKAN_LIVE_TICKTICK_UNDATED_COMPLETED_TASK`.
-  Verify that a task moved to another mapped
-  column keeps its WeKan card ID and local data. See the
+  Before the first Sync, rename and complete a task, clear its due date,
+  and move it between same-name columns. Check its ID and local note
+  after Sync and verify that unassigned tasks stay in Tasks. See the
   [TickTick live checklist](releases/live-tests/README.md#ticktick-import-and-sync).
 - Verify attachments in Fizzy API import and List Sync against a publicly
   reachable CDN. Check that the copied files open in WeKan and match the
