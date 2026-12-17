@@ -626,8 +626,9 @@ not have:
   Check the card ID, local edits, and relations from both mapped lists.
   Repeat with a connection that cannot see the page.
 - Verify Wrike status mappings on a live account with account-wide and
-  space-specific workflows. Move a descendant task between mapped statuses
-  and sync the old status first. Check that the destination keeps its card
+  space-specific workflows. Before the first Sync, rename an imported
+  descendant task, clear its dates and move it between mapped statuses.
+  Sync the old status first. Check that the destination keeps its card
   ID, parent link, and local edits while another folder mapping stays put.
 - Verify Linear workflow state mappings on a live team with renamed states.
   Move an issue and sync the old state first. Check that the destination

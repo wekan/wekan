@@ -8,7 +8,7 @@ import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
-import { fetchForSync } from '/models/lib/apiImport/wrikeapi';
+import { fetch as fetchSource, fetchForSync } from '/models/lib/apiImport/wrikeapi';
 import { syncOneList } from '/server/listSync';
 
 describe('Wrike mapped status List Sync', function () {
@@ -16,8 +16,17 @@ describe('Wrike mapped status List Sync', function () {
 
   it('moves a descendant task between workflow statuses and keeps its other folder independent', async function () {
     if (!Meteor.isAppTest) this.skip();
-    const [actor, boardId, lane, readyList, doneList, otherList] = Array.from({ length: 6 }, () => Random.id());
-    const listIds = [readyList, doneList, otherList];
+    await checkMove(false);
+  });
+
+  it('applies a rename and date clears when an imported descendant moves before first Sync', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    await checkMove(true);
+  });
+
+  async function checkMove(imported) {
+    let [actor, boardId, lane, readyList, doneList, otherList] = Array.from({ length: 6 }, () => Random.id());
+    const listIds = [otherList];
     const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
     const folder = { id: 'release:folder', title: 'Release project' };
@@ -27,6 +36,9 @@ describe('Wrike mapped status List Sync', function () {
     const parent = { id: 'parent', title: 'Release', status: 'Active', customStatusId: active, superTaskIds: [] };
     const task = { id: 'task', title: 'Release notes', status: 'Active', customStatusId: active,
       parentIds: ['descendant', otherFolder.id], superTaskIds: [parent.id] };
+    const seed = { id: 'seed', title: 'Done', status: 'Completed', customStatusId: completed };
+    const fields = ['title', 'dueComplete', 'subtasks', 'startDate', 'dueDate'];
+    task.dates = { type: 'Planned', start: '2026-01-02', due: '2026-01-05' };
     let visible = true;
     const url = 'https://wrike.example.test';
     const request = async (address, options) => {
@@ -40,8 +52,10 @@ describe('Wrike mapped status List Sync', function () {
         if (path !== resource + '/tasks') continue;
         assert.equal(parsed.searchParams.get('descendants'), 'true');
         assert.equal(parsed.searchParams.get('subTasks'), 'true');
+        if (!parsed.searchParams.has('customStatuses')) return { kind: 'tasks', data: [task, parent, seed] };
         const [status] = JSON.parse(parsed.searchParams.get('customStatuses'));
         const candidates = candidate === folder && !visible ? [parent] : [task, parent];
+        if (imported && candidate === folder) candidates.push(seed);
         return { kind: 'tasks', data: candidates.filter(row => row.customStatusId === status) };
       }
       assert.fail('Unexpected Wrike endpoint');
@@ -54,27 +68,42 @@ describe('Wrike mapped status List Sync', function () {
     const card = id => Cards.rawCollection().findOne({ _id: id });
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'wrike-' + actor, profile: {} });
-      await Boards.rawCollection().insertOne({ _id: boardId, title: 'Status mappings', permission: 'private', archived: false,
-        members: [{ userId: actor, isAdmin: true, isActive: true }] });
-      await Swimlanes.rawCollection().insertOne({ _id: lane, boardId, title: 'Work', archived: false, sort: 0 });
+      const call = (name, ...args) => as(() => Meteor.server.method_handlers[name].call(invocation, ...args));
+      if (imported) {
+        const snapshot = await fetchSource({ url, token: 'fixture' }, folder.id, request, fields);
+        boardId = await call('importBoard', snapshot, { apiImportProject: folder.id, apiImportUrl: url }, 'wrikeapi', undefined);
+        const lists = await Lists.rawCollection().find({ boardId }).toArray();
+        readyList = lists.find(list => list.title === 'Active')._id;
+        doneList = lists.find(list => list.title === 'Completed')._id;
+        lane = lists[0].swimlaneId;
+      } else {
+        await Boards.rawCollection().insertOne({ _id: boardId, title: 'Status mappings', permission: 'private', archived: false,
+          members: [{ userId: actor, isAdmin: true, isActive: true }] });
+        await Swimlanes.rawCollection().insertOne({ _id: lane, boardId, title: 'Work', archived: false, sort: 0 });
+      }
+      listIds.push(readyList, doneList);
       for (const [listId, sourceFolder, status] of [
         [readyList, folder, active], [doneList, folder, completed], [otherList, otherFolder, active],
       ]) {
-        await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
+        if (!imported || listId === otherList) await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
         const projectKey = sourceFolder.id + '/' + status;
-        await as(() => Meteor.server.method_handlers.setListSyncSource.call(invocation, listId, {
-          type: 'wrikeapi', url, projectKey, token: 'fixture', fields: ['title', 'dueComplete', 'subtasks'],
-        }));
+        if (imported && listId !== otherList) assert.equal((await call('listSyncImportSource', listId)).projectKey, projectKey);
+        await call('setListSyncSource', listId, {
+          type: 'wrikeapi', url, projectKey, token: 'fixture', fields,
+        });
       }
-      const initial = await run(readyList);
-      assert.equal(initial.created, 2, JSON.stringify(initial));
+      if (!imported) assert.equal((await run(readyList)).created, 2);
       assert.equal((await run(otherList)).created, 2);
       const otherCard = await Cards.rawCollection().findOne({ boardId, listId: otherList, syncExternalId: task.id });
       const [original] = await rows();
-      assert.ok(original.syncParentId);
+      assert.ok(original.parentId);
+      if (!imported) assert.equal(original.syncParentId, original.parentId);
+      assert.ok(original.startAt && original.dueAt);
       assert.equal(original.dueComplete, false);
       await Cards.rawCollection().updateOne({ _id: original._id }, { $set: { description: 'Local note' } });
 
+      task.title = 'Updated release notes';
+      task.dates = { type: 'Backlog' };
       task.customStatusId = completed;
       task.status = 'Completed';
       assert.equal((await run(readyList)).archived, 0);
@@ -93,7 +122,9 @@ describe('Wrike mapped status List Sync', function () {
       const result = await card(original._id);
       assert.equal(result.listId, doneList);
       assert.equal(result.syncSourceKey, JSON.stringify(['wrikeapi', url, folder.id + '/' + completed]));
-      assert.equal(result.parentId, original.syncParentId);
+      assert.equal(result.parentId, original.parentId);
+      assert.equal(result.title, task.title);
+      assert.ok(!result.startAt && !result.dueAt);
       assert.equal(result.description, 'Local note');
       assert.equal(result.dueComplete, true);
       assert.equal((await card(otherCard._id)).listId, otherList);
@@ -114,5 +145,5 @@ describe('Wrike mapped status List Sync', function () {
       await Boards.rawCollection().deleteOne({ _id: boardId });
       await Meteor.users.rawCollection().deleteOne({ _id: actor });
     }
-  });
+  }
 });

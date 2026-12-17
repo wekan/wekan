@@ -306,7 +306,7 @@ export class KanboardCreator {
       // so the normal three-way merge can distinguish a rename from a local edit.
       if ([
         'azuredevopsapi', 'businessmapapi', 'kanbanflow', 'meistertaskapi', 'mslistsapi', 'notionapi', 'onenote', 'openproject', 'planeapi',
-        'plannerapi', 'quireapi', 'taiga', 'teamworkapi', 'ticktickapi', 'todoistapi', 'youtrackapi', 'zenkit',
+        'plannerapi', 'quireapi', 'taiga', 'teamworkapi', 'ticktickapi', 'todoistapi', 'wrikeapi', 'youtrackapi', 'zenkit',
       ].includes(cardToCreate.syncSourceType)) {
         cardToCreate.syncLastSource = {
           title: plan.card.title,
