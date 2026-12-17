@@ -100,20 +100,28 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The s390x launcher starts under QEMU.
-Sixteen v13.67 ZIPs, sixteen single-file executables and two Linux
-AppImages are ready for testing. Bun packages passed connection
-tests on Linux ARM64 and browser tests on both Mac architectures.
-Twelve recovered Snaps passed file checks and await Linux startup tests.
-Jira and OpenProject exports and Sync skip ambiguous options.
-Jira imports keep privacy, archive and deletion records. Project pickers
-retain their type through import and export.
-Redmine priority moves kept local notes and links after access returned.
-Jira Cloud checks now exercise panel code and formatted text edits.
-Release inventories now include packages shared with development tools.
-Release All Missing can rebuild absent inventories from v13.31 onward.
-Linux ARM64 builds use a verified Node.js archive when new Docker tags
-lag behind. Organization advisory reports recover missing repository names.
+**In short:** The s390x launcher starts under QEMU. Sixteen v13.67 ZIPs,
+sixteen single-file executables and two AppImages await testing.
+Bun passed connection tests on Linux ARM64 with glibc and musl and
+browser tests on both Mac architectures. Twelve Snaps passed file checks.
+Jira and OpenProject skip ambiguous options. Jira imports preserve privacy,
+archive and deletion records and project picker types. Cloud checks cover
+formatted edits. Redmine priority moves preserve notes and links.
+Release inventories include shared dependencies and can be rebuilt from
+v13.31 onward. ARM64 builds can use verified Node.js archives when Docker
+tags lag. Advisory reports recover missing repository names.
+
+This release updates ARM64 builds and advisory reports:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/06e6a751475b5f05fafb41ec0336f005ed5bcec9">Recover the v13.67 Bun ZIP and single file for Linux ARM64 musl</a>. Thanks to xet7.</summary>
+
+Both packages passed native addon, HTTP and DDP checks with FerretDB.
+Linux builds now check Canvas pixel rendering and PNG encoding, including
+when an older archive omits Canvas from its native module list. On musl
+systems without Alpine detection, set <code>LIBC=musl</code> to load the
+correct password addons.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/59d790ed8f0452017f4d1d924ead86917672d56a">Rebuild ARM64 modules without waiting for a Node.js Docker tag</a>. Thanks to xet7.</summary>

@@ -7,20 +7,16 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The s390x launcher starts under QEMU.
-Sixteen v13.67 ZIPs, sixteen single-file executables and two Linux
-AppImages are ready for testing. Bun packages passed connection
-tests on Linux ARM64 and browser tests on both Mac architectures.
-Twelve recovered Snaps passed file checks and await Linux startup tests.
-Jira and OpenProject exports and Sync skip ambiguous options.
-Jira imports keep privacy, archive and deletion records. Project pickers
-retain their type through import and export.
-Redmine priority moves kept local notes and links after access returned.
-Jira Cloud checks now exercise panel code and formatted text edits.
-Release inventories now include packages shared with development tools.
-Release All Missing can rebuild absent inventories from v13.31 onward.
-Linux ARM64 builds use a verified Node.js archive when new Docker tags
-lag behind. Organization advisory reports recover missing repository names.
+The s390x launcher starts under QEMU. Sixteen v13.67 ZIPs,
+sixteen single-file executables and two AppImages await testing.
+Bun passed connection tests on Linux ARM64 with glibc and musl and
+browser tests on both Mac architectures. Twelve Snaps passed file checks.
+Jira and OpenProject skip ambiguous options. Jira imports preserve privacy,
+archive and deletion records and project picker types. Cloud checks cover
+formatted edits. Redmine priority moves preserve notes and links.
+Release inventories include shared dependencies and can be rebuilt from
+v13.31 onward. ARM64 builds can use verified Node.js archives when Docker
+tags lag. Advisory reports recover missing repository names.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
