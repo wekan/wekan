@@ -553,7 +553,8 @@ Completed import, export and sync changes are recorded in the
   a live Jira Cloud project with data classification enabled, including the
   project default, organization default, and permitted levels.
 - **Export to the service**: extend field coverage beyond the scalar,
-  list, version, cascading select and custom label mappings. Verify Jira
+  list, version, cascading select, single-project picker and custom label
+  mappings. Verify Jira
   Cloud hierarchy export against a live project with levels above Epic.
   Jira issue descriptions link back to the original WeKan files. Linking
   descriptions to the uploaded copies still needs a Jira update that can

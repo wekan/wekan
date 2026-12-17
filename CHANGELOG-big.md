@@ -106,13 +106,22 @@ for testing. The recovered macOS Bun ZIPs and standalone executables
 passed browser and connection tests on Apple Silicon and under Rosetta.
 Twelve recovered Snaps passed file checks and await Linux startup tests.
 Jira and OpenProject exports and OpenProject Sync skip ambiguous options.
-Jira imports keep project privacy, archive and deletion records.
+Jira imports keep privacy, archive and deletion records. Exports can
+fill single-project pickers.
 Board Sync can now put Redmine bugs and features in separate lists.
 Jira Cloud code blocks keep their wrapping and line-number settings.
 Release inventories now include packages shared with development tools.
 Release All Missing can rebuild absent inventories from v13.31 onward.
 
-This release improves Jira project import:
+This release improves Jira project import and export:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/02e9254ca252d54169fc837400695ececf470464">Export dropdowns to Jira single-project pickers</a>. Thanks to xet7.</summary>
+
+When creating an issue, WeKan matches a dropdown choice to a unique
+project name in the picker's allowed values. It skips archived, deleted
+or disabled projects and checks the saved project ID after creation.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/d3911f5102ac7f26937147823ae9ffe46f80c80d">Keep Jira project privacy and lifecycle records</a>. Thanks to xet7.</summary>
