@@ -116,6 +116,14 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/de0580dbed30f7313399085d7148c08785ea5124">Keep adjacent Jira Cloud strikethrough, bold and italic text distinct</a>. Thanks to xet7.</summary>
+
+Editing adjacent strikethrough spans could leave literal tildes in Jira.
+Transfers now preserve the plain formatting tags that separate adjacent
+spans, including inside panels. Tags with attributes remain blocked.
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/d99ff35af8c822d59b3c5dfe4d423b6023fa1641">Merge independent OpenProject custom field object edits</a>. Thanks to xet7.</summary>
 
 List Sync keeps local and remote edits to different entries in the same

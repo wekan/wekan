@@ -463,6 +463,8 @@ Completed import, export and sync changes are recorded in the
     the write. Use its indentation issue option to verify the outgoing
     description before testing indented headings, paragraphs and table
     cells in a live write.
+    Check adjacent strikethrough, bold and italic text after editing a
+    paragraph in a Jira Cloud panel. Confirm that no literal tildes appear.
     On a live issue with adjacent and nested task lists, edit open and
     completed tasks, including a subtask with multiple paragraphs. Confirm
     Jira retains each task ID, parent, paragraph boundary and state.
