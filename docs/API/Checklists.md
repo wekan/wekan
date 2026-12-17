@@ -147,20 +147,20 @@ JsonRoutes.add('GET', '/api/boards/:boardId/cards/:cardId/checklists/:checklistI
     });
 ```
 
-## Checklist and item deadlines (v11 Upcoming)
+## Checklist dates and ordering
 
-Both checklists and individual items have an optional `dueAt`. The checklist
-header offers the shared calendar/date/time picker; item deadlines remain
-independent. Dates display using the member's selected calendar and theme.
+Card, checklist list and single checklist GET responses include checklist
+`startAt`, `dueAt` and `sort`. Lists are ordered by ascending `sort`.
+Missing dates are `null`. Items retain their independent `dueAt`.
 
-`GET /api/boards/:boardId/cards/:cardId/checklists` and the single-checklist
-endpoint return checklist `dueAt` and `items[].dueAt`. The single-card GET
-endpoints return these under `checklists`. Absent deadlines are `null`.
+Checklist POST and PUT accept either date as an ISO 8601 timestamp with
+a timezone, such as `2026-09-15T12:30:00Z`. Use `null` to clear a date.
+PUT preserves omitted fields. Invalid dates and a start later than the
+due date return HTTP 400, including when only one endpoint changes.
 
-Checklist and item POST/PUT endpoints accept `dueAt` as an ISO 8601 date-time
-with a timezone, for example `2026-09-15T12:30:00Z`. PUT may contain only
-`dueAt`; omitted deadlines remain unchanged and `null` clears them. Invalid
-dates return 400. Existing board permissions and card/checklist ownership
-checks apply. No external service is needed.
+POST appends after the highest sort value on the card, starting at zero.
+Supply a numeric `sort` on POST or PUT to choose a position. For example,
+PUT with `{"sort": 1.5}` moves a checklist between positions 1 and 2
+without renumbering its neighbors.
 
 The older source examples above describe historical API versions.

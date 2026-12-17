@@ -237,6 +237,7 @@ textarea.js-edit-checklist-item {
   color: #2573a7;
 }
 
+.checklist-title .checklist-start-date-add,
 .checklist-title .checklist-due-date-add {
   float: inline-end;
   width: auto;

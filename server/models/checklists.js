@@ -1,5 +1,6 @@
 import { rememberPlankaChecklistDeletion } from '/server/lib/plankaChecklistDeletes';
-import { parseDueAt, checklistWithItems } from '/server/lib/checklistDeadlines';
+import { firstAppendSort } from '/models/lib/checklistTemplateCopy';
+import { parseChecklistSchedule, checklistWithItems } from '/server/lib/checklistDeadlines';
 import { Meteor } from 'meteor/meteor';
 import { WebApp } from 'meteor/webapp';
 import { assertListNotRefused } from '/server/lib/listPermissionGate';
@@ -272,9 +273,9 @@ WebApp.handlers.post(
     // ListLockBleed (GHSA-4734-8vrg-8j3w): the list's refusal holds over REST too (#4527).
     await assertListNotRefused(req.userId, await ReactiveCache.getBoard(paramBoardId), card.listId, 'write', 'rest:checklist');
 
-    const deadline = parseDueAt(req.body);
-    if (deadline.error) {
-      sendJsonResult(res, { code: 400, data: { error: deadline.error } });
+    const schedule = parseChecklistSchedule(req.body);
+    if (schedule.error) {
+      sendJsonResult(res, { code: 400, data: { error: schedule.error } });
       return;
     }
     // Validate every item before saving the checklist or any earlier items.
@@ -286,9 +287,12 @@ WebApp.handlers.post(
     }
     const id = await Checklists.insertAsync({
       title: req.body.title,
-      ...(deadline.dueAt ? { dueAt: deadline.dueAt } : {}),
+      ...(schedule.dueAt ? { dueAt: schedule.dueAt } : {}),
       cardId: paramCardId,
-      sort: 0,
+      ...(schedule.startAt ? { startAt: schedule.startAt } : {}),
+      sort: schedule.sort ?? firstAppendSort(await ReactiveCache.getChecklists(
+        { cardId: paramCardId }, { sort: { sort: -1 }, limit: 1, fields: { sort: 1 } },
+      )),
     });
     if (id) {
       for (const [idx, item] of items.entries()) {
@@ -313,13 +317,7 @@ WebApp.handlers.post(
   },
 );
 
-// #1037: GET/POST/DELETE were exposed for a checklist but there was no way to
-// rename one over the REST API - a client had to delete and re-create it,
-// losing the checklistId and its items. Mirrors the DELETE handler right below
-// it (same lookup / auth), and lists.js's own PUT for the same "edit the
-// title of a thing on the board" shape. `title` and optional `dueAt` are accepted: the other
-// per-checklist toggles (hideCheckedChecklistItems, resetInterval, etc.) are
-// not exposed anywhere over the REST API yet and are out of scope here.
+// Update the title, dates and position without replacing the checklist or its items.
 WebApp.handlers.put(
   '/api/boards/:boardId/cards/:cardId/checklists/:checklistId',
   async function(req, res) {
@@ -354,17 +352,17 @@ WebApp.handlers.put(
       return;
     }
 
-    const deadline = parseDueAt(req.body);
+    const schedule = parseChecklistSchedule(req.body, checklist);
     const hasTitle = Object.prototype.hasOwnProperty.call(req.body || {}, 'title');
-    if (deadline.error || (hasTitle && (typeof req.body.title !== 'string' || !req.body.title.trim())) || (!hasTitle && !Object.prototype.hasOwnProperty.call(deadline, 'dueAt'))) {
-      sendJsonResult(res, { code: 400, data: { error: deadline.error || 'title or dueAt is required' } });
+    if (schedule.error || (hasTitle && (typeof req.body.title !== 'string' || !req.body.title.trim())) || (!hasTitle && !Object.keys(schedule).length)) {
+      sendJsonResult(res, { code: 400, data: { error: schedule.error || 'title, startAt, dueAt or sort is required' } });
       return;
     }
     const modifier = {};
     if (hasTitle) modifier.$set = { title: req.body.title };
-    if (Object.prototype.hasOwnProperty.call(deadline, 'dueAt')) {
-      if (deadline.dueAt === null) modifier.$unset = { dueAt: '' };
-      else modifier.$set = { ...modifier.$set, dueAt: deadline.dueAt };
+    for (const [field, value] of Object.entries(schedule)) {
+      if (value === null) (modifier.$unset ??= {})[field] = '';
+      else (modifier.$set ??= {})[field] = value;
     }
     await Checklists.direct.updateAsync({ _id: paramChecklistId, cardId: paramCardId }, modifier);
 

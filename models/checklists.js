@@ -54,6 +54,7 @@ Checklists.attachSchema(
       type: String,
       defaultValue: 'Checklist',
     },
+    startAt: { type: Date, optional: true },
     dueAt: {
       /** Date the whole checklist is due; independent of item deadlines. */
       type: Date,
@@ -137,6 +138,15 @@ Checklists.attachSchema(
 );
 
 Checklists.helpers({
+  getStart() {
+    return this.startAt;
+  },
+  async setStart(startAt) {
+    return await Checklists.updateAsync(this._id, { $set: { startAt } });
+  },
+  async unsetStart() {
+    return await Checklists.updateAsync(this._id, { $unset: { startAt: '' } });
+  },
   getDue() {
     return this.dueAt;
   },

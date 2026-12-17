@@ -253,7 +253,7 @@ export function datePickerEvents() {
       }
 
       const storedDate = datePicker.dateOnly ? new Date(`${dateValue}T00:00:00.000Z`) : newCompleteDate;
-      await datePicker.storeDate(storedDate, datePicker.card);
+      if (await datePicker.storeDate(storedDate, datePicker.card) === false) return;
       // FerretDB does not always wake Meteor's already-running observer for an
       // update made through the async collection path. Restart the current
       // board publication so the saved badge replaces the add-date control

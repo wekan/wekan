@@ -65,6 +65,9 @@ template(name="checklistDetail")
           role="button" tabindex="0"
           aria-expanded="{{#if checklistCollapsed}}false{{else}}true{{/if}}")
         unless $eq currentBoard.allowsChecklistDueDate false
+          unless checklist.getStart
+            if canModifyCard
+              +checklistStartDateAdd(checklist=checklist)
           unless checklist.getDue
             if canModifyCard
               +checklistDueDateAdd(checklist=checklist)
@@ -83,6 +86,10 @@ template(name="checklistDetail")
                 = checklist.title
 
     unless $eq currentBoard.allowsChecklistDueDate false
+      if checklist.getStart
+        +checklistStartDate(checklist=checklist canModifyCard=canModifyCard)
+        if checklist.getDue
+          span.checklist-date-arrow →
       if checklist.getDue
         +checklistDueDate(checklist=checklist canModifyCard=canModifyCard)
 
@@ -397,6 +404,16 @@ template(name="editChecklistItemsAsTextPopup")
       button.js-cancel-checklist-items-as-text(type="button" disabled=busy) {{_ 'cancel'}}
     if busy
       p(role="status") {{_ 'loading'}}
+
+template(name="checklistStartDate")
+  +dateBadgeBody(canModifyCard=canModifyCard baseClass="card-date start-date checklist-start-date" showTitle=showTitle classes=classes showISODate=showISODate showDate=showDate showWeekOfYear=showWeekOfYear showWeek=showWeek)
+
+template(name="checklistStartDateAdd")
+  button.js-checklist-start-date.checklist-start-date-add(type="button" title="{{_ 'card-start'}}" aria-label="{{_ 'card-start'}}")
+    i.fa.fa-rocket
+
+template(name="editChecklistStartDatePopup")
+  +editDateForm(showDate=showDate showTime=showTime error=error datePicker=datePicker)
 
 template(name="checklistDueDate")
   +dateBadgeBody(canModifyCard=canModifyCard baseClass="card-date due-date checklist-due-date" showTitle=showTitle classes=classes showISODate=showISODate showDate=showDate showWeekOfYear=showWeekOfYear showWeek=showWeek)

@@ -181,6 +181,15 @@ test('checklist deadline uses the visible shared calendar and can be cleared', a
   await popup.locator('.js-calendar-day').first().click();
   await popup.locator('button[type="submit"]').click();
   await expect(checklist.locator('.checklist-due-date')).toBeVisible();
+  await checklist.locator('.js-checklist-start-date').click();
+  await popup.locator('.js-calendar-day').first().click();
+  await popup.locator('button[type="submit"]').click();
+  await expect(checklist.locator('.checklist-start-date')).toBeVisible();
+  await expect(checklist.locator('.checklist-date-arrow')).toBeVisible();
+  await checklist.locator('.checklist-start-date.js-edit-date').click();
+  await popup.locator('.js-delete-date').click();
+  await expect(checklist.locator('.checklist-date-arrow')).toHaveCount(0);
+  await expect(checklist.locator('.js-checklist-start-date')).toBeVisible();
   await checklist.locator('.checklist-due-date.js-edit-date').click();
   await popup.locator('.js-delete-date').click();
   await expect(checklist.locator('.checklist-due-date')).toHaveCount(0);

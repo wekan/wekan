@@ -22,7 +22,7 @@ function fixture({ deny = false, lookupError } = {}) {
     { _id: 'private-card', boardId: 'private-board' },
   ];
   const checklists = [
-    { _id: 'checklist', cardId: 'card', title: 'Steps', dueAt: '2026-11-04T10:00:00.000Z' },
+    { _id: 'checklist', cardId: 'card', title: 'Steps', sort: 3, startAt: '2026-11-03T10:00:00.000Z', dueAt: '2026-11-04T10:00:00.000Z' },
     { _id: 'private-checklist', cardId: 'private-card', title: 'Private steps' },
   ];
   const items = [{ _id: 'item', checklistId: 'checklist', cardId: 'card', title: 'First step', isFinished: false }];
@@ -69,7 +69,7 @@ function fixture({ deny = false, lookupError } = {}) {
 test('a valid checklist retains its title, deadline and items', async () => {
   const f = fixture();
   assert.deepEqual(await f.get(), { code: 200, data: {
-    _id: 'checklist', cardId: 'card', title: 'Steps', dueAt: '2026-11-04T10:00:00.000Z',
+    _id: 'checklist', cardId: 'card', title: 'Steps', sort: 3, startAt: '2026-11-03T10:00:00.000Z', dueAt: '2026-11-04T10:00:00.000Z',
     items: [{ _id: 'item', title: 'First step', isFinished: false, dueAt: null }],
   } });
   assert.deepEqual(f.calls, [
