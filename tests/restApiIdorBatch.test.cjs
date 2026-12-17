@@ -142,15 +142,15 @@ test('the self view and the list endpoint are unchanged (negative)', () => {
 
 // ── GHSA-whxm-pxgj-7wqv ─────────────────────────────────────────────────────
 test('members and assignees are checked against the board, in every shape', () => {
-  assert.ok(/async function assignableOnBoard\(board, ids, source\)/.test(cards),
+  assert.ok(/async function assignableOnBoard\(board, input\)/.test(cards),
     'one rule, used by all of them');
   const fn = cards.slice(cards.indexOf('async function assignableOnBoard'));
   assert.ok(/canAssignCardMember\(board, id\)/.test(fn.slice(0, 400)),
     'and it is the check the merge endpoint has used since #5998');
 
-  // POST (single), POST (bulk) and PUT all go through it - four arrays in all.
+  // POST (single), POST (bulk) and PUT all go through it - both fields together.
   const uses = cards.match(/assignableOnBoard\(/g) || [];
-  assert.ok(uses.length >= 7, `expected the definition plus six call sites, got ${uses.length}`);
+  assert.ok(uses.length >= 4, `expected the definition plus three call sites, got ${uses.length}`);
   assert.ok(!/members: input\.members !== undefined \? coerceRestArrayParam/.test(cards),
     'the bulk create no longer stores its array as given (negative)');
 });
@@ -278,7 +278,7 @@ test('ordinary use is NOT logged (negative)', () => {
   // in an old card's assignees is written back innocently (2026-10-02).
   assert.ok(/if \(strangers\.length\) \{/.test(fn.slice(0, 1600)),
     'a members array whose ids are all fine, or only former members, records nothing');
-  assert.ok(/board\.members\.some\(member => member && member\.userId === id\)/.test(fn.slice(0, 1600)));
+  assert.ok(/board\?\.members\?\.some\(member => member && member\.userId === id\)/.test(fn.slice(0, 1600)));
 
   const list = handler(boards, 'get', '/api/users/:userId/boards');
   assert.ok(/if \(revoked && revoked\.length\) \{/.test(list),

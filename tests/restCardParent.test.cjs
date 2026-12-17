@@ -17,8 +17,13 @@ function fixture() {
   assert.notEqual(start, -1);
   const end = source.indexOf('\n});', start);
   assert.ok(end > start);
-  const board = { async getNextCardNumber() { return 1; } };
-  vm.runInNewContext(source.slice(start, end + '\n});'.length), {
+  const board = { count: 0, members: [], async getNextCardNumber() { return ++this.count; } };
+  const helper = source.indexOf('async function assignableOnBoard(');
+  const validation = source.slice(helper, source.indexOf('\n}\n', helper) + 2);
+  vm.runInNewContext(validation + source.slice(start, end + '\n});'.length), {
+    coerceRestArrayParam: require('../server/lib/restArrayParam').coerceRestArrayParam,
+    canAssignCardMember: () => false,
+    Meteor: { users: { find: () => ({ fetchAsync: async () => [] }) } },
     WebApp: { handlers: { post(url, fn) { assert.equal(url, route); handler = fn; } } },
     Authentication: {
       checkLoggedIn(userId) { if (!userId) throw new Error('Unauthorized'); },
@@ -45,7 +50,7 @@ function fixture() {
     async cardCreation() {},
   });
   return {
-    inserts, checkedParents,
+    board, inserts, checkedParents,
     async post(body, userId = 'member') {
       const res = {};
       await handler({ userId, params: { boardId: 'board', listId: 'list' }, body: { title: 'Child', ...body } }, res);
@@ -94,3 +99,13 @@ for (const userId of [null, 'outsider']) {
     assert.equal(f.inserts.length, 0);
   });
 }
+
+test('#7038 single-card POST rejects unknown assignments before allocating a card', async () => {
+  const f = fixture();
+  const result = await f.post({ members: ['username'], assignees: ['typo'] });
+  assert.equal(result.code, 400);
+  assert.match(result.data.error, /username/);
+  assert.match(result.data.error, /typo/);
+  assert.equal(f.board.count, 0);
+  assert.equal(f.inserts.length, 0);
+});

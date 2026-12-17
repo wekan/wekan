@@ -52,13 +52,26 @@ test('a former member in a card\'s assignees is dropped without a record; a stra
   const start = src.indexOf('async function assignableOnBoard(');
   const fn = src.slice(start, src.indexOf('\n}\n', start) + 2);
   const records = [];
-  const context = vm.createContext({ canAssignCardMember: (board, id) => board.members.some(m => m.userId === id && m.isActive),
+  const context = vm.createContext({
+    coerceRestArrayParam: require('../server/lib/restArrayParam').coerceRestArrayParam,
+    Meteor: { users: { find: query => ({
+      fetchAsync: async () => query._id.$in.includes('stranger') ? [{ _id: 'stranger' }] : [],
+    }) } },
+    canAssignCardMember: (board, id) => board.members.some(m => m.userId === id && m.isActive),
     require: () => ({ record: r => records.push(r) }), Array });
   vm.runInContext(`${fn}\nthis.assignableOnBoard = assignableOnBoard;`, context);
   const board = { _id: 'b', members: [{ userId: 'active', isActive: true }, { userId: 'former', isActive: false }] };
-  assert.deepEqual([...await context.assignableOnBoard(board, ['active', 'former'])], ['active']);
+  assert.deepEqual([...(await context.assignableOnBoard(board, { members: ['active', 'former'] })).members], ['active']);
   assert.equal(records.length, 0, 'a removed member written back is not an attempt');
-  assert.deepEqual([...await context.assignableOnBoard(board, ['active', 'stranger'])], ['active']);
+  const invalid = await context.assignableOnBoard(board, {
+    members: ['active', 'username'], assignees: ['typo'],
+  });
+  assert.match(invalid.error, /"members":\["username"\]/);
+  assert.match(invalid.error, /"assignees":\["typo"\]/);
+  assert.equal(records.length, 0, 'unknown IDs must never disable the token owner (#7038)');
+  const mixed = await context.assignableOnBoard(board, { assignees: ['typo', 'stranger'] });
+  assert.match(mixed.error, /stranger/);
+  assert.doesNotMatch(records[0].detail, /typo/);
   assert.equal(records.length, 1);
   assert.match(records[0].detail, /stranger/);
 });

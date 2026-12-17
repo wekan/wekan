@@ -1732,6 +1732,9 @@ WebApp.handlers.post('/api/boards/:boardId/lists/:listId/cards', async function(
     return;
   }
 
+  const { members, assignees, error } = await assignableOnBoard(board, req.body);
+  if (error) return sendJsonResult(res, { code: 400, data: { error } });
+
   const nextCardNumber = await board.getNextCardNumber();
 
   const customFields = await ReactiveCache.getCustomFields({ boardIds: paramBoardId });
@@ -1753,19 +1756,6 @@ WebApp.handlers.post('/api/boards/:boardId/lists/:listId/cards', async function(
   // written by whoever called the endpoint. The same spoofing was fixed for
   // comments in 8.19 and for the card PUT handler, and these paths were missed.
   const checkUser = await ReactiveCache.getUser(req.userId);
-  // #2875: normalize members/assignees so a card can be created with none, and so
-  // a `null`/`""` payload never persists as null (which breaks UI editing — see
-  // #3697). Omit the field entirely when not provided so the schema default ([])
-  // applies. Same coercion the card PUT handler uses.
-  // GHSA-whxm-pxgj-7wqv: only ACTIVE members of this board may be named, the
-  // same rule the merge endpoint has enforced since #5998.
-  const postBoard = await ReactiveCache.getBoard(paramBoardId);
-  const members = req.body.members !== undefined
-    ? await assignableOnBoard(postBoard, coerceRestArrayParam(req.body.members))
-    : undefined;
-  const assignees = req.body.assignees !== undefined
-    ? await assignableOnBoard(postBoard, coerceRestArrayParam(req.body.assignees))
-    : undefined;
   if (typeof checkUser !== 'undefined') {
     // Issue #5537: accept card dates on create. These schema fields are typed
     // as Date, so a raw request string is stripped by schema cleaning and the
@@ -1910,6 +1900,11 @@ WebApp.handlers.post(
         results.push({ index: i, error: (error && error.error) || 'Forbidden' });
         continue;
       }
+      const { members, assignees, error } = await assignableOnBoard(board, input);
+      if (error) {
+        results.push({ index: i, error });
+        continue;
+      }
       // getNextCardNumber() is an atomic per-board counter, so calling it once
       // per card in this loop still yields unique, sequential numbers.
       const nextCardNumber = await board.getNextCardNumber();
@@ -1924,14 +1919,8 @@ WebApp.handlers.post(
         sort: nextSort,
         cardNumber: nextCardNumber,
         customFields: customFieldsArr,
-        // #2875: same normalization as the single-card create above.
-        // GHSA-whxm-pxgj-7wqv: and the same board-membership rule.
-        members: input.members !== undefined
-          ? await assignableOnBoard(board, coerceRestArrayParam(input.members))
-          : undefined,
-        assignees: input.assignees !== undefined
-          ? await assignableOnBoard(board, coerceRestArrayParam(input.assignees))
-          : undefined,
+        members,
+        assignees,
       });
       nextSort += 1;
       const card = await ReactiveCache.getCard(id);
@@ -1995,7 +1984,8 @@ async function updateRestCard(req, reply, { customFieldUpdates, bulk = false } =
   const scope = { _id: paramCardId, boardId: paramBoardId, listId: paramListId, deletedAt: null };
   const changes = {};
   const clear = {};
-  await assertListNotRefused(req.userId, await ReactiveCache.getBoard(paramBoardId), paramListId); // #4527
+  const board = await ReactiveCache.getBoard(paramBoardId);
+  await assertListNotRefused(req.userId, board, paramListId); // #4527
   // #4527: a move INTO a list that refuses this role is refused too.
   if (typeof newListId === 'string' && newListId && newListId !== paramListId) {
     await assertListNotRefused(req.userId, await ReactiveCache.getBoard(newBoardId || paramBoardId), newListId, 'moveCard');
@@ -2137,23 +2127,13 @@ async function updateRestCard(req, reply, { customFieldUpdates, bulk = false } =
   // store a String[] — never null — so removing the last member/assignee over
   // REST works and never leaves a value the UI cannot edit. Use `!== undefined`
   // so an explicit null/"" clears instead of being skipped by a truthiness guard.
-  if (req.body.members !== undefined) {
-    // GHSA-whxm-pxgj-7wqv: only active members of this board may be named.
-    const putBoard = await ReactiveCache.getBoard(paramBoardId);
-    const newmembers = await assignableOnBoard(
-      putBoard,
-      coerceRestArrayParam(req.body.members),
-    );
-    if (beforeEdit.archived === false) changes.members = newmembers;
-  }
-  if (req.body.assignees !== undefined) {
-    // GHSA-whxm-pxgj-7wqv: same rule for assignees.
-    const putAssignBoard = await ReactiveCache.getBoard(paramBoardId);
-    const newassignees = await assignableOnBoard(
-      putAssignBoard,
-      coerceRestArrayParam(req.body.assignees),
-    );
-    if (beforeEdit.archived === false) changes.assignees = newassignees;
+  if (req.body.members !== undefined || req.body.assignees !== undefined) {
+    const { members, assignees, error } = await assignableOnBoard(board, req.body);
+    if (error) return reply({ code: 400, data: { error } });
+    if (beforeEdit.archived === false) {
+      if (members !== undefined) changes.members = members;
+      if (assignees !== undefined) changes.assignees = assignees;
+    }
   }
   // #6572: a body that names a swimlane or list belonging to ANOTHER board is
   // refused, and a cross-board move is only ever done by the isBoardMove
@@ -2938,32 +2918,38 @@ function noteAuthorSpoof(req, source) {
 // outsider the private board's card titles, ids and dates, while their direct
 // read of the board stayed Forbidden.
 //
-// One rule for every shape. An id that may not be assigned is dropped rather
-// than refused, so a bulk edit does not fail over one stale id, and the caller
-// sees what was kept in the answer.
-async function assignableOnBoard(board, ids, source) {
-  const out = [];
-  const refused = [];
-  for (const id of Array.isArray(ids) ? ids : []) {
-    if (canAssignCardMember(board, id)) out.push(id);
-    else if (id) refused.push(id);
+// #7038: stale former members can be written back by clients. Reject other
+// invalid values uniformly, without revealing which accounts exist.
+async function assignableOnBoard(board, input) {
+  const out = {};
+  const refused = {};
+  for (const field of ['members', 'assignees']) {
+    if (input[field] === undefined) continue;
+    out[field] = [];
+    for (const id of coerceRestArrayParam(input[field])) {
+      if (canAssignCardMember(board, id)) out[field].push(id);
+      else if (!board?.members?.some(member => member && member.userId === id)) {
+        (refused[field] ||= []).push(id);
+      }
+    }
   }
-  // Naming somebody who was NEVER on this board is the attempt, so it is
-  // recorded and shows in Admin Panel / Problems. A FORMER member is not: a
-  // removed member stays in old cards' assignees, and a client that reads a
-  // card and writes its assignees back sends them innocently - recording that
-  // (high, blocked) disabled the client's own account.
-  const strangers = refused.filter(id => !(board && Array.isArray(board.members) &&
-    board.members.some(member => member && member.userId === id)));
+  const ids = Object.values(refused).flat();
+  if (!ids.length) return out;
+
+  // A typo cannot grant anyone access. Only real outsiders warrant a
+  // blocked event, which can disable the caller's entire account.
+  const strangers = await Meteor.users.find(
+    { _id: { $in: ids } }, { fields: { _id: 1 } },
+  ).fetchAsync();
   if (strangers.length) {
     try {
       require('/server/lib/securityLog').record({
-        key: 'authz.card-member', action: 'blocked', source: source || 'card members/assignees',
-        detail: `refused ${strangers.length} id(s) never on board ${board && board._id}: ${strangers.join(' ')}`,
+        key: 'authz.card-member', action: 'blocked', source: 'card members/assignees',
+        detail: `refused ${strangers.length} id(s) never on board ${board._id}: ${strangers.map(user => user._id).join(' ')}`,
       });
     } catch (e) { /* logging must never break the guard */ }
   }
-  return out;
+  return { error: `Expected board member IDs. Refused values: ${JSON.stringify(refused)}` };
 }
 
 // Issue #4815: get the current user's cards (cards where they are a member or
