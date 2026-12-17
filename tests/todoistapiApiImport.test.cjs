@@ -424,3 +424,22 @@ test('Todoist suggests only active section IDs and reserves Inbox for the projec
     assert.equal(plannedApiImportSource('todoistapi', undefined, invalid), undefined);
   }
 });
+
+test('linked Todoist imports use the Sync calendar day and respect omitted dates', async () => {
+  const { parseTodoistApi } = await import('../models/lib/todoistApiFormat.js');
+  const data = { project: { id: 'P1' }, sections: [], tasks: [
+    { id: 'T1', content: 'Scheduled', deadline: { date: '2028-03-04' }, due: { date: '2028-02-29T23:45:00' } },
+    { id: 'T2', content: 'Cleared', deadline: null, due: null },
+    { id: 'T3', content: 'Unknown' },
+  ] };
+  const parse = fields => parseTodoistApi(data, fields, { forSync: true, linkedImport: true }).tasks;
+  const [scheduled, cleared, unknown] = parse(['dates']);
+  assert.equal(scheduled.date_started, '2028-02-29T00:00:00.000Z');
+  assert.equal(scheduled.startDate, scheduled.date_started);
+  assert.equal(scheduled.dueDate, scheduled.date_due);
+  assert.equal(cleared.dueDate, '');
+  assert.equal(unknown.dueDate, undefined);
+  for (const task of parse(['comments'])) {
+    for (const key of ['startDate', 'dueDate', 'date_started', 'date_due']) assert.equal(task[key], undefined);
+  }
+});

@@ -304,7 +304,7 @@ export class KanboardCreator {
       };
       // Keep the values read by the API import
       // so the normal three-way merge can distinguish a rename from a local edit.
-      if (['azuredevopsapi', 'openproject', 'taiga', 'ticktickapi', 'youtrackapi', 'mslistsapi', 'zenkit', 'kanbanflow'].includes(cardToCreate.syncSourceType)) {
+      if (['azuredevopsapi', 'openproject', 'taiga', 'ticktickapi', 'todoistapi', 'youtrackapi', 'mslistsapi', 'zenkit', 'kanbanflow'].includes(cardToCreate.syncSourceType)) {
         cardToCreate.syncLastSource = {
           title: plan.card.title,
           ...(cardToCreate.syncSourceType === 'azuredevopsapi' && Number.isFinite(task.spentTime)

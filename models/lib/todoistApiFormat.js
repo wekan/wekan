@@ -1,3 +1,4 @@
+import { addTodoistSyncDates } from './listSyncIssueDueDates.js';
 import { todoistDiscussionId } from './apiSyncSources.js';
 
 const DEFAULT_SWIMLANE = 'Default';
@@ -29,7 +30,7 @@ function importComments(comments) {
     }));
 }
 
-export function parseTodoistApi(data, fields, { forSync = false, includeEmptyDiscussion = false } = {}) {
+export function parseTodoistApi(data, fields, { forSync = false, linkedImport = false, includeEmptyDiscussion = false } = {}) {
   if (!data?.project || typeof data.project !== 'object' || Array.isArray(data.project) ||
       !Array.isArray(data.sections) || !Array.isArray(data.tasks)) {
     throw new Error('Todoist data must contain a project, sections and tasks');
@@ -49,7 +50,7 @@ export function parseTodoistApi(data, fields, { forSync = false, includeEmptyDis
 
   const includeComments = !fields?.length || fields.includes('comments');
   const includeDates = !fields?.length || fields.includes('dates');
-  const tasks = [];
+  let tasks = [];
   const seen = new Set();
   for (const task of data.tasks.filter(task => !task?.is_deleted).sort(byOrder('child_order'))) {
     if (typeof task?.id !== 'string' || !task.id || seen.has(task.id)) throw new Error('Todoist task IDs must be unique');
@@ -74,6 +75,16 @@ export function parseTodoistApi(data, fields, { forSync = false, includeEmptyDis
       ...(task.checked === true ? { archived: true, due_complete: true } : {}),
       ...(includeDates && completed ? { date_end: completed } : {}),
     });
+  }
+
+  // Linked cards and their merge baselines must agree with List Sync on
+  // floating times, deadlines and explicit clears. Keep omitted dates unknown.
+  if (linkedImport && includeDates) {
+    tasks = addTodoistSyncDates(data, tasks, ['startDate', 'dueDate']);
+    for (const task of tasks) {
+      if (task.startDate) task.date_started = task.startDate;
+      if (task.dueDate) task.date_due = task.dueDate;
+    }
   }
 
   const name = text(data.project.name).trim() || 'Todoist';

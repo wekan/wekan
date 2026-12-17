@@ -637,7 +637,7 @@ Meteor.methods({
           }
           const options = linkedImportSource?.type === 'basecamp' ? { linkedBasecamp: true }
             : importSource === 'todoistapi' && data.apiImportProject && data.apiImportProject === board.project?.id
-            ? { forSync: true } : undefined;
+            ? { forSync: true, linkedImport: true } : undefined;
           const fields = linkedImportSource?.type === 'focalboardapi'
             ? { linkedImport: true, syncFields: ['comments', 'checklists'] } : data.importFields;
           importedBoard = EXTERNAL_PARSERS[importSource](importedBoard, fields, options);

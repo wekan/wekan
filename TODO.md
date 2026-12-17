@@ -651,9 +651,11 @@ not have:
   for a read-only comparison of file IDs and metadata before testing downloads. Move a card between mapped columns
   and confirm it keeps the same card ID, steps, and copied files.
 - Verify Todoist section mappings on a live project with duplicate section
-  names. Move a recurring subtask and sync the old section first. Check that
-  the destination keeps its card ID and parent link. Complete a separate
-  task and verify that section Sync archives it only when archiving is enabled.
+  names. Add a local note to an imported recurring subtask. Rename,
+  reschedule and move it in Todoist before the first Sync. Sync the old
+  section first and check the card ID, local note, new date and parent
+  link in the destination. Complete a separate task and verify that
+  section Sync archives it only when archiving is enabled.
 - Verify Todoist member Sync against a live shared project, including
   collaborator visibility and task unassignment.
 - Verify KanbanFlow member Sync against a live board with responsible

@@ -8,11 +8,90 @@ import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
-import { fetchForSync } from '/models/lib/apiImport/todoistapi';
+import { fetch as fetchTodoist, fetchForSync } from '/models/lib/apiImport/todoistapi';
 import { syncOneList } from '/server/listSync';
 
 describe('Todoist mapped section List Sync', function () {
   this.timeout(60000);
+
+  it('moves an imported recurring subtask between same-name sections before the first Sync', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    const actor = Random.id();
+    const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
+    const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
+    const call = (name, ...args) => as(() => Meteor.server.method_handlers[name].call(invocation, ...args));
+    const project = { id: 'releaseproject', name: 'Release project' };
+    const ready = { id: 'ready', name: 'Review', project_id: project.id };
+    const done = { id: 'done', name: 'Review', project_id: project.id };
+    const parent = { id: 'parent', project_id: project.id, section_id: ready.id, content: 'Release', parent_id: null };
+    const recurring = { id: 'recurring', project_id: project.id, section_id: ready.id, content: 'Review notes',
+      parent_id: parent.id, deadline: null, due: { date: '2027-01-03', is_recurring: true } };
+    recurring.description = 'Source notes';
+    const request = async address => {
+      const parsed = new URL(address);
+      const path = parsed.pathname.replace('/api/v1/', '');
+      if (path === 'projects/' + project.id) return project;
+      if (path === 'sections') return { results: [ready, done], next_cursor: null };
+      if (path === 'tasks/completed/by_completion_date') return { items: [], next_cursor: null };
+      assert.equal(path, 'tasks');
+      const section = parsed.searchParams.get('section_id');
+      const tasks = [parent, recurring].filter(task => !section || task.section_id === section);
+      return { results: structuredClone(tasks), next_cursor: null };
+    };
+    const credentials = { token: 'fixture' };
+    const snapshot = await fetchTodoist(credentials, project.id, request);
+    const listIds = [];
+    let boardId;
+    try {
+      await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'todoist-' + actor, profile: {} });
+      boardId = await call('importBoard', snapshot, { apiImportProject: project.id }, 'todoistapi', undefined);
+      const read = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
+      const original = await read(recurring.id);
+      assert.equal(original.dueAt.toISOString(), '2027-01-03T00:00:00.000Z');
+      const parentCard = await read(parent.id);
+      assert.equal(original.parentId, parentCard._id);
+      for (const [title, section] of [['Review', 'ready'], ['Review (2)', 'done']]) {
+        const list = await Lists.findOneAsync({ boardId, title });
+        listIds.push(list._id);
+        const source = await call('listSyncImportSource', list._id);
+        assert.equal(source.projectKey, project.id + '/' + section);
+        await call('setListSyncSource', list._id, {
+          type: 'todoistapi', ...credentials, projectKey: source.projectKey,
+          fields: ['title', 'description', 'dueDate', 'subtasks'],
+        });
+      }
+      assert.equal(original.listId, listIds[0]);
+      await Cards.rawCollection().updateOne({ _id: original._id }, { $set: { description: 'Local note' } });
+      recurring.section_id = done.id;
+      recurring.content = 'Published notes';
+      recurring.due.date = '2027-01-10';
+      const fetchers = { todoistapi: source => fetchForSync(credentials, source.projectKey, request, source.fields) };
+      for (const listId of listIds) {
+        const result = await as(async () => syncOneList(await Lists.findOneAsync(listId), {
+          fetchers, writeBackIo: { request }, assertConflictAccess: async () => null,
+        }));
+        assert.equal(result.created, 0, JSON.stringify(result));
+      }
+      const moved = await read(recurring.id);
+      assert.equal(moved._id, original._id);
+      assert.equal(moved.listId, listIds[1]);
+      assert.equal(moved.title, recurring.content);
+      assert.equal(moved.description, 'Local note');
+      assert.equal(moved.dueAt.toISOString(), '2027-01-10T00:00:00.000Z');
+      assert.equal(moved.parentId, parentCard._id);
+      assert.equal(await Cards.rawCollection().countDocuments({ boardId }), 2);
+    } finally {
+      if (boardId) {
+        await ListSyncTargets.rawCollection().deleteMany({ listId: { $in: listIds } });
+        await ListSyncCredentials.rawCollection().deleteMany({ listId: { $in: listIds } });
+        await Cards.rawCollection().deleteMany({ boardId });
+        await Lists.rawCollection().deleteMany({ boardId });
+        await Swimlanes.rawCollection().deleteMany({ boardId });
+        await Boards.rawCollection().deleteOne({ _id: boardId });
+      }
+      await Meteor.users.rawCollection().deleteOne({ _id: actor });
+    }
+  });
 
   it('moves recurring tasks and archives only confirmed completions', async function () {
     if (!Meteor.isAppTest) this.skip();
