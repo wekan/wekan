@@ -106,13 +106,23 @@ Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
 Zenkit, Teamwork, MeisterTask, Quire, Businessmap, OneNote, Notion, Wrike,
 Linear, monday.com, ClickUp, Asana, Basecamp, Microsoft Planner and
 Microsoft Lists** to existing cards, and **OpenProject** now supports
-comment export and write-back for scalar and linked fields.
+comment export and write-back for scalar and linked fields, including
+fields and comments with the same name.
 Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
 images can build without write access to `/Volumes`. BSD and Linux musl
 builds keep FerretDB test data out of downloads, and startup retries a
 schema check once if SQLite reports a concurrent schema change.
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0b357fcc8f77ba94d11675a0ec13e0ccd5ed15eb">Keep OpenProject field names stable when a comment is missing</a>. Thanks to xet7.</summary>
+
+Import and Sync use the schema to distinguish a field from a comment
+with the same name even if the response omits the comment. API export
+can match the pair while still skipping ambiguous destination fields.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/f93c32dc94427b07ce4edec294032b568577a9d6">Export comments with linked OpenProject fields</a>. Thanks to xet7.</summary>
