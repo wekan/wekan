@@ -116,6 +116,14 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6a7942ab7224b227b4505d6252179aaf9b2b5318">Reject conflicting task IDs when exporting new Jira Cloud issues</a>. Thanks to xet7.</summary>
+
+New issue exports now reject a task that shares a local ID with a
+paragraph. The read-only task check also verifies new issue exports,
+including nested tasks in panels, disclosures, table cells and lists.
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/05e60979e87f804f8842b68021559520c103fffa">Check adjacent and nested Jira Cloud tasks before write-back</a>. Thanks to xet7.</summary>
 
 The read-only description check can now edit a local copy of each task
