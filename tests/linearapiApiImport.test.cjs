@@ -275,3 +275,21 @@ test('Linear import maps duplicate workflow names by ID and leaves mixed lists u
     assert.equal(plannedApiImportSource('linearapi', undefined, invalid), undefined);
   }
 });
+
+test('Linear Sync clears labels only for complete label connections', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/linearapi.js');
+  const { parseLinearApi } = await import('../models/lib/linearApiFormat.js');
+  const { selectedIssueLabelNames } = require('../models/lib/listSyncIssueDetails.js');
+  const id = '12ab0000-1234-1234-1234-123456789abc';
+  const page = nodes => ({ nodes, pageInfo: { hasNextPage: false } });
+  const labels = [page([]), page([{ name: 'Release' }]), undefined, { nodes: [] },
+    { nodes: [{ name: 'Partial' }], pageInfo: { hasNextPage: true } }, page([null])];
+  const issues = page(labels.map((value, index) => ({
+    id: id.slice(0, -1) + index, title: 'Task ' + index, labels: value,
+  })));
+  const request = async () => ({ data: { team: { id, name: 'Release', issues } } });
+  const snapshot = await fetchForSync({ token: 'fixture' }, id, request, ['labels']);
+  const { tasks } = parseLinearApi(snapshot);
+  assert.deepEqual(tasks.map(task => selectedIssueLabelNames(task, 'linearapi')),
+    [[], ['Release'], undefined, undefined, undefined, undefined]);
+});

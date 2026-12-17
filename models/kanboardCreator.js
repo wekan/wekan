@@ -305,7 +305,7 @@ export class KanboardCreator {
       // Keep the values read by the API import
       // so the normal three-way merge can distinguish a rename from a local edit.
       if ([
-        'azuredevopsapi', 'businessmapapi', 'kanbanflow', 'meistertaskapi', 'mslistsapi', 'notionapi', 'onenote', 'openproject', 'planeapi',
+        'azuredevopsapi', 'businessmapapi', 'kanbanflow', 'linearapi', 'meistertaskapi', 'mslistsapi', 'notionapi', 'onenote', 'openproject', 'planeapi',
         'plannerapi', 'quireapi', 'taiga', 'teamworkapi', 'ticktickapi', 'todoistapi', 'wrikeapi', 'youtrackapi', 'zenkit',
       ].includes(cardToCreate.syncSourceType)) {
         cardToCreate.syncLastSource = {
@@ -339,7 +339,7 @@ export class KanboardCreator {
         if (label) cardToCreate.labelIds.push(label._id);
       }
       if (cardToCreate.labelIds.length && [
-        'azuredevopsapi', 'businessmapapi', 'meistertaskapi', 'notionapi', 'planeapi', 'plannerapi',
+        'azuredevopsapi', 'businessmapapi', 'linearapi', 'meistertaskapi', 'notionapi', 'planeapi', 'plannerapi',
         'quireapi', 'teamworkapi', 'youtrackapi', 'zenkit',
       ].includes(cardToCreate.syncSourceType)) {
         cardToCreate.syncLabelIds = [...cardToCreate.labelIds];

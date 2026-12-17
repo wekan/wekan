@@ -631,7 +631,9 @@ not have:
   Sync the old status first. Check that the destination keeps its card
   ID, parent link, and local edits while another folder mapping stays put.
 - Verify Linear workflow state mappings on a live team with renamed states.
-  Move an issue and sync the old state first. Check that the destination
+  Before the first Sync, rename and move an imported issue, remove a Linear
+  label and add a local label. With labels selected, sync the old state
+  first. Check that the destination keeps only the local label and also
   keeps the card ID, local edits, parent link, and dependencies. Repeat with
   a token that cannot see the issue and check that its card stays in place.
 - Verify monday.com group mappings on a live board with paginated items,

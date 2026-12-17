@@ -160,5 +160,15 @@ export async function fetchForSync(credentials, target, request, fields) {
   const selected = ['title', 'description'];
   if (fields?.includes('dependencies')) selected.push('dependencies');
   if (fields?.includes('linearPeople')) selected.push('linearPeople');
-  return fetchTeam(credentials, id, request, selected, stateId);
+  const snapshot = await fetchTeam(credentials, id, request, selected, stateId);
+  if (fields?.includes('labels')) {
+    // Only an explicitly complete connection can confirm label removals.
+    snapshot.issues = snapshot.issues.map(issue => {
+      const { labels, ...withoutLabels } = issue;
+      return labels?.pageInfo?.hasNextPage === false && Array.isArray(labels.nodes) &&
+        labels.nodes.every(label => typeof label?.name === 'string' && label.name.trim())
+        ? issue : withoutLabels;
+    });
+  }
+  return snapshot;
 }
