@@ -69,6 +69,10 @@ function checkTaskEdit(before) {
   assert.ok(isDeepStrictEqual(lists(after), lists(expected)),
     'The edit must preserve task IDs, nesting, positions, paragraph boundaries and states');
   jiraDescription.assertEquivalentDescription(edit, jiraTextToMarkdown(after, adfPlainText));
+  const exported = jiraDescription.jiraCloudDescription(edit, null);
+  assert.ok(isDeepStrictEqual(lists(exported), lists(expected)),
+    'New issue export must preserve task IDs, nesting, positions, paragraph boundaries and states');
+  jiraDescription.assertEquivalentDescription(edit, jiraTextToMarkdown(exported, adfPlainText));
 }
 
 export default async function run({ log = console.log, read = readJson, env = process.env } = {}) {
@@ -104,7 +108,7 @@ export default async function run({ log = console.log, read = readJson, env = pr
   const before = issue.fields.description;
   if (taskIssue) {
     checkTaskEdit(before);
-    log('PASS jira-cloud-description: local edits preserve adjacent and nested tasks');
+    log('PASS jira-cloud-description: local edits and new issue export preserve adjacent and nested tasks');
     return 'passed';
   }
   const protectedBefore = protectedParts(before);

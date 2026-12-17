@@ -368,7 +368,8 @@ completed tasks, and a nested task with at least two paragraphs.
 Start every task paragraph with plain text. The check adds a paragraph
 before the description and prefixes each task paragraph with `Verified `
 locally. It compares task IDs, states, nesting, positions and paragraph
-boundaries without sending the edit to Jira.
+boundaries for both an update and a new issue export. Neither operation
+sends changes to Jira.
 
 Set `WEKAN_LIVE_JIRA_SMALL_TEXT_ISSUE` to an issue with small paragraphs in
 a panel, a list item, an expandable section and a disclosure inside a

@@ -1333,24 +1333,28 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
     }
   };
   checkParagraphsAndTasks(doc);
+  const localNodeIds = node => (node?.content || []).flatMap(child =>
+    ['expand', 'nestedExpand', 'panel', 'blockquote', 'blockCard', 'inlineCard', 'codeBlock', 'rule', 'date', 'mention', 'emoji', 'paragraph', 'heading', 'bulletList', 'orderedList', 'listItem', 'tableRow', 'status'].includes(child.type) && child.attrs?.localId !== undefined
+      ? [[child.type, child.attrs.localId], ...localNodeIds(child)] : localNodeIds(child));
+  if (previous !== null || hasTaskMarkers) {
+    // Check the parsed lists before restoration, while task IDs and
+    // ordinary node IDs are still in the same representation.
+    const ids = localNodeIds(doc);
+    if ((taskLists.size || hasTaskMarkers) && new Set(ids.map(([, id]) => id)).size !== ids.length) unsupported();
+    if (previous !== null && JSON.stringify(localNodeIds(previous)) !== JSON.stringify(ids)) unsupported();
+  }
   if (previous !== null) {
     const tableMarkers = node => (node?.content || []).flatMap(child =>
       child.type === 'table' ? [[
         jiraAdfTableMarker(child.attrs, !jiraAdfTableHasHeader(child)),
         ...child.content.flatMap(row => row.content.map(cell => jiraAdfCellMarker(cell.attrs))).filter(Boolean),
       ]] : tableMarkers(child));
-    const localNodeIds = node => (node?.content || []).flatMap(child =>
-      ['expand', 'nestedExpand', 'panel', 'blockquote', 'blockCard', 'inlineCard', 'codeBlock', 'rule', 'date', 'mention', 'emoji', 'paragraph', 'heading', 'bulletList', 'orderedList', 'listItem', 'tableRow', 'status'].includes(child.type) && child.attrs?.localId !== undefined
-        ? [[child.type, child.attrs.localId], ...localNodeIds(child)] : localNodeIds(child));
     const textLayouts = node => (node?.content || []).flatMap(child => {
       const mark = jiraAdfTextLayout(child);
       return [...(mark ? [[child.type, child.attrs?.localId, mark.type, mark.attrs.align ?? mark.attrs.level ?? mark.attrs.fontSize]] : []),
         ...textLayouts(child)];
     });
     if (JSON.stringify(textLayouts(previous)) !== JSON.stringify(textLayouts(doc))) unsupported();
-    const previousLocalNodeIds = localNodeIds(previous);
-    if (taskLists.size && new Set(previousLocalNodeIds.map(([, id]) => id)).size !== previousLocalNodeIds.length) unsupported();
-    if (JSON.stringify(previousLocalNodeIds) !== JSON.stringify(localNodeIds(doc))) unsupported();
     const uniqueCodeIds = node => (node?.content || []).flatMap(child =>
       child.type === 'codeBlock' && child.attrs?.uniqueId !== undefined ? [child.attrs.uniqueId] : uniqueCodeIds(child));
     if (JSON.stringify(uniqueCodeIds(previous)) !== JSON.stringify(uniqueCodeIds(doc))) unsupported();

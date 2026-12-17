@@ -3360,6 +3360,11 @@ require('node:test').test('Jira Cloud task lists keep item identities and states
     assert.throws(() => jiraCloudDescription(input, bad), /formatting/);
   }
   const duplicate = structuredClone(doc);
+  duplicate.content[0].attrs = { localId: 'first' };
+  const collision = jiraTextToMarkdown(duplicate, adfPlainText);
+  assert.throws(() => jiraCloudDescription(collision, duplicate), /formatting/);
+  assert.throws(() => jiraCloudDescription(collision, null), /formatting/);
+  delete duplicate.content[0].attrs;
   duplicate.content[2].content[0].attrs.localId = 'first';
   assert.throws(() => jiraCloudDescription(jiraTextToMarkdown(duplicate, adfPlainText), duplicate), /formatting/);
   const nested = structuredClone(doc);
@@ -3502,6 +3507,21 @@ require('node:test').test('read-only Jira Cloud check edits adjacent and nested 
   const run = () => check({ env, read, log: () => {} });
   assert.equal(await run(), 'passed');
   assert.deepEqual(doc, original);
+  const lists = doc.content;
+  for (const container of [
+    { type: 'panel', attrs: { panelType: 'info' }, content: lists },
+    { type: 'expand', attrs: { title: 'Details' }, content: lists },
+    { type: 'table', content: [
+      { type: 'tableRow', content: [{ type: 'tableCell', content: lists }] },
+    ] },
+    { type: 'bulletList', content: [{ type: 'listItem', content: [
+      { type: 'paragraph', content: [text('Plan')] }, ...lists,
+    ] }] },
+  ]) {
+    doc.content = [container];
+    assert.equal(await run(), 'passed', container.type);
+  }
+  doc.content = lists;
   child.content[1].content = [];
   await assert.rejects(run(), /plain text/);
   child.content.pop();
