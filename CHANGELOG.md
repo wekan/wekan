@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.70 2026-12-17 WeKan ® release
 
 **Taiga** and **Microsoft Lists** imports suggest status
 mappings. Lists exports skip ambiguous columns. The first Sync applies
@@ -19,7 +19,7 @@ Admin CSV links omit session tokens. The Problems summary shows repair
 progress and lets admins resolve duplicate card numbers individually.
 Caddy templates retry connections during brief restarts.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.70](CHANGELOG-big.md#v1370-2026-12-17-wekan--release)
 
 # v13.69 2026-12-17 WeKan ® release
 
@@ -59,25 +59,3 @@ v13.65 FreeBSD ARM64 packages. Snap startup now includes the running
 database when comparing MongoDB and FerretDB after migration.
 
 [All changes in v13.66](CHANGELOG-big.md#v1366-2026-12-17-wekan--release)
-
-# v13.65 2026-12-17 WeKan ® release
-
-The v13.63 **FreeBSD ARM64** packages and v13.63 and v13.64
-**RISC-V Snaps** passed startup checks.
-**Release All Missing** detects skipped FreeBSD ARM64 packages
-for v13.62 through v13.64.
-Three recovered v13.58 **Windows** executables passed checksum checks.
-**KanbanFlow** import and Sync reject incomplete task pages.
-**Jira** imports preserve explicitly cleared custom fields.
-**YouTrack**, **TickTick** and **Azure DevOps** prefill Sync.
-TickTick, KanbanFlow, **Fizzy**, **Kanboard**, **Focalboard** and
-**Businessmap** suggest columns.
-**Basecamp** suggests lists and columns.
-**monday.com** suggests groups. **Todoist**, **Asana**, **MeisterTask**
-and **OneNote** suggest sections. **Teamwork** and **Planka** suggest lists.
-**Microsoft Planner** and **Vikunja** map buckets. **Deck** maps stacks.
-**Plane**, **Linear**, YouTrack, **ClickUp**, **Quire**, **Wrike**,
-**Notion**, **Redmine**, **Zenkit** and Azure DevOps suggest workflow states.
-**Checklists** show date ranges and support ordering through the REST API.
-
-[All changes in v13.65](CHANGELOG-big.md#v1365-2026-12-17-wekan--release)

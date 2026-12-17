@@ -260,9 +260,9 @@ require('node:test').test('Jira keeps typed scalar clears distinct from missing 
   const values = serialize(doc);
   assert.deepEqual(values, [expected, [{ name: 'Count', type: 'number', value: 0 }]]);
   assert.deepEqual(serialize({ ...doc, issues: [
-    { key: 'X-3', fields: { summary: 'Blank', customfield_13: '' } },
+    { key: 'X-3', fields: { summary: 'Blank', customfield_12: '', customfield_13: '' } },
     { key: 'X-4', fields: { summary: 'Absent' } },
-  ] }), [[{ name: 'Line', type: 'jiraSingleLine', value: '' }], []]);
+  ] }), [[expected[2], { name: 'Line', type: 'jiraSingleLine', value: '' }], []]);
   const exported = formatters.jira({ board: { title: 'Board' }, items: values.map((entries, index) => ({
     cardId: String(index), title: 'Card ' + index,
     customFields: Object.fromEntries(entries.map(({ name, value }) => [name, value])),

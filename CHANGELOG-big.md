@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.70 2026-12-17 WeKan ® release
 
 **In short:** **Taiga** and **Microsoft Lists** imports suggest status
 mappings. Lists exports skip ambiguous columns. The first Sync applies
