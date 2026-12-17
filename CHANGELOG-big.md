@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/a74fa7a5406842359b6d8f65dfc8272bf761b61f">Match single-line and multiline fields between Jira and OpenProject</a>. Thanks to xet7.</summary>
+
+API and JSON exports map Jira multiline fields to OpenProject Formattable
+fields and single-line fields to String fields in both directions. This
+keeps same-name controls separate. Jira import also preserves explicit
+blank single-line values without filling in missing fields.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ca57ccde4108b18c4ac8c1639f2a0c5f4e08cf91">Map Jira URL and OpenProject Link custom fields in both directions</a>. Thanks to xet7.</summary>
 
 API exports match links to writable URL fields even when a text field
