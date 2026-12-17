@@ -33,7 +33,10 @@ To update those cards, open **List Sync** for the imported list, choose
 same source list. To map multiple source lists from one site, use
 **Board Settings → Sync** and choose a different source list for each
 WeKan list. Item IDs stay the same when titles change. Sync reads
-titles, plain-text descriptions and dates. It keeps cards for items the
+titles, plain-text descriptions and dates. The first Sync compares these
+fields with the imported values, including blank descriptions and empty
+dates. If a date was cleared in SharePoint after import, Sync clears it on
+the existing card unless a local edit conflicts. It keeps cards for items the
 token can no longer read. The status text field is populated at import.
 
 To map stages from one SharePoint list, look up its choice values in

@@ -302,11 +302,17 @@ export class KanboardCreator {
         userId: this._user(),
         labelIds: [],
       };
-      // Keep the first values read from the Taiga and YouTrack APIs
+      // Keep the values read by the API import
       // so the normal three-way merge can distinguish a rename from a local edit.
-      if (['taiga', 'youtrackapi'].includes(cardToCreate.syncSourceType)) {
+      if (['taiga', 'youtrackapi', 'mslistsapi'].includes(cardToCreate.syncSourceType)) {
         cardToCreate.syncLastSource = {
           title: plan.card.title,
+          // Graph supplies UTC timestamps, an empty string for a cleared
+          // date, and no key when a column was absent from the response.
+          ...(cardToCreate.syncSourceType === 'mslistsapi' && typeof task.startDate === 'string'
+            ? { startDate: task.startDate } : {}),
+          ...(cardToCreate.syncSourceType === 'mslistsapi' && typeof task.dueDate === 'string'
+            ? { dueDate: task.dueDate } : {}),
           ...(typeof task.due_complete === 'boolean' ? { dueComplete: task.due_complete } : {}),
           ...(typeof task.description === 'string' ? { description: plan.card.description } : {}),
         };

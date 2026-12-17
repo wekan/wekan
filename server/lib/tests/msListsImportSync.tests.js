@@ -26,7 +26,7 @@ describe('Microsoft Lists import and List Sync', function () {
     const projectKey = '12345678-1234-1234-1234-123456789abc';
     const name = 'Microsoft Lists ' + actor;
     const metadata = { id: projectKey, displayName: name, list: { template: 'genericList' } };
-    let items = [{ id: '1', eTag: '"revision,1"', fields: { Title: 'First task', Due: '2026-12-14T06:00:00Z' } }];
+    let items = [{ id: '1', eTag: '"revision,1"', fields: { Title: 'First task', Notes: null, Start: null, Due: '2026-12-14T06:00:00Z' } }];
     let writes = 0;
     let boardId;
     let listId;
@@ -39,13 +39,16 @@ describe('Microsoft Lists import and List Sync', function () {
       if (url.pathname === listPath) return metadata;
       if (url.pathname === listPath + '/columns') return { value: [
         { name: 'Title', displayName: 'Title', text: {}, readOnly: false },
+        { name: 'Notes', displayName: 'Description', text: {}, readOnly: false, required: false },
+        { name: 'Start', displayName: 'Start date', dateTime: {}, readOnly: false, required: false },
         { name: 'Due', displayName: 'Due date', dateTime: {}, readOnly: false, required: false },
       ] };
       if (url.pathname === listPath + '/items/1/fields') {
         assert.equal(options.method, 'PATCH');
         assert.equal(options.headers['If-Match'], '"revision,2"');
-        assert.equal(options.body.Title, 'Local rename');
-        assert.equal(Object.keys(options.body).length, 1);
+        assert.deepEqual({ ...options.body }, {
+          Title: 'Local rename', Notes: 'Local notes', Start: null, Due: '2026-12-17T09:00:00.000Z',
+        });
         items = [{ ...items[0], eTag: '"revision,3"', fields: { ...items[0].fields, ...options.body } }];
         writes += 1;
         return items[0].fields;
@@ -70,25 +73,39 @@ describe('Microsoft Lists import and List Sync', function () {
       assert.deepEqual(mappings, [{ listId, status: 'list-sync-enabled' }]);
       assert.equal((await Lists.rawCollection().findOne({ _id: listId })).syncSource.projectKey, projectKey);
       await as(() => Meteor.server.method_handlers.setListSyncSource.call(invocation, listId, {
-        type: 'mslistsapi', url: siteUrl, projectKey, token: null, writeBack: true, fields: ['title', 'dueDate'],
+        type: 'mslistsapi', url: siteUrl, projectKey, token: null, writeBack: true, fields: ['title', 'description', 'startDate', 'dueDate'],
       }));
       const sync = () => as(async () => syncOneList(await Lists.findOneAsync(listId), {
         writeBackIo: { request },
         fetchers: { mslistsapi: (source, credential) =>
           fetchMicrosoftList(apiSyncCredentials(source.type, source, credential), source.projectKey, request) },
       }));
-      assert.equal((await sync()).created, 0);
-      items = [{ id: '1', eTag: '"revision,2"', fields: { Title: 'Renamed task', Due: null } }];
+      // The remote change precedes the very first Sync after import.
+      items = [{ id: '1', eTag: '"revision,2"', fields: {
+        Title: 'Renamed task', Notes: 'New notes', Start: '2026-12-15T08:30:00+02:00', Due: null,
+      } }];
       const renamed = await sync();
       assert.equal(renamed.updated, 1, JSON.stringify(renamed));
       const current = await Cards.rawCollection().findOne({ _id: imported._id });
       assert.equal(current.title, 'Renamed task');
+      assert.equal(current.description, 'New notes');
+      assert.equal(current.startAt.toISOString(), '2026-12-15T06:30:00.000Z');
       assert.equal(current.dueAt, null);
+      assert.equal(writes, 0);
       assert.equal(await Cards.rawCollection().countDocuments({ boardId }), 1);
-      await Cards.rawCollection().updateOne({ _id: imported._id }, { $set: { title: 'Local rename' } });
+      await Cards.rawCollection().updateOne({ _id: imported._id }, { $set: {
+        title: 'Local rename', description: 'Local notes', startAt: null, dueAt: new Date('2026-12-17T09:00:00Z'),
+      } });
       await sync();
       assert.equal(writes, 1);
-      assert.equal((await Cards.rawCollection().findOne({ _id: imported._id })).syncLastSource.title, 'Local rename');
+      const saved = await Cards.rawCollection().findOne({ _id: imported._id });
+      assert.equal(saved.syncLastSource.title, 'Local rename');
+      assert.equal(saved.syncLastSource.description, 'Local notes');
+      assert.equal(saved.syncLastSource.startDate, '');
+      assert.equal(saved.syncLastSource.dueDate, '2026-12-17T09:00:00.000Z');
+      const repeated = await sync();
+      assert.equal(repeated.updated, 0, JSON.stringify(repeated));
+      assert.equal(writes, 1);
 
       items = [];
       const restricted = await sync();

@@ -406,8 +406,9 @@ Completed import, export and sync changes are recorded in the
   - **Microsoft Lists** needs live SharePoint verification. Use a list
     with more than one page of items. Start with
     `node releases/live-tests/run.mjs mslistsapi-import`. Import the list,
-    rename one item, clear a
-    date and run List Sync. Check that the existing card ID stays the same.
+    then rename an item and clear its due date before the first List Sync.
+    Check that the existing card ID stays the same and that Sync sends
+    no changes back to SharePoint for those source edits.
     Repeat with a token that cannot see one of the imported items and
     confirm that its card stays in place. Map two values from a choice
     column to different WeKan lists and verify a source choice change moves
