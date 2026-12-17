@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/fd69359fc72d4bb5db1fdba1dc667d22230569f3">Map Todoist tasks without a section to their own list</a>. Thanks to xet7.</summary>
+
+Choose `section_id=null` in Board Sync or enter `project/~` in List Sync.
+Only tasks with an explicit null section qualify. Project discussions
+stay separate. Moving a recurring subtask into or out of this list
+keeps its card ID, local note and parent link.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/7bfc399634f109ede0e6321d53ac89959d2f76f7">Verify Import, Export and Sync in board, swimlane, list and card menus</a>. Thanks to xet7.</summary>
 
 All four menus share the API import and direct export choices. Tests

@@ -711,7 +711,9 @@ not have:
   names. Add a local note to an imported recurring subtask. Rename,
   reschedule and move it in Todoist before the first Sync. Sync the old
   section first and check the card ID, local note, new date and parent
-  link in the destination. Complete a separate task and verify that
+  link in the destination. Repeat with the `project/~` mapping by removing
+  the section, then assigning a new one. Check that project discussions
+  stay separate. Complete a separate task and verify that
   section Sync archives it only when archiving is enabled.
 - Verify Todoist member Sync against a live shared project, including
   collaborator visibility and task unassignment.
