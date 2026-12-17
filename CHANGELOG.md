@@ -15,7 +15,7 @@ Twelve recovered Snaps passed file checks and await Linux startup tests.
 Jira and OpenProject exports and Sync skip ambiguous options.
 Jira imports keep privacy, archive and deletion records. Project pickers
 retain their type through import and export.
-Board Sync can now put Redmine bugs and features in separate lists.
+Board Sync can group Redmine issues by tracker or priority.
 Jira Cloud code blocks keep their wrapping and line-number settings.
 Release inventories now include packages shared with development tools.
 Release All Missing can rebuild absent inventories from v13.31 onward.
