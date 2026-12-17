@@ -249,6 +249,11 @@ details; WeKan's are below.
   [v13.65 release](https://github.com/wekan/wekan/releases/tag/v13.65).
   The [RISC-V job](https://github.com/wekan/wekan/actions/runs/49989291398/job/154101617726)
   was cancelled. Verify both downloads and the RISC-V Snap Store channels.
+- Attach the recovered RISC-V WeKan and Ondra Snaps and their SHA-256
+  files from `.tools/recovery/v13.66-riscv64-snap/` to the
+  [v13.66 release](https://github.com/wekan/wekan/releases/tag/v13.66).
+  The [RISC-V job](https://github.com/wekan/wekan/actions/runs/49999847600/job/154135038820)
+  was cancelled. Verify both downloads and the RISC-V Snap Store channels.
 - Attach the recovered v13.62 standard FreeBSD ARM64 ZIP and single-file
   executable with their SHA-256 files from
   `.tools/recovery/v13.62-standard-freebsd-arm64/` to the
