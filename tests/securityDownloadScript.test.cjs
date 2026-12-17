@@ -38,7 +38,7 @@ const p = args[args.length - 1];
 const out = s => process.stdout.write(s);
 if (p.startsWith('/orgs/acme/security-advisories')) {
   out(JSON.stringify([{ ghsa_id: 'GHSA-aaaa-bbbb-cccc', state: 'triage', severity: 'medium', summary: 'A report', repository: { full_name: 'acme/app' } },
-    { ghsa_id: 'GHSA-dddd-eeee-ffff', state: 'published', severity: 'high', cve_id: 'CVE-2026-1', summary: 'Published | one', repository: { full_name: 'acme/app' } }]));
+    { ghsa_id: 'GHSA-dddd-eeee-ffff', state: 'published', severity: 'high', cve_id: 'CVE-2026-1', summary: 'Published | one', html_url: 'https://github.com/acme/app/security/advisories/GHSA-dddd-eeee-ffff' }]));
 } else if (p === '/advisories/GHSA-dddd-eeee-ffff') {
   out(JSON.stringify({ ghsa_id: 'GHSA-dddd-eeee-ffff', type: 'reviewed', cve_id: 'CVE-2026-1' }));
 } else if (p.startsWith('/advisories/')) {
