@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/c07a4a840868307b1cf0240cda0481fc8821127d">Map Asana tasks without a section to a WeKan list</a>. Thanks to xet7.</summary>
+
+Choose `section=null` in Board Sync or enter `project/~` in List Sync.
+WeKan checks the selected project's membership and leaves other
+projects alone. Subtasks without their own membership follow the parent.
+Import suggests the mapping when the tasks share one unambiguous list.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/fd69359fc72d4bb5db1fdba1dc667d22230569f3">Map Todoist tasks without a section to their own list</a>. Thanks to xet7.</summary>
 
 Choose `section_id=null` in Board Sync or enter `project/~` in List Sync.

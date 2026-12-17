@@ -676,6 +676,9 @@ not have:
   dates and move it to another section in just one project.
   Sync the old section first. Check that the destination keeps the card
   IDs, parent link, and local edits, and that other projects' cards stay put.
+  Repeat with the `project/~` mapping. Remove the section in one project,
+  then reassign it. Verify the inherited subtask follows the parent while
+  a subtask with its own section stays in place.
 - Verify Plane workflow state mappings against a live API v2 workspace.
   Before the first Sync, rename a state and move a renamed imported work
   item there. Clear its target date and labels. Sync the old state first,
