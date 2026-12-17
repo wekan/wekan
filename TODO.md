@@ -317,11 +317,14 @@ details; WeKan's are below.
   ARMv6, generic ARMv7, i386, LoongArch, ppc64le, RISC-V and s390x.
   Verify health, sign-in and DDP before attaching the tested ZIPs and
   SHA-256 files. Verify the downloads.
-  Test the v13.67 single-file executables in
-  `.tools/recovery/v13.67-single-files/` on Linux RISC-V and ppc64le
-  and Windows x64 and ARM64. Verify native addons, startup, health,
-  sign-in and restart with existing data on each target. Attach the
-  four tested executables and their SHA-256 files and verify downloads.
+  Test the ten v13.67 single-file executables in
+  `.tools/recovery/v13.67-single-files/` on Linux RISC-V, ppc64le and
+  LoongArch, Windows x64 and ARM64, Android x64 and ARM64 in Termux,
+  and x64 FreeBSD, NetBSD and OpenBSD. Verify native addons, startup,
+  health, sign-in and restart with existing data on each target. Attach
+  the tested executables and their SHA-256 files and verify downloads.
+  Build the s390x single file with big-endian Node.js. Verify the Linux
+  QEMU launcher check and native startup before publishing it.
   Test the recovered ARMHF and i686 AppImages in
   `.tools/recovery/v13.67-appimages/` on matching Linux systems. Verify
   startup, health and sign-in with a fresh writable directory, then restart

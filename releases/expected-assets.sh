@@ -222,6 +222,8 @@ with open(catalog, encoding="utf-8") as source:
         staged = version == "13.67" and target in {
             "amd64", "arm64", "mac-arm64", "mac-x64",
             "riscv64", "ppc64le", "win64", "win-arm64",
+            "loong64", "android-arm64", "android-x64",
+            "freebsd-x64", "netbsd-x64", "openbsd-x64",
         }
         # These native jobs can skip unavailable runtimes. A partial upload
         # or a published executable establishes that the ZIP was built.
