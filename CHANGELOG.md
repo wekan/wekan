@@ -16,7 +16,7 @@ Jira and OpenProject exports and Sync skip ambiguous options.
 Jira imports keep privacy, archive and deletion records. Project pickers
 retain their type through import and export.
 Redmine priority moves kept local notes and links after access returned.
-Jira Cloud code blocks keep their wrapping and line-number settings.
+Jira Cloud checks now exercise panel code and formatted text edits.
 Release inventories now include packages shared with development tools.
 Release All Missing can rebuild absent inventories from v13.31 onward.
 

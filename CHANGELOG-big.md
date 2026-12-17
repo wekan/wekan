@@ -109,9 +109,20 @@ Jira and OpenProject exports and Sync skip ambiguous options.
 Jira imports keep privacy, archive and deletion records. Project pickers
 retain their type through import and export.
 Redmine priority moves kept local notes and links after access returned.
-Jira Cloud code blocks keep their wrapping and line-number settings.
+Jira Cloud checks now exercise panel code and formatted text edits.
 Release inventories now include packages shared with development tools.
 Release All Missing can rebuild absent inventories from v13.31 onward.
+
+This release extends the Jira Cloud description checks:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9836a09fd21e171f6d1eeac6b7ed7d957970d03e">Check code and formatted text edits in Jira panels</a>. Thanks to xet7.</summary>
+
+The read-only panel check edits each code block locally and verifies
+wrapping, hidden line numbers and placement inside and outside tables.
+A separate check edits the middle of adjacent strikethrough, bold and
+italic text and checks for lost formatting or extra markup.
+</details>
 
 This release adds Redmine priority mappings:
 
