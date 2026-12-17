@@ -116,6 +116,17 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/34ec3d1b70f9b0354943c64fe76d2e3cffd6fb1c">Verify milestone changes with Gitea and Forgejo</a>. Thanks to xet7.</summary>
+
+With local Gitea 1.27.3 and Forgejo 17.0.3 servers, assigning and then
+clearing a milestone moved the same WeKan card in both directions.
+Syncing the origin first preserved the card ID and local note. A repeat
+Sync created no duplicate. Regression tests also cover the return trip
+with simulated GitHub and GitLab responses.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b22eec11125faffa2723693eb33b1a5c2162460a">Move the existing card when a repository issue changes milestone</a>. Thanks to xet7.</summary>
 
 GitHub, GitLab, Gitea and Forgejo Sync keep the original card until a
