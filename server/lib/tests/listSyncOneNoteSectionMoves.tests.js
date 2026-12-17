@@ -8,7 +8,7 @@ import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
-import { fetchForSync } from '/models/lib/apiImport/onenote';
+import { fetch as fetchNotebook, fetchForSync } from '/models/lib/apiImport/onenote';
 import { syncOneList } from '/server/listSync';
 
 describe('OneNote mapped section List Sync', function () {
@@ -16,8 +16,19 @@ describe('OneNote mapped section List Sync', function () {
 
   it('moves the original page by Graph ID and treats a copy as a separate page', async function () {
     if (!Meteor.isAppTest) this.skip();
-    const [actor, boardId, lane, readyList, doneList] = Array.from({ length: 5 }, () => Random.id());
-    const listIds = [readyList, doneList];
+    await checkMove(false);
+  });
+
+  it('updates a renamed page moved before first Sync after notebook import', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    await checkMove(true);
+  });
+
+  async function checkMove(imported) {
+    const actor = Random.id();
+    let boardId = Random.id();
+    const listIds = [];
+    const fields = ['title', 'description'];
     const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
     const notebook = { id: 'nb!release', displayName: 'Release project' };
@@ -27,6 +38,7 @@ describe('OneNote mapped section List Sync', function () {
     const copy = { ...moving, id: 'page:copy', order: 1 };
     let section = ready.id;
     let visible = true;
+    let copiedPage = false;
     const url = 'https://graph.microsoft.com';
     const collection = value => ({ value });
     const request = async (address, options) => {
@@ -34,6 +46,9 @@ describe('OneNote mapped section List Sync', function () {
       assert.equal(parsed.origin, url);
       assert.equal(options.headers.Authorization, 'Bearer fixture');
       const path = decodeURIComponent(parsed.pathname).replace('/v1.0/me/onenote/', '');
+      if (path === 'pages/' + moving.id + '/content' || path === 'pages/' + copy.id + '/content') {
+        return '<html><body><p>Source note</p></body></html>';
+      }
       if (path === 'notebooks') return collection([notebook]);
       if (path === 'notebooks/' + notebook.id + '/sections') return collection([ready]);
       if (path === 'notebooks/' + notebook.id + '/sectionGroups') return collection([{ id: 'level-one' }]);
@@ -43,6 +58,7 @@ describe('OneNote mapped section List Sync', function () {
       if (path === 'sectionGroups/level-two/sectionGroups') return collection([]);
       if (path === 'sections/' + ready.id + '/pages') return collection(visible && section === ready.id ? [moving] : []);
       assert.equal(path, 'sections/' + done.id + '/pages');
+      if (!copiedPage) return collection([]);
       return collection(visible && section === done.id ? [moving, copy] : [copy]);
     };
     const fetchers = { onenote: (source, credential) => fetchForSync(credential, source.projectKey, request, source.fields) };
@@ -53,21 +69,42 @@ describe('OneNote mapped section List Sync', function () {
     const card = id => Cards.rawCollection().findOne({ _id: id });
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'onenote-' + actor, profile: {} });
-      await Boards.rawCollection().insertOne({ _id: boardId, title: 'Section mappings', permission: 'private', archived: false,
-        members: [{ userId: actor, isAdmin: true, isActive: true }] });
-      await Swimlanes.rawCollection().insertOne({ _id: lane, boardId, title: 'Work', archived: false, sort: 0 });
-      for (const [listId, state] of [[readyList, ready.id], [doneList, done.id]]) {
-        await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
-        const projectKey = notebook.id + '/' + state;
-        await as(() => Meteor.server.method_handlers.setListSyncSource.call(invocation, listId, {
-          type: 'onenote', url, projectKey, token: 'fixture', fields: ['title'],
-        }));
+      const call = (name, ...args) => as(() => Meteor.server.method_handlers[name].call(invocation, ...args));
+      if (imported) {
+        const snapshot = await fetchNotebook({ url, token: 'fixture' }, notebook.id, request);
+        boardId = await call('importBoard', snapshot, { apiImportProject: notebook.id, apiImportUrl: url }, 'onenote', undefined);
+        const lists = await Lists.rawCollection().find({ boardId }).sort({ sort: 1 }).toArray();
+        listIds.push(...lists.map(list => list._id));
+      } else {
+        const lane = Random.id();
+        await Boards.rawCollection().insertOne({ _id: boardId, title: 'Section mappings', permission: 'private', archived: false,
+          members: [{ userId: actor, isAdmin: true, isActive: true }] });
+        await Swimlanes.rawCollection().insertOne({ _id: lane, boardId, title: 'Work', archived: false, sort: 0 });
+        listIds.push(Random.id(), Random.id());
+        for (const listId of listIds) {
+          await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
+        }
       }
-      const initial = await run(readyList);
-      assert.equal(initial.created, 1, JSON.stringify(initial));
+      const [readyList, doneList] = listIds;
+      for (const [listId, state] of [[readyList, ready.id], [doneList, done.id]]) {
+        const projectKey = notebook.id + '/' + state;
+        if (imported) assert.equal((await call('listSyncImportSource', listId)).projectKey, projectKey);
+        await call('setListSyncSource', listId, {
+          type: 'onenote', url, projectKey, token: 'fixture',
+          fields,
+        });
+      }
+      if (!imported) {
+        const initial = await run(readyList);
+        assert.equal(initial.created, 1, JSON.stringify(initial));
+      }
       const [original] = await rows();
       await Cards.rawCollection().updateOne({ _id: original._id }, { $set: { description: 'Local note' } });
 
+      assert.equal(original.description, 'Source note');
+      moving.title = 'Updated notes';
+      copy.title = moving.title;
+      copiedPage = true;
       done.displayName = 'Published';
       section = done.id;
       assert.equal((await run(readyList)).archived, 0);
@@ -79,7 +116,7 @@ describe('OneNote mapped section List Sync', function () {
 
       visible = true;
       const preview = await run(doneList, { dryRun: true });
-      assert.equal(preview.preview.created, 0);
+      assert.equal(preview.preview.created, 0, JSON.stringify(preview));
       assert.ok(preview.preview.items.some(row => row.fields.includes('list')));
       assert.equal((await card(original._id)).listId, readyList);
       const moved = await run(doneList);
@@ -88,6 +125,9 @@ describe('OneNote mapped section List Sync', function () {
       assert.equal((await rows()).length, 1);
       const current = await card(original._id);
       assert.equal(current.listId, doneList);
+      assert.equal(current.title, moving.title);
+      assert.equal(copied.description, 'Source note');
+      assert.equal(await Cards.rawCollection().countDocuments({ boardId }), 2);
       assert.deepEqual(JSON.parse(current.syncSourceKey), ['onenote', url, notebook.id + '/' + done.id]);
       assert.equal(current.description, 'Local note');
       assert.equal((await card(copied._id)).listId, doneList);
@@ -107,5 +147,5 @@ describe('OneNote mapped section List Sync', function () {
       await Boards.rawCollection().deleteOne({ _id: boardId });
       await Meteor.users.rawCollection().deleteOne({ _id: actor });
     }
-  });
+  }
 });

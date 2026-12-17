@@ -203,6 +203,16 @@ test('Import and Sync follow section groups and keep same-name sections separate
   assert.deepStrictEqual(imported.columns.map(column => column.title), ['Notes (s1)', 'Notes (s2)']);
   assert.deepStrictEqual(imported.tasks.map(task => [task.title, task.column_name]),
     [['Parent', 'Notes (s1)'], ['Child', 'Notes (s1)'], ['Independent', 'Notes (s2)']]);
+  const { default: run } = await import('../releases/live-tests/onenote-import.mjs');
+  const env = { WEKAN_LIVE_ONENOTE_TOKEN: 'fixture', WEKAN_LIVE_ONENOTE_NOTEBOOK: 'nb',
+    WEKAN_LIVE_ONENOTE_SECTION: 's1', WEKAN_LIVE_ONENOTE_PAGE: 'p1', WEKAN_LIVE_ONENOTE_COPY: 'p2' };
+  const log = line => assert.doesNotMatch(line, /Notebook|fixture|Parent|Child|Notes|p1|p2/);
+  const check = changes => run({ env: { ...env, ...changes }, readRequest: request, log });
+  assert.equal(await check(), 'passed');
+  await assert.rejects(check({ WEKAN_LIVE_ONENOTE_COPY: 'p1' }), /distinct ID/);
+  await assert.rejects(check({ WEKAN_LIVE_ONENOTE_COPY: 'p3' }), /copy has its own/);
+  await assert.rejects(check({ WEKAN_LIVE_ONENOTE_SECTION: 's2' }), /original Graph page ID/);
+  await assert.rejects(check({ WEKAN_LIVE_ONENOTE_NOTEBOOK: 'missing' }), /visible in discovery/);
   duplicate = true;
   await assert.rejects(client.fetchForSync({ token: 'fixture' }, 'nb', request, ['title']), /repeated identity/);
 });

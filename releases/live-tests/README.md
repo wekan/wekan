@@ -19,7 +19,7 @@ repository, for example in your shell's profile.
 | `planka-import` | lists your boards, fetches the first, parses it - read only | `WEKAN_LIVE_PLANKA_URL`, `WEKAN_LIVE_PLANKA_USERNAME`, `WEKAN_LIVE_PLANKA_PASSWORD` |
 | `mslistsapi-import` | discovers the list, reads multiple pages, and compares import and Sync item IDs | `WEKAN_LIVE_MSLISTS_URL`, `WEKAN_LIVE_MSLISTS_TOKEN` (Microsoft Graph, Sites.Read.All), `WEKAN_LIVE_MSLISTS_LIST` (list UUID) |
 | `mstodo-import` | Microsoft To Do: all lists - read only | `WEKAN_LIVE_MSTODO_TOKEN` (Microsoft Graph, Tasks.Read) |
-| `onenote-import` | Microsoft OneNote: the first notebook - read only | `WEKAN_LIVE_ONENOTE_TOKEN` (Microsoft Graph, Notes.Read) |
+| `onenote-import` | [OneNote notebook and section comparison](#onenote-import-and-sync) | `WEKAN_LIVE_ONENOTE_TOKEN` (Microsoft Graph, Notes.Read) |
 | `teams-import` | Microsoft Teams: the first chat or channel - read only | `WEKAN_LIVE_TEAMS_TOKEN` (Microsoft Graph, Chat.Read; channels also ChannelMessage.Read.All) |
 | `kanbanflow-import` | the token's board, with optional member and mapped column checks | `WEKAN_LIVE_KANBANFLOW_TOKEN`, optionally `WEKAN_LIVE_KANBANFLOW_VERIFY_MEMBERS=1` or `WEKAN_LIVE_KANBANFLOW_COLUMN` |
 | `azuredevopsapi-import` | discovers the configured project and parses its work items into workflow-state lists | `WEKAN_LIVE_AZURE_DEVOPS_URL`, `WEKAN_LIVE_AZURE_DEVOPS_TOKEN`, `WEKAN_LIVE_AZURE_DEVOPS_PROJECT` (project UUID) |
@@ -109,6 +109,27 @@ Run `node releases/live-tests/run.mjs zenkit-import` with the
 collection short ID and read token. Then run List Sync in WeKan and confirm
 that renaming the source entry updates the existing card and that reduced
 source visibility preserves it.
+
+## OneNote import and Sync
+
+With a Graph token that has Notes.Read, set `WEKAN_LIVE_ONENOTE_NOTEBOOK`
+to the test notebook ID. The default is the first visible notebook.
+Use two sections with the same name, one inside nested section groups.
+
+1. Set `WEKAN_LIVE_ONENOTE_SECTION` and `WEKAN_LIVE_ONENOTE_PAGE` to
+   the source section and original page IDs. Run
+   `node releases/live-tests/run.mjs onenote-import`. This compares
+   notebook and section reads without logging names or IDs.
+2. Import the notebook, map the sections and record the WeKan card URL.
+   Add a local note. Before the first Sync, rename and move the page
+   in OneNote. Change only the section ID and repeat the check.
+3. If the original ID is absent, confirm the new ID in Graph and check
+   that the original card stays in place. If the ID is unchanged, sync
+   the origin then the destination. Check the original card URL, new
+   title and local note.
+4. Copy the page into the destination. Set `WEKAN_LIVE_ONENOTE_PAGE`
+   to the current page ID and `WEKAN_LIVE_ONENOTE_COPY` to the copy ID.
+   Repeat the check and confirm that Sync creates a separate card.
 
 ## Quire import and Sync
 

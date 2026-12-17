@@ -614,8 +614,10 @@ not have:
   Check that its ID, local edits, parent link, and dependencies survive and
   that it lands in the configured WeKan swimlane.
 - Verify OneNote section mappings on a live notebook with nested section
-  groups and duplicate section names. Record the Graph page ID before and
-  after a user-interface move. If Graph keeps the ID, verify the same WeKan
+  groups and duplicate section names. Use the
+  [OneNote live check](releases/live-tests/README.md#onenote-import-and-sync)
+  before and after renaming and moving a page in OneNote ahead of the first
+  Sync. If Graph keeps the page ID, verify that the same WeKan
   card moves with its local edits. Verify a copy with a new ID gets its own
   card and that a missing page stays in place.
 - Verify Notion status mappings on a live data source with renamed statuses.
