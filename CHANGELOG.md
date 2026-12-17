@@ -9,7 +9,8 @@ make changes there.
 
 Release recovery now handles generic ARMv7 separately from
 ARMHF. Sixteen more v13.67 ZIPs are ready for testing on Linux, Android,
-Windows and BSD.
+Windows and BSD. The recovered macOS Bun ZIPs and standalone executables
+passed browser and connection tests on Apple Silicon and under Rosetta.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

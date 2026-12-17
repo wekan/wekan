@@ -102,9 +102,20 @@ Which databases WeKan supports
 
 **In short:** Release recovery now handles generic ARMv7 separately from
 ARMHF. Sixteen more v13.67 ZIPs are ready for testing on Linux, Android,
-Windows and BSD.
+Windows and BSD. The recovered macOS Bun ZIPs and standalone executables
+passed browser and connection tests on Apple Silicon and under Rosetta.
 
 This release improves recovery of missing packages:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c4f5bf28392845329d2cb74c8bea924018c8ba69">Recover v13.67 Bun packages for both Mac architectures</a>. Thanks to xet7.</summary>
+
+Both extracted ZIPs and both standalone executables passed native addon,
+HTTP, DDP and Chromium checks using the tagged WeKan source and Bun 1.4.5.
+The release inventory includes the staged executables even before the
+ZIPs are published. It also lists the staged v13.56 Bun executables when
+run without a GitHub inventory.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/fbc9038ce618df063cdf6269b2659aa32dfae017">Recover sixteen v13.67 ZIPs and restore generic ARMv7 recovery</a>. Thanks to xet7.</summary>
