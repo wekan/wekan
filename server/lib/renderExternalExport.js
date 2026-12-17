@@ -324,6 +324,8 @@ async function streamJsonExport(res, boardId, format, fields, cardSelector) {
   for await (const collected of externalExportPages(boardId, format, fields, 500,
     { paged: true, ...(byList ? { byList } : {}), cardSelector, portableAttachments })) {
     const doc = formatted(collected);
+    // Each streamed Jira issue is checked separately from its field schema.
+    if (format === 'jira') context.jiraIssueSchema = doc.schema;
     if (nested) {
       const lists = path.reduce((node, key) => (node ? node[key] : undefined), doc) || [];
       if (tail === null) {

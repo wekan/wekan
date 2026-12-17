@@ -665,7 +665,9 @@ an explicitly blank single-line field separate from an omitted field.
 Full board Jira JSON transfers also preserve custom label, URL, date-only,
 and date-time field definitions when no card has a value for the field.
 Imported single-line and multiline text fields keep their Jira type in board
-JSON. WeKan sends Atlassian Document Format to Jira Cloud and wiki markup
+JSON. Multiline custom fields also keep Jira task IDs, dates and quote
+markers through streamed JSON export and board or scoped reimport.
+WeKan sends Atlassian Document Format to Jira Cloud and wiki markup
 to Jira Data Center for multiline fields. A Data Center field configured
 with the plain text renderer displays the markup literally.
 

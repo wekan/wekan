@@ -471,6 +471,51 @@ function response() {
       const parsed = parseJira(document);
       assert.deepEqual(jiraCloudDescription(parsed.tasks[0].description, null), taskDoc);
     }
+    const richName = 'Notes / ~details';
+    const richItems = secureTransfer([{ cardId: '2', title: 'Review', listTitle: 'Doing',
+      customFields: { [richName]: dirtyTask, Plain: dirtyTask },
+      customFieldTypes: { [richName]: 'jiraRichText', Plain: 'jiraSingleLine' },
+    }], jsonExport);
+    assert.equal(richItems[0].customFields[richName], taskText);
+    assert.doesNotMatch(richItems[0].customFields.Plain, /<|bad/);
+    const richFile = formatters.jira({ board: { title: 'Board' }, lists: [], swimlanes: [], items: richItems });
+    const fieldId = Object.keys(richFile.names).find(id => richFile.names[id] === richName);
+    const plainId = Object.keys(richFile.names).find(id => richFile.names[id] === 'Plain');
+    const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
+    const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+    const render = read('server/lib/renderExternalExport.js');
+    const streamJsonExport = new Function('require', 'JSON_PAGED', 'ARRAY_PLACE',
+      render.slice(render.indexOf('async function streamJsonExport('), render.indexOf('// The workbooks written')) +
+      '\nreturn streamJsonExport;')(name => {
+      if (name === '/models/lib/externalExporters') return { formatters, async *externalExportPages() {
+        yield { board: { title: 'Board' }, lists: [], swimlanes: [], items: richItems };
+      } };
+      if (name === '/server/lib/secureTransfer') return { secureTransfer };
+      if (name === '/models/lib/adminOnlyCustomFields') return { containsFields: () => false };
+      throw new Error(name);
+    }, { jira: { path: ['issues'] } }, '__wekan_paged_array__');
+    let body = '';
+    await streamJsonExport({ setHeader() {}, write(text) { body += text; return true; },
+      end(text) { body += text; } }, 'board', 'jira', []);
+    assert.equal(JSON.parse(body).issues[0].fields[fieldId], taskText);
+    const exportedFile = secureTransfer(JSON.parse(JSON.stringify(richFile)), jsonExport);
+    assert.equal(exportedFile.issues[0].fields[fieldId], taskText);
+    for (const [markup, expected] of [[dirtyTask, taskText], [untrustedDate, date], [quotedMacro, quotedMacro]]) {
+      const upload = structuredClone(exportedFile);
+      upload.issues[0].fields[fieldId] = markup;
+      upload.issues[0].fields[plainId] = dirtyTask;
+      const imported = secureTransfer(upload, { direction: 'import', source: 'import:jira' });
+      assert.equal(jiraIssueExtras(imported.issues[0], { ...imported, markdown: true }).custom_fields[richName], expected);
+      assert.doesNotMatch(imported.issues[0].fields[plainId], /<|bad/);
+      const scoped = secureTransfer({ scopedApiDocument: upload }, { direction: 'import',
+        source: 'import:scoped', jiraImportPath: '/scopedApiDocument' });
+      const restored = scopedExternalDocument(scoped.scopedApiDocument);
+      const notes = restored.customFields.find(field => field.name === richName);
+      assert.equal(restored.cards[0].customFields.find(field => field._id === notes._id).value, expected);
+    }
+    delete richFile.wekanTextFormat;
+    assert.doesNotMatch(secureTransfer(richFile, { direction: 'import', source: 'import:jira' })
+      .issues[0].fields[fieldId], /<|bad/);
     const raw = { issues: [{ fields: { description: dirtyTask } }] };
     assert.doesNotMatch(secureTransfer(raw, { direction: 'import', source: 'import:jira' })
       .issues[0].fields.description, /<|bad/);
