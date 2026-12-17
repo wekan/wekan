@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/7a463544d140da88cb812d37ec0bf6525f56a45e">Map GitLab, Gitea and Forgejo issues without a milestone to a separate list</a>. Thanks to xet7.</summary>
+
+Choose `milestone=none` in Board Sync or append `@none` to a GitLab
+project or Gitea or Forgejo repository in Board or List Sync. Tests cover
+multiple pages, missing milestone data and combining this filter with
+numbered milestones on the same board.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/208d64c73c30de4491113b8f5e8880a543e39c76">Map GitHub issues without a milestone to a separate WeKan list</a>. Thanks to xet7.</summary>
 
 Choose `milestone=none` in Board Sync or enter `owner/repo/none` in
