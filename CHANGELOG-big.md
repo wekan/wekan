@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/fe400bad725da2491a1ae33274a9430ef26335f9">Export OpenProject hierarchies as Jira cascading selects</a>. Thanks to xet7.</summary>
+
+Jira API and JSON exports preserve the parent of a selected child in
+two-level, single-select hierarchies. Duplicate child names under different
+parents stay distinct. For deeper or incomplete catalogs, JSON keeps
+dropdown labels and API export skips the field.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b42a3cb0f1f3df7777e6b1a22e013fe9a8edfaa5">Export Jira cascading selects and custom labels to OpenProject</a>. Thanks to xet7.</summary>
 
 OpenProject API export checks the original Jira field title and matches
