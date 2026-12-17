@@ -101,11 +101,23 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** The recovered v13.67 and v13.68 **FreeBSD ARM64** ZIPs
-and single-file executables passed startup checks. All four served
-the sign-in page with bundled FerretDB. The recovered v13.67 **Linux
-amd64** single-file executable passed all 22 Chromium checks.
+and single-file executables served the sign-in page with bundled
+FerretDB. The v13.67 **Linux ARM64** ZIP also passed startup checks.
+The recovered Linux amd64 and ARM64 single-file executables each
+passed all 22 Chromium checks.
 
 This release fixes the following release packaging issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d48b53047be26507bc34d6e4a0e961f6d6109457">Verify the recovered v13.67 Linux ARM64 packages</a>. Thanks to xet7.</summary>
+
+Rebuilt the ZIP and single-file executable from the published amd64
+ZIP and verified both SHA-256 checksums. On ARM64 Ubuntu 24.04, both
+packages started with bundled FerretDB and returned HTTP 200 for
+`/`, `/healthz` and `/sign-in`. The executable also passed all 22
+Chromium tests covering board membership, attachments and startup.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/8a24d32e14e7a3c704bc79154c1b10b45ed56cb9">Verify the recovered v13.67 Linux amd64 executable</a>. Thanks to xet7.</summary>

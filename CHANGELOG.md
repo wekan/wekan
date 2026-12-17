@@ -8,9 +8,10 @@ make changes there.
 # Upcoming WeKan ® release
 
 The recovered v13.67 and v13.68 **FreeBSD ARM64** ZIPs
-and single-file executables passed startup checks. All four served
-the sign-in page with bundled FerretDB. The recovered v13.67 **Linux
-amd64** single-file executable passed all 22 Chromium checks.
+and single-file executables served the sign-in page with bundled
+FerretDB. The v13.67 **Linux ARM64** ZIP also passed startup checks.
+The recovered Linux amd64 and ARM64 single-file executables each
+passed all 22 Chromium checks.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
