@@ -119,6 +119,15 @@ and **OneNote** suggest sections. **Teamwork** and **Planka** suggest lists.
 This release fixes the following import and sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/5d7a09c3d1685796fac3eadca0e461e376c2fbfb">Skip ambiguous column suggestions in Board Sync</a>. Thanks to xet7.</summary>
+
+Board Sync leaves configured lists blank. It skips imported column
+suggestions when another writable list already uses the target or
+has the same suggestion. Archived lists do not block a match.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/461fa40cbe5a6fb0062b0486f46210e07088de61">Suggest Vikunja buckets after API import</a>. Thanks to xet7.</summary>
 
 WeKan keeps the first unfiltered manual Kanban view's bucket order
