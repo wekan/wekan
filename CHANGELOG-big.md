@@ -121,6 +121,9 @@ This release fixes the following import and Sync issues:
 Use <code>planID/~</code> for tasks with an explicit null bucket ID.
 These tasks no longer interrupt Sync for other buckets. Sync checks
 bucket membership again before writing changes back to Planner.
+<a href="https://github.com/wekan/wekan/commit/547b9835efac658dee4aaea7e5c941dbda361c6b">Meteor tests</a>
+verify that assigning or clearing a bucket preserves the card, local
+notes and checklist edits, including a move before the first Sync.
 </details>
 
 <details>
