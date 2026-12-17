@@ -9,7 +9,8 @@ make changes there.
 
 The recovered v13.66 **FreeBSD ARM64** ZIP and single-file
 executable passed startup checks. Both served the sign-in page with
-bundled FerretDB.
+bundled FerretDB. **Release All Missing** now checks the tagged Node.js
+version to detect skipped FreeBSD ARM64 builds.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

@@ -102,9 +102,19 @@ Which databases WeKan supports
 
 **In short:** The recovered v13.66 **FreeBSD ARM64** ZIP and single-file
 executable passed startup checks. Both served the sign-in page with
-bundled FerretDB.
+bundled FerretDB. **Release All Missing** now checks the tagged Node.js
+version to detect skipped FreeBSD ARM64 builds.
 
 This release fixes the following release packaging issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/05c1ea48c1ecf693a51fcf0b8b8a9f93e99058f7">Detect skipped FreeBSD ARM64 builds from the release tag</a>. Thanks to xet7.</summary>
+
+Starting with v13.67, Release All Missing checks for both FreeBSD ARM64
+packages and checksums when the release uses Node.js v26.15.0. It stops
+if it cannot read the tagged runtime version.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/0b6dfc2e5e3a0a0e20d2e7ade836ede0e1e6f664">Verify the recovered v13.66 FreeBSD ARM64 packages</a>. Thanks to xet7.</summary>
