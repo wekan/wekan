@@ -12,8 +12,8 @@ lists blank. The first Sync applies renames from **Jira, OpenProject,
 Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
 Zenkit, Teamwork, MeisterTask, Quire, Businessmap, OneNote, Notion, Wrike,
 Linear, monday.com, ClickUp, Asana, Basecamp, Microsoft Planner and
-Microsoft Lists** to existing cards, and **OpenProject** Sync now updates
-comments attached to custom fields.
+Microsoft Lists** to existing cards, and **OpenProject** now supports
+field comment export and write-back.
 Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
 images can build without write access to `/Volumes`. BSD and Linux musl
 builds keep FerretDB test data out of downloads, and startup retries a
