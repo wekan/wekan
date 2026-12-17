@@ -8,8 +8,8 @@ make changes there.
 # Upcoming WeKan ® release
 
 Release recovery now handles generic ARMv7 separately from
-ARMHF. Sixteen more v13.67 ZIPs are ready for testing on Linux, Android,
-Windows and BSD. The recovered macOS Bun ZIPs and standalone executables
+ARMHF. Sixteen more v13.67 ZIPs and two 32-bit Linux AppImages are ready
+for testing. The recovered macOS Bun ZIPs and standalone executables
 passed browser and connection tests on Apple Silicon and under Rosetta.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)

@@ -101,11 +101,19 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** Release recovery now handles generic ARMv7 separately from
-ARMHF. Sixteen more v13.67 ZIPs are ready for testing on Linux, Android,
-Windows and BSD. The recovered macOS Bun ZIPs and standalone executables
+ARMHF. Sixteen more v13.67 ZIPs and two 32-bit Linux AppImages are ready
+for testing. The recovered macOS Bun ZIPs and standalone executables
 passed browser and connection tests on Apple Silicon and under Rosetta.
 
 This release improves recovery of missing packages:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/add4c3f01e4f725072af719d3d7b0cbac1179f79">Recover v13.67 ARMHF and i686 AppImages for Linux testing</a>. Thanks to xet7.</summary>
+
+Both images passed extraction and checksum checks. All 62,268 files in
+the extracted bundles matched their source ZIPs. Linux startup tests and
+publication remain pending.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/c4f5bf28392845329d2cb74c8bea924018c8ba69">Recover v13.67 Bun packages for both Mac architectures</a>. Thanks to xet7.</summary>
