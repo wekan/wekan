@@ -429,8 +429,10 @@ Completed import, export and sync changes are recorded in the
     Status choice column. Check the suggested mappings in Board Settings,
     including an unused choice and an explicit empty value. Change a status
     before first Sync and verify the same card moves with its local note.
-    Repeat with an omitted status and verify whole-list import into Items. Use the [read-only choice check](releases/live-tests/README.md#microsoft-lists-import-and-sync)
-    for case-sensitive values and the empty mapping.
+    Repeat with an omitted status and verify whole-list import into Items.
+    Run the [read-only choice check](releases/live-tests/README.md#microsoft-lists-import-and-sync)
+    on both lists. In Board Settings, check that a literal `(empty)`
+    choice stays distinct from a null status.
     Verify API export of titles,
     plain-text descriptions and dates into writable columns of a scratch
     list, including the item IDs and skipped-field counts. Verify title,

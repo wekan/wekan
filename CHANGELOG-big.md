@@ -130,6 +130,14 @@ report labels.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/be1b5e4333a17b9ecdc4cd800c92aee3ff7012e2">Distinguish Microsoft Lists choices in Board Sync</a>. Thanks to xet7.</summary>
+
+The picker separates same-name columns, long labels and choices named
+like the empty value. The read-only SharePoint check compares imported
+card placement and status mappings with Board Sync by ID.
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/2381b5e85de9d083a3049ea7f18561d06bd8620b">Import Microsoft Lists by status and prefill Sync mappings</a>. Thanks to xet7.</summary>
 
 Import creates a list for each known status choice and an empty-value
