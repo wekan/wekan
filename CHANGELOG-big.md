@@ -141,6 +141,14 @@ report labels.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/81c9c51e0f8d90161c621aeef04be4f97b557763">Respect required Jira fields when exporting empty text and URLs</a>. Thanks to xet7.</summary>
+
+Jira API export clears empty single-line and URL fields only when Jira
+marks them as optional. If Jira keeps a default value, the export reports
+the field as skipped.
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ddf4b4664a7f53fbac246c7416c9df7414fc35c6">Keep Microsoft Lists exports on the intended columns</a>. Thanks to xet7.</summary>
 
 Export and Sync skip ambiguous and read-only columns. For example, a
