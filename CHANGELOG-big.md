@@ -116,6 +116,14 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/05e60979e87f804f8842b68021559520c103fffa">Check adjacent and nested Jira Cloud tasks before write-back</a>. Thanks to xet7.</summary>
+
+The read-only description check can now edit a local copy of each task
+paragraph and verify task IDs, states, nesting and paragraph boundaries
+after inserting a paragraph before the lists.
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/de0580dbed30f7313399085d7148c08785ea5124">Keep adjacent Jira Cloud strikethrough, bold and italic text distinct</a>. Thanks to xet7.</summary>
 
 Editing adjacent strikethrough spans could leave literal tildes in Jira.
