@@ -108,12 +108,22 @@ Twelve recovered Snaps passed file checks and await Linux startup tests.
 Jira and OpenProject exports and Sync skip ambiguous options.
 Jira imports keep privacy, archive and deletion records. Project pickers
 retain their type through import and export.
-Redmine tracker mappings stay available during priority outages.
+Redmine priority moves kept local notes and links after access returned.
 Jira Cloud code blocks keep their wrapping and line-number settings.
 Release inventories now include packages shared with development tools.
 Release All Missing can rebuild absent inventories from v13.31 onward.
 
 This release adds Redmine priority mappings:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/65a0dc2464de96baccda0db7624c619a5cb72f72">Verify priority moves with Redmine 7.0.4</a>. Thanks to xet7.</summary>
+
+A child issue changed from Normal to High and became private. Syncing
+Normal first kept the card while the issue was hidden. Once the issue
+was visible again, High picked up the same card with its local note,
+parent and separate dependency intact. All four Redmine mapping tests
+passed in the Meteor app.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/dd893b19f7896f89cdba0f509a6771821ec06272">Keep Redmine status and tracker choices available during priority outages</a>. Thanks to xet7.</summary>
