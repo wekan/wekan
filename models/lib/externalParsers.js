@@ -989,14 +989,16 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     // The files are downloaded from each one's documented downloadLocation,
     // relative to the instance, with the API key the import page asks for
     // (models/lib/importAttachmentAuth.js); without it, they are reported.
-    const syncAttachments = forSync && includesField('attachments')
+    const syncAttachments = includesField('attachments')
       ? openProjectSyncAttachmentSnapshot(wp._embedded?.attachments, wp.id) : undefined;
-    const files = embeddedElements(wp, 'attachments').map(file => {
+    const files = embeddedElements(wp, 'attachments').map((file, index) => {
       const fileLinks = (file && file._links) || {};
       const href = (fileLinks.downloadLocation && fileLinks.downloadLocation.href)
         || (fileLinks.staticDownloadLocation && fileLinks.staticDownloadLocation.href);
       if (typeof href !== 'string' || !href) return null;
       const name = (file.fileName || file.title || 'attachment').toString();
+      const snapshot = syncAttachments?.[index];
+      if (snapshot && href === snapshot.path) return snapshot;
       return /^https?:\/\//i.test(href) ? { name, url: href } : { name, path: href };
     }).filter(Boolean);
     if (!forSync && includesField('attachments')) {

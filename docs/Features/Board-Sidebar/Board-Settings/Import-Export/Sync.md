@@ -686,6 +686,13 @@ Inline Markdown links and images in card descriptions and comments point to
 the restored copies. The import report lists missing or oversized files that the export could
 only name. Standard attachment links in source JSON remain supported.
 
+When you select **Attachments** for OpenProject API import and List Sync,
+Sync reuses an unchanged file even if the work package moves between
+mapped statuses. This requires a complete attachment list with matching
+work package IDs and OpenProject content links. WeKan checks the download
+size and any supported checksum before saving a linked copy. The import
+report lists mismatches.
+
 With **Attachments** selected in OpenProject API export, WeKan uploads files
 from the selected cards to their new work packages. It sends one file at a time,
 up to 32 MiB per file. The receipt counts files that were skipped or whose

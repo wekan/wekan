@@ -442,6 +442,16 @@ export class KanboardCreator {
           meta.syncUrl = att.path;
           meta.basecampSyncSourceKey = syncSourceKey;
           meta.basecampSyncRevision = att.revision;
+        } else if (this.source === 'openproject' && syncSourceKey && !att.file && att.revision) {
+          const { createHash } = require('node:crypto');
+          if (downloaded.buffer.length !== att.size || (att.checksum &&
+              createHash(att.checksum.algorithm).update(downloaded.buffer).digest('hex') !== att.checksum.hash)) {
+            lost('download does not match the OpenProject attachment');
+            continue;
+          }
+          meta.syncUrl = att.path;
+          meta.openProjectSyncSourceKey = syncSourceKey;
+          meta.openProjectSyncRevision = att.revision;
         }
         const fileRef = await Attachments.writeAsync(downloaded.buffer, {
           fileName: att.name || 'attachment',

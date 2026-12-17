@@ -750,6 +750,19 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
     const owner = row?._links?.[key]?.href;
     return owner === undefined || resourcePath(owner) === path;
   });
+  const normalizeAttachment = row => {
+    if (!base && !servicePath) return row;
+    const links = row?._links;
+    if (resourcePath(links?.container?.href) !== path) return row;
+    const normalized = { ...links, container: { ...links.container, href: path } };
+    const content = `/api/v3/attachments/${row.id}/content`;
+    for (const key of ['downloadLocation', 'staticDownloadLocation']) {
+      if (Number.isSafeInteger(row.id) && row.id > 0 && resourcePath(links[key]?.href) === content) {
+        normalized[key] = { ...links[key], href: content };
+      }
+    }
+    return { ...row, _links: normalized };
+  };
   const costsLink = workPackage._links?.costsByType;
   if (costsLink?.href !== costsPath && resourcePath(costsLink?.href) === costsPath) {
     workPackage = { ...workPackage, _links: { ...workPackage._links, costsByType: { ...costsLink, href: costsPath } } };
@@ -787,7 +800,7 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
         (Array.isArray(initial) || initial.total === initialRows.length) &&
         (key !== 'activities' || belongsToWorkPackage(initialRows, 'workPackage')) &&
         (key !== 'attachments' || belongsToWorkPackage(initialRows, 'container'))) {
-      if (key === 'attachments') embedded.attachments = initialRows;
+      if (key === 'attachments') embedded.attachments = initialRows.map(normalizeAttachment);
       if (key === 'revisions' && (base || servicePath)) {
         embedded.revisions = normalizeOpenProjectApiRecordLinks(initialRows, servicePath, revisionLinkPath);
       }
@@ -811,13 +824,8 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
       } else if (key === 'attachments' && !belongsToWorkPackage(rows, 'container')) {
         delete embedded.attachments;
         embedded.attachmentsUnavailable = true;
-      } else if (key === 'attachments' && (base || servicePath)) {
-        embedded.attachments = rows.map(row => {
-          const container = row._links?.container;
-          const owner = resourcePath(container?.href);
-          return owner === path && container.href !== path
-            ? { ...row, _links: { ...row._links, container: { ...container, href: path } } } : row;
-        });
+      } else if (key === 'attachments') {
+        embedded.attachments = rows.map(normalizeAttachment);
       } else embedded[key] = rows;
     } else if (key === 'activities' && Array.isArray(initialRows) && !belongsToWorkPackage(initialRows, 'workPackage')) {
       delete embedded.activities;

@@ -2826,7 +2826,7 @@ test('OpenProject attachment Sync requires complete and correctly scoped attachm
     const source = { id: 9, subject: 'Package', _embedded: { attachments: page(attachment(owner)) } };
     const [recovered] = await readOpenProjectWorkPackageDetails(async () => page(attachment(base + path)),
       [source], ['attachments'], options);
-    assert.deepEqual(parseOpenProject([recovered]).tasks[0].attachments, [{ name: file.fileName, path: content }]);
+    assert.deepEqual(parseOpenProject([recovered]).tasks[0].attachments, expected);
     const [unavailable] = await readOpenProjectWorkPackageDetails(async () => page(attachment(owner)),
       [source], ['attachments'], options);
     const parsed = parseOpenProject([unavailable]);
@@ -2846,7 +2846,20 @@ test('OpenProject attachment Sync requires complete and correctly scoped attachm
   const [embedded] = await readOpenProjectWorkPackageDetails(assert.fail, [{
     id: 9, subject: 'Package', _embedded: { attachments: page(attachment(base + path)) },
   }], ['attachments'], options);
-  assert.deepEqual(parseOpenProject([embedded]).tasks[0].attachments, [{ name: file.fileName, path: content }]);
+  assert.deepEqual(parseOpenProject([embedded]).tasks[0].attachments, expected);
+  for (const prefix of ['', '/openproject', base]) {
+    const row = attachment(base + path);
+    row._links.downloadLocation.href = prefix + content;
+    const [normalized] = await readOpenProjectWorkPackageDetails(assert.fail, [{
+      id: 9, subject: 'Package', _embedded: { attachments: [row] },
+    }], ['attachments'], options);
+    assert.deepEqual(parseOpenProject([normalized]).tasks[0].attachments, expected);
+  }
+  const ordinaryImport = row => parseOpenProject([{ id: 9, subject: 'Package',
+    _embedded: { attachments: [row] } }]).tasks[0].attachments[0];
+  assert.equal(ordinaryImport(file).revision, undefined);
+  assert.equal(ordinaryImport(attachment(path + '1')).revision, undefined);
+  assert.equal(ordinaryImport({ ...attachment(path), fileSize: -1 }).revision, undefined);
   const parse = attachments => parseOpenProject([{ id: 9, subject: 'Package', _embedded: { attachments } }],
     undefined, { forSync: true }).tasks[0].attachments;
   assert.deepEqual(parse([file]), expected);

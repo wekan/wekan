@@ -1,3 +1,5 @@
+import { withImportedFiles } from './withImportedFiles';
+import Attachments from '/models/attachments';
 import assert from 'node:assert/strict';
 import { DDP } from 'meteor/ddp';
 import { Meteor } from 'meteor/meteor';
@@ -39,7 +41,11 @@ describe('Jira and OpenProject mapped status List Sync', function () {
           summary: title, description, status: { id: statusId, name },
         } } : { id, subject: title, description: { raw: text },
           customField17: 3, customComment17: rationale, customField18: 'Yes', customComment18: 'Reviewed',
-          _embedded: { schema: { customField17: { name: 'Score', type: 'Integer' },
+          _embedded: { attachments: id === 51 ? [{
+            _type: 'Attachment', id: 8, fileName: 'release.txt', fileSize: 7,
+            _links: { container: { href: '/api/v3/work_packages/51' },
+              downloadLocation: { href: '/api/v3/attachments/8/content' } },
+          }] : [], schema: { customField17: { name: 'Score', type: 'Integer' },
             customComment17: { name: 'Rationale', type: 'String' },
             customField18: { name: 'Decision', type: 'String' },
             customComment18: { name: 'Decision', type: 'String' } } },
@@ -48,6 +54,17 @@ describe('Jira and OpenProject mapped status List Sync', function () {
       const page = rows => jira ? { startAt: 0, total: rows.length, issues: rows } : { _embedded: { elements: rows } };
       const other = item(52, '12', 'Other task', 'Unchanged');
       const snapshot = page([item(51, '11', 'Release', 'Original'), other]);
+      if (!jira) {
+        const attachments = snapshot._embedded.elements[0]._embedded.attachments;
+        for (const id of [9, 10]) {
+          attachments.push({
+            _type: 'Attachment', id, fileName: 'mismatch.txt', fileSize: id === 9 ? 8 : 7,
+            ...(id === 10 ? { digest: { algorithm: 'SHA256', hash: '0'.repeat(64) } } : {}),
+            _links: { container: { href: '/api/v3/work_packages/51' },
+              downloadLocation: { href: '/api/v3/attachments/' + id + '/content' } },
+          });
+        }
+      }
       if (jira) snapshot.issues.push({
         ...item(53, '13', 'Linked issue', 'Details'),
         remotelinks: [{ object: { title: 'Reference', url: 'https://example.test/reference' } }],
@@ -56,7 +73,8 @@ describe('Jira and OpenProject mapped status List Sync', function () {
       const listIds = [];
       try {
         await Meteor.users.rawCollection().insertOne({ _id: actor, username: type + '-' + actor, profile: {} });
-        boardId = await call('importBoard', snapshot, { apiImportProject: projectKey, attachmentAuth: credentials }, type, undefined);
+        const importBoard = () => call('importBoard', snapshot, { apiImportProject: projectKey, attachmentAuth: credentials }, type, undefined);
+        boardId = await (jira ? importBoard() : withImportedFiles(importBoard));
         if (jira) {
           const linked = await Cards.rawCollection().findOne({ boardId, syncExternalId: 'REL-53' });
           assert.match(linked.description, /Reference/);
@@ -67,10 +85,16 @@ describe('Jira and OpenProject mapped status List Sync', function () {
           const listId = lists.find(row => row.importSyncStatus?.statusId === statusId)._id;
           listIds.push(listId);
           await call('setListSyncSource', listId, { type, ...credentials, projectKey, statusId,
-            fields: ['title', 'description', ...(jira ? [] : ['openProjectHierarchy'])] });
+            fields: ['title', 'description', ...(jira ? [] : ['openProjectHierarchy', 'attachments'])] });
         }
         const [origin, destination] = listIds;
         const original = await Cards.rawCollection().findOne({ boardId, listId: origin });
+        const files = () => Attachments.collection.rawCollection().find({ 'meta.cardId': original._id }).toArray();
+        const [copy] = jira ? [] : await files();
+        if (!jira) {
+          assert.deepEqual((await files()).map(file => file.meta.syncUrl), ['/api/v3/attachments/8/content']);
+          assert.equal(copy.meta.openProjectSyncSourceKey, original.syncSourceKey);
+        }
         const read = () => Cards.rawCollection().findOne({ _id: original._id });
         await Cards.rawCollection().updateOne({ _id: original._id }, { $set: { description: 'Local note' } });
         let visible = false;
@@ -93,6 +117,9 @@ describe('Jira and OpenProject mapped status List Sync', function () {
         assert.equal(current.description, 'Local note');
         assert.equal(await Cards.rawCollection().countDocuments({ boardId }), jira ? 3 : 2);
         if (!jira) {
+          assert.equal(result.details.files, 0);
+          assert.equal(result.details.failedFiles, 0);
+          assert.deepEqual((await files()).map(file => file._id), [copy._id]);
           for (const key of ['customField18', 'customComment18']) {
             const paired = await CustomFields.rawCollection().findOne({ boardIds: boardId, name: 'Decision (' + key + ')' });
             assert.equal(paired.settings.openProjectCommentKey, key);
@@ -139,6 +166,7 @@ describe('Jira and OpenProject mapped status List Sync', function () {
         await ListSyncTargets.rawCollection().deleteMany({ listId: { $in: listIds } });
         await ListSyncCredentials.rawCollection().deleteMany({ listId: { $in: listIds } });
         if (boardId) {
+          await Attachments.collection.rawCollection().deleteMany({ 'meta.boardId': boardId });
           await CustomFields.rawCollection().deleteMany({ boardIds: boardId });
           await Cards.rawCollection().deleteMany({ boardId });
           await Lists.rawCollection().deleteMany({ boardId });
