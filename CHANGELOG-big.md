@@ -104,9 +104,23 @@ Which databases WeKan supports
 and single-file executables served the sign-in page with bundled
 FerretDB. The v13.67 **Linux ARM64** ZIP also passed startup checks.
 The recovered Linux amd64 and ARM64 single-file executables each
-passed all 22 Chromium checks.
+passed all 22 Chromium checks. Both v13.67 glibc AppImages served
+the health and sign-in pages.
 
 This release fixes the following release packaging issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/81a004e2a7ddf09a0f13a2e4aa9257c7caf14665">Recover the v13.67 x86_64 and aarch64 glibc AppImages</a>. Thanks to xet7.</summary>
+
+Repacked the verified Linux ZIPs and checked both AppImages against
+their SHA-256 and MD5 files. Both served `/healthz` and `/sign-in`
+on Ubuntu 24.04 with bundled FerretDB. The x86_64 test used emulation.
+
+One ARM64 startup logged a SQLite schema change during the card
+migration. A fresh database passed the schema check and retained
+the completion marker across a restart.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/d48b53047be26507bc34d6e4a0e961f6d6109457">Verify the recovered v13.67 Linux ARM64 packages</a>. Thanks to xet7.</summary>
