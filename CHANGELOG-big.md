@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/012e7bbb92a511e187c293a9ce795e35f0802572">Export imported tasks to new Jira Cloud issues</a>. Thanks to xet7.</summary>
+
+New imports record task type and completion state so export can recreate
+tasks, including subtasks and tasks in tables. Ordinary bullets stay
+bullets. Older imports without task markers still export as bullets.
+Tests check the outgoing issue, invalid markers and both viewer sanitizers.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/871beeb075cedffd728c0f8ede2849e72b48a90b">Edit Jira Cloud tasks in panels, expandable sections, tables and lists</a>. Thanks to xet7.</summary>
 
 WeKan displays task completion symbols and keeps task lists inside their
