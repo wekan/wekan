@@ -291,7 +291,9 @@ details; WeKan's are below.
   Attach the Linux amd64 single-file executable and its SHA-256 file
   from `.tools/recovery/v13.67-standard-amd64/`. Attach the Linux ARM64
   ZIP and single-file executable with their SHA-256 files from
-  `.tools/recovery/v13.67-standard-arm64/`. Verify all five downloads
+  `.tools/recovery/v13.67-standard-arm64/`. Attach the x86_64 and
+  aarch64 glibc AppImages with their SHA-256 and MD5 files from
+  `.tools/recovery/v13.67-appimages/`. Verify all seven downloads
   and recover the other missing release assets.
   The [cancelled run](https://github.com/wekan/wekan/actions/runs/50009996436)
   published only the amd64 ZIP and its checksum.
