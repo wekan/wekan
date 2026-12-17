@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b42a3cb0f1f3df7777e6b1a22e013fe9a8edfaa5">Export Jira cascading selects and custom labels to OpenProject</a>. Thanks to xet7.</summary>
+
+OpenProject API export checks the original Jira field title and matches
+a cascading selection to a unique root or root and child. Custom labels
+must match destination list options. OpenProject JSON keeps both Jira
+control types for reimport, including fields that share a title.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/c905ce45a8b14a27201a56c878ca9e3bffbcc908">Keep Jira choice controls distinct through OpenProject JSON</a>. Thanks to xet7.</summary>
 
 OpenProject JSON distinguishes version pickers from ordinary list options.
