@@ -521,7 +521,8 @@ Completed import, export and sync changes are recorded in the
   Verify field comment updates, clears and write-back on a live OpenProject
   workspace. Export scalar and linked fields with comments to a project
   where the field numbers differ. Check the values and comments, including
-  a read-only comment and a choice missing from the destination.
+  a read-only comment and a choice missing from the destination. Check a
+  field and comment with the same name when the API omits the comment.
   Add typed export and write-back for other fields whose forms permit edits.
 
 ## Need accounts on the tools, or a running copy of one

@@ -3343,3 +3343,28 @@ test('OpenProject Sync accepts only typed field comments and keeps them out of o
   assert.deepEqual(openProjectExportScalarFields(card, [field]), []);
   assert.equal(openProjectExportScalarFields(card, [{ ...field, settings: {} }]).length, 1);
 });
+
+test('OpenProject keeps field identities stable when a same-name comment is omitted', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
+  const schema = {
+    customField17: { name: 'Decision', type: 'String' },
+    customComment17: { name: 'Decision', type: 'String' },
+    customField23: { name: 'Risk', type: 'CustomOption' },
+    customComment23: { name: 'Risk', type: 'String' },
+  };
+  const parse = extra => parseOpenProject({ _embedded: { schemas: [schema], elements: [{
+    id: 1, subject: 'Review', customField17: 'Approved',
+    _links: { customField23: { href: '/api/v3/custom_options/8', title: 'Low' } }, ...extra,
+  }] } }, undefined, { forSync: true }).tasks[0];
+  const visible = parse({ customComment17: 'Reviewed', customComment23: 'Checked' });
+  const omitted = parse({});
+  for (const [name, key] of [['Decision (customField17)', 'customField17'], ['Risk (customField23)', 'customField23']]) {
+    assert.equal(omitted.custom_fields[name], visible.custom_fields[name]);
+    assert.equal(omitted.openProjectCommentKeys[name], key);
+  }
+  assert.equal(omitted.openProjectScalarSelections['Decision (customField17)'].key, 'customField17');
+  assert.equal(omitted.openProjectScalarSelections['Decision (customComment17)'], undefined);
+  assert.deepEqual(planImportedCustomFields([omitted]).fields.map(field => field.settings.openProjectCommentKey),
+    ['customField17', 'customField23']);
+});

@@ -44,7 +44,10 @@ export function openProjectDestinationFieldAliases(schema) {
   }
   return new Map([...openProjectDistinctFieldNames(definitions)].flatMap(([name, aliases]) => {
     const keys = [...definitions.get(name).keys()];
-    // A generated name alone does not disambiguate destination fields of the same type.
-    return [...aliases].filter(([key]) => keys.filter(other => schema[other]?.type === schema[key]?.type).length === 1);
+    // Fields and comments have separate destinations. Within each kind,
+    // a generated name cannot disambiguate two properties of the same type.
+    return [...aliases].filter(([key]) => keys.filter(other =>
+      other.startsWith('customComment') === key.startsWith('customComment') &&
+      schema[other]?.type === schema[key]?.type).length === 1);
   }));
 }

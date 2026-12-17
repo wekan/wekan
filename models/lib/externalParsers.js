@@ -651,7 +651,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
   }));
   const customKeys = object => Object.keys(object || {}).filter(key => /^customField\d+$/.test(key));
   const commentKeys = object => Object.keys(object || {}).filter(key => /^customComment[1-9]\d{0,15}$/.test(key));
-  const associatedFields = new Set(elements.flatMap(wp => commentKeys(wp).map(key => key.replace('Comment', 'Field'))));
+  const associatedFields = new Set();
   const fieldIdentity = (schema, key) => JSON.stringify([key, schema?.[key]?.type || '']);
   const definitions = new Map();
   const choiceResources = new Map([
@@ -663,7 +663,10 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
   const schemaOwners = elements.length ? elements : [{}];
   for (const wp of schemaOwners) {
     const schema = schemaFor(wp);
-    for (const key of [...customKeys(wp), ...customKeys(wp._links), ...commentKeys(wp), ...customKeys(schema)]) {
+    // A missing comment value must not change its parent's name or pairing.
+    const comments = new Set([...commentKeys(schema), ...commentKeys(wp)]);
+    for (const key of comments) associatedFields.add(key.replace('Comment', 'Field'));
+    for (const key of [...customKeys(wp), ...customKeys(wp._links), ...comments, ...customKeys(schema)]) {
       const name = openProjectSchemaFieldName(schema, key);
       if (!definitions.has(name)) definitions.set(name, new Map());
       definitions.get(name).set(fieldIdentity(schema, key), key);

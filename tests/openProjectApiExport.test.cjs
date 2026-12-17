@@ -3258,3 +3258,25 @@ test('OpenProject API import keeps different comments paired with a choice and a
   assert.deepEqual(openProjectExportPrincipalFields(card, definitions).map(field => field.comment),
     [{ name: 'Assignment', value: 'On call' }]);
 });
+
+test('OpenProject distinguishes a same-name String comment from its parent without guessing between fields', async () => {
+  const { openProjectExportScalarFields, createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const definitions = ['customField17', 'customComment17'].map(key => ({
+    _id: key, name: 'Decision (' + key + ')', type: 'text', settings: { openProjectCommentKey: key },
+  }));
+  const scalarFields = openProjectExportScalarFields({ customFields: [
+    { _id: 'customField17', value: 'Approved' }, { _id: 'customComment17', value: 'Reviewed' },
+  ] }, definitions);
+  const property = { name: 'Decision', type: 'String', writable: true };
+  for (const ambiguous of [false, true]) {
+    const schema = { customField17: property, customComment17: property, ...(ambiguous ? { customField18: property } : {}) };
+    let sent;
+    await createOpenProjectWorkPackages(credentials, '5', [{ cardId: 'item', title: 'Review', scalarFields }],
+      async (url, { body }) => {
+        if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema, payload: body } };
+        sent = structuredClone(body);
+        return { ...packageResponse(9), ...body };
+      });
+    assert.deepEqual(sent, { subject: 'Review', ...(ambiguous ? {} : { customField17: 'Approved', customComment17: 'Reviewed' }) });
+  }
+});
