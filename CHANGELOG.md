@@ -15,6 +15,7 @@ Twelve recovered Snaps passed file checks and await Linux startup tests.
 Jira and OpenProject exports skip ambiguous dropdown selections.
 Board Sync can now put Redmine bugs and features in separate lists.
 Jira Cloud code blocks keep their wrapping and line-number settings.
+Release inventories now include packages shared with development tools.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

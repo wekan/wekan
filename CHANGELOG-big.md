@@ -108,6 +108,7 @@ Twelve recovered Snaps passed file checks and await Linux startup tests.
 Jira and OpenProject exports skip ambiguous dropdown selections.
 Board Sync can now put Redmine bugs and features in separate lists.
 Jira Cloud code blocks keep their wrapping and line-number settings.
+Release inventories now include packages shared with development tools.
 
 This release adds Redmine tracker mappings:
 
@@ -163,6 +164,23 @@ fields with the same title.
 </details>
 
 This release improves recovery of missing packages:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6e30f008542125d9e06ffda880f8352fd218826d">Include production dependencies shared with development tools in the release inventory</a>. Thanks to xet7.</summary>
+
+The original npm command omitted six direct dependencies for v13.67.
+The rebuilt CycloneDX inventory includes 595 production components.
+The release job checks for missing components and broken dependency
+links before uploading the inventory.
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2f6d4da10ad81db73051f780af10d3c6c59a6ea1">Fix ARMv7 recovery coverage and Snap launcher checks</a>. Thanks to xet7.</summary>
+
+The matrix test uses a release that includes generic ARMv7 and ARMHF.
+The Snap verifier escapes the complete launcher name so the text-file
+check no longer mistakes the launch command for a Python file operation.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/4584a44dd733576b643f3cba9171aefe2914b52b">Verify recovered WeKan and Ondra Snaps against their release ZIPs</a>. Thanks to xet7.</summary>
