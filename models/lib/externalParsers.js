@@ -738,6 +738,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     const choiceFieldTypes = Object.create(null);
     const scalarSelections = Object.create(null);
     const commentKeysByName = Object.create(null);
+    const pairNames = Object.create(null);
     const schema = schemaFor(wp);
     const fieldType = key => fieldTypes.get(schema?.[key]?.type);
     const resolvedFieldName = key => resolvedOpenProjectFieldName(schema, key);
@@ -749,7 +750,13 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       custom[name] = value;
       if (type) customTypes[name] = type;
       if (references?.length) choiceLinks[name] = references;
-      if (associatedFields.has(key) || /^customComment/.test(key)) commentKeysByName[name] = key;
+      if (associatedFields.has(key) || /^customComment/.test(key)) {
+        commentKeysByName[name] = key;
+        const other = key.startsWith('customComment') ? key.replace('Comment', 'Field') : key.replace('Field', 'Comment');
+        const title = schema?.[key]?.name;
+        if (typeof title === 'string' && title.trim() && title === schema[other]?.name &&
+            title.trim() === openProjectSchemaFieldName(schema, key)) pairNames[name] = title.trim();
+      }
     };
     const objectSource = Object.fromEntries(Object.entries(wp)
       .filter(([key]) => schema?.[key]?.type !== 'WeKan::StringTemplate'));
@@ -1105,6 +1112,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       ...(Object.keys(scalarSelections).length ? { openProjectScalarSelections: scalarSelections } : {}),
       ...(Object.keys(catalogChoices).length ? { openProjectChoiceCatalogs: catalogChoices } : {}),
       ...(Object.keys(customTypes).length ? { custom_field_types: { ...customTypes } } : {}),
+      ...(Object.keys(pairNames).length ? { openProjectPairNames: pairNames } : {}),
       ...(Object.keys(commentKeysByName).length ? { openProjectCommentKeys: commentKeysByName } : {}),
       ...(Object.keys(choiceLinks).length ? { custom_field_choice_links: choiceLinks } : {}),
       ...(watchers.length ? { watchers } : {}),

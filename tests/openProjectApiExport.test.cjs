@@ -3280,3 +3280,50 @@ test('OpenProject distinguishes a same-name String comment from its parent witho
     assert.deepEqual(sent, { subject: 'Review', ...(ambiguous ? {} : { customField17: 'Approved', customComment17: 'Reviewed' }) });
   }
 });
+
+test('OpenProject remaps same-name field and comment pairs across different field numbers', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { planImportedCustomFields, importedCustomFieldValues } = await import('../models/lib/importedTaskPlan.js');
+  const { openProjectExportScalarFields, openProjectExportChoiceFields, createOpenProjectWorkPackages } =
+    await import('../models/lib/openProjectApiExport.js');
+  const text = { name: 'Decision', type: 'String', writable: true };
+  for (const linked of [false, true]) {
+    const link = { href: '/api/v3/custom_options/10', title: 'Approved' };
+    const parent = linked ? { ...text, type: 'CustomOption', location: '_links', _links: { allowedValues: [link] } } : text;
+    const { tasks } = parseOpenProject({ _embedded: {
+      schemas: [{ customField17: parent, customComment17: text }],
+      elements: [{ id: 1, subject: 'Review', customComment17: 'Reviewed',
+        ...(linked ? { _links: { customField17: link } } : { customField17: 'Approved' }) }],
+    } });
+    const definitions = planImportedCustomFields(tasks).fields.map((field, index) => ({ ...field, _id: String(index) }));
+    const ids = new Map(definitions.map(field => [field.name, field._id]));
+    const card = { customFields: importedCustomFieldValues(tasks[0], definitions)
+      .map(({ name, value }) => ({ _id: ids.get(name), value })) };
+    const prepare = linked ? openProjectExportChoiceFields : openProjectExportScalarFields;
+    const renamed = definitions.map(field => ({ ...field, name: 'Local ' + field.name }));
+    const [local] = prepare(card, renamed);
+    assert.equal(local.name, 'Local Decision (customField17)');
+    assert.equal(local.comment.name, 'Local Decision (customComment17)');
+    const withoutMetadata = definitions.map(field => ({ ...field,
+      settings: { ...field.settings, openProjectPairName: undefined } }));
+    assert.equal(prepare(card, withoutMetadata)[0].name, 'Decision (customField17)');
+    for (const mode of ['renumbered', 'ambiguous', 'literal alias', 'unrelated']) {
+      const schema = {
+        customField9: parent, customComment9: mode === 'unrelated' ? { ...text, name: 'Other' } : text,
+        ...(mode === 'ambiguous' ? { customField10: parent } : {}),
+        ...(mode === 'literal alias' ? { customField11: { ...parent, name: 'Decision (customField17)' } } : {}),
+      };
+      let sent;
+      await createOpenProjectWorkPackages(credentials, '5', [{ cardId: 'item', title: 'Review',
+        scalarFields: openProjectExportScalarFields(card, definitions),
+        choiceFields: openProjectExportChoiceFields(card, definitions) }], async (url, { body }) => {
+        if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema, payload: body } };
+        sent = structuredClone(body);
+        return { ...packageResponse(9), ...body };
+      });
+      const mapped = linked ? { _links: { customField9: { href: link.href } } } : { customField9: 'Approved' };
+      assert.deepEqual(sent, { subject: 'Review', ...(mode === 'ambiguous' ? {} : mapped),
+        ...(['renumbered', 'literal alias'].includes(mode) ? { customComment9: 'Reviewed' } : {}) }, mode);
+    }
+  }
+});

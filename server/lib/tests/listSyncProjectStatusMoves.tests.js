@@ -37,9 +37,11 @@ describe('Jira and OpenProject mapped status List Sync', function () {
         return jira ? { id: String(id), key: 'REL-' + id, fields: {
           summary: title, description, status: { id: statusId, name },
         } } : { id, subject: title, description: { raw: text },
-          customField17: 3, customComment17: rationale,
+          customField17: 3, customComment17: rationale, customField18: 'Yes', customComment18: 'Reviewed',
           _embedded: { schema: { customField17: { name: 'Score', type: 'Integer' },
-            customComment17: { name: 'Rationale', type: 'String' } } },
+            customComment17: { name: 'Rationale', type: 'String' },
+            customField18: { name: 'Decision', type: 'String' },
+            customComment18: { name: 'Decision', type: 'String' } } },
           _links: { status: { href: '/api/v3/statuses/' + statusId, title: name } } };
       };
       const page = rows => jira ? { startAt: 0, total: rows.length, issues: rows } : { _embedded: { elements: rows } };
@@ -90,6 +92,11 @@ describe('Jira and OpenProject mapped status List Sync', function () {
         assert.equal(current.description, 'Local note');
         assert.equal(await Cards.rawCollection().countDocuments({ boardId }), jira ? 3 : 2);
         if (!jira) {
+          for (const key of ['customField18', 'customComment18']) {
+            const paired = await CustomFields.rawCollection().findOne({ boardIds: boardId, name: 'Decision (' + key + ')' });
+            assert.equal(paired.settings.openProjectCommentKey, key);
+            assert.equal(paired.settings.openProjectPairName, 'Decision');
+          }
           const field = await CustomFields.rawCollection().findOne({ boardIds: boardId, name: 'Rationale' });
           assert.equal(field.settings.openProjectCommentKey, 'customComment17');
           const comment = async () => (await read()).customFields.find(entry => entry._id === field._id).value;

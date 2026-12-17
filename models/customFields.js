@@ -66,6 +66,7 @@ CustomFields.attachSchema(
       type: String, optional: true, allowedValues: ['principals', 'versions', 'custom_field_items', 'custom_options'],
     },
     'settings.openProjectCommentKey': { type: String, optional: true, regEx: /^custom(?:Field|Comment)[1-9]\d{0,15}$/ },
+    'settings.openProjectPairName': { type: String, optional: true, max: 100 },
     'settings.openProjectDateOnly': { type: Boolean, optional: true },
     'settings.openProjectDerivedDate': { type: Boolean, optional: true },
     'settings.openProjectScalarType': { type: String, optional: true, allowedValues: ['Integer', 'Float', 'Boolean', 'String', 'DateTime'] },

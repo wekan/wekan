@@ -834,6 +834,12 @@ comment. If the destination cannot match a choice or rejects the linked
 value, WeKan omits its comment. A same-name ordinary text field cannot
 receive the comment.
 
+When a field and its comment share a name, WeKan adds their source keys
+to the board labels to distinguish them. New imports remember the shared
+name for API export to a project with different field numbers. Renaming
+a field in WeKan makes export use the edited name. Older imports without
+the recorded name keep their existing matching behavior.
+
 OpenProject board JSON export includes known list, version, and hierarchy
 choices even when no card selects them. Import restores the catalogs without
 assigning choices to cards.

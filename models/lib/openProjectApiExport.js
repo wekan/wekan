@@ -1,7 +1,7 @@
 import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkExporter } from './apiAttachmentExport.js';
 import { wekanAttachmentLinkExporter } from './portableAttachments.js';
 import { openProjectApiHeaders, openProjectApiPath, confirmsOpenProjectComment, matchesOpenProjectPhase, normalizeOpenProjectTimeEntryLinks, normalizeOpenProjectWorkPackagePaths, readOpenProjectAssignableSprints, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, readOpenProjectCustomPrincipal, readOpenProjectCustomVersion, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
-import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.js';
+import { importedCustomFieldName, MAX_CUSTOM_FIELD_NAME, planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
 import { openProjectDestinationFieldAliases } from './openProjectFieldNames.js';
@@ -160,6 +160,15 @@ const reservedScalarNames = new Set([
   OPENPROJECT_RESPONSIBLE_FIELD,
 ]);
 
+// A disambiguating suffix belongs to the source schema. Only use the
+// recorded shared name while the board still has the generated label.
+function pairedExportName(field) {
+  const name = field.settings?.openProjectPairName;
+  if (!name) return field.name;
+  const suffix = ' (' + field.settings.openProjectCommentKey + ')';
+  return field.name === name.slice(0, MAX_CUSTOM_FIELD_NAME - suffix.length) + suffix ? name : field.name;
+}
+
 function pairedCommentLookup(card, byId) {
   const paired = new Map();
   for (const entry of card.customFields || []) {
@@ -172,8 +181,9 @@ function pairedCommentLookup(card, byId) {
     const key = field.settings?.openProjectCommentKey;
     if (paired.get(key)?.field !== field || !/^customField[1-9]\d{0,15}$/.test(key)) return {};
     const comment = paired.get(key.replace('Field', 'Comment'));
-    if (comment?.field.type !== 'text' || (comment.value !== null && typeof comment.value !== 'string')) return {};
-    return { comment: { name: comment.field.name, value: comment.value } };
+    const name = pairedExportName(field);
+    if (comment?.field.type !== 'text' || (comment.value !== null && typeof comment.value !== 'string')) return { name };
+    return { name, comment: { name: pairedExportName(comment.field), value: comment.value } };
   };
 }
 

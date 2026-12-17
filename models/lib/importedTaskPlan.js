@@ -470,6 +470,7 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
       if (value !== undefined) values.get(name).push(value);
       if (!fieldHints.has(name)) fieldHints.set(name, []);
       fieldHints.get(name).push({ hint, rawValue, choiceLinks: task.custom_field_choice_links?.[rawName], catalog: hasCatalog ? catalog.choices : undefined, commentKey: task.openProjectCommentKeys?.[rawName],
+        pairName: task.openProjectPairNames?.[rawName],
         emptyChoiceResource: emptyChoice ? task.openProjectChoiceFieldTypes?.[rawName]?.resource : undefined });
     }
   });
@@ -557,6 +558,11 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
     const [key] = keys;
     if (keys.size === 1 && typeof key === 'string' && /^custom(?:Field|Comment)[1-9]\d{0,15}$/.test(key)) {
       field.settings = { ...field.settings, openProjectCommentKey: key };
+      const names = new Set(fieldHints.get(field.name).map(hint => hint.pairName).filter(Boolean));
+      const [name] = names;
+      if (names.size === 1 && typeof name === 'string' && name === importedCustomFieldName(name)) {
+        field.settings.openProjectPairName = name;
+      }
     }
   }
   const plan = applyDropdownCatalogs({ fields, unsupported }, dropdownCatalogs, allowLinkedCatalogs);
