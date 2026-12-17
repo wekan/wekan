@@ -6,7 +6,7 @@ import { jiraComponentMetadata } from './jiraProjectComponents.js';
 import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters';
-import { exportDay, jiraJsonFieldNames, openProjectJsonFieldNames } from './exportFields';
+import { exportDay, jiraExportDateType, openProjectExportDateType, jiraJsonFieldNames, openProjectJsonFieldNames } from './exportFields';
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
@@ -350,7 +350,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
           !exportNames.has(field._id)) return [];
       const currencyCode = field.type === 'currency' ? portableCurrencyCode(field.settings?.currencyCode) : undefined;
       if (field.type === 'currency' && !currencyCode) return [];
-      const jiraFieldType = format === 'jira' ? jiraPortableFieldType(field) : undefined;
+      const jiraFieldType = format === 'jira'
+        ? (field.type === 'date' ? jiraExportDateType(field.settings) : jiraPortableFieldType(field)) : undefined;
       return [{ name: exportNames.get(field._id) ?? field.name, type: field.type,
         ...(jiraFieldType ? { jiraFieldType } : {}),
         ...(hasJiraSourceName ? { jiraSourceFieldName } : {}),
@@ -420,11 +421,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       const { type, settings } = field.definition;
       const name = exportNames.get(field._id) ?? field.definition.name;
       let scalarType = settings?.openProjectScalarType;
-      if (type === 'date') {
-        if (settings?.openProjectDerivedDate) scalarType = 'openProjectDerivedDate';
-        else if (settings?.openProjectDateOnly) scalarType = 'openProjectDate';
-        else if (scalarType !== 'DateTime') scalarType = 'date';
-      }
+      if (type === 'date') scalarType = openProjectExportDateType(settings);
       else if (type === 'text' && settings?.openProjectFormattable) scalarType = 'openProjectFormattable';
       else if (type === 'text' && settings?.openProjectLink) scalarType = 'openProjectLink';
       if (['jira', 'openproject'].includes(format) && type === 'stringtemplate') {
@@ -449,7 +446,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         continue;
       }
       if (format === 'jira' && type === 'date') {
-        const dateTime = settings?.jiraDateTime === true;
+        const dateTime = jiraExportDateType(settings) === 'jiraDateTime';
         const day = exportDay(value);
         const date = dateTime && day ? iso(value) : day;
         if (date || value === null) {

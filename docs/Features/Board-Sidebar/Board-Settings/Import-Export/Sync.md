@@ -645,6 +645,12 @@ parent's enabled options in the destination issue type.
 Jira URL fields import as text fields that retain the Jira URL type for
 Jira JSON and API export. API export writes HTTP and HTTPS addresses up to
 255 characters to matching Jira URL fields.
+When moving cards between Jira and OpenProject, API and JSON exports
+keep the imported custom field's date type. A Jira calendar day maps to
+an OpenProject Date. An OpenProject DateTime maps to a Jira date-time
+field and keeps its time in UTC. For API export, provide a writable field
+with the matching name and type.
+
 Full board Jira JSON transfers also preserve custom label, URL, date-only,
 and date-time field definitions when no card has a value for the field.
 Imported single-line and multiline text fields keep their Jira type in board

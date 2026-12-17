@@ -350,3 +350,19 @@ export {
   BOARD_EXPORT_FIELD_KEYS,
   parseExportFields,
 };
+
+// Keep imported calendar days and instants distinct across destinations.
+// Unmarked WeKan dates retain each destination's existing default.
+export function jiraExportDateType(settings) {
+  if (settings?.jiraDateOnly) return 'jiraDateOnly';
+  if (settings?.jiraDateTime || settings?.openProjectScalarType === 'DateTime') return 'jiraDateTime';
+  if (settings?.openProjectDateOnly) return 'jiraDateOnly';
+}
+
+export function openProjectExportDateType(settings) {
+  if (settings?.openProjectDerivedDate) return 'openProjectDerivedDate';
+  if (settings?.openProjectDateOnly) return 'openProjectDate';
+  if (settings?.openProjectScalarType === 'DateTime') return 'DateTime';
+  if (settings?.jiraDateOnly) return 'openProjectDate';
+  return settings?.jiraDateTime ? 'DateTime' : 'date';
+}

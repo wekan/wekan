@@ -42,6 +42,29 @@ async function main() {
   const child = tasks => tasks.find(t => t.title === 'Child');
   const parentRef = tasks => tasks.find(t => t.title === 'Parent').ref;
 
+  {
+    const { jiraExportDateType, openProjectExportDateType } = await import('../models/lib/exportFields.js');
+    const { planJiraCustomFields } = await import('../models/lib/jiraIssueExtras.js');
+    const time = '2028-02-29T23:15:30.123Z';
+    const jira = formatters.jira({ ...collected, items: [{ ...collected.items[0],
+      customFields: { Moment: time },
+      customFieldTypes: { Moment: jiraExportDateType({ openProjectScalarType: 'DateTime' }) },
+    }] });
+    const issue = jiraIssueExtras(jira.issues[0], jira);
+    assert.equal(issue.custom_fields.Moment, time);
+    assert.equal(planJiraCustomFields([issue], jira).fields.find(f => f.name === 'Moment').settings.jiraDateTime, true);
+    const project = formatters.openproject({ ...collected, items: [{ ...collected.items[0],
+      customFields: { Day: '2028-02-29T00:00:00.000Z', Moment: time },
+      customFieldTypes: { Day: openProjectExportDateType({ jiraDateOnly: true }),
+        Moment: openProjectExportDateType({ jiraDateTime: true }) },
+    }] });
+    const task = parsers.parseOpenProject(project).tasks[0];
+    assert.equal(task.custom_fields.Day, '2028-02-29');
+    assert.equal(task.custom_field_types.Day, 'openProjectDate');
+    assert.equal(task.custom_fields.Moment, time);
+    assert.equal(task.custom_field_types.Moment, 'DateTime');
+  }
+
   // Kanboard.
   {
     const t = child(parsers.parseKanboard(formatters.kanboard(collected)).tasks);

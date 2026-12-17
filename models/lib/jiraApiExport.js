@@ -4,7 +4,7 @@ import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkE
 import { wekanAttachmentLinkExporter } from './portableAttachments.js';
 import { isDeepStrictEqual } from 'node:util';
 import { applyJiraStatusTransition } from './jiraStatusTransition.js';
-import { exportDay, planExportDependencies } from './exportFields.js';
+import { exportDay, jiraExportDateType, planExportDependencies } from './exportFields.js';
 import { jiraApiClient, jiraCreateMetadataTotal, listCreateIssueTypes, listJiraCloudCreateHierarchy, readJiraProjectSprints, readJiraProjectVersions } from './apiImport/jira.js';
 import { jiraCloudDescription, jiraDataCenterDescription, sameJiraRichText } from './jiraDescriptionWriteBack.js';
 import { JIRA_PLANNING_SCHEMA, jiraSprintCatalog } from './jiraScrumPlanning.js';
@@ -45,7 +45,7 @@ export function jiraExportCustomFields(card, definitions, estimateFieldId) {
     if (!field || field.adminOnly || _id === estimateFieldId || field.settings?.jiraTimeField ||
         !Object.hasOwn(jiraCustomFieldTypes, field.type) || reservedCustomFieldNames.has(field.name)) return [];
     let exported = value;
-    const jiraFieldType = jiraPortableFieldType(field);
+    const jiraFieldType = field.type === 'date' ? jiraExportDateType(field.settings) : jiraPortableFieldType(field);
     const type = jiraFieldType === 'jiraDateOnly' ? field.type : jiraFieldType || field.type;
     if (field.type === 'date' && value instanceof Date) {
       exported = type === 'jiraDateTime' && Number.isFinite(value.getTime()) ? value.toISOString() : exportDay(value);

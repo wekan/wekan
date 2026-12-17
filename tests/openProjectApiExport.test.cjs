@@ -3356,3 +3356,28 @@ test('OpenProject remaps same-name field and comment pairs across different fiel
     }
   }
 });
+
+test('Jira and OpenProject exports distinguish calendar dates from instants across services', async () => {
+  const { openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
+  const { jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
+  const definitions = [
+    { _id: 'day', name: 'Day', type: 'date', settings: { jiraDateOnly: true } },
+    { _id: 'time', name: 'Time', type: 'date', settings: { openProjectScalarType: 'DateTime' } },
+    { _id: 'local', name: 'Local', type: 'date' },
+  ];
+  for (const value of [new Date('2028-03-01T01:15:30.123+02:00'), null]) {
+    const card = { customFields: definitions.map(({ _id }) => ({ _id, value })) };
+    const day = value && '2028-02-29';
+    const instant = value && '2028-02-29T23:15:30.123Z';
+    assert.deepEqual(openProjectExportScalarFields(card, definitions), [
+      { name: 'Day', type: 'dateOnly', value: day },
+      { name: 'Time', type: 'date', value: instant },
+      { name: 'Local', type: 'date', value: instant },
+    ]);
+    assert.deepEqual(jiraExportCustomFields(card, new Map(definitions.map(field => [field._id, field]))), [
+      { name: 'Day', type: 'date', value: day },
+      { name: 'Time', type: 'jiraDateTime', value: instant },
+      { name: 'Local', type: 'date', value: day },
+    ]);
+  }
+});
