@@ -1190,6 +1190,10 @@ center and end alignment and indentation, including text in table cells.
 Small paragraphs keep their size when editing text in Jira Cloud panels,
 list items, expandable sections and disclosures inside tables. Keep the
 size marker in place when editing the Markdown.
+In top-level Jira Cloud task lists, ☐ indicates an open task and ☑ a
+completed task. You can edit the task text. Keep the symbols, item order
+and ID markers intact. Change completion in Jira. Sync skips description
+write-back for nested task lists and task items containing block content.
 Use `<u>text</u>` for inline underline in either format. On Data Center, use
 `<cite>title</cite>` for an inline citation. A fenced block with the info
 string `noformat` writes back as a literal `{noformat}` block. Explicit Markdown

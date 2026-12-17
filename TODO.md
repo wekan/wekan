@@ -464,6 +464,8 @@ Completed import, export and sync changes are recorded in the
     the write. Use its indentation issue option to verify the outgoing
     description before testing indented headings, paragraphs and table
     cells in a live write.
+    On a live issue with adjacent task lists, edit the text of an open
+    and a completed task. Confirm Jira retains each task ID and state.
     Run the read-only check with `WEKAN_LIVE_JIRA_SMALL_TEXT_ISSUE`, then
     verify a live text edit in a small paragraph inside a panel, list item,
     expandable section and table disclosure. Confirm Jira retains the size.

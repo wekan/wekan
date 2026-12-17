@@ -3329,3 +3329,40 @@ require('node:test').test('Jira Cloud keeps small paragraphs in panels, lists an
   doc.content[0].content[0].content[0].marks = [{ type: 'strong' }];
   await assert.rejects(liveCheck({ env, read }), /plain text/);
 });
+
+require('node:test').test('Jira Cloud task lists keep item identities and states through text edits', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const task = (localId, state, content) => ({ type: 'taskItem', attrs: { localId, state }, content });
+  const doc = { type: 'doc', version: 1, content: [
+    { type: 'paragraph', content: [{ type: 'text', text: 'Plan' }] },
+    { type: 'taskList', attrs: { localId: 'tasks-1' }, content: [
+      task('first', 'TODO', [{ type: 'text', text: 'Prepare' }]),
+      task('second', 'DONE', [{ type: 'text', text: 'Review', marks: [{ type: 'strong' }] }]),
+    ] },
+    { type: 'taskList', attrs: { localId: 'tasks-2' }, content: [task('third', 'TODO', [])] },
+  ] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, /☐ Prepare/);
+  assert.match(markdown, /☑ .*Review/);
+  const input = sanitizeInput(markdown.replace('Prepare', 'Publish').replace('Plan', 'Next'), { allowJiraCloudNodes: true, allowJiraTextColor: true });
+  const edited = jiraCloudDescription(input, doc);
+  assert.deepEqual(edited, JSON.parse(JSON.stringify(doc).replace('Prepare', 'Publish').replace('Plan', 'Next')));
+  assertEquivalentDescription(input, jiraTextToMarkdown(edited, adfPlainText));
+  for (const change of [input.replace('☐', '☑'), input.replace('first', 'other'), input.replace('☑ ', '')]) {
+    assert.throws(() => jiraCloudDescription(change, doc), /formatting/);
+  }
+  for (const invalid of [{ state: 'NEW' }, { localId: 'second' }, { extra: 'unknown' }]) {
+    const bad = structuredClone(doc);
+    Object.assign(bad.content[1].content[0].attrs, invalid);
+    assert.throws(() => jiraCloudDescription(input, bad), /formatting/);
+  }
+  const duplicate = structuredClone(doc);
+  duplicate.content[2].content[0].attrs.localId = 'first';
+  assert.throws(() => jiraCloudDescription(jiraTextToMarkdown(duplicate, adfPlainText), duplicate), /formatting/);
+  const nested = structuredClone(doc);
+  nested.content[1].content.push(nested.content.pop());
+  assert.throws(() => jiraCloudDescription(input, nested), /formatting/);
+});

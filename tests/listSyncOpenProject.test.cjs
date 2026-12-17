@@ -1983,6 +1983,27 @@ test('Jira confirms description edits independently from Environment', async () 
   assert.equal(new URL(calls[3].url).searchParams.get('fields'), 'description,environment,project');
 });
 
+test('Jira Cloud writes task text and checks the returned task state and ID', async () => {
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const source = { url: 'https://fixture.atlassian.net', projectKey: 'DEMO' };
+  const original = { type: 'doc', version: 1, content: [{ type: 'taskList', attrs: { localId: 'list' }, content: [
+    { type: 'taskItem', attrs: { localId: 'item', state: 'TODO' }, content: [{ type: 'text', text: 'Plan' }] },
+  ] }] };
+  const issue = { id: '10', key: 'DEMO-1', fields: { description: original, project: { key: 'DEMO' } } };
+  const description = jiraCloudDescription(jiraTextToMarkdown(original, adfPlainText).replace('Plan', 'Review'), original);
+  for (const change of [{}, { state: 'DONE' }, { localId: 'other' }]) {
+    const saved = structuredClone(description);
+    Object.assign(saved.content[0].content[0].attrs, change);
+    const { context, calls } = harness([{ body: issue }, { status: 204 },
+      { body: { ...issue, fields: { ...issue.fields, description: saved } } }], { require });
+    const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue, { description }, async () => true);
+    assert.deepEqual(JSON.parse(calls[1].options.body), { fields: { description } });
+    assert.equal(result.skippedDescription, Object.keys(change).length ? true : undefined);
+  }
+});
+
 test('Jira Cloud confirms regrouped text with reordered marks and requires the original inline media', async () => {
   const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
   const source = { url: 'https://fixture.atlassian.net', projectKey: 'DEMO' };

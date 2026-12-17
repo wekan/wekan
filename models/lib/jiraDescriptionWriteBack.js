@@ -1,7 +1,7 @@
 'use strict';
 
 const {
-  jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfLinkMetadata,
+  jiraTaskListBullets, jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfLinkMetadata,
   jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfTextLayout, validJiraAdfLocalId, jiraAdfMediaBlock, jiraAdfEmbeddedLink, jiraAdfPanelTypes, jiraAdfPanelOverrides,
   jiraAdfPanelBlocks, jiraAdfQuoteBlocks, jiraAdfUrlCardAttributes, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfTableGrid, jiraAdfCellMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
   JIRA_WIKI_ATTACHMENT, jiraWikiAttachmentName, jiraWikiImageFilename, jiraWikiImageAlt, jiraWikiImageOptions, JIRA_WIKI_IMAGE_OPTIONS_PREFIX, jiraCompactLiteralLanguage, JIRA_WIKI_LITERAL_BLOCK, JIRA_WIKI_INLINE_LITERAL, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
@@ -1234,7 +1234,41 @@ function preserveJiraCodeLineEndings(previous, doc) {
   }
 }
 
+function restoreTaskLists(doc, originals) {
+  for (const block of doc?.content || []) {
+    const original = originals.get(block.attrs?.localId);
+    if (!original) continue;
+    if (block.type !== 'bulletList' || block.content.length !== original.content.length) unsupported();
+    block.type = 'taskList';
+    block.content = block.content.map((item, index) => {
+      const task = original.content[index];
+      const [paragraph] = item.content;
+      if (item.attrs?.localId !== task.attrs.localId || item.content.length !== 1 ||
+          paragraph.type !== 'paragraph' || paragraph.attrs || paragraph.marks) unsupported();
+      const [first, ...rest] = paragraph.content || [];
+      const symbol = task.attrs.state === 'DONE' ? '☑' : '☐';
+      if (first?.type !== 'text' || first.marks?.length ||
+          (first.text !== symbol && !first.text.startsWith(symbol + ' '))) unsupported();
+      const text = first.text.slice(symbol.length + 1);
+      if (text) rest.unshift({ type: 'text', text });
+      return { type: 'taskItem', attrs: task.attrs, ...(rest.length || task.content ? { content: rest } : {}) };
+    });
+    originals.delete(original.attrs.localId);
+  }
+  if (originals.size) unsupported();
+}
+
 function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = false } = {}) {
+  const taskLists = new Map();
+  if (Array.isArray(previous?.content)) {
+    previous = { ...previous, content: previous.content.map(block => {
+      if (block?.type !== 'taskList') return block;
+      const bullets = jiraTaskListBullets(block);
+      if (bullets === block || taskLists.has(block.attrs.localId)) unsupported();
+      taskLists.set(block.attrs.localId, block);
+      return bullets;
+    }) };
+  }
   const inlineCards = new Map();
   const rootMedia = [];
   const mediaByExpand = [];
@@ -1272,6 +1306,7 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
     });
     if (JSON.stringify(textLayouts(previous)) !== JSON.stringify(textLayouts(doc))) unsupported();
     const previousLocalNodeIds = localNodeIds(previous);
+    if (taskLists.size && new Set(previousLocalNodeIds.map(([, id]) => id)).size !== previousLocalNodeIds.length) unsupported();
     if (JSON.stringify(previousLocalNodeIds) !== JSON.stringify(localNodeIds(doc))) unsupported();
     const uniqueCodeIds = node => (node?.content || []).flatMap(child =>
       child.type === 'codeBlock' && child.attrs?.uniqueId !== undefined ? [child.attrs.uniqueId] : uniqueCodeIds(child));
@@ -1288,6 +1323,7 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
     if (previousMarkers.some(markers => markers.some(Boolean)) &&
         JSON.stringify(previousMarkers) !== JSON.stringify(tableMarkers(doc))) unsupported();
   }
+  if (taskLists.size) restoreTaskLists(doc, taskLists);
   return doc;
 }
 

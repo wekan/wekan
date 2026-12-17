@@ -1334,6 +1334,29 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
   return { ...node, content };
 }
 
+// Use the existing Markdown list markers to carry Jira's list and item IDs.
+// Leave unfamiliar task shapes intact so write-back refuses a lossy edit.
+export function jiraTaskListBullets(block) {
+  if (block?.type !== 'taskList' || !validJiraAdfLocalId(block.attrs?.localId) ||
+      Object.keys(block.attrs).length !== 1 || Object.keys(block).length !== 3 ||
+      !Array.isArray(block.content) || !block.content.length) return block;
+  const ids = new Set([block.attrs.localId]);
+  const content = [];
+  for (const item of block.content) {
+    const id = item?.attrs?.localId;
+    if (item?.type !== 'taskItem' || !validJiraAdfLocalId(id) || ids.has(id) ||
+        !['TODO', 'DONE'].includes(item.attrs.state) || Object.keys(item.attrs).length !== 2 ||
+        Object.keys(item).some(key => !['type', 'attrs', 'content'].includes(key)) ||
+        (item.content !== undefined && !Array.isArray(item.content))) return block;
+    ids.add(id);
+    const text = (item.attrs.state === 'DONE' ? '☑' : '☐') + (item.content?.length ? ' ' : '');
+    content.push({ type: 'listItem', attrs: { localId: id }, content: [
+      { type: 'paragraph', content: [{ type: 'text', text }, ...(item.content || [])] },
+    ] });
+  }
+  return { type: 'bulletList', attrs: block.attrs, content };
+}
+
 // A Jira description or comment body, whichever form it came in: ADF from
 // Cloud's API v3, wiki markup from Server, Data Center and API v2. WeKan's own
 // Jira export writes Markdown and says so (`wekanTextFormat: 'markdown'`, see
@@ -1341,6 +1364,9 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
 // round trip would read `# Heading` as a numbered list.
 export function jiraTextToMarkdown(value, adfPlainText, { markdown = false, baseUrl } = {}) {
   if (typeof value === 'string') return markdown ? value : jiraWikiToMarkdown(value, { baseUrl });
+  if (value?.type === 'doc' && Array.isArray(value.content)) {
+    value = { ...value, content: value.content.map(jiraTaskListBullets) };
+  }
   let inlineMediaIndex = 0;
   const withReferences = mapJiraAdfInlineMedia(value, () => ({
     [mediaMarker]: '\x60[Jira inline media ' + (++inlineMediaIndex) + ']\x60',
