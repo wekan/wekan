@@ -260,6 +260,12 @@ async function main() {
     card.steps = [{ id: 9, position: 2, title: 'Review', completed: false },
       { id: 6, position: 1, title: 'Draft', completed: true }];
     const result = linked();
+    assert.equal(result.tasks[0].due_complete, false);
+    assert.equal(result.tasks.find(task => task.externalId === '601').due_complete, false);
+    assert.equal(result.tasks.find(task => task.externalId === '602').due_complete, true);
+    assert.equal(parseBasecampApi(sample).tasks[0].due_complete, undefined);
+    delete card.completed;
+    assert.equal(linked().tasks[0].due_complete, undefined);
     assert.equal(result.importStatusIds.Triage, String(lists[0].id));
     assert.equal(result.importStatusIds['Triage (2)'], 'todos/41');
     assert.deepEqual(result.tasks[0].basecampSteps.map(step => step.externalId), ['6', '9']);

@@ -678,8 +678,10 @@ not have:
   concurrent edit between the source read and update. Verify attachment import
   and Sync with real Basecamp download redirects, restricted file inventories,
   and repeated attachment references. Set `WEKAN_LIVE_BASECAMP_ATTACHMENT_TASK`
-  for a read-only comparison of file IDs and metadata before testing downloads. Move a card between mapped columns
-  and confirm it keeps the same card ID, steps, and copied files.
+  for a read-only comparison of file IDs and metadata before testing downloads.
+  Before the first Sync, rename an imported card, clear its due date, mark
+  it complete and move it between mapped columns. Sync the old column first
+  and confirm the card keeps its ID, local checklist edits and copied files.
 - Verify Todoist section mappings on a live project with duplicate section
   names. Add a local note to an imported recurring subtask. Rename,
   reschedule and move it in Todoist before the first Sync. Sync the old

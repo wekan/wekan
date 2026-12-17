@@ -177,6 +177,7 @@ export function parseBasecampApi(input, fields, { linkedBasecamp = false } = {})
   const baseTask = (item, at, column, lane, description, bodyKey) => {
     const task = { title: text(item.title).trim() || 'Untitled', description, column_name: column, swimlane_name: lane, tags: [] };
     if (text(item.id)) task.ref = text(item.id);
+    if (linkedBasecamp && typeof item.completed === 'boolean') task.due_complete = item.completed;
     if (data.basecampSync === true && typeof item.completed === 'boolean') task.dueComplete = item.completed;
     if ((typeof item.id !== 'number' || Number.isSafeInteger(item.id)) && /^[1-9]\d{0,19}$/.test(task.ref || '')) {
       task.externalId = task.ref;
