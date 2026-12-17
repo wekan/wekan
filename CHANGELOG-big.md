@@ -105,13 +105,24 @@ lists blank. The first Sync applies renames from **Jira, OpenProject,
 Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
 Zenkit, Teamwork, MeisterTask, Quire, Businessmap, OneNote, Notion, Wrike,
 Linear, monday.com, ClickUp, Asana, Basecamp, Microsoft Planner and
-Microsoft Lists** to existing cards.
+Microsoft Lists** to existing cards, and **OpenProject** Sync now updates
+comments attached to custom fields.
 Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
 images can build without write access to `/Volumes`. BSD and Linux musl
 builds keep FerretDB test data out of downloads, and startup retries a
 schema check once if SQLite reports a concurrent schema change.
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2d9be46e007929ea96aa2912cb2c6ee58575c186">Sync comments attached to OpenProject custom fields</a>. Thanks to xet7.</summary>
+
+Select Custom Fields to receive updates and clears for imported text
+comments. Sync checks the comment key and field name. API export skips
+comments so they cannot fill ordinary text fields with the same name.
+OpenProject JSON export keeps the pairing.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/11089268402a711793539401c9a57c7b0eedcf61">Apply Basecamp changes when imported cards move between columns</a>. Thanks to xet7.</summary>
