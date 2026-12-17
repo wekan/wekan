@@ -108,12 +108,21 @@ Twelve recovered Snaps passed file checks and await Linux startup tests.
 Jira and OpenProject exports and Sync skip ambiguous options.
 Jira imports keep privacy, archive and deletion records. Project pickers
 retain their type through import and export.
-Board Sync can group Redmine issues by tracker or priority.
+Redmine tracker mappings stay available during priority outages.
 Jira Cloud code blocks keep their wrapping and line-number settings.
 Release inventories now include packages shared with development tools.
 Release All Missing can rebuild absent inventories from v13.31 onward.
 
 This release adds Redmine priority mappings:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/dd893b19f7896f89cdba0f509a6771821ec06272">Keep Redmine status and tracker choices available during priority outages</a>. Thanks to xet7.</summary>
+
+If Redmine temporarily cannot list priorities, Board Sync still offers
+status and tracker mappings. Priority lists wait for confirmation before
+reading issues. A FerretDB test with fixture data verified that moving
+a child issue from Normal to High kept its ID, note, parent and dependency.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/f3afcaefbc49fee823bb1c43171c48d7b86f87aa">Map Redmine priorities to separate lists</a>. Thanks to xet7.</summary>
