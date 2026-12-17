@@ -105,9 +105,17 @@ ARMHF. Sixteen more v13.67 ZIPs and two 32-bit Linux AppImages are ready
 for testing. The recovered macOS Bun ZIPs and standalone executables
 passed browser and connection tests on Apple Silicon and under Rosetta.
 Twelve recovered Snaps passed file checks and await Linux startup tests.
-Jira exports skip dropdowns with missing or duplicate option IDs.
+Jira and OpenProject API exports skip ambiguous dropdown selections.
 
-This release fixes Jira exports:
+This release fixes Jira and OpenProject exports:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/33f11874924f7e7d00469aa80e50275ed09a849c">Check the full OpenProject choice list before clearing a field</a>. Thanks to xet7.</summary>
+
+WeKan skips ambiguous selections. It also skips a clear and its paired
+comment when the list mixes people and versions or conflicts with the
+declared field type.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/6b533adc7995cd2718f638d0f7b92da691bb692a">Skip ambiguous dropdown options in Jira JSON and API exports</a>. Thanks to xet7.</summary>
