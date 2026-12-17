@@ -103,14 +103,25 @@ Which databases WeKan supports
 **In short:** **Taiga** imports suggest status mappings and leave mixed
 lists blank. The first Sync applies renames from **Jira, OpenProject,
 Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
-Zenkit, Teamwork, MeisterTask, Quire, Microsoft Planner and Microsoft
-Lists** to existing cards.
+Zenkit, Teamwork, MeisterTask, Quire, Businessmap, Microsoft Planner
+and Microsoft Lists** to existing cards.
 Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
 images can build without write access to `/Volumes`. BSD and Linux musl
 builds keep FerretDB test data out of downloads, and startup retries a
 schema check once if SQLite reports a concurrent schema change.
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/05c8f20430f2fc0f1d62a0edc8e15d1ac056e654">Accept Businessmap deadlines with offsets and keep imported cards linked across swimlanes</a>. Thanks to xet7.</summary>
+
+Sync converts deadlines to UTC and keeps the original text for export.
+A server test with simulated Businessmap responses moved a second-page
+card before the first Sync. WeKan applied the new title and cleared the
+deadline and labels. The card kept its parent, dependency and local note.
+The completed checklist item kept its local title.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/bac408663d356176c5712e0f755d69e6dd071e9c">Accept Microsoft Planner timestamps and keep imported cards linked across bucket moves</a>. Thanks to xet7.</summary>
