@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The recovered v13.65 **FreeBSD ARM64** ZIP and single-file
+executable passed startup checks. Both served the sign-in page with
+bundled FerretDB.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.66 2026-12-17 WeKan ® release
 
 The recovered v13.64 **FreeBSD ARM64** ZIP and single-file
