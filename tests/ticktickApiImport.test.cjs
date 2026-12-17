@@ -56,6 +56,7 @@ test('TickTick column lookup and Sync keep the project identity and scope tasks 
   };
   assert.deepEqual(await listSyncTickTickColumns(credentials, project.id, request), [
     { id: 'list-1/ready', name: 'Ready now' }, { id: 'list-1/done', name: 'Done' },
+    { id: 'list-1/~', name: 'columnId=null/empty' },
   ]);
   assert.deepEqual(await fetchForSync(credentials, 'list-1/ready', request),
     { project, columns: [columns[0]], tasks: [tasks[0]] });
@@ -69,8 +70,21 @@ test('TickTick column lookup and Sync keep the project identity and scope tasks 
   assert.deepEqual((await fetchForSync(credentials, 'list-1/ready', async () => ({
     ...data, tasks: [unassigned, { ...unassigned, id: 'task-9', columnId: '' }],
   }))).tasks, []);
+  const empty = { ...task, id: 'empty', columnId: '' };
+  const omitted = { ...task, id: 'omitted' };
+  const cleared = await fetchForSync(credentials, 'list-1/~', async () => ({
+    ...data, tasks: [unassigned, empty, omitted, tasks[1]],
+  }));
+  assert.deepEqual(cleared.tasks, [unassigned, empty]);
+  assert.deepEqual(parseTickTickApi(cleared).tasks.map(row => row.column_name), ['Tasks', 'Tasks']);
+  assert.equal(syncSourceKey({ type: 'ticktickapi', projectKey: 'list-1/~' }),
+    syncSourceKey({ type: 'ticktickapi', projectKey: 'list-1/ready' }));
+  await assert.rejects(fetchForSync(credentials, 'list-1/~', async () => ({ ...data, columns: [] })),
+    /no longer available/);
+  await assert.rejects(fetchForSync(credentials, 'list-1/~~', request), /Invalid TickTick column/);
   const unknownColumn = { ...data, tasks: [{ ...task, columnId: 'stale-column' }] };
   await assert.rejects(fetchForSync(credentials, 'list-1/ready', async () => unknownColumn), /unknown column/);
+  await assert.rejects(fetchForSync(credentials, 'list-1/~', async () => unknownColumn), /unknown column/);
   const imported = parseTickTickApi(unknownColumn);
   assert.equal(imported.tasks[0].column_name, 'Tasks');
   assert.equal(imported.unsupported[0].path, '/tasks/0/columnId');
@@ -135,6 +149,8 @@ test('TickTick live check verifies undated completion in the selected column', a
     return { project, columns, tasks: tasks.map(task =>
       changed && reads === 3 && task.id === 'third' ? { ...task, status: 0 } : task) };
   };
+  assert.equal(await run({ env, readRequest, log() {} }), 'passed');
+  tasks.push({ ...tasks[0], id: 'cleared', columnId: null });
   assert.equal(await run({ env, readRequest, log() {} }), 'passed');
   reads = 0;
   changed = true;

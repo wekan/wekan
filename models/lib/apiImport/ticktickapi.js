@@ -1,4 +1,6 @@
 const API = 'https://api.ticktick.com/open/v1';
+// Local mapping key outside the TickTick ID alphabet.
+const NO_COLUMN = '~';
 const MAX_RECORDS = 20000;
 
 export function validTickTickId(id) {
@@ -34,22 +36,28 @@ async function readProject(credentials, id, request) {
 
 export async function listSyncTickTickColumns(credentials, projectId, request) {
   const { columns = [] } = await readProject(credentials, projectId, request);
-  return columns.map(({ id, name }) => ({ id: projectId + '/' + id, name }));
+  const choices = columns.map(({ id, name }) => ({ id: projectId + '/' + id, name }));
+  if (columns.length) choices.push({ id: projectId + '/' + NO_COLUMN, name: 'columnId=null/empty' });
+  return choices;
 }
 
 export async function fetchForSync(credentials, key, request) {
   const [projectId, columnId, ...extra] = key.split('/');
-  if (extra.length || (columnId !== undefined && !validTickTickId(columnId))) throw new Error('Invalid TickTick column ID.');
+  if (extra.length || (columnId !== undefined && columnId !== NO_COLUMN && !validTickTickId(columnId))) throw new Error('Invalid TickTick column ID.');
   const data = await readProject(credentials, projectId, request);
   if (!columnId) return data;
   const column = data.columns?.find(row => row.id === columnId);
-  if (!column) throw new Error('The TickTick column is no longer available.');
+  if (!column && (columnId !== NO_COLUMN || !data.columns?.length)) throw new Error('The TickTick column is no longer available.');
   if (data.tasks.length && !data.tasks.some(task => Object.hasOwn(task, 'columnId'))) {
     throw new Error('TickTick did not provide task column assignments.');
   }
   const columnIds = new Set(data.columns.map(row => row.id));
   if (data.tasks.some(({ columnId: assigned }) => assigned != null && assigned !== '' && !columnIds.has(assigned))) {
     throw new Error('TickTick returned a task linked to an unknown column.');
+  }
+  if (columnId === NO_COLUMN) {
+    // An omitted assignment cannot confirm a move.
+    return { ...data, columns: [], tasks: data.tasks.filter(task => task.columnId === null || task.columnId === '') };
   }
   return { ...data, columns: [column], tasks: data.tasks.filter(task => task.columnId === columnId) };
 }

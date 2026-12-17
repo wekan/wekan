@@ -68,6 +68,24 @@ describe('TickTick mapped column List Sync', function () {
       assert.equal(moved.dueComplete, true);
       assert.ok(!moved.dueAt);
       assert.equal((await Cards.rawCollection().findOne({ _id: local._id })).listId, tasks._id);
+      listIds.push(tasks._id);
+      await call('setListSyncSource', tasks._id, {
+        type: 'ticktickapi', ...credentials, projectKey: project.id + '/~',
+        fields: ['title', 'description', 'dueDate', 'dueComplete'],
+      });
+      const syncTasks = () => as(async () => syncOneList(await Lists.findOneAsync(tasks._id), {
+        fetchers, assertConflictAccess: async () => null,
+      }));
+      unassigned.columnId = '';
+      delete moving.columnId;
+      await syncTasks();
+      assert.equal((await read(moving.id)).listId, listIds[1]);
+      moving.columnId = null;
+      await syncTasks();
+      const cleared = await read(moving.id);
+      assert.equal(cleared._id, original._id);
+      assert.equal(cleared.listId, tasks._id);
+      assert.equal(cleared.description, 'Local note');
       assert.equal(await Cards.rawCollection().countDocuments({ boardId }), 2);
     } finally {
       if (boardId) {

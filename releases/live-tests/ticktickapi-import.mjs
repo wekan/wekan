@@ -31,7 +31,7 @@ export default async function run({ log = console.log, readRequest = request, en
   const choices = await read(listSyncTickTickColumns(credentials, id, readRequest));
   const targets = new Set(choices.map(choice => choice.id));
   const columnIds = new Set(data.columns.map(column => column.id));
-  if (targets.size !== columnIds.size || [...columnIds].some(column => !targets.has(id + '/' + column))) {
+  if (targets.size !== columnIds.size + 1 || !targets.has(id + '/~') || [...columnIds].some(column => !targets.has(id + '/' + column))) {
     throw new Error('Column IDs changed between reads. Retry with a stable project.');
   }
   const expected = new Map(data.columns.map(column => [column.id, new Set()]));
@@ -67,7 +67,10 @@ export default async function run({ log = console.log, readRequest = request, en
   // Check two nonempty mappings, including the selected task's column.
   const mappings = [...expected].filter(([column, ids]) => ids.size && column !== undated?.columnId);
   if (undated) mappings.unshift([undated.columnId, expected.get(undated.columnId)]);
-  for (const [column, ids] of mappings.slice(0, 2)) {
+  const cleared = data.tasks.filter(task => task.columnId === null || task.columnId === '');
+  const checks = mappings.slice(0, 2);
+  checks.push(['~', new Set(cleared.map(task => task.id))]);
+  for (const [column, ids] of checks) {
     const scoped = await read(fetchForSync(credentials, id + '/' + column, readRequest));
     if (scoped.tasks.length !== ids.size || scoped.tasks.some(task => !ids.has(task.id))) {
       throw new Error('A scoped read returned different tasks from the initial project read. Verify the mapping or retry with a stable project.');
@@ -75,7 +78,7 @@ export default async function run({ log = console.log, readRequest = request, en
     if (undated && column === undated.columnId) verifyUndated(parseTickTickApi(scoped).tasks);
   }
   if (undated) log('  ok - the project and mapped column reads preserve undated completion');
-  log('PASS ticktickapi-import: discovered columns, imported unassigned tasks, and verified two scoped reads');
+  log('PASS ticktickapi-import: discovered columns, imported unassigned tasks, and verified named and unassigned column reads');
   return 'passed';
 }
 

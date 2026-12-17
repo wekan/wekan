@@ -53,7 +53,7 @@ function normalizeSyncSource(source) {
   if (source.type === 'plannerapi' && !/^[A-Za-z0-9_-]{1,128}(?:\/[A-Za-z0-9_-]{1,128})?$/.test(projectKey)) {
     throw new Error('Use a Microsoft Planner plan ID or plan/bucket.');
   }
-  if (source.type === 'ticktickapi' && !/^[A-Za-z0-9_-]{1,128}(?:\/[A-Za-z0-9_-]{1,128})?$/.test(projectKey)) {
+  if (source.type === 'ticktickapi' && !/^[A-Za-z0-9_-]{1,128}(?:\/(?:[A-Za-z0-9_-]{1,128}|~))?$/.test(projectKey)) {
     throw new Error('Use a TickTick project ID or project/column.');
   }
   if (source.type === 'deck' && !/^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/.test(projectKey)) {

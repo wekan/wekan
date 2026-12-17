@@ -2565,8 +2565,10 @@ column and use column mappings on boards imported with several columns.
 A scoped sync needs the API to provide task column assignments. When the
 destination column reports a task linked to another mapped list on the same
 board, Sync moves the existing card and keeps its ID and local data. The
-Sync actor needs write access to both lists. Unassigned and missing tasks
-stay in place during column Sync.
+Sync actor needs write access to both lists. To collect unassigned tasks,
+map **Tasks** to `project/~`. This mapping accepts only tasks with an
+explicitly null or empty `columnId`. Without it, unassigned tasks stay
+in place. An omitted assignment never triggers a move.
 List Sync uses the task ID to mirror the title, description, start and due
 dates, and completion when TickTick returns it. The API can omit completed
 tasks, so a missing task leaves its WeKan card in place. Use the CSV backup

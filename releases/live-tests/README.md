@@ -251,6 +251,10 @@ both reads produce an undated, completed card.
    destination. If TickTick returns the completed task, check that the
    original card moved with its local description, new title, completion
    flag and no due date. Verify the unassigned task stayed in **Tasks**.
+   Map **Tasks** to `project/~`, clear the column on a visible task and
+   sync again. If TickTick returns a null or empty `columnId`, check that
+   the same card moved to **Tasks** with its local description. If the
+   field is missing, verify that the card stayed in its previous list.
 2. On a separate WeKan test board, map two lists to distinct TickTick columns
    in **Board Settings → Sync**. Run Sync and check that each list contains
    its column's tasks. Record one existing card ID.
