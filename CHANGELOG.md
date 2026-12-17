@@ -18,7 +18,8 @@ builds keep FerretDB test data out of downloads, and startup retries a
 schema check once if SQLite reports a concurrent schema change.
 Admin CSV downloads keep session tokens out of links. The Problems
 summary shows board repair progress and lets admins resolve duplicate
-card numbers one card at a time.
+card numbers one card at a time. Startup checks list history in batches,
+and the Caddy templates retry connections during brief restarts.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

@@ -111,9 +111,22 @@ builds keep FerretDB test data out of downloads, and startup retries a
 schema check once if SQLite reports a concurrent schema change.
 Admin CSV downloads keep session tokens out of links. The Problems
 summary shows board repair progress and lets admins resolve duplicate
-card numbers one card at a time.
+card numbers one card at a time. Startup checks list history in batches,
+and the Caddy templates retry connections during brief restarts.
 
 This release fixes the following administration issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a1c91e3b0ef9ae5ff81f2dfb9a4a670cd4cce281">Speed up swimlane upgrades and reduce notification and proxy errors</a>. Thanks to xet7.</summary>
+
+A new position history index supports list lookups across boards. The
+upgrade checks up to 64 boards together and keeps their lists separate.
+Notification and Sync workers now check existing reservations without
+trying to insert a duplicate key. The Snap and Docker Caddy examples
+retry refused connections for up to five seconds. Existing custom
+Caddyfiles need the retry settings added manually.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/0caa152ecb1809f0a794825fccd6847dae7bb07c">Protect admin CSV downloads and repair card references</a>. Thanks to xet7.</summary>
