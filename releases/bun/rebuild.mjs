@@ -154,6 +154,7 @@ export function rebuild(bundle) {
   })), null, 2) + '\n');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+// Node resolves linked release directories before assigning import.meta.url.
+if (import.meta.main ?? (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href)) {
   rebuild(resolve(process.argv[2] || 'bundle'));
 }

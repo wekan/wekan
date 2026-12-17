@@ -40,6 +40,14 @@ async function test(name, fn) { await fn(); passed += 1; console.log('  ok -', n
   const { probeFailureReason } = await load('releases/bun/rebuild.mjs');
   const { nativeCheckVerdict, PASS_MARKER, STEP_PREFIX } = await load('releases/bun/native-check-verdict.mjs');
 
+  await test('a symlinked release directory still runs the native rebuild', () => {
+    const linked = path.join(tmp, 'releases');
+    fs.symlinkSync(path.join(ROOT, 'releases'), linked, 'junction');
+    const script = path.join(linked, 'bun', 'rebuild.mjs');
+    assert.throws(() => execFileSync(process.execPath, [script, tmp], { stdio: 'pipe' }),
+      /Expected an ESM Meteor bundle/);
+  });
+
   await test('android: a writable file someone else owns is not chmodded', () => {
     // /dev/null is writable by everyone and owned by root: exactly the shape
     // of the Termux bind mount. chmod on it is EPERM for an ordinary user.

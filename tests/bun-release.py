@@ -84,9 +84,9 @@ class BunReleaseTests(unittest.TestCase):
             'macos-x64', 'macos-arm64',
         })
         for names in ([], ['wekan-13.67-bun-macos-arm64-single-file.sha256sum']):
-            self.assertCountEqual(expected('v13.67', names), ['macos-x64', 'macos-arm64'])
+            self.assertCountEqual(expected('v13.67', names), ['macos-x64', 'macos-arm64', 'linux-arm64'])
         self.assertEqual(expected('v13.68', []), [])
-        for version, count in [('13.56', 6), ('13.67', 2), ('13.68', 0)]:
+        for version, count in [('13.56', 6), ('13.67', 3), ('13.68', 0)]:
             inventory = subprocess.check_output(
                 ['bash', 'releases/expected-assets.sh', version], cwd=ROOT, text=True)
             self.assertEqual(sum(row.startswith('bun-single-file ') for row in inventory.splitlines()), count)
@@ -126,6 +126,8 @@ class BunReleaseTests(unittest.TestCase):
                 Path('bundle').mkdir()
                 with self.assertRaises(ValueError): assets.package('v12.34', 'linux-x64')
                 Path('bundle/.bun-smoke-ok').write_text('ok')
+                Path('bundle/._start-wekan.sh').write_bytes(bytes.fromhex('0005160700020000'))
+                Path('bundle/._config').write_text('keep')
                 launcher = Path('bundle/start-wekan.sh')
                 launcher.write_text('#!/bin/sh\nexit 0\n')
                 launcher.chmod(0o755)
@@ -151,6 +153,8 @@ class BunReleaseTests(unittest.TestCase):
                     self.assertEqual(zipped.read('bundle/node_modules/.bin/launcher'), launcher.read_bytes())
                     self.assertNotIn('bundle/node_modules/.bin/uuid', zipped.namelist())
                     self.assertNotIn('bundle/.bun-smoke-ok', zipped.namelist())
+                    self.assertNotIn('bundle/._start-wekan.sh', zipped.namelist())
+                    self.assertEqual(zipped.read('bundle/._config'), b'keep')
                 self.assertEqual(Path(str(archive) + '.sha256sum').read_text(),
                                  hashlib.sha256(archive.read_bytes()).hexdigest() + '  ' + name + '\n')
             finally:

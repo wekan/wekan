@@ -330,8 +330,9 @@ details; WeKan's are below.
   with the same data. Attach both tested images with their SHA-256 and
   MD5 files and verify the downloads.
   Attach the tested Bun ZIPs and single-file executables with their
-  SHA-256 files from `.tools/recovery/v13.67-bun-macos-arm64/` and
-  `.tools/recovery/v13.67-bun-macos-x64/`. Verify the four downloads.
+  SHA-256 files from `.tools/recovery/v13.67-bun-macos-arm64/`,
+  `.tools/recovery/v13.67-bun-macos-x64/` and
+  `.tools/recovery/v13.67-bun-linux-arm64/`. Verify the six downloads.
   Test the twelve WeKan and Ondra Snap candidates in
   `.tools/recovery/v13.67-snaps/` with strict confinement on amd64,
   arm64, armhf, ppc64el, s390x and riscv64. Verify startup, health,

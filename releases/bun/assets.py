@@ -179,6 +179,12 @@ def package(tag, target):
                 archive.write(directory)
                 for filename in sorted(files):
                     file = Path(directory) / filename
+                    # A macOS tar extracted on Linux may contain AppleDouble
+                    # metadata. Keep application files with the same prefix.
+                    if filename.startswith('._') and file.is_file():
+                        with file.open('rb') as candidate:
+                            if candidate.read(4) == bytes.fromhex('00051607'):
+                                continue
                     if file == smoke_marker:
                         continue
                     # An updated npm package may drop a CLI while leaving its
@@ -220,7 +226,8 @@ if __name__ == '__main__':
             archive = asset_name(tag, item['target'])
             # Recovered single files have been tested alongside their ZIPs.
             staged = ((tag == 'v13.56' and item['platform'] in ('linux', 'darwin'))
-                      or (tag == 'v13.67' and item['platform'] == 'darwin'))
+                      or (tag == 'v13.67' and (item['platform'] == 'darwin'
+                                                or item['target'] == 'linux-arm64')))
             if (staged or {archive, archive + '.sha256sum'} <= published
                     or executable in published or executable + '.sha256sum' in published):
                 print(f"bun-single-file {item['target']} {executable} sums")
