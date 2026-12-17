@@ -116,6 +116,14 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/606c730cadfa9337023615384880726dede59374">Refresh OpenProject custom choices for each exported card</a>. Thanks to xet7.</summary>
+
+A failed lookup or a changed hierarchy during preview could cause later
+cards to lose a valid choice and its comment. Export now checks the
+catalog again for each card while sharing reads within each form.
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/bd4d8eac2f42fd816e241fa7e61f03b4de2fc84c">Match OpenProject hierarchy choices by their full branch</a>. Thanks to xet7.</summary>
 
 Export uses the original labels even when WeKan adds display suffixes.

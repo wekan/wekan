@@ -548,8 +548,9 @@ Completed import, export and sync changes are recorded in the
   a read-only comment and a choice missing from the destination. Change
   allowed choices on the live service between lookup and preview while
   keeping the catalog URL unchanged. Confirm that export skips both
-  the affected field and its comment. Check a
-  field and comment with the same name both after renumbering and when
+  the affected field and its comment. Restore the choice before the
+  next card in the same batch and verify both values transfer on that
+  card. Check a field and comment with the same name after renumbering and when
   the API omits the comment.
   Verify hierarchy export across live projects with different item IDs.
   Include duplicate labels under different parents and a destination
