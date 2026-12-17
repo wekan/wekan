@@ -1375,6 +1375,18 @@ async function claimRun(markerColl, appVersion) {
   return r && r.modifiedCount ? now : null;
 }
 
+// FerretDB can report SQLITE_SCHEMA while startup creates indexes. Repeat
+// only the read-only check once, never a migration that may have written data.
+async function checkStep(step, db, ctx) {
+  try {
+    return await step.check(db, ctx);
+  } catch (error) {
+    if (!error?.message?.endsWith('database schema has changed (17)')) throw error;
+    ctx.log(`${step.name}: SQLite schema changed during check, retrying once`);
+    return step.check(db, ctx);
+  }
+}
+
 async function runSteps(db, ctx, markerColl, appVersion, log) {
   const ran = [], skipped = [], results = {};
   let clean = true;
@@ -1384,7 +1396,7 @@ async function runSteps(db, ctx, markerColl, appVersion, log) {
     upgradeState.currentStep = step.name;
     try {
       st.status = 'checking';
-      const needed = await step.check(db, ctx);
+      const needed = await checkStep(step, db, ctx);
       if (!needed) {
         st.status = 'skipped';
         skipped.push(step.name);
