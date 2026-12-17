@@ -32,6 +32,8 @@ describe('Jira and OpenProject mapped status List Sync', function () {
       const url = provider === 'Jira Cloud' ? 'https://release.atlassian.net' : 'https://' + type + '.example.test';
       const credentials = { url, token: 'fixture', username: 'operator@example.test' };
       let rationale = 'Reviewed';
+      let score = 3;
+      let choice = 1;
       const item = (id, statusId, title, text) => {
         const name = { 11: 'Review', 12: 'Done', 13: 'Linked' }[statusId];
         const description = provider === 'Jira Cloud' ? { type: 'doc', version: 1, content: [
@@ -40,16 +42,19 @@ describe('Jira and OpenProject mapped status List Sync', function () {
         return jira ? { id: String(id), key: 'REL-' + id, fields: {
           summary: title, description, status: { id: statusId, name },
         } } : { id, subject: title, description: { raw: text },
-          customField17: 3, customComment17: rationale, customField18: 'Yes', customComment18: { raw: '**Reviewed**' },
+          customField17: score, customComment19: 'Original reason', customComment17: rationale, customField18: 'Yes', customComment18: { raw: '**Reviewed**' },
           _embedded: { attachments: id === 51 ? [{
             _type: 'Attachment', id: 8, fileName: 'release.txt', fileSize: 7,
             _links: { container: { href: '/api/v3/work_packages/51' },
               downloadLocation: { href: '/api/v3/attachments/8/content' } },
           }] : [], schema: { customField17: { name: 'Score', type: 'Integer' },
+            customField19: { name: 'Channel', type: 'CustomOption' },
+            customComment19: { name: 'Channel reason', type: 'String' },
             customComment17: { name: 'Rationale', type: 'String' },
             customField18: { name: 'Decision', type: 'String' },
             customComment18: { name: 'Decision', type: 'Formattable' } } },
-          _links: { status: { href: '/api/v3/statuses/' + statusId, title: name } } };
+          _links: { customField19: { href: '/api/v3/custom_options/' + choice, title: 'Channel ' + choice },
+            status: { href: '/api/v3/statuses/' + statusId, title: name } } };
       };
       const page = rows => jira ? { startAt: 0, total: rows.length, issues: rows } : { _embedded: { elements: rows } };
       const other = item(52, '12', 'Other task', 'Unchanged');
@@ -142,6 +147,30 @@ describe('Jira and OpenProject mapped status List Sync', function () {
           const changes = (await plan()).get(edited._id);
           assert.deepEqual(changes.map(({ key, type, value }) => ({ key, type, value })),
             [{ key: 'customComment17', type: 'String', value: 'Local decision' }]);
+          const localField = async name => {
+            const definition = await CustomFields.rawCollection().findOne({ boardIds: boardId, name });
+            return edited.customFields.find(entry => entry._id === definition._id);
+          };
+          const points = await localField('Score');
+          points.value = 4;
+          assert.deepEqual((await plan()).get(edited._id).map(change => change.key).sort(), ['customComment17', 'customField17']);
+          score = 5;
+          assert.equal((await plan()).size, 0);
+          score = 4;
+          assert.deepEqual((await plan()).get(edited._id).map(change => change.key), ['customComment17']);
+          score = points.value = 3;
+          const channel = await localField('Channel');
+          const reasonField = await localField('Channel reason');
+          const originalChannel = channel.value;
+          channel.value = '';
+          reasonField.value = 'Clearing the channel';
+          assert.deepEqual((await plan()).get(edited._id).map(change => change.key).sort(),
+            ['customComment17', 'customComment19', 'customField19']);
+          choice = 2;
+          assert.deepEqual((await plan()).get(edited._id).map(change => change.key), ['customComment17']);
+          choice = 1;
+          channel.value = originalChannel;
+          reasonField.value = 'Original reason';
           const rich = await CustomFields.rawCollection().findOne({ boardIds: boardId, 'settings.openProjectCommentKey': 'customComment18' });
           assert.equal(rich.settings.openProjectFormattable, true);
           const note = edited.customFields.find(entry => entry._id === rich._id);

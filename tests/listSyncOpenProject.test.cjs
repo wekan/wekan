@@ -3958,3 +3958,29 @@ test('OpenProject withholds a paired comment if a submitted choice fails or chan
     assert.equal(Boolean(warning), mode !== 'accepted', mode);
   }
 });
+
+test('OpenProject rechecks the parent of a comment-only edit even at the same lock version', async () => {
+  const { sameCustomChoice, sameScalarWorkValue } = await import('../models/lib/openProjectApiExport.js');
+  const link = id => ({ href: '/api/v3/custom_options/' + id });
+  for (const [before, after, accepted] of [
+    [{ customField9: 0 }, { customField9: 1 }, false],
+    [{ customField9: null }, {}, false],
+    [{ customField9: { raw: 'A' } }, { customField9: { raw: 'A', html: '<p>A</p>' } }, true],
+    [{ _links: { customField9: link(1) } }, { _links: { customField9: link(2) } }, false],
+    [{ _links: { customField9: link(1) } }, {}, false],
+    [{ _links: { customField9: [link(1), link(2)] } }, { _links: { customField9: [link(2), link(1)] } }, true],
+  ]) {
+    const original = { id: 41, lockVersion: 7, customComment9: 'Old' };
+    const patch = { lockVersion: 7, subject: 'Independent', ...(accepted ? { customComment9: 'New' } : {}) };
+    const { context, calls } = harness([
+      { body: { _type: 'Form', _embedded: { schema: { customComment9: { type: 'String', writable: true } },
+        payload: { customComment9: 'New' } } } },
+      { body: { ...original, ...after } }, { body: { id: 41, ...patch } },
+    ], { sameCustomChoice, sameScalarWorkValue });
+    const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, { ...original, ...before }, {
+      title: 'Independent', openProjectCustomFields: [{ key: 'customComment9', type: 'String', value: 'New' }],
+    });
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), patch);
+    assert.equal(Boolean(warning), !accepted);
+  }
+});

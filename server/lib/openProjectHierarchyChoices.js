@@ -229,9 +229,10 @@ export async function planOpenProjectCustomEdits(boardId, tasks, cards, packages
     if (card.archived) continue;
     const task = byId.get(card.syncExternalId);
     const changes = [];
+    const agreed = new Set();
     for (const [name, selection] of Object.entries(task?.openProjectScalarSelections || {})) {
       const fieldMatches = (definitions.get(name) || []).filter(field => scalarFieldValue(field, selection) !== undefined);
-      if (fieldMatches.length !== 1 || fieldMatches[0].readOnly) continue;
+      if (fieldMatches.length !== 1) continue;
       const [field] = fieldMatches;
       const local = card.customFields?.find(value => value._id === field._id);
       const baseline = card.syncLastSource?.openProjectCustomFields?.find(value => value._id === field._id);
@@ -241,7 +242,8 @@ export async function planOpenProjectCustomEdits(boardId, tasks, cards, packages
           (selection.type === 'Formattable' && raw !== null && raw?.raw !== selection.value)) continue;
       const remote = scalarFieldValue(field, selection);
       const change = openProjectCustomFieldMerge(remote, local.value, baseline.value, field.type);
-      if (!change?.changed) continue;
+      if (change && !change.changed) agreed.add(selection.key);
+      if (!change?.changed || field.readOnly) continue;
       if (selection.key.startsWith('customComment')) {
         // Only the original imported comment can be edited in place.
         if (['String', 'Formattable'].includes(selection.type) && field.settings?.openProjectCommentKey === selection.key &&
@@ -259,7 +261,7 @@ export async function planOpenProjectCustomEdits(boardId, tasks, cards, packages
     for (const [name, refs] of Object.entries(task?.openProjectHierarchySelections || {})) {
       const field = choiceFields.get(name);
       const source = task.openProjectChoiceFieldTypes?.[name];
-      if (!field || field.readOnly || !source) continue;
+      if (!field || !source) continue;
       const { key, resource } = source;
       const binding = createHash('sha256').update(JSON.stringify([sourceKey, key])).digest('hex');
       if (field.settings.openProjectChoiceBinding !== binding) continue;
@@ -267,7 +269,10 @@ export async function planOpenProjectCustomEdits(boardId, tasks, cards, packages
       const baseline = card.syncLastSource?.openProjectCustomFields?.find(value => value._id === field._id);
       if (!local || baseline?.mapping !== JSON.stringify([key, resource])) continue;
       const remote = openProjectChoiceValue(field, refs);
-      if (remote === undefined || !openProjectCustomFieldMerge(remote, local.value, baseline.value, field.type)?.changed) continue;
+      if (remote === undefined) continue;
+      const change = openProjectCustomFieldMerge(remote, local.value, baseline.value, field.type);
+      if (change && !change.changed) agreed.add(key);
+      if (!change?.changed || field.readOnly) continue;
       const multi = field.type === 'dropdownMultiSelect';
       const ids = multi ? local.value : local.value === '' ? [] : [local.value];
       if (!Array.isArray(ids) || new Set(ids).size !== ids.length) continue;
@@ -277,7 +282,17 @@ export async function planOpenProjectCustomEdits(boardId, tasks, cards, packages
       const type = (multi ? '[]' : '') + openProjectChoiceTypes[resource];
       changes.push({ key, type, value: multi ? links : links[0] || { href: null }, linked: true, field });
     }
-    if (changes.length) edits.set(card._id, changes);
+    // A conflicting parent may already have been dropped above. Do not
+    // send its comment as an independent edit against a different value.
+    const planned = new Set(changes.map(change => change.key));
+    const safe = changes.filter(({ key }) => {
+      if (!key.startsWith('customComment')) return true;
+      const parent = key.replace('customComment', 'customField');
+      if (planned.has(parent) || agreed.has(parent)) return true;
+      return !card.syncLastSource.openProjectCustomFields.some(row =>
+        row.mapping?.startsWith('["' + parent + '",'));
+    });
+    if (safe.length) edits.set(card._id, safe);
   }
   return edits;
 }

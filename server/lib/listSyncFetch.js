@@ -1991,7 +1991,28 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       delete payload._links[field];
       warnings.push(`OpenProject ${assignmentNames[field]} changed before write-back; the remote assignments were preserved.`);
     }
+    // A comment-only edit still describes the value seen during planning.
+    // OpenProject can change a link without changing the lock version.
+    const sameCommentParent = key => {
+      if (!key.startsWith('customComment')) return true;
+      const parent = key.replace('customComment', 'customField');
+      if (parentKeys.has(parent)) return true; // Checked by its own update.
+      if (Object.hasOwn(workPackage._links || {}, parent)) {
+        return Object.hasOwn(current._links || {}, parent) &&
+          sameCustomChoice(current._links[parent], workPackage._links[parent] ?? { href: null }, servicePath);
+      }
+      if (!Object.hasOwn(workPackage, parent)) return true;
+      const original = workPackage[parent];
+      if (!Object.hasOwn(current, parent)) return false;
+      if (typeof original?.raw === 'string') return current[parent]?.raw === original.raw;
+      return JSON.stringify(current[parent]) === JSON.stringify(original);
+    };
     for (const { key, linked, matches } of customUpdates) {
+      if (!sameCommentParent(key)) {
+        delete payload[key];
+        warnings.push(`OpenProject changed the field for ${key} before write-back.`);
+        continue;
+      }
       const expected = (linked ? workPackage._links : workPackage)[key];
       const currentFields = linked ? current?._links : current;
       if (Object.hasOwn(currentFields || {}, key) && matches(current, expected)) continue;
