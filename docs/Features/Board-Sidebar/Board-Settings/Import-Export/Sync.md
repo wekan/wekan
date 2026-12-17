@@ -924,7 +924,11 @@ schema reference. OpenProject JSON export records this reference as
 
 For OpenProject, a board administrator can select **Custom Fields** to refresh
 the list, version, or hierarchy choices of an existing board-local dropdown.
-Sync matches fields by name and type. Once a shared OpenProject choice
+Sync matches fields by name and type. Each option needs a distinct WeKan
+ID and OpenProject link. If either is repeated, Sync keeps the current
+selection and skips write-back of the field and its paired comment.
+Repair the duplicate and sync again to resume updates.
+Once a shared OpenProject choice
 confirms the match, WeKan remembers the source connection and field ID.
 An imported choice field with a known OpenProject type and an empty
 catalog can also be matched by name and type. Sync records the connection and

@@ -1100,7 +1100,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         for (const { source: field, destination, selected, bind, requireBinding, bindEmpty } of matches) {
           const { definition, changed } = await mergeOpenProjectHierarchyChoices(
             list.boardId, field, destination, assertHierarchyAccess, { selected: scopedRun ? selected : undefined, bind, requireBinding, bindEmpty });
-          if (openProjectChoiceResource(definition) === openProjectChoiceResource(field)) definitions.set(field.name, definition);
+          const resource = openProjectChoiceResource(definition);
+          if (resource && resource === openProjectChoiceResource(field)) definitions.set(field.name, definition);
           if (changed) catalogsUpdated++;
         }
         result = { ...result, hierarchyCardsUpdated: await syncOpenProjectHierarchySelections({

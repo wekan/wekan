@@ -22,8 +22,20 @@ export function openProjectChoiceResource(field) {
       .exec(option?.openProjectHref)?.[1];
     return ['users', 'groups', 'placeholder_users'].includes(resource) ? 'principals' : resource;
   };
+  // Each selection needs one unambiguous mapping in both directions.
   const resource = resourceOf(options[0]);
-  return resource && options.every(option => resourceOf(option) === resource) ? resource : undefined;
+  if (!resource || (field.settings.openProjectEmptyChoiceResource &&
+      field.settings.openProjectEmptyChoiceResource !== resource)) return undefined;
+  const ids = new Set();
+  const links = new Set();
+  for (const option of options) {
+    if (typeof option?._id !== 'string' || !option._id || ids.has(option._id) ||
+        typeof option.openProjectHref !== 'string' || resourceOf(option) !== resource ||
+        links.has(option.openProjectHref)) return undefined;
+    ids.add(option._id);
+    links.add(option.openProjectHref);
+  }
+  return resource;
 }
 
 function importedChoiceId(fieldId, href) {
@@ -165,7 +177,8 @@ export async function mergeOpenProjectHierarchyChoices(boardId, source, destinat
     // A conditional append retains concurrent edits and makes re-imports idempotent.
     const id = importedChoiceId(destination._id, href);
     await assertCurrent();
-    const updated = await CustomFields.direct.updateAsync({ ...field, 'settings.dropdownItems.openProjectHref': { $ne: href } },
+    const updated = await CustomFields.direct.updateAsync({ ...field,
+      'settings.dropdownItems._id': { $ne: id }, 'settings.dropdownItems.openProjectHref': { $ne: href } },
       { $push: { 'settings.dropdownItems': { ...option, _id: id } } });
     if (updated) changed = true;
   }

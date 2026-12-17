@@ -167,6 +167,33 @@ describe('Jira and OpenProject mapped status List Sync', function () {
           reasonField.value = 'Clearing the channel';
           assert.deepEqual((await plan()).get(edited._id).map(change => change.key).sort(),
             ['customComment17', 'customComment19', 'customField19']);
+          // Neither a clear nor its paired comment may use an ambiguous catalog.
+          const catalog = await CustomFields.rawCollection().findOne({ _id: channel._id });
+          const options = catalog.settings.dropdownItems;
+          const originalOption = options.find(option => option._id === originalChannel);
+          const replaceOptions = dropdownItems => CustomFields.rawCollection().updateOne(
+            { _id: channel._id }, { $set: { 'settings.dropdownItems': dropdownItems } });
+          for (const duplicate of [
+            { ...originalOption, openProjectHref: '/api/v3/custom_options/999' },
+            { ...originalOption, _id: 'another-id' },
+          ]) {
+            await replaceOptions([...options, duplicate]);
+            assert.deepEqual((await plan()).get(edited._id).map(change => change.key), ['customComment17']);
+          }
+          const savedChannel = async () => (await read()).customFields.find(entry => entry._id === channel._id).value;
+          choice = 2;
+          await run(destination);
+          assert.equal(await savedChannel(), originalChannel);
+          await replaceOptions(options);
+          await run(destination);
+          const refreshed = await CustomFields.rawCollection().findOne({ _id: channel._id });
+          const newChoice = refreshed.settings.dropdownItems.find(option => option.openProjectHref === '/api/v3/custom_options/2');
+          assert.equal(await savedChannel(), newChoice._id);
+          choice = 1;
+          await run(destination);
+          assert.equal(await savedChannel(), originalChannel);
+          assert.deepEqual((await plan()).get(edited._id).map(change => change.key).sort(),
+            ['customComment17', 'customComment19', 'customField19']);
           choice = 2;
           assert.deepEqual((await plan()).get(edited._id).map(change => change.key), ['customComment17']);
           choice = 1;
