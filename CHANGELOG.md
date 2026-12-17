@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The recovered v13.67 and v13.68 **FreeBSD ARM64** ZIPs
+and single-file executables passed startup checks. All four served
+the sign-in page with bundled FerretDB.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.69 2026-12-17 WeKan ® release
 
 The recovered v13.66 **RISC-V Snaps** for WeKan and Ondra
