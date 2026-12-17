@@ -1737,8 +1737,17 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
             [key, property && property.name === undefined ? { ...property, name: schema[key]?.name } : property]));
           const previewComments = new Map();
           if (customScalars.length) applyScalarFields(rechecked, scalarFields, resolvedSchema, previewComments);
-          if (principals.length) await applyPrincipalFields(rechecked, principalFields, resolvedSchema, loadPrincipals, previewComments);
+          // Stable URLs can serve different choices after form validation.
+          // Share reads within this preview, never with the original lookup.
+          if (principals.length) {
+            principalChoices.clear();
+            principalNames.clear();
+            await applyPrincipalFields(rechecked, principalFields, resolvedSchema, loadPrincipals, previewComments);
+          }
           if (appliedChoices.length > principals.length) {
+            versionChoices.clear();
+            customChoiceCollections.clear();
+            customChoiceNames.clear();
             await applyChoiceFields(rechecked, choiceFields, resolvedSchema, loadChoices, previewComments);
           }
         }

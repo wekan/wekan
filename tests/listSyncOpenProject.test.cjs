@@ -3894,3 +3894,35 @@ test('OpenProject write-back verifies linked hierarchy and version catalogs for 
     }
   }
 });
+
+test('OpenProject rechecks the linked catalog before accepting a combined edit', async () => {
+  const { sameCustomChoice, sameScalarWorkValue } = await import('../models/lib/openProjectApiExport.js');
+  const { readOpenProjectVersionChoices } = await import('../models/lib/apiImport/openproject.js');
+  const catalog = '/api/v3/workspaces/5/versions';
+  const choice = { href: '/api/v3/versions/8' };
+  const upstream = { id: 41, lockVersion: 7, customField14: 'Old',
+    _links: { project: { href: '/api/v3/projects/5' }, customField9: { href: null } } };
+  const property = { type: 'Version', writable: true, _links: { allowedValues: { href: catalog } } };
+  const form = payload => ({ body: { _type: 'Form', _embedded: { payload, schema: {
+    customField9: property, customField14: { type: 'String', writable: true },
+  } } } });
+  const page = elements => ({ body: { _type: 'Collection', total: elements.length, _embedded: { elements } } });
+  const version = { id: 8, name: 'Spring', _links: { self: choice } };
+  const first = { lockVersion: 7, _links: { customField9: choice } };
+  const both = { ...first, customField14: 'New' };
+  for (const removed of [true, false]) {
+    const expected = removed ? first : both;
+    const { context, calls } = harness([
+      form(first), page([version]), form(both), page(removed ? [] : [version]),
+      { body: upstream }, { body: { id: 41, ...expected } },
+    ], { sameCustomChoice, sameScalarWorkValue, readOpenProjectVersionChoices });
+    const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream, {
+      openProjectCustomFields: [{ key: 'customField9', type: 'Version', value: choice, linked: true },
+        { key: 'customField14', type: 'String', value: 'New' }],
+    });
+    assert.equal(calls.filter(call => call.url.endsWith(catalog)).length, 2);
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), expected);
+    if (removed) assert.match(warning, /did not confirm the requested custom field customField14/);
+    else assert.equal(warning, undefined);
+  }
+});

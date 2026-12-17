@@ -501,7 +501,7 @@ test('exports imported user-valued fields using writable destination schemas and
   });
   assert.equal(result.created.length, 3);
   assert.equal(result.skippedWorkFields, 2, 'a partial assignment and a form rejection each count as one field');
-  assert.equal(sent.filter(row => row.path === principals).length, 1);
+  assert.equal(sent.filter(row => row.path === principals).length, 4, 'one lookup plus one per preview');
   const writes = sent.filter(row => row.path === '/api/v3/projects/5/work_packages');
   assert.deepEqual(writes.at(-1).body._links, { customField40: { href: '/api/v3/users/16' } });
   for (const { body } of writes.slice(0, 2)) {
@@ -2702,8 +2702,8 @@ test('OpenProject API export resolves bare destination option links before confi
           const created = packageResponse(saves.length);
           return { ...created, _links: { ...created._links, ...links } };
         });
-      assert.deepEqual(reads, [first, second], mode);
       const applied = ['unique', 'absolute'].includes(mode);
+      assert.deepEqual(reads, applied || mode === 'foreign' ? [first, second, first, second, first, second] : [first, second], mode);
       const expected = { subject: 'Review', ...(applied ? { _links: { customField7: { href: first } } } : {}) };
       assert.deepEqual(saves, [expected, expected], mode);
       if (applied) assert.deepEqual(forms.filter(body => body._links), [expected, expected]);
@@ -2863,8 +2863,8 @@ test('OpenProject API export confirms an untitled principal choice only when the
         const created = packageResponse(saves.length);
         return { ...created, _links: { ...created._links, ...confirmed } };
       });
-    assert.deepEqual(reads, [user, other]);
     const expected = ['unique', 'absolute'].includes(mode) ? { href: user } : undefined;
+    assert.deepEqual(reads, expected ? [user, other, user, other, user, other] : [user, other]);
     assert.deepEqual(saves, [expected, expected]);
     assert.equal(result.skippedWorkFields, expected ? undefined : 2);
   }
@@ -3086,7 +3086,7 @@ test('exports principal choices from later pages and skips incomplete catalogs',
         return { ...created, _links: { ...created._links, ...options.body._links } };
       });
     assert.equal(result.created.length, 1);
-    assert.deepEqual(offsets, [1, 1, 2]);
+    assert.deepEqual(offsets, applied || mode === 'foreign' ? [1, 1, 2, 1, 1, 2] : [1, 1, 2]);
     assert.deepEqual(submitted, applied ? { href: '/api/v3/users/12' } : undefined);
     assert.equal(result.skippedWorkFields, applied ? undefined : 1);
   }
@@ -3552,5 +3552,45 @@ test('Jira cascading selects require an exact OpenProject branch and labels use 
       ...(expected !== undefined ? { customField1: { href: expected === null ? null : path(expected) } } : {}),
       customField3: value ? [{ href: '/api/v3/custom_options/10' }] : [],
     }], mode + '/' + value);
+  }
+});
+
+test('OpenProject refreshes linked choices at preview even when the catalog URL is unchanged', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  for (const [type, resource, path] of [
+    ['Version', 'versions', '/api/v3/workspaces/5/versions'],
+    ['CustomField::Hierarchy::Item', 'custom_field_items', '/api/v3/custom_fields/8/items?project=5'],
+    ['CustomOption', 'custom_options'], ['User', 'users'], ['User', 'users', '/api/v3/principals'],
+  ]) {
+    for (const changed of [true, false]) {
+      const href = '/api/v3/' + resource + '/33';
+      const allowedValues = path ? { href: path } : [{ href }];
+      const schema = {
+        customField8: { name: 'Owner', type, writable: true, location: '_links', _links: { allowedValues } },
+        customComment8: { name: 'Reason', type: 'String', writable: true },
+      };
+      const field = { name: 'Owner', multi: false, complete: true, choices: [
+        { title: 'First', path: href, kind: resource },
+      ], comment: { name: 'Reason', value: 'Requested', type: 'text' } };
+      let reads = 0;
+      let sent;
+      await createOpenProjectWorkPackages(credentials, '5', [{
+        cardId: 'item', title: 'Review', [type === 'User' ? 'principalFields' : 'choiceFields']: [field],
+      }], async (url, { method, body }) => {
+        if (method === 'GET') {
+          assert.equal(url, credentials.url + (path || href));
+          const title = ++reads > 1 && changed ? 'Other' : 'First';
+          const item = { id: 33, _type: type, name: title, label: title, value: title, _links: { self: { href, title } } };
+          return path ? { _type: 'Collection', total: 1, _embedded: { elements: [item] } } : item;
+        }
+        if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema, payload: body } };
+        sent = structuredClone(body);
+        return { ...packageResponse(9), ...body };
+      });
+      assert.equal(reads, 2, type + ' ' + path);
+      assert.deepEqual(sent, { subject: 'Review', ...(changed ? {} : {
+        _links: { customField8: { href } }, customComment8: 'Requested',
+      }) }, type + ' ' + path);
+    }
   }
 });

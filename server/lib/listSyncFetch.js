@@ -1900,6 +1900,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       }
       return true;
     };
+    // A later form can change the choices behind the same catalog URL.
+    catalogs.clear();
     let confirmed = form?._type === 'Form' && !Object.keys(validationErrors || {}).length &&
       matchesFormWorkPackage(preview) && matches(preview) && await permits(schema?.[key]);
     for (const update of customUpdates) {
