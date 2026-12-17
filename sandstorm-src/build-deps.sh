@@ -177,6 +177,7 @@ cp -f "$REPO/sandstorm-src/startup-timing.js"              "$DEPS/startup-timing
 cp -f "$REPO/sandstorm-src/wait-for-port.js"               "$DEPS/wait-for-port.js"
 rm -f "$DEPS/start-memory.sh"
 cp -f "$REPO/sandstorm-src/migration-bridge.js"            "$DEPS/migration-bridge.js"
+cp -f "$REPO/snap-src/bin/repair-account-indexes.mjs"      "$DEPS/repair-account-indexes.mjs"
 cp -f "$REPO/snap-src/bin/migrate-mongo3-to-ferretdb.mjs"  "$DEPS/migrate-mongo3-to-ferretdb.mjs"
 # #6458: cpu-exec + qemu-user — run any binary that needs CPU features the
 # grain host lacks (e.g. AVX for MongoDB 5+) through qemu-user emulation.

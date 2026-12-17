@@ -410,6 +410,25 @@ async function runApp() {
   console.log('** Starting WeKan on FerretDB ...');
   await require('./wait-for-port')(DB_PORT);
   markStartup('ferretdb-listening');
+  // Pre-sparse SQLite grains have the right account index names but lack
+  // sparse metadata. Accounts packages create indexes before app migrations
+  // and a conflict there aborts Meteor before it can take over the HTTP port.
+  if (fs.existsSync(path.join(SQLITE_DIR, 'wekan.sqlite'))) {
+    const { repairAccountIndexes } = await import('./repair-account-indexes.mjs');
+    // Use the Meteor bundle's driver, not the legacy Mongo 3 migration driver.
+    const { MongoClient } = require(require.resolve('mongodb', { paths: [
+      path.join(APPROOT, 'programs/server/npm/node_modules/meteor/npm-mongo'),
+      path.join(APPROOT, 'programs/server/npm'),
+      path.join(APPROOT, 'programs/server'),
+    ] }));
+    const client = new MongoClient(process.env.MONGO_URL);
+    try {
+      await client.connect();
+      await repairAccountIndexes(client.db('wekan').collection('users'));
+    } finally {
+      await client.close();
+    }
+  }
   // The please-wait page keeps APP_PORT until Meteor binds it (above).
   markStartup('meteor-load-start');
   yieldPortOnListen();
