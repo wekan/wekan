@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/a1275d76227964120bf068c175580e8817a2ae35">Read OpenProject hierarchy choices across pages</a>. Thanks to xet7.</summary>
+
+Import, export and Sync now read later pages of a project's hierarchy
+catalog. This lets WeKan match a choice to its parent branch even when
+the two appear on separate pages. Tests cover duplicate labels, a
+second-page selection and rejection of repeated or inconsistent pages.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/eb5ba998d700433cfffcd5c379c06d68661c45d9">Check linked OpenProject catalogs before writing custom choices</a>. Thanks to xet7.</summary>
 
 Sync verifies hierarchy and version IDs against the current project's
