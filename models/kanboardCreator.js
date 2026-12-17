@@ -305,7 +305,8 @@ export class KanboardCreator {
       // Keep the values read by the API import
       // so the normal three-way merge can distinguish a rename from a local edit.
       if ([
-        'asana', 'azuredevopsapi', 'basecamp', 'businessmapapi', 'clickupapi', 'kanbanflow', 'linearapi', 'meistertaskapi', 'mondayapi',
+        'asana', 'azuredevopsapi', 'basecamp', 'businessmapapi', 'clickupapi', 'fizzyapi',
+        'kanbanflow', 'linearapi', 'meistertaskapi', 'mondayapi',
         'mslistsapi', 'notionapi', 'onenote', 'openproject', 'planeapi',
         'plannerapi', 'quireapi', 'taiga', 'teamworkapi', 'ticktickapi', 'todoistapi', 'wrikeapi', 'youtrackapi', 'zenkit',
       ].includes(cardToCreate.syncSourceType)) {
@@ -344,7 +345,7 @@ export class KanboardCreator {
         if (label) cardToCreate.labelIds.push(label._id);
       }
       if (cardToCreate.labelIds.length && [
-        'azuredevopsapi', 'businessmapapi', 'linearapi', 'meistertaskapi', 'notionapi', 'planeapi', 'plannerapi',
+        'azuredevopsapi', 'businessmapapi', 'fizzyapi', 'linearapi', 'meistertaskapi', 'notionapi', 'planeapi', 'plannerapi',
         'quireapi', 'teamworkapi', 'youtrackapi', 'zenkit',
       ].includes(cardToCreate.syncSourceType)) {
         cardToCreate.syncLabelIds = [...cardToCreate.labelIds];
@@ -379,7 +380,7 @@ export class KanboardCreator {
         syncChecklist = importedChecklistIdentity(cardSource.type, task, cardToCreate.syncSourceKey, cardId, plan.checklists[0]);
       }
       await insertImportedChecklists(plan.checklists, { boardId, cardId, now: this._now(), syncChecklist });
-      const urls = await this.createAttachments(task.attachments, { boardId, cardId, index });
+      const urls = await this.createAttachments(task.attachments, { boardId, cardId, index, syncSourceKey: cardToCreate.syncSourceKey });
       const comments = urls && Object.keys(urls).length
         ? plan.comments.map(comment => restorePortableAttachmentComment(comment, urls)) : plan.comments;
       await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user(),
@@ -417,11 +418,11 @@ export class KanboardCreator {
   // every upload, so the after-upload hook stores them in Admin Panel /
   // Attachments / Default Storage and checks their type and size. A file that
   // can not be fetched is recorded as a loss of the import, never fatal.
-  async createAttachments(attachments, { boardId, cardId, index }) {
+  async createAttachments(attachments, { boardId, cardId, index, syncSourceKey }, download) {
     if (!Meteor.isServer || !this.wantsAttachments || !Array.isArray(attachments) || !attachments.length) return;
     const urls = Object.create(null);
     const Attachments = require('/models/attachments').default;
-    const { downloadImportAttachment } = require('/models/lib/importAttachmentDownload');
+    const downloadImportAttachment = download || require('/models/lib/importAttachmentDownload').downloadImportAttachment;
     for (const att of attachments) {
       const lost = reason => this.losses.push({ path: `/tasks/${index}/attachments`, reason: `${att.name || 'attachment'}: ${reason}` });
       try {
@@ -430,11 +431,17 @@ export class KanboardCreator {
           lost(downloaded.lost);
           continue;
         }
+        const meta = { boardId, cardId, source: 'import' };
+        if (this.source === 'fizzyapi' && syncSourceKey && !att.file) {
+          const { planFizzyAttachments } = require('/server/lib/fizzySyncAttachments');
+          const [transfer] = planFizzyAttachments({ attachments: [att] }, [], syncSourceKey, attachmentAuth.get(this)?.url);
+          if (transfer) meta.syncUrl = transfer.syncUrl;
+        }
         const fileRef = await Attachments.writeAsync(downloaded.buffer, {
           fileName: att.name || 'attachment',
           type: downloaded.type || 'application/octet-stream',
           userId: this._user(),
-          meta: { boardId, cardId, source: 'import' },
+          meta,
         }, true);
         if (att.reference && fileRef?._id) {
           const { generateUniversalAttachmentUrl } = require('/models/lib/universalUrlGenerator');

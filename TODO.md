@@ -558,9 +558,9 @@ not have:
   [TickTick live checklist](releases/live-tests/README.md#ticktick-import-and-sync).
 - Verify attachments in Fizzy API import and List Sync against a publicly
   reachable CDN. Check that the copied files open in WeKan and match the
-  originals. The local SeaweedFS check verified Fizzy's signed S3 redirect
-  and exact bytes from the storage endpoint. Move an attached card between
-  mapped columns and check that its card ID, steps, and file copies are retained.
+  originals. Before the first Sync, rename the card in Fizzy, clear its tags
+  and move it between mapped columns. Edit a step locally. Verify that the
+  card and file IDs, local edits and step completion survive the move.
   Set `WEKAN_LIVE_FIZZY_ATTACHMENT_CARD` to compare attachment inventories
   in the board and mapped column reads before and after the move. See the
   [Fizzy live checklist](releases/live-tests/README.md#fizzy-import-and-sync).
