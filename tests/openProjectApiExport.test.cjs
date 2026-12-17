@@ -3467,7 +3467,7 @@ test('OpenProject JSON retains Jira choice controls without making display names
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
   const { jiraPortableFieldType } = await import('../models/lib/jiraCustomFieldTypes.js');
-  const controls = ['jiraVersion', 'jiraVersions', 'jiraRadio', 'jiraCheckboxes', 'jiraSelect', 'jiraMultiSelect'];
+  const controls = ['jiraVersion', 'jiraVersions', 'jiraRadio', 'jiraCheckboxes', 'jiraSelect', 'jiraMultiSelect', 'jiraCascade', 'jiraLabels'];
   const definitions = controls.map((jiraFieldType, index) => ({
     name: 'Channel ' + index, type: index % 2 ? 'dropdownMultiSelect' : 'dropdown',
     jiraFieldType, jiraSourceFieldName: 'Channel', showOnCard: true,
@@ -3482,7 +3482,8 @@ test('OpenProject JSON retains Jira choice controls without making display names
       })),
     });
     assert.deepEqual(Object.values(doc._embedded.schemas[0]).map(field => field.type),
-      ['Version', '[]Version', 'CustomOption', '[]CustomOption', 'CustomOption', '[]CustomOption']);
+      ['Version', '[]Version', 'CustomOption', '[]CustomOption', 'CustomOption', '[]CustomOption',
+        'CustomField::Hierarchy::Item', '[]CustomOption']);
     if (scoped) assert.ok(doc.wekanCustomFieldDefinitions.every(field => !Object.hasOwn(field, 'showOnCard')));
     const parsed = parseOpenProject(JSON.parse(JSON.stringify(doc)));
     assert.equal(parsed.tasks[0].openProjectChoiceFieldTypes, undefined);
@@ -3504,4 +3505,52 @@ test('OpenProject JSON retains Jira choice controls without making display names
   { allowLinkedCatalogs: true, fieldDefinitions: [definitions[0]] });
   assert.equal(jiraPortableFieldType(fields[0]), undefined);
   assert.equal(fields[0].settings.jiraSourceFieldName, undefined);
+});
+
+test('Jira cascading selects require an exact OpenProject branch and labels use list options', async () => {
+  const { openProjectExportChoiceFields, createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const { jiraCascadeChoice } = await import('../models/lib/jiraCascadingSelect.js');
+  const parent = 'Design › UI';
+  const definitions = [
+    { _id: 'area', name: 'customfield_16', type: 'dropdown', settings: { jiraSourceFieldName: 'Channel', jiraCascade: true, dropdownItems: [
+      { _id: 'both', name: jiraCascadeChoice({ value: parent, child: { value: 'Review' } }) },
+      { _id: 'root', name: jiraCascadeChoice({ value: parent }) },
+      { _id: 'bad', name: 'A › B › C' },
+    ] } },
+    { _id: 'labels', name: 'customfield_17', type: 'dropdownMultiSelect', settings: { jiraSourceFieldName: 'Channel', jiraLabels: true,
+      dropdownItems: [{ _id: 'tag', name: 'beta' }] } },
+  ];
+  const path = id => '/api/v3/custom_field_items/' + id;
+  const entry = (id, label, parentId) => ({ label, _links: { self: { href: path(id) },
+    ...(parentId ? { parent: { href: path(parentId) } } : {}) } });
+  for (const [mode, value, expected] of [
+    ['normal', 'both', 2], ['normal', 'root', 1], ['deep', 'both'], ['deep', 'root'],
+    ['missing', 'both'], ['ambiguous', 'both'], ['normal', 'bad'], ['normal', '', null],
+  ]) {
+    const choices = [entry(3, 'Other'), entry(4, 'Review', 3), entry(2, 'Review', 1)];
+    if (mode !== 'missing') choices.push(entry(1, parent, mode === 'deep' ? 3 : undefined));
+    if (mode === 'ambiguous') choices.push(entry(5, 'Review', 1));
+    const schema = {
+      customField1: { name: 'Channel', writable: true, type: 'CustomField::Hierarchy::Item',
+        _embedded: { allowedValues: choices } },
+      customField2: { name: 'Channel', writable: true, type: 'CustomOption' },
+      customField3: { name: 'Channel', writable: true, type: '[]CustomOption',
+        _links: { allowedValues: [{ href: '/api/v3/custom_options/10', title: 'beta' }] } },
+      customField4: { name: 'Channel', writable: true, type: '[]Version' },
+    };
+    const choiceFields = openProjectExportChoiceFields({ customFields: [
+      { _id: 'area', value }, { _id: 'labels', value: value ? ['tag'] : [] },
+    ] }, definitions);
+    const saved = [];
+    await createOpenProjectWorkPackages(credentials, '5', [{ cardId: 'item', title: 'Review', choiceFields }],
+      async (url, { body }) => {
+        if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema, payload: body } };
+        saved.push(body._links);
+        return { ...packageResponse(1), _links: { ...packageResponse(1)._links, ...body._links } };
+      });
+    assert.deepEqual(saved, [{
+      ...(expected !== undefined ? { customField1: { href: expected === null ? null : path(expected) } } : {}),
+      customField3: value ? [{ href: '/api/v3/custom_options/10' }] : [],
+    }], mode + '/' + value);
+  }
 });

@@ -4,7 +4,7 @@ import { ALLOWED_BOARD_COLORS } from '../../config/const.js';
 import { MAX_BOARD_ANNOUNCEMENT } from './boardAnnouncement.js';
 import { isValidCustomColors } from './themeCategories.js';
 import { normalizePolicy } from './boardFlowPolicies.js';
-import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
+import { OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 'use strict';
 
 // What KanboardCreator writes for one normalized task, decided without a
@@ -595,7 +595,7 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
     const choice = allowLinkedCatalogs && jiraChoiceSchema(entry.jiraFieldType, field.type);
     const resource = field.settings?.openProjectEmptyChoiceResource;
     const portableChoice = choice && !field.settings?.dropdownItems?.some(item => item.openProjectHref) &&
-      (!resource || resource === (choice === 'Version' ? 'versions' : 'custom_options'));
+      (!resource || OPENPROJECT_CHOICE_TYPES_BY_RESOURCE[resource] === choice);
     if ((jira || portableChoice) && validJiraSourceFieldName(entry.jiraSourceFieldName)) {
       field.settings = { ...field.settings, jiraSourceFieldName: entry.jiraSourceFieldName };
     }

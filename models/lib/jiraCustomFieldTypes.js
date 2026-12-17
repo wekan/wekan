@@ -25,9 +25,10 @@ export function jiraPortableFieldType(field) {
   }
 }
 
-// OpenProject represents these Jira controls as version pickers or list options.
+// OpenProject represents these Jira controls as version pickers, hierarchies or list options.
 export function jiraChoiceSchema(kind, type) {
   if (JIRA_PORTABLE_FIELD_TYPES.get(kind) !== type) return;
   if (['jiraVersion', 'jiraVersions'].includes(kind)) return 'Version';
-  if (['jiraSelect', 'jiraMultiSelect', 'jiraRadio', 'jiraCheckboxes'].includes(kind)) return 'CustomOption';
+  if (kind === 'jiraCascade') return 'CustomField::Hierarchy::Item';
+  if (['jiraSelect', 'jiraMultiSelect', 'jiraRadio', 'jiraCheckboxes', 'jiraLabels'].includes(kind)) return 'CustomOption';
 }

@@ -35,6 +35,11 @@ describe('Jira choice types', function () {
     schema.customfield_15 = { type: 'array', items: 'version', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:multiversion' };
     fields.customfield_14 = { id: '90', name: 'Spring' };
     fields.customfield_15 = [{ id: '91', name: 'Winter' }, { id: '90', name: 'Spring' }];
+    names.customfield_16 = names.customfield_17 = 'Channel';
+    schema.customfield_16 = { type: 'option-with-child', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:cascadingselect' };
+    schema.customfield_17 = { type: 'array', items: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:labels' };
+    fields.customfield_16 = { value: 'Design › UI', child: { value: 'Review' } };
+    fields.customfield_17 = ['beta', 'stable'];
     let doc = { board: { name: 'Channels' }, names, schema, issues: [{ key: 'CH-1', fields }] };
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'jira-' + actor, profile: {} });
@@ -45,6 +50,7 @@ describe('Jira choice types', function () {
         const definitions = await CustomFields.rawCollection().find({ boardIds: boardId }).toArray();
         const values = jiraExportCustomFields(card, new Map(definitions.map(field => [field._id, field])));
         assert.deepEqual(Object.fromEntries(values.filter(row => row.name === 'Channel').map(row => [row.type, row.value])), {
+          jiraCascade: fields.customfield_16, jiraLabels: fields.customfield_17,
           jiraVersion: 'Spring', jiraVersions: ['Winter', 'Spring'],
           jiraSelect: 'Option 0', jiraRadio: 'Option 1', jiraMultiSelect: ['Option 2'], jiraCheckboxes: ['Option 3'],
         });

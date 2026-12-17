@@ -2,7 +2,8 @@ import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkE
 import { wekanAttachmentLinkExporter } from './portableAttachments.js';
 import { openProjectApiHeaders, openProjectApiPath, confirmsOpenProjectComment, matchesOpenProjectPhase, normalizeOpenProjectTimeEntryLinks, normalizeOpenProjectWorkPackagePaths, readOpenProjectAssignableSprints, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, readOpenProjectCustomPrincipal, readOpenProjectCustomVersion, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectHierarchyChoices, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
 import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.js';
-import { jiraPortableFieldType } from './jiraCustomFieldTypes.js';
+import { jiraCascadeSelection } from './jiraCascadingSelect.js';
+import { jiraChoiceSchema, jiraPortableFieldType, validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
 import { openProjectDestinationFieldAliases, pairedExportName } from './openProjectFieldNames.js';
@@ -318,8 +319,10 @@ export function openProjectExportChoiceFields(card, definitions) {
         !['dropdown', 'dropdownMultiSelect'].includes(field.type)) return [];
     const multi = field.type === 'dropdownMultiSelect';
     const jiraType = jiraPortableFieldType(field);
-    const sourceType = ['jiraVersion', 'jiraVersions'].includes(jiraType) ? 'Version'
-      : ['jiraSelect', 'jiraMultiSelect', 'jiraRadio', 'jiraCheckboxes'].includes(jiraType) ? 'CustomOption' : undefined;
+    const sourceType = jiraChoiceSchema(jiraType, field.type);
+    const sourceName = field.settings?.jiraSourceFieldName;
+    const name = sourceType && validJiraSourceFieldName(sourceName) ? sourceName : field.name;
+    if (reservedScalarNames.has(name)) return [];
     const selected = multi ? value : [value];
     if (!Array.isArray(selected)) return [];
     const options = new Map((field.settings?.dropdownItems || []).map(item => [item._id, item]));
@@ -328,14 +331,21 @@ export function openProjectExportChoiceFields(card, definitions) {
       const clearType = sourceType || (sourcePaths.length
         ? Object.entries(customChoicePaths).find(([, pattern]) => sourcePaths.every(path => pattern.test(path)))?.[0]
         : OPENPROJECT_CHOICE_TYPES_BY_RESOURCE[field.settings?.openProjectEmptyChoiceResource]);
-      return Object.hasOwn(customChoicePaths, clearType) ? [{ name: field.name, multi, ...commentFor(field), choices: [], clearType }] : [];
+      return Object.hasOwn(customChoicePaths, clearType) ? [{ name, multi, ...commentFor(field), choices: [], clearType }] : [];
     }
     const items = selected.map(id => options.get(id));
     if (items.some(item => isOpenProjectPrincipalPath(openProjectChoicePath(item?.openProjectHref)))) return [];
     const hierarchy = customChoicePaths['CustomField::Hierarchy::Item'];
     const byPath = new Map([...options.values()].filter(item => hierarchy.test(item.openProjectHref || ''))
       .map(item => [item.openProjectHref, { href: item.openProjectHref, title: item.name, parent: item.openProjectParentHref }]));
-    return [{ name: field.name, multi, ...(sourceType ? { sourceType } : {}), ...commentFor(field), choices: items.map(item => {
+    return [{ name, multi, ...(sourceType ? { sourceType } : {}), ...commentFor(field), choices: items.map(item => {
+      if (jiraType === 'jiraCascade') {
+        const selection = jiraCascadeSelection(item?.name);
+        if (!selection) return {};
+        const trail = [selection.value];
+        if (selection.child) trail.push(selection.child.value);
+        return { title: trail.at(-1), trail, exactBranch: true };
+      }
       const path = openProjectChoicePath(item?.openProjectHref);
       const trail = openProjectHierarchyTrail(byPath.get(path), byPath);
       return { title: item?.name, path, ...(trail ? { trail } : {}) };
@@ -376,9 +386,12 @@ async function applyChoiceFields(body, fields, schema, loadChoices, comments) {
         choices.some(choice => typeof choice.title !== 'string' || !choice.title.trim())) continue;
     const allowed = await loadChoices(key, type, property, path);
     if (!allowed) continue;
-    const links = choices.map(({ title, trail }) => {
+    const links = choices.map(({ title, trail, exactBranch }) => {
       let matches = allowed.filter(choice => choice.titles.includes(title));
-      if (type === 'CustomField::Hierarchy::Item' && trail) {
+      if (exactBranch) {
+        matches = matches.filter(choice => choice.branch?.length === trail.length &&
+          choice.branch.every((name, index) => name === trail[index]));
+      } else if (type === 'CustomField::Hierarchy::Item' && trail) {
         if (matches.some(choice => !choice.trail)) return undefined;
         matches = matches.filter(choice => choice.trail.length >= trail.length &&
           choice.trail.slice(-trail.length).every((name, index) => name === trail[index]));
@@ -1467,7 +1480,15 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         if (byPath.has(href) || (parentLink != null && !path.test(parent))) return undefined;
         byPath.set(href, { href, title: item.label ?? item.name ?? item._links.self.title, parent });
       }
-      return eligible.map(choice => ({ ...choice, trail: openProjectHierarchyTrail(byPath.get(choice.href), byPath) }));
+      return eligible.map(choice => {
+        const item = byPath.get(choice.href);
+        const parent = byPath.get(item?.parent);
+        // Jira cascading selects have at most two levels. A missing ancestor
+        // or a deeper branch cannot confirm a matching parent and child.
+        const branch = !item ? undefined : !item.parent ? [item.title]
+          : parent && !parent.parent ? [parent.title, item.title] : undefined;
+        return { ...choice, trail: openProjectHierarchyTrail(item, byPath), branch };
+      });
     }
     if (type !== 'CustomOption' && type !== 'Version') return eligible;
     const readName = type === 'Version' ? readOpenProjectCustomVersion : readOpenProjectCustomOption;

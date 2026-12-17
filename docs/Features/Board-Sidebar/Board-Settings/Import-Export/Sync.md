@@ -657,10 +657,17 @@ including empty selections. It stores version names without OpenProject
 resource URLs. A mixed catalog exports as an ordinary dropdown in JSON.
 
 In the other direction, OpenProject JSON uses version fields for Jira
-version pickers and list options for selects, radio buttons and checkboxes.
+version pickers, hierarchy fields for cascading selects and list options
+for selects, radio buttons, checkboxes and custom labels.
 WeKan records the original control and source name in the file so that
 reimport keeps same-name controls separate. Choices with only a title
 remain display values until matched to destination options.
+
+During API export, a Jira cascading select must match a unique OpenProject
+root or a root and its direct child. WeKan skips the field if it cannot
+confirm that branch. Custom labels must all match list options. When a
+name collision made WeKan use a Jira field ID as the local name, export
+uses the original title and the destination field type.
 
 Jira radio buttons import as single-select dropdowns, and checkboxes import
 as multi-select dropdowns. Jira JSON keeps the original control type.
