@@ -106,8 +106,8 @@ Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
 Zenkit and Microsoft Lists** to existing cards.
 The recovered v13.67 and v13.68 FreeBSD ARM64 packages, v13.67 Linux
 ARM64 ZIP and both v13.67 glibc AppImages passed startup checks.
-The v13.67 Linux amd64 and ARM64
-single-file executables each passed all 22 Chromium checks.
+The v13.67 single-file executables for Linux amd64, Linux ARM64 and
+macOS ARM64 each passed all 22 Chromium checks.
 
 This release fixes the following import and Sync issues:
 
@@ -233,6 +233,17 @@ the parent story or default column during import.
 </details>
 
 This release fixes the following release packaging issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/bef12fd38c7d11f9aff7df3e59d9fb5aece1fadd">Verify the recovered v13.67 macOS ARM64 packages</a>. Thanks to xet7.</summary>
+
+Rebuilt the ZIP and single-file executable from the published amd64
+ZIP and verified both SHA-256 checksums. On Apple Silicon both started
+with bundled FerretDB and returned HTTP 200 for `/`, `/healthz` and
+`/sign-in`. The ad-hoc signed executable passed all 22 Chromium checks
+with the release workflow's polling interval and attachment directory.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/81a004e2a7ddf09a0f13a2e4aa9257c7caf14665">Recover the v13.67 x86_64 and aarch64 glibc AppImages</a>. Thanks to xet7.</summary>
