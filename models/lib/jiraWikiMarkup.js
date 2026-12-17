@@ -746,7 +746,7 @@ function adfListToMarkdown(node, readText, alternateMarker = false) {
     const nestedFirst = (startsWithNestedList && firstContent === 0) || undefined;
     if (listId || itemId || nestedFirst) {
       const codeFirst = visibleChildren[0]?.type === 'codeBlock' || undefined;
-      const metadata = encodeURIComponent(JSON.stringify({ listId, itemId, codeFirst, nestedFirst }));
+      const metadata = encodeURIComponent(JSON.stringify({ listId, itemId, codeFirst, nestedFirst, task: item[taskMarker] }));
       const ids = `<span data-jira-list-ids="${metadata}"></span>`;
       return codeFirst || nestedFirst ? [marker + ids, '', ...[first, ...rest].map(line => line ? indent + line : '')].join('\n')
         : [marker + ids + first, ...rest.map(line => line ? indent + line : '')].join('\n');
@@ -794,7 +794,8 @@ function adfTableCellMarkdown(cell, readText) {
       const listId = validJiraAdfLocalId(block.attrs?.localId) ? ` data-jira-list-id="${encodeURIComponent(block.attrs.localId)}"` : '';
       const items = block.content.map(item => {
         const itemId = validJiraAdfLocalId(item.attrs?.localId) ? ` data-jira-list-item-id="${encodeURIComponent(item.attrs.localId)}"` : '';
-        return '<li' + itemId + '>' + item.content.map(blockMarkup).join('') + '</li>';
+        const task = item[taskMarker] ? ` data-jira-task="${item[taskMarker]}"` : '';
+        return '<li' + itemId + task + '>' + item.content.map(blockMarkup).join('') + '</li>';
       });
       return '<' + tag + start + listId + '>' + items.join('') + '</' + tag + '>';
     }
@@ -1210,6 +1211,7 @@ function embeddedLinkMarkdown(node, scope, index) {
 }
 
 const mediaMarker = Symbol();
+const taskMarker = Symbol();
 
 // Convert Markdown-capable nodes before the plain reader joins the document.
 function adfWithMarkdown(node, readText, alternateListMarker = false) {
@@ -1363,7 +1365,8 @@ export function jiraTaskListBullets(block) {
         (p.marks?.length && jiraAdfTextLayout(p)?.type !== 'fontSize'))) return block;
     const [first, ...rest] = paragraphs;
     const text = (item.attrs.state === 'DONE' ? '☑' : '☐') + (first.content?.length ? ' ' : '');
-    content.push({ type: 'listItem', attrs: { localId: id }, content: [
+    const count = item.type === 'blockTaskItem' ? paragraphs.length : 0;
+    content.push({ type: 'listItem', attrs: { localId: id }, [taskMarker]: item.attrs.state + '-' + count, content: [
       { ...first, content: [{ type: 'text', text }, ...(first.content || [])] }, ...rest,
     ] });
   }

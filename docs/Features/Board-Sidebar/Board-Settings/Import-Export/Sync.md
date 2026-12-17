@@ -1198,6 +1198,10 @@ list in its original container. Keep the symbols, indentation, paragraph
 boundaries, item order and ID markers intact. Change completion in Jira.
 Sync skips description write-back for tasks containing unsupported
 extensions or a sublist without a preceding parent task.
+When creating a new issue, Jira Cloud export uses the task markers from
+import to recreate open and completed tasks. Older imports without these
+markers export as ordinary bullets. Sync can still recover their task
+states from the original issue.
 Use `<u>text</u>` for inline underline in either format. On Data Center, use
 `<cite>title</cite>` for an inline citation. A fenced block with the info
 string `noformat` writes back as a literal `{noformat}` block. Explicit Markdown

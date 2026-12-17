@@ -468,7 +468,9 @@ Completed import, export and sync changes are recorded in the
     completed tasks, including a subtask with multiple paragraphs. Confirm
     Jira retains each task ID, parent, paragraph boundary and state.
     Repeat inside a panel, disclosure, table cell and ordinary list item,
-    adding a paragraph before the container during the edit.
+    adding a paragraph before the container during the edit. Export to
+    a new Cloud issue and verify that Jira shows the same open, completed
+    and nested tasks, including tasks in table cells.
     Run the read-only check with `WEKAN_LIVE_JIRA_SMALL_TEXT_ISSUE`, then
     verify a live text edit in a small paragraph inside a panel, list item,
     expandable section and table disclosure. Confirm Jira retains the size.

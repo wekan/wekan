@@ -585,7 +585,8 @@ const wikiParagraphQuoteMarker = /^<div data-jira-quote-paragraph="([01]):([01])
 const jiraQuoteStart = /^<blockquote(?: data-jira-quote-id="([^"<>\s]+)")?>$/;
 const jiraRuleTag = /^<hr(?: data-jira-rule-id="([^"<>\s]+)")?\s*\/?>$/;
 const jiraCellListStart = /^<(ul|ol)(?: start="(0|[1-9]\d{0,15})")?(?: data-jira-list-id="([^"<>\s]+)")?>$/;
-const jiraCellListItemStart = /^<li(?: data-jira-list-item-id="([^"<>\s]+)")?>$/;
+const taskMarker = Symbol();
+const jiraCellListItemStart = /^<li(?: data-jira-list-item-id="([^"<>\s]+)")?(?: data-jira-task="([^"<>\s]+)")?>$/;
 const jiraListIdsTag = /^<span data-jira-list-ids="([^"<>\s]+)">$/;
 const nestedExpandStart = /^<details data-jira-expand="nested"(?: data-jira-expand-id="([^"<>\s]+)")?>$/;
 
@@ -640,7 +641,7 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGro
         while (index < tokens.length && !isHtml(tokens[index], '</li>')) blocks.push(media.read() ?? readCellBlock(false));
         media.verify();
         if (!supportedListItem(blocks) || !isHtml(tokens[index++], '</li>')) unsupported();
-        content.push({ type: 'listItem', ...(item[1] ? { attrs } : {}), content: blocks });
+        content.push({ type: 'listItem', ...(item[2] ? { [taskMarker]: item[2] } : {}), ...(item[1] ? { attrs } : {}), content: blocks });
       }
       if (!content.length || !isHtml(tokens[index++], '</' + tag + '>')) unsupported();
       const attrs = { ...(order === undefined ? {} : { order }), ...readLocalIdAttribute(listId) };
@@ -1139,7 +1140,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
             if (end?.type !== 'html_inline' || end.content !== '</span>') unsupported();
             inline.children = inline.children.slice(2);
           }
-          let itemId;
+          let itemId, task;
           let codeFirst;
           let nestedFirst;
           if (marker) {
@@ -1151,7 +1152,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
               unsupported();
             }
             if (!ids || typeof ids !== 'object' || Array.isArray(ids) ||
-                Object.keys(ids).some(key => !['listId', 'itemId', 'codeFirst', 'nestedFirst'].includes(key)) ||
+                Object.keys(ids).some(key => !['listId', 'itemId', 'codeFirst', 'nestedFirst', 'task'].includes(key)) ||
                 (Object.hasOwn(ids, 'listId') && (items.length || !validJiraAdfLocalId(ids.listId))) ||
                 (Object.hasOwn(ids, 'itemId') && !validJiraAdfLocalId(ids.itemId)) ||
                 (Object.hasOwn(ids, 'codeFirst') && ids.codeFirst !== true) ||
@@ -1159,6 +1160,8 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
                 (ids.nestedFirst && ids.codeFirst) || !(ids.listId || ids.itemId || ids.nestedFirst)) unsupported();
             listId = ids.listId ?? listId;
             itemId = ids.itemId;
+            if (Object.hasOwn(ids, 'task') && (typeof ids.task !== 'string' || !ids.task)) unsupported();
+            task = ids.task;
             codeFirst = ids.codeFirst;
             nestedFirst = ids.nestedFirst;
             inline.children = inline.children.slice(2);
@@ -1181,7 +1184,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
             trailing: decodeURIComponent(spacing[3]),
           }
             : itemId ? { localId: itemId } : undefined;
-          items.push({ type: 'listItem', ...(itemAttrs ? { attrs: itemAttrs } : {}), content: children });
+          items.push({ type: 'listItem', ...(task ? { [taskMarker]: task } : {}), ...(itemAttrs ? { attrs: itemAttrs } : {}), content: children });
         }
         if (tokens[index++]?.type !== close) unsupported();
         const dashList = wiki && !ordered && token.markup === '+';
@@ -1234,6 +1237,31 @@ function preserveJiraCodeLineEndings(previous, doc) {
   }
 }
 
+// When creating a new issue there is no remote document to supply the
+// task types and states. Only explicit import markers identify Jira tasks.
+function exportedTaskTemplate(block, seen) {
+  function claim(node) {
+    const id = node.attrs?.localId;
+    if (!validJiraAdfLocalId(id) || seen.has(id)) unsupported();
+    seen.add(id);
+  }
+  if (block.type !== 'bulletList') unsupported();
+  claim(block);
+  const content = [];
+  for (const item of block.content) {
+    claim(item);
+    const match = /^(TODO|DONE)-(0|[1-9]\d{0,8})$/.exec(item[taskMarker]);
+    if (!match) unsupported();
+    const count = Number(match[2]);
+    if (count > item.content.length) unsupported();
+    content.push({ type: count ? 'blockTaskItem' : 'taskItem',
+      attrs: { localId: item.attrs.localId, state: match[1] },
+      content: count ? item.content.slice(0, count) : [] });
+    for (const child of item.content.slice(count || 1)) content.push(exportedTaskTemplate(child, seen));
+  }
+  return { type: 'taskList', attrs: block.attrs, content };
+}
+
 function restoreTaskList(block, original) {
   if (block?.type !== 'bulletList' || block.attrs?.localId !== original.attrs.localId) unsupported();
   const content = [];
@@ -1241,9 +1269,12 @@ function restoreTaskList(block, original) {
   for (const item of block.content) {
     const task = original.content[index++];
     if (!task || task.type === 'taskList' || item.attrs?.localId !== task.attrs.localId) unsupported();
-    const count = task.type === 'blockTaskItem' ? task.content.length : 1;
+    const blockCount = task.type === 'blockTaskItem' ? task.content.length : 0;
+    if (item[taskMarker] && item[taskMarker] !== task.attrs.state + '-' + blockCount) unsupported();
+    const count = blockCount || 1;
     const paragraphs = item.content.slice(0, count);
-    if (paragraphs.length !== count || paragraphs.some(p => p.type !== 'paragraph')) unsupported();
+    if (paragraphs.length !== count || paragraphs.some(p => p.type !== 'paragraph' ||
+        (p.marks?.length && jiraAdfTextLayout(p)?.type !== 'fontSize'))) unsupported();
     const [paragraph] = paragraphs;
     const [first, ...rest] = paragraph.content || [];
     const symbol = task.attrs.state === 'DONE' ? '☑' : '☐';
@@ -1291,15 +1322,17 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
     return node;
   });
   const doc = markdownToAdf(markdown, { inlineCards, rootMedia, mediaByExpand, mediaByContainer, mediaByCell, inlineMedia, mediaReferencesAsText });
+  let hasTaskMarkers = false;
   // ADF allows small paragraphs only in specific containers.
-  const checkFontSize = node => {
+  const checkParagraphsAndTasks = node => {
     for (const child of node?.content || []) {
+      if (child[taskMarker]) hasTaskMarkers = true;
       if (child.marks?.some(mark => mark.type === 'fontSize') &&
           (child.type !== 'paragraph' || !['panel', 'listItem', 'expand', 'nestedExpand'].includes(node.type))) unsupported();
-      checkFontSize(child);
+      checkParagraphsAndTasks(child);
     }
   };
-  checkFontSize(doc);
+  checkParagraphsAndTasks(doc);
   if (previous !== null) {
     const tableMarkers = node => (node?.content || []).flatMap(child =>
       child.type === 'table' ? [[
@@ -1333,15 +1366,20 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
     if (previousMarkers.some(markers => markers.some(Boolean)) &&
         JSON.stringify(previousMarkers) !== JSON.stringify(tableMarkers(doc))) unsupported();
   }
-  if (taskLists.size) {
+  if (taskLists.size || hasTaskMarkers) {
+    const seen = new Set();
     const restored = mapJiraTaskLists(doc, (block, path) => {
+      if (previous === null && block.content.some(item => item[taskMarker])) {
+        return restoreTaskList(block, exportedTaskTemplate(block, seen));
+      }
       const original = taskLists.get(block.attrs?.localId);
       if (!original) return block;
       if (original.path !== path) unsupported();
       taskLists.delete(block.attrs.localId);
       return restoreTaskList(block, original.block);
     });
-    if (taskLists.size) unsupported();
+    const remaining = node => node[taskMarker] || node.content?.some(remaining);
+    if (taskLists.size || remaining(restored)) unsupported();
     return restored;
   }
   return doc;

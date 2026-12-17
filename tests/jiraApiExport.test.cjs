@@ -2181,3 +2181,53 @@ test('Jira custom version pickers resolve destination IDs and reject incomplete 
     assert.equal(result.skippedWorkFields, 5);
   }
 });
+
+test('Jira Cloud exports imported tasks as tasks without an existing destination issue', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack.js');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'fixture' };
+  const text = value => ({ type: 'text', text: value });
+  const list = (localId, ...content) => ({ type: 'taskList', attrs: { localId }, content });
+  const task = (localId, state) => ({ type: 'taskItem', attrs: { localId, state }, content: [text('Draft')] });
+  const original = { version: 1, type: 'doc', content: [
+    list('tasks', task('first', 'TODO'), list('nested', task('child', 'DONE')),
+      { type: 'blockTaskItem', attrs: { localId: 'block', state: 'TODO' },
+        content: [{ type: 'paragraph', content: [text('One')] }, { type: 'paragraph', content: [text('Two')] }] }),
+    { type: 'table', content: [{ type: 'tableRow', content: [
+      { type: 'tableHeader', content: [list('cell', task('inside', 'DONE'))] },
+    ] }] },
+    { type: 'bulletList', attrs: { localId: 'plain' }, content: [{ type: 'listItem', attrs: { localId: 'ordinary' },
+      content: [{ type: 'paragraph', content: [text('☐ Ordinary')] }] }] },
+  ] };
+  const description = sanitizeInput(jiraTextToMarkdown(original, adfPlainText).replace('Draft', 'Publish'),
+    { allowJiraCloudNodes: true, allowJiraTextColor: true });
+  const expected = structuredClone(original);
+  expected.content[0].content[0].content[0].text = 'Publish';
+  assert.deepEqual(jiraCloudDescription(description, null), expected);
+  assert.throws(() => jiraCloudDescription(description.replace('☐ Publish', '☑ Publish'), null), /formatting/);
+  assert.throws(() => jiraCloudDescription(description.replace('first', 'child'), null), /formatting/);
+  for (const damaged of [
+    description.replace('TODO-2', 'TODO-3'),
+    description.replace('data-jira-task="DONE-0"', 'data-jira-task="unknown"'),
+    description.replace('TODO-0', 'DONE-0'),
+  ]) {
+    assert.notEqual(damaged, description);
+    assert.throws(() => jiraCloudDescription(damaged, null), /formatting/);
+  }
+  // Older cards have stable list IDs but no task marker. Sync can still
+  // recover their tasks from the original Jira document.
+  const legacy = description.replace(/%2C%22task%22%3A%22(?:TODO|DONE)-\d+%22/g, '')
+    .replace(' data-jira-task="DONE-0"', '');
+  assert.deepEqual(jiraCloudDescription(legacy, original), expected);
+  assert.equal(jiraCloudDescription(legacy, null).content[0].type, 'bulletList');
+  const result = await createJiraIssues(credentials, 'PROJ', '10000',
+    [{ cardId: 'one', title: 'Issue', description }], async (_endpoint, { method, body }) => {
+      if (method === 'GET') return { startAt: 0, total: 1, fields: [{ fieldId: 'description' }] };
+      assert.deepEqual(body.fields.description, expected);
+      return { key: 'PROJ-9', id: '10003' };
+    });
+  assert.deepEqual(result.created, [{ cardId: 'one', id: 'PROJ-9' }]);
+});
