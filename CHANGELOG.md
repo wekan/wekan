@@ -13,8 +13,8 @@ for testing. The recovered macOS Bun ZIPs and standalone executables
 passed browser and connection tests on Apple Silicon and under Rosetta.
 Twelve recovered Snaps passed file checks and await Linux startup tests.
 Jira and OpenProject exports and OpenProject Sync skip ambiguous options.
-Jira imports keep privacy, archive and deletion records. Exports can
-fill single-project pickers.
+Jira imports keep privacy, archive and deletion records. Project pickers
+retain their type through import and export.
 Board Sync can now put Redmine bugs and features in separate lists.
 Jira Cloud code blocks keep their wrapping and line-number settings.
 Release inventories now include packages shared with development tools.
