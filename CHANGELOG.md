@@ -8,7 +8,8 @@ make changes there.
 # Upcoming WeKan ® release
 
 **Taiga** API imports now suggest matching statuses in
-Board Sync and leave ambiguous lists blank. The recovered v13.67 and
+Board Sync and leave ambiguous lists blank. The first Sync applies
+Taiga renames to the existing cards. The recovered v13.67 and
 v13.68 FreeBSD ARM64 packages, v13.67 Linux ARM64 ZIP and both v13.67
 glibc AppImages passed startup checks. The v13.67 Linux amd64 and ARM64
 single-file executables each passed all 22 Chromium checks.

@@ -101,12 +101,24 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** **Taiga** API imports now suggest matching statuses in
-Board Sync and leave ambiguous lists blank. The recovered v13.67 and
+Board Sync and leave ambiguous lists blank. The first Sync applies
+Taiga renames to the existing cards. The recovered v13.67 and
 v13.68 FreeBSD ARM64 packages, v13.67 Linux ARM64 ZIP and both v13.67
 glibc AppImages passed startup checks. The v13.67 Linux amd64 and ARM64
 single-file executables each passed all 22 Chromium checks.
 
-This release fixes the following import and Sync issue:
+This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a46a3856be2fd8bccec05dc5253931c958dc36f2">Apply Taiga renames on the first Sync after import</a>. Thanks to xet7.</summary>
+
+New Taiga API imports keep the initial title and description, including an
+empty description. Sync can now distinguish a source rename from a local edit.
+A local Taiga project confirmed that the first Sync updated a story, issue
+and epic in place, kept a local note and accepted a changed issue description.
+The list containing a story and its task stayed available for manual setup.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/651f237616680f058279adae85eaf655d0bc6d57">Import whole Taiga projects and suggest status mappings</a>. Thanks to xet7.</summary>
