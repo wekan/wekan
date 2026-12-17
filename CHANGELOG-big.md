@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.65 2026-12-17 WeKan ® release
 
 **In short:** The v13.63 **FreeBSD ARM64** packages and v13.63 and v13.64
 **RISC-V Snaps** passed startup checks.
