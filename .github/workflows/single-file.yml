@@ -214,12 +214,26 @@ jobs:
             echo "python=$RUNNER_TEMP/lief/bin/python" >> "$GITHUB_OUTPUT"
           fi
 
+      # Take the s390x packager from this workflow revision during recovery.
+      # Keep the application, launcher and runtime files from the release tag.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: matrix.target == 's390x'
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          path: .tools/sea-builder
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /releases/single-file/build.mjs
+            /releases/single-file/sea-inject-pie.py
+
       # SEA metadata uses native byte order. Run the verified big-endian
       # Node under emulation for the blob and injection, then boot its VFS.
       - name: Prepare the s390x Node.js builder
         if: matrix.target == 's390x'
         run: |
           set -euo pipefail
+          cp .tools/sea-builder/releases/single-file/{build.mjs,sea-inject-pie.py} releases/single-file/
           bash releases/apt-install.sh qemu-user libc6-s390x-cross libstdc++6-s390x-cross
           chmod +x bundle/node
           cat > "$RUNNER_TEMP/node-s390x" <<'SH'

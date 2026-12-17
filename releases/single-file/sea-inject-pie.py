@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Append the SEA note without changing the existing LoongArch load addresses."""
+"""Append the SEA note without changing the existing LoongArch or s390x load addresses."""
 
 import os
 from pathlib import Path
@@ -8,9 +8,10 @@ import stat
 import struct
 import sys
 
-ELF_HEADER = struct.Struct('<16sHHIQQQIHHHHHH')
-PROGRAM_HEADER = struct.Struct('<IIQQQQQQ')
-EM_LOONGARCH = 258
+TARGETS = {
+    'loong64': ('<', 1, 258, 'little-endian 64-bit LoongArch'),
+    's390x': ('>', 2, 22, 'big-endian 64-bit s390x'),
+}
 ET_DYN = 3
 PT_LOAD = 1
 PT_NOTE = 4
@@ -24,18 +25,21 @@ def aligned(value, alignment):
     return (value + alignment - 1) & -alignment
 
 
-def inject(node, blob, output):
+def inject(target, node, blob, output):
+    order, encoding, expected_machine, label = TARGETS[target]
+    elf_header = struct.Struct(order + '16sHHIQQQIHHHHHH')
+    program_header = struct.Struct(order + 'IIQQQQQQ')
     data = bytearray(node.read_bytes())
-    if len(data) < ELF_HEADER.size:
+    if len(data) < elf_header.size:
         raise ValueError('truncated ELF header')
-    ident, kind, machine, _, _, phoff, _, _, _, phentsize, phnum, *_ = ELF_HEADER.unpack_from(data)
-    if ident[:7] != b'\x7fELF\x02\x01\x01' or (kind, machine) != (ET_DYN, EM_LOONGARCH):
-        raise ValueError('expected a little-endian 64-bit LoongArch PIE')
-    if phentsize != PROGRAM_HEADER.size or not 0 < phnum < 0xfffd:
+    ident, kind, machine, _, _, phoff, _, _, _, phentsize, phnum, *_ = elf_header.unpack_from(data)
+    if ident[:7] != b'\x7fELF\x02' + bytes([encoding, 1]) or (kind, machine) != (ET_DYN, expected_machine):
+        raise ValueError(f'expected a {label} PIE')
+    if phentsize != program_header.size or not 0 < phnum < 0xfffd:
         raise ValueError('invalid program header size or count')
-    if phoff < ELF_HEADER.size or phoff + phnum * phentsize > len(data):
+    if phoff < elf_header.size or phoff + phnum * phentsize > len(data):
         raise ValueError('invalid program header table')
-    segments = [PROGRAM_HEADER.unpack_from(data, phoff + i * phentsize) for i in range(phnum)]
+    segments = [program_header.unpack_from(data, phoff + i * phentsize) for i in range(phnum)]
     loads = [segment for segment in segments if segment[0] == PT_LOAD]
     phdr = [i for i, segment in enumerate(segments) if segment[0] == PT_PHDR]
     if not loads or len(phdr) != 1 or phdr[0] >= segments.index(loads[0]):
@@ -54,7 +58,7 @@ def inject(node, blob, output):
         raise ValueError('expected an unmarked SEA fuse')
 
     # LIEF shifts the original load segments when enlarging the header table.
-    # That breaks the LoongArch Node.js release binary during dynamic linking.
+    # That breaks LoongArch and s390x Node.js during dynamic linking.
     # Map a new table and note together after both the file and existing loads.
     # Keep file offset and virtual address equal for the new load.
     position = aligned(max(len(data), max(segment[3] + segment[6] for segment in loads)), alignment)
@@ -63,7 +67,7 @@ def inject(node, blob, output):
     blob_size = blob.stat().st_size
     if not 0 < blob_size <= 0xffffffff:
         raise ValueError('SEA blob size is outside ELF note limits')
-    note_header = struct.pack('<III', len(RESOURCE), blob_size, 0)
+    note_header = struct.pack(order + 'III', len(RESOURCE), blob_size, 0)
     note_header += RESOURCE.ljust(aligned(len(RESOURCE), 4), b'\x00')
     padded_size = aligned(blob_size, 4)
     note_size = len(note_header) + padded_size
@@ -73,15 +77,15 @@ def inject(node, blob, output):
         (PT_LOAD, PF_R, position, position, position, load_size, load_size, alignment),
         (PT_NOTE, PF_R, note_position, note_position, note_position, note_size, note_size, 4),
     ])
-    struct.pack_into('<Q', data, 32, position)
-    struct.pack_into('<H', data, 56, len(segments))
+    struct.pack_into(order + 'Q', data, 32, position)
+    struct.pack_into(order + 'H', data, 56, len(segments))
     data[flag] = ord('1')
 
     with output.open('wb') as executable, blob.open('rb') as payload:
         executable.write(data)
         executable.seek(position)
         for segment in segments:
-            executable.write(PROGRAM_HEADER.pack(*segment))
+            executable.write(program_header.pack(*segment))
         executable.write(note_header)
         shutil.copyfileobj(payload, executable)
         executable.write(b'\x00' * (padded_size - blob_size))
@@ -89,9 +93,9 @@ def inject(node, blob, output):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 4:
-        sys.exit('usage: sea-inject-loong64.py <node> <sea-prep.blob> <out>')
+    if len(sys.argv) != 5 or sys.argv[1] not in TARGETS:
+        sys.exit('usage: sea-inject-pie.py <loong64|s390x> <node> <sea-prep.blob> <out>')
     try:
-        inject(*map(Path, sys.argv[1:]))
+        inject(sys.argv[1], *map(Path, sys.argv[2:]))
     except (OSError, ValueError) as error:
-        sys.exit(f'sea-inject-loong64: {error}')
+        sys.exit(f'sea-inject-pie: {error}')

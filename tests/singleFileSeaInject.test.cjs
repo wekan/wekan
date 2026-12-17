@@ -155,49 +155,59 @@ const BSS = { offset: 0x2000, vaddr: 0x4000, filesz: 0x10, memsz: 0x100 };
     assert.equal(cmds.length, 2, 'LIEF never runs in the 32-bit Node.js');
   });
 
-  test('LoongArch appends the SEA note and preserves the original load header and entry point', () => {
-    assert.equal(seaSplit('loong64', elfFile), true);
-    const commands = seaCommands({
-      hostNode: '/h/node', python: 'python3', node: '/t/node', config: 'c.json',
-      blob: 'b.blob', out: 'o', split: true, target: 'loong64',
+  for (const [target, order, machine] of [['loong64', 'LE', 258], ['s390x', 'BE', 22]]) {
+    test(`${target} appends the SEA note and preserves the original load header and entry point`, () => {
+      assert.equal(seaSplit(target, elfFile), true);
+      const commands = seaCommands({
+        hostNode: '/h/node', python: 'python3', node: '/t/node', config: 'c.json',
+        blob: 'b.blob', out: 'o', split: true, target,
+      });
+      assert.deepEqual(commands[0], ['/h/node', ['--experimental-sea-config', 'c.json']]);
+      assert.match(commands[1][1][1], /sea-inject-pie\.py$/);
+
+      const image = elf64({ type: 3, loads: [WHOLE, { offset: 0, vaddr: 0, filesz: 0x400, memsz: 0x1800 }] });
+      if (target === 's390x') {
+        image[5] = 2;
+        for (const pos of [16, 18, 54, 56]) image.subarray(pos, pos + 2).swap16();
+        image.subarray(32, 40).swap64();
+        for (const pos of [64, 120]) {
+          image.subarray(pos, pos + 8).swap32();
+          image.subarray(pos + 8, pos + 56).swap64();
+        }
+      }
+      image['writeUInt16' + order](machine, 18);
+      image['writeBigUInt64' + order](0x140n, 24);
+      image['writeUInt32' + order](6, 64);
+      image['writeBigUInt64' + order](0x1000n, 64 + 56 + 48);
+      const fuse = 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2:';
+      const fuseOffset = 0x200;
+      image.write(fuse + '0', fuseOffset);
+      const source = path.join(work, target + '-node');
+      const blob = path.join(work, target + '.blob');
+      const output = path.join(work, target + '-sea');
+      fs.writeFileSync(source, image, { mode: 0o755 });
+      fs.writeFileSync(blob, 'sea');
+      const inject = () => spawnSync(commands[1][0], [...commands[1][1].slice(0, 3), source, blob, output], { encoding: 'utf8' });
+      const run = inject();
+      assert.equal(run.status, 0, run.stderr);
+      const result = fs.readFileSync(output);
+      assert.equal(result['readBigUInt64' + order](24), 0x140n, 'original entry point');
+      assert.equal(result['readUInt16' + order](56), 4, 'one new load and one new note');
+      const table = Number(result['readBigUInt64' + order](32));
+      assert.equal(table, 0x2000, 'new table follows the original load memory');
+      assert.deepEqual(result.subarray(table + 56, table + 112), image.subarray(120, 176), 'original load header');
+      assert.equal(result[fuseOffset + fuse.length], '1'.charCodeAt(0));
+      const note = Number(result['readBigUInt64' + order](table + 3 * 56 + 8));
+      assert.equal(result['readUInt32' + order](note + 4), 3);
+      assert.equal(result.toString('ascii', note + 12, note + 26), 'NODE_SEA_BLOB\0');
+      assert.equal(result.toString('ascii', note + 28, note + 31), 'sea');
+      assert.ok(fs.statSync(output).mode & 0o111);
+
+      image['writeUInt16' + order](62, 18);
+      fs.writeFileSync(source, image);
+      assert.match(inject().stderr, /expected a .* PIE/);
     });
-    assert.deepEqual(commands[0], ['/h/node', ['--experimental-sea-config', 'c.json']]);
-    assert.match(commands[1][1][1], /sea-inject-loong64\.py$/);
-
-    const image = elf64({ type: 3, loads: [WHOLE, { offset: 0, vaddr: 0, filesz: 0x400, memsz: 0x1800 }] });
-    image[6] = 1;
-    image.writeUInt16LE(258, 18);
-    image.writeBigUInt64LE(0x140n, 24);
-    image.writeUInt32LE(6, 64);
-    image.writeBigUInt64LE(0x1000n, 64 + 56 + 48);
-    const fuse = 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2:';
-    const fuseOffset = 0x200;
-    image.write(fuse + '0', fuseOffset);
-    const source = path.join(work, 'loong64-node');
-    const blob = path.join(work, 'loong64.blob');
-    const output = path.join(work, 'loong64-sea');
-    fs.writeFileSync(source, image, { mode: 0o755 });
-    fs.writeFileSync(blob, 'sea');
-    const inject = () => spawnSync(commands[1][0], ['-I', commands[1][1][1], source, blob, output], { encoding: 'utf8' });
-    const run = inject();
-    assert.equal(run.status, 0, run.stderr);
-    const result = fs.readFileSync(output);
-    assert.equal(result.readBigUInt64LE(24), 0x140n, 'original entry point');
-    assert.equal(result.readUInt16LE(56), 4, 'one new load and one new note');
-    const table = Number(result.readBigUInt64LE(32));
-    assert.equal(table, 0x2000, 'new table follows the original load memory');
-    assert.deepEqual(result.subarray(table + 56, table + 112), image.subarray(120, 176), 'original load header');
-    assert.equal(result[fuseOffset + fuse.length], '1'.charCodeAt(0));
-    const note = Number(result.readBigUInt64LE(table + 3 * 56 + 8));
-    assert.equal(result.readUInt32LE(note + 4), 3);
-    assert.equal(result.toString('ascii', note + 12, note + 26), 'NODE_SEA_BLOB\0');
-    assert.equal(result.toString('ascii', note + 28, note + 31), 'sea');
-    assert.ok(fs.statSync(output).mode & 0o111);
-
-    image.writeUInt16LE(62, 18);
-    fs.writeFileSync(source, image);
-    assert.match(inject().stderr, /expected a little-endian 64-bit LoongArch PIE/);
-  });
+  }
 
   test('FreeBSD ARM64 adds a read-only SEA load without moving the program table', () => {
     assert.equal(seaSplit('freebsd-arm64', elfFile), true);

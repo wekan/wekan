@@ -174,9 +174,9 @@ export function archBits(arch) {
 // sea-inject-elf.py injects it in a 64-bit process with the LIEF version Node
 // vendors, step for step as --build-sea does (byte-identical output,
 // tests/singleFileSeaInject.test.cjs). win32 is PE and keeps --build-sea.
-// LoongArch and FreeBSD ARM64 split the build to preserve ELF load addresses.
+// LoongArch, s390x and FreeBSD ARM64 split the build to preserve ELF load addresses.
 export function seaSplit(target, nodeBinary) {
-  if (target !== 'loong64' && target !== 'freebsd-arm64' && targetBits(target) !== 32) return false;
+  if (!['loong64', 's390x', 'freebsd-arm64'].includes(target) && targetBits(target) !== 32) return false;
   const fd = fs.openSync(nodeBinary, 'r');
   try {
     const head = Buffer.alloc(4);
@@ -199,13 +199,12 @@ export function seaSupported(hostNode) {
 
 export function seaCommands({ hostNode, python, node, config, blob, out, split, target }) {
   if (!split) return [[hostNode, ['--build-sea', config]]];
-  const injector = {
-    loong64: 'sea-inject-loong64.py',
-    'freebsd-arm64': 'sea-inject-freebsd.py',
-  }[target] || 'sea-inject-elf.py';
+  const pie = target === 'loong64' || target === 's390x';
+  const injector = pie ? 'sea-inject-pie.py'
+    : target === 'freebsd-arm64' ? 'sea-inject-freebsd.py' : 'sea-inject-elf.py';
   return [
     [hostNode, ['--experimental-sea-config', config]],
-    [python, ['-I', path.join(here, injector), node, blob, out]],
+    [python, ['-I', path.join(here, injector), ...(pie ? [target] : []), node, blob, out]],
   ];
 }
 

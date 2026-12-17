@@ -221,7 +221,7 @@ with open(catalog, encoding="utf-8") as source:
         # The cancelled v13.67 run left these verified builds staged locally.
         staged = version == "13.67" and target in {
             "amd64", "arm64", "mac-arm64", "mac-x64",
-            "riscv64", "ppc64le", "win64", "win-arm64",
+            "riscv64", "ppc64le", "s390x", "win64", "win-arm64",
             "loong64", "android-arm64", "android-x64",
             "freebsd-x64", "netbsd-x64", "openbsd-x64",
         }
