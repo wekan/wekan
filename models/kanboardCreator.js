@@ -284,7 +284,7 @@ export class KanboardCreator {
       const plan = planImportedTask(task, { members: this.members, allowedColors: CARD_COLORS, source: this.source,
         boardMemberIds: (board.members || []).filter(m => m.isActive !== false).map(m => m.userId) });
       let cardSource = this.importSyncSource;
-      if (['planeapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'redmineapi', 'fizzyapi', 'deck', 'wrikeapi', 'teamworkapi'].includes(cardSource?.type)) {
+      if (['planeapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'redmineapi', 'fizzyapi', 'deck', 'planka', 'wrikeapi', 'teamworkapi'].includes(cardSource?.type)) {
         const state = this._importStatusId(data, columnName, task.column_index);
         if (state) cardSource = { ...cardSource, projectKey: cardSource.projectKey + '/' + state };
       }
@@ -329,7 +329,10 @@ export class KanboardCreator {
         }
       }
       let syncChecklist;
-      if (Meteor.isServer && cardToCreate.syncSourceKey && plan.checklists.length === 1) {
+      if (Meteor.isServer && cardToCreate.syncSourceKey && cardSource.type === 'planka' && plan.checklists.length) {
+        const { importedPlankaChecklists } = require('/server/lib/plankaSyncChecklists');
+        syncChecklist = importedPlankaChecklists(task, cardToCreate.syncSourceKey, cardId, plan.checklists);
+      } else if (Meteor.isServer && cardToCreate.syncSourceKey && plan.checklists.length === 1) {
         const { importedChecklistIdentity } = require('/server/lib/listSyncChecklists');
         syncChecklist = importedChecklistIdentity(cardSource.type, task, cardToCreate.syncSourceKey, cardId, plan.checklists[0]);
       }
@@ -338,7 +341,7 @@ export class KanboardCreator {
       const comments = urls && Object.keys(urls).length
         ? plan.comments.map(comment => restorePortableAttachmentComment(comment, urls)) : plan.comments;
       await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user(),
-        keepSyncIds: ['youtrackapi', 'businessmapapi', 'basecamp', 'fizzyapi'].includes(this.source) && !!cardToCreate.syncSourceKey });
+        keepSyncIds: ['youtrackapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'planka'].includes(this.source) && !!cardToCreate.syncSourceKey });
       // Reactions WeKan could not keep (models/lib/importedReactions.js).
       const unknown = plan.comments.reduce((sum, c) => sum + (c.reactionsUnknown || 0), 0);
       const unmapped = plan.comments.reduce((sum, c) => sum + (c.reactionsUnmapped || 0), 0);

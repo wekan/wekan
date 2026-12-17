@@ -420,6 +420,16 @@ const syncFormFixtures = [
       statusOptions: [{ id: 'to%2Fdo', title: 'Review (to/do)' }, { id: 'other', title: 'Review (other)' }] },
       pages: [{ id: '00aa1234-1234-1234-1234-123456789abd', title: 'Form issue', status: 'Review (to/do)', statusId: 'to%2Fdo' }],
       nextImportBodyAfter: null } },
+  { type: 'planka', url: 'https://planka.example.com', id: 'B1', externalId: 'C1',
+    columnId: 'L1', data: { planka: { item: { id: 'B1', name: 'Form project' }, included: {
+      lists: [{ id: 'L1', name: 'Review' }, { id: 'L2', name: 'Review' }],
+      cards: [{ id: 'C1', name: 'Form issue', listId: 'L1' },
+        { id: 'C2', name: 'Legacy issue', listId: 'L1' }],
+      taskLists: [{ id: 'A', cardId: 'C1', name: 'Build' }, { id: 'B', cardId: 'C1', name: 'Test' }],
+      tasks: [{ id: 'T1', taskListId: 'A', name: 'First', isCompleted: true },
+        { id: 'T2', taskListId: 'B', name: 'Second', isCompleted: false },
+        { id: 'T3', cardId: 'C2', name: 'Legacy', isCompleted: false }],
+    } }, comments: { C1: [{ id: 'N1', text: 'Comment' }] } } },
   { type: 'deck', url: 'https://cloud.example.test/nextcloud', id: '7', externalId: '51',
     columnId: '12', data: { id: 7, title: 'Form project', stacks: [
       { id: 13, boardId: 7, title: 'Review', order: 2, cards: [{ id: 52, stackId: 13, title: 'Other issue' }] },
@@ -490,14 +500,15 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           return call.call(this, name, ...args);
         };
       }, { project, data });
-      if (type === 'deck') await page.locator('#api-import-username').fill('fixture');
+      if (['deck', 'planka'].includes(type)) await page.locator('#api-import-username').fill('fixture');
       if (type === 'basecamp') await page.locator('#api-import-account').fill('123');
       else if (!['ticktickapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi'].includes(type)) await page.locator('#api-import-url').fill(url);
-      await page.locator('#api-import-token').fill('fixture-token');
+      const secret = page.locator(type === 'planka' ? '#api-import-password' : '#api-import-token');
+      await secret.fill('fixture-token');
       await page.locator('.js-api-import-list').click();
       await page.locator('.js-api-import-item').selectOption(project.id);
       await page.locator('.js-api-import-fetch').click();
-      await expect(page.locator('#api-import-token')).toHaveValue('');
+      await expect(secret).toHaveValue('');
       const textarea = page.locator('#import-textarea');
       await expect(textarea).toHaveValue(/Form issue/);
       if (edited) await textarea.fill((await textarea.inputValue()) + ' ');
@@ -514,6 +525,20 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           const child = db.findOne('cards', { boardId, syncExternalId: type === 'asana' ? '22' : '902' });
           expect(child.syncSourceKey).toBe(card.syncSourceKey);
           expect(child.parentId).toBe(card._id);
+        }
+        if (!edited && type === 'planka') {
+          expect(db.findOne('lists', { boardId, title: 'Review (2)' }).importSyncStatus.statusId).toBe('L2');
+          expect(db.findOne('card_comments', { cardId: card._id }).syncCommentId).toBe('planka:N1');
+          const legacy = db.findOne('cards', { boardId, syncExternalId: 'C2' });
+          const group = db.findOne('checklists', { cardId: legacy._id });
+          expect(group.plankaRemoteId).toBeUndefined();
+          expect(group._id).toBe(require('node:crypto').createHash('sha256')
+            .update(JSON.stringify(['planka-checklist', legacy.syncSourceKey, legacy._id, 'legacy:tasks'])).digest('hex'));
+          for (const [list, item] of [['A', 'T1'], ['B', 'T2']]) {
+            const checklist = db.findOne('checklists', { cardId: card._id, plankaRemoteId: list });
+            expect(checklist.plankaSyncSourceKey).toBe(card.syncSourceKey);
+            expect(db.findOne('checklistItems', { checklistId: checklist._id }).plankaRemoteId).toBe(item);
+          }
         }
         if (!edited && type === 'deck') {
           const other = db.findOne('cards', { boardId, syncExternalId: '52' });
@@ -616,13 +641,13 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
               return Promise.resolve([{ id: 'target', name: 'Workflow target' }]);
             };
           });
-          if (type === 'deck') await form.locator('[name=username]').fill('fixture');
+          if (['deck', 'planka'].includes(type)) await form.locator('[name=username]').fill('fixture');
           await form.locator('[name=token]').fill('lookup-token');
           await form.locator('.js-board-sync-find-lists').click();
           await expect(form.locator('#board-sync-source-lists option[value="target"]')).toHaveAttribute('label', 'Workflow target');
           expect(await page.evaluate(() => window.__columnLookup)).toEqual([boardId, type, type === 'kanbanflow' ? '' : project.id]);
           if (columnId) {
-            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'deck', 'wrikeapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
+            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'deck', 'planka', 'wrikeapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
             expect(JSON.parse(card.syncSourceKey)).toEqual([type, url, cardScope]);
             await expect(form.locator('[data-list-id="' + card.listId + '"]')).toHaveValue(projectKey);
           }

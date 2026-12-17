@@ -13,6 +13,33 @@ function checklistId(parts) {
   return createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 }
 
+// Import skips empty task lists. Match the remaining lists in source order
+// only when every title and completion flag agrees with the import plan.
+export function importedPlankaChecklists(task, sourceKey, cardId, checklists) {
+  const lists = task.plankaChecklists?.filter(list => list.items.length);
+  if (!lists || lists.length !== checklists.length) return undefined;
+  return lists.map((list, sort) => {
+    const plan = checklists[sort];
+    if (list.title !== plan.title || list.items.length !== plan.items.length ||
+        list.items.some((item, i) => item.title !== plan.items[i].title ||
+          item.isFinished !== plan.items[i].isFinished)) return undefined;
+    const legacy = list.externalId === 'legacy:tasks';
+    const id = checklistId(['planka-checklist', sourceKey, cardId, list.externalId]);
+    return {
+      checklistId: id,
+      fields: { plankaSyncTitle: list.title, ...(legacy ? {} : {
+        plankaSyncSourceKey: sourceKey, plankaSyncSort: sort, plankaRemoteId: list.externalId,
+      }) },
+      itemFields(item) {
+        const remoteId = list.items[item.sort].externalId;
+        return { _id: checklistId(['planka-item', id, remoteId]), plankaSyncTitle: item.title,
+          plankaSyncFinished: item.isFinished, plankaSyncSort: item.sort, plankaSyncSourceKey: sourceKey,
+          ...(legacy ? {} : { plankaRemoteId: remoteId }) };
+      },
+    };
+  });
+}
+
 async function remoteIdentity(collection, shared, sourceKey, remoteId, seed) {
   const identity = { _id: checklistId(seed), ...shared };
   const binding = { ...shared, plankaSyncSourceKey: sourceKey };

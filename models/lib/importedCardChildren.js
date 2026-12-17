@@ -13,13 +13,14 @@ import { importLossReport } from '/models/lib/importLossReport';
 // keeps each source creation date.
 export async function insertImportedChecklists(checklists, { boardId, cardId, now, syncChecklist }) {
   for (const checklist of checklists) {
+    const identity = Array.isArray(syncChecklist) ? syncChecklist[checklist.sort] : syncChecklist;
     const checklistId = await writeImportedEntity(Checklists, {
-      ...(syncChecklist ? { _id: syncChecklist.checklistId } : {}),
+      ...(identity ? { _id: identity.checklistId, ...identity.fields } : {}),
       boardId, cardId, title: checklist.title, sort: checklist.sort, createdAt: now,
     });
     for (const item of checklist.items) {
       await ChecklistItems.direct.insertAsync({
-        ...syncChecklist?.itemFields(item),
+        ...identity?.itemFields(item),
         boardId, cardId, checklistId, title: item.title, sort: item.sort, isFinished: item.isFinished,
         ...(item.dueAt ? { dueAt: item.dueAt } : {}), ...(item.assigneeId ? { assigneeId: item.assigneeId } : {}),
       });

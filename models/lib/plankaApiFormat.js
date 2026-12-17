@@ -194,6 +194,7 @@ export function parsePlankaApi(input) {
   // Lists: v2's archive and trash lists are not columns.
   const columns = [];
   const columnOf = new Map();
+  const targets = new Map();
   const archiveIds = new Set();
   const trashIds = new Set();
   const lists = array(included.lists).slice().sort(byPosition);
@@ -209,7 +210,12 @@ export function parsePlankaApi(input) {
     for (let n = 2; columns.includes(title); n += 1) title = `${base} (${n})`;
     if (title !== base) unsupported.push({ path: `/lists/${id(list.id)}/name`, reason: `Planka has two lists named "${base}"; this one is imported as "${title}"` });
     columns.push(title);
-    columnOf.set(id(list.id), title);
+    const key = id(list.id);
+    columnOf.set(key, title);
+    if (/^[A-Za-z0-9_-]{1,64}$/.test(key) && (!type || SHOWN_LIST_TYPES.includes(type)) &&
+        (list.boardId === undefined || id(list.boardId) === id(board.id))) {
+      targets.set(key, targets.has(key) ? null : title);
+    }
   }
 
   const labels = new Map(array(included.labels).map(label => [id(label.id), label]));
@@ -353,6 +359,8 @@ export function parsePlankaApi(input) {
   return {
     board: { name: text(board.name).trim() || 'Imported Planka board' },
     columns: columns.map(title => ({ title })),
+    importStatusIds: Object.fromEntries([...targets].filter(([key, title]) =>
+      title && !archiveIds.has(key) && !trashIds.has(key)).map(([key, title]) => [title, key])),
     swimlanes: [{ name: DEFAULT_SWIMLANE }],
     tasks,
     warnings: [],

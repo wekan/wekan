@@ -130,7 +130,12 @@ same source board takes precedence over new stack mappings. After a card
 changes stacks in Deck, syncing the destination moves the same WeKan
 card, including across mapped swimlanes. Columns with identical titles
 remain distinct by stack ID.
-For Planka, enter the server URL, username and password. Use
+
+After importing a Planka board directly from the API, Board Settings
+and List Sync suggest its server, board and list IDs. Lists with the
+same name keep separate mappings. Archive and trash lists have no
+mapping. Editing the fetched JSON clears the suggestions. Enter your
+Planka username and password again when configuring Sync. Use
 `boardID/listID` beside each selected WeKan list. Sync reads only the
 selected Planka list. When a Planka card changes lists on the same board,
 syncing the destination moves the existing WeKan card and keeps its

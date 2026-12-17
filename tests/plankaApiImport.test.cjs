@@ -314,6 +314,21 @@ async function main() {
     assert.doesNotMatch(reasons, /stopwatch/);
   });
 
+  await test('Sync suggestions use only unique list IDs from the selected board', async () => {
+    const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity');
+    const url = 'https://planka.example.com/server';
+    const plan = id => plannedApiImportSource('planka', url + '/', id);
+    assert.deepEqual(plan('board-1'), { type: 'planka', url, projectKey: 'board-1' });
+    for (const id of ['', 'B/L', 'a'.repeat(65), 1]) assert.equal(plan(id), undefined);
+    const planka = v2Board();
+    const hints = () => parsePlankaApi({ planka }).importStatusIds;
+    assert.deepEqual(hints(), { Todo: 'L1', Done: 'L2', 'Todo (2)': 'L3' });
+    planka.included.lists.push({ id: 'L1', name: 'Copy', type: 'active', position: 4 },
+      { id: 'L4', name: 'Other', boardId: '2', position: 5 },
+      { id: 'bad/id', name: 'Invalid', position: 6 });
+    assert.deepEqual(hints(), { Done: 'L2', 'Todo (2)': 'L3' });
+  });
+
   await test('List Sync keeps stable comment IDs and only requests comments when selected', async () => {
     const { fetchForSync } = await import('../models/lib/apiImport/planka.js');
     const { parsePlankaApi } = await import('../models/lib/plankaApiFormat.js');
