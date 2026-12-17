@@ -72,6 +72,18 @@ function bundle(name) {
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
 
+test('Intel Mac bundles use the published mac-amd64 tools and checksum', async () => {
+  const name = 'mongo-tools-mac-amd64';
+  assets = { [name]: FAKE, [name + '.sha256sum']: sha(FAKE) };
+  requested = [];
+  const dir = bundle('intel-mac');
+  const result = await run([dir, 'mac-x64']);
+  assert.strictEqual(result.status, 0, result.out);
+  assert.deepStrictEqual(requested, [name, name + '.sha256sum']);
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'mongo-tools'), 'utf8'), FAKE);
+  assert.ok(fs.statSync(path.join(dir, 'mongodump')).mode & 0o111);
+});
+
 test('the one program is installed with a working launcher per tool', async () => {
   assets = { 'mongo-tools-amd64': FAKE, 'mongo-tools-amd64.sha256sum': `${sha(FAKE)}  mongo-tools-amd64\n` };
   const dir = bundle('one');

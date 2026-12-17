@@ -7,7 +7,7 @@
 #          fetch-mongo-tools.sh --shims <bundle dir> <unix|windows>
 #
 #   <platform> is the suffix wekan/mongo-tools-patches names its assets with:
-#   amd64, arm64, s390x, mac-arm64, mac-x64, win64, win-arm64, win32, ...
+#   amd64, arm64, s390x, mac-arm64, mac-amd64, win64, win-arm64, win32, ...
 #   A platform starting with "win" gets .exe binaries and .cmd launchers.
 #
 #   Exit 0  the tools are in the bundle
@@ -77,6 +77,8 @@ fi
 dir="${1:?usage: fetch-mongo-tools.sh <bundle dir> <platform>}"
 platform="${2:?usage: fetch-mongo-tools.sh <bundle dir> <platform>}"
 [ -d "$dir" ] || { echo "fetch-mongo-tools: $dir is not a directory" >&2; exit 2; }
+# WeKan calls the Intel Mac bundle mac-x64. The Go release uses GOARCH.
+if [ "$platform" = mac-x64 ]; then platform=mac-amd64; fi
 case "$platform" in win*) exe=.exe; kind=windows ;; *) exe=""; kind=unix ;; esac
 
 for t in $TOOLS mongo-tools; do rm -f "$dir/$t" "$dir/$t.exe" "$dir/$t.cmd"; done
