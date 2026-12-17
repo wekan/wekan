@@ -3286,14 +3286,15 @@ require('node:test').test('Jira Cloud keeps small paragraphs in panels, lists an
   const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
   const paragraph = { type: 'paragraph', marks: [{ type: 'fontSize', attrs: { fontSize: 'small' } }],
     content: [{ type: 'text', text: 'Original' }] };
-  for (const block of [
+  const blocks = [
     { type: 'panel', attrs: { panelType: 'info' }, content: [paragraph] },
     { type: 'expand', attrs: { title: 'Details' }, content: [paragraph] },
     { type: 'table', content: [{ type: 'tableRow', content: [{ type: 'tableHeader', content: [
       { type: 'nestedExpand', attrs: { title: 'Details' }, content: [paragraph] },
     ] }] }] },
     { type: 'bulletList', content: [{ type: 'listItem', content: [paragraph] }] },
-  ]) {
+  ];
+  for (const block of blocks) {
     const doc = { type: 'doc', version: 1, content: [block] };
     const markdown = jiraTextToMarkdown(doc, adfPlainText);
     assert.match(markdown, /data-jira-text-size="small"/);
@@ -3306,4 +3307,25 @@ require('node:test').test('Jira Cloud keeps small paragraphs in panels, lists an
   for (const body of [marker, '# ' + marker, '> ' + marker]) {
     assert.throws(() => jiraCloudDescription(body, null), /formatting/);
   }
+  const { default: liveCheck } = await import('../releases/live-tests/jira-cloud-description.mjs');
+  const env = {
+    WEKAN_LIVE_JIRA_URL: 'https://fixture.atlassian.net', WEKAN_LIVE_JIRA_TOKEN: 'fixture',
+    WEKAN_LIVE_JIRA_USERNAME: 'maintainer@example.test', WEKAN_LIVE_JIRA_SMALL_TEXT_ISSUE: 'test-19',
+  };
+  const doc = structuredClone({ type: 'doc', version: 1, content: blocks });
+  const read = async url => {
+    assert.equal(url, 'https://fixture.atlassian.net/rest/api/3/issue/TEST-19?fields=description');
+    return { key: 'TEST-19', fields: { description: doc } };
+  };
+  const log = [];
+  assert.equal(await liveCheck({ env, read, log: message => log.push(message) }), 'passed');
+  assert.match(log[0], /small paragraphs/);
+  assert.deepEqual(doc.content, blocks);
+  for (const block of blocks) {
+    doc.content = blocks.filter(other => other !== block);
+    await assert.rejects(liveCheck({ env, read }), /small paragraphs/);
+  }
+  doc.content = structuredClone(blocks);
+  doc.content[0].content[0].content[0].marks = [{ type: 'strong' }];
+  await assert.rejects(liveCheck({ env, read }), /plain text/);
 });

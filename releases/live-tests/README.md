@@ -356,6 +356,14 @@ Use at least two indentation levels, including an indented heading,
 paragraph and table cell. The indentation issue takes precedence when
 both optional issue keys are set.
 
+Set `WEKAN_LIVE_JIRA_SMALL_TEXT_ISSUE` to an issue with small paragraphs in
+a panel, a list item, an expandable section and a disclosure inside a
+table cell. Start each small paragraph with plain text. The check adds
+`Verified ` to each one locally and compares the resulting text, size
+and position without writing to Jira. This key takes precedence over
+indentation, alignment and the main description key. Clear the panel,
+external media and caption keys to select this check.
+
 Set `WEKAN_LIVE_JIRA_PANEL_ISSUE` to check panels separately. Include a
 code block, divider, and block link card in panels both inside and outside
 a table. Include a divider in a table cell’s expandable section. The panel

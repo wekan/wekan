@@ -47,13 +47,14 @@ export default async function run({ log = console.log, read = readJson, env = pr
   const username = env.WEKAN_LIVE_JIRA_USERNAME?.trim();
   const alignmentIssue = env.WEKAN_LIVE_JIRA_ALIGNMENT_ISSUE?.trim();
   const indentationIssue = env.WEKAN_LIVE_JIRA_INDENTATION_ISSUE?.trim();
+  const smallTextIssue = env.WEKAN_LIVE_JIRA_SMALL_TEXT_ISSUE?.trim();
   const panelIssue = env.WEKAN_LIVE_JIRA_PANEL_ISSUE?.trim();
   const externalMediaIssue = env.WEKAN_LIVE_JIRA_EXTERNAL_MEDIA_ISSUE?.trim();
   const captionIssue = env.WEKAN_LIVE_JIRA_CAPTION_ISSUE?.trim();
-  const key = (captionIssue || externalMediaIssue || panelIssue || indentationIssue || alignmentIssue ||
+  const key = (captionIssue || externalMediaIssue || panelIssue || smallTextIssue || indentationIssue || alignmentIssue ||
     env.WEKAN_LIVE_JIRA_DESCRIPTION_ISSUE?.trim())?.toUpperCase();
   if (!url || !token || !username || !key) {
-    log('SKIP jira-cloud-description: set the Jira Cloud URL, credentials and a description, alignment, indentation, panel, external media or caption issue key.');
+    log('SKIP jira-cloud-description: set the Jira Cloud URL, credentials and a description, alignment, indentation, small text, panel, external media or caption issue key.');
     return 'skipped';
   }
 
@@ -77,6 +78,7 @@ export default async function run({ log = console.log, read = readJson, env = pr
   const markType = indentationIssue ? 'indentation' : alignmentIssue ? 'alignment' : undefined;
   const mediaBefore = externalMedia(before);
   const captionsBefore = captionedMedia(before);
+  const editSmallText = smallTextIssue && !captionIssue && !externalMediaIssue && !panelIssue;
   if (captionIssue) {
     assert.ok(captionsBefore.some(row => row.parent === 'doc') &&
       captionsBefore.some(row => row.parent === 'expand') && captionsBefore.some(inTableCell),
@@ -91,6 +93,13 @@ export default async function run({ log = console.log, read = readJson, env = pr
       panelChildren.some(row => row.node.type === type && !inTableCell(row))) &&
       panelBlocks.some(row => row.parent === 'nestedExpand' && inTableCell(row)),
     'Use code, a divider and a block link card in panels both inside and outside a table, plus a divider in a table disclosure');
+  } else if (editSmallText) {
+    const samples = layoutBefore.filter(row => jiraAdfTextLayout(row.node).type === 'fontSize');
+    assert.ok(['panel', 'listItem', 'expand', 'nestedExpand'].every(type =>
+      samples.some(row => row.parent === type && (type !== 'nestedExpand' || inTableCell(row)))),
+    'Use small paragraphs in a panel, list item, expandable section and table disclosure');
+    assert.ok(samples.every(({ node }) => node.content?.[0]?.type === 'text' && !node.content[0].marks?.length),
+      'Start each small paragraph with plain text');
   } else if (markType) {
     const samples = layoutBefore.filter(row => jiraAdfTextLayout(row.node)?.type === markType);
     const variants = new Set(samples.map(({ node }) => {
@@ -113,7 +122,18 @@ export default async function run({ log = console.log, read = readJson, env = pr
       'Use a description with a block link card inside a table cell');
   }
 
-  const edit = jiraTextToMarkdown(before, adfPlainText).trimEnd() + '\n\nWeKan verification paragraph.';
+  const markdown = jiraTextToMarkdown(before, adfPlainText);
+  // Ordinary paragraphs use an empty marker. A table disclosure wraps
+  // its paragraph text inside the marker instead.
+  const edit = editSmallText
+    ? markdown.replace(/(data-jira-text-size="small">(?:<\/span>)?)/g, '$1Verified ')
+    : markdown.trimEnd() + '\n\nWeKan verification paragraph.';
+  const expectedLayout = editSmallText ? layoutBefore.map(row => {
+    if (jiraAdfTextLayout(row.node).type !== 'fontSize') return row;
+    const edited = structuredClone(row);
+    edited.node.content[0].text = 'Verified ' + edited.node.content[0].text;
+    return edited;
+  }) : layoutBefore;
   const after = jiraDescription.jiraCloudDescription(edit, before);
   assert.ok(isDeepStrictEqual(protectedParts(after), protectedBefore),
     'The edit must preserve the protected Jira nodes');
@@ -125,7 +145,7 @@ export default async function run({ log = console.log, read = readJson, env = pr
     'The edit must keep each embedded link in its original container');
   assert.ok(isDeepStrictEqual(blockLinks(after), positionedLinks),
     'The edit must keep each block link in its original expandable section or table cell');
-  assert.ok(isDeepStrictEqual(positionedTextLayout(after), layoutBefore),
+  assert.ok(isDeepStrictEqual(positionedTextLayout(after), expectedLayout),
     'The edit must preserve ADF text layout in its original positions');
   assert.ok(isDeepStrictEqual(positionedPanelBlocks(after), panelBlocks),
     'The edit must preserve Jira panel blocks and disclosure dividers in their original positions');
@@ -136,6 +156,8 @@ export default async function run({ log = console.log, read = readJson, env = pr
     ? 'PASS jira-cloud-description: the local edit preserves external media in expandable sections and tables'
     : panelIssue
     ? 'PASS jira-cloud-description: the local edit preserves panel blocks and table disclosure dividers'
+    : editSmallText
+    ? 'PASS jira-cloud-description: the local edit preserves small paragraphs in panels, lists and disclosures'
     : indentationIssue
     ? 'PASS jira-cloud-description: the local edit preserves indented headings, paragraphs and table text'
     : alignmentIssue
