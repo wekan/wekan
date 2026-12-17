@@ -210,7 +210,7 @@ test('the release manifest reports staged FreeBSD ARM64 assets and incomplete BS
     'bsd freebsd-arm64 wekan-13.56-freebsd-arm64.zip sums',
     'single-file freebsd-arm64 wekan-13.56-freebsd-arm64-single-file sums',
   ]);
-  for (const version of ['13.57', '13.58', '13.62', '13.63', '13.64', '13.65']) {
+  for (const version of ['13.57', '13.58', '13.62', '13.63', '13.64', '13.65', '13.66']) {
     const required = [
       `bsd freebsd-arm64 wekan-${version}-freebsd-arm64.zip sums`,
       `single-file freebsd-arm64 wekan-${version}-freebsd-arm64-single-file sums`,
