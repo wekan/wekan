@@ -336,6 +336,8 @@ details; WeKan's are below.
   `.tools/recovery/v13.67-bun-linux-arm64-musl/`,
   `.tools/recovery/v13.67-bun-linux-x64/` and
   `.tools/recovery/v13.67-bun-linux-x64-musl/`. Verify the twelve downloads.
+  Attach the tested FreeBSD ARM64 Bun ZIP and SHA-256 file from
+  `.tools/recovery/v13.67-bun-freebsd-arm64/` and verify the download.
   Test the twelve WeKan and Ondra Snap candidates in
   `.tools/recovery/v13.67-snaps/` with strict confinement on amd64,
   arm64, armhf, ppc64el, s390x and riscv64. Verify startup, health,
@@ -345,9 +347,9 @@ details; WeKan's are below.
   the download with `.tools/recovery/v13.67-sbom/wekan-13.67-sbom.cdx.json`
   [excluding the generated timestamp and serial number](docs/Security/Compliance/README.md#verify-a-recovered-inventory).
   Use `.tools/recovery/v13.67-bun-source/esm-bundle.tar.gz` for the
-  FreeBSD, Windows and Android Bun targets on x64 and ARM64. Rebuild
-  and test native addons on each target before packaging. Recover the
-  remaining release assets.
+  FreeBSD x64 and the Windows and Android x64 and ARM64 Bun targets.
+  Rebuild and test native addons on each target before packaging.
+  Recover the remaining release assets.
   The [cancelled run](https://github.com/wekan/wekan/actions/runs/50009996436)
   published only the amd64 ZIP and its checksum.
 - Attach the recovered standard FreeBSD ARM64 ZIP and single-file executable
