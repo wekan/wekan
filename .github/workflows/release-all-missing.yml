@@ -27,7 +27,7 @@ run-name: Release all missing ${{ inputs.version || '(newest release)' }}
 # Meteor; every other bundle WeKan ships is that same bundle repacked. This job
 # downloads the PUBLISHED wekan-<v>-amd64.zip and repacks it, so it can rebuild:
 #
-#   the extra architectures  s390x ppc64le riscv64 i386 armv6 armhf loong64
+#   the extra architectures  s390x ppc64le riscv64 i386 armv6 armhf armv7 loong64
 #   the AppImages, Mac apps and Flatpaks by calling their own workflows
 #
 # The recover job first retries failed jobs from the matching named full-release
@@ -281,7 +281,7 @@ jobs:
         run: |
           echo "::warning::v${STEP_PLAN_VERSION} still lacks ${STEP_PLAN_MANUAL} after recovery, which this workflow cannot build; the rest is built anyway. Inspect the matching full-release run; older unnamed runs need their failed jobs retried manually."
 
-  # The six architectures nobody else builds for, repacked from the PUBLISHED
+  # The extra architectures, repacked from the PUBLISHED
   # amd64 bundle - which is what makes this possible without a Meteor build.
   extra-arches:
     permissions:

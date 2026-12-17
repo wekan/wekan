@@ -126,8 +126,9 @@ test('the full release builds both expected Flatpaks from the published Linux bu
 
 test('Release All Missing can rebuild each extra bundle advertised by its asset inventory', () => {
   const recover = fs.readFileSync(path.join(repoRoot, '.github/workflows/release-all-missing.yml'), 'utf8');
+  // The cancelled v13.67 run includes generic ARMv7 alongside ARMHF.
   const inventory = require('node:child_process').execFileSync('bash',
-    [path.join(repoRoot, 'releases/expected-assets.sh'), '13.54'], { encoding: 'utf8' });
+    [path.join(repoRoot, 'releases/expected-assets.sh'), '13.67'], { encoding: 'utf8' });
   const expected = [...inventory.matchAll(/^extra (\S+) /gm)].map(([, arch]) => arch).sort();
   const matrix = [...recover.matchAll(/^ +-[ ]*\{ arch: (\S+), +platform:/gm)].map(([, arch]) => arch).sort();
   assert.deepStrictEqual(matrix, expected);

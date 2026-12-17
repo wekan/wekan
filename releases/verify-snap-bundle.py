@@ -60,7 +60,7 @@ def verify(snap, source):
     if not re.search(r"""^version: (['"]?)""" + re.escape(version) + r"\1$", metadata, re.M):
         raise ValueError('Wrong Snap version')
     for desktop in ('meta/gui/wekan.desktop', 'usr/share/applications/wekan.desktop'):
-        if not re.search(r'^Exec=' + re.escape(brand) + r'\.open(?:[ \t]|$)', read_snap(snap, desktop), re.M):
+        if not re.search(r'^Exec=' + re.escape(brand + '.open') + r'(?:[ \t]|$)', read_snap(snap, desktop), re.M):
             raise ValueError(f'Wrong launcher in {desktop}')
     with zipfile.ZipFile(source) as archive:
         files = snap_members(archive)
