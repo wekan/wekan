@@ -3321,6 +3321,9 @@ test('OpenProject object live check runs the real clients, serializers and plann
   const options = { env, readRequest, log: message => log.push(message) };
   assert.equal(await run(options), 'passed');
   assert.doesNotMatch(log.join('\n'), /fixture-secret|workspace\.example|Private|private value/);
+  elements = [{ id: 21, subject: 'Typed collection', customField1: [0, 'private value', null, false] }];
+  assert.equal(await run(options), 'passed');
+  assert.doesNotMatch(log.join('\n'), /private value|Typed collection/);
   elements = [{ id: 21, subject: 'Calculation failed', customField1: null,
     customField1Errors: [{ code: 'ERROR_MATHEMATICAL', message: 'private value' }] }];
   assert.equal(await run(options), 'passed');

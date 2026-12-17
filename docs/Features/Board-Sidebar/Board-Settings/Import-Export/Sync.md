@@ -2397,7 +2397,11 @@ preserve the field for reimport.
 Select **OpenProject source custom field objects** in List Sync and map it
 to a board text field with that name. OpenProject import stores unsupported
 objects and collections there as JSON keyed by their source custom field
-IDs. OpenProject JSON export preserves the same record. List Sync uses the
+IDs. Arrays containing numbers, booleans or nulls keep their original
+types, order and repeated values. Lists of strings still use the ordinary
+field import. If the combined JSON exceeds 10,000 UTF-16 code units,
+import reports the unsupported fields. OpenProject JSON export preserves
+the same record. List Sync uses the
 field as a read-only source mapping. Sync updates objects by field ID and
 keeps previously saved objects when the API omits those fields. An explicit
 null or empty collection clears that field's saved object. This mapping also

@@ -847,7 +847,9 @@ function openProjectHasClearedMappedValue(card, field, fieldId, remote, unit) {
 }
 
 function isOpenProjectCustomFieldObject(value) {
-  if (Array.isArray(value)) return value.some(item => item && typeof item === 'object');
+  // Joining a typed collection as text loses nulls and makes numbers
+  // and booleans indistinguishable from strings. Empty arrays still clear.
+  if (Array.isArray(value)) return value.some(item => typeof item !== 'string');
   if (!value || typeof value !== 'object') return false;
   // Accept both the API's Formattable response and portable raw-only text.
   // Plugin objects may also have a raw property alongside their own metadata.

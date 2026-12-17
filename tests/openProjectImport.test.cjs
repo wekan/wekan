@@ -580,6 +580,24 @@ async function main() {
     }
   }
   {
+    const values = { customField8: [0, false, null, '1, 2', 0], customField9: [null], customField10: [true, false] };
+    const name = 'OpenProject source custom field objects';
+    const parsed = parseOpenProject([{ id: 21, subject: 'Typed arrays', ...values }]);
+    assert.deepEqual(parsed.unsupported, []);
+    const [task] = parsed.tasks;
+    const { fields } = planImportedCustomFields([task]);
+    const imported = importedCustomFieldValues(task, fields);
+    assert.deepEqual(imported.map(field => field.name), [name]);
+    assert.deepEqual(JSON.parse(imported[0].value), values);
+    const doc = formatters.openproject({ items: [{ cardId: 'item', title: 'Typed arrays',
+      customFields: { [name]: imported[0].value } }] });
+    const [restored] = parseOpenProject(JSON.parse(JSON.stringify(doc))).tasks;
+    assert.deepEqual(JSON.parse(restored.custom_fields[name]), values);
+    const oversized = parseOpenProject([{ id: 21, subject: 'Oversized array', customField8: [0, 'x'.repeat(10000)] }]);
+    assert.ok(oversized.unsupported.some(entry => entry.path.endsWith('/customField8')));
+    assert.equal(oversized.tasks[0].custom_fields?.[name], undefined);
+  }
+  {
     const { formatters } = await import('../models/lib/externalExportFormatters.js');
     const source = { id: 1, subject: 'Rollup', duration: 'P2D', estimatedTime: 'PT1H1S', remainingTime: 'PT0S', percentageDone: 25,
       derivedEstimatedTime: 'PT2H1S', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100, allocatedTime: 'PT15M', lockVersion: 0,
