@@ -104,7 +104,7 @@ Which databases WeKan supports
 lists blank. The first Sync applies renames from **Jira, OpenProject,
 Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
 Zenkit, Teamwork, MeisterTask, Quire, Businessmap, OneNote, Notion, Wrike,
-Linear, monday.com, ClickUp, Asana, Basecamp, Microsoft Planner and
+Linear, monday.com, ClickUp, Asana, Basecamp, Fizzy, Microsoft Planner and
 Microsoft Lists** to existing cards, and **OpenProject** now supports
 comment export and write-back for scalar and linked fields, including
 same-name pairs across projects and cleared comments in JSON exports.
@@ -114,6 +114,19 @@ builds keep FerretDB test data out of downloads, and startup retries a
 schema check once if SQLite reports a concurrent schema change.
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2ca61f536fb7ccd970ab8a93515676ff6fc056cd">Keep Fizzy files and steps on the first Sync after import</a>. Thanks to xet7.</summary>
+
+WeKan records the imported title, labels and a digest identifying each
+copied file. Moving a renamed card between mapped columns keeps the same
+card and file IDs. Clearing tags in Fizzy removes the imported labels,
+and a local step edit survives a remote change to its completion status.
+
+A local SeaweedFS check verified Fizzy's signed S3 redirect and the exact
+bytes returned by storage. Public CDN verification remains in TODO.md.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/251abf4f033de90b20061538276099b8799a479f">Keep OpenProject field comments paired through JSON export and import</a>. Thanks to xet7.</summary>
