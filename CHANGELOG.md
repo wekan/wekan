@@ -10,7 +10,8 @@ make changes there.
 The s390x launcher starts under QEMU. Sixteen v13.67 ZIPs,
 sixteen single-file executables and two AppImages await testing.
 Bun passed connection tests on Linux ARM64 with glibc and musl and
-browser tests on both Mac architectures. Twelve Snaps passed file checks.
+browser tests on Linux x64 and both Mac architectures.
+Twelve Snaps passed file checks.
 Jira and OpenProject skip ambiguous options. Jira imports preserve privacy,
 archive and deletion records and project picker types. Cloud checks cover
 formatted edits. Redmine priority moves preserve notes and links.

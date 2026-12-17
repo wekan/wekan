@@ -103,7 +103,8 @@ Which databases WeKan supports
 **In short:** The s390x launcher starts under QEMU. Sixteen v13.67 ZIPs,
 sixteen single-file executables and two AppImages await testing.
 Bun passed connection tests on Linux ARM64 with glibc and musl and
-browser tests on both Mac architectures. Twelve Snaps passed file checks.
+browser tests on Linux x64 and both Mac architectures.
+Twelve Snaps passed file checks.
 Jira and OpenProject skip ambiguous options. Jira imports preserve privacy,
 archive and deletion records and project picker types. Cloud checks cover
 formatted edits. Redmine priority moves preserve notes and links.
@@ -140,6 +141,16 @@ repository from the advisory's GitHub web or API URL.
 </details>
 
 This release updates single-file builds and extends v13.67 recovery:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b98c30bf224ea76cd169de874e81d37d3bc89be1">Recover v13.67 Bun packages for Linux x64 with glibc and musl</a>. Thanks to xet7.</summary>
+
+Both ZIPs and both single-file executables passed native addon, HTTP
+and DDP checks with FerretDB under Rosetta in Linux VMs. Chromium
+verified signup, board creation and rejection of anonymous board
+creation on all four packages. Release All Missing now tracks all six
+recovered Linux and macOS Bun executables.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/c629429a19dac1df471a8fb50fbaf6704d4e0052">Recover the v13.67 Bun ZIP and single file for Linux ARM64</a>. Thanks to xet7.</summary>
