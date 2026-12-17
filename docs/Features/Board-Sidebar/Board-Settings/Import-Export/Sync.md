@@ -2385,8 +2385,10 @@ project using **List what can be imported**. List Sync brings in its user
 stories, tasks, issues and epics. Select **Subtasks** to mirror the parent
 relationships between them. Select **Comments** to mirror the visible
 comments, including later edits and deletions. Select **Attachments** to
-mirror Taiga files in list, card, or swimlane Sync. Preview shows which
-existing cards have attachment changes. A changed file replaces the previous
+mirror Taiga files in list, card, or swimlane Sync. When you select files
+during API import, the first Sync reuses unchanged copies. Preview shows
+which cards have attachment changes, including after a move between
+mapped statuses. A changed file replaces the previous
 synced copy after a successful download. Deleted copies can be recovered
 from card history.
 Files added directly in WeKan stay on the card. Changes flow from Taiga to WeKan.

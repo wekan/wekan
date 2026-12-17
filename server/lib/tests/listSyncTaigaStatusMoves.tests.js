@@ -1,3 +1,4 @@
+import { withImportedFiles } from './withImportedFiles';
 import assert from 'node:assert/strict';
 import { DDP } from 'meteor/ddp';
 import { Meteor } from 'meteor/meteor';
@@ -36,14 +37,22 @@ describe('Taiga mapped status List Sync', function () {
       issues: [item(4, 3, 'Issue')],
       epics: [item(5, 4, 'Epic')],
     };
-    const request = async address => data[new URL(address).pathname.split('/')[3]];
+    const file = { id: 8, project: 25, object_id: 2, name: 'notes.txt', modified_date: '2026-01-02T03:04:05Z' };
+    const request = async address => {
+      const target = new URL(address);
+      if (target.pathname.endsWith('/attachments')) {
+        return target.searchParams.get('object_id') === '2' ? [file] : [];
+      }
+      return data[target.pathname.split('/')[3]];
+    };
     const projectKey = '25';
-    const snapshot = await fetchTaiga(credentials, projectKey, request, ['title'], {});
+    const snapshot = await fetchTaiga(credentials, projectKey, request, ['title', 'attachments'], {});
     let boardId;
     let lists = [];
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'taiga-' + actor, profile: {} });
-      boardId = await call('importBoard', snapshot, { apiImportProject: projectKey, attachmentAuth: credentials }, 'taiga', undefined);
+      boardId = await withImportedFiles(() =>
+        call('importBoard', snapshot, { apiImportProject: projectKey, attachmentAuth: credentials }, 'taiga', undefined));
       const board = await Boards.rawCollection().findOne({ _id: boardId });
       lists = await Lists.rawCollection().find({ boardId }).toArray();
       const targets = importedColumnCandidates(board.importSyncSource, lists);
@@ -59,17 +68,31 @@ describe('Taiga mapped status List Sync', function () {
       }, mappings);
       assert.ok(results.every(row => row.status === 'list-sync-enabled'), JSON.stringify(results));
       const story = cards.find(card => card.title === 'Story');
+      const copies = () => Attachments.collection.rawCollection().find({ 'meta.cardId': story._id }).toArray();
+      const [copy] = await copies();
+      assert.equal(copy?.meta.syncUrl, 'userstories/attachments/8');
+      assert.equal(copy.meta.taigaSyncSourceKey, story.syncSourceKey);
+      assert.equal(copy.meta.taigaSyncRevision, JSON.stringify([file.name, '', file.modified_date]));
+      const mapping = mappings.find(row => row.listId === story.listId);
+      await call('setListSyncSource', story.listId, {
+        type: 'taiga', ...credentials, projectKey: mapping.projectKey, fields: ['title', 'description', 'attachments'],
+      });
       assert.deepEqual(story.syncLastSource, { title: 'Story', description: '' });
       await Cards.rawCollection().updateOne({ _id: story._id }, { $set: { description: 'Local note' } });
       data.issues[0].description = 'New issue details';
       for (const resource of ['userstories', 'issues', 'epics']) {
         for (const row of data[resource]) row.subject += ' renamed';
       }
-      const fetchers = { taiga: source => fetchForSync(credentials, source.projectKey, request, ['title', 'description']) };
+      const fetchers = { taiga: source => fetchForSync(credentials, source.projectKey, request, ['title', 'description', 'attachments']) };
       for (const { listId } of mappings) {
         const original = cards.find(card => card.listId === listId);
         const result = await as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers }));
         assert.equal(result.created, 0, JSON.stringify(result));
+        if (listId === story.listId) {
+          assert.equal(result.details.files, 0);
+          assert.equal(result.details.failedFiles, 0);
+          assert.deepEqual((await copies()).map(row => row._id), [copy._id]);
+        }
         assert.equal((await Cards.rawCollection().findOne({ _id: original._id })).title, original.title + ' renamed');
       }
       const current = card => Cards.rawCollection().findOne({ _id: card._id });
@@ -82,6 +105,7 @@ describe('Taiga mapped status List Sync', function () {
       await ListSyncTargets.rawCollection().deleteMany(selector);
       await ListSyncCredentials.rawCollection().deleteMany(selector);
       if (boardId) {
+        await Attachments.collection.rawCollection().deleteMany({ 'meta.boardId': boardId });
         await CustomFields.rawCollection().deleteMany({ boardIds: boardId });
         await Cards.rawCollection().deleteMany({ boardId });
         await Lists.rawCollection().deleteMany({ boardId });
@@ -170,6 +194,12 @@ describe('Taiga mapped status List Sync', function () {
       assert.equal(current.syncParentId, parent._id);
       assert.equal(await Attachments.collection.rawCollection().countDocuments({ 'meta.cardId': original._id }), 1);
       assert.ok(await Attachments.collection.rawCollection().findOne({ _id: attachmentId, deletedAt: null }));
+      const preview = await as(async () => syncOneList(await Lists.findOneAsync(closedList), { fetchers, dryRun: true }));
+      assert.ok(preview.preview.items.every(row => !row.fields.includes('attachments')));
+      file.modified_date = '2026-01-03T03:04:05Z';
+      const changed = await as(async () => syncOneList(await Lists.findOneAsync(closedList), { fetchers, dryRun: true }));
+      assert.ok(changed.preview.items.some(row => row.fields.includes('attachments')));
+      delete file.modified_date;
       story.epics = [];
       await run(closedList);
       assert.equal((await byItem('us-62')).syncParentId, undefined);

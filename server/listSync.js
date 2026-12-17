@@ -958,7 +958,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         const changed = source.type === 'fizzyapi'
           ? planFizzyAttachments(task, files, sourceKey, source.url, card.syncChecklistSourceKey).length > 0
           : planMirroredAttachments(task, files,
-            source.type === 'basecamp' ? syncDetailSourceKey(sourceKey, card.syncChecklistSourceKey) : sourceKey,
+            ['basecamp', 'taiga'].includes(source.type) ? syncDetailSourceKey(sourceKey, card.syncChecklistSourceKey) : sourceKey,
             source.type === 'openproject' ? 'openProject' : source.type).changed;
         if (changed) {
           attachmentUpdates.push(card._id);
