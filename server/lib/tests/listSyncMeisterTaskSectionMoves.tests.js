@@ -8,7 +8,7 @@ import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
-import { fetchForSync } from '/models/lib/apiImport/meistertaskapi';
+import { fetch as fetchMeisterTask, fetchForSync } from '/models/lib/apiImport/meistertaskapi';
 import { syncOneList } from '/server/listSync';
 
 describe('MeisterTask mapped section List Sync', function () {
@@ -16,8 +16,19 @@ describe('MeisterTask mapped section List Sync', function () {
 
   it('moves a subtask independently and keeps the existing parent and write-back link', async function () {
     if (!Meteor.isAppTest) this.skip();
-    const [actor, boardId, lane, readyList, doneList] = Array.from({ length: 5 }, () => Random.id());
-    const listIds = [readyList, doneList];
+    await checkMove(false);
+  });
+
+  it('merges remote changes when an imported subtask moves before first Sync', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    await checkMove(true);
+  });
+
+  async function checkMove(imported) {
+    const actor = Random.id();
+    let boardId = Random.id();
+    const listIds = [];
+    const fields = ['title', 'dueComplete', 'subtasks', 'dueDate', 'labels'];
     const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
     const project = { id: 100, name: 'Release project' };
@@ -25,6 +36,8 @@ describe('MeisterTask mapped section List Sync', function () {
     const done = { id: 102, name: 'Review', project_id: project.id };
     const parent = { id: 103, name: 'Release notes', section_id: ready.id, project_id: project.id, status: 1 };
     const child = { id: 104, name: 'Review notices', section_id: ready.id, project_id: project.id, status: 1 };
+    child.due = '2027-01-03T11:00:00Z';
+    let labels = [{ id: 105, project_id: project.id, name: 'Planning' }];
     let visible = true;
     const writes = [];
     const url = 'https://www.meistertask.com';
@@ -42,6 +55,8 @@ describe('MeisterTask mapped section List Sync', function () {
         return { ...child };
       }
       assert.equal(options.method, 'GET');
+      if (parsed.pathname === '/api/tasks/104/labels') return labels;
+      if (parsed.pathname === '/api/tasks/103/labels') return [];
       if (parsed.pathname === '/api/projects/100') return project;
       if (parsed.pathname === '/api/tasks/103/subtasks') {
         if (!visible) return [];
@@ -63,24 +78,46 @@ describe('MeisterTask mapped section List Sync', function () {
     const card = id => Cards.rawCollection().findOne({ _id: id });
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'meistertaskapi-' + actor, profile: {} });
-      await Boards.rawCollection().insertOne({ _id: boardId, title: 'Task list mappings', permission: 'private', archived: false,
-        members: [{ userId: actor, isAdmin: true, isActive: true }] });
-      await Swimlanes.rawCollection().insertOne({ _id: lane, boardId, title: 'Work', archived: false, sort: 0 });
-      for (const [listId, state] of [[readyList, ready.id], [doneList, done.id]]) {
-        await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
-        const projectKey = project.id + '/' + state;
-        await as(() => Meteor.server.method_handlers.setListSyncSource.call(invocation, listId, {
-          type: 'meistertaskapi', url, projectKey, token: 'fixture', fields: ['title', 'dueComplete', 'subtasks'], writeBack: true,
-        }));
+      const call = (name, ...args) => as(() => Meteor.server.method_handlers[name].call(invocation, ...args));
+      if (imported) {
+        const snapshot = await fetchMeisterTask({ url, token: 'fixture' }, String(project.id), request, fields);
+        boardId = await call('importBoard', snapshot, { apiImportProject: String(project.id), apiImportUrl: url }, 'meistertaskapi', undefined);
+        const lists = await Lists.rawCollection().find({ boardId }).sort({ sort: 1 }).toArray();
+        listIds.push(...lists.map(list => list._id));
+      } else {
+        const lane = Random.id();
+        await Boards.rawCollection().insertOne({ _id: boardId, title: 'Task list mappings', permission: 'private', archived: false,
+          members: [{ userId: actor, isAdmin: true, isActive: true }] });
+        await Swimlanes.rawCollection().insertOne({ _id: lane, boardId, title: 'Work', archived: false, sort: 0 });
+        listIds.push(Random.id(), Random.id());
+        for (const listId of listIds) {
+          await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
+        }
       }
-      const initial = await run(readyList);
-      assert.equal(initial.created, 2, JSON.stringify(initial));
+      const [readyList, doneList] = listIds;
+      for (const [listId, state] of [[readyList, ready.id], [doneList, done.id]]) {
+        const projectKey = project.id + '/' + state;
+        if (imported) assert.equal((await call('listSyncImportSource', listId)).projectKey, projectKey);
+        await call('setListSyncSource', listId, {
+          type: 'meistertaskapi', url, projectKey, token: 'fixture',
+          fields, writeBack: true,
+        });
+      }
+      if (!imported) {
+        const initial = await run(readyList);
+        assert.equal(initial.created, 2, JSON.stringify(initial));
+      }
       const originals = await rows();
       const originalParent = originals.find(row => row.syncExternalId === '103');
       const originalChild = originals.find(row => row.syncExternalId === '104');
       assert.equal(originalChild.parentId, originalParent._id);
       await Cards.rawCollection().updateOne({ _id: originalChild._id }, { $set: { description: 'Local note' } });
 
+      assert.equal(originalChild.dueAt.toISOString(), '2027-01-03T11:00:00.000Z');
+      assert.equal(originalChild.labelIds.length, 1);
+      labels = [];
+      child.name = 'Published notices';
+      child.due = null;
       done.name = 'Published';
       child.section_id = done.id;
       child.status = 2;
@@ -101,7 +138,10 @@ describe('MeisterTask mapped section List Sync', function () {
       assert.equal((await rows()).length, 2);
       const movedChild = await card(originalChild._id);
       assert.equal(movedChild.listId, doneList);
+      assert.equal(movedChild.title, 'Published notices');
       assert.equal(movedChild.dueComplete, true);
+      assert.ok(!movedChild.dueAt);
+      assert.deepEqual(movedChild.labelIds, []);
       assert.equal(movedChild.parentId, originalParent._id);
       assert.equal(movedChild.description, 'Local note');
       assert.equal(movedChild.syncSourceKey, JSON.stringify(['meistertaskapi', url, project.id + '/' + done.id]));
@@ -125,5 +165,5 @@ describe('MeisterTask mapped section List Sync', function () {
       await Boards.rawCollection().deleteOne({ _id: boardId });
       await Meteor.users.rawCollection().deleteOne({ _id: actor });
     }
-  });
+  }
 });

@@ -31,6 +31,7 @@ repository, for example in your shell's profile.
 | `openproject-custom-field-objects` | checks object-valued custom fields through API import, JSON reimport and Sync planning, with an optional [calculation recovery check](#openproject-calculation-recovery) | `WEKAN_LIVE_OPENPROJECT_URL`, `WEKAN_LIVE_OPENPROJECT_TOKEN`, `WEKAN_LIVE_OPENPROJECT_PROJECT` (numeric project ID) |
 | `openproject-cost-summary` | compares project-wide and own cost units on one work package and verifies JSON reimport and read-only List Sync planning | `WEKAN_LIVE_OPENPROJECT_URL`, `WEKAN_LIVE_OPENPROJECT_TOKEN`, `WEKAN_LIVE_OPENPROJECT_OWN_COST_TOKEN`, `WEKAN_LIVE_OPENPROJECT_COST_WORK_PACKAGE`, `WEKAN_LIVE_OPENPROJECT_EXPECTED_COSTS`, `WEKAN_LIVE_OPENPROJECT_EXPECTED_OWN_COSTS` |
 | `jira-project-metadata` | verifies the selected custom avatar, Cloud classification and JSON export | `WEKAN_LIVE_JIRA_URL`, `WEKAN_LIVE_JIRA_PROJECT`, `WEKAN_LIVE_JIRA_TOKEN`, `WEKAN_LIVE_JIRA_USERNAME` (Cloud account email, optional for Data Center bearer authentication) |
+| `meistertaskapi-import` | compares project tasks with two same-name sections | `WEKAN_LIVE_MEISTERTASK_TOKEN`, `WEKAN_LIVE_MEISTERTASK_PROJECT` (numeric project ID) |
 | `teamworkapi-import` | checks subtasks, assignee data and two same-name task-list mappings | `WEKAN_LIVE_TEAMWORK_URL`, `WEKAN_LIVE_TEAMWORK_TOKEN` (API key), `WEKAN_LIVE_TEAMWORK_PROJECT` (numeric project ID) |
 | `trello-members` | checks member Sync for assigned and unassigned cards | `WEKAN_LIVE_TRELLO_KEY`, `WEKAN_LIVE_TRELLO_TOKEN` (read and account scopes), `WEKAN_LIVE_TRELLO_LIST` (list ID) |
 | `basecamp-import` | reads and parses the selected or first project and can compare a List Sync read | `WEKAN_LIVE_BASECAMP_ACCOUNT`, `WEKAN_LIVE_BASECAMP_TOKEN`; optional `WEKAN_LIVE_BASECAMP_PROJECT`, `WEKAN_LIVE_BASECAMP_REQUIRE_BOTH_TOOLS=1`, `WEKAN_LIVE_BASECAMP_COMPARE_SYNC=1`, `WEKAN_LIVE_BASECAMP_SYNC_MAPPING` (column ID or `todos/<list ID>`), `WEKAN_LIVE_BASECAMP_ATTACHMENT_TASK` (task ID for metadata comparison), `WEKAN_LIVE_BASECAMP_CHECKLIST_TASK` (task ID for checklist comparison), `WEKAN_LIVE_BASECAMP_COMMENT_TASK` (task ID for comment comparison), and `WEKAN_LIVE_BASECAMP_MEMBER_TASK` with `WEKAN_LIVE_BASECAMP_MEMBER_VISIBILITY` (`visible`, `partial` for mixed addresses, or `empty`) |
@@ -392,6 +393,27 @@ one work-type override of its required setting. For legacy mode, use a
 company-managed project where the modern API is unavailable and a legacy
 field configuration identifies a work type and at least one required
 or optional field. Each mode verifies the imported settings and JSON export.
+
+## MeisterTask import and Sync
+
+Use an account with at least two visible projects. Choose a small test
+project with two populated sections sharing a name, a subtask with its
+own subtask, a completed task, a label, a comment and a finished work
+interval. Run `node releases/live-tests/run.mjs meistertaskapi-import`.
+The read-only check compares the first two populated sections sharing
+a name with the project import. Keep tasks unchanged during the check.
+
+1. Import the project and map the sections by ID. Select titles, due
+   dates, completion, subtasks and labels. Record the parent and child
+   card URLs. Add a local note to the child in WeKan.
+2. Before the first Sync, rename and complete the child in MeisterTask,
+   remove its due date and labels, then move it to the other section.
+   Sync the origin first. Check that the parent stays there.
+3. Preview and sync the destination. Verify the same child URL, parent
+   link and local note, the changed title and completion, and the cleared
+   date and labels. Enable write-back on the test lists and edit the
+   title locally. Confirm that syncing only the origin leaves the remote
+   title unchanged and syncing the destination updates it.
 
 ## Teamwork import and Sync
 

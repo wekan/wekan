@@ -576,9 +576,10 @@ not have:
   discussions, and work intervals. Verify write-back for titles, notes,
   completion, and due dates against the same account. Verify how the API
   clears a due date before enabling clear write-back. Verify section
-  mappings on a live project with duplicate section names. Move a subtask
-  independently and run Sync for the old section first. Check that the
-  destination keeps the card ID, parent link, and later write-back.
+  mappings with the [MeisterTask live check](releases/live-tests/README.md#meistertask-import-and-sync).
+  Rename and move a subtask between same-name sections before first Sync.
+  Sync the old section first and verify the card ID, parent link, local
+  note, cleared labels and date, and later write-back.
 - Verify Quire API import and List Sync against a live project with multiple
   task pages, nested subtasks, and custom completion statuses. Move a
   subtask between completed statuses with different values, then reopen it.

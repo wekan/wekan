@@ -352,3 +352,45 @@ test('MeisterTask import suggests only unambiguous project and section mappings'
   const unconfirmed = { ...completed, section_id: 99, section_name: 'Review (20)' };
   assert.deepEqual(parse([open, unconfirmed]).importStatusIds, { 'Review (21)': '21' });
 });
+
+test('MeisterTask live comparison reads both same-name sections and detects a changed subtask', async () => {
+  const { default: run } = await import('../releases/live-tests/meistertaskapi-import.mjs');
+  const env = { WEKAN_LIVE_MEISTERTASK_TOKEN: 'fixture', WEKAN_LIVE_MEISTERTASK_PROJECT: '8' };
+  const nested = { ...open, id: 32, section_id: 21, name: 'Sign off' };
+  let changed = false;
+  let scans = 0;
+  const request = async (address, options) => {
+    const url = new URL(address);
+    assert.equal(url.origin, 'https://www.meistertask.com');
+    assert.equal(options.method, 'GET');
+    assert.equal(options.headers.Authorization, 'Bearer fixture');
+    if (Number(url.searchParams.get('page')) > 1) return [];
+    switch (url.pathname) {
+      case '/api/projects': return [project, { id: 9, name: 'Another project' }];
+      case '/api/projects/8': return project;
+      case '/api/projects/8/sections': return [section, { ...section, id: 21 }];
+      case '/api/projects/8/tasks':
+        if (url.searchParams.get('status') === 'completed') return [completed];
+        if (url.searchParams.get('status') !== 'open') return [];
+        scans++;
+        return [open, changed && scans === 3 ? { ...nested, name: 'Edited' } : nested];
+      case '/api/tasks/30/subtasks': return [completed];
+      case '/api/tasks/31/subtasks': return [nested];
+      case '/api/tasks/32/subtasks': return [];
+      case '/api/tasks/30/labels': return [{ id: 5, project_id: 8, name: 'Review' }];
+      case '/api/tasks/30/comments': return [{ id: 6, task_id: 30, text: 'Ready' }];
+      case '/api/projects/8/work_intervals': return [{ id: 7, task_id: 30, project_id: 8,
+        started_at: '2027-01-03T11:00:00Z', finished_at: '2027-01-03T12:00:00Z' }];
+      default:
+        assert.match(url.pathname, /^\/api\/tasks\/3[12]\/(labels|comments)$/);
+        return [];
+    }
+  };
+  const log = line => assert.doesNotMatch(line, /fixture|Sign off/);
+  assert.equal(await run({ env: {}, request, log }), 'skipped');
+  assert.equal(await run({ env, request, log }), 'passed');
+  assert.equal(scans, 3);
+  scans = 0;
+  changed = true;
+  await assert.rejects(run({ env, request, log }), /differs from the project import/);
+});
