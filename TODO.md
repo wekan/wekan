@@ -138,13 +138,10 @@ details; WeKan's are below.
   [v13.55](https://github.com/wekan/wekan/releases/tag/v13.55) and
   [v13.56](https://github.com/wekan/wekan/releases/tag/v13.56).
 - Publish the v13.56 standard FreeBSD ARM64 ZIP and single-file executable
-  from `.tools/recovery/v13.56-standard-freebsd-arm64/` with their SHA-256
-  files. Both started with bundled FerretDB on FreeBSD 14.5 ARM64.
-  The staged ZIP, single-file executable, and Node.js runtime passed
-  their SHA-256 checks again on December 15. The ZIP passed CRC checks
-  and embeds the exact staged Node.js binary.
+  with their SHA-256 files from
+  `.tools/recovery/v13.56-standard-freebsd-arm64-clean/`.
 - Publish the native-tested Node.js v26.15.0 `node-freebsd-arm64` and its
-  SHA-256 file from the same directory to the
+  SHA-256 file from `.tools/recovery/v13.56-standard-freebsd-arm64/` to the
   [node-patches release](https://github.com/wekan/node-patches/releases/tag/v26.15.0).
   The [v13.57 standard BSD job](https://github.com/wekan/wekan/actions/runs/49358681827/job/151908563637)
   skipped FreeBSD ARM64 because the exact Node.js runtime was unavailable.
@@ -161,11 +158,11 @@ details; WeKan's are below.
   native-tested runtime.
 - Attach the recovered v13.57 standard FreeBSD ARM64 ZIP and single-file
   executable with their SHA-256 files from
-  `.tools/recovery/v13.57-standard-freebsd-arm64/` to the
+  `.tools/recovery/v13.57-standard-freebsd-arm64-clean/` to the
   [v13.57 release](https://github.com/wekan/wekan/releases/tag/v13.57).
 - Attach the recovered v13.58 standard FreeBSD ARM64 ZIP and single-file
   executable with their SHA-256 files from
-  `.tools/recovery/v13.58-standard-freebsd-arm64/` to the
+  `.tools/recovery/v13.58-standard-freebsd-arm64-clean/` to the
   [v13.58 release](https://github.com/wekan/wekan/releases/tag/v13.58).
 - Publish the staged v13.56 Bun ZIPs and single-file executables for macOS
   and Linux ARM64 and x64, plus the Android and FreeBSD ARM64 and x64 ZIPs.
@@ -256,37 +253,41 @@ details; WeKan's are below.
   was cancelled. Verify both downloads and the RISC-V Snap Store channels.
 - Attach the recovered v13.62 standard FreeBSD ARM64 ZIP and single-file
   executable with their SHA-256 files from
-  `.tools/recovery/v13.62-standard-freebsd-arm64/` to the
+  `.tools/recovery/v13.62-standard-freebsd-arm64-clean/` to the
   [v13.62 release](https://github.com/wekan/wekan/releases/tag/v13.62).
-  Both passed health and sign-in on FreeBSD 14.5 ARM64 after the semver
-  update. The hosted build skipped this target when it could not find a
+  The hosted build skipped this target when it could not find a
   verified Node.js v26.15.0 for FreeBSD ARM64.
 - Attach the recovered standard FreeBSD ARM64 ZIP and single-file executable
-  with their SHA-256 files from `.tools/recovery/v13.63-standard-freebsd-arm64/`
+  with their SHA-256 files from
+  `.tools/recovery/v13.63-standard-freebsd-arm64-clean/`
   to the [v13.63 release](https://github.com/wekan/wekan/releases/tag/v13.63).
   Publish the verified Node.js v26.15.0 runtime so future builds can find
   it. The [hosted job](https://github.com/wekan/wekan/actions/runs/49796526819/job/153428511989)
   skipped this target because the runtime was unavailable.
 - Attach the recovered standard FreeBSD ARM64 ZIP and single-file executable
-  with their SHA-256 files from `.tools/recovery/v13.64-standard-freebsd-arm64/`
+  with their SHA-256 files from
+  `.tools/recovery/v13.64-standard-freebsd-arm64-clean/`
   to the [v13.64 release](https://github.com/wekan/wekan/releases/tag/v13.64).
   Verify both downloads against the staged checksums. The
   [release workflow](https://github.com/wekan/wekan/actions/runs/49811352831)
   skipped this target while the Node.js runtime was unavailable.
 - Attach the recovered standard FreeBSD ARM64 ZIP and single-file executable
-  with their SHA-256 files from `.tools/recovery/v13.65-standard-freebsd-arm64/`
+  with their SHA-256 files from
+  `.tools/recovery/v13.65-standard-freebsd-arm64-clean/`
   to the [v13.65 release](https://github.com/wekan/wekan/releases/tag/v13.65).
   Verify both downloads against the staged checksums. The
   [BSD job](https://github.com/wekan/wekan/actions/runs/49989291398/job/154094234080)
   reported success after skipping the build and upload steps.
 - Attach the recovered standard FreeBSD ARM64 ZIP and single-file executable
-  with their SHA-256 files from `.tools/recovery/v13.66-standard-freebsd-arm64/`
+  with their SHA-256 files from
+  `.tools/recovery/v13.66-standard-freebsd-arm64-clean/`
   to the [v13.66 release](https://github.com/wekan/wekan/releases/tag/v13.66).
   Verify both downloads against the staged checksums. The
   [BSD job](https://github.com/wekan/wekan/actions/runs/49999847600/job/154130381178)
   reported success after skipping the build and upload steps.
 - Attach the recovered standard FreeBSD ARM64 ZIP and single-file executable
-  with their SHA-256 files from `.tools/recovery/v13.67-standard-freebsd-arm64/`
+  with their SHA-256 files from
+  `.tools/recovery/v13.67-standard-freebsd-arm64-clean/`
   to the [v13.67 release](https://github.com/wekan/wekan/releases/tag/v13.67).
   Attach the Linux amd64 single-file executable and its SHA-256 file
   from `.tools/recovery/v13.67-standard-amd64/`. Attach the Linux ARM64
@@ -305,7 +306,8 @@ details; WeKan's are below.
   The [cancelled run](https://github.com/wekan/wekan/actions/runs/50009996436)
   published only the amd64 ZIP and its checksum.
 - Attach the recovered standard FreeBSD ARM64 ZIP and single-file executable
-  with their SHA-256 files from `.tools/recovery/v13.68-standard-freebsd-arm64/`
+  with their SHA-256 files from
+  `.tools/recovery/v13.68-standard-freebsd-arm64-clean/`
   to the [v13.68 release](https://github.com/wekan/wekan/releases/tag/v13.68).
   Verify both downloads against the staged checksums. The
   [BSD job](https://github.com/wekan/wekan/actions/runs/50011596107/job/154171666316)

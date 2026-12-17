@@ -152,6 +152,15 @@ exec "${process.execPath}" -e "require('http').createServer((q,r)=>r.end('ok')).
     const stateDir = fs.readFileSync(path.join(tmp, 'test-state-dir'), 'utf8').trim();
     assert.equal(fs.existsSync(stateDir), false, 'the temporary FerretDB state was cleaned up');
     assert.equal(fs.existsSync(path.join(tmp, 'state.json')), false);
+
+    // A previous run may already have contaminated the input bundle.
+    const stale = path.join(tmp, 'state.json');
+    fs.writeFileSync(stale, 'previous run');
+    const dirty = spawnSync('bash', [path.join(ROOT, 'releases/bsd/smoke.sh'), tmp, '3198'],
+      { encoding: 'utf8', env: { ...process.env, TMPDIR: tmp } });
+    assert.equal(dirty.status, 1);
+    assert.match(dirty.stderr, /FerretDB state\.json/);
+    assert.equal(fs.readFileSync(stale, 'utf8'), 'previous run');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
