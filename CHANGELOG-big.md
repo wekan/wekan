@@ -247,6 +247,19 @@ missing its archived flag was repaired and the version check recorded.
 This release fixes the following release packaging issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/8a56095eb8bea17dfe1a58cc1c82712995b791a5">Reject leftover FerretDB state after BSD and musl startup checks</a>. Thanks to xet7.</summary>
+
+The build now stops if the bundle still contains a root `state.json`
+after shutdown, including files left by a previous run.
+
+Restaged FreeBSD ARM64 ZIPs and single-file executables for v13.56
+through v13.58 and v13.62 through v13.68 without that file. All other
+archive entries retained their contents and permissions. Verified new
+SHA-256 checksums for all twenty downloads.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/6e6ec5b40d12e79558f3c19ec7a58729eaa2b55b">Keep FerretDB test state out of BSD and Linux musl bundles</a>. Thanks to xet7.</summary>
 
 Startup checks now write FerretDB's process UUID to a temporary
