@@ -1,6 +1,6 @@
 import { availableForNamedMapping } from './systemFieldMappings.js';
 import { pairedExportName } from './openProjectFieldNames.js';
-import { validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
+import { jiraChoiceSchema, jiraPortableFieldType, validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
 import { PORTABLE_CUSTOM_FIELD_TYPES, SCOPED_PORTABLE_CUSTOM_FIELD_TYPES, portableCurrencyCode, portableCustomFieldDisplay, portableStringTemplateSettings, isPortableStringTemplateValue } from './importedTaskPlan.js';
 import { jiraCascadeSelection } from './jiraCascadingSelect.js';
 import { jiraComponentMetadata } from './jiraProjectComponents.js';
@@ -343,15 +343,17 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const portableFieldDefinitions = ['jira', 'openproject'].includes(format) && want('custom-fields')
     ? definitions.flatMap(field => {
       const jiraSourceFieldName = field.settings?.jiraSourceFieldName;
-      const hasJiraSourceName = format === 'jira' && validJiraSourceFieldName(jiraSourceFieldName);
+      const kind = jiraPortableFieldType(field);
+      const portableChoice = format === 'openproject' && jiraChoiceSchema(kind, field.type);
+      const hasJiraSourceName = (format === 'jira' || portableChoice) && validJiraSourceFieldName(jiraSourceFieldName);
       if (field.adminOnly || !PORTABLE_CUSTOM_FIELD_TYPES.includes(field.type) ||
-          (cardSelector && ((!SCOPED_PORTABLE_CUSTOM_FIELD_TYPES.includes(field.type) && !hasJiraSourceName) ||
+          (cardSelector && ((!SCOPED_PORTABLE_CUSTOM_FIELD_TYPES.includes(field.type) && !hasJiraSourceName && !portableChoice) ||
             !scopedCustomFieldIds.has(field._id))) ||
           ((anonymized || !want('people')) && isImportedPersonField(field)) ||
           !exportNames.has(field._id)) return [];
       const currencyCode = field.type === 'currency' ? portableCurrencyCode(field.settings?.currencyCode) : undefined;
       if (field.type === 'currency' && !currencyCode) return [];
-      const jiraFieldType = format === 'jira' ? jiraExportFieldType(field) : undefined;
+      const jiraFieldType = format === 'jira' ? jiraExportFieldType(field) : portableChoice ? kind : undefined;
       return [{ name: exportNames.get(field._id) ?? field.name, type: field.type,
         ...(jiraFieldType ? { jiraFieldType } : {}),
         ...(hasJiraSourceName ? { jiraSourceFieldName } : {}),

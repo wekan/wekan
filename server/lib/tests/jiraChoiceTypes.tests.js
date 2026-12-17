@@ -38,8 +38,8 @@ describe('Jira choice types', function () {
     let doc = { board: { name: 'Channels' }, names, schema, issues: [{ key: 'CH-1', fields }] };
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'jira-' + actor, profile: {} });
-      for (let pass = 0; pass < 3; pass++) {
-        const boardId = await as(() => Meteor.server.method_handlers.importBoard.call(invocation, doc, {}, 'jira', undefined));
+      for (let pass = 0; pass < 4; pass++) {
+        const boardId = await as(() => Meteor.server.method_handlers.importBoard.call(invocation, doc, {}, pass === 3 ? 'openproject' : 'jira', undefined));
         boardIds.push(boardId);
         const card = await Cards.rawCollection().findOne({ boardId });
         const definitions = await CustomFields.rawCollection().find({ boardIds: boardId }).toArray();
@@ -61,8 +61,8 @@ describe('Jira choice types', function () {
             });
           }
         }
-        if (pass < 2) {
-          const exported = await as(() => buildExternalExport(boardId, 'jira', ['custom-fields'], { _id: card._id }));
+        if (pass < 3) {
+          const exported = await as(() => buildExternalExport(boardId, pass === 2 ? 'openproject' : 'jira', ['custom-fields'], { _id: card._id }));
           doc = JSON.parse(JSON.stringify(exported));
           assert.ok(!JSON.stringify(doc).includes('/api/v3/versions/'));
         }

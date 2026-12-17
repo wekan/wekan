@@ -656,6 +656,12 @@ Jira JSON also preserves single and multiple OpenProject version pickers,
 including empty selections. It stores version names without OpenProject
 resource URLs. A mixed catalog exports as an ordinary dropdown in JSON.
 
+In the other direction, OpenProject JSON uses version fields for Jira
+version pickers and list options for selects, radio buttons and checkboxes.
+WeKan records the original control and source name in the file so that
+reimport keeps same-name controls separate. Choices with only a title
+remain display values until matched to destination options.
+
 Jira radio buttons import as single-select dropdowns, and checkboxes import
 as multi-select dropdowns. Jira JSON keeps the original control type.
 When a radio group and a select share a name, API export matches each

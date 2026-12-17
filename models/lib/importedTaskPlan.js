@@ -1,4 +1,4 @@
-import { JIRA_PORTABLE_FIELD_TYPES, jiraPortableFieldType, validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
+import { JIRA_PORTABLE_FIELD_TYPES, jiraChoiceSchema, jiraPortableFieldType, validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
 import cardKinds from './cardKinds.js';
 import { ALLOWED_BOARD_COLORS } from '../../config/const.js';
 import { MAX_BOARD_ANNOUNCEMENT } from './boardAnnouncement.js';
@@ -591,11 +591,16 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
       field.settings = portableStringTemplateSettings(entry);
     }
     if (!field || field.type !== entry.type) continue;
-    if (jira && validJiraSourceFieldName(entry.jiraSourceFieldName)) {
+    // Never reinterpret linked OpenProject resources as title-only Jira choices.
+    const choice = allowLinkedCatalogs && jiraChoiceSchema(entry.jiraFieldType, field.type);
+    const resource = field.settings?.openProjectEmptyChoiceResource;
+    const portableChoice = choice && !field.settings?.dropdownItems?.some(item => item.openProjectHref) &&
+      (!resource || resource === (choice === 'Version' ? 'versions' : 'custom_options'));
+    if ((jira || portableChoice) && validJiraSourceFieldName(entry.jiraSourceFieldName)) {
       field.settings = { ...field.settings, jiraSourceFieldName: entry.jiraSourceFieldName };
     }
     const jiraFieldType = entry.jiraFieldType;
-    if (jira && JIRA_PORTABLE_FIELD_TYPES.get(jiraFieldType) === field.type && !jiraPortableFieldType(field)) {
+    if ((jira || portableChoice) && JIRA_PORTABLE_FIELD_TYPES.get(jiraFieldType) === field.type && !jiraPortableFieldType(field)) {
       field.settings = { ...field.settings, [jiraFieldType]: true };
     }
     const display = portableCustomFieldDisplay(entry);

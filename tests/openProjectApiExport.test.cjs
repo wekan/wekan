@@ -3461,3 +3461,47 @@ test('Jira version pickers and ordinary choices with identical names resolve to 
     { customField1: { href: null }, customField2: { href: null }, customField3: [], customField4: [] },
   ]);
 });
+
+test('OpenProject JSON retains Jira choice controls without making display names into live links', async () => {
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
+  const { jiraPortableFieldType } = await import('../models/lib/jiraCustomFieldTypes.js');
+  const controls = ['jiraVersion', 'jiraVersions', 'jiraRadio', 'jiraCheckboxes', 'jiraSelect', 'jiraMultiSelect'];
+  const definitions = controls.map((jiraFieldType, index) => ({
+    name: 'Channel ' + index, type: index % 2 ? 'dropdownMultiSelect' : 'dropdown',
+    jiraFieldType, jiraSourceFieldName: 'Channel', showOnCard: true,
+  }));
+  for (const scoped of [false, true]) {
+    const doc = formatters.openproject({ scoped, portableFieldDefinitions: definitions,
+      items: ['Spring', ''].map((value, i) => ({
+        cardId: String(i + 1), title: 'Review',
+        customFields: Object.fromEntries(definitions.map(({ name }, j) =>
+          [name, j % 2 ? value ? [value] : [] : value])),
+        customFieldTypes: Object.fromEntries(definitions.map(({ name, type }) => [name, type])),
+      })),
+    });
+    assert.deepEqual(Object.values(doc._embedded.schemas[0]).map(field => field.type),
+      ['Version', '[]Version', 'CustomOption', '[]CustomOption', 'CustomOption', '[]CustomOption']);
+    if (scoped) assert.ok(doc.wekanCustomFieldDefinitions.every(field => !Object.hasOwn(field, 'showOnCard')));
+    const parsed = parseOpenProject(JSON.parse(JSON.stringify(doc)));
+    assert.equal(parsed.tasks[0].openProjectChoiceFieldTypes, undefined);
+    const { fields } = planImportedCustomFields(parsed.tasks, [], {
+      allowLinkedCatalogs: true, fieldDefinitions: parsed.portableFieldDefinitions,
+    });
+    assert.deepEqual(fields.map(jiraPortableFieldType), controls);
+    if (scoped) {
+      const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+      doc.wekanCustomFieldDefinitions.push({ ...definitions[0], name: 'Outside scope' });
+      const result = scopedExternalDocument(doc);
+      assert.deepEqual(result.customFields.map(jiraPortableFieldType), controls);
+    }
+    assert.ok(fields.every(field => field.settings.jiraSourceFieldName === 'Channel'));
+    assert.ok(fields.every(field => field.settings.dropdownItems.every(option => !option.openProjectHref)));
+  }
+  const { fields } = planImportedCustomFields([], [{ name: 'Channel 0', type: 'dropdown',
+    options: [{ title: 'Ready', href: '/api/v3/custom_options/10' }] }],
+  { allowLinkedCatalogs: true, fieldDefinitions: [definitions[0]] });
+  assert.equal(jiraPortableFieldType(fields[0]), undefined);
+  assert.equal(fields[0].settings.jiraSourceFieldName, undefined);
+});

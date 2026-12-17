@@ -24,3 +24,10 @@ export function jiraPortableFieldType(field) {
     if (field.type === type && field.settings?.[kind] === true) return kind;
   }
 }
+
+// OpenProject represents these Jira controls as version pickers or list options.
+export function jiraChoiceSchema(kind, type) {
+  if (JIRA_PORTABLE_FIELD_TYPES.get(kind) !== type) return;
+  if (['jiraVersion', 'jiraVersions'].includes(kind)) return 'Version';
+  if (['jiraSelect', 'jiraMultiSelect', 'jiraRadio', 'jiraCheckboxes'].includes(kind)) return 'CustomOption';
+}

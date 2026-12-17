@@ -61,12 +61,16 @@ import { formatMbox } from './mailFormat.js';
 import { formatEnex } from './enexFormat.js';
 import { formatWxr, formatWordPressJson, formatGhost, formatBlogger, markdownSiteFiles, htmlSiteFiles } from './websiteFormat.js';
 import { formatMattermostBulk, formatRocketChat, formatTeams } from './chatExportFormats.js';
-import { validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
+import { jiraChoiceSchema, validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
 import { formatOrgMode } from './orgModeFormat.js';
 
 function portableFieldMetadata({ scoped, portableFieldDefinitions }) {
   const definitions = scoped ? portableFieldDefinitions?.flatMap(field => {
     const { name, type, currencyCode, stringtemplateFormat, stringtemplateSeparator, jiraSourceFieldName } = field;
+    if (jiraChoiceSchema(field.jiraFieldType, type)) {
+      return [{ name, type, jiraFieldType: field.jiraFieldType,
+        ...(validJiraSourceFieldName(jiraSourceFieldName) ? { jiraSourceFieldName } : {}) }];
+    }
     if (validJiraSourceFieldName(jiraSourceFieldName)) return [{ name, type, jiraSourceFieldName }];
     if (!SCOPED_PORTABLE_CUSTOM_FIELD_TYPES.includes(type)) return [];
     return [{ name, type, ...(type === 'currency' ? { currencyCode } : { stringtemplateFormat, stringtemplateSeparator }) }];
@@ -629,6 +633,9 @@ export const formatters = {
       if (!linkedTypesByField.has(name)) linkedTypesByField.set(name, new Set());
       linkedTypesByField.get(name).add(type);
     };
+    for (const { name, type, jiraFieldType } of collected.portableFieldDefinitions || []) {
+      noteLinkType(name, jiraChoiceSchema(jiraFieldType, type));
+    }
     for (const item of all) {
       for (const name of item.openProjectHiddenPrincipalFields || []) noteLinkType(name, 'User');
       for (const [name, resources] of Object.entries(item.openProjectEmptyChoiceResources || {})) {

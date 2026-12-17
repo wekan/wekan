@@ -1,3 +1,4 @@
+import { jiraChoiceSchema } from './jiraCustomFieldTypes.js';
 import { ALLOWED_COLORS } from '../../config/const.js';
 import { boardApiImportService } from './apiImportServices.js';
 import { validateImportSourceShape } from './importSourceShape.js';
@@ -284,7 +285,9 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     ? planJiraCustomFields(fieldSources, document) : planImportedCustomFields(fieldSources, parsed?.portableDropdownCatalogs, {
       allowLinkedCatalogs: sourceKey === 'openproject',
       fieldDefinitions: includeCustomFields && Array.isArray(parsed?.portableFieldDefinitions)
-        ? parsed.portableFieldDefinitions.filter(field => SCOPED_PORTABLE_CUSTOM_FIELD_TYPES.includes(field?.type)) : undefined,
+        ? parsed.portableFieldDefinitions.filter(field => SCOPED_PORTABLE_CUSTOM_FIELD_TYPES.includes(field?.type) ||
+          (sourceKey === 'openproject' && jiraChoiceSchema(field?.jiraFieldType, field?.type) &&
+            tasks.some(task => Object.hasOwn(task.custom_fields || {}, field.name)))) : undefined,
     });
   const warnings = jira ? jiraPageWarnings(document) : parsed.warnings || [];
   const links = planImportedLinks(tasks.map(task => ({
