@@ -103,13 +103,24 @@ Which databases WeKan supports
 **In short:** **Taiga** imports suggest status mappings and leave mixed
 lists blank. The first Sync applies renames from **Jira, OpenProject,
 Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
-Zenkit, Teamwork and Microsoft Lists** to existing cards.
+Zenkit, Teamwork, MeisterTask and Microsoft Lists** to existing cards.
 Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
 images can build without write access to `/Volumes`. BSD and Linux musl
 builds keep FerretDB test data out of downloads, and startup retries a
 schema check once if SQLite reports a concurrent schema change.
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a731477eb1d00339316c6a1da79af2118218bf2d">Keep MeisterTask subtasks linked when they move before the first Sync</a>. Thanks to xet7.</summary>
+
+The first Sync now uses imported values to apply a rename, completion,
+and cleared labels and due dates to the existing card. A server test
+with simulated MeisterTask responses verified the parent link, local
+note and later title write-back. A new read-only check compares the
+project import with two mapped sections that share a name.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/1fe9042cdc5310298df1642359428c1910680d7e">Keep Teamwork cards linked when tasks move before the first Sync</a>. Thanks to xet7.</summary>
