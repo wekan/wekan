@@ -5613,13 +5613,19 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
+      # Older release tags may predate the graph verifier. Always use
+      # the workflow revision for tooling and the tag for both manifests.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .tools/sbom-tools
+          sparse-checkout: releases/production-sbom.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: Write the CycloneDX SBOM from package-lock.json
         id: sbom
         run: |
-          # npm's own (npm 10 and later): no package to download, and the npm
-          # of the Node.js this release is built with.
-          npm sbom --sbom-format cyclonedx --package-lock-only --omit dev \
-            > "wekan-${VERSION}-sbom.cdx.json"
+          node .tools/sbom-tools/releases/production-sbom.mjs > "wekan-${VERSION}-sbom.cdx.json"
           test -s "wekan-${VERSION}-sbom.cdx.json"
       - name: Attach it to the release
         # On always(), so a Cancel after the file was written still attaches

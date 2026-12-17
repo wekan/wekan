@@ -56,7 +56,8 @@ test('the SBOM: a release job writes it from package-lock.json and attaches it; 
   const job = wf.slice(wf.indexOf('\n  sbom:\n'), wf.indexOf('\n  update-ondra-gantt-repos:'));
   assert.ok(job.length > 100, 'the sbom job exists');
   assert.match(job, /needs: \[prepare, release\]/);
-  assert.match(job, /npm sbom --sbom-format cyclonedx --package-lock-only --omit dev/, 'npm\'s own, from the lock file');
+  assert.match(job, /node \.tools\/sbom-tools\/releases\/production-sbom\.mjs/);
+  assert.match(job, /ref: refs\/tags\/v/);
   assert.match(job, /gh release upload "v\$\{VERSION\}" "wekan-\$\{VERSION\}-sbom\.cdx\.json" --clobber/);
   assert.equal(S.sbomUrl('v13.30.0'), 'https://github.com/wekan/wekan/releases/download/v13.30/wekan-13.30-sbom.cdx.json');
   assert.equal(S.sbomUrl('13.30'), 'https://github.com/wekan/wekan/releases/download/v13.30/wekan-13.30-sbom.cdx.json');
@@ -72,4 +73,35 @@ test('SECURITY.md states the support period, and the operator guide exists', () 
   for (const part of ['Encryption at rest', 'Break-glass access', 'Processors, DPA and BAA', 'GDPR', 'HIPAA', 'NIS2', 'ISO 27001', 'SOC 2']) {
     assert.ok(guide.includes(part), part);
   }
+});
+
+test('production SBOM keeps shared dependencies and local links, and rejects incomplete graphs', async () => {
+  const { productionInputs, verifyGraph } = await import('../releases/production-sbom.mjs');
+  const pkg = { name: 'app', version: '1', dependencies: { shared: '1', local: 'file:libs/local' },
+    devDependencies: { tools: '1' } };
+  const lock = { lockfileVersion: 3, packages: {
+    '': pkg, 'node_modules/tools': { version: '1', dev: true, dependencies: { shared: '1' } },
+    'node_modules/local': { link: true, resolved: 'libs/local' },
+    'libs/local': { name: 'local', version: '2', dependencies: { shared: '1' }, devDependencies: { tools: '1' } },
+    'node_modules/shared': { version: '1', devOptional: true },
+  } };
+  const inputs = productionInputs(pkg, lock);
+  assert.equal(inputs.pkg.devDependencies, undefined);
+  assert.equal(inputs.lock.packages['libs/local'].devDependencies, undefined);
+  assert.equal(inputs.lock.packages['node_modules/tools'], undefined);
+  assert.ok(lock.packages['libs/local'].devDependencies);
+  const bom = { bomFormat: 'CycloneDX', metadata: { component: { 'bom-ref': 'app@1' } },
+    components: [{ 'bom-ref': 'shared@1' }, { 'bom-ref': 'local@2' }],
+    dependencies: [{ ref: 'app@1', dependsOn: ['local@2', 'shared@1'] },
+      { ref: 'local@2', dependsOn: ['shared@1'] }, { ref: 'shared@1', dependsOn: [] }] };
+  verifyGraph(bom, inputs);
+  bom.dependencies[0].dependsOn.pop();
+  assert.throws(() => verifyGraph(bom, inputs), /Missing direct dependency shared/);
+  bom.dependencies[1].dependsOn = [];
+  assert.throws(() => verifyGraph(bom, inputs), /Unreachable/);
+  bom.dependencies[1].dependsOn = ['missing@1'];
+  assert.throws(() => verifyGraph(bom, inputs), /Unknown dependency/);
+  bom.components.shift();
+  bom.dependencies.pop();
+  assert.throws(() => verifyGraph(bom, inputs), /Missing component shared/);
 });

@@ -99,7 +99,12 @@ mail - processes the personal data on your behalf:
   `/.well-known/security.txt` and the SBOM link.
 - The `sbom` job of
   [.github/workflows/release-all.yml](../../../.github/workflows/release-all.yml):
-  `npm sbom` from the tagged `package-lock.json`.
+  `npm sbom` from the tagged `package-lock.json`. Run
+  `node releases/production-sbom.mjs` from the tagged manifest directory
+  to write CycloneDX JSON to standard output. The generator removes
+  development-only entries in a temporary copy before invoking npm so
+  shared production packages remain visible. It checks direct dependency
+  links and verifies that every production component is reachable.
 
 ## Read more
 
