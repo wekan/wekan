@@ -101,9 +101,9 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** Release recovery now handles generic ARMv7 separately from
-ARMHF. Sixteen more v13.67 ZIPs and two 32-bit Linux AppImages are ready
-for testing. The recovered macOS Bun ZIPs and standalone executables
-passed browser and connection tests on Apple Silicon and under Rosetta.
+ARMHF. Sixteen v13.67 ZIPs, four single-file executables and two Linux
+AppImages are ready for testing. Recovered macOS Bun packages passed
+browser and connection tests on Apple Silicon and under Rosetta.
 Twelve recovered Snaps passed file checks and await Linux startup tests.
 Jira and OpenProject exports and Sync skip ambiguous options.
 Jira imports keep privacy, archive and deletion records. Project pickers
@@ -112,6 +112,17 @@ Redmine priority moves kept local notes and links after access returned.
 Jira Cloud checks now exercise panel code and formatted text edits.
 Release inventories now include packages shared with development tools.
 Release All Missing can rebuild absent inventories from v13.31 onward.
+
+This release extends v13.67 recovery:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ba56b1de58fe3f32b2ac744b8f1abc11de8be86d">Recover four Linux and Windows single-file executables</a>. Thanks to xet7.</summary>
+
+The release inventory now tracks Linux RISC-V and ppc64le and Windows
+x64 and ARM64 executables and their checksums. The recovered files
+passed architecture, checksum and embedded archive checks against their
+source ZIPs. Native startup and sign-in tests are still pending.
+</details>
 
 This release extends the Jira Cloud description checks:
 
