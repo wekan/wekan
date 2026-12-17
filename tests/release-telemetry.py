@@ -133,6 +133,35 @@ class ReleaseTelemetry(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'exactly one non-empty bundle/node.exe'):
                 audit.scan_archive(archive, [required])
 
+    def test_ferretdb_instance_state_is_local_to_each_installation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / 'bundle'
+            server = root / 'programs/server'
+            server.mkdir(parents=True)
+            (root / 'main.js').write_text('start()')
+            (server / 'state.json').write_text('{}')
+            audit.scan_bundle(root)
+            state = root / 'state.json'
+            state.write_text('{"uuid":"build-machine"}')
+            with self.assertRaisesRegex(ValueError, 'FerretDB'):
+                audit.scan_bundle(root)
+            state.unlink()
+            state.symlink_to('absent')
+            with self.assertRaisesRegex(ValueError, 'FerretDB'):
+                audit.scan_bundle(root)
+            archive = Path(tmp) / 'bundle.zip'
+            for name in (None, 'bundle/state.json', './bundle/./state.json', 'bundle\\state.json'):
+                with zipfile.ZipFile(archive, 'w') as out:
+                    out.writestr('bundle/main.js', 'start()')
+                    out.writestr('bundle/programs/server/state.json', '{}')
+                    if name:
+                        out.writestr(name, '')
+                if name:
+                    with self.assertRaisesRegex(ValueError, 'FerretDB'):
+                        audit.scan_archive(archive)
+                else:
+                    audit.scan_archive(archive)
+
     def test_bundle_and_compressed_archive(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / 'bundle'
