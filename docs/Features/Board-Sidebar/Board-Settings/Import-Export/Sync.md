@@ -597,8 +597,11 @@ as multi-select dropdowns. Jira JSON keeps the original control type.
 When a radio group and a select share a name, API export matches each
 to its own control. The same applies to checkboxes and multi-selects.
 If two writable controls share both name and type, WeKan skips that
-ambiguous match. An explicit null in
-a Jira select, radio, multi-select or checkbox field preserves an empty
+ambiguous match. If an imported select is missing from the create screen,
+export skips it even when a radio group has the same name. The same rule
+keeps a missing multi-select from changing checkboxes or custom labels.
+WeKan dropdowns without a Jira type can still populate a compatible
+control when there is a unique match. An explicit null in a Jira select, radio, multi-select or checkbox field preserves an empty
 selection. API export sends that clear only when the destination field is
 writable and optional. The same rule applies to explicit nulls in Jira
 number, single-line text, URL, date and date-time fields. A numeric zero

@@ -126,18 +126,21 @@ function jiraCustomFieldAssignments(values, targets, fields, cloud) {
   const candidates = new Map();
   for (const { name, type, value } of values) {
     if (typeof name !== 'string' || jiraCustomFieldId.test(name)) continue;
+    // Only untyped WeKan dropdowns may fall back to another Jira control.
+    const expected = type === 'jiraSelect' ? 'dropdown' : type === 'jiraMultiSelect' ? 'dropdownMultiSelect'
+      : type === 'jiraSingleLine' ? 'text' : type;
     const matches = targets.filter(target => target.name === name &&
-      (target.type === type || (type === 'jiraSingleLine' && target.type === 'text') ||
+      (target.type === expected ||
        (type === 'dropdown' && target.type === 'jiraRadio') ||
        (type === 'dropdownMultiSelect' && ['jiraCheckboxes', 'jiraLabels'].includes(target.type)) ||
        (type === 'text' && target.type === 'jiraRichText')));
-    const exact = matches.filter(target => target.type === type);
+    const exact = matches.filter(target => target.type === expected);
     // Untyped text retains the legacy fallback when there is just one writable text field.
     const candidatesForField = type === 'text' || !exact.length ? matches : exact;
     if (candidatesForField.length !== 1 || Object.hasOwn(fields, candidatesForField[0].id)) continue;
     const [target] = candidatesForField;
     const entries = candidates.get(target.id) || [];
-    const exactType = type === target.type || (type === 'jiraSingleLine' && target.type === 'text');
+    const exactType = expected === target.type;
     entries.push({ value: jiraCustomFieldValue(value, target, cloud), type: target.type, exactType });
     candidates.set(target.id, entries);
   }

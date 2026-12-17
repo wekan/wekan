@@ -322,7 +322,9 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
       reservedJiraCustomFieldNames.has(name);
     const localName = useSourceId ? key : name;
     custom[localName] = value;
-    if (typed) customTypes[localName] = typed === 'date' ? 'jiraDateOnly' : typed;
+    if (typed) customTypes[localName] = typed === 'date' ? 'jiraDateOnly'
+      : typed === 'dropdown' ? 'jiraSelect'
+      : typed === 'dropdownMultiSelect' ? 'jiraMultiSelect' : typed;
   });
 
   if (environment.trim()) custom[JIRA_ENVIRONMENT_FIELD] = environment;

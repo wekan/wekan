@@ -3251,8 +3251,8 @@ require('node:test').test('Jira explicit empty choices survive JSON and API expo
   const values = importedCustomFieldValues(restored, fields);
   const definitions = new Map(fields.map(field => [field.name, field]));
   assert.deepEqual(jiraExportCustomFields({ customFields: values.map(({ name, value }) => ({ _id: name, value })) }, definitions), [
-    { name: 'Channel', type: 'dropdown', value: null },
+    { name: 'Channel', type: 'jiraSelect', value: null },
     { name: 'Radio', type: 'jiraRadio', value: null },
-    { name: 'Regions', type: 'dropdownMultiSelect', value: [] },
+    { name: 'Regions', type: 'jiraMultiSelect', value: [] },
   ]);
 });

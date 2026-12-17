@@ -40,7 +40,7 @@ describe('Jira choice types', function () {
         const definitions = await CustomFields.rawCollection().find({ boardIds: boardId }).toArray();
         const values = jiraExportCustomFields(card, new Map(definitions.map(field => [field._id, field])));
         assert.deepEqual(Object.fromEntries(values.filter(row => row.name === 'Channel').map(row => [row.type, row.value])), {
-          dropdown: 'Option 0', jiraRadio: 'Option 1', dropdownMultiSelect: ['Option 2'], jiraCheckboxes: ['Option 3'],
+          jiraSelect: 'Option 0', jiraRadio: 'Option 1', jiraMultiSelect: ['Option 2'], jiraCheckboxes: ['Option 3'],
         });
         if (!pass) {
           const exported = await as(() => buildExternalExport(boardId, 'jira', ['custom-fields'], { _id: card._id }));

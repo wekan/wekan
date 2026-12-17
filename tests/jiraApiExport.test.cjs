@@ -2092,7 +2092,7 @@ test('Jira export matches same-name choice controls by plugin on each create scr
       ...(index < 2 ? { type: 'option' } : { type: 'array', items: 'option' }) },
     allowedValues: [{ id: String(21 + index), value: 'Beta' }],
   }));
-  const customFieldValues = ['dropdown', 'jiraRadio', 'dropdownMultiSelect', 'jiraCheckboxes'].map((type, index) => ({
+  const customFieldValues = ['jiraSelect', 'jiraRadio', 'jiraMultiSelect', 'jiraCheckboxes'].map((type, index) => ({
     name: 'Channel', type, value: index < 2 ? 'Beta' : ['Beta'],
   }));
   for (const [url, key] of [['https://example.atlassian.net', 'fields'], ['https://jira.example.test/jira', 'values']]) {
@@ -2111,6 +2111,38 @@ test('Jira export matches same-name choice controls by plugin on each create scr
           return { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, ...expected } };
         });
       assert.equal(result.skippedWorkFields || 0, ambiguous ? 1 : 0);
+    }
+  }
+});
+
+test('Jira selects never write or clear a different control when absent from the create screen', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const controls = [
+    ['radiobuttons', 'jiraSelect', 'option', undefined],
+    ['multicheckboxes', 'jiraMultiSelect', 'array', 'option'],
+    ['labels', 'jiraMultiSelect', 'array', 'string'],
+  ];
+  for (const [url, key] of [['https://example.atlassian.net', 'fields'], ['https://jira.example.test/jira', 'values']]) {
+    for (const clear of [false, true]) {
+      const metadata = controls.map(([plugin, , type, items], index) => ({
+        fieldId: 'customfield_' + (index + 10), name: 'Channel ' + index, operations: ['set'], required: false,
+        schema: { custom: 'com.atlassian.jira.plugin.system.customfieldtypes:' + plugin, type, items },
+        allowedValues: [{ id: '21', value: 'Beta' }],
+      }));
+      const customFieldValues = controls.map(([, type], index) => ({
+        name: 'Channel ' + index, type, value: index === 0 ? (clear ? null : 'Beta') : (clear ? [] : ['Beta']),
+      }));
+      let created = false;
+      const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
+        [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
+          if (target.includes('/createmeta/')) return { startAt: 0, total: metadata.length, [key]: metadata };
+          assert.equal(options.method, 'POST');
+          assert.deepEqual(Object.keys(options.body.fields).filter(id => id.startsWith('customfield_')), []);
+          created = true;
+          return { id: '101', key: 'PROJ-9' };
+        });
+      assert.equal(created, true);
+      assert.equal(result.skippedWorkFields, 3);
     }
   }
 });

@@ -1062,7 +1062,8 @@ export const formatters = {
     };
     for (const [name, types] of typesByName) {
       if (types.size !== 1) continue;
-      const [type] = types;
+      const [kind] = types;
+      const type = kind === 'jiraSelect' ? 'dropdown' : kind === 'jiraMultiSelect' ? 'dropdownMultiSelect' : kind;
       if (Object.hasOwn(JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS, type)) {
         schema[fieldKey(name)] = JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS[type];
       }

@@ -774,7 +774,9 @@ not have:
   single- and multi-select dropdowns, radio buttons, checkboxes, and cascading
   selects in each issue type's option context. Include a radio group and a
   select with the same name, and a checkbox group and multi-select with the
-  same name, after a Jira JSON round trip. Check custom labels alongside
+  same name, after a Jira JSON round trip. Hide each select on the create
+  screen and verify that exporting values or clears leaves the other
+  controls untouched. Check custom labels alongside
   standard issue labels and same-name multi-select fields. Verify URL and
   multiline fields alongside same-name single-line fields, including Cloud
   ADF and the Data Center wiki renderer for multiline content.
