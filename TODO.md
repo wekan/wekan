@@ -772,7 +772,9 @@ not have:
   destination fields of different types sharing a title, and a field missing
   from the create screen. Verify
   single- and multi-select dropdowns, radio buttons, checkboxes, and cascading
-  selects in each issue type's option context. Check custom labels alongside
+  selects in each issue type's option context. Include a radio group and a
+  select with the same name, and a checkbox group and multi-select with the
+  same name, after a Jira JSON round trip. Check custom labels alongside
   standard issue labels and same-name multi-select fields. Verify URL and
   multiline fields alongside same-name single-line fields, including Cloud
   ADF and the Data Center wiki renderer for multiline content.

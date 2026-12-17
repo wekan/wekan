@@ -472,7 +472,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         const selected = multi ? field.value.map(id => options.get(id))
           : [field.value === '' ? '' : options.get(field.value)];
         if (selected.every(option => typeof option === 'string')) {
-          customFieldTypes[name] = multi && settings?.jiraLabels === true ? 'jiraLabels' : type;
+          customFieldTypes[name] = jiraPortableFieldType(field.definition) || type;
           customFields[name] = multi ? selected : selected[0];
         }
         continue;

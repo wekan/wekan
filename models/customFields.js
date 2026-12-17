@@ -50,6 +50,8 @@ CustomFields.attachSchema(
     },
     'settings.jiraDateOnly': { type: Boolean, optional: true },
     'settings.jiraCascade': { type: Boolean, optional: true },
+    'settings.jiraRadio': { type: Boolean, optional: true },
+    'settings.jiraCheckboxes': { type: Boolean, optional: true },
     'settings.jiraLabels': { type: Boolean, optional: true },
     'settings.jiraSourceFieldName': { type: String, optional: true, max: 100 },
     'settings.jiraSingleLine': { type: Boolean, optional: true },

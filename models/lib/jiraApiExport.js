@@ -29,6 +29,8 @@ const jiraCustomFieldTypes = {
   jiraDateTime: { type: 'datetime', plugin: 'datetime' },
   dropdown: { type: 'option', plugin: 'select' },
   dropdownMultiSelect: { type: 'array', items: 'option', plugin: 'multiselect' },
+  jiraRadio: { type: 'option', plugin: 'radiobuttons' },
+  jiraCheckboxes: { type: 'array', items: 'option', plugin: 'multicheckboxes' },
   jiraCascade: { type: 'option-with-child', plugin: 'cascadingselect' },
   jiraLabels: { type: 'array', items: 'string', plugin: 'labels' },
 };
@@ -102,7 +104,7 @@ function jiraCustomFieldValue(value, target, cloud) {
     const children = jiraOptionMatches(parent.children, value.child.value);
     return children.length === 1 ? { id: parent.id, child: { id: children[0].id } } : undefined;
   }
-  const multi = type === 'dropdownMultiSelect' || type === 'jiraLabels';
+  const multi = ['dropdownMultiSelect', 'jiraCheckboxes', 'jiraLabels'].includes(type);
   const names = multi ? value : value === null ? [] : [value];
   if (!Array.isArray(names)) return undefined;
   if (!names.length) return required === false ? multi ? [] : null : undefined;
@@ -126,7 +128,8 @@ function jiraCustomFieldAssignments(values, targets, fields, cloud) {
     if (typeof name !== 'string' || jiraCustomFieldId.test(name)) continue;
     const matches = targets.filter(target => target.name === name &&
       (target.type === type || (type === 'jiraSingleLine' && target.type === 'text') ||
-       (type === 'dropdownMultiSelect' && target.type === 'jiraLabels') ||
+       (type === 'dropdown' && target.type === 'jiraRadio') ||
+       (type === 'dropdownMultiSelect' && ['jiraCheckboxes', 'jiraLabels'].includes(target.type)) ||
        (type === 'text' && target.type === 'jiraRichText')));
     const exact = matches.filter(target => target.type === type);
     // Untyped text retains the legacy fallback when there is just one writable text field.
@@ -210,7 +213,7 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
         metadata.operations.includes('set') && typeof metadata.name === 'string' &&
         metadata.name.trim().toLowerCase() !== 'start date' && !isJiraStoryPointsField(metadata.schema, metadata.name)) {
       for (const [type, spec] of Object.entries(jiraCustomFieldTypes)) {
-        if (jiraCustomFieldSchemaMatches(metadata.schema, type, {
+        if (jiraCustomFieldSchemaMatches(metadata.schema, {
           ...spec, custom: 'com.atlassian.jira.plugin.system.customfieldtypes:' + spec.plugin,
         })) {
           customFieldTargets.push({ id: field, name: importedCustomFieldName(metadata.name),

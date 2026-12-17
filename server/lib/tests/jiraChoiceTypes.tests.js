@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { DDP } from 'meteor/ddp';
+import { Meteor } from 'meteor/meteor';
+import { Random } from 'meteor/random';
+import Boards from '/models/boards';
+import Cards from '/models/cards';
+import CustomFields from '/models/customFields';
+import Lists from '/models/lists';
+import Swimlanes from '/models/swimlanes';
+import { buildExternalExport } from '/models/lib/externalExporters';
+import { jiraExportCustomFields } from '/models/lib/jiraApiExport';
+
+describe('Jira choice types', function () {
+  it('keeps same-name controls distinct through import, card export and reimport', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    this.timeout(60000);
+    const actor = Random.id();
+    const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
+    const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
+    const boardIds = [];
+    const plugins = ['select', 'radiobuttons', 'multiselect', 'multicheckboxes'];
+    const names = {};
+    const schema = {};
+    const fields = { summary: 'Choices', status: { name: 'Ready' } };
+    plugins.forEach((plugin, index) => {
+      const key = 'customfield_' + (index + 10);
+      names[key] = 'Channel';
+      schema[key] = { custom: 'com.atlassian.jira.plugin.system.customfieldtypes:' + plugin,
+        ...(index < 2 ? { type: 'option' } : { type: 'array', items: 'option' }) };
+      const option = { value: 'Option ' + index };
+      fields[key] = index < 2 ? option : [option];
+    });
+    let doc = { board: { name: 'Channels' }, names, schema, issues: [{ key: 'CH-1', fields }] };
+    try {
+      await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'jira-' + actor, profile: {} });
+      for (let pass = 0; pass < 2; pass++) {
+        const boardId = await as(() => Meteor.server.method_handlers.importBoard.call(invocation, doc, {}, 'jira', undefined));
+        boardIds.push(boardId);
+        const card = await Cards.rawCollection().findOne({ boardId });
+        const definitions = await CustomFields.rawCollection().find({ boardIds: boardId }).toArray();
+        const values = jiraExportCustomFields(card, new Map(definitions.map(field => [field._id, field])));
+        assert.deepEqual(Object.fromEntries(values.filter(row => row.name === 'Channel').map(row => [row.type, row.value])), {
+          dropdown: 'Option 0', jiraRadio: 'Option 1', dropdownMultiSelect: ['Option 2'], jiraCheckboxes: ['Option 3'],
+        });
+        if (!pass) {
+          const exported = await as(() => buildExternalExport(boardId, 'jira', ['custom-fields'], { _id: card._id }));
+          doc = JSON.parse(JSON.stringify(exported));
+        }
+      }
+    } finally {
+      const boardId = { $in: boardIds };
+      await CustomFields.rawCollection().deleteMany({ boardIds: boardId });
+      await Cards.rawCollection().deleteMany({ boardId });
+      await Lists.rawCollection().deleteMany({ boardId });
+      await Swimlanes.rawCollection().deleteMany({ boardId });
+      await Boards.rawCollection().deleteMany({ _id: boardId });
+      await Meteor.users.rawCollection().deleteOne({ _id: actor });
+    }
+  });
+});

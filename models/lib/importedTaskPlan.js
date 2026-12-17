@@ -405,8 +405,9 @@ function customFieldValue(value, hint) {
 }
 
 function isEmptyDropdownValue(type, value) {
-  return ['dropdown', 'jiraCascade'].includes(type) ? value === ''
-    : ['dropdownMultiSelect', 'jiraLabels'].includes(type) && Array.isArray(value) && value.length === 0;
+  const localType = JIRA_PORTABLE_FIELD_TYPES.get(type) || type;
+  return localType === 'dropdown' ? value === ''
+    : localType === 'dropdownMultiSelect' && Array.isArray(value) && value.length === 0;
 }
 
 // One WeKan custom field per distinct source field name, typed from the values

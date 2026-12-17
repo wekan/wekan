@@ -2082,3 +2082,35 @@ test('Jira export clears only explicitly optional single and multiple choices', 
     assert.equal(result.skippedWorkFields, 8);
   }
 });
+
+test('Jira export matches same-name choice controls by plugin on each create screen', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const plugins = ['select', 'radiobuttons', 'multiselect', 'multicheckboxes'];
+  const metadata = plugins.map((plugin, index) => ({
+    fieldId: 'customfield_' + (index + 10), name: 'Channel', operations: ['set'],
+    schema: { custom: 'com.atlassian.jira.plugin.system.customfieldtypes:' + plugin,
+      ...(index < 2 ? { type: 'option' } : { type: 'array', items: 'option' }) },
+    allowedValues: [{ id: String(21 + index), value: 'Beta' }],
+  }));
+  const customFieldValues = ['dropdown', 'jiraRadio', 'dropdownMultiSelect', 'jiraCheckboxes'].map((type, index) => ({
+    name: 'Channel', type, value: index < 2 ? 'Beta' : ['Beta'],
+  }));
+  for (const [url, key] of [['https://example.atlassian.net', 'fields'], ['https://jira.example.test/jira', 'values']]) {
+    for (const ambiguous of [false, true]) {
+      const targets = ambiguous ? [...metadata, { ...metadata[1], fieldId: 'customfield_91' }] : metadata;
+      const expected = { customfield_10: { id: '21' }, customfield_12: [{ id: '23' }], customfield_13: [{ id: '24' }] };
+      if (!ambiguous) expected.customfield_11 = { id: '22' };
+      const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
+        [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
+          if (target.includes('/createmeta/')) return { startAt: 0, total: targets.length, [key]: targets };
+          if (options.method === 'POST') {
+            assert.deepEqual(Object.fromEntries(Object.entries(options.body.fields)
+              .filter(([id]) => id.startsWith('customfield_'))), expected);
+            return { id: '101', key: 'PROJ-9' };
+          }
+          return { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, ...expected } };
+        });
+      assert.equal(result.skippedWorkFields || 0, ambiguous ? 1 : 0);
+    }
+  }
+});

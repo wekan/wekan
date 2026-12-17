@@ -2432,7 +2432,7 @@ require('node:test').test('Jira checkbox and radio choices import as typed dropd
   const task = jiraIssueExtras(data.issues[0], data);
   assert.deepEqual(task.custom_fields, { Channel: 'Beta', Targets: ['Desktop', 'Mobile'], Regions: [] });
   assert.deepEqual(task.custom_field_types, {
-    Channel: 'dropdown', Targets: 'dropdownMultiSelect', Regions: 'dropdownMultiSelect',
+    Channel: 'jiraRadio', Targets: 'jiraCheckboxes', Regions: 'jiraCheckboxes',
   });
   const { fields } = planJiraCustomFields([task], data);
   assert.deepEqual(fields.map(field => [field.name, field.type, field.settings.dropdownItems.map(item => item.name)]), [
@@ -3252,7 +3252,7 @@ require('node:test').test('Jira explicit empty choices survive JSON and API expo
   const definitions = new Map(fields.map(field => [field.name, field]));
   assert.deepEqual(jiraExportCustomFields({ customFields: values.map(({ name, value }) => ({ _id: name, value })) }, definitions), [
     { name: 'Channel', type: 'dropdown', value: null },
-    { name: 'Radio', type: 'dropdown', value: null },
+    { name: 'Radio', type: 'jiraRadio', value: null },
     { name: 'Regions', type: 'dropdownMultiSelect', value: [] },
   ]);
 });

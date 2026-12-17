@@ -71,14 +71,9 @@ export const reservedJiraCustomFieldNames = new Set([
 ]);
 
 const jiraFieldPlugin = 'com.atlassian.jira.plugin.system.customfieldtypes:';
-export const JIRA_CHOICE_FIELD_ALIASES = {
-  [jiraFieldPlugin + 'radiobuttons']: 'dropdown',
-  [jiraFieldPlugin + 'multicheckboxes']: 'dropdownMultiSelect',
-};
-
-export function jiraCustomFieldSchemaMatches(metadata, type, schema) {
+export function jiraCustomFieldSchemaMatches(metadata, schema) {
   return metadata?.type === schema.type && (!schema.items || metadata.items === schema.items) &&
-    (metadata.custom === schema.custom || JIRA_CHOICE_FIELD_ALIASES[metadata.custom] === type);
+    metadata.custom === schema.custom;
 }
 
 export function validJiraCustomUrl(value) {
@@ -94,6 +89,8 @@ export function validJiraCustomUrl(value) {
 
 export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
   number: { type: 'number', custom: jiraFieldPlugin + 'float' },
+  jiraRadio: { type: 'option', custom: jiraFieldPlugin + 'radiobuttons' },
+  jiraCheckboxes: { type: 'array', items: 'option', custom: jiraFieldPlugin + 'multicheckboxes' },
   jiraCascade: { type: 'option-with-child', custom: jiraFieldPlugin + 'cascadingselect' },
   jiraLabels: { type: 'array', items: 'string', custom: jiraFieldPlugin + 'labels' },
   jiraSingleLine: { type: 'string', custom: jiraFieldPlugin + 'textfield' },
@@ -278,8 +275,8 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
   Object.keys(fields).filter(key => customFieldKeys.has(key)).forEach(key => {
     const sourceValue = fields[key];
     const metadata = schema?.[key];
-    const typed = Object.entries(JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS).find(([type, spec]) =>
-      jiraCustomFieldSchemaMatches(metadata, type, spec))?.[0];
+    const typed = Object.entries(JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS).find(([, spec]) =>
+      jiraCustomFieldSchemaMatches(metadata, spec))?.[0];
     let value;
     if (sourceValue === null && ['number', 'date', 'jiraDateTime', 'jiraUrl', 'jiraSingleLine'].includes(typed)) {
       value = null;
@@ -297,11 +294,11 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     }
     // Only keys present in the issue are visited. Preserve an explicit
     // empty selection without manufacturing clears for omitted fields.
-    if (typed === 'dropdownMultiSelect' && (sourceValue === null ||
+    if (['dropdownMultiSelect', 'jiraCheckboxes'].includes(typed) && (sourceValue === null ||
         (Array.isArray(sourceValue) && !sourceValue.length))) value = [];
     if (typed === 'jiraCascade') value = jiraCascadeChoice(sourceValue);
     if (typed === 'jiraLabels') value = sourceValue === null ? [] : sourceValue;
-    if (typed === 'dropdown' && (sourceValue === null || sourceValue === '')) value = '';
+    if (['dropdown', 'jiraRadio'].includes(typed) && (sourceValue === null || sourceValue === '')) value = '';
     if (typed && sourceValue != null) {
       const valid = typed === 'stringtemplate' ? markdown && isPortableStringTemplateValue(sourceValue)
         : typed === 'number' ? Number.isFinite(sourceValue)
@@ -309,7 +306,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
         : typed === 'jiraDateTime' ? validJiraResolutionTimestamp(sourceValue)
         : typed === 'jiraUrl' ? validJiraCustomUrl(sourceValue)
         : typed === 'jiraSingleLine' ? typeof sourceValue === 'string'
-        : ['dropdown', 'jiraCascade', 'jiraRichText'].includes(typed) ? typeof value === 'string'
+        : ['dropdown', 'jiraRadio', 'jiraCascade', 'jiraRichText'].includes(typed) ? typeof value === 'string'
         : typed === 'jiraLabels' ? Array.isArray(sourceValue) && sourceValue.every(label => typeof label === 'string' && label.trim())
         : Array.isArray(sourceValue) && Array.isArray(value) && value.length === sourceValue.length &&
           value.every(option => typeof option === 'string' && option.trim());
@@ -318,7 +315,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
         return;
       }
     }
-    if (value === undefined || (value === '' && !['dropdown', 'jiraCascade', 'jiraRichText'].includes(typed))) return;
+    if (value === undefined || (value === '' && !['dropdown', 'jiraRadio', 'jiraCascade', 'jiraRichText'].includes(typed))) return;
     const name = displayName(key);
     if (!includePeopleReferences && peopleNames.has(name)) return;
     const useSourceId = nameCounts.get(importedCustomFieldName(name)) > 1 || (name !== key && customFieldKeys.has(name)) ||

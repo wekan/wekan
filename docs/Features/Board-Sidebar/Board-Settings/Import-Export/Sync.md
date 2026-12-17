@@ -593,8 +593,11 @@ and type. WeKan verifies saved date-times by their instant. Each
 match must be unique. Dropdown options match by name within the destination
 field. If any selected option is unavailable, the export skips that field.
 Jira radio buttons import as single-select dropdowns, and checkboxes import
-as multi-select dropdowns. The same WeKan fields can populate matching Jira
-radio-button or checkbox fields through API export. An explicit null in
+as multi-select dropdowns. Jira JSON keeps the original control type.
+When a radio group and a select share a name, API export matches each
+to its own control. The same applies to checkboxes and multi-selects.
+If two writable controls share both name and type, WeKan skips that
+ambiguous match. An explicit null in
 a Jira select, radio, multi-select or checkbox field preserves an empty
 selection. API export sends that clear only when the destination field is
 writable and optional. The same rule applies to explicit nulls in Jira
