@@ -2407,3 +2407,40 @@ test('Jira JSON and API exports exclude ambiguous local option IDs before mappin
     }
   }
 });
+
+test('Jira export matches plain dropdowns to unique project pickers and verifies the saved ID', async () => {
+  const { createJiraIssues, jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
+  const customFieldValues = jiraExportCustomFields({ customFields: [{ _id: 'p', value: 'local' }] }, new Map([
+    ['p', { name: 'Partner', type: 'dropdown', settings: { dropdownItems: [{ _id: 'local', name: 'Tools' }] } }],
+  ]));
+  const project = { id: '42', name: 'Tools' };
+  const picker = { fieldId: 'customfield_10', name: 'Partner', operations: ['set'],
+    schema: { type: 'project', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:project' } };
+  for (const cloud of [true, false]) {
+    const url = cloud ? 'https://example.atlassian.net' : 'https://jira.example.test/jira';
+    for (const [allowedValues, send, saved, duplicate] of [
+      [[project], true, '42'], [[project], true, '41'],
+      [[project, { ...project, id: '43' }], false], [undefined, false],
+      [[{ ...project, archived: true }], false], [[{ ...project, deleted: true }], false],
+      [[{ ...project, disabled: true }], false], [[{ ...project, id: 'local' }], false],
+      [[project], false, undefined, true],
+    ]) {
+      const fields = [{ ...picker, allowedValues }];
+      if (duplicate) fields.push({ ...picker, fieldId: 'customfield_11', allowedValues });
+      const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
+        [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
+          if (target.includes('/createmeta/')) {
+            return { startAt: 0, total: fields.length, [cloud ? 'fields' : 'values']: fields };
+          }
+          if (options.method === 'POST') {
+            assert.deepEqual(options.body.fields.customfield_10, send ? { id: '42' } : undefined);
+            assert.equal(options.body.fields.customfield_11, undefined);
+            return { id: '101', key: 'PROJ-9' };
+          }
+          return { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, customfield_10: { id: saved } } };
+        });
+      assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
+        ...(saved === '42' ? {} : { skippedWorkFields: 1 }) });
+    }
+  }
+});

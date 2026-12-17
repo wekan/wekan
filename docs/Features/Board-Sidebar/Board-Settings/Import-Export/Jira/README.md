@@ -247,6 +247,11 @@ From the [format coverage](../Format-Coverage.md) audit:
   priority, reporter/assignee, labels, components, versions, sprint/epic/parent
   links, subtasks, dates, estimates, comments, attachments and
   schema-described custom fields.
+- On issue creation, a plain WeKan dropdown can fill a same-name Jira
+  single-project picker when there is no matching select field. Choose the
+  exact project name. Export needs one matching entry in the picker's
+  allowed values and skips archived, deleted or disabled projects. It
+  checks the saved project ID after creation.
 - Jira project metadata keeps privacy, archive and deletion flags when
   supplied. Archived projects can include the archive date. Deleted projects
   can include deletion and retention dates. These records do not change

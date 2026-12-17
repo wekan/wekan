@@ -29,6 +29,7 @@ const jiraCustomFieldTypes = {
   jiraDateTime: { type: 'datetime', plugin: 'datetime' },
   dropdown: { type: 'option', plugin: 'select' },
   dropdownMultiSelect: { type: 'array', items: 'option', plugin: 'multiselect' },
+  jiraProject: { type: 'project', plugin: 'project' },
   jiraVersion: { type: 'version', plugin: 'version' },
   jiraVersions: { type: 'array', items: 'version', plugin: 'multiversion' },
   jiraRadio: { type: 'option', plugin: 'radiobuttons' },
@@ -119,6 +120,15 @@ function jiraCustomFieldValue(value, target, cloud) {
     return names.every(validLabel) && new Set(names).size === names.length ? names : undefined;
   }
   if (!Array.isArray(allowedValues)) return undefined;
+  if (type === 'jiraProject') {
+    if (typeof value !== 'string' || !value.trim()) return undefined;
+    const matches = allowedValues.filter(project => project?.name === value);
+    if (matches.length !== 1) return undefined;
+    const [project] = matches;
+    if (project.archived || project.deleted || project.disabled ||
+        typeof project.id !== 'string' || !/^[1-9]\d{0,15}$/.test(project.id)) return undefined;
+    return { id: project.id };
+  }
   const choices = [];
   for (const name of names) {
     if (typeof name !== 'string' || !name.trim()) return undefined;
@@ -141,7 +151,7 @@ function jiraCustomFieldAssignments(values, targets, fields, cloud) {
       : type === 'jiraSingleLine' ? 'text' : type;
     const matches = targets.filter(target => target.name === name &&
       (target.type === expected ||
-       (type === 'dropdown' && target.type === 'jiraRadio') ||
+       (type === 'dropdown' && ['jiraRadio', 'jiraProject'].includes(target.type)) ||
        (type === 'dropdownMultiSelect' && ['jiraCheckboxes', 'jiraLabels'].includes(target.type)) ||
        (type === 'text' && target.type === 'jiraRichText')));
     const exact = matches.filter(target => target.type === expected);
