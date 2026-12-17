@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/f60ef7d86db7511412dc85ffe3bf98ebd498bffe">Reuse imported Basecamp files after moving a card</a>. Thanks to xet7.</summary>
+
+Basecamp imports now save the source, file ID and revision with each
+downloaded attachment. Repeated references share one copy. Moving the
+card between mapped columns before the first Sync keeps the original
+WeKan file ID and avoids downloading the same revision again.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/2ca61f536fb7ccd970ab8a93515676ff6fc056cd">Keep Fizzy files and steps on the first Sync after import</a>. Thanks to xet7.</summary>
 
 WeKan records the imported title, labels and a digest identifying each
