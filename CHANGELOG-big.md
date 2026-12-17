@@ -246,6 +246,18 @@ missing its archived flag was repaired and the version check recorded.
 This release fixes the following release packaging issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/60bf8f329d221cfc43ea553a16e0f59a7f8314b7">Count all thirteen staged v13.67 downloads in release checks</a>. Thanks to xet7.</summary>
+
+Recovery scans now flag the missing Intel Mac ZIP and the four Linux
+and Mac single-file builds even before any part of them is published.
+Offline inventories include the staged FreeBSD ARM64 pairs for v13.67
+and v13.68. A partial Intel Mac or Win32 upload also identifies a ZIP
+that needs its matching checksum. A simulated scan counted all thirteen
+recovered downloads only after their required checksums were present.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/94e409c5e9516fd25f40ee5c3620b22e67f82289">Verify the recovered v13.67 Mac disk images</a>. Thanks to xet7.</summary>
 
 The packager now mounts each writable image inside its temporary
