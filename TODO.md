@@ -317,6 +317,11 @@ details; WeKan's are below.
   ARMv6, generic ARMv7, i386, LoongArch, ppc64le, RISC-V and s390x.
   Verify health, sign-in and DDP before attaching the tested ZIPs and
   SHA-256 files. Verify the downloads.
+  Test the recovered ARMHF and i686 AppImages in
+  `.tools/recovery/v13.67-appimages/` on matching Linux systems. Verify
+  startup, health and sign-in with a fresh writable directory, then restart
+  with the same data. Attach both tested images with their SHA-256 and
+  MD5 files and verify the downloads.
   Attach the tested Bun ZIPs and single-file executables with their
   SHA-256 files from `.tools/recovery/v13.67-bun-macos-arm64/` and
   `.tools/recovery/v13.67-bun-macos-x64/`. Verify the four downloads.
