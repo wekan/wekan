@@ -9,11 +9,97 @@ import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
-import { fetchForSync } from '/models/lib/apiImport/youtrackapi';
+import { fetch as fetchYouTrack, fetchForSync } from '/models/lib/apiImport/youtrackapi';
 import { syncOneList } from '/server/listSync';
 
 describe('YouTrack mapped workflow List Sync', function () {
   this.timeout(60000);
+
+  it('applies changes since API import to the original issue and comment on first Sync', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    const actor = Random.id();
+    const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
+    const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
+    const call = (name, ...args) => as(() => Meteor.server.method_handlers[name].call(invocation, ...args));
+    const project = { id: '0-6', name: 'Release project' };
+    const credentials = { url: 'https://issues.example.test', token: 'fixture' };
+    const issue = { id: '2-7', summary: 'Release', description: '', resolved: null, commentsCount: 1,
+      tags: [{ name: 'Planning' }], customFields: [{ $type: 'StateIssueCustomField', name: 'Workflow',
+        projectCustomField: { id: '92-1' }, value: { id: '4-1', name: 'Ready' } }] };
+    const comment = { id: '4-3', text: 'Original comment', created: 1773000000000, deleted: false,
+      visibility: { $type: 'UnlimitedVisibility' } };
+    const request = async address => {
+      const url = new URL(address);
+      if (url.pathname === '/api/admin/projects/0-6') return project;
+      if (Number(url.searchParams.get('$skip'))) return [];
+      if (url.pathname === '/api/admin/projects/0-6/issues') return [structuredClone(issue)];
+      assert.equal(url.pathname, '/api/issues/2-7/comments');
+      return [structuredClone(comment)];
+    };
+    const fields = ['title', 'description', 'dueComplete', 'labels', 'comments'];
+    const snapshot = await fetchYouTrack(credentials, project.id, request, fields);
+    let boardId, listId;
+    try {
+      await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'yt-' + actor, profile: {} });
+      boardId = await call('importBoard', snapshot, {
+        apiImportProject: project.id, apiImportUrl: credentials.url,
+      }, 'youtrackapi', undefined);
+      const original = await Cards.rawCollection().findOne({ boardId, syncExternalId: issue.id });
+      listId = original.listId;
+      assert.equal(original.labelIds.length, 1);
+      const local = { _id: Random.id(), name: 'Local', color: 'green' };
+      await Boards.rawCollection().updateOne({ _id: boardId }, { $push: { labels: local } });
+      await Cards.rawCollection().updateOne({ _id: original._id }, { $push: { labelIds: local._id } });
+      const readComment = () => CardComments.rawCollection().findOne({ cardId: original._id, syncCommentId: 'youtrack:4-3' });
+      const first = await readComment();
+      assert.equal(first.text, comment.text);
+      const source = await call('listSyncImportSource', listId);
+      assert.equal(source.projectKey, '0-6/92-1/4-1');
+      await call('setListSyncSource', listId, { type: 'youtrackapi', ...credentials, projectKey: source.projectKey, fields });
+      const fetchers = { youtrackapi: config => fetchForSync(credentials, config.projectKey, request, fields) };
+      const run = () => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers }));
+      issue.summary = 'Approved release';
+      issue.description = 'Release notes';
+      issue.resolved = 1773000000000;
+      issue.tags = [{ name: 'Approved' }];
+      comment.text = 'Edited comment';
+      const result = await run();
+      assert.equal(result.created, 0, JSON.stringify(result));
+      const read = () => Cards.rawCollection().findOne({ _id: original._id });
+      const current = await read();
+      assert.equal(current.title, issue.summary);
+      assert.equal(current.description, issue.description);
+      assert.equal(current.dueComplete, true);
+      const board = await Boards.rawCollection().findOne({ _id: boardId });
+      assert.deepEqual(board.labels.filter(label => current.labelIds.includes(label._id)).map(label => label.name).sort(), ['Approved', 'Local']);
+      const updated = await readComment();
+      assert.equal(updated._id, first._id);
+      assert.equal(updated.text, comment.text);
+      issue.resolved = null;
+      await run();
+      assert.equal((await read()).dueComplete, false);
+      await Cards.rawCollection().updateOne({ _id: original._id }, { $set: { title: 'Local title' } });
+      issue.summary = 'Concurrent rename';
+      const conflict = await run();
+      assert.ok(conflict.conflicts?.some(row => row.field === 'title'), JSON.stringify(conflict));
+      assert.equal((await read()).title, 'Local title');
+      assert.equal(await Cards.rawCollection().countDocuments({ boardId }), 1);
+      assert.equal(await CardComments.rawCollection().countDocuments({ boardId }), 1);
+    } finally {
+      if (listId) {
+        await ListSyncTargets.rawCollection().deleteMany({ listId });
+        await ListSyncCredentials.rawCollection().deleteMany({ listId });
+      }
+      if (boardId) {
+        await CardComments.rawCollection().deleteMany({ boardId });
+        await Cards.rawCollection().deleteMany({ boardId });
+        await Lists.rawCollection().deleteMany({ boardId });
+        await Swimlanes.rawCollection().deleteMany({ boardId });
+        await Boards.rawCollection().deleteOne({ _id: boardId });
+      }
+      await Meteor.users.rawCollection().deleteOne({ _id: actor });
+    }
+  });
 
   it('moves cards by field and state ID, preserving separate workflow fields and restricted issues', async function () {
     if (!Meteor.isAppTest) this.skip();

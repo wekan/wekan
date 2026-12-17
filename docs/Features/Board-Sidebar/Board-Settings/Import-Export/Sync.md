@@ -2233,6 +2233,12 @@ lists. Different workflow fields have independent mappings because an
 issue can have a value in each. If the issue or its state field is missing
 from the response, its existing card stays in place.
 
+New YouTrack API imports keep the initial title, description and resolution
+state for comparison on the first Sync. If an issue changes before that
+Sync, WeKan updates the existing card. Conflicting edits to the same field
+need review. When syncing labels, removing a YouTrack tag removes its
+imported label from the card and keeps labels added locally.
+
 For **Azure DevOps Boards**, enter the Azure DevOps Services organization URL
 (`https://dev.azure.com/your-organization`) and a personal access token that
 can read projects and work items. In **Board Settings → Sync**, use the

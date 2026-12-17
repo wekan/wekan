@@ -302,11 +302,12 @@ export class KanboardCreator {
         userId: this._user(),
         labelIds: [],
       };
-      // A Taiga API import is already the first source read. Keep its values
+      // Keep the first values read from the Taiga and YouTrack APIs
       // so the normal three-way merge can distinguish a rename from a local edit.
-      if (cardToCreate.syncSourceType === 'taiga') {
+      if (['taiga', 'youtrackapi'].includes(cardToCreate.syncSourceType)) {
         cardToCreate.syncLastSource = {
           title: plan.card.title,
+          ...(typeof task.due_complete === 'boolean' ? { dueComplete: task.due_complete } : {}),
           ...(typeof task.description === 'string' ? { description: plan.card.description } : {}),
         };
       }
@@ -320,6 +321,9 @@ export class KanboardCreator {
         const label = name && (board.labels || []).find(l => l.name === name);
         if (label) cardToCreate.labelIds.push(label._id);
       }
+      if (cardToCreate.syncSourceType === 'youtrackapi' && cardToCreate.labelIds.length) {
+        cardToCreate.syncLabelIds = [...cardToCreate.labelIds];
+      }
       if (plan.memberIds.length) cardToCreate.members = plan.memberIds;
       if (plan.watcherIds.length) cardToCreate.watchers = plan.watcherIds;
       if (plan.unwatchedCount) {
@@ -331,7 +335,7 @@ export class KanboardCreator {
       if (values.length) cardToCreate.customFields = values;
       const cardId = await writeImportedEntity(Cards, cardToCreate, {
         preserveModifiedAt: true,
-        preserveEmptyStrings: cardToCreate.syncSourceType === 'taiga',
+        preserveEmptyStrings: !!cardToCreate.syncLastSource,
       });
       cardIds[index] = cardId;
       if (Meteor.isServer && task.worklogs?.length) {

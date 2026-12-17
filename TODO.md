@@ -400,6 +400,8 @@ Completed import, export and sync changes are recorded in the
     comment import and updates, and card moves between same-name states and
     explicitly empty values of one workflow field. Check separate workflow
     fields and repeat with an account that has limited visibility.
+    Change an issue and its comment before the first Sync. Confirm both
+    WeKan IDs stay the same and a locally added label survives tag removal.
     Use the [read-only YouTrack check](releases/live-tests/README.md#youtrack-import-and-sync).
   - **Microsoft Lists** needs live SharePoint verification. Use a list
     with more than one page of items. Start with
