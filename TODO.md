@@ -637,8 +637,10 @@ not have:
   keeps the card ID, local edits, parent link, and dependencies. Repeat with
   a token that cannot see the issue and check that its card stays in place.
 - Verify monday.com group mappings on a live board with paginated items,
-  subitems, and duplicate group names. Move an item with a subitem and
-  sync the old group first. Check that the destination keeps both card IDs,
+  subitems, and duplicate group names. Before the first Sync, rename an
+  imported item and its subitem, clear the item dates, mark it complete
+  and move it to another group. Sync the old group first. Check that the
+  destination applies those changes and keeps both card IDs,
   their parent link, and local edits. Confirm that a hidden item stays put.
 - Verify ClickUp status mappings on a live list with closed tasks. Move a
   task between mapped statuses and check its card ID, parent link, and
