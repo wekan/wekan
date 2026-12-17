@@ -116,6 +116,14 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/bd4d8eac2f42fd816e241fa7e61f03b4de2fc84c">Match OpenProject hierarchy choices by their full branch</a>. Thanks to xet7.</summary>
+
+Export uses the original labels even when WeKan adds display suffixes.
+A nested choice is skipped if its ancestors are missing or an extra
+level in the destination would put it under a different parent.
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/3c001871db8103d4115ecb276d8a37597cc50938">Keep OpenProject field comments out of Jira custom fields</a>. Thanks to xet7.</summary>
 
 Jira API and JSON exports now preserve the text type and original name

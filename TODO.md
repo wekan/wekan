@@ -551,6 +551,9 @@ Completed import, export and sync changes are recorded in the
   the affected field and its comment. Check a
   field and comment with the same name both after renumbering and when
   the API omits the comment.
+  Verify hierarchy export across live projects with different item IDs.
+  Include duplicate labels under different parents and a destination
+  with an extra ancestor. Confirm only the complete matching branch transfers.
   Add typed export and write-back for other fields whose forms permit edits.
 
 ## Need accounts on the tools, or a running copy of one
