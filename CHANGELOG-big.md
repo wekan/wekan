@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b0ba49c61c42b4cbdeaa13d9a8126415e03e47d6">Keep markup in OpenProject field comments</a>. Thanks to xet7.</summary>
+
+When the schema declares a Formattable comment, WeKan keeps its raw
+markup through import, Sync and JSON export. API export and write-back
+require the form to confirm the matching comment type and value.
+Only optional comments can be cleared.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/254d499970931e1e4f9be4001c9534dbd1e792ee">Import and export Jira custom version pickers</a>. Thanks to xet7.</summary>
 
 Jira JSON preserves single and multiple version selections, including
