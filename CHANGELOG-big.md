@@ -106,6 +106,17 @@ for testing. The recovered macOS Bun ZIPs and standalone executables
 passed browser and connection tests on Apple Silicon and under Rosetta.
 Twelve recovered Snaps passed file checks and await Linux startup tests.
 Jira and OpenProject exports skip ambiguous dropdown selections.
+Board Sync can now put Redmine bugs and features in separate lists.
+
+This release adds Redmine tracker mappings:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2dd6a812465894fd42d5826cc87eb4ddf217ed5a">Map Redmine trackers to WeKan lists</a>. Thanks to xet7.</summary>
+
+Choose a project and look up its trackers. Sync includes open and closed
+issues and checks each issue against the selected tracker. Board setup
+rejects overlapping status and tracker mappings for the same project.
+</details>
 
 This release fixes Jira and OpenProject exports:
 

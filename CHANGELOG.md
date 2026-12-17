@@ -13,6 +13,7 @@ for testing. The recovered macOS Bun ZIPs and standalone executables
 passed browser and connection tests on Apple Silicon and under Rosetta.
 Twelve recovered Snaps passed file checks and await Linux startup tests.
 Jira and OpenProject exports skip ambiguous dropdown selections.
+Board Sync can now put Redmine bugs and features in separate lists.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
