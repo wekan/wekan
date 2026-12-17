@@ -100,10 +100,23 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The recovered v13.66 **FreeBSD ARM64** ZIP and single-file
+**In short:** A typo in a card member or assignee ID sent through the
+REST API no longer locks the caller out of WeKan.
+The recovered v13.66 **FreeBSD ARM64** ZIP and single-file
 executable passed startup checks. Both served the sign-in page with
 bundled FerretDB. **Release All Missing** now checks the tagged Node.js
 version to detect skipped FreeBSD ARM64 builds.
+
+This release fixes the following REST API issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/56652bd5e1962febae35e6c399ac4bde6747a438">Reject unknown card member and assignee IDs without disabling the caller</a> (<a href="https://github.com/wekan/wekan/issues/7038">#7038</a>). Thanks to MaxWeissenborn and xet7 !</summary>
+
+Single-card creates and updates return HTTP 400 with the refused values.
+Bulk requests report the error for each affected card. Naming an existing
+user who has never belonged to the board still triggers the security check.
+
+</details>
 
 This release fixes the following release packaging issues:
 

@@ -7,6 +7,8 @@ make changes there.
 
 # Upcoming WeKan ® release
 
+A typo in a card member or assignee ID sent through the
+REST API no longer locks the caller out of WeKan.
 The recovered v13.66 **FreeBSD ARM64** ZIP and single-file
 executable passed startup checks. Both served the sign-in page with
 bundled FerretDB. **Release All Missing** now checks the tagged Node.js
