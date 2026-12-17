@@ -98,6 +98,27 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The recovered v13.66 **FreeBSD ARM64** ZIP and single-file
+executable passed startup checks. Both served the sign-in page with
+bundled FerretDB.
+
+This release fixes the following release packaging issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0b6dfc2e5e3a0a0e20d2e7ade836ede0e1e6f664">Verify the recovered v13.66 FreeBSD ARM64 packages</a>. Thanks to xet7.</summary>
+
+Both packages matched their SHA-256 checksums and served health and
+sign-in on FreeBSD 14.5 ARM64 in QEMU. The extracted ZIP also loaded
+the native bcrypt and Argon2 modules. The
+<a href="https://github.com/wekan/wekan/commit/7617b9c8405278005fbc8c8cd3d6d8a7864fa57e">release recovery check</a>
+detects both missing packages even when the hosted job skipped all uploads.
+
+</details>
+
+Thanks to above GitHub users for their contributions.
+
 # v13.67 2026-12-17 WeKan ® release
 
 **In short:** The recovered v13.65 **FreeBSD ARM64** packages and
