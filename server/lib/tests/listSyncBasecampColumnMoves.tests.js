@@ -1,3 +1,4 @@
+import { withImportedFiles } from './withImportedFiles';
 import assert from 'node:assert/strict';
 import { DDP } from 'meteor/ddp';
 import { Meteor } from 'meteor/meteor';
@@ -69,8 +70,10 @@ describe('Basecamp mapped column List Sync', function () {
       const call = (name, ...args) => as(() => Meteor.server.method_handlers[name].call(invocation, ...args));
       if (imported) {
         const attachmentAuth = { account: '999999999', token: 'fixture' };
+        task.content_attachments = [file, file];
         const snapshot = await fetchSource(attachmentAuth, String(project.id), request, fields);
-        boardId = await call('importBoard', snapshot, { apiImportProject: String(project.id), attachmentAuth }, 'basecamp', undefined);
+        boardId = await withImportedFiles(() =>
+          call('importBoard', snapshot, { apiImportProject: String(project.id), attachmentAuth }, 'basecamp', undefined));
         const lists = await Lists.rawCollection().find({ boardId }).sort({ sort: 1 }).toArray();
         listIds.push(...lists.map(list => list._id));
       } else {
@@ -97,10 +100,15 @@ describe('Basecamp mapped column List Sync', function () {
       await ChecklistItems.rawCollection().updateOne({ _id: originalEntry._id }, { $set: { title: 'Local checklist edit' } });
       await Cards.rawCollection().updateOne({ _id: original._id }, { $set: { description: 'Local note' } });
 
-      await Attachments.collection.rawCollection().insertOne({ _id: Random.id(), meta: {
+      if (!imported) await Attachments.collection.rawCollection().insertOne({ _id: Random.id(), meta: {
         ...entrySelector, syncUrl: 'basecamp:55', basecampSyncSourceKey: original.syncSourceKey,
         basecampSyncRevision: JSON.stringify([file.filename, file.byte_size, new URL(file.download_url).pathname]),
       } });
+      const files = () => Attachments.collection.rawCollection().find({ 'meta.cardId': original._id }).toArray();
+      const copies = await files();
+      assert.equal(copies.length, 1);
+      assert.equal(copies[0].meta.syncUrl, 'basecamp:55');
+      assert.equal(copies[0].meta.basecampSyncSourceKey, original.syncSourceKey);
       task.content_attachments = [file];
       assert.ok(original.dueAt);
       assert.equal(original.dueComplete, false);
@@ -141,6 +149,7 @@ describe('Basecamp mapped column List Sync', function () {
       const verified = await run(doneList, { dryRun: true });
       assert.ok(verified.preview.items.every(row => !row.fields.includes('attachments')));
       assert.equal((await run(doneList)).moved, undefined);
+      assert.deepEqual((await files()).map(copy => copy._id), [copies[0]._id]);
 
       visible = false;
       assert.equal((await run(doneList)).archived, 0);

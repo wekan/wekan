@@ -686,7 +686,9 @@ not have:
   for a read-only comparison of file IDs and metadata before testing downloads.
   Before the first Sync, rename an imported card, clear its due date, mark
   it complete and move it between mapped columns. Sync the old column first
-  and confirm the card keeps its ID, local checklist edits and copied files.
+  and confirm the card keeps its ID and local checklist edits. Reference
+  the same file twice and verify that the single copy keeps its WeKan ID
+  through the move and the next Sync.
 - Verify Todoist section mappings on a live project with duplicate section
   names. Add a local note to an imported recurring subtask. Rename,
   reschedule and move it in Todoist before the first Sync. Sync the old

@@ -1,3 +1,4 @@
+import { withImportedFiles } from './withImportedFiles';
 import assert from 'node:assert/strict';
 import { DDP } from 'meteor/ddp';
 import { Meteor } from 'meteor/meteor';
@@ -68,23 +69,8 @@ describe('Fizzy mapped column List Sync', function () {
         const attachmentAuth = { url, token: 'fixture' };
         task.description_html = '<a class="attachment__link" href="' + path + '">Attachment</a>';
         const snapshot = await fetchSource(attachmentAuth, board.id, request, fields);
-        const { KanboardCreator } = require('/models/kanboardCreator');
-        const create = KanboardCreator.prototype.createAttachments;
-        const write = Attachments.writeAsync;
-        try {
-          KanboardCreator.prototype.createAttachments = function (files, context) {
-            return create.call(this, files, context, async () => ({ buffer: Buffer.from('one') }));
-          };
-          Attachments.writeAsync = async (buffer, { meta }) => {
-            const file = { _id: Random.id(), meta };
-            await Attachments.collection.rawCollection().insertOne(file);
-            return file;
-          };
-          boardId = await call('importBoard', snapshot, { apiImportProject: board.id, attachmentAuth }, 'fizzyapi', undefined);
-        } finally {
-          KanboardCreator.prototype.createAttachments = create;
-          Attachments.writeAsync = write;
-        }
+        boardId = await withImportedFiles(() =>
+          call('importBoard', snapshot, { apiImportProject: board.id, attachmentAuth }, 'fizzyapi', undefined));
         const lists = await Lists.rawCollection().find({ boardId }).sort({ sort: 1 }).toArray();
         listIds.push(...lists.map(list => list._id));
       } else {

@@ -436,6 +436,12 @@ export class KanboardCreator {
           const { planFizzyAttachments } = require('/server/lib/fizzySyncAttachments');
           const [transfer] = planFizzyAttachments({ attachments: [att] }, [], syncSourceKey, attachmentAuth.get(this)?.url);
           if (transfer) meta.syncUrl = transfer.syncUrl;
+        } else if (this.source === 'basecamp' && syncSourceKey && !att.file) {
+          // The Basecamp parser deduplicates IDs and computes the same revision
+          // as List Sync. Only claim files after a successful download.
+          meta.syncUrl = att.path;
+          meta.basecampSyncSourceKey = syncSourceKey;
+          meta.basecampSyncRevision = att.revision;
         }
         const fileRef = await Attachments.writeAsync(downloaded.buffer, {
           fileName: att.name || 'attachment',
