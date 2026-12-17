@@ -5,14 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.67 2026-12-17 WeKan ® release
 
 The recovered v13.65 **FreeBSD ARM64** packages and
 **RISC-V Snaps** passed startup checks. All four served the sign-in
 page with bundled FerretDB. The **Snap** now repairs older FerretDB
 account indexes that caused WeKan to restart repeatedly after an update.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.67](CHANGELOG-big.md#v1367-2026-12-17-wekan--release)
 
 # v13.66 2026-12-17 WeKan ® release
 
@@ -64,12 +64,3 @@ require a **verified email address**. The recovered **RISC-V Snaps** for
 v13.60 passed startup and desktop registration under strict confinement.
 
 [All changes in v13.63](CHANGELOG-big.md#v1363-2026-12-16-wekan--release)
-
-# v13.62 2026-12-16 WeKan ® release
-
-Assigned-only members can no longer delete or restore
-**whole lists**. BSD builds refresh QEMU packages before starting a guest.
-The recovered **LoongArch** executables for v13.55 and v13.56
-passed startup with default Node.js settings in a full QEMU guest.
-
-[All changes in v13.62](CHANGELOG-big.md#v1362-2026-12-16-wekan--release)
