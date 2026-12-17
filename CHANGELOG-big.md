@@ -116,6 +116,15 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/094fd5bf520172ef99918542a72e4f2aeb6d3019">Keep custom date types when exporting between Jira and OpenProject</a>. Thanks to xet7.</summary>
+
+Jira calendar dates stay dates in OpenProject. OpenProject timestamps
+keep their time in Jira. API and JSON exports use the imported field type
+while ordinary WeKan date fields keep their existing defaults.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/f779dd0c25ac947cc53d1debc7cfde6907338e9f">Keep standalone Jira formatting through JSON export and reimport</a>. Thanks to xet7.</summary>
 
 A date could turn into plain text when it was the only formatting in a
