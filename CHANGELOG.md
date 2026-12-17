@@ -19,6 +19,8 @@ Redmine priority moves kept local notes and links after access returned.
 Jira Cloud checks now exercise panel code and formatted text edits.
 Release inventories now include packages shared with development tools.
 Release All Missing can rebuild absent inventories from v13.31 onward.
+Linux ARM64 builds use a verified Node.js archive when new Docker tags
+lag behind. Organization advisory reports recover missing repository names.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

@@ -112,6 +112,24 @@ Redmine priority moves kept local notes and links after access returned.
 Jira Cloud checks now exercise panel code and formatted text edits.
 Release inventories now include packages shared with development tools.
 Release All Missing can rebuild absent inventories from v13.31 onward.
+Linux ARM64 builds use a verified Node.js archive when new Docker tags
+lag behind. Organization advisory reports recover missing repository names.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/59d790ed8f0452017f4d1d924ead86917672d56a">Rebuild ARM64 modules without waiting for a Node.js Docker tag</a>. Thanks to xet7.</summary>
+
+The ARM64 job uses the Node.js archive and checksum selected during
+preflight. Packaging omits bcrypt development dependencies and recognizes
+case aliases on Docker Desktop mounts. The Store job skips downloads when
+all three Snap build jobs were skipped.
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/52f2711dcbfa149a3deb2d7f69573b85f9ee93a2">Show repository names in organization advisory reports</a>. Thanks to xet7.</summary>
+
+When GitHub omits the repository object, the report reads the owner and
+repository from the advisory's GitHub web or API URL.
+</details>
 
 This release updates single-file builds and extends v13.67 recovery:
 
