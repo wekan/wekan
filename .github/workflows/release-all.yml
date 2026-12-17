@@ -1017,6 +1017,7 @@ jobs:
           # Node tarballs can ship before the corresponding Docker tag.
           # Rebuild with the exact, checksummed arm64 binary from preflight.
           CONTAINER_TMP="$(mktemp -d "$TMPDIR/arm64.XXXXXX")"
+          chmod 1777 "$CONTAINER_TMP"
           trap 'rm -rf -- "$CONTAINER_TMP"' EXIT
           docker run --rm --platform linux/arm64 \
             -e TMPDIR=/tmp -v "$CONTAINER_TMP:/tmp" \
