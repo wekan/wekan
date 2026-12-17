@@ -15,7 +15,7 @@ if (process.platform !== platform || process.arch !== arch) {
 }
 const packages = JSON.parse(readFileSync(resolve(bundle, 'bun-native-packages.json'), 'utf8'));
 // Recovery can start with an older ZIP whose manifest omitted Canvas.
-if (platform === 'win32' && !packages.some(pkg => pkg.name === '@napi-rs/canvas')) {
+if ((platform === 'win32' || platform === 'linux') && !packages.some(pkg => pkg.name === '@napi-rs/canvas')) {
   const dir = 'programs/server/npm/node_modules/@napi-rs/canvas';
   if (existsSync(resolve(bundle, dir, 'package.json'))) packages.push({ name: '@napi-rs/canvas', dir });
 }

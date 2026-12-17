@@ -84,9 +84,11 @@ class BunReleaseTests(unittest.TestCase):
             'macos-x64', 'macos-arm64',
         })
         for names in ([], ['wekan-13.67-bun-macos-arm64-single-file.sha256sum']):
-            self.assertCountEqual(expected('v13.67', names), ['macos-x64', 'macos-arm64', 'linux-arm64'])
+            self.assertCountEqual(expected('v13.67', names), [
+                'macos-x64', 'macos-arm64', 'linux-arm64', 'linux-arm64-musl',
+            ])
         self.assertEqual(expected('v13.68', []), [])
-        for version, count in [('13.56', 6), ('13.67', 3), ('13.68', 0)]:
+        for version, count in [('13.56', 6), ('13.67', 4), ('13.68', 0)]:
             inventory = subprocess.check_output(
                 ['bash', 'releases/expected-assets.sh', version], cwd=ROOT, text=True)
             self.assertEqual(sum(row.startswith('bun-single-file ') for row in inventory.splitlines()), count)

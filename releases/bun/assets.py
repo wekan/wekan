@@ -227,7 +227,7 @@ if __name__ == '__main__':
             # Recovered single files have been tested alongside their ZIPs.
             staged = ((tag == 'v13.56' and item['platform'] in ('linux', 'darwin'))
                       or (tag == 'v13.67' and (item['platform'] == 'darwin'
-                                                or item['target'] == 'linux-arm64')))
+                                                or item['target'] in ('linux-arm64', 'linux-arm64-musl'))))
             if (staged or {archive, archive + '.sha256sum'} <= published
                     or executable in published or executable + '.sha256sum' in published):
                 print(f"bun-single-file {item['target']} {executable} sums")

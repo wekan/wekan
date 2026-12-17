@@ -13,6 +13,10 @@ are server bundles, not Android APKs or desktop applications. Supply an
 external MongoDB-compatible database; these optional bundles do not include
 FerretDB, MongoDB Database Tools, Node.js, or a compiler.
 
+On musl Linux without `/etc/alpine-release`, export `LIBC=musl` before
+starting the ZIP or single file. Otherwise the password modules can
+select a glibc addon that the musl runtime cannot load.
+
 After extracting, set `MONGO_URL` and `ROOT_URL`, optionally `PORT` (3000 by
 default), and run `bundle/start-wekan.sh` or `bundle/start-wekan.cmd` on
 Windows. Android bundles run inside Termux, with its standard libraries and
@@ -75,7 +79,9 @@ and fails explicitly until one exists.
 
 These builds are experimental. Publication requires native bcrypt/argon2
 positive and negative password checks, a sharp image operation, and a Bun
-startup check on every target. The shared ESM artifact drops ordinary source
+startup check on every target. Linux and Windows also check Canvas pixel
+rendering and PNG output when Canvas is installed.
+The shared ESM artifact drops ordinary source
 maps before distribution to target jobs. After rebuilding, each target drops
 the native build toolchain and foreign prebuilds when a matching prebuild
 exists. Bun defaults to Meteor's `bun` DDP transport and the archives omit the
