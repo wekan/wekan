@@ -168,23 +168,23 @@ function normalizeSyncSource(source) {
     filterId = target[2]?.toLowerCase() || filterId;
   }
   if (source.type === 'gitlab' && (filterId || projectKey.includes('@'))) {
-    const target = /^((?:[1-9]\d{0,19}|(?:[a-z0-9_][a-z0-9_.-]*\/)+[a-z0-9_][a-z0-9_.-]*))(?:@([1-9]\d{0,15}))?$/i.exec(projectKey);
+    const target = /^((?:[1-9]\d{0,19}|(?:[a-z0-9_][a-z0-9_.-]*\/)+[a-z0-9_][a-z0-9_.-]*))(?:@(none|[1-9]\d{0,15}))?$/i.exec(projectKey);
     if (!target || (target[2] && filterId && filterId !== target[2])) {
-      throw new Error('Use a GitLab project ID or path followed by @ and the milestone ID.');
+      throw new Error('Use a GitLab project ID or path followed by @ and the milestone ID or @none.');
     }
     projectKey = target[1];
-    filterId = target[2] || filterId;
+    filterId = target[2]?.toLowerCase() || filterId;
   }
   if (['gitea', 'forgejo'].includes(source.type) && (filterId || projectKey.includes('@'))) {
-    const target = /^([A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100})(?:@([1-9]\d{0,15}))?$/.exec(projectKey);
+    const target = /^([A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100})(?:@(none|[1-9]\d{0,15}))?$/.exec(projectKey);
     if (!target || target[1].split('/').some(part => part === '.' || part === '..') ||
         (target[2] && filterId && filterId !== target[2])) {
-      throw new Error('Use an owner/repo path followed by @ and the milestone ID.');
+      throw new Error('Use an owner/repo path followed by @ and the milestone ID or @none.');
     }
     projectKey = target[1];
-    filterId = target[2] || filterId;
+    filterId = target[2]?.toLowerCase() || filterId;
   }
-  if (filterId && !(source.type === 'github' && filterId === 'none') && !/^[1-9]\d{0,15}$/.test(filterId)) throw new Error('Invalid Sync filter ID.');
+  if (filterId && !(['github', 'gitlab', 'gitea', 'forgejo'].includes(source.type) && filterId === 'none') && !/^[1-9]\d{0,15}$/.test(filterId)) throw new Error('Invalid Sync filter ID.');
   if (source.type === 'openproject' && statusId && filterId) {
     throw new Error('Use the saved OpenProject query or a status ID.');
   }

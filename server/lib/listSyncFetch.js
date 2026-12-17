@@ -463,7 +463,7 @@ export async function fetchSyncMilestoneChoices(source, token) {
       : await fetchArrayPages(source.url + '/api/v1/repos/' + source.projectKey + '/milestones?state=all&limit=50',
         { Authorization: 'token ' + token });
   const choices = new Map();
-  if (github) choices.set('none', { id: source.projectKey + '/none', name: 'milestone=none' });
+  choices.set('none', { id: source.projectKey + (github ? '/none' : '@none'), name: 'milestone=none' });
   for (const row of rows) {
     const number = String((github ? row?.number : row?.id) ?? '');
     if (!/^[1-9]\d{0,15}$/.test(number) || typeof row.title !== 'string' || !row.title.trim() || choices.has(number)) {
@@ -519,7 +519,7 @@ export async function fetchGiteaIssues(syncSource, credential) {
   const url = `${base}/api/v1/repos/${syncSource.projectKey}/issues?state=all&type=issues&limit=100`;
   const headers = { Authorization: `token ${credential.token}` };
   const milestone = syncSource.filterId;
-  if (milestone) {
+  if (milestone && milestone !== 'none') {
     if (!/^[1-9]\d{0,15}$/.test(milestone)) throw new Error('Invalid milestone ID.');
     const { body: record } = await fetchJson(base + '/api/v1/repos/' + syncSource.projectKey + '/milestones/' + milestone, headers);
     if (String(record?.id) !== milestone) throw new Error('The repository did not confirm the configured milestone.');
@@ -527,7 +527,15 @@ export async function fetchGiteaIssues(syncSource, credential) {
   let issues = await fetchArrayPages(url, headers);
   // The remote issue filter takes names and splits on commas. Match the
   // stable milestone ID so renames and punctuation cannot change the scope.
-  if (milestone) issues = issues.filter(issue => String(issue?.milestone?.id) === milestone);
+  if (milestone === 'none') {
+    if (issues.some(issue => issue?.milestone !== null &&
+        !/^[1-9]\d*$/.test(String(issue?.milestone?.id)))) {
+      throw new Error('Missing or invalid issue milestone data.');
+    }
+    issues = issues.filter(issue => issue.milestone === null);
+  } else if (milestone) {
+    issues = issues.filter(issue => String(issue?.milestone?.id) === milestone);
+  }
   if (syncSource.issueDetails) {
     const comments = await fetchArrayPages(`${base}/api/v1/repos/${syncSource.projectKey}/issues/comments?limit=100`, headers);
     issues = attachRepositoryComments(issues, comments);
@@ -546,10 +554,13 @@ export async function fetchGitlabIssues(syncSource, credential) {
   const query = grain && credential.token ? `&private_token=${encodeURIComponent(credential.token)}` : '';
   const headers = grain ? {} : { 'PRIVATE-TOKEN': credential.token };
   const milestone = syncSource.filterId;
-  if (milestone && !/^[1-9]\d{0,15}$/.test(milestone)) throw new Error('Invalid GitLab milestone ID.');
-  const scope = milestone ? '/milestones/' + milestone : '';
-  const issues = await fetchArrayPages(`${base}/api/v4/projects/${project}${scope}/issues?per_page=100${query}`, headers);
-  if (milestone && issues.some(issue => String(issue?.milestone?.id) !== milestone)) {
+  const unassigned = milestone === 'none';
+  if (milestone && !unassigned && !/^[1-9]\d{0,15}$/.test(milestone)) throw new Error('Invalid GitLab milestone ID.');
+  const filter = unassigned ? '&milestone_id=None' : '';
+  const scope = milestone && !unassigned ? '/milestones/' + milestone : '';
+  const issues = await fetchArrayPages(`${base}/api/v4/projects/${project}${scope}/issues?per_page=100${filter}${query}`, headers);
+  if (milestone && issues.some(issue => unassigned
+    ? issue?.milestone !== null : String(issue?.milestone?.id) !== milestone)) {
     throw new Error('GitLab returned an issue outside the configured milestone.');
   }
   const readProfile = async id => (await fetchJson(`${base}/api/v4/users/${id}${query ? '?' + query.slice(1) : ''}`, headers)).body;

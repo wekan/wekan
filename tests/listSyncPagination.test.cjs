@@ -219,7 +219,7 @@ test('GitHub Sync requires explicit null milestones for the none mapping', async
   assert.equal(source.projectKey, repo.projectKey);
   assert.deepEqual(normalizeSyncSource(source), source);
   assert.equal(syncSourceKey(source), syncSourceKey(repo));
-  assert.throws(() => normalizeSyncSource({ ...source, type: 'gitlab' }));
+  assert.throws(() => normalizeSyncSource({ ...source, type: 'jira' }));
   assert.throws(() => normalizeSyncSource({ ...source, projectKey: 'team/project/7' }));
   const match = harness([{ body: [{ number: 9, milestone: null }] }]);
   assert.equal((await match.context.fetchGithubIssues(source, {})).length, 1);
@@ -253,6 +253,38 @@ test('GitLab milestone Sync uses the project milestone endpoint and validates ea
   await assert.rejects(mismatch.context.fetchGitlabIssues(milestone, credential), /outside the configured milestone/);
 });
 
+test('GitLab, Gitea and Forgejo map issues without milestones and reject incomplete data', async () => {
+  const { normalizeSyncSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity');
+  for (const type of ['gitlab', 'gitea', 'forgejo']) {
+    const repo = { type, url: 'https://example.test/git', projectKey: 'team/project' };
+    const source = normalizeSyncSource({ ...repo, projectKey: 'team/project@none' });
+    assert.equal(source.filterId, 'none');
+    assert.equal(source.projectKey, repo.projectKey);
+    assert.deepEqual(normalizeSyncSource(source), source);
+    assert.equal(syncSourceKey(source), syncSourceKey(repo));
+    assert.throws(() => normalizeSyncSource({ ...source, projectKey: 'team/project@8' }));
+    const gitlab = type === 'gitlab';
+    const method = gitlab ? 'fetchGitlabIssues' : 'fetchGiteaIssues';
+    const assigned = { number: 2, milestone: { id: 8 } };
+    const match = harness([
+      { body: [gitlab ? { iid: 1, milestone: null } : assigned], headers: { 'x-next-page': '2' } },
+      { body: [{ iid: 3, number: 3, milestone: null }] },
+    ]);
+    const result = await match.context[method](source, credential);
+    assert.deepEqual(Array.from(result, issue => issue.iid), gitlab ? [1, 3] : [3]);
+    assert.equal(match.calls.length, 2);
+    for (const call of match.calls) {
+      const url = new URL(call.url);
+      assert.ok(url.pathname.endsWith('/issues'));
+      assert.equal(url.searchParams.get('milestone_id'), gitlab ? 'None' : null);
+    }
+    for (const issue of [{ number: 4 }, { number: 5, milestone: {} }, ...(gitlab ? [assigned] : [])]) {
+      const bad = harness([{ body: [issue] }]);
+      await assert.rejects(bad.context[method](source, credential), /milestone/);
+    }
+  }
+});
+
 test('repository milestone lookup returns persistent mapping IDs and only display names', async () => {
   const github = harness([
     { body: [{ id: 101, number: 7, title: 'Release one' }],
@@ -271,7 +303,7 @@ test('repository milestone lookup returns persistent mapping IDs and only displa
   const gitlab = harness([{ body: [{ id: 42, iid: 3, title: 'Release one' }] }]);
   const project = { type: 'gitlab', url: 'https://tracker.example/git', projectKey: 'team/sub/project' };
   const choices = await gitlab.context.fetchSyncMilestoneChoices(project, 'fixture');
-  assert.deepEqual(JSON.parse(JSON.stringify(choices)), [{ id: 'team/sub/project@42', name: 'Release one' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(choices)), [{ id: 'team/sub/project@none', name: 'milestone=none' }, { id: 'team/sub/project@42', name: 'Release one' }]);
   assert.equal(new URL(gitlab.calls[0].url).pathname, '/git/api/v4/projects/team%2Fsub%2Fproject/milestones');
 
   const duplicate = harness([{ body: [{ number: 7, title: 'One' }, { number: 7, title: 'Two' }] }]);
@@ -288,7 +320,7 @@ test('Gitea and Forgejo milestone lookup and Sync use the stable ID after a rena
     assert.throws(() => normalizeSyncSource({ ...repo, projectKey: 'team/..@7' }), /milestone ID/);
     const lookup = harness([{ body: [{ id: 7, title: 'Release, first' }] }]);
     const choices = await lookup.context.fetchSyncMilestoneChoices(repo, credential.token);
-    assert.deepEqual(JSON.parse(JSON.stringify(choices)), [{ id: 'team/project@7', name: 'Release, first' }]);
+    assert.deepEqual(JSON.parse(JSON.stringify(choices)), [{ id: 'team/project@none', name: 'milestone=none' }, { id: 'team/project@7', name: 'Release, first' }]);
 
     const sync = harness([
       { body: { id: 7, title: 'Release, renamed' } },

@@ -91,7 +91,10 @@ Enter one token with read access to all the selected projects. Enter a
 numeric project ID or full namespace path for a whole project, or append
 a project milestone's global ID, such as `group/project@42` or `123@42`.
 Use the same project identifier for all its lists. You can map distinct
-milestones in a project to separate lists.
+milestones in a project to separate lists. Use `group/project@none`
+or `123@none` for issues without a milestone. This uses the GitLab
+[project issues filter](https://docs.gitlab.com/api/issues/#list-all-project-issues)
+`milestone_id=None`.
 To find GitHub or GitLab milestones by name, enter the repository or
 project in the lookup field and select **List what can be imported**.
 Then start typing a milestone title in a list's mapping field. For a public
@@ -102,6 +105,9 @@ repository or `owner/repo@7` for milestone ID 7. To look up milestone
 titles, enter the repository in the lookup field and select
 **List what can be imported**. Each scoped Sync reads the repository's
 issue pages and selects issues assigned to the configured milestone ID.
+Use `owner/repo@none` for issues without a milestone. Sync stops if the
+server omits the milestone field. GitLab, Gitea and Forgejo all offer
+`milestone=none` in the milestone lookup.
 For GitHub, GitLab, Gitea and Forgejo, enter a token and use
 **List what can be imported** to display repositories the token can
 list. GitLab lookup lists projects the account belongs to. You can

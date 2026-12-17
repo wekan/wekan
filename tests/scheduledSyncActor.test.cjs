@@ -239,6 +239,11 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   await assert.rejects(gitlab([{ listId: 'ready', projectKey: 'group/sub/existing@17' }]), /invalid-sync-source/);
   await assert.rejects(gitlab([{ listId: 'ready', projectKey: 'group/sub/new' },
     { listId: 'done', projectKey: 'Group/Sub/New@17' }]), /invalid-sync-source/);
+  await assert.rejects(gitlab([{ listId: 'ready', projectKey: 'group/sub/new' },
+    { listId: 'done', projectKey: 'group/sub/new@none' }]), /invalid-sync-source/);
+  await gitlab([{ listId: 'ready', projectKey: 'group/sub/new@none' }, { listId: 'done', projectKey: 'group/sub/new@7' }]);
+  assert.deepEqual(Array.from(writes, row => row.projectKey), ['group/sub/new@none', 'group/sub/new@7']);
+  writes.length = 0;
   await gitlab([{ listId: 'ready', projectKey: 'group/sub/new@17' },
     { listId: 'done', projectKey: 'group/sub/new@18' }]);
   assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
@@ -487,6 +492,11 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
     await assert.rejects(run([{ listId: 'ready', projectKey: '../repo' }]), /invalid-sync-source/);
     await assert.rejects(run([{ listId: 'ready', projectKey: 'Org/Repo' },
       { listId: 'done', projectKey: 'org/repo' }]), /invalid-sync-source/);
+    await assert.rejects(run([{ listId: 'ready', projectKey: 'Org/Repo-1' },
+      { listId: 'done', projectKey: 'Org/Repo-1@none' }]), /invalid-sync-source/);
+    await run([{ listId: 'ready', projectKey: 'Org/Repo-1@none' }, { listId: 'done', projectKey: 'Org/Repo-1@7' }]);
+    assert.deepEqual(Array.from(writes, row => row.projectKey), ['Org/Repo-1@none', 'Org/Repo-1@7']);
+    writes.length = 0;
     await run([{ listId: 'ready', projectKey: 'Org/Repo-1' }, { listId: 'done', projectKey: 'Org/Repo_2' }]);
     assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
       { listId: 'ready', projectKey: 'Org/Repo-1' }, { listId: 'done', projectKey: 'Org/Repo_2' },
