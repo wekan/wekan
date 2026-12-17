@@ -20,7 +20,7 @@ function protectedParts(node) {
 function positionedNodes(parent, matches, path = []) {
   return (parent.content || []).flatMap((node, index) => {
     const position = [...path, { index, type: parent.type, attrs: parent.attrs }];
-    return matches(node, parent)
+    return matches(node, parent, index)
       ? [{ parent: parent.type, position, node }, ...positionedNodes(node, matches, position)]
       : positionedNodes(node, matches, position);
   });
@@ -41,6 +41,36 @@ const positionedPanelBlocks = node => positionedNodes(node, (child, parent) =>
   parent.type === 'nestedExpand' && child.type === 'rule');
 const inTableCell = ({ position }) => position.some(step => ['tableCell', 'tableHeader'].includes(step.type));
 
+function checkTaskEdit(before) {
+  const expected = structuredClone(before);
+  const items = positionedNodes(expected, node => ['taskItem', 'blockTaskItem'].includes(node.type));
+  const adjacent = positionedNodes(expected, (node, parent, index) => node.type === 'taskList' &&
+    parent.content[index - 1]?.type === 'taskList');
+  assert.ok(adjacent.length && ['TODO', 'DONE'].every(state =>
+    items.some(({ node }) => node.attrs?.state === state)) &&
+    items.some(({ node, position }) => node.type === 'blockTaskItem' &&
+      node.content?.filter(child => child.type === 'paragraph').length >= 2 &&
+      position.filter(step => step.type === 'taskList').length >= 2),
+  'Use adjacent task lists with open and completed tasks and a nested multi-paragraph task');
+  for (const { node } of items) {
+    const blocks = node.type === 'taskItem' ? [node] : node.content;
+    for (const block of blocks) {
+      const first = block.content?.[0];
+      assert.ok(first?.type === 'text' && !first.marks?.length && first.text.trim(),
+        'Start each task paragraph with plain text');
+      first.text = 'Verified ' + first.text;
+    }
+  }
+  expected.content.unshift({ type: 'paragraph', content: [{ type: 'text', text: 'Verification.' }] });
+  const edit = jiraTextToMarkdown(expected, adfPlainText);
+  const after = jiraDescription.jiraCloudDescription(edit, before);
+  const lists = doc => positionedNodes(doc, (node, parent) =>
+    node.type === 'taskList' && parent.type !== 'taskList');
+  assert.ok(isDeepStrictEqual(lists(after), lists(expected)),
+    'The edit must preserve task IDs, nesting, positions, paragraph boundaries and states');
+  jiraDescription.assertEquivalentDescription(edit, jiraTextToMarkdown(after, adfPlainText));
+}
+
 export default async function run({ log = console.log, read = readJson, env = process.env } = {}) {
   const url = env.WEKAN_LIVE_JIRA_URL?.trim();
   const token = env.WEKAN_LIVE_JIRA_TOKEN?.trim();
@@ -51,10 +81,11 @@ export default async function run({ log = console.log, read = readJson, env = pr
   const panelIssue = env.WEKAN_LIVE_JIRA_PANEL_ISSUE?.trim();
   const externalMediaIssue = env.WEKAN_LIVE_JIRA_EXTERNAL_MEDIA_ISSUE?.trim();
   const captionIssue = env.WEKAN_LIVE_JIRA_CAPTION_ISSUE?.trim();
-  const key = (captionIssue || externalMediaIssue || panelIssue || smallTextIssue || indentationIssue || alignmentIssue ||
+  const taskIssue = env.WEKAN_LIVE_JIRA_TASK_ISSUE?.trim();
+  const key = (taskIssue || captionIssue || externalMediaIssue || panelIssue || smallTextIssue || indentationIssue || alignmentIssue ||
     env.WEKAN_LIVE_JIRA_DESCRIPTION_ISSUE?.trim())?.toUpperCase();
   if (!url || !token || !username || !key) {
-    log('SKIP jira-cloud-description: set the Jira Cloud URL, credentials and a description, alignment, indentation, small text, panel, external media or caption issue key.');
+    log('SKIP jira-cloud-description: set the Jira Cloud URL, credentials and a description, alignment, indentation, small text, panel, external media, task or caption issue key.');
     return 'skipped';
   }
 
@@ -71,6 +102,11 @@ export default async function run({ log = console.log, read = readJson, env = pr
   assert.ok(issue?.key === key && issue.fields?.description?.type === 'doc',
     'The issue must have a Jira Cloud description');
   const before = issue.fields.description;
+  if (taskIssue) {
+    checkTaskEdit(before);
+    log('PASS jira-cloud-description: local edits preserve adjacent and nested tasks');
+    return 'passed';
+  }
   const protectedBefore = protectedParts(before);
   const positionedLinks = blockLinks(before);
   const layoutBefore = positionedTextLayout(before);

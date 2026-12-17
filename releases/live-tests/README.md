@@ -362,6 +362,14 @@ Use at least two indentation levels, including an indented heading,
 paragraph and table cell. The indentation issue takes precedence when
 both optional issue keys are set.
 
+Set `WEKAN_LIVE_JIRA_TASK_ISSUE` to select the task check ahead of all
+other description checks. Include two adjacent task lists, open and
+completed tasks, and a nested task with at least two paragraphs.
+Start every task paragraph with plain text. The check adds a paragraph
+before the description and prefixes each task paragraph with `Verified `
+locally. It compares task IDs, states, nesting, positions and paragraph
+boundaries without sending the edit to Jira.
+
 Set `WEKAN_LIVE_JIRA_SMALL_TEXT_ISSUE` to an issue with small paragraphs in
 a panel, a list item, an expandable section and a disclosure inside a
 table cell. Start each small paragraph with plain text. The check adds

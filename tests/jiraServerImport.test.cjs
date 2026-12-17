@@ -3478,3 +3478,35 @@ require('node:test').test('adjacent Jira Cloud strike and emphasis runs survive 
     assert.throws(() => jiraCloudDescription(invalid, null));
   }
 });
+
+require('node:test').test('read-only Jira Cloud check edits adjacent and nested tasks without modifying the issue', async () => {
+  const { default: check } = await import('../releases/live-tests/jira-cloud-description.mjs');
+  const env = {
+    WEKAN_LIVE_JIRA_URL: 'https://fixture.atlassian.net', WEKAN_LIVE_JIRA_TOKEN: 'fixture',
+    WEKAN_LIVE_JIRA_USERNAME: 'maintainer@example.test', WEKAN_LIVE_JIRA_TASK_ISSUE: 'test-20',
+    WEKAN_LIVE_JIRA_CAPTION_ISSUE: 'test-21',
+  };
+  const text = value => ({ type: 'text', text: value });
+  const list = (localId, ...content) => ({ type: 'taskList', attrs: { localId }, content });
+  const item = (localId, state) => ({ type: 'taskItem', attrs: { localId, state }, content: [text(localId)] });
+  const child = { type: 'blockTaskItem', attrs: { localId: 'child', state: 'TODO' },
+    content: ['Draft', 'Details'].map(value => ({ type: 'paragraph', content: [text(value)] })) };
+  const doc = { type: 'doc', version: 1, content: [
+    list('one', item('Parent', 'TODO'), list('nested', child)), list('two', item('Last', 'DONE')),
+  ] };
+  const read = async url => {
+    assert.equal(url, 'https://fixture.atlassian.net/rest/api/3/issue/TEST-20?fields=description');
+    return { key: 'TEST-20', fields: { description: doc } };
+  };
+  const original = structuredClone(doc);
+  const run = () => check({ env, read, log: () => {} });
+  assert.equal(await run(), 'passed');
+  assert.deepEqual(doc, original);
+  child.content[1].content = [];
+  await assert.rejects(run(), /plain text/);
+  child.content.pop();
+  await assert.rejects(run(), /multi-paragraph/);
+  child.content.push({ type: 'paragraph', content: [text('More')] });
+  doc.content.splice(1, 0, { type: 'paragraph', content: [text('Gap')] });
+  await assert.rejects(run(), /adjacent task lists/);
+});
