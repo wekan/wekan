@@ -111,8 +111,17 @@ formatted edits. Redmine priority moves preserve notes and links.
 Release inventories include shared dependencies and can be rebuilt from
 v13.31 onward. ARM64 builds can use verified Node.js archives when Docker
 tags lag. Advisory reports recover missing repository names.
+Build reports identify skipped jobs.
 
 This release updates ARM64 builds and advisory reports:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e7cd53c6473111a7bc88fd317c6f7f6524a39212">Identify skipped jobs in build reports</a>. Thanks to xet7.</summary>
+
+Reports list skipped jobs with the workflow and commit so maintainers can
+tell when a failed prerequisite prevented Bun or other builds from starting.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/06e6a751475b5f05fafb41ec0336f005ed5bcec9">Recover the v13.67 Bun ZIP and single file for Linux ARM64 musl</a>. Thanks to xet7.</summary>

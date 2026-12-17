@@ -18,6 +18,7 @@ formatted edits. Redmine priority moves preserve notes and links.
 Release inventories include shared dependencies and can be rebuilt from
 v13.31 onward. ARM64 builds can use verified Node.js archives when Docker
 tags lag. Advisory reports recover missing repository names.
+Build reports identify skipped jobs.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
