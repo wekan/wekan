@@ -3562,7 +3562,7 @@ test('OpenProject refreshes linked choices at preview even when the catalog URL 
     ['CustomField::Hierarchy::Item', 'custom_field_items', '/api/v3/custom_fields/8/items?project=5'],
     ['CustomOption', 'custom_options'], ['User', 'users'], ['User', 'users', '/api/v3/principals'],
   ]) {
-    for (const changed of [true, false]) {
+    for (const [changed, omitted] of [[true, false], [false, false], [true, true], [false, true]]) {
       const href = '/api/v3/' + resource + '/33';
       const allowedValues = path ? { href: path } : [{ href }];
       const schema = {
@@ -3583,13 +3583,16 @@ test('OpenProject refreshes linked choices at preview even when the catalog URL 
           const item = { id: 33, _type: type, name: title, label: title, value: title, _links: { self: { href, title } } };
           return path ? { _type: 'Collection', total: 1, _embedded: { elements: [item] } } : item;
         }
-        if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema, payload: body } };
+        if (url.endsWith('/form')) {
+          const preview = omitted && body._links?.customField8;
+          return { _type: 'Form', _embedded: { ...(!preview ? { schema } : {}), payload: body } };
+        }
         sent = structuredClone(body);
         return { ...packageResponse(9), ...body };
       });
       assert.equal(reads, 2, type + ' ' + path);
       assert.deepEqual(sent, { subject: 'Review', ...(changed ? {} : {
-        _links: { customField8: { href } }, customComment8: 'Requested',
+        _links: { customField8: { href } }, ...(omitted ? {} : { customComment8: 'Requested' }),
       }) }, type + ' ' + path);
     }
   }

@@ -1842,13 +1842,24 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   const customUpdates = [];
   const catalogs = new Map();
   const readChoices = async endpoint => (await fetchJson(base + endpoint, { ...auth, Accept: 'application/hal+json' })).body;
-  for (const { key, type, value, linked } of fields.openProjectCustomFields || []) {
+  // Check a submitted field before its comment, including linked fields
+  // which the planner collects after the scalar comments.
+  const customEdits = fields.openProjectCustomFields || [];
+  const parentKeys = new Set(customEdits.map(edit => edit.key));
+  const orderedEdits = [...customEdits].sort((a, b) =>
+    Number(/^customComment/.test(a.key)) - Number(/^customComment/.test(b.key)));
+  for (const { key, type, value, linked } of orderedEdits) {
     const comment = /^customComment[1-9]\d{0,15}$/.test(key) && !linked &&
       ((type === 'String' && (value === null || typeof value === 'string')) ||
        (type === 'Formattable' && (value === null || typeof value?.raw === 'string')));
     if ((!comment && !/^customField[1-9]\d{0,15}$/.test(key)) ||
         !Object.hasOwn((linked ? workPackage._links : workPackage) || {}, key)) {
       warnings.push('OpenProject did not report this custom field on the work package.');
+      continue;
+    }
+    const parentKey = comment && key.replace('customComment', 'customField');
+    if (parentKey && parentKeys.has(parentKey) && !customUpdates.some(update => update.key === parentKey)) {
+      warnings.push(`OpenProject did not confirm the field for ${key}.`);
       continue;
     }
     const proposed = linked ? { ...payload, _links: { ...payload._links, [key]: value } } : { ...payload, [key]: value };
@@ -1906,12 +1917,15 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       matchesFormWorkPackage(preview) && matches(preview) && await permits(schema?.[key]);
     for (const update of customUpdates) {
       if (!confirmed) break;
-      confirmed = update.matches(preview) && (!Object.hasOwn(schema, update.key) || await update.permits(schema[update.key]));
+      // A partial schema can omit a previously confirmed field. Reuse its
+      // catalog address, but verify membership again for this combination.
+      const property = Object.hasOwn(schema, update.key) ? schema[update.key] : update.property;
+      confirmed = update.matches(preview) && await update.permits(property);
     }
     if (confirmed) {
       if (linked) payload._links = proposed._links;
       else payload[key] = value;
-      customUpdates.push({ key, linked, matches, permits });
+      customUpdates.push({ key, linked, matches, permits, property: schema[key] });
     } else {
       warnings.push(`OpenProject did not confirm the requested custom field ${key}.`);
     }
@@ -1982,6 +1996,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       const currentFields = linked ? current?._links : current;
       if (Object.hasOwn(currentFields || {}, key) && matches(current, expected)) continue;
       delete (linked ? payload._links : payload)[key];
+      if (key.startsWith('customField')) delete payload[key.replace('customField', 'customComment')];
       warnings.push(`OpenProject custom field ${key} changed before write-back; the remote value was preserved.`);
     }
     if (payload._links && !Object.keys(payload._links).length) delete payload._links;

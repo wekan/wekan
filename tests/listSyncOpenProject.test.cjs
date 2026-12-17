@@ -3903,17 +3903,17 @@ test('OpenProject rechecks the linked catalog before accepting a combined edit',
   const upstream = { id: 41, lockVersion: 7, customField14: 'Old',
     _links: { project: { href: '/api/v3/projects/5' }, customField9: { href: null } } };
   const property = { type: 'Version', writable: true, _links: { allowedValues: { href: catalog } } };
-  const form = payload => ({ body: { _type: 'Form', _embedded: { payload, schema: {
-    customField9: property, customField14: { type: 'String', writable: true },
+  const form = (payload, omitted = false) => ({ body: { _type: 'Form', _embedded: { payload, schema: {
+    ...(omitted ? {} : { customField9: property }), customField14: { type: 'String', writable: true },
   } } } });
   const page = elements => ({ body: { _type: 'Collection', total: elements.length, _embedded: { elements } } });
   const version = { id: 8, name: 'Spring', _links: { self: choice } };
   const first = { lockVersion: 7, _links: { customField9: choice } };
   const both = { ...first, customField14: 'New' };
-  for (const removed of [true, false]) {
+  for (const [removed, omitted] of [[true, false], [false, false], [true, true], [false, true]]) {
     const expected = removed ? first : both;
     const { context, calls } = harness([
-      form(first), page([version]), form(both), page(removed ? [] : [version]),
+      form(first), page([version]), form(both, omitted), page(removed ? [] : [version]),
       { body: upstream }, { body: { id: 41, ...expected } },
     ], { sameCustomChoice, sameScalarWorkValue, readOpenProjectVersionChoices });
     const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream, {
@@ -3924,5 +3924,37 @@ test('OpenProject rechecks the linked catalog before accepting a combined edit',
     assert.deepEqual(JSON.parse(calls.at(-1).options.body), expected);
     if (removed) assert.match(warning, /did not confirm the requested custom field customField14/);
     else assert.equal(warning, undefined);
+  }
+});
+
+test('OpenProject withholds a paired comment if a submitted choice fails or changes concurrently', async () => {
+  const { sameCustomChoice, sameScalarWorkValue } = await import('../models/lib/openProjectApiExport.js');
+  const original = { href: '/api/v3/custom_options/1' };
+  const choice = { href: '/api/v3/custom_options/2' };
+  const upstream = { id: 41, lockVersion: 7, customComment9: 'Old', _links: { customField9: original } };
+  const base = { lockVersion: 7, subject: 'Independent' };
+  const first = { ...base, _links: { customField9: choice } };
+  const both = { ...first, customComment9: 'For the new choice' };
+  for (const mode of ['accepted', 'rejected', 'concurrent', 'comment read-only']) {
+    const schema = {
+      customField9: { type: 'CustomOption', writable: mode !== 'rejected', _links: { allowedValues: [choice] } },
+      customComment9: { type: 'String', writable: mode !== 'comment read-only' },
+    };
+    const form = payload => ({ body: { _type: 'Form', _embedded: { schema, payload } } });
+    const current = mode === 'concurrent' ? { ...upstream, _links: { customField9: { href: null } } } : upstream;
+    const patch = mode === 'accepted' ? both : mode === 'comment read-only' ? first : base;
+    const { context, calls } = harness([
+      form(first), ...(mode === 'rejected' ? [] : [form(both), { body: current }]),
+      { body: { id: 41, ...patch } },
+    ], { sameCustomChoice, sameScalarWorkValue });
+    const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream, {
+      title: 'Independent', openProjectCustomFields: [
+        { key: 'customComment9', type: 'String', value: both.customComment9 },
+        { key: 'customField9', type: 'CustomOption', value: choice, linked: true },
+      ],
+    });
+    assert.deepEqual(calls.filter(call => call.options.body).map(call => JSON.parse(call.options.body)),
+      mode === 'rejected' ? [first, patch] : [first, both, patch], mode);
+    assert.equal(Boolean(warning), mode !== 'accepted', mode);
   }
 });

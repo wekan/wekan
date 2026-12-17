@@ -944,7 +944,10 @@ Sync matches the imported field by name and comment key, such as
 leaves the card unchanged. With write-back enabled, a manual Sync can send
 a local edit to the original comment after the form confirms the value and
 the work package still has the expected lock version and comment. Only
-optional comments can be cleared.
+optional comments can be cleared. When the same Sync submits both the
+field and its comment, WeKan checks the field first. If the form rejects
+the field or its value changes before the update, WeKan also holds back
+the comment. A read-only comment does not block a valid field edit.
 
 OpenProject JSON export keeps comments paired with their fields. API
 export pairs a text comment with its exported field, including dropdown
@@ -1062,8 +1065,9 @@ workspace catalog and create form must confirm all referenced IDs.
 For custom list fields, export resolves unlabeled options from the
 destination's allowed choices. It sends a selection only when the label
 matches one allowed option and the create form confirms that option.
-When the preview supplies a schema, export reads linked choices again,
-even if the catalog URL is unchanged. If a selection no longer matches,
+Export reads linked choices again at preview, even if the catalog URL
+is unchanged. When the preview omits the schema, WeKan checks the
+original catalog again. If a selection no longer matches,
 export skips the field and its paired comment. Sync also rechecks linked
 version and hierarchy catalogs when a later form combines edits. If the
 combination fails, Sync keeps the earlier confirmed edit.

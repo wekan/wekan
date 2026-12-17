@@ -1730,10 +1730,10 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         // Resolve the submitted custom fields against the new choices and
         // names. Never redirect a value to a different field during preview.
         const rechecked = {};
-        if (previewSchema && preview?._type === 'Form' && matchesDestinationProject(payload) && matchesType) {
-          // Some previews give only type and permissions for the same key.
-          // Keep the original name only when the property itself is present.
-          const resolvedSchema = Object.fromEntries(Object.entries(previewSchema).map(([key, property]) =>
+        if (preview?._type === 'Form' && matchesDestinationProject(payload) && matchesType) {
+          // A payload-only preview still needs fresh reads of the original
+          // catalog URLs. A supplied schema is authoritative, even if empty.
+          const resolvedSchema = previewSchema == null ? schema : Object.fromEntries(Object.entries(previewSchema).map(([key, property]) =>
             [key, property && property.name === undefined ? { ...property, name: schema[key]?.name } : property]));
           const previewComments = new Map();
           if (customScalars.length) applyScalarFields(rechecked, scalarFields, resolvedSchema, previewComments);
@@ -1762,7 +1762,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         appliedChoices = appliedChoices.filter(key => {
           const value = body._links[key];
           const clears = Array.isArray(value) ? value.length === 0 : value.href === null;
-          const stillAllowed = !previewSchema || sameCustomChoice(rechecked._links?.[key], value, servicePath);
+          const stillAllowed = sameCustomChoice(rechecked._links?.[key], value, servicePath);
           if (stillAllowed && confirmed(key, clears) && sameCustomChoice(previewLinks?.[key], value, servicePath)) return true;
           delete body._links[key];
           return false;
