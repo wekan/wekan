@@ -105,7 +105,7 @@ ARMHF. Sixteen more v13.67 ZIPs and two 32-bit Linux AppImages are ready
 for testing. The recovered macOS Bun ZIPs and standalone executables
 passed browser and connection tests on Apple Silicon and under Rosetta.
 Twelve recovered Snaps passed file checks and await Linux startup tests.
-Jira and OpenProject exports skip ambiguous dropdown selections.
+Jira and OpenProject exports and OpenProject Sync skip ambiguous options.
 Board Sync can now put Redmine bugs and features in separate lists.
 Jira Cloud code blocks keep their wrapping and line-number settings.
 Release inventories now include packages shared with development tools.
@@ -130,7 +130,15 @@ issues and checks each issue against the selected tracker. Board setup
 rejects overlapping status and tracker mappings for the same project.
 </details>
 
-This release fixes Jira and OpenProject exports:
+This release fixes Jira and OpenProject exports and Sync:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/206d704bf4e253a9d31e34d8ac4701b1aa36f373">Keep OpenProject selections when dropdown options share an ID or link</a>. Thanks to xet7.</summary>
+
+Sync preserves the current selection and skips sending the ambiguous
+field and its paired comment. Unrelated edits can still go through.
+After the duplicate is repaired, the next Sync resumes updates.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/cc1c30d39aec85f6e1a406ffe6531e1b757a4ac6">Keep Jira Cloud code wrapping and line numbers when editing descriptions</a>. Thanks to xet7.</summary>

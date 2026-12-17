@@ -12,7 +12,7 @@ ARMHF. Sixteen more v13.67 ZIPs and two 32-bit Linux AppImages are ready
 for testing. The recovered macOS Bun ZIPs and standalone executables
 passed browser and connection tests on Apple Silicon and under Rosetta.
 Twelve recovered Snaps passed file checks and await Linux startup tests.
-Jira and OpenProject exports skip ambiguous dropdown selections.
+Jira and OpenProject exports and OpenProject Sync skip ambiguous options.
 Board Sync can now put Redmine bugs and features in separate lists.
 Jira Cloud code blocks keep their wrapping and line-number settings.
 Release inventories now include packages shared with development tools.
