@@ -101,14 +101,15 @@ Which databases WeKan supports
 
 **In short:** The v13.63 **FreeBSD ARM64** packages and v13.63 and v13.64
 **RISC-V Snaps** passed startup checks.
-**Release All Missing** now detects skipped FreeBSD ARM64 packages
+**Release All Missing** detects skipped FreeBSD ARM64 packages
 for v13.62 through v13.64.
 Three recovered v13.58 **Windows** executables passed the local
 workflow checksum check.
 **KanbanFlow** import and Sync reject incomplete task pages.
 **Jira** imports preserve explicitly cleared custom fields.
 **YouTrack**, **TickTick** and **Azure DevOps** prefill Sync.
-TickTick, KanbanFlow, **Fizzy** and **Businessmap** suggest columns.
+TickTick, KanbanFlow, **Fizzy**, **Kanboard** and **Businessmap**
+suggest columns.
 **Basecamp** suggests lists and columns.
 **monday.com** suggests groups. **Todoist**, **Asana**, **MeisterTask**
 and **OneNote** suggest sections. **Teamwork** and **Planka** suggest lists.
@@ -117,6 +118,16 @@ and **OneNote** suggest sections. **Teamwork** and **Planka** suggest lists.
 **Notion**, **Redmine** and Azure DevOps suggest workflow states.
 
 This release fixes the following import and sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/cece0bfab7c5f8b211bd466a729bb06d19e0e9a2">Suggest Kanboard columns after API import</a>. Thanks to xet7.</summary>
+
+Board Settings and List Sync suggest the server, project and column
+IDs, including empty columns. Columns with identical titles keep
+their own cards and work-in-progress limits. Editing the fetched JSON
+clears the suggestions.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/b06268c4bc11f7a1bbdc7da4a2b7c9a69aee24e3">Suggest Planka lists after API import</a>. Thanks to xet7.</summary>

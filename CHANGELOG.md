@@ -9,14 +9,15 @@ make changes there.
 
 The v13.63 **FreeBSD ARM64** packages and v13.63 and v13.64
 **RISC-V Snaps** passed startup checks.
-**Release All Missing** now detects skipped FreeBSD ARM64 packages
+**Release All Missing** detects skipped FreeBSD ARM64 packages
 for v13.62 through v13.64.
 Three recovered v13.58 **Windows** executables passed the local
 workflow checksum check.
 **KanbanFlow** import and Sync reject incomplete task pages.
 **Jira** imports preserve explicitly cleared custom fields.
 **YouTrack**, **TickTick** and **Azure DevOps** prefill Sync.
-TickTick, KanbanFlow, **Fizzy** and **Businessmap** suggest columns.
+TickTick, KanbanFlow, **Fizzy**, **Kanboard** and **Businessmap**
+suggest columns.
 **Basecamp** suggests lists and columns.
 **monday.com** suggests groups. **Todoist**, **Asana**, **MeisterTask**
 and **OneNote** suggest sections. **Teamwork** and **Planka** suggest lists.
