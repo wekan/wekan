@@ -3822,9 +3822,10 @@ test('OpenProject write-back verifies linked hierarchy and version catalogs for 
     ['Version', '/api/v3/workspaces/5/versions', 'versions'],
   ]) {
     const value = { href: '/api/v3/' + resource + '/8' };
-    for (const mode of ['valid', 'missing', 'partial', 'duplicate', 'foreign', 'wrong project', 'wrong field', 'denied', 'clear']) {
-      if (mode === 'wrong field' && type === 'Version') continue;
-      const allowed = mode === 'valid' || mode === 'clear';
+    for (const mode of ['valid', 'missing', 'partial', 'duplicate', 'foreign', 'wrong project', 'wrong field', 'denied', 'clear', 'paged']) {
+      if (['wrong field', 'paged'].includes(mode) && type === 'Version') continue;
+      const paged = mode === 'paged';
+      const allowed = paged || mode === 'valid' || mode === 'clear';
       const load = !['foreign', 'wrong project', 'wrong field', 'clear'].includes(mode);
       const href = mode === 'foreign' ? 'https://other.invalid' + catalog :
         source.url + (mode === 'wrong project' ? catalog.replace('5', '7')
@@ -3837,14 +3838,18 @@ test('OpenProject write-back verifies linked hierarchy and version catalogs for 
       const elements = mode === 'missing' ? [] : mode === 'duplicate' ? [row, row] : [row];
       const page = mode === 'denied' ? { status: 403 } : { body: { _type: 'Collection', total: elements.length,
         count: mode === 'partial' ? 2 : elements.length, _embedded: { elements } } };
+      const pages = paged ? [7, 8].map((id, index) => ({ body: {
+        _type: 'Collection', total: 2, count: 1, pageSize: 1, offset: index + 1,
+        _embedded: { elements: [{ id, _links: { self: { href: source.url + '/api/v3/custom_field_items/' + id } } }] },
+      } })) : [page];
       const patch = { lockVersion: 7, subject: 'Independent', ...(allowed ? { _links: { [key]: selected } } : {}) };
-      const { context, calls } = harness([form, ...(load ? [page] : []), ...(allowed ? [{ body: upstream }] : []),
+      const { context, calls } = harness([form, ...(load ? pages : []), ...(allowed ? [{ body: upstream }] : []),
         { body: { id: 41, ...patch } }], { sameCustomChoice, readOpenProjectVersionChoices, readOpenProjectHierarchyChoices });
       const warning = await context.updateOpenProjectWorkPackage(source, { token: 'fixture' }, upstream, {
         title: 'Independent', openProjectCustomFields: [{ key, type, value: selected, linked: true }],
       });
       assert.deepEqual(calls.map(call => call.url).filter(url => !url.includes('/work_packages/')),
-        load ? [source.url + catalog] : [], mode);
+        paged ? [source.url + catalog, source.url + catalog + '&offset=2&pageSize=1'] : load ? [source.url + catalog] : [], mode);
       assert.deepEqual(JSON.parse(calls.at(-1).options.body), patch, mode);
       assert.equal(Boolean(warning), !allowed, mode);
     }

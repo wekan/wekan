@@ -731,7 +731,8 @@ not have:
 - Verify hierarchy choice export on a live OpenProject workspace with duplicate
   leaf labels in different branches and destination IDs that differ from the
   source. Try a project that serves its hierarchy choices through a
-  catalog link and verify the selected branch on the new work package.
+  catalog link across multiple pages and verify the selected branch on the
+  new work package.
 - Verify category label write-back on a live OpenProject workspace with
   multiple categories per work package. Chromium covers this with a prefixed
   API fixture, including preservation of concurrent upstream changes.

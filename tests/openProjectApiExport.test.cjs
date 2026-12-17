@@ -2882,7 +2882,7 @@ test('OpenProject export requires the matching source branch for hierarchy label
     self: { href: credentials.url + path(id) }, ...(parent ? { parent: { href: credentials.url + path(parent) } } : {}),
   } });
   for (const mode of ['matched', 'ambiguous', 'missing-parent', 'cycle', 'read-only-preview', 'wrong-branch', 'unverified-branch',
-    'duplicate-id', 'mismatched-id', 'incomplete-page']) {
+    'duplicate-id', 'mismatched-id', 'incomplete-page', 'paged', 'repeated', 'wrong-offset', 'changed-total']) {
     const linked = { customField9: { href: path(7) } };
     const catalog = [entry(5, 'Engineering', mode === 'cycle' ? 7 : undefined),
       entry(6, mode === 'ambiguous' ? 'Engineering' : 'Product'),
@@ -2895,6 +2895,13 @@ test('OpenProject export requires the matching source branch for hierarchy label
       { cardId: 'item', title: 'Review', choiceFields: fields },
     ], async (url, { method, body }) => {
       if (method === 'GET') {
+        if (['paged', 'repeated', 'wrong-offset', 'changed-total'].includes(mode)) {
+          const second = url.includes('&offset=');
+          assert.equal(url, credentials.url + collection + (second ? '&offset=2&pageSize=2' : ''));
+          return { _type: 'Collection', total: second && mode === 'changed-total' ? 5 : 4,
+            offset: second && mode !== 'wrong-offset' ? 2 : 1, pageSize: 2, count: 2,
+            _embedded: { elements: second && mode !== 'repeated' ? catalog.slice(2) : catalog.slice(0, 2) } };
+        }
         assert.equal(url, credentials.url + collection);
         return { _type: 'Collection', total: catalog.length, _embedded: { elements: catalog },
           ...(mode === 'incomplete-page' ? { _links: { nextByOffset: { href: collection } } } : {}) };
@@ -2909,8 +2916,9 @@ test('OpenProject export requires the matching source branch for hierarchy label
       created = body;
       return { ...packageResponse(1), _links: returnedLinks };
     });
-    assert.deepEqual(created?._links, mode === 'matched' ? linked : undefined, mode);
-    assert.equal(result.skippedWorkFields, mode === 'matched' ? undefined : 1, mode);
+    const accepted = mode === 'matched' || mode === 'paged';
+    assert.deepEqual(created?._links, accepted ? linked : undefined, mode);
+    assert.equal(result.skippedWorkFields, accepted ? undefined : 1, mode);
   }
 });
 

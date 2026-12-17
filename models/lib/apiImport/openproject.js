@@ -113,17 +113,41 @@ function reader(credentials, request) {
 
 const openProjectHierarchyItemPath = /^\/api\/v3\/custom_field_items\/[1-9]\d{0,15}$/;
 
+async function readHierarchyPages(get, endpoint, requireCollection) {
+  const rows = [];
+  let total;
+  let pageSize;
+  for (let offset = 1; offset <= MAX_PAGES; offset++) {
+    // Keep every request scoped to the original field and project.
+    const page = await get(offset === 1 ? endpoint : endpoint + `&offset=${offset}&pageSize=${pageSize}`);
+    const items = page?._embedded?.elements;
+    if (!Array.isArray(items) || ((requireCollection || page._type != null) && page._type !== 'Collection') ||
+        (page.count !== undefined && page.count !== items.length) ||
+        (page.offset !== undefined && page.offset !== offset)) return undefined;
+    if (offset === 1) {
+      // Older import responses can omit collection metadata on a single page.
+      total = !requireCollection && page.total == null ? items.length : page.total;
+      if (!Number.isInteger(total) || total < 0 || total > 10000) return undefined;
+      pageSize = page.pageSize;
+      if (total > items.length && (!items.length || items.length !== pageSize ||
+          total > pageSize * MAX_PAGES)) return undefined;
+    } else if (page.total !== total || page.pageSize !== pageSize || page.offset !== offset ||
+        items.length !== Math.min(pageSize, total - rows.length)) return undefined;
+    if (rows.length + items.length > total) return undefined;
+    rows.push(...items);
+    if (rows.length === total) return page._links?.nextByOffset?.href ? undefined : rows;
+  }
+  return undefined;
+}
+
 export async function readOpenProjectHierarchyChoices(get, href, key, projectId, base) {
   if (!/^customField[1-9]\d{0,15}$/.test(key) || !/^[1-9]\d{0,15}$/.test(projectId) ||
       typeof href !== 'string') return undefined;
   const path = `/api/v3/custom_fields/${key.slice(11)}/items`;
   const query = `?project=${projectId}`;
   if (openProjectResourcePath(href.endsWith(query) ? href.slice(0, -query.length) : href, base) !== path) return undefined;
-  const page = await get(path + query);
-  const rows = page?._embedded?.elements;
-  if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length > 10000 || page.total !== rows.length ||
-      (page.count !== undefined && page.count !== rows.length) || (page.offset !== undefined && page.offset !== 1) ||
-      page._links?.nextByOffset?.href) return undefined;
+  const rows = await readHierarchyPages(get, path + query, true);
+  if (!rows) return undefined;
   const seen = new Set();
   for (const row of rows) {
     const ref = openProjectResourcePath(row?._links?.self?.href, base);
@@ -147,9 +171,9 @@ async function readCustomFieldCatalogs(get, projectId, schemas, servicePath, bas
   let unavailable = 0;
   for (const key of keys) {
     try {
-      const result = await get(`/api/v3/custom_fields/${key.slice(11)}/items?project=${projectId}`);
-      const items = result?._embedded?.elements;
-      if (!Array.isArray(items) || (result.total != null && result.total !== items.length)) {
+      const endpoint = `/api/v3/custom_fields/${key.slice(11)}/items?project=${projectId}`;
+      const items = await readHierarchyPages(get, endpoint, false);
+      if (!items) {
         unavailable++;
         continue;
       }

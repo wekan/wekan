@@ -1250,11 +1250,14 @@ test('OpenProject imports prefixed hierarchy catalogs and preserves branch ident
       id: 1, subject: 'Task', _links: { customField9: ref(8) },
       _embedded: { schema: { customField9: { name: 'Area', type: 'CustomField::Hierarchy::Item' } } },
     }] } };
-    assert.equal(pathname + search, prefix + '/api/v3/custom_fields/9/items?project=1');
-    return { total: 3, _embedded: { elements: [
+    const second = search.includes('&offset=');
+    assert.equal(pathname + search, prefix + '/api/v3/custom_fields/9/items?project=1' +
+      (second ? '&offset=2&pageSize=2' : ''));
+    return { total: 3, offset: second ? 2 : 1, pageSize: 2, _embedded: { elements: second ? [
+      { label: 'Review', weight: '21.50', _links: { self: ref(8), parent: ref(6) } },
+    ] : [
       { label: 'Engineering', _links: { self: ref(6) } },
       { label: 'Review', weight: '16.75', _links: { self: ref(7), parent: ref(6) } },
-      { label: 'Review', weight: '21.50', _links: { self: ref(8), parent: ref(6) } },
     ] } };
   }, ['custom-fields']);
   const [task] = parseOpenProject(doc, ['custom-fields'], { forSync: true }).tasks;

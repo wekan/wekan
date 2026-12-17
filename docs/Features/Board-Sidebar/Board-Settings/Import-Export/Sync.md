@@ -875,7 +875,9 @@ the recorded name keep their existing matching behavior.
 During write-back, Sync checks each selected choice against any allowed
 values listed in the OpenProject form. If the form links to a hierarchy
 or version catalog, Sync checks the selected IDs against that project's
-catalog. Sync skips the entire selection if the catalog is unavailable,
+catalog. Import, export and Sync can match hierarchy choices across pages
+when OpenProject reports a consistent page size and total. Sync skips
+the entire selection if the catalog is unavailable,
 incomplete or missing a choice. Clearing an optional field needs no
 catalog read. When a later edit would invalidate an earlier
 confirmed edit, Sync skips the later edit and reports it.
