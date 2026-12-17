@@ -2146,3 +2146,38 @@ test('Jira selects never write or clear a different control when absent from the
     }
   }
 });
+
+test('Jira custom version pickers resolve destination IDs and reject incomplete selections', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const versions = [{ id: '301', name: 'Spring' }, { id: '302', name: 'Summer' },
+    { id: '303', name: 'Winter', archived: true }, { id: '304', name: 'Fall' }, { id: '305', name: 'Fall' }];
+  const cases = [
+    ['Release', false, 'Spring', { id: '301' }],
+    ['Release', true, ['Spring', 'Summer'], [{ id: '301' }, { id: '302' }]],
+    ['Retired', true, ['Spring', 'Winter']], ['Ambiguous', false, 'Fall'],
+    ['Absent', true, ['Spring', 'Missing']], ['Repeated', true, ['Spring', 'Spring']],
+    ['Empty', false, null, null], ['Empty', true, [], []], ['Required', true, []],
+  ];
+  const metadata = cases.map(([name, multi], index) => ({
+    fieldId: 'customfield_' + (index + 10), name, operations: ['set'], required: name === 'Required',
+    schema: { custom: 'com.atlassian.jira.plugin.system.customfieldtypes:' + (multi ? 'multiversion' : 'version'),
+      ...(multi ? { type: 'array', items: 'version' } : { type: 'version' }) },
+    allowedValues: versions,
+  }));
+  const customFieldValues = cases.map(([name, multi, value]) => ({ name, type: multi ? 'jiraVersions' : 'jiraVersion', value }));
+  const expected = Object.fromEntries(cases.flatMap((row, i) => row.length === 4 ? [[metadata[i].fieldId, row[3]]] : []));
+  for (const [url, key] of [['https://example.atlassian.net', 'fields'], ['https://jira.example.test/jira', 'values']]) {
+    const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
+      [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
+        if (target.includes('/createmeta/')) return { startAt: 0, total: metadata.length, [key]: metadata };
+        if (options.method === 'POST') {
+          assert.deepEqual(Object.fromEntries(Object.entries(options.body.fields)
+            .filter(([id]) => id.startsWith('customfield_'))), expected);
+          return { id: '101', key: 'PROJ-9' };
+        }
+        return { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, ...expected,
+          customfield_11: [...expected.customfield_11].reverse() } };
+      });
+    assert.equal(result.skippedWorkFields, 5);
+  }
+});

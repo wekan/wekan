@@ -1,4 +1,6 @@
 export const JIRA_PORTABLE_FIELD_TYPES = new Map([
+  ['jiraVersion', 'dropdown'],
+  ['jiraVersions', 'dropdownMultiSelect'],
   ['jiraSelect', 'dropdown'],
   ['jiraMultiSelect', 'dropdownMultiSelect'],
   ['jiraRadio', 'dropdown'],

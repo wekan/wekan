@@ -3256,3 +3256,25 @@ require('node:test').test('Jira explicit empty choices survive JSON and API expo
     { name: 'Regions', type: 'jiraMultiSelect', value: [] },
   ]);
 });
+
+require('node:test').test('Jira version pickers distinguish clears, omitted fields and malformed selections', async () => {
+  const { jiraIssueExtras, JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS: schemas } = await import('../models/lib/jiraIssueExtras.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const task = jiraIssueExtras({ key: 'P-1', fields: { summary: 'Versions',
+    customfield_10: null, customfield_11: [], customfield_12: [{ name: 'First' }, { id: '8' }],
+    customfield_13: [{ name: 'First' }, { name: 'First' }], customfield_14: { value: 'First' },
+  } }, {
+    names: { customfield_10: 'Previous', customfield_11: 'Next', customfield_15: 'Omitted' },
+    schema: { customfield_10: schemas.jiraVersion, customfield_11: schemas.jiraVersions,
+      customfield_12: schemas.jiraVersions, customfield_13: schemas.jiraVersions,
+      customfield_14: schemas.jiraVersion, customfield_15: schemas.jiraVersion },
+  });
+  assert.deepEqual(task.custom_fields, { Previous: '', Next: [] });
+  assert.equal(task.unsupported.length, 3);
+  const doc = formatters.jira({ board: { title: 'Versions' }, items: [{
+    cardId: 'card', title: 'Card', customFields: task.custom_fields, customFieldTypes: task.custom_field_types,
+  }] });
+  const restored = jiraIssueExtras(doc.issues[0], doc);
+  assert.deepEqual(restored.custom_fields, task.custom_fields);
+  assert.deepEqual(restored.custom_field_types, task.custom_field_types);
+});

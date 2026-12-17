@@ -89,6 +89,8 @@ export function validJiraCustomUrl(value) {
 
 export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
   number: { type: 'number', custom: jiraFieldPlugin + 'float' },
+  jiraVersion: { type: 'version', custom: jiraFieldPlugin + 'version' },
+  jiraVersions: { type: 'array', items: 'version', custom: jiraFieldPlugin + 'multiversion' },
   jiraRadio: { type: 'option', custom: jiraFieldPlugin + 'radiobuttons' },
   jiraCheckboxes: { type: 'array', items: 'option', custom: jiraFieldPlugin + 'multicheckboxes' },
   jiraCascade: { type: 'option-with-child', custom: jiraFieldPlugin + 'cascadingselect' },
@@ -296,6 +298,17 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     // empty selection without manufacturing clears for omitted fields.
     if (['dropdownMultiSelect', 'jiraCheckboxes'].includes(typed) && (sourceValue === null ||
         (Array.isArray(sourceValue) && !sourceValue.length))) value = [];
+    if (typed === 'jiraVersion' || typed === 'jiraVersions') {
+      const multi = typed === 'jiraVersions';
+      const rows = sourceValue === null ? [] : multi ? sourceValue : [sourceValue];
+      const versions = Array.isArray(rows) && rows.map(row => row?.name);
+      if (!versions || versions.some(name => typeof name !== 'string' || !name.trim() || name !== name.trim()) ||
+          new Set(versions).size !== versions.length) {
+        unsupported.push({ path: `${at}/fields/${key}`, reason: 'Invalid Jira version selection.' });
+        return;
+      }
+      value = multi ? versions : versions[0] || '';
+    }
     if (typed === 'jiraCascade') value = jiraCascadeChoice(sourceValue);
     if (typed === 'jiraLabels') value = sourceValue === null ? [] : sourceValue;
     if (['dropdown', 'jiraRadio'].includes(typed) && (sourceValue === null || sourceValue === '')) value = '';
@@ -306,7 +319,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
         : typed === 'jiraDateTime' ? validJiraResolutionTimestamp(sourceValue)
         : typed === 'jiraUrl' ? validJiraCustomUrl(sourceValue)
         : typed === 'jiraSingleLine' ? typeof sourceValue === 'string'
-        : ['dropdown', 'jiraRadio', 'jiraCascade', 'jiraRichText'].includes(typed) ? typeof value === 'string'
+        : ['dropdown', 'jiraRadio', 'jiraVersion', 'jiraCascade', 'jiraRichText'].includes(typed) ? typeof value === 'string'
         : typed === 'jiraLabels' ? Array.isArray(sourceValue) && sourceValue.every(label => typeof label === 'string' && label.trim())
         : Array.isArray(sourceValue) && Array.isArray(value) && value.length === sourceValue.length &&
           value.every(option => typeof option === 'string' && option.trim());
@@ -315,7 +328,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
         return;
       }
     }
-    if (value === undefined || (value === '' && !['dropdown', 'jiraRadio', 'jiraCascade', 'jiraRichText'].includes(typed))) return;
+    if (value === undefined || (value === '' && !['dropdown', 'jiraRadio', 'jiraVersion', 'jiraCascade', 'jiraRichText'].includes(typed))) return;
     const name = displayName(key);
     if (!includePeopleReferences && peopleNames.has(name)) return;
     const useSourceId = nameCounts.get(importedCustomFieldName(name)) > 1 || (name !== key && customFieldKeys.has(name)) ||

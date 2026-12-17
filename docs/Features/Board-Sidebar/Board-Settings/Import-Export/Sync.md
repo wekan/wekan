@@ -592,6 +592,14 @@ multi-select dropdowns to writable Jira custom fields of the same name
 and type. WeKan verifies saved date-times by their instant. Each
 match must be unique. Dropdown options match by name within the destination
 field. If any selected option is unavailable, the export skips that field.
+Jira custom version pickers import as single- or multi-select dropdowns.
+Jira JSON preserves their type and selected version names separately
+from fix versions and affected versions. For API export, a writable
+picker of the same name and type must offer each selected version by
+its exact name. WeKan sends the destination version IDs. If a name is
+missing, archived, disabled or ambiguous, the whole field is skipped.
+An empty selection clears only an explicitly optional picker.
+
 Jira radio buttons import as single-select dropdowns, and checkboxes import
 as multi-select dropdowns. Jira JSON keeps the original control type.
 When a radio group and a select share a name, API export matches each

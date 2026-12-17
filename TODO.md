@@ -776,7 +776,9 @@ not have:
   select with the same name, and a checkbox group and multi-select with the
   same name, after a Jira JSON round trip. Hide each select on the create
   screen and verify that exporting values or clears leaves the other
-  controls untouched. Check custom labels alongside
+  controls untouched. Verify custom single- and multi-version pickers
+  with different source and destination version IDs, an archived choice
+  and an optional clear. Check custom labels alongside
   standard issue labels and same-name multi-select fields. Verify URL and
   multiline fields alongside same-name single-line fields, including Cloud
   ADF and the Data Center wiki renderer for multiline content.

@@ -34,6 +34,7 @@ test('non-numeric and invalid integration markers do not survive a field save',(
 });
 test('saving display settings retains matching Jira field types',()=>{
  for(const [type,kind] of [['dropdown','jiraCascade'],['dropdownMultiSelect','jiraLabels'],
+   ['dropdown','jiraVersion'],['dropdownMultiSelect','jiraVersions'],
    ['dropdown','jiraSelect'],['dropdown','jiraRadio'],
    ['dropdownMultiSelect','jiraMultiSelect'],['dropdownMultiSelect','jiraCheckboxes'],
    ['text','jiraUrl'],['text','jiraRichText'],['text','jiraSingleLine'],['date','jiraDateOnly'],['date','jiraDateTime']]){

@@ -1190,7 +1190,12 @@ export const formatters = {
           ...(checklistItems(i).length ? { subtasks: checklistItems(i).map(x => ({
             fields: { summary: x.title, status: { statusCategory: { key: x.done ? 'done' : 'new' } } } })) } : {}),
           ...(list(i.comments).length ? { comment: { comments: threadedComments(i.comments, jiraComment) } } : {}),
-          ...Object.fromEntries(customFieldsOf(i).map(([name, value]) => [fieldKey(name), value])),
+          ...Object.fromEntries(customFieldsOf(i).map(([name, value]) => {
+            const type = i.customFieldTypes?.[name];
+            if (type === 'jiraVersion') return [fieldKey(name), value ? { name: value } : null];
+            if (type === 'jiraVersions') return [fieldKey(name), value.map(version => ({ name: version }))];
+            return [fieldKey(name), value];
+          })),
         },
       })),
     };

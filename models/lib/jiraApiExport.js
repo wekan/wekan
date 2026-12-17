@@ -29,6 +29,8 @@ const jiraCustomFieldTypes = {
   jiraDateTime: { type: 'datetime', plugin: 'datetime' },
   dropdown: { type: 'option', plugin: 'select' },
   dropdownMultiSelect: { type: 'array', items: 'option', plugin: 'multiselect' },
+  jiraVersion: { type: 'version', plugin: 'version' },
+  jiraVersions: { type: 'array', items: 'version', plugin: 'multiversion' },
   jiraRadio: { type: 'option', plugin: 'radiobuttons' },
   jiraCheckboxes: { type: 'array', items: 'option', plugin: 'multicheckboxes' },
   jiraCascade: { type: 'option-with-child', plugin: 'cascadingselect' },
@@ -104,7 +106,7 @@ function jiraCustomFieldValue(value, target, cloud) {
     const children = jiraOptionMatches(parent.children, value.child.value);
     return children.length === 1 ? { id: parent.id, child: { id: children[0].id } } : undefined;
   }
-  const multi = ['dropdownMultiSelect', 'jiraCheckboxes', 'jiraLabels'].includes(type);
+  const multi = ['dropdownMultiSelect', 'jiraCheckboxes', 'jiraVersions', 'jiraLabels'].includes(type);
   const names = multi ? value : value === null ? [] : [value];
   if (!Array.isArray(names)) return undefined;
   if (!names.length) return required === false ? multi ? [] : null : undefined;
@@ -115,7 +117,10 @@ function jiraCustomFieldValue(value, target, cloud) {
   const choices = [];
   for (const name of names) {
     if (typeof name !== 'string' || !name.trim()) return undefined;
-    const matches = jiraOptionMatches(allowedValues, name);
+    const matches = type === 'jiraVersion' || type === 'jiraVersions'
+      ? allowedValues.filter(option => option?.name === name && option.archived !== true && option.disabled !== true &&
+        typeof option.id === 'string' && /^[1-9]\d{0,15}$/.test(option.id))
+      : jiraOptionMatches(allowedValues, name);
     if (matches.length !== 1 || choices.some(choice => choice.id === matches[0].id)) return undefined;
     choices.push({ id: matches[0].id });
   }

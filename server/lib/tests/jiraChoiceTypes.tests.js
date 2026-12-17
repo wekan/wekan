@@ -30,6 +30,11 @@ describe('Jira choice types', function () {
       const option = { value: 'Option ' + index };
       fields[key] = index < 2 ? option : [option];
     });
+    names.customfield_14 = names.customfield_15 = 'Channel';
+    schema.customfield_14 = { type: 'version', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:version' };
+    schema.customfield_15 = { type: 'array', items: 'version', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:multiversion' };
+    fields.customfield_14 = { id: '90', name: 'Spring' };
+    fields.customfield_15 = [{ id: '91', name: 'Winter' }, { id: '90', name: 'Spring' }];
     let doc = { board: { name: 'Channels' }, names, schema, issues: [{ key: 'CH-1', fields }] };
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'jira-' + actor, profile: {} });
@@ -40,6 +45,7 @@ describe('Jira choice types', function () {
         const definitions = await CustomFields.rawCollection().find({ boardIds: boardId }).toArray();
         const values = jiraExportCustomFields(card, new Map(definitions.map(field => [field._id, field])));
         assert.deepEqual(Object.fromEntries(values.filter(row => row.name === 'Channel').map(row => [row.type, row.value])), {
+          jiraVersion: 'Spring', jiraVersions: ['Winter', 'Spring'],
           jiraSelect: 'Option 0', jiraRadio: 'Option 1', jiraMultiSelect: ['Option 2'], jiraCheckboxes: ['Option 3'],
         });
         if (!pass) {
