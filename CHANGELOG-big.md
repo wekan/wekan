@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ca57ccde4108b18c4ac8c1639f2a0c5f4e08cf91">Map Jira URL and OpenProject Link custom fields in both directions</a>. Thanks to xet7.</summary>
+
+API exports match links to writable URL fields even when a text field
+has the same name. WeKan skips links over 255 characters on Jira API
+export. Jira JSON keeps the whole field as text in that case so that
+short links, long links and empty values survive reimport together.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/094fd5bf520172ef99918542a72e4f2aeb6d3019">Keep custom date types when exporting between Jira and OpenProject</a>. Thanks to xet7.</summary>
 
 Jira calendar dates stay dates in OpenProject. OpenProject timestamps
