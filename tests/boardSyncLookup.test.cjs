@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync('client/components/sidebar/sidebar.js', 'utf8');
 const lookup = 'click .js-board-sync-find-lists';
 
-function setup(importSyncSource) {
+function setup(importSyncSource, lists = []) {
   let render;
   let create;
   let handlers;
@@ -33,12 +33,8 @@ function setup(importSyncSource) {
       helpers() {},
       events: value => { handlers = value; },
     } },
-    importedColumnTypes: require('../models/lib/importSyncMappings').importedColumnTypes,
-    require(name) {
-      assert.equal(name, '/models/lib/listSyncSourceIdentity');
-      return require('../models/lib/listSyncSourceIdentity');
-    },
-    boardSyncLists: () => [],
+    ...require('../models/lib/importSyncMappings'),
+    boardSyncLists: () => lists,
     ReactiveVar,
     Utils: { getCurrentBoard: () => board },
     Meteor: { callAsync(method) {
@@ -52,17 +48,18 @@ function setup(importSyncSource) {
   if (!importSyncSource) tpl.boardSyncSource.set('ticktickapi');
   const field = value => ({ value, reportValidity: () => true });
   const elements = { token: field('first-token'), lookupProject: field('first-project'), username: field('operator') };
+  const fields = lists.map(list => ({ dataset: { listId: list._id }, value: '' }));
   if (importSyncSource) {
     elements.type = field('jira');
     elements.url = field('');
-    tpl.find = () => ({ elements, querySelectorAll: () => [] });
+    tpl.find = () => ({ elements, querySelectorAll: () => fields });
     render.call(tpl);
   }
   const start = () => handlers[lookup]({
     preventDefault() {},
     currentTarget: { form: { elements } },
   }, tpl);
-  return { tpl, handlers, elements, methods, start, reply: () => reply };
+  return { tpl, handlers, elements, fields, methods, start, reply: () => reply };
 }
 
 test('board Sync ignores delayed project choices after credentials change', async () => {
@@ -239,4 +236,15 @@ test('Planner import preselects the plan and uses the bucket lookup', async () =
   assert.deepEqual(methods, ['listBoardSyncPlannerBuckets']);
   reply().resolve([]);
   await pending;
+});
+
+test('Board Sync fills only unambiguous unconfigured column fields', () => {
+  const { importedStatusHint } = require('../models/lib/importSyncMappings');
+  const source = { type: 'vikunjaapi', url: 'https://vikunja.example.test', projectKey: '42' };
+  const list = (_id, id) => ({ _id, ...importedStatusHint(source, id) });
+  const { fields } = setup(source, [
+    list('a', '5/1'), list('b', '5/2'), list('c', '5/2'), list('d', '5/3'),
+    { ...list('e', '5/4'), syncSource: { ...source, projectKey: '42/5/3' } },
+  ]);
+  assert.deepEqual(fields.map(field => field.value), ['42/5/1', '', '', '', '']);
 });

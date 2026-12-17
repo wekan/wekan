@@ -670,3 +670,21 @@ test('Tasks.org CalDAV export creates stable, separate task resources without ov
   const denied = await createTasks(credentials, 'calendar', cards, async () => assert.fail('Unexpected write'), async () => false);
   assert.equal(denied.status, 403);
 });
+
+test('Board Sync suggests unique imported columns and respects configured nested targets', () => {
+  const { importedColumnCandidates, importedStatusHint } = require('../models/lib/importSyncMappings');
+  const source = { type: 'vikunjaapi', url: 'https://vikunja.example.test', projectKey: '42' };
+  const hint = id => importedStatusHint(source, id);
+  const existing = projectKey => ({ ...source, projectKey, enabled: false });
+  const retained = hint('5/1');
+  assert.deepEqual(importedColumnCandidates(source, [
+    retained,
+    { ...hint('5/1'), archived: true },
+    { syncSource: existing('421/5/1') },
+    { syncSource: { ...existing('42/5/1'), url: 'https://other.example.test' } },
+    hint('5/2'), hint('5/2'),
+    hint('5/3'), { syncSource: existing('42/5/3') },
+    { ...hint('5/4'), syncSource: existing('42/6/4') },
+    importedStatusHint(existing('43'), '5/5'),
+  ]), [retained]);
+});

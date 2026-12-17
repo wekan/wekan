@@ -41,7 +41,7 @@ import CustomBoardRoles from '/models/customBoardRoles';
 const { memberCan, normalizeCustomCapabilities } = require('/models/lib/boardRoleCapabilities');
 const { listCan } = require('/models/lib/listPermissions');
 const { assignedOnlyCardScope } = require('/models/lib/boardCardScope');
-const { importedColumnTypes, importedSyncCandidates } = require('/models/lib/importSyncMappings');
+const { importedColumnTypes, importedSyncCandidates, importedColumnCandidates } = require('/models/lib/importSyncMappings');
 const { basecampSyncAccount, listSyncProvider } = require('/models/lib/apiSyncSources');
 // What a custom role's description lists, in this order (#3022).
 const CUSTOM_ROLE_SUMMARY = [
@@ -1192,12 +1192,11 @@ Template.boardSyncPopup.onRendered(function () {
   if (form.elements.url) form.elements.url.value = source.url;
   if (form.elements.lookupProject) form.elements.lookupProject.value = source.projectKey;
   if (importedColumnTypes.includes(source.type)) {
-    const { syncSourceKey } = require('/models/lib/listSyncSourceIdentity');
-    const key = syncSourceKey(source);
-    const lists = new Map(boardSyncLists().map(list => [list._id, list]));
+    const candidates = importedColumnCandidates(source, boardSyncLists());
+    const targets = new Map(candidates.map(list => [list._id, list.importSyncStatus.statusId]));
     for (const field of form.querySelectorAll('input[data-list-id]')) {
-      const hint = lists.get(field.dataset.listId)?.importSyncStatus;
-      if (hint?.sourceKey === key) field.value = source.projectKey + '/' + hint.statusId;
+      const target = targets.get(field.dataset.listId);
+      if (target) field.value = source.projectKey + '/' + target;
     }
   }
 });
