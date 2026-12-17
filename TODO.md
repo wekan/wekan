@@ -274,6 +274,12 @@ details; WeKan's are below.
   Verify both downloads against the staged checksums. The
   [BSD job](https://github.com/wekan/wekan/actions/runs/49989291398/job/154094234080)
   reported success after skipping the build and upload steps.
+- Attach the recovered standard FreeBSD ARM64 ZIP and single-file executable
+  with their SHA-256 files from `.tools/recovery/v13.66-standard-freebsd-arm64/`
+  to the [v13.66 release](https://github.com/wekan/wekan/releases/tag/v13.66).
+  Verify both downloads against the staged checksums. The
+  [BSD job](https://github.com/wekan/wekan/actions/runs/49999847600/job/154130381178)
+  reported success after skipping the build and upload steps.
 - Verify native startup and publication of the v13.58 standard Windows
   single-file executables for x64, ARM64 and x86 with Release All Missing.
   The [release smoke jobs](https://github.com/wekan/wekan/actions/runs/49443141739)
