@@ -116,6 +116,15 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/7016d3553e82ed11e93ee6d5ac1385c07c2de817">Reject duplicate OpenProject choices when checking field comments</a>. Thanks to xet7.</summary>
+
+Duplicate or missing links could hide a concurrent selection change.
+Sync now requires a distinct link for each choice before sending its
+comment and when confirming saved selections. Choices can still change
+order without causing a conflict.
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/90a1ee3d1f6b23649784e1c1a7695cc36e20e53d">Recheck OpenProject field visibility before writing comments</a>. Thanks to xet7.</summary>
 
 Sync keeps a comment local if its field appears or changes between a
