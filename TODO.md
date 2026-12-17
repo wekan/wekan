@@ -831,7 +831,9 @@ not have:
   and an optional clear. Check custom labels alongside
   standard issue labels and same-name multi-select fields. Verify URL and
   multiline fields alongside same-name single-line fields, including Cloud
-  ADF and the Data Center wiki renderer for multiline content.
+  ADF and the Data Center wiki renderer for multiline content. Export empty
+  single-line and URL fields with destination defaults. Verify optional
+  clears, skipped required fields and reporting of retained defaults.
 - Verify API attachment export on live Jira Cloud and Data Center projects.
   Check a Unicode filename, the attachment bytes, and exported comment links
   including one for an inline image. Check the receipt for an account without

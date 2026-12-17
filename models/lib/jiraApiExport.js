@@ -74,7 +74,8 @@ function jiraOptionMatches(options, name) {
 
 function jiraCustomFieldValue(value, target, cloud) {
   const { type, allowedValues, required } = target;
-  if (value === null && ['text', 'number', 'date', 'jiraDateTime', 'jiraUrl', 'jiraRichText'].includes(type)) {
+  const emptyText = value === '' && (type === 'text' || type === 'jiraUrl');
+  if (emptyText || (value === null && ['text', 'number', 'date', 'jiraDateTime', 'jiraUrl', 'jiraRichText'].includes(type))) {
     return required === false ? null : undefined;
   }
   if (type === 'jiraRichText') {

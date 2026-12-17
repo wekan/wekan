@@ -2354,3 +2354,35 @@ test('Jira exports the typed OpenProject field under its shared name and exclude
     assert.deepEqual(exportCard(), []);
   }
 });
+
+test('Jira export clears empty text and URL values only on explicitly optional fields', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const fields = [];
+  const customFieldValues = [];
+  const expected = {};
+  for (const [type, plugin] of [['jiraSingleLine', 'textfield'], ['jiraUrl', 'url']]) {
+    for (const required of [false, true, undefined]) {
+      const fieldId = 'customfield_' + (10 + fields.length);
+      const name = 'Value ' + fields.length;
+      fields.push({ fieldId, name, operations: ['set'], required,
+        schema: { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:' + plugin } });
+      customFieldValues.push({ name, type, value: '' });
+      if (required === false) expected[fieldId] = null;
+    }
+  }
+  for (const [url, rows] of [['https://example.atlassian.net', 'fields'], ['https://jira.example.test/jira', 'values']]) {
+    let sent;
+    const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
+      [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
+        if (target.includes('/createmeta/')) return { startAt: 0, total: fields.length, [rows]: fields };
+        if (options.method === 'POST') {
+          sent = Object.fromEntries(Object.entries(options.body.fields).filter(([id]) => id.startsWith('customfield_')));
+          return { id: '101', key: 'PROJ-9' };
+        }
+        return { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, ...expected,
+          customfield_13: 'https://example.org/default' } };
+      });
+    assert.deepEqual(sent, expected);
+    assert.equal(result.skippedWorkFields, 5);
+  }
+});

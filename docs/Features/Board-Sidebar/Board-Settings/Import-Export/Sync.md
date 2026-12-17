@@ -690,7 +690,10 @@ WeKan dropdowns without a Jira type can still populate a compatible
 control when there is a unique match. An explicit null in a Jira select, radio, multi-select or checkbox field preserves an empty
 selection. API export sends that clear only when the destination field is
 writable and optional. The same rule applies to explicit nulls in Jira
-number, single-line text, URL, date and date-time fields. A numeric zero
+number, single-line text, URL, date and date-time fields. API export also
+treats an empty string in a single-line text or URL field as a clear.
+If Jira retains a default value, WeKan reports the field as skipped.
+A numeric zero
 stays zero. A field absent from the source issue stays omitted.
 Jira custom label fields
 also import as multi-select dropdowns. Jira JSON preserves the custom label
