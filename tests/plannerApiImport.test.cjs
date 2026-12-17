@@ -363,3 +363,62 @@ test('Planner suggests bucket IDs for same-name and empty lists and skips an amb
   assert.deepEqual(parse([task]), { ...reviews, Imported: 'Bucket_3' });
   assert.deepEqual(parse([task, { ...task, id: 'Task_2', bucketId: 'Unknown' }]), reviews);
 });
+
+test('Planner normalizes Graph timestamps before Sync and distinguishes invalid dates from clears', async () => {
+  const { parsePlannerApi } = await import('../models/lib/plannerApiFormat.js');
+  const { validateListSyncTasks } = await import('../models/lib/listSyncReconcile.js');
+  const read = (startDateTime, dueDateTime) => {
+    const { tasks } = parsePlannerApi({ plannerApi: true, plan, buckets: [{ id: task.bucketId, planId: plan.id, name: 'Review' }],
+      tasks: [{ ...task, startDateTime, dueDateTime }] });
+    validateListSyncTasks(tasks);
+    return tasks[0];
+  };
+  const dated = read('2026-12-11T00:30:00+02:00', '2026-12-11T09:00:00.1234567Z');
+  assert.equal(dated.startDate, '2026-12-10T22:30:00.000Z');
+  assert.equal(dated.dueDate, '2026-12-11T09:00:00.123Z');
+  const cleared = read('2026-12-11T07:00:00Z', null);
+  assert.equal(cleared.startDate, '2026-12-11T07:00:00.000Z');
+  assert.equal(cleared.dueDate, '');
+  const invalid = read('2026-12-11T24:00:00Z', '2026-02-29T07:00:00Z');
+  assert.equal(invalid.startDate, undefined);
+  assert.equal(invalid.dueDate, undefined);
+});
+
+test('Planner live check compares paginated buckets and detects checklist changes', async () => {
+  const { default: run } = await import('../releases/live-tests/plannerapi-import.mjs');
+  const env = { WEKAN_LIVE_PLANNER_TOKEN: 'fixture', WEKAN_LIVE_PLANNER_PLAN: plan.id };
+  let reads = 0;
+  let changed = false;
+  const request = async (target, options) => {
+    const url = new URL(target);
+    assert.equal(options.method, 'GET');
+    assert.equal(options.headers.Authorization, 'Bearer fixture');
+    const page = (first, last) => url.search ? { value: [last] }
+      : { value: [first], '@odata.nextLink': target + '?$skiptoken=next' };
+    switch (url.pathname) {
+      case '/v1.0/me/planner/plans': return { value: [plan] };
+      case '/v1.0/planner/plans/Plan_1': return plan;
+      case '/v1.0/planner/plans/Plan_1/buckets': {
+        const first = { id: task.bucketId, planId: plan.id, name: 'Review' };
+        return page(first, { ...first, id: 'Other' });
+      }
+      case '/v1.0/planner/plans/Plan_1/tasks':
+        return page({ ...task, appliedCategories: { category1: true } },
+          { ...task, id: 'Task_2', bucketId: 'Other', hasDescription: false, checklistItemCount: 0 });
+      case '/v1.0/planner/plans/Plan_1/details':
+        return { id: plan.id, categoryDescriptions: { category1: 'Planning' } };
+      case '/v1.0/planner/tasks/Task_1/details':
+        reads++;
+        return { id: task.id, description: 'Private', checklist: {
+          item: { title: 'Review', isChecked: changed && reads === 2, orderHint: '!' },
+        } };
+      default: assert.fail(url.pathname);
+    }
+  };
+  const log = line => assert.match(line, /Bucket pages 2, task pages 2/);
+  assert.equal(await run({ env, request, log }), 'passed');
+  assert.equal(reads, 2);
+  reads = 0;
+  changed = true;
+  await assert.rejects(run({ env, request, log }), /differs from the plan/);
+});

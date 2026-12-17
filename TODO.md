@@ -594,7 +594,9 @@ not have:
   profiles and explicit unassignment. Verify checklist Sync with edits,
   removals and incomplete task details. Verify write-back for titles, plain-text
   descriptions, start and due dates, completion and concurrent edits.
-  Move a task between mapped buckets. Confirm that it keeps the same card
+  Use the [Planner live check](releases/live-tests/README.md#microsoft-planner-import-and-sync).
+  Rename and move a task between mapped buckets before the first Sync.
+  Clear its due date and categories. Confirm that it keeps the same card
   and checklist items, that local checklist edits survive, and that later
   write-back uses the destination. Verify direct export to a selected bucket,
   creation receipts, and checklist ordering, completion and skipped-item counts.

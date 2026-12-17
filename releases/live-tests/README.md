@@ -31,6 +31,7 @@ repository, for example in your shell's profile.
 | `openproject-custom-field-objects` | checks object-valued custom fields through API import, JSON reimport and Sync planning, with an optional [calculation recovery check](#openproject-calculation-recovery) | `WEKAN_LIVE_OPENPROJECT_URL`, `WEKAN_LIVE_OPENPROJECT_TOKEN`, `WEKAN_LIVE_OPENPROJECT_PROJECT` (numeric project ID) |
 | `openproject-cost-summary` | compares project-wide and own cost units on one work package and verifies JSON reimport and read-only List Sync planning | `WEKAN_LIVE_OPENPROJECT_URL`, `WEKAN_LIVE_OPENPROJECT_TOKEN`, `WEKAN_LIVE_OPENPROJECT_OWN_COST_TOKEN`, `WEKAN_LIVE_OPENPROJECT_COST_WORK_PACKAGE`, `WEKAN_LIVE_OPENPROJECT_EXPECTED_COSTS`, `WEKAN_LIVE_OPENPROJECT_EXPECTED_OWN_COSTS` |
 | `jira-project-metadata` | verifies the selected custom avatar, Cloud classification and JSON export | `WEKAN_LIVE_JIRA_URL`, `WEKAN_LIVE_JIRA_PROJECT`, `WEKAN_LIVE_JIRA_TOKEN`, `WEKAN_LIVE_JIRA_USERNAME` (Cloud account email, optional for Data Center bearer authentication) |
+| `plannerapi-import` | compares Planner tasks and checklists across populated buckets | `WEKAN_LIVE_PLANNER_TOKEN` (Graph access token), `WEKAN_LIVE_PLANNER_PLAN` (plan ID) |
 | `meistertaskapi-import` | compares project tasks with two same-name sections | `WEKAN_LIVE_MEISTERTASK_TOKEN`, `WEKAN_LIVE_MEISTERTASK_PROJECT` (numeric project ID) |
 | `teamworkapi-import` | checks subtasks, assignee data and two same-name task-list mappings | `WEKAN_LIVE_TEAMWORK_URL`, `WEKAN_LIVE_TEAMWORK_TOKEN` (API key), `WEKAN_LIVE_TEAMWORK_PROJECT` (numeric project ID) |
 | `trello-members` | checks member Sync for assigned and unassigned cards | `WEKAN_LIVE_TRELLO_KEY`, `WEKAN_LIVE_TRELLO_TOKEN` (read and account scopes), `WEKAN_LIVE_TRELLO_LIST` (list ID) |
@@ -400,6 +401,28 @@ one work-type override of its required setting. For legacy mode, use a
 company-managed project where the modern API is unavailable and a legacy
 field configuration identifies a work type and at least one required
 or optional field. Each mode verifies the imported settings and JSON export.
+
+## Microsoft Planner import and Sync
+
+Use a basic plan visible to a work or school account. Populate at least
+two buckets and include a finished task, a category, a due date and a
+checklist. Run `node releases/live-tests/run.mjs plannerapi-import`.
+The read-only check compares the plan with each populated bucket and
+reports the number of bucket and task pages. To verify pagination, check
+that both counts exceed one. Keep the plan unchanged during each run.
+This check reads task details and skips user profiles and attachments.
+
+1. Import the plan. Map two buckets, including a pair with the same name.
+   Select titles, dates, completion, labels and checklists. Record the card
+   URL and edit a checklist item title in WeKan.
+2. Before the first Sync, rename and complete the task in Planner, clear
+   its due date and categories, check the item and move the task. Sync
+   the original list first. Preview and sync the destination. Verify the
+   original card URL, new task title, completion, cleared date and labels,
+   and one checked item with the local title.
+3. Repeat with restricted task details and verify the checklist survives.
+   Restore access. On a scratch plan, enable write-back and edit the card
+   title. Confirm that only syncing the destination updates Planner.
 
 ## MeisterTask import and Sync
 

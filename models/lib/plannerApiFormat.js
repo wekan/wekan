@@ -19,7 +19,7 @@ export function plannerPlainDescription(markdown) {
 
 function plannerDate(value) {
   return typeof value === 'string' &&
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
+    /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
     isCalendarDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value)) ? value : undefined;
 }
 
@@ -162,8 +162,9 @@ export function parsePlannerApi(document, fields) {
       } : {}),
       ...(items?.length ? { checklists: [{ title: 'Checklist', items }] } : {}),
       ...(snapshot ? { plannerChecklist: snapshot } : {}),
-      ...(due ? { date_due: due, dueDate: due } : row.dueDateTime === null ? { dueDate: '' } : {}),
-      ...(start ? { date_started: start, startDate: start } : row.startDateTime === null ? { startDate: '' } : {}),
+      // Preserve source timestamps for export. Sync expects UTC milliseconds.
+      ...(due ? { date_due: due, dueDate: new Date(due).toISOString() } : row.dueDateTime === null ? { dueDate: '' } : {}),
+      ...(start ? { date_started: start, startDate: new Date(start).toISOString() } : row.startDateTime === null ? { startDate: '' } : {}),
       ...(created ? { date_creation: created } : {}),
       ...(ended ? { date_end: ended } : {}),
       ...(createdBy ? { requested_by: createdBy } : {}),
