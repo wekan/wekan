@@ -92,3 +92,15 @@ test('Jira option write-back retains an attached archived version while adding a
   assert.equal(jiraOptionWriteBackIds(['next'], [later, next], []), undefined);
   assert.equal(jiraOptionWriteBackIds(['next'], [later], [next, { ...next, id: '7' }]), undefined);
 });
+
+test('Jira option write-back rejects disabled choices and conflicting names for one ID', () => {
+  const { jiraOptionWriteBackIds } = require('../models/lib/jiraLabelWriteBack');
+  const first = { id: '9', name: 'First' };
+  const renamed = { ...first, name: 'Second' };
+  assert.equal(jiraOptionWriteBackIds(['first'], [{ ...first, disabled: true }], []), undefined);
+  assert.equal(jiraOptionWriteBackIds(['first'], [first, { ...first, disabled: true }], []), undefined);
+  assert.equal(jiraOptionWriteBackIds(['first'], [first, renamed], []), undefined);
+  assert.equal(jiraOptionWriteBackIds(['second'], [renamed], [first]), undefined);
+  assert.equal(jiraOptionWriteBackIds(['first', 'second'], [renamed], [first]), undefined);
+  assert.deepEqual(jiraOptionWriteBackIds(['first'], [first, { ...first, name: ' FIRST ' }], []), ['9']);
+});

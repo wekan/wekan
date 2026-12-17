@@ -1021,17 +1021,15 @@ export async function updateJiraIssuePriority(source, credential, issue, name, a
   const { body: metadata } = await fetchJson(`${url}/editmeta`, headers);
   const priority = metadata?.fields?.priority;
   if (!Array.isArray(priority?.operations) || !priority.operations.includes('set')) return undefined;
+  const { jiraPriorityId, jiraOptionWriteBackIds } = require('/models/lib/jiraLabelWriteBack');
   let id;
   if (name === null) {
     if (priority.required !== false) return undefined;
   } else {
-    if (!Array.isArray(priority.allowedValues)) return undefined;
-    const matches = new Set(priority.allowedValues.filter(option => typeof option?.id === 'string' &&
-      /^[1-9]\d{0,15}$/.test(option.id) && typeof option.name === 'string' && option.name.trim().toLowerCase() === name).map(option => option.id));
-    if (matches.size !== 1) return undefined;
+    const matches = jiraOptionWriteBackIds([name], priority.allowedValues, []);
+    if (!matches) return undefined;
     [id] = matches;
   }
-  const { jiraPriorityId } = require('/models/lib/jiraLabelWriteBack');
   const { body: current } = await fetchJson(`${url}?fields=priority,project`, headers);
   if (String(current?.id) !== String(issue.id) || current.key !== issue.key ||
       current.fields?.project?.key?.toUpperCase() !== source.projectKey.toUpperCase() ||

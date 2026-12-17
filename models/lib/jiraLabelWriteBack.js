@@ -81,9 +81,9 @@ function jiraOptionIds(values) {
 
 // A retained option can be absent from edit metadata, for example when archived.
 function jiraOptionWriteBackIds(names, allowedValues, attachedValues) {
-  const matchingIds = (values, name, includeArchived) => new Set(
+  const matchingIds = (values, name, attached) => new Set(
     (Array.isArray(values) ? values : [])
-      .filter(option => (includeArchived || option?.archived !== true) &&
+      .filter(option => (attached || (option?.archived !== true && option?.disabled !== true)) &&
         typeof option?.name === 'string' && option.name.trim().toLowerCase() === name &&
         jiraPriorityId(option))
       .map(option => option.id),
@@ -93,7 +93,15 @@ function jiraOptionWriteBackIds(names, allowedValues, attachedValues) {
     const attached = matchingIds(attachedValues, name, true);
     const matches = attached.size ? attached : matchingIds(allowedValues, name, false);
     if (matches.size !== 1) return undefined;
-    ids.add(matches.values().next().value);
+    const [id] = matches;
+    // Never collapse distinct labels or reinterpret a retained ID after a rename.
+    if (ids.has(id)) return undefined;
+    if (!attached.size) {
+      const conflicts = option => option?.id === id && (option.disabled === true || option.archived === true ||
+        typeof option.name !== 'string' || option.name.trim().toLowerCase() !== name);
+      if (allowedValues.some(conflicts) || (Array.isArray(attachedValues) && attachedValues.some(conflicts))) return undefined;
+    }
+    ids.add(id);
   }
   return [...ids].sort();
 }

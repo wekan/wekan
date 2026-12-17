@@ -1805,12 +1805,21 @@ test('Jira verifies each saved component and affected version assignment indepen
 });
 
 test('Jira confirms the saved priority or clear before advancing the label baseline', async () => {
-  const { jiraPriorityId } = require('../models/lib/jiraLabelWriteBack');
+  const jiraLabels = require('../models/lib/jiraLabelWriteBack');
   const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
   const issue = { id: '10', key: 'DEMO-1', fields: { project: { key: 'DEMO' }, priority: { id: '1' } } };
   const metadata = { body: { fields: { priority: {
     operations: ['set'], required: false, allowedValues: [{ id: '2', name: 'Low' }],
   } } } };
+  for (const allowedValues of [
+    [{ id: '2', name: 'Low', disabled: true }],
+    [{ id: '2', name: 'Low' }, { id: '2', name: 'Other' }],
+  ]) {
+    const { context, calls } = harness([{ body: { fields: { priority: { operations: ['set'], allowedValues } } } }],
+      { require: () => jiraLabels });
+    assert.equal(await context.updateJiraIssuePriority(source, { token: 'fixture' }, issue, 'low', async () => true), undefined);
+    assert.equal(calls.length, 1);
+  }
   const saved = priority => ({ ...issue, fields: { ...issue.fields, priority } });
   for (const [name, response, expected] of [
     ['low', { body: saved({ id: '2' }) }, '2'],
@@ -1821,7 +1830,7 @@ test('Jira confirms the saved priority or clear before advancing the label basel
     ['low', { status: 403 }, undefined],
   ]) {
     const { context, calls } = harness([metadata, { body: issue }, { status: 204 }, response], {
-      require: name => name === '/models/lib/jiraLabelWriteBack' ? { jiraPriorityId } : require(name),
+      require: name => name === '/models/lib/jiraLabelWriteBack' ? jiraLabels : require(name),
     });
     const result = await context.updateJiraIssuePriority(source, { token: 'fixture' }, issue, name, async () => true);
     assert.equal(result, expected);
