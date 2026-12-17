@@ -122,6 +122,49 @@ async function main() {
     }
   }
 
+  {
+    const { jiraJsonFieldNames, openProjectJsonFieldNames, openProjectExportNumberType } = await import('../models/lib/exportFields.js');
+    const name = 'Jira environment';
+    const custom = { _id: 'a', name, type: 'text', settings: { jiraRichText: true } };
+    const native = { _id: 'z', name, type: 'text' };
+    const taken = { _id: 'b', name: name + ' (2)', type: 'text' };
+    for (const definitions of [[custom, taken], [native, taken, custom]]) {
+      const names = jiraJsonFieldNames(definitions);
+      assert.deepEqual(jiraJsonFieldNames(definitions.slice().reverse()), names);
+      assert.equal(names.get('a'), name + ' (3)');
+      const customFields = { [names.get('a')]: '**Custom**' };
+      if (names.has('z')) customFields[names.get('z')] = 'Staging';
+      const file = formatters.jira({ ...collected, items: [{ ...collected.items[0], customFields,
+        customFieldTypes: { [names.get('a')]: 'jiraRichText' },
+      }] });
+      const issue = file.issues[0];
+      assert.equal(issue.fields.environment, names.has('z') ? 'Staging' : undefined);
+      const restored = jiraIssueExtras(issue, { ...file, markdown: true });
+      assert.equal(restored.custom_fields[names.get('a')], '**Custom**');
+      assert.equal(restored.custom_field_types[names.get('a')], 'jiraRichText');
+    }
+    const duration = 'OpenProject scheduled duration';
+    const names = openProjectJsonFieldNames([{ ...custom, name: duration }, { ...native, name: duration }]);
+    assert.equal(names.get('z'), duration);
+    const file = formatters.openproject({ ...collected, items: [{ ...collected.items[0],
+      customFields: { [names.get('a')]: '**Custom**', [names.get('z')]: 'P2D' },
+      customFieldTypes: { [names.get('a')]: 'openProjectFormattable' },
+    }] });
+    assert.equal(file._embedded.elements[0].duration, 'P2D');
+    assert.equal(parsers.parseOpenProject(file).tasks[0].custom_fields[names.get('a')], '**Custom**');
+    const hours = 'Estimated time (hours)';
+    for (const settings of [{ jiraTimeField: 'original' }, { jiraEstimateFieldId: 'customfield_10' }]) {
+      const estimates = formatters.openproject({ ...collected, items: [2.5, 0, null].map((value, i) => ({
+        title: 'Estimate', cardId: String(i + 1), customFields: { [hours]: value },
+        customFieldTypes: { [hours]: openProjectExportNumberType(settings) },
+      })) });
+      assert.ok(estimates._embedded.elements.every(row => !Object.hasOwn(row, 'estimatedTime')));
+      const tasks = parsers.parseOpenProject(estimates).tasks;
+      assert.deepEqual(tasks.map(task => Object.values(task.custom_fields)), [[2.5], [0], [null]]);
+      assert.ok(tasks.every(task => Object.values(task.custom_field_types)[0] === 'Float'));
+    }
+  }
+
   // Kanboard.
   {
     const t = child(parsers.parseKanboard(formatters.kanboard(collected)).tasks);

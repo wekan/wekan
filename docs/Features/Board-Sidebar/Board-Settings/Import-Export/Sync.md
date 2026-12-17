@@ -554,6 +554,12 @@ comments. For example, a Jira multiline custom field renamed to
 **Jira environment** keeps its own value. Provide a separate board-visible
 text field with that name to sync the issue environment.
 
+Jira JSON export adds a numbered suffix to an imported custom field
+that uses a reserved Jira name. For example, if **Jira environment (2)**
+already exists, the custom field becomes **Jira environment (3)**.
+OpenProject JSON keeps Jira estimates as custom numbers even when their
+names match work package hours.
+
 For Jira, select **Jira watcher count** to mirror the source count into a
 single board-visible number field with that name. Zero is a valid count.
 When Jira omits the count, Sync keeps the previous value. The field is

@@ -1,11 +1,12 @@
 'use strict';
 
+import { availableForNamedMapping, reservedJiraCustomFieldNames } from './systemFieldMappings.js';
 import { jiraPortableFieldType } from './jiraCustomFieldTypes.js';
 import { importedCustomFieldName, MAX_CUSTOM_FIELD_NAME } from './importedTaskPlan.js';
 import openProjectDurations from './openProjectDurations.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
 
-const { hasOpenProjectScalarType, OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES,
+const { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES,
   OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_MILESTONE_FIELD,
   OPENPROJECT_BACKLOG_POSITION_FIELD } = openProjectDurations;
 
@@ -259,7 +260,7 @@ const nativeOpenProjectFieldTypes = new Map([
   [OPENPROJECT_MILESTONE_FIELD, 'checkbox'], [OPENPROJECT_BACKLOG_POSITION_FIELD, 'number'], [STORY_POINTS_FIELD, 'number'],
 ]);
 
-function distinctJsonFieldNames(definitions, priority) {
+function distinctJsonFieldNames(definitions, priority, reserved) {
   const groups = new Map();
   for (const field of definitions) {
     const name = importedCustomFieldName(field.name);
@@ -270,9 +271,12 @@ function distinctJsonFieldNames(definitions, priority) {
   const names = new Map();
   for (const name of [...groups.keys()].sort()) {
     const fields = groups.get(name).sort((a, b) => priority(a, name) - priority(b, name) || a._id.localeCompare(b._id));
-    names.set(fields[0]._id, fields[0].name);
+    // A reserved label can be consumed as a system value even when
+    // the board has no corresponding system field.
+    const keepFirst = !reserved?.has(name) || availableForNamedMapping(fields[0]);
+    if (keepFirst) names.set(fields[0]._id, fields[0].name);
     let ordinal = 2;
-    for (const field of fields.slice(1)) {
+    for (const field of fields.slice(keepFirst ? 1 : 0)) {
       let candidate;
       do {
         const suffix = ` (${ordinal++})`;
@@ -287,13 +291,16 @@ function distinctJsonFieldNames(definitions, priority) {
 
 export function openProjectJsonFieldNames(definitions) {
   return distinctJsonFieldNames(definitions, (field, name) => {
-    if (hasOpenProjectScalarType(field)) return 2;
+    if (!availableForNamedMapping(field)) return 2;
     return field.name === name && field.type === nativeOpenProjectFieldTypes.get(name) ? 0 : 1;
   });
 }
 
 export function jiraJsonFieldNames(definitions) {
-  return distinctJsonFieldNames(definitions, field => Number(field.adminOnly === true));
+  return distinctJsonFieldNames(definitions, (field, name) => {
+    if (reservedJiraCustomFieldNames.has(name) && !availableForNamedMapping(field)) return 2;
+    return Number(field.adminOnly === true);
+  }, reservedJiraCustomFieldNames);
 }
 
 export function planExportDependencies(cards, createdByCard) {
@@ -358,6 +365,13 @@ export function jiraExportDateType(settings) {
   if (settings?.jiraDateOnly) return 'jiraDateOnly';
   if (settings?.jiraDateTime || settings?.openProjectScalarType === 'DateTime') return 'jiraDateTime';
   if (settings?.openProjectDateOnly) return 'jiraDateOnly';
+}
+
+export function openProjectExportNumberType(settings) {
+  // A Jira estimate can be fractional. Keep it a custom number even
+  // when its name matches a built-in OpenProject work duration.
+  if (settings?.openProjectScalarType) return settings.openProjectScalarType;
+  if (settings?.jiraTimeField || settings?.jiraEstimateFieldId) return 'Float';
 }
 
 export function openProjectExportDateType(settings) {

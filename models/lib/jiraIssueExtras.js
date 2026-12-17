@@ -58,17 +58,12 @@ function jiraName(value, formatDocument = adfPlainText) {
 import { JIRA_VOTES_FIELD, JIRA_WATCH_COUNT_FIELD, JIRA_COUNT_FIELDS, JIRA_COMPUTED_TIME_FIELDS, readJiraComputedTime, validJiraCount } from './jiraVotes.js';
 export { JIRA_VOTES_FIELD };
 import { JIRA_ENVIRONMENT_FIELD } from './jiraEnvironment.js';
-import { JIRA_ESTIMATE_FIELDS } from './jiraTimeTracking.js';
+import { reservedJiraCustomFieldNames } from './systemFieldMappings.js';
 export { JIRA_ENVIRONMENT_FIELD };
 import { validJiraStatusCategory } from './jiraScrumMetadata.js';
 import { JIRA_CREATOR_FIELD, JIRA_SYNC_PEOPLE_FIELDS, JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
 export const JIRA_AFFECTED_VERSION_PREFIX = 'affects:';
-export const reservedJiraCustomFieldNames = new Set([
-  ...JIRA_ESTIMATE_FIELDS.map(field => field.name),
-  ...[...Object.values(JIRA_SYNC_TIMESTAMPS), ...Object.values(JIRA_COMPUTED_TIME_FIELDS)].map(field => field.name),
-  JIRA_ENVIRONMENT_FIELD, JIRA_WATCH_COUNT_FIELD, JIRA_VOTES_FIELD,
-  JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, JIRA_RESOLUTION_FIELD, JIRA_CREATOR_FIELD,
-]);
+export { reservedJiraCustomFieldNames };
 
 const jiraFieldPlugin = 'com.atlassian.jira.plugin.system.customfieldtypes:';
 export function jiraCustomFieldSchemaMatches(metadata, schema) {

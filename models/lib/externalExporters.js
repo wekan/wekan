@@ -1,3 +1,4 @@
+import { availableForNamedMapping } from './systemFieldMappings.js';
 import { pairedExportName } from './openProjectFieldNames.js';
 import { jiraPortableFieldType, validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
 import { PORTABLE_CUSTOM_FIELD_TYPES, SCOPED_PORTABLE_CUSTOM_FIELD_TYPES, portableCurrencyCode, portableCustomFieldDisplay, portableStringTemplateSettings, isPortableStringTemplateValue } from './importedTaskPlan.js';
@@ -6,11 +7,11 @@ import { jiraComponentMetadata } from './jiraProjectComponents.js';
 import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters';
-import { exportDay, jiraExportDateType, jiraExportFieldType, openProjectExportDateType, openProjectExportTextType, jiraJsonFieldNames, openProjectJsonFieldNames } from './exportFields';
+import { exportDay, jiraExportDateType, jiraExportFieldType, openProjectExportDateType, openProjectExportNumberType, openProjectExportTextType, jiraJsonFieldNames, openProjectJsonFieldNames } from './exportFields';
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
-const { OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, hasOpenProjectScalarType, openProjectHasClearedLink } = require('./openProjectDurations');
+const { OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, openProjectHasClearedLink } = require('./openProjectDurations');
 const { OPENPROJECT_TIME_FIELDS, openProjectHasClearedMappedValue } = require('./openProjectDurations');
 const { OPENPROJECT_READ_ONLY_FIELDS } = require('./listSyncTimeEstimates');
 const { STORY_POINTS_FIELD } = require('./externalScrumPlanning');
@@ -244,7 +245,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       .filter(d => format !== 'jira' || !(d.settings && (d.settings.jiraTimeField || d.settings.jiraEstimateFieldId)))
       .filter(field => {
         if (format !== 'openproject' || field.type !== 'text' || !timestampNames.includes(field.name)) return true;
-        return hasOpenProjectScalarType(field) ? want('custom-fields') : wantsOpenProjectTimestamp;
+        return availableForNamedMapping(field) ? wantsOpenProjectTimestamp : want('custom-fields');
       })
     : [];
   const timeEntriesByCard = new Map();
@@ -369,7 +370,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     ? [...(want('custom-fields') ? OPENPROJECT_CLEARABLE_JSON_FIELDS : []),
       ...(wantsOpenProjectPeople && !anonymized ? ['reporter', ...Object.keys(OPENPROJECT_PEOPLE_FIELDS)] : [])].flatMap(remote => {
       const fields = definitions.filter(field => field.type === 'text' && field.name === OPENPROJECT_TEXT_FIELDS[remote].name &&
-        !hasOpenProjectScalarType(field));
+        availableForNamedMapping(field));
       return fields.length === 1 && !fields[0].adminOnly ? [[remote, fields[0]._id]] : [];
     }) : [];
   const nullableOpenProjectWorkNames = new Set(OPENPROJECT_WORK_FIELDS.filter(field => field.nullable).map(field => field.name));
@@ -383,7 +384,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       const { name, remote, unit = 'hours', identityUnit = unit } = spec;
       if (key !== 'duration' && unit !== 'date' && !nullableOpenProjectWorkNames.has(name)) return [];
       const type = ['date', 'text'].includes(unit) ? unit : 'number';
-      const fields = definitions.filter(field => field.name === name && field.type === type && !hasOpenProjectScalarType(field));
+      const fields = definitions.filter(field => field.name === name && field.type === type && availableForNamedMapping(field));
       return fields.length === 1 && !fields[0].adminOnly && exportNames.get(fields[0]._id) === name
         ? [{ key, name, id: fields[0]._id, remote, unit, identityUnit }] : [];
     }) : [];
@@ -419,7 +420,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       const value = field.trueValue;
       const { type, settings } = field.definition;
       const name = exportNames.get(field._id) ?? field.definition.name;
-      let scalarType = settings?.openProjectScalarType;
+      let scalarType = type === 'number' ? openProjectExportNumberType(settings) : settings?.openProjectScalarType;
       if (type === 'date') scalarType = openProjectExportDateType(settings);
       else if (type === 'text') scalarType = openProjectExportTextType(field.definition);
       if (['jira', 'openproject'].includes(format) && type === 'stringtemplate') {
