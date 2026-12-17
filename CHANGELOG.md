@@ -14,7 +14,7 @@ Zenkit, Teamwork, MeisterTask, Quire, Businessmap, OneNote, Notion, Wrike,
 Linear, monday.com, ClickUp, Asana, Basecamp, Microsoft Planner and
 Microsoft Lists** to existing cards, and **OpenProject** now supports
 comment export and write-back for scalar and linked fields, including
-fields and comments with the same name.
+same-name pairs with different field numbers across projects.
 Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
 images can build without write access to `/Volumes`. BSD and Linux musl
 builds keep FerretDB test data out of downloads, and startup retries a
