@@ -100,12 +100,25 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The recovered v13.67 and v13.68 **FreeBSD ARM64** ZIPs
-and single-file executables served the sign-in page with bundled
-FerretDB. The v13.67 **Linux ARM64** ZIP also passed startup checks.
-The recovered Linux amd64 and ARM64 single-file executables each
-passed all 22 Chromium checks. Both v13.67 glibc AppImages served
-the health and sign-in pages.
+**In short:** **Taiga** API imports now suggest matching statuses in
+Board Sync and leave ambiguous lists blank. The recovered v13.67 and
+v13.68 FreeBSD ARM64 packages, v13.67 Linux ARM64 ZIP and both v13.67
+glibc AppImages passed startup checks. The v13.67 Linux amd64 and ARM64
+single-file executables each passed all 22 Chromium checks.
+
+This release fixes the following import and Sync issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/651f237616680f058279adae85eaf655d0bc6d57">Import whole Taiga projects and suggest status mappings</a>. Thanks to xet7.</summary>
+
+Taiga interpreted shared API options as a status filter and could reject
+a project import. Only filtered Sync reads now apply that filter.
+Importing an unchanged API document keeps the project ID and links cards
+to their source references. Board Sync suggests unique user story, issue
+and epic statuses. Lists containing tasks stay blank because tasks follow
+the parent story or default column during import.
+
+</details>
 
 This release fixes the following release packaging issues:
 
