@@ -953,6 +953,37 @@ test('release inventory counts the three failed v13.58 Windows single-file smoke
   assert.deepEqual(expected('13.57'), []);
 });
 
+test('recovery inventory includes staged v13.67 executables and partial best-effort ZIPs exactly once', () => {
+  const inventory = (version, names = []) => execFileSync(
+    'bash', ['releases/expected-assets.sh', version, '--published-assets'],
+    { cwd: ROOT, encoding: 'utf8', input: names.join('\n') },
+  ).trim().split('\n');
+  const staged = ['amd64', 'arm64', 'mac-arm64', 'mac-x64', 'freebsd-arm64']
+    .map(target => `single-file ${target} wekan-13.67-${target}-single-file sums`);
+  staged.push('repack mac-x64 wekan-13.67-mac-x64.zip sums', 'bsd freebsd-arm64 wekan-13.67-freebsd-arm64.zip sums');
+  const standalone = execFileSync('bash', ['releases/expected-assets.sh', '13.67'], {
+    cwd: ROOT, encoding: 'utf8',
+  }).trim().split('\n');
+  for (const row of staged) assert.ok(standalone.includes(row), row);
+  const files = staged.map(row => row.split(' ')[2]);
+  for (const names of [[], files, files.map(name => name + '.sha256sum')]) {
+    const rows = inventory('13.67', names);
+    for (const row of staged) assert.equal(rows.filter(line => line === row).length, 1, row);
+  }
+  const other = inventory('13.68');
+  assert.ok(!other.some(row => /^(repack (mac-x64|win32)|single-file (amd64|arm64|mac-x64|mac-arm64)) /.test(row)));
+  assert.ok(other.includes('bsd freebsd-arm64 wekan-13.68-freebsd-arm64.zip sums'));
+  assert.ok(other.includes('single-file freebsd-arm64 wekan-13.68-freebsd-arm64-single-file sums'));
+  for (const target of ['win32', 'mac-x64']) {
+    const archive = `wekan-13.68-${target}.zip`;
+    const executable = archive.slice(0, -4) + '-single-file' + (target === 'win32' ? '.exe' : '');
+    for (const name of [archive, archive + '.sha256sum', executable, executable + '.sha256sum']) {
+      const rows = inventory('13.68', [name]);
+      assert.ok(rows.includes(`repack ${target} ${archive} sums`), name);
+    }
+  }
+});
+
 test('single-file staging retries a published bundle download and reports failure', () => {
   const workflow = read('.github/workflows/single-file.yml');
   const fetch = workflow.match(/        id: fetch\n[\s\S]*?        run: \|\n([\s\S]*?)\n      # The SEA/)[1].replace(/^ {10}/gm, '');
