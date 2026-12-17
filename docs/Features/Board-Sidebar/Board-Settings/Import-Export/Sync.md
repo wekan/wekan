@@ -1294,6 +1294,10 @@ markers in descriptions, environment fields and comments during export
 and reimport. These fields also retain Cloud dates, table metadata and
 highlighting, and Data Center panel and quote markers, even when the
 field contains no tasks.
+Jira Cloud keeps adjacent bold, italic and strikethrough spans distinct
+during transfer and write-back, including inside panels. When you edit
+the Markdown, keep the plain `<strong>`, `<em>` and `<s>` tags that
+separate these spans.
 Use `<u>text</u>` for inline underline in either format. On Data Center, use
 `<cite>title</cite>` for an inline citation. A fenced block with the info
 string `noformat` writes back as a literal `{noformat}` block. Explicit Markdown

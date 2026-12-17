@@ -14,7 +14,7 @@ export function sanitizeInput(input, { allowJiraTextColor = false, allowJiraBack
     allowedTags: [],
     allowedAttributes: {},
   }) : sanitizeHtml(input, {
-    allowedTags: ['span', 'u', 'sub', 'sup', 'br', ...(allowJiraCloudNodes ? ['time', 'details', 'summary', 'div', 'blockquote', 'hr', 'ul', 'ol', 'li'] : []), ...(allowJiraWikiNodes ? ['cite'] : [])],
+    allowedTags: ['span', 'u', 'sub', 'sup', 'br', ...(allowJiraCloudNodes ? ['strong', 'em', 's', 'time', 'details', 'summary', 'div', 'blockquote', 'hr', 'ul', 'ol', 'li'] : []), ...(allowJiraWikiNodes ? ['cite'] : [])],
     allowedAttributes: { span: ['style', ...(allowJiraCloudNodes ? ['data-jira-status', 'data-jira-mention', 'data-jira-emoji', 'data-jira-cell-block', 'data-jira-code-unique-id', 'data-jira-text-block-id', 'data-jira-text-align', 'data-jira-text-indent', 'data-jira-text-size', 'data-jira-list-ids', 'data-jira-adf-cell', 'data-jira-row-id'] : [])], ...(allowJiraCloudNodes ? { br: ['data-jira-hard-break-text'], hr: ['data-jira-rule-id'], ul: ['data-jira-list-id'], ol: ['start', 'data-jira-list-id'], li: ['data-jira-list-item-id', 'data-jira-task'], time: ['datetime', 'data-jira-date-id'], blockquote: ['data-jira-quote-id'], details: ['data-jira-expand', 'data-jira-expand-id'], div: ['data-jira-panel', 'data-jira-panel-id', 'data-jira-panel-overrides', 'data-jira-adf-table', 'data-jira-adf-table-body'] } : {}) },
     allowedStyles: { span: {
       color: [

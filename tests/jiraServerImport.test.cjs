@@ -3447,3 +3447,34 @@ require('node:test').test('Jira Cloud task lists keep their panel, disclosure, t
   const quote = doc({ type: 'blockquote', content: [tasks] });
   assert.throws(() => jiraCloudDescription(jiraTextToMarkdown(quote, adfPlainText), quote), /formatting/);
 });
+
+require('node:test').test('adjacent Jira Cloud strike and emphasis runs survive transfer, edits and export', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const cloud = { allowJiraTextColor: true, allowJiraCloudNodes: true };
+  const run = (text, ...types) => ({ type: 'text', text, marks: types.map(type => ({ type })) });
+  const runs = [run('One', 'strike'), run('Two', 'strike', 'strong'), run('Three', 'em'), run('Four', 'strong')];
+  const paragraph = { type: 'paragraph', content: runs };
+  for (const block of [paragraph, { type: 'panel', attrs: { panelType: 'info' }, content: [paragraph] }]) {
+    const doc = { type: 'doc', version: 1, content: [block] };
+    const markdown = jiraTextToMarkdown(doc, adfPlainText);
+    assert.ok(markdown.includes('<s>One</s><s><strong>Two</strong></s><em>Three</em><strong>Four</strong>'));
+    const edited = sanitizeInput(markdown.replace('Two', 'Edited'), cloud);
+    for (const previous of [doc, null]) {
+      const updated = jiraCloudDescription(edited, previous);
+      const first = updated.content[0];
+      assert.deepEqual(first.type === 'panel' ? first.content[0].content : first.content,
+        [runs[0], run('Edited', 'strike', 'strong'), runs[2], runs[3]]);
+      assertEquivalentDescription(edited, jiraTextToMarkdown(updated, adfPlainText));
+    }
+  }
+  const dirty = '<s onclick="x">A</s><strong style="display:none">B</strong><em id="x">C</em>';
+  assert.equal(sanitizeInput(dirty, cloud), '<s>A</s><strong>B</strong><em>C</em>');
+  assert.equal(sanitizeInput(dirty), 'ABC');
+  assert.equal(sanitizeInput(dirty, { allowJiraTextColor: true }), 'ABC');
+  for (const invalid of ['<s>missing', '<s>wrong</em>', '<s><s>nested</s></s>', '<s id="x">attr</s>']) {
+    assert.throws(() => jiraCloudDescription(invalid, null));
+  }
+});

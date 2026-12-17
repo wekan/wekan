@@ -473,7 +473,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia, mediaRefer
     }
     const hardBreak = token.type === 'html_inline' && jiraBreakTag.exec(token.content);
     const type = markTypes[token.type.replace(/_(?:open|close)$/, '')];
-    const inlineTag = token.type === 'html_inline' && /^<(\/?)(su[bp]|u|cite|strong|em)>$/i.exec(token.content);
+    const inlineTag = token.type === 'html_inline' && /^<(\/?)(su[bp]|u|cite|strong|em|s)>$/i.exec(token.content);
     const colorOpen = token.type === 'html_inline' && /^<span style="(color|background-color):([^"<>]+)">$/i.exec(token.content);
     const colorClose = token.type === 'html_inline' && /^<\/span>$/i.test(token.content);
     if (colorOpen || colorClose) {
@@ -487,8 +487,8 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia, mediaRefer
       } else if (!['textColor', 'backgroundColor'].includes(active.pop()?.type)) unsupported();
     } else if (inlineTag) {
       const tag = inlineTag[2].toLowerCase();
-      if (tag === 'cite' && !wiki) unsupported();
-      const markType = { cite: 'citation', u: 'underline', sub: 'subsup', sup: 'subsup', strong: 'strong', em: 'em' }[tag];
+      if ((tag === 'cite' && !wiki) || (tag === 's' && wiki)) unsupported();
+      const markType = { cite: 'citation', u: 'underline', sub: 'subsup', sup: 'subsup', strong: 'strong', em: 'em', s: 'strike' }[tag];
       if (inlineTag[1]) {
         const mark = active.pop();
         if (mark?.type !== markType || (markType === 'subsup' && mark.attrs.type !== tag)) unsupported();

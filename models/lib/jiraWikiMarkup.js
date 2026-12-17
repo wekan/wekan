@@ -687,7 +687,7 @@ function adfMarkedText(text, marks, wrapLink = true, htmlEmphasis = false) {
     .replace(/^([ \t]*\d{1,9})([.)])(?=[ \t]|$)/gm, '$1\\$2');
   if (types.has('em')) result = htmlEmphasis ? `<em>${result}</em>` : `*${result}*`;
   if (types.has('strong')) result = htmlEmphasis ? `<strong>${result}</strong>` : `**${result}**`;
-  if (types.has('strike')) result = `~~${result}~~`;
+  if (types.has('strike')) result = htmlEmphasis ? `<s>${result}</s>` : `~~${result}~~`;
   if (types.has('underline')) result = `<u>${result}</u>`;
   if (scriptTag) result = `<${scriptTag}>${result}</${scriptTag}>`;
   if (color && !safeLink && !types.has('code')) result = `<span style="color:${color}">${result}</span>`;
@@ -984,7 +984,7 @@ function adfMarkSignature(marks) {
 
 function hasAdfEmphasis(node) {
   return node?.type === 'text' && typeof node.text === 'string' && Array.isArray(node.marks) &&
-    node.marks.some(mark => mark?.type === 'em' || mark?.type === 'strong');
+    node.marks.some(mark => mark?.type === 'em' || mark?.type === 'strong' || mark?.type === 'strike');
 }
 
 function adfMarkdownContent(nodes, readText) {
@@ -1017,7 +1017,7 @@ function adfMarkdownContent(nodes, readText) {
       node = { ...node, text };
     }
     const following = nodes[index + 1];
-    // Consecutive runs can otherwise produce one ambiguous string of asterisks.
+    // Consecutive runs can otherwise produce ambiguous runs of asterisks or tildes.
     const htmlEmphasis = hasAdfEmphasis(node) && (
       (hasAdfEmphasis(preceding) && /\S$/.test(preceding.text) && /^\S/.test(node.text)) ||
       (hasAdfEmphasis(following) && /\S$/.test(node.text) && /^\S/.test(following.text)));
