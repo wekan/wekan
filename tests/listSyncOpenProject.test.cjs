@@ -3810,3 +3810,43 @@ test('OpenProject keeps the previous confirmed edit when a later form changes it
     assert.match(warning, /did not confirm the requested custom field customField14/);
   }
 });
+
+test('OpenProject write-back verifies linked hierarchy and version catalogs for the current project', async () => {
+  const { sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
+  const { readOpenProjectVersionChoices, readOpenProjectHierarchyChoices } = await import('../models/lib/apiImport/openproject.js');
+  const source = { ...config, url: new URL('/tracker', config.url).href };
+  const key = 'customField9';
+  const upstream = { id: 41, lockVersion: 7, _links: { project: { href: '/api/v3/projects/5' }, [key]: { href: null } } };
+  for (const [type, catalog, resource] of [
+    ['CustomField::Hierarchy::Item', '/api/v3/custom_fields/9/items?project=5', 'custom_field_items'],
+    ['Version', '/api/v3/workspaces/5/versions', 'versions'],
+  ]) {
+    const value = { href: '/api/v3/' + resource + '/8' };
+    for (const mode of ['valid', 'missing', 'partial', 'duplicate', 'foreign', 'wrong project', 'wrong field', 'denied', 'clear']) {
+      if (mode === 'wrong field' && type === 'Version') continue;
+      const allowed = mode === 'valid' || mode === 'clear';
+      const load = !['foreign', 'wrong project', 'wrong field', 'clear'].includes(mode);
+      const href = mode === 'foreign' ? 'https://other.invalid' + catalog :
+        source.url + (mode === 'wrong project' ? catalog.replace('5', '7')
+          : mode === 'wrong field' ? catalog.replace('/9/', '/10/') : catalog);
+      const selected = mode === 'clear' ? { href: null } : value;
+      const property = { type, writable: true, required: false, _links: { allowedValues: { href } } };
+      const form = { body: { _type: 'Form', _embedded: { schema: { [key]: property },
+        payload: { _links: { [key]: selected } } } } };
+      const row = { id: 8, name: 'Release', _links: { self: { href: source.url + value.href } } };
+      const elements = mode === 'missing' ? [] : mode === 'duplicate' ? [row, row] : [row];
+      const page = mode === 'denied' ? { status: 403 } : { body: { _type: 'Collection', total: elements.length,
+        count: mode === 'partial' ? 2 : elements.length, _embedded: { elements } } };
+      const patch = { lockVersion: 7, subject: 'Independent', ...(allowed ? { _links: { [key]: selected } } : {}) };
+      const { context, calls } = harness([form, ...(load ? [page] : []), ...(allowed ? [{ body: upstream }] : []),
+        { body: { id: 41, ...patch } }], { sameCustomChoice, readOpenProjectVersionChoices, readOpenProjectHierarchyChoices });
+      const warning = await context.updateOpenProjectWorkPackage(source, { token: 'fixture' }, upstream, {
+        title: 'Independent', openProjectCustomFields: [{ key, type, value: selected, linked: true }],
+      });
+      assert.deepEqual(calls.map(call => call.url).filter(url => !url.includes('/work_packages/')),
+        load ? [source.url + catalog] : [], mode);
+      assert.deepEqual(JSON.parse(calls.at(-1).options.body), patch, mode);
+      assert.equal(Boolean(warning), !allowed, mode);
+    }
+  }
+});

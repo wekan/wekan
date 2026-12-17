@@ -23,7 +23,7 @@ import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, repositoryMemberSnapshots, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
-import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, confirmsOpenProjectComment, matchesOpenProjectPhase, matchesOpenProjectSchema, normalizeOpenProjectTimeEntryLinks, normalizeOpenProjectWorkPackagePaths, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails, readOpenProjectVersionChoices } from '/models/lib/apiImport/openproject';
+import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, confirmsOpenProjectComment, matchesOpenProjectPhase, matchesOpenProjectSchema, normalizeOpenProjectTimeEntryLinks, normalizeOpenProjectWorkPackagePaths, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails, readOpenProjectHierarchyChoices, readOpenProjectVersionChoices } from '/models/lib/apiImport/openproject';
 import { JIRA_SPRINT_FIELDS, jiraSprintCatalogValues, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
 import { allowedWorkLink, sameScalarWorkValue, sameCustomChoice } from '/models/lib/openProjectApiExport';
 import { openProjectSprintAssignment, openProjectVersionReferenceLinks, openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, OPENPROJECT_VERSION_PATH, OPENPROJECT_CATEGORY_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
@@ -1826,6 +1826,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
   }
   const customUpdates = [];
+  const catalogs = new Map();
+  const readChoices = async endpoint => (await fetchJson(base + endpoint, { ...auth, Accept: 'application/hal+json' })).body;
   for (const { key, type, value, linked } of fields.openProjectCustomFields || []) {
     const comment = /^customComment[1-9]\d{0,15}$/.test(key) && !linked &&
       ((type === 'String' && (value === null || typeof value === 'string')) ||
@@ -1852,7 +1854,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
     if (stillCurrent && !await stillCurrent()) return;
     const { schema, payload: preview, validationErrors } = form?._embedded || {};
-    const permits = property => {
+    const permits = async property => {
       if (property?.type !== type || property.writable !== true ||
           (property.location != null && !(linked && property.location === '_links'))) return false;
       if (clears) return property.required === false;
@@ -1866,12 +1868,31 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
           openProjectResourcePath(row?.href ?? row?._links?.self?.href, base)));
         if (!selected.every(link => typeof link?.href === 'string' && offered.has(link.href))) return false;
       }
+      const catalog = property._links?.allowedValues;
+      const kind = type.replace(/^\[\]/, '');
+      if (catalog && !Array.isArray(catalog) && ['Version', 'CustomField::Hierarchy::Item'].includes(kind)) {
+        const { href } = catalog;
+        if (!projectId || typeof href !== 'string') return false;
+        const identity = JSON.stringify([key, kind, href]);
+        if (!catalogs.has(identity)) {
+          const rows = kind === 'Version'
+            ? readOpenProjectVersionChoices(readChoices, openProjectResourcePath(href, base), projectId, servicePath, base)
+            : readOpenProjectHierarchyChoices(readChoices, href, key, projectId, base);
+          catalogs.set(identity, rows.then(items => items && new Set(items.map(item =>
+            openProjectResourcePath(item._links.self.href, base)))).catch(() => undefined));
+        }
+        const offered = await catalogs.get(identity);
+        return selected.every(link => offered?.has(link.href));
+      }
       return true;
     };
-    if (form?._type === 'Form' && permits(schema?.[key]) &&
-        !Object.keys(validationErrors || {}).length && matchesFormWorkPackage(preview) && matches(preview) &&
-        customUpdates.every(update => update.matches(preview) &&
-          (!Object.hasOwn(schema, update.key) || update.permits(schema[update.key])))) {
+    let confirmed = form?._type === 'Form' && !Object.keys(validationErrors || {}).length &&
+      matchesFormWorkPackage(preview) && matches(preview) && await permits(schema?.[key]);
+    for (const update of customUpdates) {
+      if (!confirmed) break;
+      confirmed = update.matches(preview) && (!Object.hasOwn(schema, update.key) || await update.permits(schema[update.key]));
+    }
+    if (confirmed) {
       if (linked) payload._links = proposed._links;
       else payload[key] = value;
       customUpdates.push({ key, linked, matches, permits });

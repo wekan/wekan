@@ -113,6 +113,27 @@ function reader(credentials, request) {
 
 const openProjectHierarchyItemPath = /^\/api\/v3\/custom_field_items\/[1-9]\d{0,15}$/;
 
+export async function readOpenProjectHierarchyChoices(get, href, key, projectId, base) {
+  if (!/^customField[1-9]\d{0,15}$/.test(key) || !/^[1-9]\d{0,15}$/.test(projectId) ||
+      typeof href !== 'string') return undefined;
+  const path = `/api/v3/custom_fields/${key.slice(11)}/items`;
+  const query = `?project=${projectId}`;
+  if (openProjectResourcePath(href.endsWith(query) ? href.slice(0, -query.length) : href, base) !== path) return undefined;
+  const page = await get(path + query);
+  const rows = page?._embedded?.elements;
+  if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length > 10000 || page.total !== rows.length ||
+      (page.count !== undefined && page.count !== rows.length) || (page.offset !== undefined && page.offset !== 1) ||
+      page._links?.nextByOffset?.href) return undefined;
+  const seen = new Set();
+  for (const row of rows) {
+    const ref = openProjectResourcePath(row?._links?.self?.href, base);
+    if (!openProjectHierarchyItemPath.test(ref) || seen.has(ref) ||
+        (row.id !== undefined && ref !== '/api/v3/custom_field_items/' + row.id)) return undefined;
+    seen.add(ref);
+  }
+  return rows;
+}
+
 async function readCustomFieldCatalogs(get, projectId, schemas, servicePath, base) {
   const resourcePath = href => base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
   const keys = new Set();

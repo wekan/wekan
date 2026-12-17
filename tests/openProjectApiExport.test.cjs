@@ -2881,19 +2881,23 @@ test('OpenProject export requires the matching source branch for hierarchy label
   const entry = (id, label, parent) => ({ label, _links: {
     self: { href: credentials.url + path(id) }, ...(parent ? { parent: { href: credentials.url + path(parent) } } : {}),
   } });
-  for (const mode of ['matched', 'ambiguous', 'missing-parent', 'cycle', 'read-only-preview', 'wrong-branch', 'unverified-branch']) {
+  for (const mode of ['matched', 'ambiguous', 'missing-parent', 'cycle', 'read-only-preview', 'wrong-branch', 'unverified-branch',
+    'duplicate-id', 'mismatched-id', 'incomplete-page']) {
     const linked = { customField9: { href: path(7) } };
     const catalog = [entry(5, 'Engineering', mode === 'cycle' ? 7 : undefined),
       entry(6, mode === 'ambiguous' ? 'Engineering' : 'Product'),
       ...(['wrong-branch', 'unverified-branch'].includes(mode) ? [] : [entry(7, 'Review', 5)]),
       entry(8, 'Review', ['missing-parent', 'unverified-branch'].includes(mode) ? 99 : 6)];
+    if (mode === 'duplicate-id') catalog.push(entry(6, 'Other'));
+    if (mode === 'mismatched-id') catalog[0].id = 999;
     let created;
     const result = await createOpenProjectWorkPackages(credentials, '5', [
       { cardId: 'item', title: 'Review', choiceFields: fields },
     ], async (url, { method, body }) => {
       if (method === 'GET') {
         assert.equal(url, credentials.url + collection);
-        return { _type: 'Collection', total: catalog.length, _embedded: { elements: catalog } };
+        return { _type: 'Collection', total: catalog.length, _embedded: { elements: catalog },
+          ...(mode === 'incomplete-page' ? { _links: { nextByOffset: { href: collection } } } : {}) };
       }
       const returnedLinks = body._links?.customField9
         ? { customField9: { href: '/subpath' + body._links.customField9.href } } : body._links;
