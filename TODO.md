@@ -464,6 +464,8 @@ Completed import, export and sync changes are recorded in the
     the write. Use its indentation issue option to verify the outgoing
     description before testing indented headings, paragraphs and table
     cells in a live write.
+    Verify a live text edit in a small paragraph inside a panel, list item,
+    expandable section and table disclosure. Confirm Jira retains the size.
     Use its panel issue option to verify outgoing code blocks, dividers and
     block link cards in panels, and dividers in table disclosures, before
     testing the write.

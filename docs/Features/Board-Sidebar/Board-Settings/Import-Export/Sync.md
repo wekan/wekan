@@ -1187,6 +1187,9 @@ field needs Jira’s wiki renderer to display formatting. WeKan supports
 paragraphs, headings, code blocks, nested lists, block quotes, horizontal
 rules and common inline formatting. Cloud paragraphs and headings retain
 center and end alignment and indentation, including text in table cells.
+Small paragraphs keep their size when editing text in Jira Cloud panels,
+list items, expandable sections and disclosures inside tables. Keep the
+size marker in place when editing the Markdown.
 Use `<u>text</u>` for inline underline in either format. On Data Center, use
 `<cite>title</cite>` for an inline citation. A fenced block with the info
 string `noformat` writes back as a literal `{noformat}` block. Explicit Markdown

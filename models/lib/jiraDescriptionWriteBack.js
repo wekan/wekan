@@ -94,7 +94,8 @@ function readLocalIdAttribute(encodedId, key = 'localId') {
   return { [key]: localId };
 }
 
-function textLayoutMarks(align, level) {
+function textLayoutMarks(align, level, fontSize) {
+  if (fontSize) return { marks: [{ type: 'fontSize', attrs: { fontSize } }] };
   if (align) return { marks: [{ type: 'alignment', attrs: { align } }] };
   if (level) return { marks: [{ type: 'indentation', attrs: { level: Number(level) } }] };
   return {};
@@ -576,7 +577,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia, mediaRefer
   return content;
 }
 
-const jiraCellBlockStart = /^<span data-jira-cell-block="(p|card|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)(?:~([^"<>]+))?"(?: data-jira-code-unique-id="([^"<>\s]+)")?(?: data-jira-(?:text-align="(center|end)"|text-indent="([1-6])"))?>$/;
+const jiraCellBlockStart = /^<span data-jira-cell-block="(p|card|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)(?:~([^"<>]+))?"(?: data-jira-code-unique-id="([^"<>\s]+)")?(?: data-jira-(?:text-align="(center|end)"|text-indent="([1-6])"|text-size="(small)"))?>$/;
 const wikiRuleMarker = /^<!-- jira-wiki-rule:([01]):([01]) -->$/;
 const wikiHeadingMarker = /^<!-- jira-wiki-heading:((?:%20|%09)*):([01]):([01]) -->$/;
 const wikiTableMarker = /^<!-- jira-wiki-table:([01]):([01])(:body)?(?::headers=([01]+))?(?::widths=([1-9]\d*(?:,[1-9]\d*)*))? -->$/;
@@ -647,7 +648,8 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGro
     }
     const blockTag = opener?.type === 'html_inline' && jiraCellBlockStart.exec(opener.content);
     if (!blockTag) unsupported();
-    const [, kind, encodedId, encodedUniqueId, align, indent] = blockTag;
+    const [, kind, encodedId, encodedUniqueId, align, indent, size] = blockTag;
+    if (size && kind !== 'p') unsupported();
     if ((encodedUniqueId && !kind.startsWith('code')) ||
         ((align || indent) && (kind === 'card' || kind.startsWith('code')))) unsupported();
     const start = index;
@@ -678,8 +680,8 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGro
         const content = inlineContent(children, false, inlineCards, restoreInlineMedia, mediaReferencesAsText);
         const attrs = readLocalIdAttribute(encodedId);
         return kind === 'p' ? { type: 'paragraph', ...(encodedId ? { attrs } : {}),
-          ...textLayoutMarks(align, indent), ...(content.length ? { content } : {}) }
-          : { type: 'heading', attrs: { level: Number(kind[1]), ...attrs }, ...textLayoutMarks(align, indent), content };
+          ...textLayoutMarks(align, indent, size), ...(content.length ? { content } : {}) }
+          : { type: 'heading', attrs: { level: Number(kind[1]), ...attrs }, ...textLayoutMarks(align, indent, size), content };
       }
     }
     unsupported();
@@ -1025,8 +1027,8 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         }
         const [open, close] = inline.children || [];
         const textBlock = !wiki && open?.type === 'html_inline' &&
-          /^<span(?: data-jira-text-block-id="([^"<>\s]+)")?(?: data-jira-(?:text-align="(center|end)"|text-indent="([1-6])"))?>$/.exec(open.content);
-        const hasTextBlockMarker = Boolean(textBlock && (textBlock[1] || textBlock[2] || textBlock[3]));
+          /^<span(?: data-jira-text-block-id="([^"<>\s]+)")?(?: data-jira-(?:text-align="(center|end)"|text-indent="([1-6])"|text-size="(small)"))?>$/.exec(open.content);
+        const hasTextBlockMarker = Boolean(textBlock && (textBlock[1] || textBlock[2] || textBlock[3] || textBlock[4]));
         if (hasTextBlockMarker && (close?.type !== 'html_inline' || close.content !== '</span>')) unsupported();
         const attrs = {
           ...(type === 'heading' ? { level: Number(token.tag.slice(1)) } : {}),
@@ -1038,7 +1040,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         content.push({
           type,
           ...(Object.keys(attrs).length ? { attrs } : {}),
-          ...textLayoutMarks(textBlock?.[2], textBlock?.[3]),
+          ...textLayoutMarks(textBlock?.[2], textBlock?.[3], textBlock?.[4]),
           content: inlineContent(children, wiki, inlineCards, restoreInlineMedia, mediaReferencesAsText),
         });
       } else if (htmlBreak) {
@@ -1245,6 +1247,15 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
     return node;
   });
   const doc = markdownToAdf(markdown, { inlineCards, rootMedia, mediaByExpand, mediaByContainer, mediaByCell, inlineMedia, mediaReferencesAsText });
+  // ADF allows small paragraphs only in specific containers.
+  const checkFontSize = node => {
+    for (const child of node?.content || []) {
+      if (child.marks?.some(mark => mark.type === 'fontSize') &&
+          (child.type !== 'paragraph' || !['panel', 'listItem', 'expand', 'nestedExpand'].includes(node.type))) unsupported();
+      checkFontSize(child);
+    }
+  };
+  checkFontSize(doc);
   if (previous !== null) {
     const tableMarkers = node => (node?.content || []).flatMap(child =>
       child.type === 'table' ? [[
@@ -1256,7 +1267,7 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
         ? [[child.type, child.attrs.localId], ...localNodeIds(child)] : localNodeIds(child));
     const textLayouts = node => (node?.content || []).flatMap(child => {
       const mark = jiraAdfTextLayout(child);
-      return [...(mark ? [[child.type, child.attrs?.localId, mark.type, mark.attrs.align ?? mark.attrs.level]] : []),
+      return [...(mark ? [[child.type, child.attrs?.localId, mark.type, mark.attrs.align ?? mark.attrs.level ?? mark.attrs.fontSize]] : []),
         ...textLayouts(child)];
     });
     if (JSON.stringify(textLayouts(previous)) !== JSON.stringify(textLayouts(doc))) unsupported();

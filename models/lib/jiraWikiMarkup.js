@@ -767,6 +767,7 @@ export function jiraAdfTextLayout(node) {
       !Array.isArray(blockMarks) || blockMarks.length !== 1) return undefined;
   const [mark] = blockMarks;
   if (!mark?.attrs || Object.keys(mark).length !== 2 || Object.keys(mark.attrs).length !== 1) return undefined;
+  if (node.type === 'paragraph' && mark.type === 'fontSize' && mark.attrs.fontSize === 'small') return mark;
   if (mark.type === 'alignment' && ['center', 'end'].includes(mark.attrs.align)) return mark;
   if (mark.type === 'indentation' && Number.isInteger(mark.attrs.level) &&
       mark.attrs.level >= 1 && mark.attrs.level <= 6) return mark;
@@ -775,6 +776,7 @@ export function jiraAdfTextLayout(node) {
 function jiraAdfTextLayoutAttribute(node) {
   const mark = jiraAdfTextLayout(node);
   if (!mark) return '';
+  if (mark.type === 'fontSize') return ' data-jira-text-size="small"';
   return mark.type === 'alignment' ? ` data-jira-text-align="${mark.attrs.align}"`
     : ` data-jira-text-indent="${mark.attrs.level}"`;
 }

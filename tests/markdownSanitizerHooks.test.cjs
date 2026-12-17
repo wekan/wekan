@@ -116,6 +116,10 @@ async function main() {
   const unsafeAlignment = aligned.replace('<span ', '<span onclick="alert(1)" data-unrelated="ignored" ');
   assert.equal(secureSanitize(markdownPurifier, unsafeAlignment), aligned);
   assert.equal(viewer.sanitizeHTML(unsafeAlignment), aligned);
+  const small = '<p><span data-jira-text-size="small"></span>Small text</p>';
+  const unsafeSmall = small.replace('<span ', '<span onclick="alert(1)" data-unrelated="ignored" ');
+  assert.equal(secureSanitize(markdownPurifier, unsafeSmall), small);
+  assert.equal(viewer.sanitizeHTML(unsafeSmall), small);
   const indented = '<span data-jira-cell-block="p" data-jira-text-indent="3">Indented cell</span>';
   const unsafeIndentation = indented.replace('<span ', '<span onclick="alert(1)" data-unrelated="ignored" ');
   assert.equal(secureSanitize(markdownPurifier, unsafeIndentation), indented);

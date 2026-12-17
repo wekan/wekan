@@ -3278,3 +3278,32 @@ require('node:test').test('Jira version pickers distinguish clears, omitted fiel
   assert.deepEqual(restored.custom_fields, task.custom_fields);
   assert.deepEqual(restored.custom_field_types, task.custom_field_types);
 });
+
+require('node:test').test('Jira Cloud keeps small paragraphs in panels, lists and disclosures', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const paragraph = { type: 'paragraph', marks: [{ type: 'fontSize', attrs: { fontSize: 'small' } }],
+    content: [{ type: 'text', text: 'Original' }] };
+  for (const block of [
+    { type: 'panel', attrs: { panelType: 'info' }, content: [paragraph] },
+    { type: 'expand', attrs: { title: 'Details' }, content: [paragraph] },
+    { type: 'table', content: [{ type: 'tableRow', content: [{ type: 'tableHeader', content: [
+      { type: 'nestedExpand', attrs: { title: 'Details' }, content: [paragraph] },
+    ] }] }] },
+    { type: 'bulletList', content: [{ type: 'listItem', content: [paragraph] }] },
+  ]) {
+    const doc = { type: 'doc', version: 1, content: [block] };
+    const markdown = jiraTextToMarkdown(doc, adfPlainText);
+    assert.match(markdown, /data-jira-text-size="small"/);
+    const input = sanitizeInput(markdown.replace('Original', 'Edited'), { allowJiraCloudNodes: true, allowJiraTextColor: true });
+    assert.deepEqual(jiraCloudDescription(input, doc), JSON.parse(JSON.stringify(doc).replace('Original', 'Edited')));
+    assert.throws(() => jiraCloudDescription(input.replace('small', 'large'), doc), /formatting/);
+    assert.throws(() => jiraCloudDescription(input.replace(' data-jira-text-size="small"', ''), doc), /formatting/);
+  }
+  const marker = '<span data-jira-text-size="small"></span>Text';
+  for (const body of [marker, '# ' + marker, '> ' + marker]) {
+    assert.throws(() => jiraCloudDescription(body, null), /formatting/);
+  }
+});

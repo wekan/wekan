@@ -1531,6 +1531,11 @@ body.desktop-mode .card-details.card-details-position-pending:not(.card-details-
   flex: 0 0 100%;
 }
 
+.card-details :is(p, li):has(> span:first-child[data-jira-text-size="small"]),
+.card-details span[data-jira-cell-block="p"][data-jira-text-size="small"] {
+  font-size: 0.875em;
+}
+
 /* Jira Cloud status labels show their text even without a color match. */
 .card-details :is(p, h1, h2, h3, h4, h5, h6):has(> span:first-child[data-jira-text-align="center"]),
 .card-details span[data-jira-cell-block][data-jira-text-align="center"] {
