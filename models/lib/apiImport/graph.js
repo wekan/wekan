@@ -3,6 +3,18 @@
 // that leaves Graph would take the token with it, so it is refused. Plain
 // Node; `request` is passed in (models/lib/apiImportServices.js).
 
+import issueDates from '../listSyncIssueDueDates.js';
+
+const { isCalendarDate } = issueDates;
+
+// Planner and Lists report instants. Reject calendar rollovers and
+// zone-less values before Date.parse can interpret them as local time.
+export function graphTimestamp(value) {
+  return typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
+    isCalendarDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value)) ? value : undefined;
+}
+
 export const GRAPH = 'https://graph.microsoft.com/v1.0';
 const GRAPH_ORIGIN = new URL(GRAPH).origin;
 

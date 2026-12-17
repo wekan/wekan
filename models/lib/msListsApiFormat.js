@@ -1,3 +1,4 @@
+import { graphTimestamp } from './apiImport/graph.js';
 import { MS_LISTS_COLUMN_ALIASES } from './msListsCsvFormat.js';
 
 const DEFAULT_COLUMN = 'Items';
@@ -63,7 +64,7 @@ export function parseMsListsApi(raw, { forSync = false } = {}) {
       if (!field || !Object.hasOwn(fields, field)) continue;
       const value = fields[field];
       if (value === null) task[syncKey] = '';
-      else if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value))) {
+      else if (graphTimestamp(value)) {
         task[syncKey] = task[importKey] = new Date(value).toISOString();
       }
     }

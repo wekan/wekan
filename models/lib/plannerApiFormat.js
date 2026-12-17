@@ -1,9 +1,7 @@
 import { distinctTaskListTitles } from './taskListTitles.js';
 import MarkdownIt from 'markdown-it';
 import { validPlannerId, plannerAssigneeIds, noBucketTitle } from './apiImport/plannerapi.js';
-import issueDates from './listSyncIssueDueDates.js';
-
-const { isCalendarDate } = issueDates;
+import { graphTimestamp } from './apiImport/graph.js';
 
 const markdownParser = new MarkdownIt('commonmark', { html: false });
 const plannerDescription = text => text.replace(/[\\`*_[\]~<>]/g, '\\$&');
@@ -15,12 +13,6 @@ export function plannerPlainDescription(markdown) {
     ['paragraph_open', 'paragraph_close'].includes(token.type) ||
     (token.type === 'inline' && token.children.every(child => ['text', 'softbreak'].includes(child.type))));
   return plain ? text : undefined;
-}
-
-function plannerDate(value) {
-  return typeof value === 'string' &&
-    /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
-    isCalendarDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value)) ? value : undefined;
 }
 
 function order(a, b) {
@@ -139,10 +131,10 @@ export function parsePlannerApi(document, fields) {
     const description = wants('description') && (typeof desc === 'string' || desc === null || row.hasDescription === false)
       ? plannerDescription(desc || '') : undefined;
     const { items, snapshot } = wants('checklists') ? plannerChecklist(row, warnings) : {};
-    const due = plannerDate(row.dueDateTime);
-    const start = plannerDate(row.startDateTime);
-    const created = plannerDate(row.createdDateTime);
-    const ended = plannerDate(row.completedDateTime);
+    const due = graphTimestamp(row.dueDateTime);
+    const start = graphTimestamp(row.startDateTime);
+    const created = graphTimestamp(row.createdDateTime);
+    const ended = graphTimestamp(row.completedDateTime);
     const progress = row.percentComplete;
     const complete = Number.isInteger(progress) && progress >= 0 && progress <= 100 ? progress === 100 : undefined;
     const priority = plannerPriority(row.priority);

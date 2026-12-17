@@ -220,6 +220,9 @@ test('write-back sends a guarded field patch and refuses concurrent or unsupport
   const changes = { title: 'Renamed', dueDate: '', startDate: '', description: '**Formatted**' };
   assert.equal(await writer.update('1', changes, () => true), 2);
   assert.deepEqual(patches, [{ Title: 'Renamed', Due: null }]);
+  for (const dueDate of ['2026-02-30T12:00:00Z', '2026-12-10T12:00:00', null]) {
+    assert.equal(await writer.update('1', { dueDate }, () => assert.fail('invalid date reached write-back')), 1);
+  }
   assert.equal(await writer.update('1', { title: 'Stale local edit' }, () => false), 0);
   assert.equal(patches.length, 1);
   stale = true;
@@ -371,4 +374,27 @@ test('Microsoft Lists picker distinguishes empty values, same-name columns and t
   columns.reverse();
   assert.deepEqual(new Map((await listSyncMsListsChoices(credentials, listId, request)).map(row => [row.id, row.name])),
     new Map(choices.map(row => [row.id, row.name])));
+});
+
+test('Microsoft Lists distinguishes invalid timestamps from explicit date clears during import and Sync', async () => {
+  const { parseMsListsApi } = await import('../models/lib/msListsApiFormat.js');
+  const columns = [{ name: 'Start', displayName: 'Start date', dateTime: {} },
+    { name: 'Due', displayName: 'Due date', dateTime: {} }];
+  for (const forSync of [false, true]) {
+    const read = value => parseMsListsApi({ msListsApi: true, name: 'Work', columns,
+      items: [{ id: '1', fields: { Title: 'First', Start: value, Due: value } }] }, { forSync }).tasks[0];
+    for (const value of ['2026-02-30T12:00:00Z', '2026-12-10T12:00:00', '2026-12-10T24:00:00Z', '', undefined]) {
+      const row = read(value);
+      for (const field of ['startDate', 'dueDate', 'date_started', 'date_due']) {
+        assert.equal(Object.hasOwn(row, field), false, String(value) + ' ' + field);
+      }
+    }
+    const cleared = read(null);
+    assert.equal(cleared.startDate, '');
+    assert.equal(cleared.dueDate, '');
+    const valid = read('2028-02-29T01:00:00.1234567+02:00');
+    for (const field of ['startDate', 'dueDate', 'date_started', 'date_due']) {
+      assert.equal(valid[field], '2028-02-28T23:00:00.123Z');
+    }
+  }
 });

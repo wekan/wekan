@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { GRAPH, graphAll, graphHeaders } from './graph.js';
+import { GRAPH, graphAll, graphHeaders, graphTimestamp } from './graph.js';
 import { assertMsListsItems, msListsColumnMapping } from '../msListsApiFormat.js';
 import { validMsListsSyncTarget } from '../listSyncSourceIdentity.js';
 import { plannerPlainDescription } from '../plannerApiFormat.js';
@@ -193,8 +193,9 @@ export async function prepareUpdates(credentials, key, request) {
     for (const [field, value] of Object.entries(changes)) {
       const match = Object.hasOwn(sourceFields, field) && sourceFields[field];
       const name = match && writable[match];
+      const date = field === 'startDate' || field === 'dueDate';
       if (!name || name !== readable[match] || Object.hasOwn(fields, name) ||
-          ((field === 'startDate' || field === 'dueDate') && value === '' && columns.get(name)?.required !== false)) {
+          (date && (value === '' ? columns.get(name)?.required !== false : !graphTimestamp(value)))) {
         skipped += 1;
         continue;
       }
@@ -202,7 +203,7 @@ export async function prepareUpdates(credentials, key, request) {
         skipped += 1;
         continue;
       }
-      fields[name] = value === '' && (field === 'startDate' || field === 'dueDate') ? null : value;
+      fields[name] = date && value === '' ? null : value;
     }
     if (Object.keys(fields).length && await canSend()) {
       await request(target.endpoint + '/items/' + itemId + '/fields', {

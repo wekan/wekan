@@ -46,7 +46,9 @@ WeKan list. Item IDs stay the same when titles change. Sync reads
 titles, plain-text descriptions and dates. The first Sync compares these
 fields with the imported values, including blank descriptions and empty
 dates. If a date was cleared in SharePoint after import, Sync clears it on
-the existing card unless a local edit conflicts. It keeps cards for items the
+the existing card unless a local edit conflicts. Graph must return an
+explicit null to clear a date. Import and Sync ignore invalid calendar
+dates and timestamps without a time zone. Sync keeps cards for items the
 token can no longer read. The status text field is populated at import.
 
 To map stages from one SharePoint list, look up its choice values in
