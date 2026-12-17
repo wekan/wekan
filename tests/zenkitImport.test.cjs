@@ -181,6 +181,22 @@ async function main() {
   assert.deepEqual(afterRename.stageTarget, byLabel.stageTarget);
   const stagesField = apiDoc.elements.find(element => element.uuid === 'e-stage');
   stagesField.elementData.predefinedCategories[1].name = stagesField.elementData.predefinedCategories[0].name;
+  {
+    const raw = await zenkit.fetch(credentials, 'collection-A', request, ['description', 'labels']);
+    assert.equal(raw.stageTarget, undefined);
+    assert.equal(raw.entries.length, 101);
+    raw.entries[0]['e-stage_categories_sort'] = [{ id: 1, name: 'Previous name' }];
+    raw.entries[1]['e-stage_categories_sort'] = [{ id: 1, name: 'Review' }, { id: 2, name: 'Review' }];
+    const linked = parseZenkit(raw, { linkedZenkit: true });
+    const target = index => linked.importStatusIds[linked.tasks.find(t => t.ref === entryRows[index].uuid).column_name];
+    assert.equal(target(0), 'e-stage/1');
+    assert.equal(target(1), undefined);
+    assert.equal(target(98), 'e-stage/~');
+    assert.equal(target(99), undefined);
+    assert.equal(target(100), 'e-stage/2');
+    assert.deepEqual(Object.values(linked.importStatusIds).sort(), ['e-stage/1', 'e-stage/2', 'e-stage/~']);
+    assert.equal(parseZenkit(raw).importStatusIds, undefined);
+  }
   apiDoc.elements.push({ uuid: 'dependencies', name: 'Depends on', elementcategory: 19 });
   entryRows[100]['e-parent_references_sort'] = [{ uuid: entryRows[0].uuid }];
   entryRows[100].dependencies_references_sort = [{ uuid: entryRows[0].uuid }];

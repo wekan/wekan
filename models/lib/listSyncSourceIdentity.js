@@ -313,6 +313,10 @@ function plannedApiImportSource(type, url, projectKey) {
   if (type === 'onenote') {
     return validOneNoteMappingId(projectKey) ? normalizeSyncSource({ type, projectKey }) : undefined;
   }
+  if (type === 'zenkit') {
+    if (typeof projectKey !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(projectKey)) return undefined;
+    return normalizeSyncSource({ type, projectKey });
+  }
   if (type === 'kanboard') {
     if (typeof projectKey !== 'string' || projectKey.includes('/') || projectKey !== projectKey.trim()) return undefined;
     try { return normalizeSyncSource({ type, url, projectKey }); }

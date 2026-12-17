@@ -1,5 +1,5 @@
 import { parseYouTrackApi } from './apiImport/youtrackapi.js';
-import { zenkitStageElement } from './apiImport/zenkit.js';
+import { zenkitImportStages, zenkitStageElement } from './apiImport/zenkit.js';
 import { statusIdsByList } from './importSyncMappings.js';
 import { importedPortableAttachments } from './portableAttachments.js';
 import cardKinds from './cardKinds.js';
@@ -1658,7 +1658,7 @@ function zenkitSyncDate(value) {
   return Number.isFinite(instant) ? new Date(instant).toISOString() : undefined;
 }
 
-function parseZenkitApi(data, syncFields, stageTarget) {
+function parseZenkitApi(data, syncFields, stageTarget, linkedZenkit) {
   const elements = data.elements.filter(e => e && typeof e.uuid === 'string');
   const kind = e => Number(e.elementcategory);
   const named = (category, pattern) => elements.find(e => kind(e) === category && pattern.test(e.name || ''));
@@ -1691,7 +1691,9 @@ function parseZenkitApi(data, syncFields, stageTarget) {
     return Array.isArray(categories) && (stageTarget.categoryId === null
       ? categories.length === 0 : categories.some(category => category?.id === stageTarget.categoryId));
   }) : live;
+  const mapping = linkedZenkit && zenkitImportStages(elements, stage, selected);
   const tasks = selected.map((entry, index) => {
+    const column = (stage && zenkitNames(entry[stage.uuid + '_categories_sort'], 'name')[0]) || 'Inbox';
     const value = (element, suffix) => entry[`${element.uuid}_${suffix}`];
     const custom = {};
     const tags = [];
@@ -1755,7 +1757,7 @@ function parseZenkitApi(data, syncFields, stageTarget) {
       ...(completeDependencies ? { dependencies: dependencyRefs.map(ref => ({ ref, type: 'related-to' })) } : {}),
       title: entry.displayString || 'Imported item',
       description: (descriptionField && value(descriptionField, 'text')) || '',
-      column_name: (stage && zenkitNames(value(stage, 'categories_sort'), 'name')[0]) || 'Inbox',
+      column_name: mapping ? mapping.column(entry, column) : column,
       swimlane_name: 'Default',
       date_due: due && value(due, 'date'),
       date_started: start && value(start, 'date'),
@@ -1773,8 +1775,9 @@ function parseZenkitApi(data, syncFields, stageTarget) {
   });
   const stageNames = stage && stage.elementData && Array.isArray(stage.elementData.predefinedCategories)
     ? zenkitNames(stage.elementData.predefinedCategories, 'name') : [];
-  const columns = uniq(stageNames.concat(tasks.map(t => t.column_name)));
+  const columns = uniq((mapping ? [...mapping.choices.values()] : stageNames).concat(tasks.map(t => t.column_name)));
   return {
+    ...(mapping ? { importStatusIds: Object.fromEntries([...mapping.choices].map(([key, title]) => [title, key])) } : {}),
     board: { name: (data.list && data.list.name) || data.title || data.name || 'Imported ZenKit list' },
     columns: columns.map(title => ({ title })),
     swimlanes: [{ name: 'Default' }],
@@ -1784,10 +1787,10 @@ function parseZenkitApi(data, syncFields, stageTarget) {
   };
 }
 
-export function parseZenkit(data, { syncFields = [], stageTarget } = {}) {
+export function parseZenkit(data, { syncFields = [], stageTarget, linkedZenkit } = {}) {
   if (data && !Array.isArray(data) && Array.isArray(data.elements)
     && (Array.isArray(data.entries) || Array.isArray(data.listEntries))) {
-    return parseZenkitApi(data, syncFields, stageTarget);
+    return parseZenkitApi(data, syncFields, stageTarget, linkedZenkit);
   }
   const items = Array.isArray(data) ? data : (data.items || []);
   const stages = data.stages || [];

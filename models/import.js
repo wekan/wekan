@@ -186,6 +186,16 @@ Meteor.methods({
         check(board, Object);
         creator = new JiraCreator(data);
         break;
+      case 'zenkit': {
+        const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
+        const source = Meteor.isServer && data.apiImportProject === board.list?.shortId &&
+          Array.isArray(board.entries) && Array.isArray(board.elements)
+          ? plannedApiImportSource(importSource, undefined, data.apiImportProject) : undefined;
+        importedBoard = EXTERNAL_PARSERS.zenkit(importedBoard, { linkedZenkit: !!source });
+        creator = new KanboardCreator(data, importSource);
+        if (source) creator.importSyncSource = source;
+        break;
+      }
       case 'kanboard':
         check(board, Object);
         // Resolve Kanboard's ids and nested subtasks/comments into the shared

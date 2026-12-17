@@ -420,6 +420,13 @@ const syncFormFixtures = [
       statusOptions: [{ id: 'to%2Fdo', title: 'Review (to/do)' }, { id: 'other', title: 'Review (other)' }] },
       pages: [{ id: '00aa1234-1234-1234-1234-123456789abd', title: 'Form issue', status: 'Review (to/do)', statusId: 'to%2Fdo' }],
       nextImportBodyAfter: null } },
+  { type: 'zenkit', url: 'https://zenkit.com', id: 'list1', externalId: '00000000-0000-0000-0000-000000000001',
+    columnId: 'stage/1', data: { list: { id: 7, shortId: 'list1', name: 'Form project' },
+      elements: [{ uuid: 'stage', name: 'Stage', elementcategory: 6, elementData: {
+        predefinedCategories: [{ id: 1, name: 'Review' }, { id: 2, name: 'Review' }] } }],
+      entries: [{ listId: 7, uuid: '00000000-0000-0000-0000-000000000001', displayString: 'Form issue',
+        stage_categories_sort: [{ id: 1, name: 'Review' }] },
+        { listId: 7, uuid: '00000000-0000-0000-0000-000000000002', displayString: 'No choice', stage_categories_sort: [] }] } },
   { type: 'kanboard', url: 'https://kanboard.example.test/tracker', id: '7', externalId: '51',
     columnId: '12', data: { board: { id: 7, name: 'Form project' }, swimlanes: [],
       columns: [{ id: 12, title: 'Review', task_limit: 2 }, { id: 13, title: 'Review', task_limit: 5 },
@@ -508,7 +515,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
       }, { project, data });
       if (['deck', 'planka', 'kanboard'].includes(type)) await page.locator('#api-import-username').fill('fixture');
       if (type === 'basecamp') await page.locator('#api-import-account').fill('123');
-      else if (!['ticktickapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi'].includes(type)) await page.locator('#api-import-url').fill(url);
+      else if (!['ticktickapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'zenkit'].includes(type)) await page.locator('#api-import-url').fill(url);
       const secret = page.locator(type === 'planka' ? '#api-import-password' : '#api-import-token');
       await secret.fill('fixture-token');
       await page.locator('.js-api-import-list').click();
@@ -531,6 +538,11 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           const child = db.findOne('cards', { boardId, syncExternalId: type === 'asana' ? '22' : '902' });
           expect(child.syncSourceKey).toBe(card.syncSourceKey);
           expect(child.parentId).toBe(card._id);
+        }
+        if (!edited && type === 'zenkit') {
+          const empty = db.findOne('cards', { boardId, title: 'No choice' });
+          expect(JSON.parse(empty.syncSourceKey)).toEqual([type, url, 'list1/stage/~']);
+          expect(db.findOne('lists', { boardId, title: 'Review (stage/2)' }).importSyncStatus.statusId).toBe('stage/2');
         }
         if (!edited && type === 'planka') {
           expect(db.findOne('lists', { boardId, title: 'Review (2)' }).importSyncStatus.statusId).toBe('L2');
@@ -634,7 +646,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           if (type === 'kanbanflow') await expect(form.locator('[name=lookupProject]')).toHaveCount(0);
           else await expect(form.locator('[name=lookupProject]')).toHaveValue(project.id);
           await expect(form.locator('[name=token]')).toHaveValue('');
-          if (!['ticktickapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi'].includes(type)) await expect(form.locator('[name=url]')).toHaveValue(url);
+          if (!['ticktickapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'zenkit'].includes(type)) await expect(form.locator('[name=url]')).toHaveValue(url);
           await page.evaluate(() => {
             const callAsync = Meteor.callAsync;
             Meteor.callAsync = function (name, ...args) {
@@ -657,7 +669,7 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
           await expect(form.locator('#board-sync-source-lists option[value="target"]')).toHaveAttribute('label', 'Workflow target');
           expect(await page.evaluate(() => window.__columnLookup)).toEqual([boardId, type, type === 'kanbanflow' ? '' : project.id]);
           if (columnId) {
-            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'deck', 'planka', 'kanboard', 'wrikeapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
+            const cardScope = ['linearapi', 'planeapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'deck', 'planka', 'kanboard', 'zenkit', 'wrikeapi', 'teamworkapi'].includes(type) ? projectKey : project.id;
             expect(JSON.parse(card.syncSourceKey)).toEqual([type, url, cardScope]);
             await expect(form.locator('[data-list-id="' + card.listId + '"]')).toHaveValue(projectKey);
           }

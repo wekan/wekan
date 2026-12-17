@@ -46,6 +46,12 @@ same from a script through the REST API.
 
 ### Sync a collection with a WeKan list
 
+Import the fetched collection unchanged to prefill Board Settings and
+List Sync. WeKan uses the stage field and category IDs to distinguish
+same-name stages. An explicitly empty selection gets its own filter.
+Missing fields, unknown categories and multiple selections get no
+automatic filter. Editing the fetched JSON clears the suggestions.
+
 Open the list's menu, select **Sync**, and choose **Zenkit**. Enter the profile
 API key and choose a collection. Use **Search · Lists** to choose a stage
 within that collection. The board Sync setup can map collections to

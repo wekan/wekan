@@ -1627,7 +1627,7 @@ Template.apiImportFetch.events({
         const text = JSON.stringify(data);
         textarea.value = text;
         textarea.dispatchEvent(new Event('input', { bubbles: true }));
-        if (['youtrackapi', 'azuredevopsapi', 'ticktickapi', 'todoistapi', 'planeapi', 'mondayapi', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'wrikeapi', 'teamworkapi', 'planka', 'kanboard'].includes(service)) {
+        if (['youtrackapi', 'azuredevopsapi', 'ticktickapi', 'todoistapi', 'planeapi', 'mondayapi', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'wrikeapi', 'teamworkapi', 'planka', 'kanboard', 'zenkit'].includes(service)) {
           // These providers only need the selected project and server for Sync.
           const syncProject = { apiImportProject: id, apiImportUrl: credentials.url || '' };
           parent.fetchedAttachmentAuth = { text, service, syncProject };

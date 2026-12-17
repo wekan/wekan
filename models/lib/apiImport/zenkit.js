@@ -53,6 +53,38 @@ function categoryChoices(elements) {
   return distinctTaskListTitles(names);
 }
 
+// Reuse the same validated choices as the Board Sync lookup. Only the
+// stage field defines columns. Other category fields remain labels.
+export function zenkitImportStages(elements, stage, entries) {
+  if (!stage) return;
+  const prefix = stage.uuid + '/';
+  const choices = new Map([...categoryChoices(elements)].filter(([key]) => key.startsWith(prefix)));
+  if (!choices.size) return;
+  const keyOf = entry => {
+    const values = entry[stage.uuid + '_categories_sort'];
+    if (!Array.isArray(values)) return;
+    if (!values.length) return prefix + '~';
+    if (values.length === 1 && Number.isSafeInteger(values[0]?.id)) return prefix + values[0].id;
+  };
+  if (!entries.some(entry => keyOf(entry) === prefix + '~')) choices.delete(prefix + '~');
+  const titles = new Set(choices.values());
+  const fallback = new Map();
+  return {
+    choices,
+    column(entry, name) {
+      const title = choices.get(keyOf(entry));
+      if (title) return title;
+      if (!fallback.has(name)) {
+        let unique = name;
+        for (let i = 2; titles.has(unique); i += 1) unique = name + ' (' + i + ')';
+        titles.add(unique);
+        fallback.set(name, unique);
+      }
+      return fallback.get(name);
+    },
+  };
+}
+
 async function collection(send, id) {
   if (typeof id !== 'string' || !shortId.test(id)) throw new Error('Invalid Zenkit collection ID');
   const path = '/lists/' + id;
@@ -70,10 +102,16 @@ export async function listSyncZenkitStages(credentials, id, request) {
 
 export async function fetchForSync(credentials, key, request) {
   const [id, ...stage] = key.split('/');
-  return fetch(credentials, id, request, stage.length ? stage.join('/') : undefined);
+  return fetchCollection(credentials, id, request, stage.length ? stage.join('/') : undefined);
 }
 
-export async function fetch(credentials, id, request, stage) {
+// The import dispatcher passes selected fields as its fourth argument.
+// Only Sync supplies a stage filter.
+export async function fetch(credentials, id, request) {
+  return fetchCollection(credentials, id, request);
+}
+
+async function fetchCollection(credentials, id, request, stage) {
   const send = transport(credentials, request);
   const { list, elements, path } = await collection(send, id);
   if (stage !== undefined && !categoryChoices(elements).has(stage)) {
