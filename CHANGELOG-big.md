@@ -101,13 +101,24 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** **Taiga** imports suggest status mappings and leave mixed
-lists blank. The first Sync applies renames from **Taiga and YouTrack**
-to the existing cards. The recovered v13.67 and
+lists blank. The first Sync applies renames from **Taiga, YouTrack and
+Microsoft Lists** to existing cards. The recovered v13.67 and
 v13.68 FreeBSD ARM64 packages, v13.67 Linux ARM64 ZIP and both v13.67
 glibc AppImages passed startup checks. The v13.67 Linux amd64 and ARM64
 single-file executables each passed all 22 Chromium checks.
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/add5b556414f3487993f9f9fbe0f3c3d8afbba59">Apply Microsoft Lists edits on the first Sync after import</a>. Thanks to xet7.</summary>
+
+New API imports remember titles, descriptions and dates so changes in
+SharePoint before the first Sync no longer cause false conflicts.
+A Meteor test with simulated Graph responses verified that renaming an
+item and clearing its due date updated the original card without writing
+back. Later local edits sent one update with the expected item ETag.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/09aa09002219fd97d38d2c3b0d3cb282e63a0a2c">Apply YouTrack edits on the first Sync after import</a>. Thanks to xet7.</summary>
