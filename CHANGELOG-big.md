@@ -116,6 +116,17 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/eb5ba998d700433cfffcd5c379c06d68661c45d9">Check linked OpenProject catalogs before writing custom choices</a>. Thanks to xet7.</summary>
+
+Sync verifies hierarchy and version IDs against the current project's
+linked catalog. It skips a selection when the catalog is unavailable
+or incomplete. API export also rejects duplicate or mismatched hierarchy
+IDs. Local tests verified branch selection with a URL prefix and matching
+leaf names under different parents.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/1903bf1e2699be86ac041df78538cb81dc21989d">Respect OpenProject choice restrictions during write-back</a>. Thanks to xet7.</summary>
 
 Sync checks every selection against the form's inline allowed values.
