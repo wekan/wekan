@@ -62,7 +62,7 @@ function normalizeSyncSource(source) {
   if (source.type === 'meistertaskapi' && !validMeisterTaskTarget(projectKey)) {
     throw new Error('Use a MeisterTask project ID or project/section.');
   }
-  if (source.type === 'fizzyapi' && !/^[a-z0-9]{1,64}(?:\/[a-z0-9]{1,64})?$/i.test(projectKey)) {
+  if (source.type === 'fizzyapi' && !/^[a-z0-9]{1,64}(?:\/(?:[a-z0-9]{1,64}|~))?$/i.test(projectKey)) {
     throw new Error('Use a Fizzy board ID or board/column.');
   }
   if (source.type === 'businessmapapi' && !/^[1-9]\d{0,14}(?:\/[1-9]\d{0,14})?$/.test(projectKey)) {
@@ -239,7 +239,7 @@ const mappedListKeySuffixes = new Map([
   ['linearapi', '[0-9A-Fa-f-]{36}'],
   ['mondayapi', '[A-Za-z0-9_-]{1,128}'],
   ['plannerapi', '[A-Za-z0-9_-]{1,128}'],
-  ['fizzyapi', '[A-Za-z0-9]{1,64}'],
+  ['fizzyapi', '(?:[A-Za-z0-9]{1,64}|~)'],
   ['clickupapi', '[A-Za-z0-9_-]{1,128}'],
   ['asana', '(?:[0-9]{1,32}|~)'],
   ['quireapi', '(?:0|[1-9][0-9]{0,15})'],

@@ -322,7 +322,9 @@ snapshot as incomplete.
    and CDN-backed Fizzy test installations. Set
    `WEKAN_LIVE_FIZZY_ATTACHMENT_CARD` to a Fizzy card ID to verify the board
    and mapped column reads return the same attachment inventory. Run it
-   before and after the move. Check in WeKan that the original card ID and
+   before and after the move. Repeat with the column cleared and `board/~`
+   mapped to a separate list. Confirm Fizzy returns `column: null` and keep
+   another open card in a named column. Check in WeKan that the card ID and
    steps survive, and that the copied files open and match the originals.
 
 ## Microsoft Lists import and Sync

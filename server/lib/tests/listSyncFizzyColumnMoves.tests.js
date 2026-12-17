@@ -84,9 +84,14 @@ describe('Fizzy mapped column List Sync', function () {
         }
       }
       const [readyList, doneList] = listIds;
-      for (const [listId, state] of [[readyList, ready.id], [doneList, done.id]]) {
+      const unassignedList = Random.id();
+      listIds.push(unassignedList);
+      const { swimlaneId } = await Lists.findOneAsync(readyList);
+      await Lists.rawCollection().insertOne({ _id: unassignedList, boardId, swimlaneId,
+        title: 'Unassigned', archived: false, sort: 2 });
+      for (const [listId, state] of [[readyList, ready.id], [doneList, done.id], [unassignedList, '~']]) {
         const projectKey = board.id + '/' + state;
-        if (imported) assert.equal((await call('listSyncImportSource', listId)).projectKey, projectKey);
+        if (imported && listId !== unassignedList) assert.equal((await call('listSyncImportSource', listId)).projectKey, projectKey);
         await call('setListSyncSource', listId, { type: 'fizzyapi', url, projectKey, token: 'fixture', fields });
       }
       if (!imported) assert.equal((await run(readyList)).created, 1);
@@ -146,7 +151,24 @@ describe('Fizzy mapped column List Sync', function () {
       task.closed = true;
       delete task.column;
       assert.equal((await run(doneList)).archived, 0);
+      assert.equal((await run(unassignedList)).moved, undefined);
       assert.equal((await card(original._id)).listId, doneList);
+      task.column = null;
+      assert.equal((await run(unassignedList)).moved, 1);
+      const unassigned = await card(original._id);
+      assert.equal(unassigned.listId, unassignedList);
+      assert.equal(unassigned.dueComplete, true);
+      assert.equal(unassigned.description, 'Local note');
+      task.closed = false;
+      task.column = ready;
+      await run(unassignedList);
+      assert.equal((await run(readyList)).moved, 1);
+      assert.equal((await card(original._id)).listId, readyList);
+      const [returnedStep] = await ChecklistItems.rawCollection().find(entrySelector).toArray();
+      assert.equal(returnedStep._id, originalEntry._id);
+      assert.equal(returnedStep.title, 'Local checklist edit');
+      const returnedFiles = await Attachments.collection.rawCollection().find({ 'meta.cardId': original._id }).toArray();
+      assert.deepEqual(returnedFiles.map(file => file._id), [copied._id]);
     } finally {
       await ListSyncTargets.rawCollection().deleteMany({ listId: { $in: listIds } });
       await ListSyncCredentials.rawCollection().deleteMany({ listId: { $in: listIds } });

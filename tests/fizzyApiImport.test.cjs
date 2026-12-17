@@ -350,6 +350,17 @@ test('Fizzy live check verifies incomplete assignees and attachments in a mapped
   assert.equal(await run({ env, readRequest, log() {} }), 'passed');
   env.WEKAN_LIVE_FIZZY_ATTACHMENT_CARD = card.id;
   assert.equal(await run({ env, readRequest, log() {} }), 'passed');
+  const withColumn = async (target, options) => {
+    const result = await readRequest(target, options);
+    if (new URL(target).pathname !== '/42/cards') return result;
+    return { ...result, data: result.data.map(item => item.id === 'cardB'
+      ? { ...item, closed: false, column: columns[1] } : item) };
+  };
+  card.column = null;
+  assert.equal(await run({ env, readRequest: withColumn, log() {} }), 'passed');
+  delete card.column;
+  await assert.rejects(() => run({ env, readRequest: withColumn, log() {} }), /attached Fizzy card/);
+  card.column = columns[0];
   attachmentReads = 0;
   changeAttachment = true;
   await assert.rejects(() => run({ env, readRequest, log() {} }), /differed from the board attachment inventory/);
@@ -361,7 +372,7 @@ test('Fizzy board Sync looks up named columns and scopes cards by stable column 
   const { fetchForSync, listSyncFizzyColumns } = await import('../models/lib/apiImport/fizzyapi.js');
   const { request, calls } = requestFixture();
   assert.deepEqual(await listSyncFizzyColumns(credentials, board.id, request),
-    columns.map(({ id, name }) => ({ id: board.id + '/' + id, name })));
+    [...columns.map(({ id, name }) => ({ id: board.id + '/' + id, name })), { id: 'board1/~', name: 'column=null' }]);
   assert.equal(calls.length, 2);
   assert.deepEqual((await fetchForSync(credentials, 'board1/qa', request)).tasks.map(card => card.id), ['cardA', 'cardC']);
   assert.deepEqual((await fetchForSync(credentials, 'board1/shipped', request)).tasks, []);
@@ -448,7 +459,7 @@ test('Fizzy Board Sync identifies duplicate column names with their stable IDs',
     ] };
   };
   const choices = await listSyncFizzyColumns(credentials, board.id, request);
-  assert.deepEqual(choices.map(choice => choice.id), ['board1/qa', 'board1/review', 'board1/done']);
+  assert.deepEqual(choices.map(choice => choice.id), ['board1/qa', 'board1/review', 'board1/done', 'board1/~']);
   assert.ok(choices[0].name.endsWith(' (qa)'));
   assert.ok(choices[1].name.endsWith(' (review)'));
   assert.equal(choices[0].name.length, 300);
@@ -464,4 +475,29 @@ test('Fizzy Sync suggestions require a numeric account path and a single board I
     assert.equal(plan(url), undefined);
   }
   for (const id of ['', 'board1/qa', 'a'.repeat(65), 42]) assert.equal(plan(credentials.url, id), undefined);
+});
+
+test('Fizzy maps explicit null columns across pages and states without claiming omitted data', async () => {
+  const { fetchForSync, listSyncFizzyColumns } = await import('../models/lib/apiImport/fizzyapi.js');
+  const { normalizeSyncSource, mappedListSourceKeyPattern, syncSourceKey } = require('../models/lib/listSyncSourceIdentity.js');
+  const key = projectKey => syncSourceKey(normalizeSyncSource({ type: 'fizzyapi', url: credentials.url, projectKey }));
+  assert.match(key('board1/~'), new RegExp(mappedListSourceKeyPattern(key('board1/qa'))));
+  assert.match(key('board1/qa'), new RegExp(mappedListSourceKeyPattern(key('board1/~'))));
+  assert.doesNotMatch(key('board2/qa'), new RegExp(mappedListSourceKeyPattern(key('board1/~'))));
+  assert.throws(() => key('board1/~~'));
+  const { request } = requestFixture();
+  const read = async (address, options) => {
+    const result = await request(address, options);
+    const { pathname } = new URL(address);
+    if (pathname.endsWith('/columns')) return { data: [...result.data, { id: 'real', name: 'column=null' }] };
+    if (pathname !== '/42/cards') return result;
+    return { ...result, data: result.data.map(item => item.id === 'cardA' ? { ...item, column: {} }
+      : item.id === 'cardD' ? item : { ...item, column: null }) };
+  };
+  const choices = await listSyncFizzyColumns(credentials, board.id, read);
+  assert.equal(new Set(choices.map(choice => choice.name)).size, choices.length);
+  const data = await fetchForSync(credentials, 'board1/~', read);
+  assert.deepEqual(data.tasks.map(card => [card.id, card.column]), [['cardB', null], ['cardC', null]]);
+  assert.deepEqual((await fetchForSync(credentials, 'board1/qa', read)).tasks, []);
+  await assert.rejects(() => fetchForSync(credentials, 'board1/~~', read), /Choose a Fizzy board/);
 });

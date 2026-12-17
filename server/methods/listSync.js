@@ -276,7 +276,7 @@ const boardSyncTargetPatterns = {
   vikunjaapi: /^[1-9]\d{0,14}(?:\/[1-9]\d{0,14}\/(?:[1-9]\d{0,14}|rule-[a-f0-9]{64}))?$/,
   taiga: /^[1-9]\d{0,15}(?:\/(?:userstories|tasks|issues|epics)\/[1-9]\d{0,15})?$/,
   redmineapi: /^[1-9]\d{0,14}(?:\/[1-9]\d{0,14})?$/,
-  fizzyapi: /^[a-z0-9]{1,64}(?:\/[a-z0-9]{1,64})?$/i,
+  fizzyapi: /^[a-z0-9]{1,64}(?:\/(?:[a-z0-9]{1,64}|~))?$/i,
   businessmapapi: /^[1-9]\d{0,14}(?:\/[1-9]\d{0,14})?$/,
   quireapi: /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}(?:\/(?:0|[1-9]\d{0,15}))?$/,
   meistertaskapi: /^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/,

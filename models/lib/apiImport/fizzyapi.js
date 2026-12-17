@@ -2,6 +2,8 @@ import { parseDocument } from 'htmlparser2';
 
 import { fizzyAttachmentPath } from '../fizzyAttachmentPath.js';
 
+// Local mapping key outside the alphabet of Fizzy column IDs.
+const NO_COLUMN = '~';
 const MAX_PAGES = 200;
 const MAX_ROWS = 20000;
 const MAX_ASSIGNEE_QUERIES = 200;
@@ -174,7 +176,7 @@ export function fetch(credentials, boardId, request, fields) {
 
 export async function fetchForSync(credentials, target, request, fields) {
   const [boardId, columnId, extra] = String(target || '').split('/');
-  if (extra !== undefined || (columnId !== undefined && !validId(columnId))) throw new Error('Choose a Fizzy board or board/column');
+  if (extra !== undefined || (columnId !== undefined && columnId !== NO_COLUMN && !validId(columnId))) throw new Error('Choose a Fizzy board or board/column');
   return fetchBoard(credentials, boardId, request, fields || ['title'], fields?.includes('fizzyPeople'), columnId);
 }
 
@@ -188,6 +190,7 @@ async function boardColumns(client, boardId) {
 
 export async function listSyncFizzyColumns(credentials, boardId, request) {
   const { columns } = await boardColumns(fizzyClient(credentials, request), boardId);
+  columns.push({ id: NO_COLUMN, name: 'column=null' });
   const counts = new Map();
   for (const { name } of columns) counts.set(name, (counts.get(name) || 0) + 1);
   return columns.map(({ id, name }) => {
@@ -200,7 +203,7 @@ async function fetchBoard(credentials, boardId, request, fields, syncPeople = fa
   const client = fizzyClient(credentials, request);
   const { sourceBoard, columns } = await boardColumns(client, boardId);
   const columnsById = new Map(columns.map(column => [column.id, column]));
-  if (columnId && !columnsById.has(columnId)) throw new Error('Fizzy did not confirm the column');
+  if (columnId && columnId !== NO_COLUMN && !columnsById.has(columnId)) throw new Error('Fizzy did not confirm the column');
   // Fizzy's default result excludes both closed and postponed cards.
   const visibleCards = [];
   for (const indexed_by of ['all', 'closed', 'not_now']) {
@@ -215,7 +218,9 @@ async function fetchBoard(credentials, boardId, request, fields, syncPeople = fa
     }
     ids.add(card.id);
   }
-  const cards = columnId ? visibleCards.filter(card => card.column?.id === columnId) : visibleCards;
+  // An omitted or malformed column cannot confirm a move.
+  const cards = columnId ? visibleCards.filter(card =>
+    columnId === NO_COLUMN ? card.column === null : card.column?.id === columnId) : visibleCards;
   const memberSnapshots = new Map();
   const importPeople = !fields?.length || fields.includes('people');
   if (importPeople || syncPeople) await expandCardAssignees(client, boardId, cards);
@@ -237,7 +242,7 @@ async function fetchBoard(credentials, boardId, request, fields, syncPeople = fa
       (validId(reported?.id) && validName(reported.name) ? { id: reported.id, name: reported.name.trim() } : undefined);
     return { id, title, description, tags, closed, postponed, created_at, last_active_at,
       ...(assignees?.length ? { assignees } : {}),
-      ...(column ? { column } : {}),
+      ...(column || reported === null ? { column: column ?? null } : {}),
     };
   });
   if (!fields?.length || fields.includes('checklists')) {

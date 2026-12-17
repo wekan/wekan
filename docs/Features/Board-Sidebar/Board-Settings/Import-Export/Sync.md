@@ -238,8 +238,10 @@ For Fizzy, enter the account URL with its numeric account path and an
 access token. Look up boards, then choose a board in **Project key** and
 look up its columns. Assign a column using its `board/column` ID. Sync
 keeps the existing card, checklist steps, and copied files when Fizzy
-confirms the destination column. A card without a reported column stays
-in its current WeKan list. A whole-board mapping blocks column mappings
+confirms the destination column. Choose `column=null` (`board/~`) to map
+cards with an explicitly cleared column to a separate list, regardless
+of their state. If Fizzy omits the column, the card stays in its current
+WeKan list. A whole-board mapping blocks column mappings
 for that Fizzy board.
 For Businessmap, enter the HTTPS address of your account
 on kanbanize.com and an API key. Look up boards, then look up the
