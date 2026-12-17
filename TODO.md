@@ -648,7 +648,9 @@ not have:
   dates and local edits. Share a task across lists with different workflows and
   verify the home-list status mapping and whole-list visibility.
 - Verify Asana section mappings on live projects in list and board views.
-  Move a task with inherited subtasks and memberships in several projects.
+  Import a task with inherited subtasks and memberships in several projects.
+  Before the first Sync, rename the task and a subtask, clear the task’s
+  dates and move it to another section in just one project.
   Sync the old section first. Check that the destination keeps the card
   IDs, parent link, and local edits, and that other projects' cards stay put.
 - Verify Plane workflow state mappings against a live API v2 workspace.

@@ -305,7 +305,7 @@ export class KanboardCreator {
       // Keep the values read by the API import
       // so the normal three-way merge can distinguish a rename from a local edit.
       if ([
-        'azuredevopsapi', 'businessmapapi', 'clickupapi', 'kanbanflow', 'linearapi', 'meistertaskapi', 'mondayapi',
+        'asana', 'azuredevopsapi', 'businessmapapi', 'clickupapi', 'kanbanflow', 'linearapi', 'meistertaskapi', 'mondayapi',
         'mslistsapi', 'notionapi', 'onenote', 'openproject', 'planeapi',
         'plannerapi', 'quireapi', 'taiga', 'teamworkapi', 'ticktickapi', 'todoistapi', 'wrikeapi', 'youtrackapi', 'zenkit',
       ].includes(cardToCreate.syncSourceType)) {
@@ -320,6 +320,10 @@ export class KanboardCreator {
             ? { dueDate: task.dueDate } : {}),
           ...(typeof task.due_complete === 'boolean' ? { dueComplete: task.due_complete } : {}),
         };
+        if (cardToCreate.syncSourceType === 'asana') {
+          if (plan.card.startAt) cardToCreate.syncLastSource.startDate = plan.card.startAt.toISOString();
+          if (plan.card.dueAt) cardToCreate.syncLastSource.dueDate = plan.card.dueAt.toISOString();
+        }
         if (typeof task.description === 'string') {
           if (cardToCreate.syncSourceType !== 'notionapi') {
             cardToCreate.syncLastSource.description = plan.card.description;

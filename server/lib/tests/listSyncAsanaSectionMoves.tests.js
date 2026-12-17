@@ -8,7 +8,7 @@ import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
-import { fetchForSync } from '/models/lib/apiImport/asana';
+import { fetch as fetchSource, fetchForSync } from '/models/lib/apiImport/asana';
 import { syncOneList } from '/server/listSync';
 
 describe('Asana mapped section List Sync', function () {
@@ -16,8 +16,17 @@ describe('Asana mapped section List Sync', function () {
 
   it('moves tasks with inherited subtasks and keeps another project independent', async function () {
     if (!Meteor.isAppTest) this.skip();
-    const [actor, boardId, lane, readyList, doneList, otherList] = Array.from({ length: 6 }, () => Random.id());
-    const listIds = [readyList, doneList, otherList];
+    await checkMove(false);
+  });
+
+  it('moves an imported task and inherited subtask after renames and date clears before first Sync', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    await checkMove(true);
+  });
+
+  async function checkMove(imported) {
+    let [actor, boardId, lane, readyList, doneList, otherList] = Array.from({ length: 6 }, () => Random.id());
+    const listIds = [otherList];
     const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
     const project = { gid: '90', name: 'Release project' };
@@ -30,6 +39,11 @@ describe('Asana mapped section List Sync', function () {
     const task = { gid: '91', name: 'Release notes', memberships: [
       membership(project, ready), membership(otherProject, otherSection),
     ], num_subtasks: 1, completed: false };
+    const fields = ['title', 'description', 'startDate', 'dueDate', 'subtasks'];
+    const seed = { gid: '93', name: 'Published release', memberships: [membership(project, done)], num_subtasks: 0 };
+    task.start_on = '2027-01-02';
+    task.due_at = '2027-01-03T10:00:00Z';
+    child.notes = 'Source note';
     let visible = true;
     const url = 'https://app.asana.com';
     const page = data => ({ data: structuredClone(data), next_page: null });
@@ -43,7 +57,10 @@ describe('Asana mapped section List Sync', function () {
       assert.ok(id);
       const isPrimary = id === project.gid;
       if (resource === 'sections') return page(isPrimary ? [ready, done] : [otherSection]);
-      if (resource === 'tasks') return page(isPrimary && !visible ? [] : [task]);
+      if (resource === 'tasks') {
+        if (isPrimary && !visible) return page([]);
+        return page(imported && isPrimary ? [task, seed] : [task]);
+      }
       return { data: isPrimary ? project : otherProject };
     };
     const fetchers = { asana: (source, credential) => fetchForSync(credential, source.projectKey, request, source.fields) };
@@ -55,20 +72,29 @@ describe('Asana mapped section List Sync', function () {
     const card = id => Cards.rawCollection().findOne({ _id: id });
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'asana-' + actor, profile: {} });
-      await Boards.rawCollection().insertOne({ _id: boardId, title: 'Section mappings', permission: 'private', archived: false,
-        members: [{ userId: actor, isAdmin: true, isActive: true }] });
-      await Swimlanes.rawCollection().insertOne({ _id: lane, boardId, title: 'Work', archived: false, sort: 0 });
+      const call = (name, ...args) => as(() => Meteor.server.method_handlers[name].call(invocation, ...args));
+      if (imported) {
+        const snapshot = await fetchSource({ token: 'fixture' }, project.gid, request, ['description', 'dates', 'subtasks']);
+        boardId = await call('importBoard', snapshot, { apiImportProject: project.gid, apiImportUrl: url }, 'asana', undefined);
+        const lists = await Lists.rawCollection().find({ boardId }).sort({ sort: 1 }).toArray();
+        readyList = lists[0]._id;
+        doneList = lists[1]._id;
+        lane = lists[0].swimlaneId;
+      } else {
+        await Boards.rawCollection().insertOne({ _id: boardId, title: 'Section mappings', permission: 'private', archived: false,
+          members: [{ userId: actor, isAdmin: true, isActive: true }] });
+        await Swimlanes.rawCollection().insertOne({ _id: lane, boardId, title: 'Work', archived: false, sort: 0 });
+      }
+      listIds.push(readyList, doneList);
       for (const [listId, sourceProject, section] of [
         [readyList, project, ready], [doneList, project, done], [otherList, otherProject, otherSection],
       ]) {
-        await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
+        if (!imported || listId === otherList) await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
         const projectKey = sourceProject.gid + '/' + section.gid;
-        await as(() => Meteor.server.method_handlers.setListSyncSource.call(invocation, listId, {
-          type: 'asana', url, projectKey, token: 'fixture', fields: ['title', 'subtasks'],
-        }));
+        if (imported && listId !== otherList) assert.equal((await call('listSyncImportSource', listId)).projectKey, projectKey);
+        await call('setListSyncSource', listId, { type: 'asana', url, projectKey, token: 'fixture', fields });
       }
-      const initial = await run(readyList);
-      assert.equal(initial.created, 2, JSON.stringify(initial));
+      if (!imported) assert.equal((await run(readyList)).created, 2);
       assert.equal((await run(otherList)).created, 2);
       const otherCard = await Cards.rawCollection().findOne({ boardId, listId: otherList, syncExternalId: task.gid });
       const originals = await rows();
@@ -77,6 +103,10 @@ describe('Asana mapped section List Sync', function () {
       assert.equal(originalChild.parentId, original._id);
       await Cards.rawCollection().updateOne({ _id: originalChild._id }, { $set: { description: 'Local note' } });
 
+      assert.ok(original.startAt && original.dueAt);
+      task.start_on = task.start_at = task.due_on = task.due_at = null;
+      task.name = 'Published notes';
+      child.name = 'Published notices';
       done.name = 'Published';
       task.memberships[0] = membership(project, done);
       assert.equal((await run(readyList)).archived, 0);
@@ -97,7 +127,11 @@ describe('Asana mapped section List Sync', function () {
         row.syncSourceKey === JSON.stringify(['asana', url, project.gid + '/' + done.gid])));
       assert.equal((await card(originalChild._id)).parentId, original._id);
       assert.equal((await card(originalChild._id)).description, 'Local note');
-      assert.equal((await card(otherCard._id)).listId, otherList);
+      const updated = await card(original._id);
+      assert.equal(updated.title, task.name);
+      assert.ok(!updated.startAt && !updated.dueAt);
+      assert.equal((await card(originalChild._id)).title, child.name);
+      assert.deepEqual(await card(otherCard._id), otherCard);
       assert.equal((await run(doneList)).moved, undefined);
 
       task.memberships[0] = membership(project, ready);
@@ -114,5 +148,5 @@ describe('Asana mapped section List Sync', function () {
       await Boards.rawCollection().deleteOne({ _id: boardId });
       await Meteor.users.rawCollection().deleteOne({ _id: actor });
     }
-  });
+  }
 });
