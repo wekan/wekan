@@ -819,6 +819,27 @@ async function main() {
     assert.equal(exportedPoints._embedded.elements[0].storyPoints, null);
     assert.deepEqual(parseOpenProject(exportedPoints).tasks[0].custom_fields, clearedPoints.custom_fields);
 
+    const longText = 'x'.repeat(9999) + '🚀' + 'y'.repeat(55535);
+    const longDocument = { _embedded: { ...scalarDocument._embedded, elements: [
+      { id: 8, subject: 'Long values', customField4: longText, customField10: { raw: longText } },
+    ] } };
+    const [longTask] = parseOpenProject(longDocument).tasks;
+    const planned = planImportedCustomFields([longTask]);
+    const stored = Object.fromEntries(importedCustomFieldValues(longTask, planned.fields).map(({ name, value }) => [name, value]));
+    assert.deepEqual(stored, { Summary: longText, Notes: longText });
+    const longExport = formatters.openproject({ items: [{ cardId: 'long', title: 'Long values',
+      customFields: stored, customFieldTypes: longTask.custom_field_types }] });
+    assert.deepEqual(parseOpenProject(longExport).tasks[0].custom_fields, stored);
+    const synced = parseOpenProject(longDocument, undefined, { forSync: true }).tasks[0];
+    assert.equal(synced.openProjectScalarSelections.Notes.value, longText);
+    longDocument._embedded.elements[0].customField10.raw += '!';
+    for (const forSync of [false, true]) {
+      const oversized = parseOpenProject(longDocument, undefined, { forSync });
+      assert.deepEqual(oversized.tasks[0].custom_fields, { Summary: longText });
+      assert.equal(oversized.tasks[0].openProjectScalarSelections.Notes, undefined);
+      assert.deepEqual(oversized.unsupported.map(loss => loss.path), ['/_embedded/elements/0/customField10']);
+    }
+
     const invalidScalars = parseOpenProject({ _embedded: { ...scalarDocument._embedded,
       elements: [{ id: 4, subject: 'Malformed scalar values', customField1: 1.5, customField3: 'false',
         customField5: '', customField7: '2028-02-30', customField10: '**Missing raw wrapper**' }],

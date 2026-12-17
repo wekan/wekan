@@ -362,6 +362,7 @@ export function importedCustomFieldName(name) {
   return String(name).trim().slice(0, MAX_CUSTOM_FIELD_NAME);
 }
 export const MAX_CUSTOM_FIELD_TEXT = 10000;
+export const MAX_OPENPROJECT_TEXT = 65536;
 const DEPENDENCY_TYPES = ['related-to', 'blocks', 'is-blocked-by', 'fixes', 'is-fixed-by', 'duplicates', 'is-duplicated-by'];
 
 const openProjectScalarTypes = new Map([
@@ -384,7 +385,10 @@ function explicitImportScalarType(hint, value) {
   return undefined;
 }
 
-function customFieldValue(value) {
+function customFieldValue(value, hint) {
+  if (typeof value === 'string' && value && (hint === 'String' || hint === 'openProjectFormattable')) {
+    return value.length <= MAX_OPENPROJECT_TEXT ? value : undefined;
+  }
   if (value === undefined || value === null || value === '') return undefined;
   if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
   if (typeof value === 'boolean') return value;
@@ -448,7 +452,7 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
       const catalog = catalogs[rawName];
       const hasCatalog = Array.isArray(catalog?.choices) && catalog.choices.length > 0;
       const name = importedCustomFieldName(rawName);
-      const value = customFieldValue(rawValue);
+      const value = customFieldValue(rawValue, task.custom_field_types?.[rawName]);
       const hint = task.custom_field_types?.[rawName] || (hasCatalog ? catalog.type : undefined);
       const emptyChoice = isEmptyDropdownValue(hint, rawValue);
       const stringTemplate = hint === 'stringtemplate' && isPortableStringTemplateValue(rawValue);
@@ -652,7 +656,7 @@ export function importedCustomFieldValues(task, fields) {
   const out = [];
   for (const [rawName, rawValue] of Object.entries(source)) {
     const field = byName.get(importedCustomFieldName(rawName));
-    let value = customFieldValue(rawValue);
+    let value = customFieldValue(rawValue, task.custom_field_types?.[rawName]);
     if (!field) continue;
     const hint = task.custom_field_types?.[rawName];
     if (explicitImportScalarType(hint, rawValue) === field.type || (isEmptyDropdownValue(hint, rawValue) &&

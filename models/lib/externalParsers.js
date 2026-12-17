@@ -8,7 +8,7 @@ import { jiraImportListName } from './jiraScrumMetadata.js';
 import { parseAzureDevOpsApi } from './azureDevOpsApiFormat.js';
 import { jiraImportTitle, jiraPortableSwimlane } from './jiraIssueExtras.js';
 import { jiraIssueReferenceResolver } from './jiraIssueDependencies.js';
-import { importedBoardAppearance, importedColor, importedContainerColors, importedListFlow, importedListLimits, isPortableStringTemplateValue, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
+import { importedBoardAppearance, importedColor, importedContainerColors, importedListFlow, importedListLimits, isPortableStringTemplateValue, MAX_OPENPROJECT_TEXT } from './importedTaskPlan.js';
 import { ALLOWED_COLORS } from '../../config/const.js';
 import { RECURRENCES } from './recurrenceMap.js';
 import { openProjectDistinctFieldNames, openProjectSchemaFieldName } from './openProjectFieldNames.js';
@@ -583,10 +583,7 @@ function openProjectScalarSelection(type, value) {
     if (type === 'Boolean' && typeof value !== 'boolean') return undefined;
     if (type === 'Date' && !isCalendarDate(value)) return undefined;
     if (type === 'DateTime' && !validOpenProjectTimestamp(value)) return undefined;
-    if (localType === 'text') {
-      if (typeof value !== 'string') return undefined;
-      value = value.slice(0, MAX_CUSTOM_FIELD_TEXT);
-    }
+    if (localType === 'text' && typeof value !== 'string') return undefined;
   }
   return { type, localType, value };
 }
@@ -773,6 +770,11 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
         const selection = openProjectScalarSelection(property.type, value);
         if (!selection) {
           unsupported.push({ path: `${at}/${key}`, reason: 'Value does not match the OpenProject scalar field type.' });
+          return;
+        }
+        // A clipped value must never become the baseline for the next Sync.
+        if (selection.localType === 'text' && selection.value?.length > MAX_OPENPROJECT_TEXT) {
+          unsupported.push({ path: `${at}/${key}`, reason: `OpenProject text exceeds ${MAX_OPENPROJECT_TEXT} UTF-16 code units.` });
           return;
         }
         scalarSelections[resolvedFieldName(key)] = { ...selection, key };

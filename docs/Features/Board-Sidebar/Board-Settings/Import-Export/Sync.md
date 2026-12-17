@@ -788,6 +788,9 @@ with the same name and a compatible type. If more than one board field is
 compatible, Sync leaves their values alone. Card and swimlane Sync can add
 newly selected choices to matching board-local dropdowns. List Sync also
 refreshes catalog metadata and adds choices beyond the selected cards.
+OpenProject String and Formattable custom fields support up to 65,536
+UTF-16 code units each. Import reports longer values as unsupported.
+Sync skips those values and keeps the existing card text.
 An explicit null clears the card's scalar value. Missing or invalid values
 leave the current value intact.
 
