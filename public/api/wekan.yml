@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.69
+  version: v13.70
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -6530,6 +6530,7 @@ definitions:
         enum:
           - jira
           - openproject
+          - taiga
           - ticktickapi
           - youtrackapi
           - azuredevopsapi
@@ -9540,6 +9541,18 @@ definitions:
         type: boolean
       jiraCascade:
         type: boolean
+      jiraVersion:
+        type: boolean
+      jiraVersions:
+        type: boolean
+      jiraSelect:
+        type: boolean
+      jiraMultiSelect:
+        type: boolean
+      jiraRadio:
+        type: boolean
+      jiraCheckboxes:
+        type: boolean
       jiraLabels:
         type: boolean
       jiraSourceFieldName:
@@ -9571,6 +9584,8 @@ definitions:
           - custom_field_items
           - custom_options
       openProjectCommentKey:
+        type: string
+      openProjectPairName:
         type: string
       openProjectDateOnly:
         type: boolean
