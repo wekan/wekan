@@ -338,7 +338,10 @@ list spanning at least two pages. Set `WEKAN_LIVE_MSLISTS_CHOICE_COLUMN`
 to a choice column UUID to compare the item IDs in two case-sensitive
 choice mappings and an empty mapping with the full-list read. Populate
 both choices, such as `Review` and `review`, and include an item whose
-field Graph returns as null. Keep the fixture stable during these reads.
+field Graph returns as null. When this is the recognized status column,
+the check compares imported mappings and item placement with Board Sync
+discovery. Include an unused choice. Repeat with one missing status to
+check the whole-list fallback. Keep the fixture stable during each run.
 To verify card movement, separately change an item’s choice in SharePoint
 and run Sync on the destination WeKan list.
 

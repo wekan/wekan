@@ -55,7 +55,11 @@ button column to different WeKan lists. If an item changes to another
 mapped value, Sync moves its existing card with its local data. Values
 are case-sensitive and tied to the source column. The empty mapping
 only includes items whose Graph response explicitly returns an empty
-value. If you rename a choice, select the new value in the mapping.
+value. A choice literally named `(empty)` stays separate from a null
+value. If two choice columns have the same display name, the picker adds
+their internal column names. Long labels keep both ends and receive a
+number if needed to distinguish them. If you rename a choice, select the
+new value in the mapping.
 
 Enable **Write back** with a token that has `Sites.ReadWrite.All` to send
 changes to selected titles, plain-text descriptions and start or due

@@ -1,6 +1,7 @@
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { list, fetch as fetchList, fetchForSync, listSyncMsListsChoices } from '../../models/lib/apiImport/mslistsapi.js';
-import { parseMsListsApi } from '../../models/lib/msListsApiFormat.js';
+import { list, fetch as fetchList, fetchForSync, listSyncMsListsChoices, msListsImportMapping } from '../../models/lib/apiImport/mslistsapi.js';
+import { msListsColumnMapping, parseMsListsApi } from '../../models/lib/msListsApiFormat.js';
 import { planListSyncReconcile } from '../../models/lib/listSyncReconcile.js';
 
 async function readJson(address, { method, headers }) {
@@ -22,8 +23,24 @@ async function verifyChoices(document, columnId, credentials, request) {
 
   const prefix = document.id + '/' + columnId + '/';
   const targets = (await listSyncMsListsChoices(credentials, document.id, request)).filter(row => row.id.startsWith(prefix));
+  const targetId = value => prefix + (value === null ? '~' : createHash('sha256').update(value).digest('hex'));
+  if (msListsColumnMapping(document.columns).status === column.name) {
+    const imported = msListsImportMapping(document, parseMsListsApi(document).tasks);
+    const known = new Set([...column.choice.choices, null]);
+    const complete = document.items.every(item => Object.hasOwn(item.fields, column.name) &&
+      known.has(item.fields[column.name]));
+    assert.equal(Boolean(imported), complete, 'Unexpected whole-list or mapped import.');
+    if (imported) {
+      const key = title => document.id + '/' + imported.importStatusIds[title];
+      assert.deepEqual(imported.columns.map(row => key(row.title)).sort(), targets.map(row => row.id).sort(),
+        'Imported status mappings differ from Board Sync discovery.');
+      const byId = new Map(document.items.map(item => [item.id, targetId(item.fields[column.name])]));
+      assert.ok(imported.tasks.every(task => key(task.column_name) === byId.get(task.externalId)),
+        'An imported item was assigned to the wrong choice.');
+    }
+  }
   for (const value of [first, second, null]) {
-    const target = targets.find(row => value === null ? row.id === prefix + '~' : row.name === column.displayName + ' / ' + value);
+    const target = targets.find(row => row.id === targetId(value));
     assert.ok(target, 'Choice discovery did not return a fixture value.');
     const scoped = await fetchForSync(credentials, target.id, request);
     const actual = parseMsListsApi(scoped, { forSync: true }).tasks.map(task => task.externalId).sort();

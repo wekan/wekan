@@ -287,6 +287,7 @@ test('the Microsoft Lists live check compares scoped and unscoped item IDs with 
   const next = selected + '/items?$skiptoken=page2';
   let reads = 0;
   let changed = false;
+  let complete = false;
   const read = async (address, options) => {
     assert.equal(options.method, 'GET');
     assert.equal(options.headers.Authorization, 'Bearer fixture');
@@ -297,7 +298,7 @@ test('the Microsoft Lists live check compares scoped and unscoped item IDs with 
     if (address === next) return { value: [
       { id: '2', fields: { Title: 'Second', Progress: 'review' } },
       { id: '3', fields: { Title: 'Third', Progress: null } },
-      { id: '4', fields: { Title: 'Fourth' } },
+      { id: '4', fields: { Title: 'Fourth', ...(complete ? { Progress: 'Review' } : {}) } },
     ] };
     assert.equal(address, selected + '/items?$expand=fields');
     reads++;
@@ -309,6 +310,9 @@ test('the Microsoft Lists live check compares scoped and unscoped item IDs with 
   assert.equal(reads, 0);
   assert.equal(await liveCheck({ env, log, read }), 'passed');
   assert.equal(reads, 4);
+  complete = true;
+  column.choice.choices.push('Unused');
+  assert.equal(await liveCheck({ env, log, read }), 'passed');
   reads = 0;
   changed = true;
   await assert.rejects(liveCheck({ env, log, read }), /differ from the full-list read/);
@@ -342,4 +346,29 @@ test('Microsoft Lists import maps complete status catalogs and leaves uncertain 
     assert.equal(msListsImportMapping({ ...snapshot, columns }, parsed.tasks), undefined);
   }
   assert.ok(parsed.tasks.every(task => task.column_name === 'Items'));
+});
+
+test('Microsoft Lists picker distinguishes empty values, same-name columns and truncated labels', async () => {
+  const { listSyncMsListsChoices } = await import('../models/lib/apiImport/mslistsapi.js');
+  const long = 'a'.repeat(290) + '😀';
+  const columns = ['Progress', 'Approval'].map((name, index) => ({
+    id: '00000000-0000-0000-0000-00000000000' + (index + 1), name, displayName: 'Status',
+    choice: { displayAs: 'dropDownMenu', choices: ['(empty)', '(empty) value', '(empty) (2)', long + 'A', long + 'B', long + 'A' + long, long + 'B' + long] },
+  }));
+  const request = async address => {
+    if (address === siteLookup) return { id: 'site-id' };
+    if (address === selected + '/columns') return { value: columns };
+    return { id: listId, displayName: 'Work', list: { template: 'genericList' } };
+  };
+  const choices = await listSyncMsListsChoices(credentials, listId, request);
+  assert.equal(choices.length, 16);
+  assert.equal(new Set(choices.map(row => row.name.slice(0, 300))).size, choices.length);
+  for (const { id, name } of choices) {
+    assert.ok(name.length <= 300 && name.isWellFormed());
+    assert.ok(name.includes(id.includes(columns[0].id) ? 'Progress' : 'Approval'));
+    if (id.endsWith('/~')) assert.ok(name.includes('(empty) (3)'));
+  }
+  columns.reverse();
+  assert.deepEqual(new Map((await listSyncMsListsChoices(credentials, listId, request)).map(row => [row.id, row.name])),
+    new Map(choices.map(row => [row.id, row.name])));
 });
