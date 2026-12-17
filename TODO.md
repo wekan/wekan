@@ -539,8 +539,9 @@ Completed import, export and sync changes are recorded in the
   scalar and linked fields with comments to a project
   where the field numbers differ. Check the values and comments, including
   a read-only comment and a choice missing from the destination. Change
-  the allowed choices between lookup and preview and confirm that the
-  export skips both the affected field and its comment. Check a
+  allowed choices on the live service between lookup and preview while
+  keeping the catalog URL unchanged. Confirm that export skips both
+  the affected field and its comment. Check a
   field and comment with the same name both after renumbering and when
   the API omits the comment.
   Add typed export and write-back for other fields whose forms permit edits.

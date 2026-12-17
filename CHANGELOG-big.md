@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/52551c8bf4e9cc0518c448556b02a79524b20bcb">Refresh OpenProject choices when a form reuses a catalog URL</a>. Thanks to xet7.</summary>
+
+Export checks linked options, versions, hierarchies and people again
+when the preview returns a schema. If the choice no longer matches,
+WeKan skips the field and its comment. Sync rechecks linked versions
+and hierarchies before accepting a combined edit.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/fe400bad725da2491a1ae33274a9430ef26335f9">Export OpenProject hierarchies as Jira cascading selects</a>. Thanks to xet7.</summary>
 
 Jira API and JSON exports preserve the parent of a selected child in
