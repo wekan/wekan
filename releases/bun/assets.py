@@ -225,9 +225,7 @@ if __name__ == '__main__':
         for item, executable in single_file_assets(tag):
             archive = asset_name(tag, item['target'])
             # Recovered single files have been tested alongside their ZIPs.
-            staged = ((tag == 'v13.56' and item['platform'] in ('linux', 'darwin'))
-                      or (tag == 'v13.67' and (item['platform'] == 'darwin'
-                                                or item['target'] in ('linux-arm64', 'linux-arm64-musl'))))
+            staged = tag in ('v13.56', 'v13.67') and item['platform'] in ('linux', 'darwin')
             if (staged or {archive, archive + '.sha256sum'} <= published
                     or executable in published or executable + '.sha256sum' in published):
                 print(f"bun-single-file {item['target']} {executable} sums")

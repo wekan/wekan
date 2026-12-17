@@ -79,16 +79,15 @@ class BunReleaseTests(unittest.TestCase):
                 input='\n'.join(names), capture_output=True, text=True, check=True)
             return [line.split()[1] for line in result.stdout.splitlines()]
 
-        self.assertEqual(set(expected('v13.56', [])), {
+        staged = [
             'linux-x64', 'linux-arm64', 'linux-x64-musl', 'linux-arm64-musl',
             'macos-x64', 'macos-arm64',
-        })
-        for names in ([], ['wekan-13.67-bun-macos-arm64-single-file.sha256sum']):
-            self.assertCountEqual(expected('v13.67', names), [
-                'macos-x64', 'macos-arm64', 'linux-arm64', 'linux-arm64-musl',
-            ])
+        ]
+        for version in ('13.56', '13.67'):
+            for names in ([], [f'wekan-{version}-bun-{target}-single-file.sha256sum' for target in staged]):
+                self.assertCountEqual(expected('v' + version, names), staged)
         self.assertEqual(expected('v13.68', []), [])
-        for version, count in [('13.56', 6), ('13.67', 4), ('13.68', 0)]:
+        for version, count in [('13.56', 6), ('13.67', 6), ('13.68', 0)]:
             inventory = subprocess.check_output(
                 ['bash', 'releases/expected-assets.sh', version], cwd=ROOT, text=True)
             self.assertEqual(sum(row.startswith('bun-single-file ') for row in inventory.splitlines()), count)
