@@ -260,6 +260,21 @@ describe('Jira and OpenProject mapped status List Sync', function () {
         assert.equal(current._id, original._id);
         assert.equal(current.description, 'Local note');
         assert.match(current.title, /Publish release/);
+        if (repository) {
+          statusId = 'none';
+          title = 'Reconsider release';
+          assert.equal((await run(doneList)).archived, 0);
+          assert.equal((await row(doneList))._id, original._id);
+          const back = await run(readyList);
+          assert.equal(back.moved, 1, JSON.stringify(back));
+          assert.equal(back.created, 0);
+          assert.equal(await row(doneList), null);
+          const returned = await row(readyList);
+          assert.equal(returned._id, original._id);
+          assert.equal(returned.description, 'Local note');
+          assert.match(returned.title, /Reconsider release/);
+          assert.equal((await run(readyList)).moved || 0, 0);
+        }
         assert.equal((await row(queryList))._id, query._id);
         assert.equal(await Cards.rawCollection().countDocuments({ boardId }), 2);
       } finally {

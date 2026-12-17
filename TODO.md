@@ -391,7 +391,7 @@ Completed import, export and sync changes are recorded in the
   Import, Export and Sync with any program that can, choosing the program and
   typing its API key, token or password in the popup. Extend board-wide
   mapping to additional provider-specific filters.
-  - **GitHub, GitLab, Gitea and Forgejo** need a live check of milestone
+  - **GitHub and GitLab** need a live check of milestone
     mappings. Map issues without a milestone and a numbered milestone to
     separate lists. Add a local note, assign the issue, then clear the
     milestone again. Sync the origin first each time and check that the
