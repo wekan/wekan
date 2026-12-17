@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/bb13d2cbef657a4944d8b3d3b2e5952a42d331a5">Separate custom and system fields with matching names in JSON exports</a>. Thanks to xet7.</summary>
+
+Jira JSON gives imported custom fields a free numbered suffix when
+their names are reserved. OpenProject JSON keeps scheduled duration
+separate from same-name custom text and preserves Jira estimates as
+custom numbers, including zero and explicit clears.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/9ef700c26aec5233effac00159bc842da8ca0964">Protect imported custom values from same-name system field mappings</a>. Thanks to xet7.</summary>
 
 Jira and OpenProject Sync now ignore fields marked for other uses when
