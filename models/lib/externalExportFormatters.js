@@ -1205,7 +1205,7 @@ export const formatters = {
           ...(list(i.comments).length ? { comment: { comments: threadedComments(i.comments, jiraComment) } } : {}),
           ...Object.fromEntries(customFieldsOf(i).map(([name, value]) => {
             const type = i.customFieldTypes?.[name];
-            if (type === 'jiraVersion') return [fieldKey(name), value ? { name: value } : null];
+            if (type === 'jiraProject' || type === 'jiraVersion') return [fieldKey(name), value ? { name: value } : null];
             if (type === 'jiraVersions') return [fieldKey(name), value.map(version => ({ name: version }))];
             return [fieldKey(name), value];
           })),

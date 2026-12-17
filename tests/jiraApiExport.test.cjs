@@ -2393,6 +2393,7 @@ test('Jira JSON and API exports exclude ambiguous local option IDs before mappin
   const first = { _id: 'one', name: 'Spring' };
   const second = { _id: 'two', name: 'Summer' };
   for (const [type, kind, value, expected] of [
+    ['dropdown', 'jiraProject', 'one', 'Spring'],
     ['dropdown', 'jiraVersion', 'one', 'Spring'],
     ['dropdownMultiSelect', 'jiraLabels', ['one'], ['Spring']],
   ]) {
@@ -2408,7 +2409,7 @@ test('Jira JSON and API exports exclude ambiguous local option IDs before mappin
   }
 });
 
-test('Jira export matches plain dropdowns to unique project pickers and verifies the saved ID', async () => {
+test('Jira export matches plain and imported dropdowns to unique project pickers and verifies the saved ID', async () => {
   const { createJiraIssues, jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
   const customFieldValues = jiraExportCustomFields({ customFields: [{ _id: 'p', value: 'local' }] }, new Map([
     ['p', { name: 'Partner', type: 'dropdown', settings: { dropdownItems: [{ _id: 'local', name: 'Tools' }] } }],
@@ -2418,7 +2419,8 @@ test('Jira export matches plain dropdowns to unique project pickers and verifies
     schema: { type: 'project', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:project' } };
   for (const cloud of [true, false]) {
     const url = cloud ? 'https://example.atlassian.net' : 'https://jira.example.test/jira';
-    for (const [allowedValues, send, saved, duplicate] of [
+    for (const [allowedValues, send, saved, duplicate, typed] of [
+      [[project], true, '42', false, true],
       [[project], true, '42'], [[project], true, '41'],
       [[project, { ...project, id: '43' }], false], [undefined, false],
       [[{ ...project, archived: true }], false], [[{ ...project, deleted: true }], false],
@@ -2426,9 +2428,13 @@ test('Jira export matches plain dropdowns to unique project pickers and verifies
       [[project], false, undefined, true],
     ]) {
       const fields = [{ ...picker, allowedValues }];
+      if (typed) fields.push({ ...picker, fieldId: 'customfield_11',
+        schema: { type: 'option', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:select' },
+        allowedValues: [{ id: '84', value: 'Tools' }] });
       if (duplicate) fields.push({ ...picker, fieldId: 'customfield_11', allowedValues });
       const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
-        [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
+        [{ cardId: 'one', title: 'Card',
+          customFieldValues: typed ? [{ ...customFieldValues[0], type: 'jiraProject' }] : customFieldValues }], async (target, options) => {
           if (target.includes('/createmeta/')) {
             return { startAt: 0, total: fields.length, [cloud ? 'fields' : 'values']: fields };
           }

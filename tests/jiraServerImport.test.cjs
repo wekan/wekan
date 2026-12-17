@@ -3561,3 +3561,25 @@ require('node:test').test('Cloud code edits retain explicit wrapping and line-nu
     }
   }
 });
+
+require('node:test').test('Jira project pickers retain names and explicit clears through Jira JSON', async () => {
+  const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const picker = { type: 'project', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:project' };
+  const task = jiraIssueExtras({ key: 'P-1', fields: { summary: 'Projects',
+    customfield_10: { name: 'Tools', id: '98', key: 'OLD' }, customfield_11: null,
+    customfield_12: { id: '7' }, customfield_13: { name: '  ' }, customfield_14: { value: 'Tools' },
+  } }, {
+    names: { customfield_10: 'Partner', customfield_11: 'Previous', customfield_15: 'Omitted' },
+    schema: Object.fromEntries([10, 11, 12, 13, 14, 15].map(id => ['customfield_' + id, picker])),
+  });
+  assert.deepEqual(task.custom_fields, { Partner: 'Tools', Previous: '' });
+  assert.deepEqual(task.custom_field_types, { Partner: 'jiraProject', Previous: 'jiraProject' });
+  assert.equal(task.unsupported.length, 3);
+  const doc = formatters.jira({ board: { title: 'Projects' }, items: [{
+    cardId: 'card', title: 'Card', customFields: task.custom_fields, customFieldTypes: task.custom_field_types,
+  }] });
+  const restored = jiraIssueExtras(doc.issues[0], doc);
+  assert.deepEqual(restored.custom_fields, task.custom_fields);
+  assert.deepEqual(restored.custom_field_types, task.custom_field_types);
+});

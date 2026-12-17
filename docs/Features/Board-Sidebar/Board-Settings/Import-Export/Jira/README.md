@@ -247,6 +247,10 @@ From the [format coverage](../Format-Coverage.md) audit:
   priority, reporter/assignee, labels, components, versions, sprint/epic/parent
   links, subtasks, dates, estimates, comments, attachments and
   schema-described custom fields.
+- Jira single-project pickers keep their type and project name through
+  import and Jira JSON export. Explicit empty selections stay empty.
+  Export resolves the name on the destination site and ignores same-name
+  ordinary select fields for these imported pickers.
 - On issue creation, a plain WeKan dropdown can fill a same-name Jira
   single-project picker when there is no matching select field. Choose the
   exact project name. Export needs one matching entry in the picker's
