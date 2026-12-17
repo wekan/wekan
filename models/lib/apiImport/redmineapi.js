@@ -81,9 +81,9 @@ async function readComments(credentials, request, issues, projectId, forSync) {
   }
 }
 
-async function readProject(credentials, request, id) {
+async function readProject(credentials, request, id, withTrackers = false) {
   if (!validId(id)) throw new Error('Invalid Redmine project ID');
-  const { project } = await get(credentials, request, `projects/${id}`) || {};
+  const { project } = await get(credentials, request, `projects/${id}`, withTrackers ? { include: 'trackers' } : {}) || {};
   if (String(project?.id) !== String(id) || typeof project.name !== 'string') {
     throw new Error('Redmine did not return the selected project');
   }
@@ -98,16 +98,32 @@ async function readStatusCatalog(credentials, request) {
   return statuses;
 }
 
+const validTrackerId = id => (typeof id === 'string' || Number.isSafeInteger(id)) && validId(id);
+
+function projectTrackers(project) {
+  const rows = project.trackers ?? [];
+  if (!Array.isArray(rows) || rows.length > 1000 || rows.some(row => !validTrackerId(row?.id)) ||
+      new Set(rows.map(row => String(row.id))).size !== rows.length) {
+    throw new Error('Redmine returned an invalid tracker catalog');
+  }
+  return rows;
+}
+
 export async function listSyncRedmineStatuses(credentials, projectId, request) {
-  await readProject(credentials, request, projectId);
+  const project = await readProject(credentials, request, projectId, true);
   const statuses = await readStatusCatalog(credentials, request);
   if (!statuses) throw new Error('Redmine returned an invalid status catalog');
   return statuses.filter(status => typeof status.name === 'string' && status.name.trim())
-    .map(status => ({ id: projectId + '/' + status.id, name: status.name.trim() }));
+    .map(status => ({ id: projectId + '/' + status.id, name: status.name.trim() }))
+    .concat(projectTrackers(project).filter(row => typeof row.name === 'string' && row.name.trim())
+      .map(row => ({ id: projectId + '/tracker-' + row.id, name: row.name.trim() + ' (tracker-' + row.id + ')' })));
 }
 
-export async function fetch(credentials, id, request, fields, { forSync = false, statusId } = {}) {
-  const project = await readProject(credentials, request, id);
+export async function fetch(credentials, id, request, fields, { forSync = false, statusId, trackerId } = {}) {
+  const project = await readProject(credentials, request, id, Boolean(trackerId));
+  if (trackerId && !projectTrackers(project).some(row => String(row.id) === trackerId)) {
+    throw new Error('Redmine did not confirm the selected tracker');
+  }
   const scopedStatuses = statusId ? await readStatusCatalog(credentials, request) : undefined;
   if (statusId && !scopedStatuses?.some(status => String(status.id) === statusId)) {
     throw new Error('Redmine did not confirm the selected status');
@@ -117,17 +133,20 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     ...(!fields?.length || fields.includes('attachments') ? ['attachments'] : []),
   ].join(',');
   const issues = await readPages(credentials, request, 'issues', {
-    project_id: id, subproject_id: '!*', status_id: statusId || '*', sort: 'id:asc',
+    project_id: id, subproject_id: '!*', status_id: statusId || '*', ...(trackerId ? { tracker_id: trackerId } : {}), sort: 'id:asc',
     ...(include ? { include } : {}),
   });
   if (issues.some(issue => String(issue.project?.id) !== String(id) || typeof issue.subject !== 'string' || !issue.subject.trim())) {
     throw new Error('Redmine returned an invalid issue or an issue outside the selected project');
   }
+  if (trackerId && issues.some(issue => !validTrackerId(issue.tracker?.id) || String(issue.tracker.id) !== trackerId)) {
+    throw new Error('Redmine returned an issue outside the selected tracker');
+  }
   if (statusId && issues.some(issue => String(issue.status?.id) !== statusId)) {
     throw new Error('Redmine returned an issue outside the selected status');
   }
   if (!fields?.length || fields.includes('comments')) await readComments(credentials, request, issues, id, forSync);
-  const result = { project, issues, ...(forSync && statusId ? { syncStatusId: statusId } : {}) };
+  const result = { project, issues, ...(forSync && trackerId ? { syncTrackerId: trackerId } : {}), ...(forSync && statusId ? { syncStatusId: statusId } : {}) };
   if ((!fields?.length || fields.includes('dates') || fields.includes('dueComplete')) &&
       issues.some(issue => validId(issue.status?.id))) {
     const statuses = scopedStatuses || await readStatusCatalog(credentials, request).catch(error => {
@@ -179,15 +198,17 @@ async function readMemberSnapshots(credentials, request, issues) {
 }
 
 export async function fetchForSync(credentials, target, request, fields) {
-  const [id, statusId, extra] = String(target || '').split('/');
-  if (extra !== undefined || (statusId !== undefined && !validId(statusId))) {
-    throw new Error('Choose a Redmine project or project/status');
+  const [id, scope, extra] = String(target || '').split('/');
+  const trackerId = scope?.startsWith('tracker-') ? scope.slice(8) : undefined;
+  const statusId = trackerId === undefined ? scope : undefined;
+  if (extra !== undefined || (scope !== undefined && !validId(trackerId ?? statusId))) {
+    throw new Error('Choose a Redmine project, project/status or project/tracker-ID');
   }
   const dependencies = fields?.includes('dependencies');
   const data = await fetch(credentials, id, request,
     ['title', 'description', ...(dependencies ? ['dependencies'] : []),
       ...(fields?.includes('dueComplete') ? ['dueComplete'] : []),
-      ...(fields?.includes('comments') ? ['comments'] : [])], { forSync: true, statusId });
+      ...(fields?.includes('comments') ? ['comments'] : [])], { forSync: true, statusId, trackerId });
   // A missing relation array must not be mistaken for an upstream deletion.
   if (dependencies && data.issues.some(issue => !Array.isArray(issue.relations) ||
     issue.relations.some(relation => !validId(relation?.issue_id) || !validId(relation?.issue_to_id) ||

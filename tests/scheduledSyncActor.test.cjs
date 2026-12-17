@@ -163,6 +163,8 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
     Lists: { find: () => ({ fetchAsync: async () => [
       { _id: 'ready' }, { _id: 'done' },
       { _id: 'configured', syncSource: { ...config, statusId: '23', enabled: false } },
+      { _id: 'redmine-configured', syncSource: { type: 'redmineapi', url: 'https://redmine.example',
+        projectKey: '6/3', enabled: false } },
       { _id: 'github-configured', syncSource: { type: 'github', url: 'https://api.github.com',
         projectKey: 'WeKan/Existing', enabled: false } },
       { _id: 'github-milestone', syncSource: { type: 'github', url: 'https://api.github.com',
@@ -384,6 +386,20 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
     await assert.rejects(run(invalid), /invalid-sync-source/);
     await run(valid);
     assert.deepEqual(JSON.parse(JSON.stringify(writes)), [{ listId: 'ready', projectKey }]);
+  }
+
+  {
+    writes.length = 0;
+    const run = (first, second) => configureBoardSync.call({ userId: 'writer' }, 'board',
+      { type: 'redmineapi', url: 'https://redmine.example', projectKey: '', token: 'fixture', username: '' },
+      [{ listId: 'ready', projectKey: first }, { listId: 'done', projectKey: second }]);
+    for (const other of ['5', '5/2', '5/tracker-7']) {
+      await assert.rejects(run('5/tracker-7', other), /invalid-sync-source/);
+      await assert.rejects(run(other, '5/tracker-7'), /invalid-sync-source/);
+    }
+    await assert.rejects(run('5/tracker-7', '6/tracker-8'), /invalid-sync-source/);
+    await run('5/tracker-7', '5/tracker-8');
+    assert.deepEqual(writes.map(row => row.projectKey), ['5/tracker-7', '5/tracker-8']);
   }
 
   for (const [type, url] of [['taiga', 'https://taiga.example'], ['redmineapi', 'https://redmine.example/projects-root']]) {

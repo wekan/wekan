@@ -4,11 +4,11 @@ import { REDMINE_RELATIONS } from './redmineCsvFormat.js';
 const relationTypes = new Map(REDMINE_RELATIONS.map(relation =>
   [relation.key.slice('relation_'.length), relation]));
 
-function importRelations(issues, tasks, statusScoped) {
+function importRelations(issues, tasks, scoped) {
   const byId = new Map(tasks.map(task => [task.ref, task]));
   const seen = new Set();
   const unsupported = [];
-  if (statusScoped) {
+  if (scoped) {
     for (const issue of issues) {
       if (Array.isArray(issue.relations)) byId.get(String(issue.id)).dependencies = [];
     }
@@ -26,8 +26,8 @@ function importRelations(issues, tasks, statusScoped) {
       const mapping = relationTypes.get(relation.relation_type);
       // A filtered Sync result can omit the other endpoint. The Sync
       // resolver checks for its card in mappings of the same project.
-      if (statusScoped && !byId.has(from)) continue;
-      if (!byId.has(from) || (!statusScoped && !byId.has(to))) {
+      if (scoped && !byId.has(from)) continue;
+      if (!byId.has(from) || (!scoped && !byId.has(to))) {
         unsupported.push({ path, reason: 'Redmine relation points outside the imported project' });
         continue;
       }
@@ -51,7 +51,7 @@ export function redmineImportedStatuses(issues) {
   ])));
 }
 
-export function parseRedmineApi({ project, issues, issueStatuses, syncStatusId }, fields) {
+export function parseRedmineApi({ project, issues, issueStatuses, syncStatusId, syncTrackerId }, fields) {
   const selected = new Set(fields);
   const include = part => selected.size === 0 || selected.has(part);
   const columns = new Set();
@@ -99,6 +99,6 @@ export function parseRedmineApi({ project, issues, issueStatuses, syncStatusId }
       custom_fields: customFields,
     };
   });
-  const unsupported = include('dependencies') ? importRelations(issues, tasks, Boolean(syncStatusId)) : [];
+  const unsupported = include('dependencies') ? importRelations(issues, tasks, Boolean(syncStatusId || syncTrackerId)) : [];
   return { unsupported, board: { name: project.name }, columns: [...columns].map(title => ({ title })), tasks };
 }

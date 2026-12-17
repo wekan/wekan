@@ -275,7 +275,7 @@ const boardSyncTargetPatterns = {
   planeapi: /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?:\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})?$/,
   vikunjaapi: /^[1-9]\d{0,14}(?:\/[1-9]\d{0,14}\/(?:[1-9]\d{0,14}|rule-[a-f0-9]{64}))?$/,
   taiga: /^[1-9]\d{0,15}(?:\/(?:userstories|tasks|issues|epics)\/[1-9]\d{0,15})?$/,
-  redmineapi: /^[1-9]\d{0,14}(?:\/[1-9]\d{0,14})?$/,
+  redmineapi: /^[1-9]\d{0,14}(?:\/(?:tracker-)?[1-9]\d{0,14})?$/,
   fizzyapi: /^[a-z0-9]{1,64}(?:\/(?:[a-z0-9]{1,64}|~))?$/i,
   businessmapapi: /^[1-9]\d{0,14}(?:\/[1-9]\d{0,14})?$/,
   quireapi: /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}(?:\/(?:0|[1-9]\d{0,15}))?$/,
@@ -321,6 +321,14 @@ const boardSyncWholeOrPart = ['mslistsapi', 'azuredevopsapi', 'youtrackapi', 'ze
 function boardSyncTargetOverlaps(first, second, separator = '/') {
   return typeof first === 'string' &&
     (first === second || first.startsWith(second + separator) || second.startsWith(first + separator));
+}
+
+// Status and tracker filters intersect. Only siblings on one axis are disjoint.
+function redmineOverlapPattern(target) {
+  const [project, scope] = target.split('/');
+  if (!scope) return '^' + project + '(?:/|$)';
+  const other = scope.startsWith('tracker-') ? '[0-9]+' : 'tracker-[0-9]+';
+  return '^' + project + '(?:/(?:' + scope + '|' + other + '))?$';
 }
 
 function notionBoardSyncOverlapPattern(projectKey) {
@@ -438,6 +446,8 @@ const listSyncMethods = {
           : ['github', 'gitlab', 'gitea', 'forgejo'].includes(source.type)
             ? { 'syncSource.projectKey': { $regex: '^' + source.projectKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', $options: 'i' },
               ...(source.filterId ? { 'syncSource.filterId': { $in: [source.filterId, '', null] } } : {}) }
+            : source.type === 'redmineapi'
+              ? { 'syncSource.projectKey': { $regex: redmineOverlapPattern(source.projectKey) } }
             : source.type === 'notionapi'
               ? { 'syncSource.projectKey': { $regex: notionBoardSyncOverlapPattern(source.projectKey) } }
             : source.type === 'linearapi'
@@ -778,6 +788,10 @@ const listSyncMethods = {
     if (normalizedMappings.some(row => row.filterId) && normalizedMappings.some(row => row.statusId)) {
       throw new Meteor.Error('invalid-sync-source', 'Use the same mapping type for all selected lists.');
     }
+    if (config.type === 'redmineapi' && keys.some((key, index) => {
+      const pattern = new RegExp(redmineOverlapPattern(key));
+      return keys.slice(0, index).some(other => pattern.test(other));
+    })) throw new Meteor.Error('invalid-sync-source');
     if (new Set(keys).size !== mappings.length || (boardSyncWholeOrPart.includes(config.type) &&
         keys.some(key => key.includes('/') && keys.includes(key.split('/')[0]))) ||
         (config.type === 'github' && keys.some(key => {
@@ -804,6 +818,7 @@ const listSyncMethods = {
           : ['gitlab', 'gitea', 'forgejo'].includes(config.type)
             ? boardSyncTargetOverlaps(boardSyncTargetKey(config.type, [syncSource.projectKey, syncSource.filterId].filter(Boolean).join('@')),
               row.projectKey.toLowerCase(), '@')
+          : config.type === 'redmineapi' ? new RegExp(redmineOverlapPattern(row.projectKey)).test(syncSource.projectKey)
           : boardSyncWholeOrPart.includes(config.type) ? boardSyncTargetOverlaps(boardSyncTargetKey(config.type, syncSource.projectKey), boardSyncTargetKey(config.type, row.projectKey))
           : ['deck', 'planka', 'kanbanflow'].includes(config.type)
             ? [row.projectKey, row.projectKey.split('/')[0]].includes(syncSource.projectKey)

@@ -278,3 +278,42 @@ test('Redmine import suggests only unambiguous project status mappings', async (
   }
   assert.equal(plannedApiImportSource(type, url + '?key=secret', '4'), undefined);
 });
+
+test('Redmine tracker mappings verify the project catalog, page scope and sibling keys', async () => {
+  const { fetchForSync, listSyncRedmineStatuses } = await import('../models/lib/apiImport/redmineapi.js');
+  const { syncSourceKey, mappedListSourceKeyPattern } = require('../models/lib/listSyncSourceIdentity');
+  const credentials = { url: 'https://redmine.example', token: 'fixture' };
+  const key = projectKey => syncSourceKey({ type: 'redmineapi', url: credentials.url, projectKey });
+  const siblings = new RegExp(mappedListSourceKeyPattern(key('5/tracker-7')));
+  assert.ok(siblings.test(key('5/tracker-8')));
+  for (const other of ['5', '5/7', '6/tracker-8']) assert.ok(!siblings.test(key(other)));
+  assert.ok(!new RegExp(mappedListSourceKeyPattern(key('5/7'))).test(key('5/tracker-7')));
+  let trackers = [{ id: 7, name: 'Bug' }];
+  let tracker = trackers[0];
+  const request = async address => {
+    const url = new URL(address);
+    if (url.pathname === '/projects/5.json') {
+      assert.equal(url.searchParams.get('include'), 'trackers');
+      return { project: { id: 5, name: 'Project', trackers } };
+    }
+    if (url.pathname === '/issue_statuses.json') return { issue_statuses: [{ id: 7, name: 'Review' }] };
+    assert.equal(url.pathname, '/issues.json');
+    assert.equal(url.searchParams.get('tracker_id'), '7');
+    assert.equal(url.searchParams.get('status_id'), '*');
+    assert.equal(url.searchParams.get('subproject_id'), '!*');
+    return { offset: 0, total_count: 1, issues: [{ id: 12, project: { id: 5 }, subject: 'Fix', tracker }] };
+  };
+  assert.deepEqual(await listSyncRedmineStatuses(credentials, '5', request),
+    [{ id: '5/7', name: 'Review' }, { id: '5/tracker-7', name: 'Bug (tracker-7)' }]);
+  const sync = () => fetchForSync(credentials, '5/tracker-7', request);
+  assert.equal((await sync()).syncTrackerId, '7');
+  for (tracker of [undefined, { id: 8 }, { id: [7] }]) await assert.rejects(sync, /outside the selected tracker/);
+  trackers.push(trackers[0]);
+  await assert.rejects(sync, /invalid tracker catalog/);
+  trackers = [];
+  await assert.rejects(sync, /did not confirm the selected tracker/);
+  for (const bad of ['5/tracker-', '5/tracker-0', '5/tracker-1/2']) {
+    assert.throws(() => key(bad));
+    await assert.rejects(fetchForSync(credentials, bad, request), /Choose a Redmine/);
+  }
+});

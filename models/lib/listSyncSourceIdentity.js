@@ -78,8 +78,8 @@ function normalizeSyncSource(source) {
   if (source.type === 'taiga' && !/^[1-9]\d{0,15}(?:\/(?:userstories|tasks|issues|epics)\/[1-9]\d{0,15})?$/.test(projectKey)) {
     throw new Error('Use a Taiga project ID or project/resource/status.');
   }
-  if (source.type === 'redmineapi' && !/^[1-9]\d{0,14}(?:\/[1-9]\d{0,14})?$/.test(projectKey)) {
-    throw new Error('Use a Redmine project ID or project/status.');
+  if (source.type === 'redmineapi' && !/^[1-9]\d{0,14}(?:\/(?:tracker-)?[1-9]\d{0,14})?$/.test(projectKey)) {
+    throw new Error('Use a Redmine project ID, project/status or project/tracker-ID.');
   }
   if (source.type === 'asana' && !/^\d{1,32}(?:\/(?:\d{1,32}|~))?$/.test(projectKey)) {
     throw new Error('Use an Asana project ID or project/section.');
@@ -267,7 +267,8 @@ function mappedListSourceKeyPattern(sourceKey) {
   const source = linkedSyncSource(sourceKey);
   if (!source || source.projectKey.split('/').length !== (['mslistsapi', 'zenkit', 'focalboardapi', 'taiga', 'vikunjaapi'].includes(source.type) ? 3 : 2)) return;
   if (source.type === 'vikunjaapi' && source.projectKey.includes('/rule-')) return;
-  const suffix = mappedListKeySuffixes.get(source.type);
+  const suffix = source.type === 'redmineapi' && source.projectKey.includes('/tracker-')
+    ? 'tracker-[1-9][0-9]{0,14}' : mappedListKeySuffixes.get(source.type);
   if (!suffix) return;
   const keys = source.type === 'taiga' ? taigaSyncSourceUrls(source.url).map(url => syncSourceKey({ ...source, url })) : [sourceKey];
   const alternatives = keys.map(key => {
