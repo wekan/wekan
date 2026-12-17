@@ -420,10 +420,6 @@ Completed import, export and sync changes are recorded in the
   extend board-wide mapping to additional provider-specific filters.
   Card and swimlane Sync currently require linked sources. Keep the
   remaining provider checks below open until verified on those services.
-  - **Redmine** needs a live check of tracker mappings. Map Bug and
-    Feature to separate lists. Change an issue's tracker, sync the origin
-    first, and confirm the destination keeps its card ID and local note.
-    Include a closed issue and exclude issues from subprojects.
   - **GitHub and GitLab** need a live check of milestone
     mappings. Map issues without a milestone and a numbered milestone to
     separate lists. Add a local note, assign the issue, then clear the
