@@ -7,7 +7,7 @@ import { jiraComponentMetadata } from './jiraProjectComponents.js';
 import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters';
-import { exportDay, jiraExportDefinition, jiraExportDateType, jiraExportFieldType, jiraHierarchyChoices, openProjectExportDateType, openProjectExportNumberType, openProjectExportTextType, jiraJsonFieldNames, openProjectJsonFieldNames } from './exportFields';
+import { exportDay, exportDropdownOptions, openProjectSelectedOptions, jiraExportDefinition, jiraExportDateType, jiraExportFieldType, jiraHierarchyChoices, openProjectExportDateType, openProjectExportNumberType, openProjectExportTextType, jiraJsonFieldNames, openProjectJsonFieldNames } from './exportFields';
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
@@ -239,12 +239,18 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     ...(wantsOpenProjectTimestamp ? timestampNames : []),
     ...(wantsOpenProjectPeople ? openProjectPeopleNames : []),
   ];
+  const choiceOptions = new Map();
   const definitions = want('custom-fields') || dedicatedNames.length
     ? (await ReactiveCache.getCustomFields({ boardIds: boardId, ...(!want('custom-fields') ? { name: { $in: dedicatedNames }, type: 'text' } : {}) }))
       .map(field => format === 'jira' ? jiraExportDefinition(field) : field).filter(Boolean)
       // Jira's time tracking and estimate carry these already.
       .filter(d => format !== 'jira' || !(d.settings && (d.settings.jiraTimeField || d.settings.jiraEstimateFieldId)))
       .filter(field => {
+        if (format === 'openproject' && ['dropdown', 'dropdownMultiSelect'].includes(field.type)) {
+          const options = exportDropdownOptions(field);
+          if (!options) return false;
+          choiceOptions.set(field, options);
+        }
         if (format !== 'openproject' || field.type !== 'text' || !timestampNames.includes(field.name)) return true;
         return availableForNamedMapping(field) ? wantsOpenProjectTimestamp : want('custom-fields');
       })
@@ -479,13 +485,16 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         }
         continue;
       }
+      const options = choiceOptions.get(field.definition);
+      const selected = options && openProjectSelectedOptions(options, type, field.value);
+      if (options && !selected) continue;
       // Explicit clears still belong to their original field/comment pair.
       if (format === 'openproject' && settings?.openProjectCommentKey) {
         openProjectCommentKeys[name] = settings.openProjectCommentKey;
         const shared = pairedExportName(field.definition);
         if (name === field.definition.name && shared !== name) openProjectPairNames[name] = shared;
       }
-      const emptyChoice = format === 'openproject' && (multi ? field.value.length === 0 : type === 'dropdown' && field.value === '');
+      const emptyChoice = selected?.length === 0;
       if (!emptyChoice && (value === undefined || value === null || value === '')) {
         if (field._id === phaseFieldId && (value === null || value === '')) customFields[name] = null;
         if (format === 'openproject') {
@@ -507,9 +516,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         else if (type === 'currency') customFieldTypes[name] = type;
         else if (['dropdown', 'dropdownMultiSelect'].includes(type)) customFieldTypes[name] = type;
       }
-      if (format === 'openproject' && (type === 'dropdown' || multi)) {
+      if (selected) {
         // Keep each choice intact, including names containing commas.
-        const options = new Map((settings?.dropdownItems || []).map(item => [item._id, item]));
         if (emptyChoice) {
           const resources = [...options.values()].map(item => openProjectChoicePath(item.openProjectHref)?.split('/')[3]).filter(Boolean);
           if (!resources.length && settings?.openProjectEmptyChoiceResource) resources.push(settings.openProjectEmptyChoiceResource);
@@ -518,15 +526,14 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
           continue;
         }
         let hiddenPrincipal = false;
-        const links = (multi ? field.value : [field.value]).map(id => {
-          const option = options.get(id);
+        const links = selected.map(option => {
           const href = openProjectChoicePath(option?.openProjectHref);
           const hideReference = isOpenProjectPrincipalPath(href) && (Boolean(anonymized) || !want('people'));
           hiddenPrincipal ||= hideReference;
-          return { title: option?.name ?? id, ...(href && !hideReference ? { href } : {}),
+          return { title: option.name, ...(href && !hideReference ? { href } : {}),
             ...hierarchyChoiceDetails(href, option) };
         });
-        customFields[name] = multi ? links.map(link => link.title) : value;
+        customFields[name] = multi ? links.map(link => link.title) : links[0].title;
         if (hiddenPrincipal) openProjectHiddenPrincipalFields.push(name);
         if (links.some(link => link.href)) openProjectChoiceLinks[name] = links;
       } else {

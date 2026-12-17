@@ -434,6 +434,15 @@ export function exportDropdownOptions(field) {
   return options;
 }
 
+// Missing choices must not turn into new labels when JSON is imported again.
+export function openProjectSelectedOptions(options, type, value) {
+  if (!options) return;
+  const ids = type === 'dropdown' ? value === '' ? [] : [value] : value;
+  if (!Array.isArray(ids) || new Set(ids).size !== ids.length) return;
+  const selected = ids.map(id => options.get(id));
+  if (selected.every(item => typeof item?.name === 'string' && item.name.trim())) return selected;
+}
+
 export function jiraExportDefinition(field) {
   if ((field?.type === 'dropdown' || field?.type === 'dropdownMultiSelect') &&
       !exportDropdownOptions(field)) return undefined;

@@ -374,14 +374,27 @@ async function main() {
   }
   {
     const linked = { title: 'Linked', href: '/api/v3/custom_options/10' };
+    const { exportDropdownOptions, openProjectSelectedOptions } = await import('../models/lib/exportFields.js');
+    const local = { _id: 'a', name: 'Local' };
+    const remote = { _id: 'b', name: linked.title, openProjectHref: linked.href };
+    const index = dropdownItems => exportDropdownOptions({ settings: { dropdownItems } });
+    const options = index([local, remote]);
+    const select = ids => openProjectSelectedOptions(options, 'dropdownMultiSelect', ids);
+    assert.equal(index([local, { ...remote, _id: 'a' }]), undefined);
+    for (const invalid of [['b', 'deleted'], ['a', 'a'], 'a', null]) assert.equal(select(invalid), undefined);
+    assert.equal(openProjectSelectedOptions(options, 'dropdown', 'deleted'), undefined);
+    assert.deepEqual(openProjectSelectedOptions(options, 'dropdown', ''), []);
+    assert.deepEqual(select([]), []);
+    const selected = select(['b', 'a']);
+    assert.deepEqual(selected, [remote, local]);
     const catalog = [{ name: 'Team', type: 'dropdownMultiSelect', options: [
       'Local', linked, { title: 'Other', href: '/api/v3/custom_options/11' },
     ] }];
     const output = formatters.openproject({
       ...collected, portableDropdownCatalogs: catalog,
-      items: [{ ...collected.items[0], customFields: { Team: ['Linked', 'Local'] },
+      items: [{ ...collected.items[0], customFields: { Team: selected.map(item => item.name) },
         customFieldTypes: { Team: 'dropdownMultiSelect' },
-        openProjectChoiceLinks: { Team: [linked, { title: 'Local' }] } }],
+        openProjectChoiceLinks: { Team: selected.map(item => ({ title: item.name, href: item.openProjectHref })) } }],
     });
     const parsed = parsers.parseOpenProject(output);
     const { planImportedCustomFields, importedCustomFieldValues } = await import('../models/lib/importedTaskPlan.js');
