@@ -541,7 +541,10 @@ Completed import, export and sync changes are recorded in the
   workspace. Submit a choice and its comment together, then change the
   choice remotely before write-back. Verify that neither local edit
   overwrites the remote values. Repeat with a comment-only edit and
-  a concurrent change to its field. For a Formattable comment, check
+  a concurrent change to its field. Include a field that becomes visible
+  before write-back without a lock version change. Confirm the comment
+  stays local and an independent title edit succeeds.
+  For a Formattable comment, check
   that raw markup survives a JSON round trip and a confirmed edit. Export
   scalar and linked fields with comments to a project
   where the field numbers differ. Check the values and comments, including

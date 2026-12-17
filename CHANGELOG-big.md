@@ -116,6 +116,14 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/90a1ee3d1f6b23649784e1c1a7695cc36e20e53d">Recheck OpenProject field visibility before writing comments</a>. Thanks to xet7.</summary>
+
+Sync keeps a comment local if its field appears or changes between a
+scalar and a link before write-back, even when the work package lock
+version stays the same. Independent edits can still proceed.
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/606c730cadfa9337023615384880726dede59374">Refresh OpenProject custom choices for each exported card</a>. Thanks to xet7.</summary>
 
 A failed lookup or a changed hierarchy during preview could cause later
