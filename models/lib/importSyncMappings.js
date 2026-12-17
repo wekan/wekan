@@ -1,9 +1,9 @@
 'use strict';
 
-const { syncSourceKey } = require('./listSyncSourceIdentity');
+const { syncSourceKey, taigaSyncSourceUrls } = require('./listSyncSourceIdentity');
 
 // These providers store the list target as a suffix of the project key.
-const importedColumnTypes = ['planeapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'redmineapi', 'fizzyapi', 'deck', 'planka', 'kanboard', 'zenkit', 'focalboardapi', 'vikunjaapi', 'wrikeapi', 'teamworkapi', 'ticktickapi', 'azuredevopsapi', 'youtrackapi'];
+const importedColumnTypes = ['taiga', 'planeapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'redmineapi', 'fizzyapi', 'deck', 'planka', 'kanboard', 'zenkit', 'focalboardapi', 'vikunjaapi', 'wrikeapi', 'teamworkapi', 'ticktickapi', 'azuredevopsapi', 'youtrackapi'];
 
 // A filter is only a useful hint when a list corresponds to one status,
 // and that status does not also appear in another list.
@@ -57,12 +57,13 @@ function importedColumnCandidates(source, lists) {
 
 function uniqueCandidates(source, lists, configuredTarget) {
   const key = syncSourceKey(source);
+  const urls = source.type === 'taiga' ? taigaSyncSourceUrls(source.url) : [source.url];
   const statuses = new Map();
   for (const list of lists) {
     if (list.archived) continue;
     const hint = list.importSyncStatus;
     const configured = list.syncSource;
-    const configuredStatus = configured?.type === source.type && configured.url === source.url &&
+    const configuredStatus = configured?.type === source.type && urls.includes(configured.url) &&
       configuredTarget(configured);
     for (const id of new Set([hint?.sourceKey === key ? hint.statusId : undefined, configuredStatus])) {
       if (id) statuses.set(id, (statuses.get(id) || 0) + 1);

@@ -145,7 +145,11 @@ export async function fetchForSync(credentials, target, request, fields) {
   return fetchProject(credentials, projectId, request, ['title', ...(fields || [])], resource, status);
 }
 
-export { fetchProject as fetch };
+// apiImportFetch passes provider options after fields. Only fetchForSync
+// may narrow the project to a resource and status.
+export function fetch(credentials, projectId, request, fields) {
+  return fetchProject(credentials, projectId, request, fields);
+}
 
 async function fetchProject(credentials, projectId, request, fields, selectedResource, selectedStatus) {
   const get = taigaGet(credentials, request);
@@ -223,6 +227,7 @@ async function fetchProject(credentials, projectId, request, fields, selectedRes
 
   const common = (item, resource) => ({
     ref: item.ref,
+    ...(names[resource].has(String(item.status)) ? { syncStatusId: String(item.status) } : {}),
     ...(item.history ? { history: item.history } : {}),
     ...(item.attachments ? { attachments: item.attachments } : {}),
     subject: item.subject,
@@ -236,14 +241,16 @@ async function fetchProject(credentials, projectId, request, fields, selectedRes
     is_blocked: item.is_blocked,
     blocked_note: item.blocked_note,
   });
-  const orderedMetadata = values => rows(values).map(row => ({
+  const orderedMetadata = (values, includeStatus = false) => rows(values).map(row => ({
+    ...(includeStatus && isId(row?.id) ? { syncStatusId: String(row.id) } : {}),
     name: row?.name, order: row?.order, is_archived: row?.is_archived, wip_limit: row?.wip_limit,
   }));
   return {
     name: project.name,
+    syncProjectId: projectId,
     ...(selectedResource ? { syncResource: selectedResource } : {}),
     ...(memberSnapshots ? { memberSnapshots } : {}),
-    us_statuses: orderedMetadata(project.us_statuses),
+    us_statuses: orderedMetadata(project.us_statuses, true),
     epic_statuses: orderedMetadata(project.epic_statuses),
     swimlanes: orderedMetadata(project.swimlanes),
     default_us_status: lookup(names.userstories, project.default_us_status),

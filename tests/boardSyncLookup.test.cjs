@@ -248,3 +248,63 @@ test('Board Sync fills only unambiguous unconfigured column fields', () => {
   ]);
   assert.deepEqual(fields.map(field => field.value), ['42/5/1', '', '', '', '']);
 });
+
+test('Taiga API import suggests only unambiguous resource/status pairs in Board Sync', async () => {
+  const { fetch } = await import('../models/lib/apiImport/taiga.js');
+  const { parseTaiga } = require('../models/lib/taigaFormat');
+  const { plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity');
+  const { importedStatusHint } = require('../models/lib/importSyncMappings');
+  const url = 'https://taiga.example.test/api/v1';
+  const item = (ref, status) => ({ id: ref, ref, project: 25, subject: 'Item', description: '', status });
+  const doc = await fetch({ url, token: 'private' }, '25', async path => ({
+    '/projects/25': {
+      id: 25, name: 'Board',
+      us_statuses: [{ id: 1, name: 'New' }, { id: 2, name: 'Review' }, { id: 3, name: 'Done' }],
+      issue_statuses: [{ id: 1, name: 'Review' }, { id: 2, name: 'Testing' }],
+      epic_statuses: [{ id: 4, name: 'Planned' }],
+    },
+    '/userstories?project=25': [item(10, 1)],
+    '/tasks?project=25': [{ ...item(11, 5), user_story: 10 }],
+    '/issues?project=25': [item(12, 1), item(13, 2)],
+    '/epics?project=25': [item(14, 4)],
+  })[path.slice(url.length)], ['title'], { importBodyAfter: undefined });
+  const source = plannedApiImportSource('taiga', url, doc.syncProjectId);
+  assert.equal(source.projectKey, '25');
+  assert.equal(plannedApiImportSource('taiga', url, '25/tasks/5'), undefined);
+  const { columns, importStatusIds } = parseTaiga(doc);
+  assert.deepEqual(importStatusIds, { Done: 'userstories/3', Testing: 'issues/2', Planned: 'epics/4' });
+  const { fields, elements } = setup(source, columns.map(({ title }) => ({
+    _id: title, ...importedStatusHint(source, importStatusIds[title]),
+  })));
+  assert.equal(elements.url.value, url);
+  assert.deepEqual(Object.fromEntries(fields.map(f => [f.dataset.listId, f.value])), {
+    New: '', Review: '', Done: '25/userstories/3', Testing: '25/issues/2', Planned: '25/epics/4',
+  });
+  assert.equal(parseTaiga({ ...doc, syncProjectId: undefined }).importStatusIds, undefined);
+});
+
+test('Taiga root URL and API URL share configured targets', () => {
+  const { importedStatusHint } = require('../models/lib/importSyncMappings');
+  const source = { type: 'taiga', url: 'https://taiga.example.test/api/v1', projectKey: '25' };
+  const { fields } = setup(source, [
+    { _id: 'a', ...importedStatusHint(source, 'issues/2') },
+    { _id: 'b', syncSource: { ...source, url: 'https://taiga.example.test', projectKey: '25/issues/2' } },
+  ]);
+  assert.deepEqual(fields.map(field => field.value), ['', '']);
+});
+
+test('Taiga project and attachment credentials follow only the unchanged API document', () => {
+  const code = fs.readFileSync('client/components/import/import.js', 'utf8');
+  const api = { Session: { get: () => 'taiga' }, attachmentAuthFields: () => true };
+  vm.runInNewContext(code.slice(code.indexOf('function takeAttachmentAuth('), code.indexOf('function uploadData(')), api);
+  for (const text of ['original', 'edited']) {
+    const tpl = { fetchedAttachmentAuth: { text: 'original', credentials: { token: 'private' }, projectId: '25' },
+      find: selector => selector === '.js-import-json' ? { value: text } : null };
+    const state = {};
+    api.takeAttachmentAuth(tpl, state);
+    const data = api.attachmentAuthData(state);
+    assert.equal(data.apiImportProject, text === 'original' ? '25' : undefined);
+    assert.equal(data.attachmentAuth?.token, text === 'original' ? 'private' : undefined);
+    assert.deepEqual(Object.keys(api.attachmentAuthData(state)), []);
+  }
+});

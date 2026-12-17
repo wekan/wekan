@@ -286,7 +286,7 @@ export class KanboardCreator {
       const plan = planImportedTask(task, { members: this.members, allowedColors: CARD_COLORS, source: this.source,
         boardMemberIds: (board.members || []).filter(m => m.isActive !== false).map(m => m.userId) });
       let cardSource = this.importSyncSource;
-      if (['planeapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'redmineapi', 'fizzyapi', 'deck', 'planka', 'kanboard', 'zenkit', 'focalboardapi', 'vikunjaapi', 'wrikeapi', 'teamworkapi'].includes(cardSource?.type)) {
+      if (importedColumnTypes.includes(cardSource?.type)) {
         const state = this._importStatusId(data, columnName, task.column_index);
         if (state) cardSource = { ...cardSource, projectKey: cardSource.projectKey + '/' + state };
       }

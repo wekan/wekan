@@ -878,6 +878,11 @@ Meteor.methods({
         const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
         creator.importSyncSource = plannedApiImportSource(importSource, data.apiImportUrl, data.apiImportProject);
       }
+      if (importSource === 'taiga' && data.apiImportProject && board.syncProjectId === data.apiImportProject &&
+          data.attachmentAuth?.url) {
+        const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
+        creator.importSyncSource = plannedApiImportSource(importSource, data.attachmentAuth.url, data.apiImportProject);
+      }
       if (importSource === 'kanboard' && data.apiImportProject && data.apiImportUrl) {
         const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
         const { kanboardImportMapping } = require('./lib/apiImport/kanboard');

@@ -489,7 +489,7 @@ Boards.attachSchema(
     importSyncSource: { type: Object, optional: true },
     'importSyncSource.type': {
       type: String,
-      allowedValues: ['jira', 'openproject', 'ticktickapi', 'youtrackapi', 'azuredevopsapi', 'mslistsapi', 'planeapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'redmineapi', 'fizzyapi', 'deck', 'planka', 'kanboard', 'zenkit', 'focalboardapi', 'vikunjaapi', 'wrikeapi', 'teamworkapi'],
+      allowedValues: ['jira', 'openproject', 'taiga', 'ticktickapi', 'youtrackapi', 'azuredevopsapi', 'mslistsapi', 'planeapi', 'linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'basecamp', 'redmineapi', 'fizzyapi', 'deck', 'planka', 'kanboard', 'zenkit', 'focalboardapi', 'vikunjaapi', 'wrikeapi', 'teamworkapi'],
     },
     'importSyncSource.url': { type: String },
     'importSyncSource.projectKey': { type: String },

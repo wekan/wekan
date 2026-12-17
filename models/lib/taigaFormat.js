@@ -178,9 +178,23 @@ export function parseTaiga(input) {
   // Lists: the user story statuses, then any other status an item uses.
   const columns = [];
   const addColumn = name => { if (name && !columns.includes(name)) columns.push(name); return name; };
+  // The parser groups by title. A title shared by different workflows
+  // cannot safely seed a single List Sync filter.
+  const targets = new Map();
+  const recordTarget = (title, resource, id) => {
+    if (!dump.syncProjectId) return;
+    const target = resource && typeof id === 'string' && /^[1-9]\d{0,15}$/.test(id)
+      ? resource + '/' + id : null;
+    targets.set(title, targets.has(title) && targets.get(title) !== target ? null : target);
+  };
   const statuses = new Map();
   list(dump.us_statuses).filter(s => isObject(s) && str(s.name).trim()).sort(byOrder)
-    .forEach(s => { statuses.set(s.name.trim(), s); addColumn(s.name.trim()); });
+    .forEach(s => {
+      const title = s.name.trim();
+      statuses.set(title, s);
+      addColumn(title);
+      recordTarget(title, 'userstories', s.syncStatusId);
+    });
   const defaultStatus = str(dump.default_us_status).trim() || columns[0] || 'New';
   const wip = [...statuses.values()].filter(s => num(s.wip_limit) !== undefined && s.wip_limit > 0).length;
   if (wip) lost('/us_statuses', `the WIP limits of ${wip} status(es) are not imported; set them on the lists`);
@@ -281,7 +295,7 @@ export function parseTaiga(input) {
 
   const tasks = [];
   const planning = [];
-  const push = (task, plan, item) => {
+  const push = (task, plan, item, resource) => {
     const files = [];
     for (const attachment of list(item.attachments)) {
       const file = attachment?.attached_file;
@@ -299,6 +313,8 @@ export function parseTaiga(input) {
       }
     }
     if (files.length || Array.isArray(item.attachments)) task.attachments = files;
+    // Tasks follow their story's column (or the default), not their own status.
+    recordTarget(task.column_name, resource, item.syncStatusId);
     planning[tasks.length] = plan;
     tasks.push(task.ref ? { ...task, externalId: task.ref } : task);
   };
@@ -340,7 +356,7 @@ export function parseTaiga(input) {
         }),
       });
       if (ref) storyByRef.set(ref, task);
-      push(task, { milestone: story.milestone, backlogOrder: num(story.backlog_order), path: at }, story);
+      push(task, { milestone: story.milestone, backlogOrder: num(story.backlog_order), path: at }, story, 'userstories');
     });
 
   // Tasks, as subtask cards beside their story.
@@ -393,7 +409,7 @@ export function parseTaiga(input) {
         [TAIGA_FIELDS.client]: epic.client_requirement === true ? true : undefined,
         [TAIGA_FIELDS.team]: epic.team_requirement === true ? true : undefined,
       }),
-    }), null, epic);
+    }), null, epic, 'epics');
   });
   let votes = 0;
   const defaultIssueStatus = str(dump.default_issue_status).trim() || 'New';
@@ -418,7 +434,7 @@ export function parseTaiga(input) {
       comments: comments(issue, at),
       ...blockedOf(issue),
         custom_fields: customFields(issue),
-    }), { milestone: issue.milestone, path: at }, issue);
+    }), { milestone: issue.milestone, path: at }, issue, 'issues');
   });
   if (!columns.length) addColumn(defaultStatus);
 
@@ -446,6 +462,7 @@ export function parseTaiga(input) {
   const scrum = taigaScrumPlanning(dump.milestones, planning, { estimate: estimated });
   return {
     board: { name: str(dump.name).trim() || 'Imported Taiga project' },
+    ...(targets.size ? { importStatusIds: Object.fromEntries([...targets].filter(([, id]) => id)) } : {}),
     columns: columns.map(title => ({ title })),
     swimlanes: swimlanes.map(name => ({ name })),
     tasks,

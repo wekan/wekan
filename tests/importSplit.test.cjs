@@ -78,7 +78,7 @@ async function main() {
   test('the import method splits only the generalized importer, as tracked runs, and the REST route passes it', () => {
     const imp = read('models/import.js');
     assert.match(imp, /if \(Meteor\.isServer && data\.splitBy === 'swimlane' && creator instanceof KanboardCreator\) \{/);
-    assert.match(imp, /for \(const part of parts\) \{\s*const partCreator = new KanboardCreator\(data, importSource\);\s*const tracked = require\('\/server\/importRuns'\)\.trackImport\(/);
+    assert.match(imp, /for \(const part of parts\) \{\s*const partCreator = new KanboardCreator\(data, importSource\);\s*if \(linkedImportSource\) partCreator\.importSyncSource = linkedImportSource;\s*const tracked = require\('\/server\/importRuns'\)\.trackImport\(/);
     assert.match(read('server/models/boards.js'), /if \(body\.splitBy === 'swimlane'\) additionalData\.splitBy = 'swimlane';/);
     const page = read('client/components/import/import.js');
     assert.match(page, /\.\.\.\(splitByProject\(this\.importSource\) \? \{ splitBy: 'swimlane' \} : \{\}\)/);

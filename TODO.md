@@ -381,7 +381,10 @@ Completed import, export and sync changes are recorded in the
   the swimlane's, the list's, the card's and the board's menus each offer
   Import, Export and Sync with any program that can, choosing the program and
   typing its API key, token or password in the popup. Extend board-wide
-  mapping to additional provider-specific filters.
+  mapping to additional provider-specific filters. For Taiga, verify the
+  suggested status mappings against a live API project with user stories,
+  tasks, issues and epics. Confirm the first Sync updates the imported cards
+  in place and leaves lists with mixed statuses for manual setup.
   - **Jira Cloud and Data Center** need live verification of moves between
     mapped statuses. Change an issue to another mapped status and run
     Sync on the origin first. Verify that the destination keeps the same

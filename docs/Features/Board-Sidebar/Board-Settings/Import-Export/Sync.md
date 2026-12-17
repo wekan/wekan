@@ -222,7 +222,17 @@ Redmine API key. Use the lookup to assign individual projects to WeKan
 lists. For Taiga, select a project and look up its statuses for user
 stories, tasks, issues, and epics. Assign a status using its
 `project/resource/status` ID. A whole-project mapping blocks
-status mappings for that project. For Redmine, choose a project and
+status mappings for that project.
+
+After importing an unchanged Taiga API document, open **Board Settings →
+Sync**. Check the suggested server, project and status IDs before saving.
+An empty user story column can have a suggestion. Lists shared by different
+statuses stay blank, as do lists containing tasks, because imported tasks
+follow their parent story or the default column. Map those lists manually
+if you want to filter tasks by their own status. Editing the fetched JSON
+or selecting a file clears the connection details.
+
+For Redmine, choose a project and
 look up the server's issue statuses. Assign each WeKan list by its
 `project/status` ID. A whole-project mapping blocks status
 mappings for the same project.

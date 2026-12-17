@@ -399,7 +399,7 @@ function plannedApiImportSource(type, url, projectKey) {
     try { return normalizeSyncSource({ type, url, projectKey }); }
     catch (_) { return undefined; }
   }
-  if (!['jira', 'openproject'].includes(type)) return undefined;
+  if (!['jira', 'openproject', 'taiga'].includes(type)) return undefined;
   const validProject = type === 'jira' ? /^[A-Z][A-Z0-9_]{0,99}$/i : /^[1-9]\d{0,15}$/;
   if (typeof projectKey !== 'string' || !validProject.test(projectKey)) return undefined;
   try { return normalizeSyncSource({ type, url, projectKey }); }
