@@ -109,6 +109,7 @@ Jira and OpenProject exports skip ambiguous dropdown selections.
 Board Sync can now put Redmine bugs and features in separate lists.
 Jira Cloud code blocks keep their wrapping and line-number settings.
 Release inventories now include packages shared with development tools.
+Release All Missing can rebuild absent inventories from v13.31 onward.
 
 This release adds Redmine tracker mappings:
 
@@ -164,6 +165,15 @@ fields with the same title.
 </details>
 
 This release improves recovery of missing packages:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2f00eda675f08c2066dfe9f80da365225100feec">Recover missing CycloneDX inventories in Release All Missing</a>. Thanks to xet7.</summary>
+
+From v13.31 onward the release scan checks for the JSON inventory.
+Recovery uses the tagged manifests and Node.js version and leaves
+existing inventories alone. A local rebuild of v13.67 matched the
+staged inventory apart from the generation time and serial number.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/6e30f008542125d9e06ffda880f8352fd218826d">Include production dependencies shared with development tools in the release inventory</a>. Thanks to xet7.</summary>

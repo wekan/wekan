@@ -16,6 +16,7 @@ Jira and OpenProject exports skip ambiguous dropdown selections.
 Board Sync can now put Redmine bugs and features in separate lists.
 Jira Cloud code blocks keep their wrapping and line-number settings.
 Release inventories now include packages shared with development tools.
+Release All Missing can rebuild absent inventories from v13.31 onward.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
