@@ -168,6 +168,8 @@ fi
 published=""
 if [ "${2:-}" = --published-assets ]; then
     published=$(cat)
+fi
+if [ "${2:-}" = --published-assets ] || [ "$v" = 13.56 ] || [ "$v" = 13.67 ]; then
     python3 "$(dirname "$0")/bun/assets.py" single-file-expected "v$v" <<< "$published"
 fi
 if [ "${2:-}" = --published-assets ] || [ "$v" = 13.67 ]; then

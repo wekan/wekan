@@ -218,9 +218,9 @@ if __name__ == '__main__':
         published = set(sys.stdin.read().splitlines())
         for item, executable in single_file_assets(tag):
             archive = asset_name(tag, item['target'])
-            # v13.56 has six native or musl executables staged with their
-            # ZIPs after the original hosted jobs failed.
-            staged = tag == 'v13.56' and item['platform'] in ('linux', 'darwin')
+            # Recovered single files have been tested alongside their ZIPs.
+            staged = ((tag == 'v13.56' and item['platform'] in ('linux', 'darwin'))
+                      or (tag == 'v13.67' and item['platform'] == 'darwin'))
             if (staged or {archive, archive + '.sha256sum'} <= published
                     or executable in published or executable + '.sha256sum' in published):
                 print(f"bun-single-file {item['target']} {executable} sums")

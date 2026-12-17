@@ -316,7 +316,13 @@ details; WeKan's are below.
   targets in Termux, x64 FreeBSD, NetBSD and OpenBSD, and Linux ARMHF,
   ARMv6, generic ARMv7, i386, LoongArch, ppc64le, RISC-V and s390x.
   Verify health, sign-in and DDP before attaching the tested ZIPs and
-  SHA-256 files. Verify the downloads and recover the remaining assets.
+  SHA-256 files. Verify the downloads.
+  Attach the tested Bun ZIPs and single-file executables with their
+  SHA-256 files from `.tools/recovery/v13.67-bun-macos-arm64/` and
+  `.tools/recovery/v13.67-bun-macos-x64/`. Verify the four downloads.
+  Use `.tools/recovery/v13.67-bun-source/esm-bundle.tar.gz` for the
+  remaining Bun targets. Rebuild and test native addons on each target
+  before packaging. Recover the remaining release assets.
   The [cancelled run](https://github.com/wekan/wekan/actions/runs/50009996436)
   published only the amd64 ZIP and its checksum.
 - Attach the recovered standard FreeBSD ARM64 ZIP and single-file executable
