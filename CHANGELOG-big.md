@@ -116,6 +116,15 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/2d84c0e3abe3c6bcb53106cf4613ad0c4b01a51a">Sync unassigned TickTick tasks to a separate list</a>. Thanks to xet7.</summary>
+
+Map the Tasks list to `project/~`. When TickTick returns a null or empty
+column ID, Sync moves the existing card there with its local edits. If
+TickTick omits the assignment, the card stays in place.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/609af5aa2f81a6b2e6b75dfaf743de2fefaed6b3">Map Fizzy cards without a column to a separate list</a>. Thanks to xet7.</summary>
 
 Choose `column=null` in Board Sync to collect cards whose column Fizzy
