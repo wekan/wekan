@@ -101,13 +101,24 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** **Taiga** imports suggest status mappings and leave mixed
-lists blank. The first Sync applies renames from **Taiga, YouTrack,
-Zenkit and Microsoft Lists** to existing cards. The recovered v13.67 and
-v13.68 FreeBSD ARM64 packages, v13.67 Linux ARM64 ZIP and both v13.67
-glibc AppImages passed startup checks. The v13.67 Linux amd64 and ARM64
+lists blank. The first Sync applies renames from **KanbanFlow, Taiga,
+YouTrack, Zenkit and Microsoft Lists** to existing cards.
+The recovered v13.67 and v13.68 FreeBSD ARM64 packages, v13.67 Linux
+ARM64 ZIP and both v13.67 glibc AppImages passed startup checks.
+The v13.67 Linux amd64 and ARM64
 single-file executables each passed all 22 Chromium checks.
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f60d123f2c8ceafe69358285aeea7cb17f44fe15">Keep KanbanFlow edits when a task moves before its first Sync</a>. Thanks to xet7.</summary>
+
+New API imports remember task titles and descriptions. A Meteor test with
+simulated KanbanFlow responses synced the origin first and found the
+renamed task on the second page of another column with the same name.
+The original card kept its swimlane and completed local checklist item.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/f3b9db72671409d5acef2353f922c052b58ab5ee">Apply Zenkit edits on the first Sync after import</a>. Thanks to xet7.</summary>
