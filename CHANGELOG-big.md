@@ -104,10 +104,8 @@ Which databases WeKan supports
 lists blank. The first Sync applies renames from **Jira, OpenProject,
 Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
 Zenkit and Microsoft Lists** to existing cards.
-The recovered v13.67 and v13.68 FreeBSD ARM64 packages, v13.67 Linux
-ARM64 ZIP and both v13.67 glibc AppImages passed startup checks.
-The v13.67 single-file executables for Linux amd64, Linux ARM64 and
-macOS ARM64 each passed all 22 Chromium checks.
+Intel Mac ZIPs now include the MongoDB Database Tools. Startup retries
+a schema check once if SQLite reports a concurrent schema change.
 
 This release fixes the following import and Sync issues:
 
@@ -232,7 +230,31 @@ the parent story or default column during import.
 
 </details>
 
+This release fixes the following database issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7a6483eb60c1ce0bfcf3cd55a9e5ea44e5000b4e">Retry startup checks interrupted by SQLite schema changes</a>. Thanks to xet7.</summary>
+
+A concurrent schema change during a read could delay an upgrade check
+for 24 hours. WeKan now retries the check once without repeating writes.
+Replaying the recorded error against FerretDB verified that a board
+missing its archived flag was repaired and the version check recorded.
+
+</details>
+
 This release fixes the following release packaging issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/632be46ddcd06f2aff367621e56b0052781b4935">Include the MongoDB Database Tools in Intel Mac ZIPs</a>. Thanks to xet7.</summary>
+
+The mac-x64 build now fetches the published mac-amd64 tools. A backup
+and restore with the recovered v13.67 ZIP's tools preserved a sample
+document. Both the ZIP and single-file executable passed checksum and
+HTTP checks under Rosetta on Apple Silicon. The executable passed 22
+Chromium checks. Its initial SQLite schema check needed a forced recheck,
+which completed successfully. The automatic retry is in the next release.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/bef12fd38c7d11f9aff7df3e59d9fb5aece1fadd">Verify the recovered v13.67 macOS ARM64 packages</a>. Thanks to xet7.</summary>

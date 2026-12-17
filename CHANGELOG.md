@@ -11,10 +11,8 @@ make changes there.
 lists blank. The first Sync applies renames from **Jira, OpenProject,
 Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
 Zenkit and Microsoft Lists** to existing cards.
-The recovered v13.67 and v13.68 FreeBSD ARM64 packages, v13.67 Linux
-ARM64 ZIP and both v13.67 glibc AppImages passed startup checks.
-The v13.67 single-file executables for Linux amd64, Linux ARM64 and
-macOS ARM64 each passed all 22 Chromium checks.
+Intel Mac ZIPs now include the MongoDB Database Tools. Startup retries
+a schema check once if SQLite reports a concurrent schema change.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
