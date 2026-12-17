@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/9ef700c26aec5233effac00159bc842da8ca0964">Protect imported custom values from same-name system field mappings</a>. Thanks to xet7.</summary>
+
+Jira and OpenProject Sync now ignore fields marked for other uses when
+matching system fields by name. A custom field called Jira environment
+keeps its own value. API exports also check field settings before using
+a same-name value for a system field.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/1b6719bdf517ec105e8b465fd32fe9dd7bc822ae">Keep Jira formatting in multiline custom fields during JSON transfers</a>. Thanks to xet7.</summary>
 
 Whole and streamed Jira exports preserve task IDs, dates and quote
