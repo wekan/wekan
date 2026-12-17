@@ -330,8 +330,9 @@ details; WeKan's are below.
   arm64, armhf, ppc64el, s390x and riscv64. Verify startup, health,
   sign-in and restart with existing data before attaching the tested
   Snaps and their SHA-256 files to GitHub. Keep newer Store revisions.
-  Attach `.tools/recovery/v13.67-sbom/wekan-13.67-sbom.cdx.json` and
-  verify the downloaded inventory against its local SHA-256 file.
+  Recover the CycloneDX inventory with Release All Missing and compare
+  the download with `.tools/recovery/v13.67-sbom/wekan-13.67-sbom.cdx.json`
+  [excluding the generated timestamp and serial number](docs/Security/Compliance/README.md#verify-a-recovered-inventory).
   Use `.tools/recovery/v13.67-bun-source/esm-bundle.tar.gz` for the
   remaining Bun targets. Rebuild and test native addons on each target
   before packaging. Recover the remaining release assets.

@@ -106,6 +106,26 @@ mail - processes the personal data on your behalf:
   shared production packages remain visible. It checks direct dependency
   links and verifies that every production component is reachable.
 
+## Verify a recovered inventory
+
+Release All Missing checks for the CycloneDX file from v13.31 onward.
+It uses the release tag's package manifests and Node.js version. It
+leaves existing inventories alone. A regenerated file has a new serial
+number and generation time. Compare all other fields against the staged
+copy. For v13.67, run this from the checkout with the downloaded file
+in your current directory.
+
+```bash
+name=wekan-13.67-sbom.cdx.json
+staged=.tools/recovery/v13.67-sbom
+(cd "$staged" && shasum -a 256 -c "$name.sha256sum") &&
+  jq -e -s 'length == 2 and (map(del(.serialNumber, .metadata.timestamp)) | .[0] == .[1])' "$staged/$name" "$name"
+```
+
+If you attached the staged file directly, compare its exact digest with
+`node releases/verify-recovery-assets.mjs v13.67 "$staged/$name"`.
+Only the JSON file goes on the release.
+
 ## Read more
 
 - [General Data Protection Regulation](https://eur-lex.europa.eu/eli/reg/2016/679/oj)

@@ -139,6 +139,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.plan.outputs.version }}
+      sbom: ${{ steps.plan.outputs.sbom }}
       extra: ${{ steps.plan.outputs.extra }}
       appimage: ${{ steps.plan.outputs.appimage }}
       android: ${{ steps.plan.outputs.android }}
@@ -206,7 +207,7 @@ jobs:
 
           total="$(wc -l < missing.txt | tr -d ' ')"
 
-          for kind in extra appimage android bsd musl mac flatpak windows bun variant snap; do
+          for kind in extra appimage android bsd musl mac flatpak windows bun variant snap sbom; do
             sels="$(awk -v k="$kind" '$1 == k { print $2 }' missing.txt)"
             if [ "$kind" = variant ]; then
               ready=""
@@ -280,6 +281,62 @@ jobs:
           STEP_PLAN_MANUAL: ${{ steps.plan.outputs.manual }}
         run: |
           echo "::warning::v${STEP_PLAN_VERSION} still lacks ${STEP_PLAN_MANUAL} after recovery, which this workflow cannot build; the rest is built anyway. Inspect the matching full-release run; older unnamed runs need their failed jobs retried manually."
+
+  # Recover the inventory separately, even when the binary jobs cannot run.
+  sbom:
+    name: Missing CycloneDX inventory
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.sbom == '["cyclonedx"]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/v${{ needs.plan.outputs.version }}
+          path: .tools/sbom-tag
+          sparse-checkout: |
+            /Dockerfile
+            /package.json
+            /package-lock.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Read the tagged Node.js version
+        id: runtime
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+$ ]]
+          node_version="$(sed -nE 's/.*NODE_VERSION=v([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' .tools/sbom-tag/Dockerfile)"
+          [[ "$node_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "node-version=$node_version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.runtime.outputs.node-version }}
+      - name: Generate the missing inventory from the tagged lockfile
+        id: inventory
+        working-directory: .tools/sbom-tag
+        run: |
+          set -euo pipefail
+          node ../../releases/production-sbom.mjs > "wekan-${VERSION}-sbom.cdx.json"
+          jq -e --arg version "v${VERSION}.0" '.metadata.component.version == $version' "wekan-${VERSION}-sbom.cdx.json"
+      - name: Attach only if the release still lacks its inventory
+        if: ${{ always() && steps.inventory.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          . releases/list-release-assets.sh
+          asset="wekan-${VERSION}-sbom.cdx.json"
+          existing="$(list_release_assets "$GITHUB_REPOSITORY" "v$VERSION")"
+          if ! grep -qxF "$asset" <<< "$existing"; then
+            gh release upload "v$VERSION" ".tools/sbom-tag/$asset" --repo "$GITHUB_REPOSITORY"
+          fi
 
   # The extra architectures, repacked from the PUBLISHED
   # amd64 bundle - which is what makes this possible without a Meteor build.
@@ -721,7 +778,7 @@ jobs:
   done:
     timeout-minutes: 15
     name: what is still missing
-    needs: [plan, extra-arches, appimage, android, bsd, musl, mac, flatpak, windows-exe, charts, single-file, bun, bun-single-file, variants, snap-store]
+    needs: [plan, sbom, extra-arches, appimage, android, bsd, musl, mac, flatpak, windows-exe, charts, single-file, bun, bun-single-file, variants, snap-store]
     if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     steps:

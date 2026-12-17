@@ -21,6 +21,7 @@
 #   mac        mac.yml
 #   windows    windows.yml
 #   flatpak    Flatpak.yml
+#   sbom       CycloneDX inventory from the tagged npm manifests
 #   sandstorm  the .spk
 #   snap       the wekan snaps; variant the wekan-ondra
 #              snaps (see the end)
@@ -34,7 +35,7 @@
 # failed is a half-published release.
 #
 # `nosums` is for the Sandstorm .spk, which is signed rather than checksummed,
-# and for the snaps, which the Snap Store verifies.
+# for the snaps, which the Snap Store verifies, and for the standalone SBOM.
 #
 # NOTE ON OLD RELEASES: the .sha256sum files were added during v10.58's
 # development, so v10.57 and earlier carry none. Asking this about one of those
@@ -93,6 +94,10 @@ done
 echo "windows win64 WeKan-${v}-win64.exe sums"
 
 echo "sandstorm sandstorm wekan-${v}-sandstorm.spk nosums"
+
+if version_at_least 13.31; then
+    echo "sbom cyclonedx wekan-${v}-sbom.cdx.json nosums"
+fi
 
 # The snaps. A snap is not checksummed beside it; the store verifies it.
 #   snap     wekan, from release-all.yml's snap-native (amd64, arm64) and

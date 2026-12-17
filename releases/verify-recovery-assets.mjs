@@ -27,7 +27,10 @@ export async function verifyRecoveryAssets(tag, paths, request = fetch) {
       if (![actual + '  ' + name, actual + ' *' + name].includes(checksum.toString('utf8').trimEnd())) {
         throw Error('Invalid checksum or filename: ' + name + suffix);
       }
-      staged.set(name + suffix, createHash('sha256').update(checksum).digest('hex'));
+      // The SBOM has a local recovery checksum but ships as JSON alone.
+      if (name !== 'wekan-' + tag.slice(1) + '-sbom.cdx.json') {
+        staged.set(name + suffix, createHash('sha256').update(checksum).digest('hex'));
+      }
       if (algorithm === 'sha256') staged.set(name, actual);
     }
   }
