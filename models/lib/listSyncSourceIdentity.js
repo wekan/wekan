@@ -50,7 +50,7 @@ function normalizeSyncSource(source) {
     }
     projectKey = projectKey.toLowerCase();
   }
-  if (source.type === 'plannerapi' && !/^[A-Za-z0-9_-]{1,128}(?:\/[A-Za-z0-9_-]{1,128})?$/.test(projectKey)) {
+  if (source.type === 'plannerapi' && !/^[A-Za-z0-9_-]{1,128}(?:\/(?:[A-Za-z0-9_-]{1,128}|~))?$/.test(projectKey)) {
     throw new Error('Use a Microsoft Planner plan ID or plan/bucket.');
   }
   if (source.type === 'ticktickapi' && !/^[A-Za-z0-9_-]{1,128}(?:\/(?:[A-Za-z0-9_-]{1,128}|~))?$/.test(projectKey)) {
@@ -238,7 +238,7 @@ const mappedListKeySuffixes = new Map([
   ['planeapi', '[0-9a-f-]{36}'],
   ['linearapi', '[0-9A-Fa-f-]{36}'],
   ['mondayapi', '[A-Za-z0-9_-]{1,128}'],
-  ['plannerapi', '[A-Za-z0-9_-]{1,128}'],
+  ['plannerapi', '(?:[A-Za-z0-9_-]{1,128}|~)'],
   ['fizzyapi', '(?:[A-Za-z0-9]{1,64}|~)'],
   ['clickupapi', '[A-Za-z0-9_-]{1,128}'],
   ['asana', '(?:[0-9]{1,32}|~)'],

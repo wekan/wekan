@@ -657,11 +657,11 @@ test('board Planner lookup returns bucket mapping IDs and rechecks authorization
     assignedOnlyCardScope: () => false,
     validPlannerId,
     apiImportRequest() {},
-    async listPlannerBuckets({ token }, planId) {
+    async listSyncPlannerBuckets({ token }, planId) {
       reads++;
       assert.equal(planId, 'Plan_1');
       if (token === 'revoked') revoked = true;
-      return [{ id: 'Bucket_1', name: 'Ready' }];
+      return [{ id: '~', name: 'bucketId=null' }, { id: 'Bucket_1', name: 'Ready' }];
     },
   });
   const call = (userId, id, token) => listBoardSyncPlannerBuckets.call({ userId }, 'board', id, token);
@@ -669,7 +669,7 @@ test('board Planner lookup returns bucket mapping IDs and rechecks authorization
   await assert.rejects(call('writer', 'Plan_1/other', 'fixture'), /invalid-sync-source/);
   assert.equal(reads, 0);
   assert.deepEqual(JSON.parse(JSON.stringify(await call('writer', 'Plan_1', 'fixture'))),
-    [{ id: 'Plan_1/Bucket_1', name: 'Ready' }]);
+    [{ id: 'Plan_1/~', name: 'bucketId=null' }, { id: 'Plan_1/Bucket_1', name: 'Ready' }]);
   await assert.rejects(call('writer', 'Plan_1', 'revoked'), /not-authorized/);
   assert.equal(reads, 2);
 });

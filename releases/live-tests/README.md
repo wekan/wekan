@@ -483,7 +483,9 @@ Use a basic plan visible to a work or school account. Populate at least
 two buckets and include a finished task, a category, a due date and a
 checklist. Run `node releases/live-tests/run.mjs plannerapi-import`.
 The read-only check compares the plan with each populated bucket and
-reports the number of bucket and task pages. To verify pagination, check
+reports the number of bucket and task pages. If the plan includes tasks
+with a null bucket ID, it also compares the `planID/~` mapping.
+To verify pagination, check
 that both counts exceed one. Keep the plan unchanged during each run.
 This check reads task details and skips user profiles and attachments.
 

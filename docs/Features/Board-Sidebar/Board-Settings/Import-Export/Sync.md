@@ -350,8 +350,10 @@ For Microsoft Planner, use an access token to look up basic plans.
 To Sync one bucket, choose a plan in **Project key**, then use
 **List what can be imported** again to look up that plan's buckets.
 Choose a bucket beside each selected WeKan list, or enter
-`planID/bucketID` directly. Whole-plan and bucket mappings for the same plan cannot overlap
-in board setup.
+`planID/bucketID` directly. Use `planID/~` for tasks whose `bucketId` is
+explicitly null. A missing bucket field stops bucket Sync. This mapping
+is available only for Sync. Choose a real bucket when exporting new tasks.
+Whole-plan and bucket mappings for the same plan cannot overlap in board setup.
 For Basecamp, enter the API account URL (for example
 `https://3.basecampapi.com/123456`) and an access token to look up projects.
 Choose a project in **Project key** and use **List what can be imported**

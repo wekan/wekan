@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { fetch as fetchPlan, fetchForSync, list, listPlannerBuckets } from '../../models/lib/apiImport/plannerapi.js';
+import { fetch as fetchPlan, fetchForSync, list, listSyncPlannerBuckets } from '../../models/lib/apiImport/plannerapi.js';
 import { parsePlannerApi } from '../../models/lib/plannerApiFormat.js';
 import { validateListSyncTasks } from '../../models/lib/listSyncReconcile.js';
 
@@ -38,14 +38,15 @@ export default async function run({ env = process.env, request = readOnly, log =
       !parsed.tasks.some(task => task.dueDate)) {
     throw new Error('Use a readable plan with a checklist, a completed task, a category and a due date.');
   }
-  const choices = await listPlannerBuckets(credentials, id, request);
+  const choices = await listSyncPlannerBuckets(credentials, id, request);
   const buckets = new Map(snapshot.tasks.map(task => [task.id, task.bucketId]));
   const populated = new Set(buckets.values());
   if (populated.size < 2) throw new Error('Use a plan with at least two populated buckets.');
   const byId = new Map(parsed.tasks.map(task => [task.externalId, task]));
   for (const bucket of populated) {
-    if (!choices.some(choice => choice.id === bucket)) throw new Error('Planner bucket missing from discovery.');
-    const scoped = parsePlannerApi(await fetchForSync(credentials, id + '/' + bucket, request, fields), fields);
+    const target = bucket === null ? '~' : bucket;
+    if (!choices.some(choice => choice.id === target)) throw new Error('Planner bucket missing from discovery.');
+    const scoped = parsePlannerApi(await fetchForSync(credentials, id + '/' + target, request, fields), fields);
     validateListSyncTasks(scoped.tasks);
     const expected = snapshot.tasks.filter(task => task.bucketId === bucket).length;
     if (scoped.warnings.length || scoped.tasks.length !== expected || scoped.tasks.some(task => {

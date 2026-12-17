@@ -389,6 +389,7 @@ test('Planner live check compares paginated buckets and detects checklist change
   const env = { WEKAN_LIVE_PLANNER_TOKEN: 'fixture', WEKAN_LIVE_PLANNER_PLAN: plan.id };
   let reads = 0;
   let changed = false;
+  let otherBucket = 'Other';
   const request = async (target, options) => {
     const url = new URL(target);
     assert.equal(options.method, 'GET');
@@ -404,7 +405,7 @@ test('Planner live check compares paginated buckets and detects checklist change
       }
       case '/v1.0/planner/plans/Plan_1/tasks':
         return page({ ...task, appliedCategories: { category1: true } },
-          { ...task, id: 'Task_2', bucketId: 'Other', hasDescription: false, checklistItemCount: 0 });
+          { ...task, id: 'Task_2', bucketId: otherBucket, hasDescription: false, checklistItemCount: 0 });
       case '/v1.0/planner/plans/Plan_1/details':
         return { id: plan.id, categoryDescriptions: { category1: 'Planning' } };
       case '/v1.0/planner/tasks/Task_1/details':
@@ -418,7 +419,44 @@ test('Planner live check compares paginated buckets and detects checklist change
   const log = line => assert.match(line, /Bucket pages 2, task pages 2/);
   assert.equal(await run({ env, request, log }), 'passed');
   assert.equal(reads, 2);
+  otherBucket = null;
+  assert.equal(await run({ env, request, log }), 'passed');
   reads = 0;
   changed = true;
   await assert.rejects(run({ env, request, log }), /differs from the plan/);
+});
+
+test('Planner maps explicit null buckets separately and rechecks membership before writing', async () => {
+  const { fetchForSync, listSyncPlannerBuckets, updatePlannerTask, updatePlannerDescription } =
+    await import('../models/lib/apiImport/plannerapi.js');
+  const { parsePlannerApi } = await import('../models/lib/plannerApiFormat.js');
+  const { syncSourceKey, mappedListSourceKeyPattern } = require('../models/lib/listSyncSourceIdentity');
+  const key = id => syncSourceKey({ type: 'plannerapi', projectKey: plan.id + '/' + id });
+  assert.match(key('~'), new RegExp(mappedListSourceKeyPattern(key(task.bucketId))));
+  assert.match(key(task.bucketId), new RegExp(mappedListSourceKeyPattern(key('~'))));
+  const free = { ...task, id: 'Task_2', bucketId: null, hasDescription: false };
+  const scope = plan.id + '/~';
+  let latest = null;
+  const request = async (url, options) => {
+    assert.equal(options.method, 'GET');
+    if (url.endsWith('/' + plan.id)) return plan;
+    if (url.endsWith('/buckets')) return { value: [{ id: task.bucketId, planId: plan.id, name: 'bucketId=null' }] };
+    if (url.endsWith('/tasks')) return { value: [task, free] };
+    if (url.endsWith('/details')) return { id: free.id, description: '' };
+    return { ...free, bucketId: latest, '@odata.etag': 'W/"fixture"' };
+  };
+  const choices = await listSyncPlannerBuckets(credentials, plan.id, request);
+  assert.deepEqual(choices[0], { id: '~', name: 'bucketId=null (2)' });
+  const read = target => fetchForSync(credentials, target, request, ['title']);
+  const parsed = parsePlannerApi(await read(plan.id));
+  assert.deepEqual(parsed.importStatusIds, { 'bucketId=null': task.bucketId, 'bucketId=null (2)': '~' });
+  assert.deepEqual((await read(scope)).tasks.map(row => row.id), [free.id]);
+  assert.deepEqual((await read(plan.id + '/' + task.bucketId)).tasks.map(row => row.id), [task.id]);
+  assert.equal(await updatePlannerDescription(credentials, scope, free, request, 'Edit',
+    async () => { latest = task.bucketId; return true; }), false);
+  assert.equal(await updatePlannerTask(credentials, scope, free, request, { title: 'Edit' }, async () => true), false);
+  for (const invalid of [undefined, '', '~', 1]) {
+    free.bucketId = invalid;
+    await assert.rejects(read(scope), /without a bucket/);
+  }
 });

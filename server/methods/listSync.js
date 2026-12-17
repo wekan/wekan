@@ -20,7 +20,7 @@ import { listSyncMsListsChoices } from '/models/lib/apiImport/mslistsapi';
 import { listSyncZenkitStages } from '/models/lib/apiImport/zenkit';
 import { listSyncFocalboardColumns } from '/models/lib/apiImport/focalboardapi';
 import { listSyncProjectTargets } from '/models/lib/apiImport/basecamp';
-import { listPlannerBuckets, validPlannerId } from '/models/lib/apiImport/plannerapi';
+import { listSyncPlannerBuckets, validPlannerId } from '/models/lib/apiImport/plannerapi';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { cleanApiImportCredentials } from '/models/lib/apiImportServices';
 import { listSyncStacks } from '/models/lib/apiImport/deck';
@@ -283,7 +283,7 @@ const boardSyncTargetPatterns = {
   todoistapi: /^[A-Za-z0-9]+(?:\/(?:[A-Za-z0-9]+|~))?$/,
   linearapi: /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}(?:\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})?$/i,
   teamworkapi: /^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/,
-  plannerapi: /^[A-Za-z0-9_-]{1,128}(?:\/[A-Za-z0-9_-]{1,128})?$/,
+  plannerapi: /^[A-Za-z0-9_-]{1,128}(?:\/(?:[A-Za-z0-9_-]{1,128}|~))?$/,
   basecamp: /^[1-9]\d{0,19}(?:\/(?:todos\/)?[1-9]\d{0,19})?$/,
   deck: /^[1-9]\d{0,15}\/[1-9]\d{0,15}$/,
   planka: /^[A-Za-z0-9_-]{1,64}\/[A-Za-z0-9_-]{1,64}$/,
@@ -893,7 +893,7 @@ const listSyncMethods = {
     if (Meteor.settings?.public?.sandstorm) throw new Meteor.Error('api-import-unavailable');
     let buckets;
     try {
-      buckets = await listPlannerBuckets({ token }, planId, apiImportRequest);
+      buckets = await listSyncPlannerBuckets({ token }, planId, apiImportRequest);
     } catch (error) {
       throw new Meteor.Error('sync-report-failed', error.message);
     }

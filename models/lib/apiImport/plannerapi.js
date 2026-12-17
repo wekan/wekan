@@ -100,9 +100,27 @@ export async function listPlannerBuckets(credentials, planId, request) {
   return [...names].map(([id, name]) => ({ id, name }));
 }
 
+export function noBucketTitle(titles) {
+  const names = new Set(titles);
+  let title = 'bucketId=null';
+  for (let i = 2; names.has(title); i++) title = 'bucketId=null (' + i + ')';
+  return title;
+}
+
+// Keep the synthetic mapping out of the export bucket chooser.
+export async function listSyncPlannerBuckets(credentials, planId, request) {
+  const buckets = await listPlannerBuckets(credentials, planId, request);
+  return [{ id: '~', name: noBucketTitle(buckets.map(bucket => bucket.name)) }, ...buckets];
+}
+
+// Only an explicit null confirms that a task has no bucket.
+function matchesBucket(value, selection) {
+  return value === (selection === '~' ? null : selection);
+}
+
 function plannerSyncTarget(id) {
   const [planId, bucketId, extra] = String(id).split('/');
-  if (!validPlannerId(planId) || extra !== undefined || (bucketId !== undefined && !validPlannerId(bucketId))) {
+  if (!validPlannerId(planId) || extra !== undefined || (bucketId !== undefined && bucketId !== '~' && !validPlannerId(bucketId))) {
     throw new Error('Choose a Microsoft Planner plan or plan/bucket IDs');
   }
   return { planId, bucketId };
@@ -126,7 +144,7 @@ async function fetchPlan(credentials, planId, request, fields, syncPeople = fals
   const state = { pages: 0 };
   const planBuckets = await readPlannerBuckets(planId, headers, request, state);
   const buckets = selectedBucketId ? planBuckets.filter(bucket => bucket.id === selectedBucketId) : planBuckets;
-  if (selectedBucketId && buckets.length !== 1) throw new Error('Planner did not return the selected bucket');
+  if (selectedBucketId && selectedBucketId !== '~' && buckets.length !== 1) throw new Error('Planner did not return the selected bucket');
   const sourceTasks = await plannerCollection(path + '/tasks', headers, request, state, MAX_TASKS);
   const wants = field => !fields?.length || fields.includes(field);
   const labels = wants('labels');
@@ -138,8 +156,8 @@ async function fetchPlan(credentials, planId, request, fields, syncPeople = fals
     }
     taskIds.add(task.id);
     if (selectedBucketId) {
-      if (!validPlannerId(task.bucketId)) throw new Error('Planner returned a task without a bucket');
-      if (task.bucketId !== selectedBucketId) return [];
+      if (task.bucketId !== null && !validPlannerId(task.bucketId)) throw new Error('Planner returned a task without a bucket');
+      if (!matchesBucket(task.bucketId, selectedBucketId)) return [];
     }
     const { id, title, bucketId, orderHint, percentComplete, startDateTime, dueDateTime,
       createdDateTime, completedDateTime, priority, createdBy, completedBy,
@@ -208,14 +226,14 @@ export function updatePlannerDescription(credentials, planId, task, request, des
 export async function updatePlannerDetails(credentials, target, task, request, changes, assertCurrent) {
   const { planId, bucketId } = plannerSyncTarget(target);
   const { description, checklist } = changes;
-  if (!validPlannerId(task?.id) || task.planId !== planId || (bucketId && task.bucketId !== bucketId)) {
+  if (!validPlannerId(task?.id) || task.planId !== planId || (bucketId && !matchesBucket(task.bucketId, bucketId))) {
     throw new Error('Invalid Planner task for write-back');
   }
   const headers = graphHeaders(credentials);
   const taskUrl = GRAPH + '/planner/tasks/' + task.id;
   const row = await request(taskUrl, { method: 'GET', headers });
   if (row?.id !== task.id || row.planId !== planId) throw new Error('Planner did not confirm the task for write-back');
-  if (bucketId && row.bucketId !== bucketId) return false;
+  if (bucketId && !matchesBucket(row.bucketId, bucketId)) return false;
   const url = taskUrl + '/details';
   const read = async () => {
     const details = await request(url, { method: 'GET', headers });
@@ -232,7 +250,7 @@ export async function updatePlannerDetails(credentials, target, task, request, c
   if (!await assertCurrent()) return false;
   if (bucketId) {
     const latest = await request(taskUrl, { method: 'GET', headers });
-    if (latest?.id !== task.id || latest.planId !== planId || latest.bucketId !== bucketId) return false;
+    if (latest?.id !== task.id || latest.planId !== planId || !matchesBucket(latest.bucketId, bucketId)) return false;
     if (!await assertCurrent()) return false;
   }
   await request(url, { method: 'PATCH', headers: { ...headers, 'If-Match': plannerETag(current) },
@@ -257,7 +275,7 @@ export async function updatePlannerDetails(credentials, target, task, request, c
 
 export async function updatePlannerTask(credentials, target, task, request, changes, assertCurrent) {
   const { planId, bucketId } = plannerSyncTarget(target);
-  if (!validPlannerId(task?.id) || task.planId !== planId || (bucketId && task.bucketId !== bucketId)) {
+  if (!validPlannerId(task?.id) || task.planId !== planId || (bucketId && !matchesBucket(task.bucketId, bucketId))) {
     throw new Error('Invalid Planner task for write-back');
   }
   const headers = graphHeaders(credentials);
@@ -268,7 +286,7 @@ export async function updatePlannerTask(credentials, target, task, request, chan
     return row;
   };
   const current = await read();
-  if (bucketId && current.bucketId !== bucketId) return false;
+  if (bucketId && !matchesBucket(current.bucketId, bucketId)) return false;
   const etag = plannerETag(current);
   const payload = {
     ...(changes.title !== undefined ? { title: changes.title } : {}),

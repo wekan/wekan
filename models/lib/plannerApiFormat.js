@@ -1,6 +1,6 @@
 import { distinctTaskListTitles } from './taskListTitles.js';
 import MarkdownIt from 'markdown-it';
-import { validPlannerId, plannerAssigneeIds } from './apiImport/plannerapi.js';
+import { validPlannerId, plannerAssigneeIds, noBucketTitle } from './apiImport/plannerapi.js';
 import issueDates from './listSyncIssueDueDates.js';
 
 const { isCalendarDate } = issueDates;
@@ -112,9 +112,11 @@ export function parsePlannerApi(document, fields) {
     throw new Error('Invalid Planner document');
   }
   const columns = bucketNames(buckets);
+  const noBucket = noBucketTitle(columns.values());
   const bucketIds = new Map([...columns].map(([id, title]) => [title, id]));
   // A missing bucket shares the fallback list with any real bucket named Imported.
-  if (rows.some(row => !columns.has(row?.bucketId))) bucketIds.delete('Imported');
+  if (rows.some(row => row?.bucketId !== null && !columns.has(row?.bucketId))) bucketIds.delete('Imported');
+  if (rows.some(row => row?.bucketId === null)) bucketIds.set(noBucket, '~');
   const warnings = [];
   const ids = new Set();
   const wants = field => !fields?.length || fields.includes(field);
@@ -154,7 +156,7 @@ export function parsePlannerApi(document, fields) {
       ...(completedBy ? { 'Completed By': completedBy } : {}),
     } : undefined;
     return {
-      externalId: row.id, ref: row.id, title: row.title.trim(), column_name: columns.get(row.bucketId) || 'Imported',
+      externalId: row.id, ref: row.id, title: row.title.trim(), column_name: row.bucketId === null ? noBucket : columns.get(row.bucketId) || 'Imported',
       ...(tags ? { tags } : {}),
       ...(assigneeIds?.length ? { assignees: assigneeIds.map(id => 'planner:' + id), assigneeNames } : {}),
       ...(description !== undefined || files.length ? {
