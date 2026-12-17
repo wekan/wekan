@@ -1827,7 +1827,10 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   }
   const customUpdates = [];
   for (const { key, type, value, linked } of fields.openProjectCustomFields || []) {
-    if (!/^customField[1-9]\d{0,15}$/.test(key) || !Object.hasOwn((linked ? workPackage._links : workPackage) || {}, key)) {
+    const comment = /^customComment[1-9]\d{0,15}$/.test(key) && !linked && type === 'String' &&
+      (value === null || typeof value === 'string');
+    if ((!comment && !/^customField[1-9]\d{0,15}$/.test(key)) ||
+        !Object.hasOwn((linked ? workPackage._links : workPackage) || {}, key)) {
       warnings.push('OpenProject did not report this custom field on the work package.');
       continue;
     }

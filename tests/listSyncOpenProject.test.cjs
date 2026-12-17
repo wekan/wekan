@@ -3726,3 +3726,28 @@ test('OpenProject live cost-summary check compares distinct permissions without 
   await assert.rejects(run({ ...options, env: { ...env, WEKAN_LIVE_OPENPROJECT_EXPECTED_OWN_COSTS: '{"8":5}' } }),
     /differ from the expected amounts/);
 });
+
+test('OpenProject writes only confirmed text comments and preserves concurrent edits', async () => {
+  const { sameScalarWorkValue } = await import('../models/lib/openProjectApiExport.js');
+  const key = 'customComment9';
+  const upstream = { id: 41, lockVersion: 7, [key]: 'Original' };
+  for (const mode of ['edit', 'clear', 'required', 'read-only', 'changed', 'wrong type', 'rejected']) {
+    const value = ['clear', 'required'].includes(mode) ? null : 'Reviewed';
+    const property = { type: mode === 'wrong type' ? 'Integer' : 'String',
+      writable: mode !== 'read-only', required: mode === 'required' };
+    const form = { body: { _type: 'Form', _embedded: { schema: { [key]: property },
+      payload: { [key]: value }, validationErrors: mode === 'rejected' ? { [key]: {} } : {} } } };
+    const applies = ['edit', 'clear'].includes(mode);
+    const patch = { lockVersion: 7, subject: 'Independent edit', ...(applies ? { [key]: value } : {}) };
+    const current = mode === 'changed' ? { ...upstream, [key]: 'Concurrent' } : upstream;
+    const { context, calls } = harness([form, ...(applies || mode === 'changed' ? [{ body: current }] : []),
+      { body: { id: 41, ...patch } }], { sameScalarWorkValue });
+    const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream, {
+      title: 'Independent edit', openProjectCustomFields: [{ key, type: 'String', value }],
+    }, async () => true);
+    assert.deepEqual(calls.filter(call => call.options.body).map(call => JSON.parse(call.options.body)), [
+      { lockVersion: 7, subject: 'Independent edit', [key]: value }, patch,
+    ], mode);
+    assert.equal(Boolean(warning), !applies, mode);
+  }
+});

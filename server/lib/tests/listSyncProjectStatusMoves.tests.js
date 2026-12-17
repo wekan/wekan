@@ -9,6 +9,8 @@ import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
+import { parseOpenProject } from '/models/lib/externalParsers';
+import { planOpenProjectCustomEdits } from '/server/lib/openProjectHierarchyChoices';
 import { syncOneList } from '/server/listSync';
 
 describe('Jira and OpenProject mapped status List Sync', function () {
@@ -95,6 +97,18 @@ describe('Jira and OpenProject mapped status List Sync', function () {
           rationale = 'Approved';
           await run(destination);
           assert.equal(await comment(), 'Approved');
+          const edited = await read();
+          edited.customFields.find(entry => entry._id === field._id).value = 'Local decision';
+          const plan = async () => {
+            const issue = item(51, '12', 'Released', description);
+            const { tasks } = parseOpenProject(page([issue]), undefined, { forSync: true });
+            return planOpenProjectCustomEdits(boardId, tasks, [edited], new Map([['51', issue]]), edited.syncSourceKey);
+          };
+          const changes = (await plan()).get(edited._id);
+          assert.deepEqual(changes.map(({ key, type, value }) => ({ key, type, value })),
+            [{ key: 'customComment17', type: 'String', value: 'Local decision' }]);
+          rationale = 'Concurrent decision';
+          assert.equal((await plan()).size, 0);
           rationale = null;
           await run(destination);
           assert.equal(await comment(), null);

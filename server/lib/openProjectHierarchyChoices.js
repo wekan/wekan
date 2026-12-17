@@ -242,6 +242,14 @@ export async function planOpenProjectCustomEdits(boardId, tasks, cards, packages
       const remote = scalarFieldValue(field, selection);
       const change = openProjectCustomFieldMerge(remote, local.value, baseline.value, field.type);
       if (!change?.changed) continue;
+      if (selection.key.startsWith('customComment')) {
+        // Only the original imported comment can be edited in place.
+        if (selection.type === 'String' && field.settings?.openProjectCommentKey === selection.key &&
+            (local.value === null || typeof local.value === 'string')) {
+          changes.push({ key: selection.key, type: selection.type, value: local.value, field });
+        }
+        continue;
+      }
       const [exported] = openProjectExportScalarFields({ customFields: [local] }, [field]);
       if (!exported) continue;
       const value = exported.value === null ? null : scalarWorkValue(exported.type, exported.value, selection.type);

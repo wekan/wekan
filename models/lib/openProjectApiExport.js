@@ -162,6 +162,13 @@ const reservedScalarNames = new Set([
 
 export function openProjectExportScalarFields(card, definitions) {
   const byId = new Map(definitions.map(field => [field._id, field]));
+  const paired = new Map();
+  for (const entry of card.customFields || []) {
+    const field = byId.get(entry._id);
+    const key = field?.settings?.openProjectCommentKey;
+    if (!key || field.adminOnly) continue;
+    paired.set(key, paired.has(key) ? null : { field, value: entry.value });
+  }
   return (card.customFields || []).flatMap(({ _id, value }) => {
     const field = byId.get(_id);
     if (!field || field.adminOnly || (reservedScalarNames.has(field.name) && !hasOpenProjectScalarType(field))) return [];
@@ -180,7 +187,16 @@ export function openProjectExportScalarFields(card, definitions) {
     if (!['text', 'formattable', 'link', 'checkbox', 'number', 'dateOnly', 'date'].includes(type)) return [];
     const sourceType = field.settings?.openProjectScalarType;
     const numericType = type === 'number' && ['Integer', 'Float'].includes(sourceType) ? sourceType : undefined;
-    return [{ name: field.name, type, value, ...(numericType ? { numericType } : {}) }];
+    const result = [{ name: field.name, type, value, ...(numericType ? { numericType } : {}) }];
+    const key = field.settings?.openProjectCommentKey;
+    if (paired.get(key)?.field === field && /^customField[1-9]\d{0,15}$/.test(key)) {
+      const comment = paired.get(key.replace('Field', 'Comment'));
+      if (comment?.field.type === 'text' && (comment.value === null || typeof comment.value === 'string')) {
+        result[0].sourceKey = key;
+        result.push({ type: 'fieldComment', parentKey: key, name: comment.field.name, value: comment.value });
+      }
+    }
+    return result;
   });
 }
 
@@ -205,14 +221,20 @@ function applyScalarFields(body, fields, schema) {
   const applied = [];
   const assignments = new Map();
   const aliases = openProjectDestinationFieldAliases(schema);
-  for (const { name, type, value, numericType } of fields) {
+  const comments = new Map();
+  for (const field of fields) {
+    if (field.type !== 'fieldComment' || !field.parentKey) continue;
+    comments.set(field.parentKey, comments.has(field.parentKey) ? null : field);
+  }
+  for (const { name, type, value, numericType, sourceKey } of fields) {
+    if (type === 'fieldComment') continue;
     const targetTypes = numericType ? [numericType] : scalarTargetTypes.get(type);
     const matches = Object.entries(schema || {}).filter(([key, field]) =>
       matchesCustomFieldName(key, field, name, aliases) && targetTypes?.includes(field.type));
     if (matches.length !== 1) continue;
     const [[key, property]] = matches;
     if (property.writable !== true || property.location != null) continue;
-    assignments.set(key, assignments.has(key) ? null : { type, value, property });
+    assignments.set(key, assignments.has(key) ? null : { type, value, property, comment: comments.get(sourceKey) });
   }
   for (const [key, assignment] of assignments) {
     if (!assignment) continue;
@@ -222,6 +244,15 @@ function applyScalarFields(body, fields, schema) {
     if (converted === undefined) continue;
     body[key] = converted;
     applied.push([key, property.type]);
+    const comment = assignment.comment;
+    if (!comment) continue;
+    const commentKey = key.replace('Field', 'Comment');
+    const target = schema[commentKey];
+    if (target?.writable !== true || target.type !== 'String' || target.location != null ||
+        (target.name !== comment.name && aliases.get(commentKey) !== comment.name) ||
+        (comment.value === null ? target.required !== false : typeof comment.value !== 'string')) continue;
+    body[commentKey] = comment.value;
+    applied.push([commentKey, 'String', key]);
   }
   return applied;
 }
@@ -1659,8 +1690,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
             (property?.type == null || property.type === schema[key]?.type) &&
             (!clears || property?.required !== true) && !Object.hasOwn(validationErrors || {}, key);
         };
-        appliedScalars = appliedScalars.filter(([key, type]) => {
-          if (confirmed(key, body[key] === null) && sameScalarWorkValue(payload?.[key], body[key], type)) return true;
+        appliedScalars = appliedScalars.filter(([key, type, parentKey]) => {
+          const property = previewSchema?.[key];
+          const paired = !parentKey || (Object.hasOwn(body, parentKey) && property?.writable === true &&
+            property.type === 'String' && property.location == null && property.name === schema[key].name &&
+            (body[key] !== null || property.required === false));
+          if (paired && confirmed(key, body[key] === null) && sameScalarWorkValue(payload?.[key], body[key], type)) return true;
           delete body[key];
           return false;
         });

@@ -818,9 +818,17 @@ Select **Custom Fields** to refresh comments attached to OpenProject
 custom fields. The source schema must identify the comment as a String.
 Sync matches the imported field by name and comment key, such as
 `customComment17`. An explicit null clears the comment. A missing comment
-leaves the card unchanged. These comments sync from OpenProject to WeKan
-only. OpenProject JSON export keeps comments paired with their fields.
-API export skips comments to avoid filling unrelated text fields.
+leaves the card unchanged. With write-back enabled, a manual Sync can send
+a local edit to the original comment after the form confirms the value and
+the work package still has the expected lock version and comment. Only
+optional comments can be cleared.
+
+OpenProject JSON export keeps comments paired with their fields. API
+export pairs a text comment with its exported scalar field, even when
+the destination uses a different field number. For example, when
+`customField17` maps to `customField9`, its comment can go only to
+`customComment9`. The create form must confirm the field and the writable
+comment. A same-name ordinary text field cannot receive the comment.
 
 OpenProject board JSON export includes known list, version, and hierarchy
 choices even when no card selects them. Import restores the catalogs without
