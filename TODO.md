@@ -630,6 +630,8 @@ not have:
   removals and incomplete task details. Verify write-back for titles, plain-text
   descriptions, start and due dates, completion and concurrent edits.
   Use the [Planner live check](releases/live-tests/README.md#microsoft-planner-import-and-sync).
+  If Graph returns a null bucket ID, map `planID/~` separately. Confirm
+  that assigning a bucket moves the same card and preserves its checklist.
   Rename and move a task between mapped buckets before the first Sync.
   Clear its due date and categories. Confirm that it keeps the same card
   and checklist items, that local checklist edits survive, and that later

@@ -116,6 +116,14 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/7d6760f295f2a9ebc5c10d53babea765bd53a20b">Map Microsoft Planner tasks without a bucket to a separate list</a>. Thanks to xet7.</summary>
+
+Use <code>planID/~</code> for tasks with an explicit null bucket ID.
+These tasks no longer interrupt Sync for other buckets. Sync checks
+bucket membership again before writing changes back to Planner.
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/6a7942ab7224b227b4505d6252179aaf9b2b5318">Reject conflicting task IDs when exporting new Jira Cloud issues</a>. Thanks to xet7.</summary>
 
 New issue exports now reject a task that shares a local ID with a
