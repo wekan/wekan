@@ -579,6 +579,8 @@ not have:
   originals. Before the first Sync, rename the card in Fizzy, clear its tags
   and move it between mapped columns. Edit a step locally. Verify that the
   card and file IDs, local edits and step completion survive the move.
+  Repeat with `board/~` after clearing the column. Verify that a card
+  with an omitted column stays in place.
   Set `WEKAN_LIVE_FIZZY_ATTACHMENT_CARD` to compare attachment inventories
   in the board and mapped column reads before and after the move. See the
   [Fizzy live checklist](releases/live-tests/README.md#fizzy-import-and-sync).

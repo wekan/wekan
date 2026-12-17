@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/609af5aa2f81a6b2e6b75dfaf743de2fefaed6b3">Map Fizzy cards without a column to a separate list</a>. Thanks to xet7.</summary>
+
+Choose `column=null` in Board Sync to collect cards whose column Fizzy
+explicitly reports as empty. Moving between mapped lists keeps the card,
+checklist steps and copied files. If Fizzy omits the column field, Sync
+leaves the card in place.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/c07a4a840868307b1cf0240cda0481fc8821127d">Map Asana tasks without a section to a WeKan list</a>. Thanks to xet7.</summary>
 
 Choose `section=null` in Board Sync or enter `project/~` in List Sync.
