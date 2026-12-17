@@ -98,6 +98,24 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Release recovery now handles generic ARMv7 separately from
+ARMHF. Sixteen more v13.67 ZIPs are ready for testing on Linux, Android,
+Windows and BSD.
+
+This release improves recovery of missing packages:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/fbc9038ce618df063cdf6269b2659aa32dfae017">Recover sixteen v13.67 ZIPs and restore generic ARMv7 recovery</a>. Thanks to xet7.</summary>
+
+The release inventory now tracks the staged Windows x86, generic ARMv7
+and x64 BSD ZIPs alongside the other v13.67 packages. The ZIPs combine
+v13.67 application files with verified v13.68 platform components.
+Archive contents, Node architectures, telemetry and checksums passed
+local checks. Native startup testing and publication remain pending.
+</details>
+
 # v13.71 2026-12-17 WeKan ® release
 
 **In short:** Jira JSON import and export now preserve cleared URL fields

@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Release recovery now handles generic ARMv7 separately from
+ARMHF. Sixteen more v13.67 ZIPs are ready for testing on Linux, Android,
+Windows and BSD.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.71 2026-12-17 WeKan ® release
 
 Jira JSON import and export now preserve cleared URL fields
