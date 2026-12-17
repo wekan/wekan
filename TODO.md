@@ -526,7 +526,8 @@ Completed import, export and sync changes are recorded in the
 - **The rest of their data shown in WeKan**: preserve the remaining
   OpenProject work package fields across import, card or board display,
   JSON export, and Sync. Verify the read-only custom-field object mapping
-  against a live OpenProject workspace. Start with
+  against a live OpenProject workspace. Include an array containing
+  numbers, booleans or nulls and check their types and order. Start with
   `node releases/live-tests/run.mjs openproject-custom-field-objects`, then
   follow the [List Sync verification steps](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#openproject-source-custom-field-objects)
   in the running app. For the calculated-field case, use the
