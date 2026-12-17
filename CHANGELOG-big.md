@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/c905ce45a8b14a27201a56c878ca9e3bffbcc908">Keep Jira choice controls distinct through OpenProject JSON</a>. Thanks to xet7.</summary>
+
+OpenProject JSON distinguishes version pickers from ordinary list options.
+WeKan restores Jira single and multiple selects, radio buttons, checkboxes
+and both version pickers on reimport, even when they share a source name.
+Choices with only a title carry no invented resource ID.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/997cb5767c02ac0462ebe86bb01626af6cde0cc5">Keep OpenProject version pickers in Jira JSON exports</a>. Thanks to xet7.</summary>
 
 Jira JSON preserves single and multiple version selections and explicit
