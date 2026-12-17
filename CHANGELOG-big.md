@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/e7fce89819fb1d54d5d402b3d711d3329b9ba103">Edit text in top-level Jira Cloud task lists</a>. Thanks to xet7.</summary>
+
+WeKan shows open and completed tasks separately. Sync preserves the
+task IDs and completion states when writing text edits back to Jira.
+Tests cover adjacent lists, empty tasks, formatted text and a Jira
+response that changes an ID or completion state.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ca03c21a9a352b685ef465244b794ae9ff4a68e1">Check small paragraph edits before writing to Jira Cloud</a>. Thanks to xet7.</summary>
 
 Set `WEKAN_LIVE_JIRA_SMALL_TEXT_ISSUE` for the read-only description
