@@ -116,6 +116,15 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/5bc944339e3a372b942416b7b6361f5dc5f488e6">Keep imported Taiga files on first Sync and correct the move preview</a>. Thanks to xet7.</summary>
+
+Taiga API imports record the attachment path and revision so Sync can
+reuse the original copy. After a move between mapped statuses, preview
+recognises unchanged files and reports a new revision when it appears.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ba47fbef2450d6bde7975ab67a05d4ed5276aa5a">Reuse verified OpenProject attachments on first Sync</a>. Thanks to xet7.</summary>
 
 When OpenProject supplies a complete attachment list and matching
