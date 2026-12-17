@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b847ae06ef61cdfcd41a6b25382750c5a1f937c5">Keep existing cards when OpenProject reports conflicting page counts during Sync</a>. Thanks to xet7.</summary>
+
+Sync stops before applying work packages if the last expected page
+still advertises more results. Tests cover empty whole-project and
+status lists and a saved query that reports another page after its
+second and final expected result.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/46e99807ec003b577f30f093c7691357d136de00">Reject conflicting OpenProject page counts and links</a>. Thanks to xet7.</summary>
 
 When OpenProject reports all rows received but still links to another
