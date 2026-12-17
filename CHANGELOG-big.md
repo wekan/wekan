@@ -107,6 +107,7 @@ passed browser and connection tests on Apple Silicon and under Rosetta.
 Twelve recovered Snaps passed file checks and await Linux startup tests.
 Jira and OpenProject exports skip ambiguous dropdown selections.
 Board Sync can now put Redmine bugs and features in separate lists.
+Jira Cloud code blocks keep their wrapping and line-number settings.
 
 This release adds Redmine tracker mappings:
 
@@ -128,6 +129,14 @@ rejects overlapping status and tracker mappings for the same project.
 </details>
 
 This release fixes Jira and OpenProject exports:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/cc1c30d39aec85f6e1a406ffe6531e1b757a4ac6">Keep Jira Cloud code wrapping and line numbers when editing descriptions</a>. Thanks to xet7.</summary>
+
+Import, export and List Sync preserve both display settings in code
+blocks, including those in panels and table cells. Sync stops if an edit
+drops or changes the settings.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/829fded76ba45a3c4a3aff0ca30ded5d0ad9adf6">Keep OpenProject JSON choice titles and links together</a>. Thanks to xet7.</summary>
