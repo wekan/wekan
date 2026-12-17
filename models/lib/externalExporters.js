@@ -7,7 +7,7 @@ import { jiraComponentMetadata } from './jiraProjectComponents.js';
 import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters';
-import { exportDay, jiraExportDateType, jiraExportFieldType, jiraHierarchyChoices, openProjectExportDateType, openProjectExportNumberType, openProjectExportTextType, jiraJsonFieldNames, openProjectJsonFieldNames } from './exportFields';
+import { exportDay, jiraExportDefinition, jiraExportDateType, jiraExportFieldType, jiraHierarchyChoices, openProjectExportDateType, openProjectExportNumberType, openProjectExportTextType, jiraJsonFieldNames, openProjectJsonFieldNames } from './exportFields';
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
@@ -241,6 +241,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   ];
   const definitions = want('custom-fields') || dedicatedNames.length
     ? (await ReactiveCache.getCustomFields({ boardIds: boardId, ...(!want('custom-fields') ? { name: { $in: dedicatedNames }, type: 'text' } : {}) }))
+      .map(field => format === 'jira' ? jiraExportDefinition(field) : field).filter(Boolean)
       // Jira's time tracking and estimate carry these already.
       .filter(d => format !== 'jira' || !(d.settings && (d.settings.jiraTimeField || d.settings.jiraEstimateFieldId)))
       .filter(field => {

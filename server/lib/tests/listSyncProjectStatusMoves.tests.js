@@ -12,6 +12,7 @@ import Swimlanes from '/models/swimlanes';
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
 import { buildExternalExport } from '/models/lib/externalExporters';
+import { jiraIssueExtras } from '/models/lib/jiraIssueExtras';
 import { parseOpenProject } from '/models/lib/externalParsers';
 import { planOpenProjectCustomEdits } from '/server/lib/openProjectHierarchyChoices';
 import { syncOneList } from '/server/listSync';
@@ -195,6 +196,12 @@ describe('Jira and OpenProject mapped status List Sync', function () {
           assert.equal(restored.custom_fields[decision], 'Yes');
           assert.equal(restored.custom_fields[reason], '**Reviewed**');
           assert.equal(restored.custom_field_types[reason], 'openProjectFormattable');
+          const jiraDoc = await as(() => buildExternalExport(boardId, 'jira', ['custom-fields'], { _id: original._id }));
+          const issue = jiraIssueExtras(jiraDoc.issues[0], jiraDoc);
+          assert.equal(issue.custom_fields.Decision, 'Yes');
+          assert.equal(issue.custom_field_types.Decision, 'jiraSingleLine');
+          assert.ok(!JSON.stringify(jiraDoc).includes('Reviewed'));
+          assert.ok(!Object.hasOwn(issue.custom_fields, 'Rationale'));
         }
         description = 'Conflicting remote text';
         const conflict = await run(destination);

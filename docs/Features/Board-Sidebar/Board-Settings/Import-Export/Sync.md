@@ -719,6 +719,11 @@ Jira multiline custom fields map to OpenProject Formattable fields.
 Jira single-line fields map to OpenProject String fields. API and JSON
 exports use the same mapping in both directions. Jira JSON import keeps
 an explicitly blank single-line field separate from an omitted field.
+When an OpenProject field has a comment, Jira API and JSON exports keep
+the field value and omit its comment. If WeKan added a suffix to separate
+a field and comment with the same name, Jira receives the original field
+name. A local rename takes precedence. Use OpenProject JSON to transfer
+both the field and its comment.
 
 Full board Jira JSON transfers also preserve custom label, URL, date-only,
 and date-time field definitions when no card has a value for the field.

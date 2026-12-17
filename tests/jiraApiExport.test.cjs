@@ -2326,3 +2326,31 @@ test('Jira skips unsafe hierarchy assignments and escapes names in distinct bran
   assert.deepEqual(convert({ type: 'dropdown', settings: { openProjectEmptyChoiceResource: 'custom_field_items' } }, ''),
     [{ name: 'Area', type: 'jiraCascade', value: null }]);
 });
+
+test('Jira exports the typed OpenProject field under its shared name and excludes its comment', async () => {
+  const { jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
+  const { jiraExportDefinition, jiraExportFieldType, jiraJsonFieldNames } = await import('../models/lib/exportFields.js');
+  for (const [settings, type, value] of [
+    [{ openProjectFormattable: true }, 'jiraRichText', '**Accepted**'],
+    [{ openProjectScalarType: 'String' }, 'jiraSingleLine', 'Accepted'],
+    [{ openProjectLink: true }, 'jiraUrl', 'https://example.test/'],
+  ]) {
+    const pair = ['customField17', 'customComment17'].map(key => ({
+      _id: key, name: 'Decision (' + key + ')', type: 'text',
+      settings: { ...settings, openProjectCommentKey: key, openProjectPairName: 'Decision' },
+    }));
+    const exportCard = () => jiraExportCustomFields({ customFields: [
+      { _id: pair[0]._id, value }, { _id: pair[1]._id, value: 'Private review' },
+    ] }, new Map(pair.map(field => [field._id, field])));
+    assert.deepEqual(exportCard(), [{ name: 'Decision', type, value }]);
+    const jsonFields = pair.map(jiraExportDefinition).filter(Boolean);
+    assert.deepEqual([...jiraJsonFieldNames(jsonFields)], [['customField17', 'Decision']]);
+    assert.equal(jiraExportFieldType(jsonFields[0]), type);
+    assert.equal(pair[0].name, 'Decision (customField17)');
+    pair[0].name = 'Local title';
+    pair[1].name = 'Local title';
+    assert.deepEqual(exportCard(), [{ name: 'Local title', type, value }]);
+    pair[0].adminOnly = true;
+    assert.deepEqual(exportCard(), []);
+  }
+});

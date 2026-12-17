@@ -4,7 +4,7 @@ import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkE
 import { wekanAttachmentLinkExporter } from './portableAttachments.js';
 import { isDeepStrictEqual } from 'node:util';
 import { applyJiraStatusTransition } from './jiraStatusTransition.js';
-import { exportDay, jiraExportFieldType, jiraHierarchyChoices, openProjectVersionCatalog, planExportDependencies } from './exportFields.js';
+import { exportDay, jiraExportDefinition, jiraExportFieldType, jiraHierarchyChoices, openProjectVersionCatalog, planExportDependencies } from './exportFields.js';
 import { jiraApiClient, jiraCreateMetadataTotal, listCreateIssueTypes, listJiraCloudCreateHierarchy, readJiraProjectSprints, readJiraProjectVersions } from './apiImport/jira.js';
 import { jiraCloudDescription, jiraDataCenterDescription, sameJiraRichText } from './jiraDescriptionWriteBack.js';
 import { JIRA_PLANNING_SCHEMA, jiraSprintCatalog } from './jiraScrumPlanning.js';
@@ -41,7 +41,7 @@ const reservedCustomFieldNames = new Set([...reservedJiraCustomFieldNames,
 
 export function jiraExportCustomFields(card, definitions, estimateFieldId) {
   return (card.customFields || []).flatMap(({ _id, value }) => {
-    const field = definitions.get(_id);
+    const field = jiraExportDefinition(definitions.get(_id));
     if (!field || field.adminOnly || _id === estimateFieldId || field.settings?.jiraTimeField ||
         !Object.hasOwn(jiraCustomFieldTypes, field.type) || reservedCustomFieldNames.has(field.name)) return [];
     let exported = value;

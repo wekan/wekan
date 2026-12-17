@@ -1,6 +1,7 @@
 'use strict';
 
 import { availableForNamedMapping, reservedJiraCustomFieldNames } from './systemFieldMappings.js';
+import { pairedExportName } from './openProjectFieldNames.js';
 import { jiraCascadeChoice } from './jiraCascadingSelect.js';
 import { jiraPortableFieldType } from './jiraCustomFieldTypes.js';
 import { importedCustomFieldName, MAX_CUSTOM_FIELD_NAME } from './importedTaskPlan.js';
@@ -419,6 +420,16 @@ export function jiraHierarchyChoices(field) {
   return choices;
 }
 
+// Jira has no corresponding slot for an OpenProject field comment.
+// Restore a shared name only while the generated suffix is still intact.
+export function jiraExportDefinition(field) {
+  const key = field?.settings?.openProjectCommentKey;
+  if (!key) return field;
+  if (!/^customField[1-9]\d{0,15}$/.test(key)) return undefined;
+  const name = pairedExportName(field);
+  return name === field.name ? field : { ...field, name };
+}
+
 export function jiraExportFieldType(field, hierarchy = jiraHierarchyChoices(field)) {
   if (hierarchy) return 'jiraCascade';
   if (field.type === 'date') return jiraExportDateType(field.settings);
@@ -427,7 +438,7 @@ export function jiraExportFieldType(field, hierarchy = jiraHierarchyChoices(fiel
       openProjectVersionCatalog(field.settings) === 'versions') {
     return field.type === 'dropdown' ? 'jiraVersion' : 'jiraVersions';
   }
-  if (native || field.type !== 'text' || field.settings?.openProjectCommentKey) return native;
+  if (native || field.type !== 'text' || !jiraExportDefinition(field)) return native;
   if (field.settings?.openProjectLink) return 'jiraUrl';
   if (field.settings?.openProjectFormattable) return 'jiraRichText';
   if (field.settings?.openProjectScalarType === 'String') return 'jiraSingleLine';
