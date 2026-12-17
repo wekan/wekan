@@ -102,13 +102,25 @@ Which databases WeKan supports
 
 **In short:** **Taiga** imports suggest status mappings and leave mixed
 lists blank. The first Sync applies renames from **Jira, OpenProject,
-KanbanFlow, Taiga, YouTrack, Zenkit and Microsoft Lists** to existing cards.
+Azure DevOps, KanbanFlow, Taiga, YouTrack, Zenkit and Microsoft Lists**
+to existing cards.
 The recovered v13.67 and v13.68 FreeBSD ARM64 packages, v13.67 Linux
 ARM64 ZIP and both v13.67 glibc AppImages passed startup checks.
 The v13.67 Linux amd64 and ARM64
 single-file executables each passed all 22 Chromium checks.
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/54b39edec92c9fece043a49e4a086fcab3eeaa3e">Keep local edits when imported Azure DevOps work items move</a>. Thanks to xet7.</summary>
+
+New imports remember the original work item fields and tags. A Meteor
+test with simulated Azure DevOps responses verified that the first Sync
+moved the same card and kept its local note and label. It also applied
+a rename, replaced imported tags, cleared the due date and updated
+completed hours and the completion flag.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/d538dca28581223155d9abcb9497347a14d6dfe3">Keep local notes when imported Jira and OpenProject cards move</a>. Thanks to xet7.</summary>
