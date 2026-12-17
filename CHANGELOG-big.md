@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/1903bf1e2699be86ac041df78538cb81dc21989d">Respect OpenProject choice restrictions during write-back</a>. Thanks to xet7.</summary>
+
+Sync checks every selection against the form's inline allowed values.
+It skips a later edit if that edit would invalidate an earlier confirmed
+change. Local tests cover catalogs under a URL prefix, optional clears,
+form and save confirmations, and restricted choices.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/aae071374a819e28348e560df1dc3d7fc59baecd">Recheck OpenProject fields and choices before creating a work package</a>. Thanks to xet7.</summary>
 
 When the preview returns a changed schema, API export skips a renamed,
