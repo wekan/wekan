@@ -222,6 +222,7 @@ with open(catalog, encoding="utf-8") as source:
         staged = version == "13.67" and target in {
             "amd64", "arm64", "mac-arm64", "mac-x64",
             "riscv64", "ppc64le", "s390x", "win64", "win-arm64",
+            "armhf", "armv6", "armv7", "i386", "win32",
             "loong64", "android-arm64", "android-x64",
             "freebsd-x64", "netbsd-x64", "openbsd-x64",
         }

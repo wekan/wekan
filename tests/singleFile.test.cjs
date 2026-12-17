@@ -962,6 +962,7 @@ test('recovery inventory includes staged v13.67 executables and partial best-eff
   ).trim().split('\n');
   const stagedTargets = [
     'amd64', 'arm64', 'mac-arm64', 'mac-x64', 'freebsd-arm64', 'riscv64', 'ppc64le', 's390x', 'win64', 'win-arm64',
+    'armhf', 'armv6', 'armv7', 'i386', 'win32',
     'loong64', 'android-arm64', 'android-x64', 'freebsd-x64', 'netbsd-x64', 'openbsd-x64',
   ];
   const staged = stagedTargets
@@ -979,7 +980,8 @@ test('recovery inventory includes staged v13.67 executables and partial best-eff
     const rows = inventory('13.67', names);
     for (const row of staged) assert.equal(rows.filter(line => line === row).length, 1, row);
   }
-  assert.ok(!inventory('13.67').some(row => /^single-file (win32|armv7) /.test(row)));
+  const executables = rows => rows.filter(row => row.startsWith('single-file ')).sort();
+  assert.deepEqual(executables(inventory('13.67')), executables(staged));
   const other = inventory('13.68');
   assert.ok(!other.some(row => /^(extra armv7|bsd (?:free|net|open)bsd-x64) /.test(row)));
   for (const suffix of ['', '.sha256sum']) {
