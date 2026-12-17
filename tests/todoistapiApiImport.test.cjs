@@ -382,6 +382,7 @@ test('Todoist maps active sections and checks section membership before writes',
   };
   assert.deepEqual(await listSyncTodoistSections(credentials, 'P1', request), [
     { id: 'P1/S1', name: 'Review (S1) (2)' }, { id: 'P1/S3', name: 'Review (S3)' }, { id: 'P1/S4', name: 'Review (S1)' },
+    { id: 'P1/~', name: 'section_id=null' },
   ]);
   const data = await fetchForSync(credentials, 'P1/S1', request, ['comments']);
   assert.deepEqual(data.tasks.map(row => row.id), ['Task1']);
@@ -442,4 +443,57 @@ test('linked Todoist imports use the Sync calendar day and respect omitted dates
   for (const task of parse(['comments'])) {
     for (const key of ['startDate', 'dueDate', 'date_started', 'date_due']) assert.equal(task[key], undefined);
   }
+});
+
+test('Todoist maps only explicit null sections across pages, completion history and writes', async () => {
+  const { fetchForSync, confirmedTodoistSectionCompletions, updateTask, setTaskClosed } =
+    await import('../models/lib/apiImport/todoistapi.js');
+  const { normalizeSyncSource, mappedListSourceKeyPattern, syncSourceKey } = require('../models/lib/listSyncSourceIdentity.js');
+  const source = projectKey => normalizeSyncSource({ type: 'todoistapi', projectKey });
+  const key = projectKey => syncSourceKey(source(projectKey));
+  assert.match(key('P1/~'), new RegExp(mappedListSourceKeyPattern(key('P1/S1'))));
+  assert.match(key('P1/S1'), new RegExp(mappedListSourceKeyPattern(key('P1/~'))));
+  assert.doesNotMatch(key('P2/S1'), new RegExp(mappedListSourceKeyPattern(key('P1/~'))));
+  assert.throws(() => source('P1/~~'));
+  const credentials = { token: 'fixture' };
+  const task = { id: 'T1', project_id: 'P1', section_id: null, checked: false, note_count: 1 };
+  const other = { ...task, id: 'T2', section_id: 'S1' };
+  const unknown = { id: 'T3', project_id: 'P1', note_count: 1 };
+  let writes = 0;
+  let section = null;
+  const request = async (address, options) => {
+    const { pathname, searchParams } = new URL(address);
+    assert.equal(searchParams.has('section_id'), false);
+    if (pathname.endsWith('/projects/P1')) return { id: 'P1' };
+    if (pathname.endsWith('/sections')) return { results: [], next_cursor: null };
+    if (pathname.endsWith('/tasks')) return searchParams.has('cursor')
+      ? { results: [task, other], next_cursor: null }
+      : { results: [{ ...other, section_id: null }, unknown], next_cursor: 'next' };
+    if (pathname.endsWith('/comments')) {
+      assert.equal(searchParams.get('task_id'), 'T1');
+      return { results: [{ id: 'C1', task_id: 'T1', content: 'Notes' }], next_cursor: null };
+    }
+    if (pathname.endsWith('/by_completion_date')) return {
+      items: [other, unknown, { ...task, id: 'T4' }].map(row => ({
+        ...row, completed_at: new Date(Date.now() - 60000).toISOString(),
+      })), next_cursor: null,
+    };
+    if (pathname.endsWith('/tasks/T4')) throw Object.assign(new Error('Closed'), { status: 404 });
+    assert.ok(pathname.endsWith('/tasks/T1'));
+    if (options.method === 'POST') writes++;
+    return { ...task, section_id: section, ...options.body };
+  };
+  const data = await fetchForSync(credentials, 'P1/~', request, ['comments']);
+  assert.deepEqual(data.tasks.map(row => row.id), ['T1']);
+  assert.equal(data.tasks[0].comments[0].content, 'Notes');
+  assert.equal(data.projectComments, undefined);
+  assert.deepEqual(await confirmedTodoistSectionCompletions(credentials, 'P1/~', request,
+    new Set(['T2', 'T3', 'T4'])), new Set(['T4']));
+  const write = () => updateTask(credentials, 'T1', 'P1/~', request, { content: 'Updated' }, async () => {});
+  assert.equal((await write()).content, 'Updated');
+  for (section of ['S1', undefined]) {
+    await assert.rejects(write, /moved out/);
+    await assert.rejects(() => setTaskClosed(credentials, 'T1', 'P1/~', request, true, async () => {}), /selected task state/);
+  }
+  assert.equal(writes, 1);
 });

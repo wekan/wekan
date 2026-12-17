@@ -123,7 +123,7 @@ function normalizeSyncSource(source) {
       throw new Error('Use a OneNote notebook ID or notebook/section.');
     }
   }
-  if (source.type === 'todoistapi' && !/^[A-Za-z0-9]+(?:\/[A-Za-z0-9]+)?$/.test(projectKey)) {
+  if (source.type === 'todoistapi' && !/^[A-Za-z0-9]+(?:\/(?:[A-Za-z0-9]+|~))?$/.test(projectKey)) {
     throw new Error('Use a Todoist project ID or project/section.');
   }
   if (source.type === 'vikunjaapi' && !/^[1-9]\d{0,14}(?:\/[1-9]\d{0,14}\/(?:[1-9]\d{0,14}|rule-[a-f0-9]{64}))?$/.test(projectKey)) {
@@ -243,7 +243,7 @@ const mappedListKeySuffixes = new Map([
   ['clickupapi', '[A-Za-z0-9_-]{1,128}'],
   ['asana', '[0-9]{1,32}'],
   ['quireapi', '(?:0|[1-9][0-9]{0,15})'],
-  ['todoistapi', '[A-Za-z0-9]+'],
+  ['todoistapi', '(?:[A-Za-z0-9]+|~)'],
   ['teamworkapi', '[1-9][0-9]{0,15}'],
   ['meistertaskapi', '[1-9][0-9]{0,15}'],
   ['businessmapapi', '[1-9][0-9]{0,14}'],

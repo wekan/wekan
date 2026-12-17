@@ -189,10 +189,15 @@ For KanbanFlow, the lookup goes directly to the token's board columns.
 For Todoist, use an API token to look up projects. Choose a project and
 run lookup again to assign its active sections by `project/section` ID.
 After a direct API import, Board Settings and List Sync suggest these
-IDs even when sections share a name. The default **Inbox** holds tasks
-outside active sections and project discussions. Leave it unmapped when
-syncing individual sections. A Todoist section named **Inbox** gets its
-own numbered list and section ID.
+IDs even when sections share a name. Choose `section_id=null` or enter
+`project/~` in a separate list to sync tasks without a section. WeKan
+reads all project task pages and includes only explicit null section IDs.
+It rechecks membership before writing edits. A missing section ID does
+not count as an empty one.
+
+The imported **Inbox** can also contain project discussions and tasks
+from inactive sections, so WeKan leaves that mapping for you to choose.
+A Todoist section named **Inbox** gets its own numbered list and section ID.
 Sync keeps the card when another mapped section confirms the move.
 With archiving enabled, section Sync archives missing tasks only when
 recent completion history confirms them and they have no active record.

@@ -96,7 +96,8 @@ describe('Todoist mapped section List Sync', function () {
   it('moves recurring tasks and archives only confirmed completions', async function () {
     if (!Meteor.isAppTest) this.skip();
     const [actor, boardId, lane, readyList, doneList] = Array.from({ length: 5 }, () => Random.id());
-    const listIds = [readyList, doneList];
+    const inboxList = Random.id();
+    const listIds = [readyList, doneList, inboxList];
     const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
     const project = { id: 'releaseproject', name: 'Release project' };
@@ -120,13 +121,13 @@ describe('Todoist mapped section List Sync', function () {
       if (path === 'projects/' + project.id) return project;
       if (path === 'sections') return { results: [ready, done], next_cursor: null };
       if (path === 'tasks/completed/by_completion_date') {
-        return { items: receipts.filter(row => row.section_id === parsed.searchParams.get('section_id')), next_cursor: null };
+        return { items: receipts.filter(row => !parsed.searchParams.has('section_id') || row.section_id === parsed.searchParams.get('section_id')), next_cursor: null };
       }
       if (path === 'tasks/finished') throw Object.assign(new Error('Task is completed'), { status: 404 });
       if (path === 'tasks/reopened') return reopened;
       assert.equal(path, 'tasks');
       const active = [parent, ...(visible ? [recurring] : []), ...(finishedActive ? [finished] : []), ...(reopenedVisible ? [reopened] : [])];
-      return { results: active.filter(row => row.section_id === parsed.searchParams.get('section_id')), next_cursor: null };
+      return { results: active.filter(row => !parsed.searchParams.has('section_id') || row.section_id === parsed.searchParams.get('section_id')), next_cursor: null };
     };
     const fetchers = { todoistapi: (source, credential) => fetchForSync(credential, source.projectKey, request, source.fields) };
     const run = (listId, options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId), {
@@ -139,7 +140,7 @@ describe('Todoist mapped section List Sync', function () {
       await Boards.rawCollection().insertOne({ _id: boardId, title: 'State mappings', permission: 'private', archived: false,
         members: [{ userId: actor, isAdmin: true, isActive: true }] });
       await Swimlanes.rawCollection().insertOne({ _id: lane, boardId, title: 'Work', archived: false, sort: 0 });
-      for (const [listId, section] of [[readyList, ready], [doneList, done]]) {
+      for (const [listId, section] of [[readyList, ready], [doneList, done], [inboxList, { id: '~' }]]) {
         await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
         const projectKey = project.id + '/' + section.id;
         await as(() => Meteor.server.method_handlers.setListSyncSource.call(invocation, listId, {
@@ -190,6 +191,17 @@ describe('Todoist mapped section List Sync', function () {
       const returned = await run(readyList, { scheduled: true });
       assert.equal(returned.moved, 1, JSON.stringify(returned));
       assert.equal((await card(original._id)).listId, readyList);
+      recurring.section_id = null;
+      await run(readyList);
+      assert.equal((await run(inboxList)).moved, 1);
+      const unsectioned = await card(original._id);
+      assert.equal(unsectioned.listId, inboxList);
+      assert.equal(unsectioned.description, 'Local note');
+      assert.equal(unsectioned.parentId, original.syncParentId);
+      recurring.section_id = done.id;
+      await run(inboxList);
+      assert.equal((await run(doneList)).moved, 1);
+      assert.equal((await card(original._id)).listId, doneList);
     } finally {
       await ListSyncTargets.rawCollection().deleteMany({ listId: { $in: listIds } });
       await ListSyncCredentials.rawCollection().deleteMany({ listId: { $in: listIds } });

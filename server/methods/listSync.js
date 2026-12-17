@@ -280,7 +280,7 @@ const boardSyncTargetPatterns = {
   businessmapapi: /^[1-9]\d{0,14}(?:\/[1-9]\d{0,14})?$/,
   quireapi: /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}(?:\/(?:0|[1-9]\d{0,15}))?$/,
   meistertaskapi: /^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/,
-  todoistapi: /^[A-Za-z0-9]+(?:\/[A-Za-z0-9]+)?$/,
+  todoistapi: /^[A-Za-z0-9]+(?:\/(?:[A-Za-z0-9]+|~))?$/,
   linearapi: /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}(?:\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})?$/i,
   teamworkapi: /^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/,
   plannerapi: /^[A-Za-z0-9_-]{1,128}(?:\/[A-Za-z0-9_-]{1,128})?$/,

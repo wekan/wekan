@@ -4,6 +4,9 @@ import { assigneeEmailSnapshots } from '../notionSyncMembers.js';
 
 const API = 'https://api.todoist.com/api/v1';
 export const MAX_TODOIST_ITEMS = 20000;
+// '~' is a local mapping key, never a Todoist section ID.
+const NO_SECTION = '~';
+const inSection = (task, sectionId) => task.section_id === (sectionId === NO_SECTION ? null : sectionId);
 const PAGE_SIZE = 200;
 const MAX_PAGES = 200;
 const HISTORY_WINDOW_MS = 84 * 24 * 60 * 60 * 1000;
@@ -21,7 +24,7 @@ async function readPages(credentials, request, collection, projectId, taskId, hi
   const query = new URLSearchParams({ limit: String(PAGE_SIZE) });
   if (projectId) query.set('project_id', projectId);
   if (taskId) query.set('task_id', taskId);
-  if (sectionId) query.set('section_id', sectionId);
+  if (sectionId && sectionId !== NO_SECTION) query.set('section_id', sectionId);
   if (history) {
     query.set('since', new Date(history.since).toISOString());
     query.set('until', new Date(history.until).toISOString());
@@ -38,7 +41,7 @@ async function readPages(credentials, request, collection, projectId, taskId, hi
       const commentTaskId = row?.task_id || row?.item_id;
       if (typeof row?.id !== 'string' || !row.id ||
           (projectId && (collection !== 'comments' || row.project_id != null) && row.project_id !== projectId) ||
-          (sectionId && row.section_id !== sectionId) ||
+          (sectionId && sectionId !== NO_SECTION && !inSection(row, sectionId)) ||
           (taskId && commentTaskId !== taskId) ||
           (collection === 'comments' && projectId && commentTaskId != null)) {
         throw new Error('Todoist returned an invalid item');
@@ -55,7 +58,12 @@ async function readPages(credentials, request, collection, projectId, taskId, hi
       if (rows.size > MAX_TODOIST_ITEMS) throw new Error('Todoist returned too many items');
     }
     const next = response.next_cursor;
-    if (next === null) return [...rows.values()];
+    if (next === null) {
+      // Filter after deduplication so a later move or completion in a
+      // numbered section supersedes an earlier unsectioned record.
+      const result = [...rows.values()];
+      return sectionId === NO_SECTION ? result.filter(row => inSection(row, sectionId)) : result;
+    }
     if (seen.has(next)) throw new Error('Todoist repeated a page cursor');
     seen.add(next);
     query.set('cursor', next);
@@ -97,7 +105,7 @@ async function readCompleted(credentials, request, project, tasks, sectionId) {
 function syncTarget(value) {
   const [projectId, sectionId, extra] = String(value || '').split('/');
   if (!/^[A-Za-z0-9]+$/.test(projectId) || extra !== undefined ||
-      (sectionId !== undefined && !/^[A-Za-z0-9]+$/.test(sectionId))) {
+      (sectionId !== undefined && sectionId !== NO_SECTION && !/^[A-Za-z0-9]+$/.test(sectionId))) {
     throw new Error('Choose a Todoist project or project/section');
   }
   return { projectId, sectionId };
@@ -122,6 +130,7 @@ export async function listSyncTodoistSections(credentials, id, request) {
   const names = new Map(sections.filter(activeSection).map(section => [
     section.id, typeof section.name === 'string' && section.name.trim() ? section.name.trim() : section.id,
   ]));
+  names.set(NO_SECTION, 'section_id=null');
   return [...distinctTaskListTitles(names)].map(([sectionId, name]) => ({ id: id + '/' + sectionId, name }));
 }
 
@@ -131,7 +140,7 @@ async function fetchProject(credentials, id, request, fields, includeHistory, se
     readPages(credentials, request, 'sections', id),
     readPages(credentials, request, 'tasks', id, undefined, undefined, sectionId),
   ]);
-  if (sectionId && !sections.some(section => section.id === sectionId && activeSection(section))) {
+  if (sectionId && sectionId !== NO_SECTION && !sections.some(section => section.id === sectionId && activeSection(section))) {
     throw new Error('Todoist did not confirm the selected active section');
   }
   const { tasks, incompleteCompletionHistory } = includeHistory
@@ -215,7 +224,7 @@ export async function assertTodoistTaskScope(credentials, id, target, request) {
   if (!sectionId) return;
   if (typeof id !== 'string' || !/^[A-Za-z0-9]+$/.test(id)) throw new Error('Invalid Todoist task ID');
   const task = await get(credentials, request, `/tasks/${id}`);
-  if (task?.id !== id || task.project_id !== projectId || task.section_id !== sectionId || task.is_deleted) {
+  if (task?.id !== id || task.project_id !== projectId || !inSection(task, sectionId) || task.is_deleted) {
     throw new Error('Todoist task moved out of the selected section');
   }
 }
@@ -230,7 +239,7 @@ export async function updateTask(credentials, id, target, request, body, assertC
     await assertCurrent();
   }
   const task = await request(`${API}/tasks/${id}`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body });
-  if (task?.id !== id || task.project_id !== projectId || (sectionId && task.section_id !== sectionId) ||
+  if (task?.id !== id || task.project_id !== projectId || (sectionId && !inSection(task, sectionId)) ||
       (body.content !== undefined && typeof task.content !== 'string') ||
       (body.description !== undefined && typeof task.description !== 'string')) {
     throw new Error('Todoist did not return the updated task');
@@ -271,7 +280,7 @@ export async function setTaskClosed(credentials, id, target, request, closed, as
     const history = await readCompleted(credentials, request, { id: projectId, created_at: archivedAt.toISOString() }, [], sectionId);
     task = history.tasks.find(item => item.id === id);
   }
-  if (task?.id !== id || task.project_id !== projectId || (sectionId && task.section_id !== sectionId) || task.is_deleted || typeof task.checked !== 'boolean') {
+  if (task?.id !== id || task.project_id !== projectId || (sectionId && !inSection(task, sectionId)) || task.is_deleted || typeof task.checked !== 'boolean') {
     throw new Error('Todoist did not return the selected task state');
   }
   if (task.checked === closed) return;
@@ -301,7 +310,7 @@ export async function completeRecurringOccurrence({
   }
   if (typeof occurrence !== 'string' || !occurrence) throw new Error('Missing Todoist recurring occurrence');
   const task = await get(credentials, request, `/tasks/${id}`);
-  if (task?.id !== id || task.project_id !== projectId || (sectionId && task.section_id !== sectionId) || task.is_deleted || typeof task.checked !== 'boolean') {
+  if (task?.id !== id || task.project_id !== projectId || (sectionId && !inSection(task, sectionId)) || task.is_deleted || typeof task.checked !== 'boolean') {
     throw new Error('Todoist did not return the selected task state');
   }
   if (recurringOccurrence(task) !== occurrence) return false;
