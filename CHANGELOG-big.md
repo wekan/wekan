@@ -116,6 +116,24 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/11f1d96bda32e38890701c9739e702634d5d818d">Keep Jira Cloud task lists through Jira JSON export and reimport</a>. Thanks to xet7.</summary>
+
+WeKan keeps task markers in descriptions, environment fields and comments
+while removing scripts and event handlers. Tests cover whole and streamed
+issue exports, board and scoped imports, and tasks inside tables.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/40d6f1b930d2dd55ccab8ccd76416abb2c65554b">Read Sync mapping metadata from the sanitized API import</a>. Thanks to xet7.</summary>
+
+The parser and Sync setup now use the same checked provider document
+when an import is sanitized before parsing. Integration tests cover
+imported cards moving between mapped lists.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/012e7bbb92a511e187c293a9ce795e35f0802572">Export imported tasks to new Jira Cloud issues</a>. Thanks to xet7.</summary>
 
 New imports record task type and completion state so export can recreate
