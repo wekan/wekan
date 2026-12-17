@@ -257,7 +257,7 @@ const boardSyncTargetPatterns = {
   googletasks: /^[A-Za-z0-9_+=-]+$/,
   mstodo: /^[A-Za-z0-9_+/=-]+$/,
   clickupapi: /^\d{1,32}(?:\/[A-Za-z0-9_-]{1,128})?$/,
-  asana: /^\d{1,32}(?:\/\d{1,32})?$/,
+  asana: /^\d{1,32}(?:\/(?:\d{1,32}|~))?$/,
   googlekeep: /^all$/,
   youtrackapi: /^\d{1,15}-\d{1,15}(?:\/\d{1,15}-\d{1,15}\/(?:\d{1,15}-\d{1,15}|~))?$/,
   zenkit: /^[A-Za-z0-9_-]{1,64}(?:\/[A-Za-z0-9_-]{1,64}\/(?:[1-9]\d{0,15}|~))?$/,

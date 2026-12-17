@@ -1529,6 +1529,7 @@ function asanaProjectSections(items, projectId) {
 
 export function parseAsana(data) {
   const sectionIds = new Map();
+  const unsectionedTitles = new Set();
   const items = Array.isArray(data) ? data : (Array.isArray(data.data) ? data.data : []);
   const sections = asanaProjectSections(items, data.project?.gid);
   const listed = new Set(items.map(t => t && t.gid).filter(Boolean).map(String));
@@ -1538,7 +1539,8 @@ export function parseAsana(data) {
     const membershipSection = sections.has(t) ? sections.get(t) : t.memberships?.[0]?.section;
     const section = membershipSection?.name || (t.completed ? 'Done' : 'In Progress');
     if (sections.has(t)) {
-      const id = typeof membershipSection?.gid === 'string' && /^\d{1,32}$/.test(membershipSection.gid) &&
+      if (membershipSection === null) unsectionedTitles.add(section);
+      const id = membershipSection === null ? '~' : typeof membershipSection?.gid === 'string' && /^\d{1,32}$/.test(membershipSection.gid) &&
         typeof membershipSection.name === 'string' && membershipSection.name.trim() ? membershipSection.gid : null;
       if (!sectionIds.has(section)) sectionIds.set(section, id);
       else if (sectionIds.get(section) !== id) sectionIds.set(section, null);
@@ -1618,6 +1620,11 @@ export function parseAsana(data) {
         }),
     };
   });
+  // Unsectioned tasks can be split between Done and In Progress. A
+  // single Sync target cannot be suggested for both lists.
+  if (unsectionedTitles.size > 1) {
+    for (const title of unsectionedTitles) sectionIds.delete(title);
+  }
   // Milestone tasks as releases; Asana has no sprint record.
   const scrum = asanaScrumPlanning(items);
   return {

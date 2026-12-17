@@ -4,6 +4,13 @@ const MAX_PAGES = 200;
 const MAX_PROJECT_TASKS = 20000;
 const gid = value => typeof value === 'string' && /^\d{1,32}$/.test(value);
 
+// A missing section property is unknown. Only an explicit null matches '~'.
+const NO_SECTION = '~';
+function sectionKey({ section }) {
+  if (section === null) return NO_SECTION;
+  return gid(section?.gid) ? section.gid : undefined;
+}
+
 function read({ token }, request, path, params = {}) {
   return request(`${API}/${path}?${new URLSearchParams(params)}`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -118,6 +125,7 @@ export async function listSyncAsanaSections(credentials, id, request) {
   const sections = await readSections(credentials, request, id);
   const names = new Map(sections.filter(section => typeof section.name === 'string' && section.name.trim())
     .map(section => [section.gid, section.name.trim()]));
+  names.set(NO_SECTION, 'section=null');
   return [...distinctTaskListTitles(names)].map(([sectionId, name]) => ({ id: id + '/' + sectionId, name }));
 }
 
@@ -127,8 +135,8 @@ export async function fetch(credentials, id, request, fields) {
 
 async function fetchProject(credentials, id, request, fields, sectionId) {
   const project = await readProject(credentials, request, id);
-  const sections = sectionId ? await readSections(credentials, request, id) : [];
-  if (sectionId && !sections.some(section => section.gid === sectionId)) {
+  const sections = sectionId && sectionId !== NO_SECTION ? await readSections(credentials, request, id) : [];
+  if (sectionId && sectionId !== NO_SECTION && !sections.some(section => section.gid === sectionId)) {
     throw new Error('Asana did not confirm the selected section');
   }
   const projectMemberships = task => (Array.isArray(task.memberships) ? task.memberships : [])
@@ -156,7 +164,7 @@ async function fetchProject(credentials, id, request, fields, sectionId) {
   if (sectionId) {
     for (const task of projectTasks) {
       const membership = confirmMembership(task);
-      if (membership) projectSections.set(task.gid, membership.section?.gid);
+      if (membership) projectSections.set(task.gid, sectionKey(membership));
     }
   }
   const tasks = sectionId ? projectTasks.filter(task => projectSections.get(task.gid) === sectionId) : projectTasks;
@@ -165,13 +173,13 @@ async function fetchProject(credentials, id, request, fields, sectionId) {
     const membership = confirmMembership(child);
     if (projectSections.has(child.gid)) {
       const listedSection = projectSections.get(child.gid);
-      if (membership && membership.section?.gid !== listedSection) {
+      if (membership && sectionKey(membership) !== listedSection) {
         throw new Error('Asana returned inconsistent section memberships for a subtask');
       }
       return listedSection === sectionId;
     }
     // A subtask without its own membership follows its parent's section.
-    return !membership || membership.section?.gid === sectionId;
+    return !membership || sectionKey(membership) === sectionId;
   });
   const sectionNames = new Map();
   const rememberSection = section => {
@@ -188,7 +196,7 @@ async function fetchProject(credentials, id, request, fields, sectionId) {
   const titles = distinctTaskListTitles(sectionNames);
   for (const task of tasks) {
     task.memberships = task.memberships.map(membership => {
-      const name = titles.get(membership.section?.gid);
+      const name = titles.get(sectionKey(membership));
       return name ? { ...membership, section: { ...membership.section, name } } : membership;
     });
   }
@@ -198,7 +206,7 @@ async function fetchProject(credentials, id, request, fields, sectionId) {
 
 export async function fetchForSync(credentials, target, request, fields) {
   const [id, sectionId, extra] = String(target || '').split('/');
-  if (extra !== undefined || (sectionId !== undefined && !gid(sectionId))) {
+  if (extra !== undefined || (sectionId !== undefined && sectionId !== NO_SECTION && !gid(sectionId))) {
     throw new Error('Choose an Asana project or project/section');
   }
   const selected = ['description', 'dates'];

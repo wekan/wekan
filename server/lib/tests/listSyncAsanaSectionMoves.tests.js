@@ -26,6 +26,7 @@ describe('Asana mapped section List Sync', function () {
 
   async function checkMove(imported) {
     let [actor, boardId, lane, readyList, doneList, otherList] = Array.from({ length: 6 }, () => Random.id());
+    let unsectionedList = Random.id();
     const listIds = [otherList];
     const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
@@ -41,6 +42,9 @@ describe('Asana mapped section List Sync', function () {
     ], num_subtasks: 1, completed: false };
     const fields = ['title', 'description', 'startDate', 'dueDate', 'subtasks'];
     const seed = { gid: '93', name: 'Published release', memberships: [membership(project, done)], num_subtasks: 0 };
+    const unsectioned = { gid: '94', name: 'No section', memberships: [
+      { project: { gid: project.gid }, section: null },
+    ], num_subtasks: 0 };
     task.start_on = '2027-01-02';
     task.due_at = '2027-01-03T10:00:00Z';
     child.notes = 'Source note';
@@ -59,7 +63,7 @@ describe('Asana mapped section List Sync', function () {
       if (resource === 'sections') return page(isPrimary ? [ready, done] : [otherSection]);
       if (resource === 'tasks') {
         if (isPrimary && !visible) return page([]);
-        return page(imported && isPrimary ? [task, seed] : [task]);
+        return page(imported && isPrimary ? [task, seed, unsectioned] : [task]);
       }
       return { data: isPrimary ? project : otherProject };
     };
@@ -79,15 +83,16 @@ describe('Asana mapped section List Sync', function () {
         const lists = await Lists.rawCollection().find({ boardId }).sort({ sort: 1 }).toArray();
         readyList = lists[0]._id;
         doneList = lists[1]._id;
+        unsectionedList = lists.find(list => list.title === 'In Progress')._id;
         lane = lists[0].swimlaneId;
       } else {
         await Boards.rawCollection().insertOne({ _id: boardId, title: 'Section mappings', permission: 'private', archived: false,
           members: [{ userId: actor, isAdmin: true, isActive: true }] });
         await Swimlanes.rawCollection().insertOne({ _id: lane, boardId, title: 'Work', archived: false, sort: 0 });
       }
-      listIds.push(readyList, doneList);
+      listIds.push(readyList, doneList, unsectionedList);
       for (const [listId, sourceProject, section] of [
-        [readyList, project, ready], [doneList, project, done], [otherList, otherProject, otherSection],
+        [readyList, project, ready], [doneList, project, done], [unsectionedList, project, { gid: '~' }], [otherList, otherProject, otherSection],
       ]) {
         if (!imported || listId === otherList) await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
         const projectKey = sourceProject.gid + '/' + section.gid;
@@ -139,6 +144,17 @@ describe('Asana mapped section List Sync', function () {
       assert.equal(returned.moved, 2, JSON.stringify(returned));
       assert.ok((await rows()).every(row => row.listId === readyList));
       assert.equal((await card(originalChild._id)).parentId, original._id);
+      task.memberships[0].section = null;
+      await run(readyList);
+      assert.equal((await run(unsectionedList)).moved, 2);
+      assert.equal((await card(original._id)).listId, unsectionedList);
+      assert.equal((await card(originalChild._id)).listId, unsectionedList);
+      assert.equal((await card(originalChild._id)).description, 'Local note');
+      assert.equal((await card(originalChild._id)).parentId, original._id);
+      task.memberships[0] = membership(project, done);
+      await run(unsectionedList);
+      assert.equal((await run(doneList)).moved, 2);
+      assert.deepEqual(await card(otherCard._id), otherCard);
     } finally {
       await ListSyncTargets.rawCollection().deleteMany({ listId: { $in: listIds } });
       await ListSyncCredentials.rawCollection().deleteMany({ listId: { $in: listIds } });

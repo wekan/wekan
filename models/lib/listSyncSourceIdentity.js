@@ -81,7 +81,7 @@ function normalizeSyncSource(source) {
   if (source.type === 'redmineapi' && !/^[1-9]\d{0,14}(?:\/[1-9]\d{0,14})?$/.test(projectKey)) {
     throw new Error('Use a Redmine project ID or project/status.');
   }
-  if (source.type === 'asana' && !/^\d{1,32}(?:\/\d{1,32})?$/.test(projectKey)) {
+  if (source.type === 'asana' && !/^\d{1,32}(?:\/(?:\d{1,32}|~))?$/.test(projectKey)) {
     throw new Error('Use an Asana project ID or project/section.');
   }
   if (source.type === 'clickupapi' && !/^\d{1,32}(?:\/[A-Za-z0-9_-]{1,128})?$/.test(projectKey)) {
@@ -241,7 +241,7 @@ const mappedListKeySuffixes = new Map([
   ['plannerapi', '[A-Za-z0-9_-]{1,128}'],
   ['fizzyapi', '[A-Za-z0-9]{1,64}'],
   ['clickupapi', '[A-Za-z0-9_-]{1,128}'],
-  ['asana', '[0-9]{1,32}'],
+  ['asana', '(?:[0-9]{1,32}|~)'],
   ['quireapi', '(?:0|[1-9][0-9]{0,15})'],
   ['todoistapi', '(?:[A-Za-z0-9]+|~)'],
   ['teamworkapi', '[1-9][0-9]{0,15}'],

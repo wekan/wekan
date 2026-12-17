@@ -168,7 +168,7 @@ test('Asana section Sync follows selected-project memberships and keeps nested t
     return page([{ ...task }, { ...other }]);
   };
   assert.deepEqual(await listSyncAsanaSections(credentials, '20', request),
-    [{ id: '20/81', name: 'Review (81)' }, { id: '20/82', name: 'Review (82)' }]);
+    [{ id: '20/81', name: 'Review (81)' }, { id: '20/82', name: 'Review (82)' }, { id: '20/~', name: 'section=null' }]);
   assert.deepEqual((await fetchForSync(credentials, '20/81', request, ['subtasks'])).data.map(row => row.gid), ['21', '23']);
   assert.deepEqual((await fetchForSync(credentials, '20/82', request)).data.map(row => row.gid), ['22']);
   const nested = parseAsana(await fetchForSync(credentials, '20', request, ['subtasks']));
@@ -205,4 +205,44 @@ test('Asana import follows the nearest membership in the selected project, indep
   assert.equal(source.url, 'https://app.asana.com');
   assert.equal(source.projectKey, '20');
   assert.equal(plannedApiImportSource('asana', undefined, '20/81'), undefined);
+});
+
+test('Asana unsectioned Sync requires explicit null in the selected project and follows inherited subtasks', async () => {
+  const { fetchForSync, listSyncAsanaSections } = await import('../models/lib/apiImport/asana.js');
+  const { parseAsana } = await import('../models/lib/externalParsers.js');
+  const { normalizeSyncSource, mappedListSourceKeyPattern, syncSourceKey } = require('../models/lib/listSyncSourceIdentity.js');
+  const key = projectKey => syncSourceKey(normalizeSyncSource({ type: 'asana', projectKey }));
+  assert.match(key('20/~'), new RegExp(mappedListSourceKeyPattern(key('20/81'))));
+  assert.match(key('20/81'), new RegExp(mappedListSourceKeyPattern(key('20/~'))));
+  assert.doesNotMatch(key('19/81'), new RegExp(mappedListSourceKeyPattern(key('20/~'))));
+  assert.throws(() => key('20/~~'));
+  const empty = { project: { gid: '20' }, section: null };
+  const elsewhere = { project: { gid: '19' }, section: null };
+  const assigned = { project: { gid: '20' }, section: { gid: '81', name: 'Review' } };
+  const missing = { project: { gid: '20' } };
+  const task = (gid, ...memberships) => ({ gid, name: gid, memberships, num_subtasks: 0 });
+  const root = { ...task('1', elsewhere, empty), num_subtasks: 3 };
+  const page = data => ({ data: structuredClone(data), next_page: null });
+  const credentials = { token: 'fixture' };
+  const request = async address => {
+    const { pathname, searchParams } = new URL(address);
+    if (pathname.endsWith('/projects/20')) return { data: { gid: '20', name: 'Project' } };
+    if (pathname.endsWith('/sections')) return page([{ gid: '81', name: 'section=null' }]);
+    if (pathname.endsWith('/tasks/1/subtasks')) return page([task('6', elsewhere), task('7', assigned), task('8', missing)]);
+    assert.ok(pathname.endsWith('/projects/20/tasks'));
+    return searchParams.has('offset') ? page([root]) : {
+      data: [task('2', missing), task('3', elsewhere), task('4', elsewhere, assigned),
+        task('5', { ...empty, section: { gid: '~' } })], next_page: { offset: 'next' },
+    };
+  };
+  assert.deepEqual(await listSyncAsanaSections(credentials, '20', request), [
+    { id: '20/81', name: 'section=null (81)' }, { id: '20/~', name: 'section=null (~)' },
+  ]);
+  const result = await fetchForSync(credentials, '20/~', request, ['subtasks']);
+  assert.deepEqual(result.data.map(row => row.gid), ['1', '6']);
+  assert.deepEqual(parseAsana(result).importStatusIds, { 'In Progress': '~' });
+  const hints = extra => parseAsana({ project: result.project, data: [...result.data, extra] }).importStatusIds;
+  assert.deepEqual(hints(task('9', missing)), {});
+  assert.deepEqual(hints({ ...task('9', empty), completed: true }), {});
+  assert.deepEqual(hints(task('9', assigned)), { 'In Progress': '~', Review: '81' });
 });
