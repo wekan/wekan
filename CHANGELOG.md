@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The recovered v13.66 **RISC-V Snaps** for WeKan and Ondra
+passed startup checks. Both served the sign-in page with bundled FerretDB.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.68 2026-12-17 WeKan ® release
 
 A typo in a card member or assignee ID sent through the

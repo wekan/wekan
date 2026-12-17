@@ -98,6 +98,25 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The recovered v13.66 **RISC-V Snaps** for WeKan and Ondra
+passed startup checks. Both served the sign-in page with bundled FerretDB.
+
+This release fixes the following release packaging issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b63893068102bae4ccfb38a2bc7e1fa9e6421f46">Verify the recovered v13.66 RISC-V Snaps</a>. Thanks to xet7.</summary>
+
+Both packages include the v13.66 database selection fix. They matched
+their SHA-256 checksums and served health and sign-in on Ubuntu 24.04.5
+RISC-V in QEMU. AppArmor enforced both service profiles, and each
+desktop entry used its own brand’s launcher.
+
+</details>
+
+Thanks to above GitHub users for their contributions.
+
 # v13.68 2026-12-17 WeKan ® release
 
 **In short:** A typo in a card member or assignee ID sent through the
