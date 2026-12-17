@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.71 2026-12-17 WeKan ® release
 
 Jira JSON import and export now preserve cleared URL fields
 so an empty address stays distinct from a field missing from the issue.
@@ -14,7 +14,7 @@ published GitHub release before deciding which files still need uploading.
 **Sandstorm** repairs legacy account indexes that could leave a restored
 grain stuck on “WeKan is starting”.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.71](CHANGELOG-big.md#v1371-2026-12-17-wekan--release)
 
 # v13.70 2026-12-17 WeKan ® release
 
@@ -60,13 +60,3 @@ page with bundled FerretDB. The **Snap** now repairs older FerretDB
 account indexes that caused WeKan to restart repeatedly after an update.
 
 [All changes in v13.67](CHANGELOG-big.md#v1367-2026-12-17-wekan--release)
-
-# v13.66 2026-12-17 WeKan ® release
-
-The recovered v13.64 **FreeBSD ARM64** ZIP and single-file
-executable passed startup checks. Both served the sign-in page with
-bundled FerretDB. **Release All Missing** now detects the skipped
-v13.65 FreeBSD ARM64 packages. Snap startup now includes the running
-database when comparing MongoDB and FerretDB after migration.
-
-[All changes in v13.66](CHANGELOG-big.md#v1366-2026-12-17-wekan--release)

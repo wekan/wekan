@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.71 2026-12-17 WeKan ® release
 
 **In short:** Jira JSON import and export now preserve cleared URL fields
 so an empty address stays distinct from a field missing from the issue.
