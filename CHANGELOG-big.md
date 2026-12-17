@@ -103,7 +103,7 @@ Which databases WeKan supports
 **In short:** **Taiga** imports suggest status mappings and leave mixed
 lists blank. The first Sync applies renames from **Jira, OpenProject,
 Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
-Zenkit, Teamwork, MeisterTask, Quire, Businessmap, OneNote, Notion,
+Zenkit, Teamwork, MeisterTask, Quire, Businessmap, OneNote, Notion, Wrike,
 Microsoft Planner and Microsoft Lists** to existing cards.
 Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
 images can build without write access to `/Volumes`. BSD and Linux musl
@@ -111,6 +111,16 @@ builds keep FerretDB test data out of downloads, and startup retries a
 schema check once if SQLite reports a concurrent schema change.
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9648fce329cb55f83f1693545d4e720f0c254167">Apply Wrike changes when an imported task moves before the first Sync</a>. Thanks to xet7.</summary>
+
+Sync now compares incoming changes with the original Wrike task values.
+Server tests with simulated responses cover renaming a descendant task
+and clearing its dates while moving it between statuses. The card keeps
+its ID, parent and local notes, and the other folder stays independent.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/4397f2832cb9092e7bf127a18b2d0027e5d69b89">Apply Notion changes on the first Sync after import</a>. Thanks to xet7.</summary>
