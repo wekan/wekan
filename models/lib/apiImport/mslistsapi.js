@@ -194,8 +194,10 @@ export async function prepareUpdates(credentials, key, request) {
       const match = Object.hasOwn(sourceFields, field) && sourceFields[field];
       const name = match && writable[match];
       const date = field === 'startDate' || field === 'dueDate';
+      const clears = value === '' && (date || field === 'description');
       if (!name || name !== readable[match] || Object.hasOwn(fields, name) ||
-          (date && (value === '' ? columns.get(name)?.required !== false : !graphTimestamp(value)))) {
+          (clears && columns.get(name)?.required !== false) ||
+          (date && !clears && !graphTimestamp(value))) {
         skipped += 1;
         continue;
       }

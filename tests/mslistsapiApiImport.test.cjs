@@ -398,3 +398,64 @@ test('Microsoft Lists distinguishes invalid timestamps from explicit date clears
     }
   }
 });
+
+test('Microsoft Lists never redirects an edit to a secondary alias or ambiguously named column', async () => {
+  const { createItems, prepareUpdates } = await import('../models/lib/apiImport/mslistsapi.js');
+  const title = { name: 'Title', displayName: 'Title', text: {}, readOnly: false };
+  const notes = { name: 'Notes', displayName: 'Description', text: {}, readOnly: false };
+  const due = { name: 'Due', displayName: 'Due date', dateTime: {}, readOnly: false, required: false };
+  const card = { cardId: 'c', title: 'Edited', description: 'Private notes', dueAt: new Date('2027-01-01T12:00:00Z') };
+  let columns;
+  const writes = [];
+  const request = async (url, options) => {
+    if (url === siteLookup) return { id: 'site-id' };
+    if (url === selected + '?$select=id,displayName,list') return { id: listId, displayName: 'Work', list: { template: 'genericList' } };
+    if (url === selected + '/columns') return { value: columns };
+    if (url === selected + '/items?$expand=fields') return { value: [
+      { id: '1', eTag: '"v1"', fields: { Title: 'Old', Notes: 'Old', Due: null } },
+    ] };
+    writes.push({ ...(options.method === 'POST' ? options.body.fields : options.body) });
+    return { id: '2' };
+  };
+  const create = () => createItems(credentials, listId, [card], request, () => true);
+  for (const extra of [
+    [{ ...notes, readOnly: true }, { ...notes, name: 'Backup', displayName: 'Notes' },
+      { ...due, readOnly: true }, { ...due, name: 'BackupDue', displayName: 'End date' }],
+    [notes, { ...notes, name: 'Other', readOnly: true }, due, { ...due, name: 'OtherDue', readOnly: true }],
+    [notes, { ...notes, displayName: 'Hidden', hidden: true }, due, { ...due, displayName: 'Other' }],
+  ]) {
+    columns = [title, ...extra];
+    const result = await create();
+    assert.equal(result.skippedDescriptions, 1);
+    assert.equal(result.skippedDates, 1);
+    const writer = await prepareUpdates(credentials, listId, request);
+    assert.equal(await writer.update('1', { title: card.title, description: card.description,
+      dueDate: card.dueAt.toISOString() }, () => true), 2);
+    assert.deepEqual(writes.splice(0), [{ Title: 'Edited' }, { Title: 'Edited' }]);
+  }
+  columns = [{ ...title, readOnly: true }, { ...title, name: 'Other', displayName: 'Name' }];
+  await assert.rejects(create(), /writable title/);
+  assert.deepEqual(writes, []);
+});
+
+test('Microsoft Lists only clears descriptions when the column is explicitly optional', async () => {
+  const { prepareUpdates } = await import('../models/lib/apiImport/mslistsapi.js');
+  for (const required of [true, undefined, false]) {
+    const patches = [];
+    const writer = await prepareUpdates(credentials, listId, async (url, options) => {
+      if (url === siteLookup) return { id: 'site-id' };
+      if (url === selected + '?$select=id,displayName,list') return { id: listId, displayName: 'Work', list: { template: 'genericList' } };
+      if (url === selected + '/columns') return { value: [
+        { name: 'Title', displayName: 'Title', text: {}, readOnly: false },
+        { name: 'Notes', displayName: 'Description', text: {}, readOnly: false, required },
+      ] };
+      if (url === selected + '/items?$expand=fields') return { value: [
+        { id: '1', eTag: '"v1"', fields: { Title: 'Old', Notes: 'Old' } },
+      ] };
+      patches.push({ ...options.body });
+    });
+    const editable = required === false;
+    assert.equal(await writer.update('1', { title: 'New', description: '' }, () => true), editable ? 0 : 1);
+    assert.deepEqual(patches, [{ Title: 'New', ...(editable ? { Notes: '' } : {}) }]);
+  }
+});

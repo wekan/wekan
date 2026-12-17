@@ -67,7 +67,8 @@ Enable **Write back** with a token that has `Sites.ReadWrite.All` to send
 changes to selected titles, plain-text descriptions and start or due
 dates. Sync only sends a local change after the saved baseline and
 current SharePoint value agree. Graph checks the item ETag before
-applying the write. A date clear requires a writable, optional column.
+applying the write. Sync clears a description or date only when Graph
+marks its column as writable and optional.
 Descriptions containing Markdown and fields the destination cannot write
 are reported as skipped.
 
@@ -78,7 +79,10 @@ API option. Enter the SharePoint site and a Graph token with
 `Sites.ReadWrite.All`, then select a destination list. WeKan creates up to
 100 items. It exports titles, and when selected and supported by writable
 destination columns, plain-text descriptions and start and due dates.
-The result lists created item IDs and reports skipped fields. WeKan skips descriptions containing Markdown formatting.
+Export and Sync use the same column names as import. If Description is
+read-only, WeKan skips it even when Notes is writable. WeKan also skips
+ambiguous columns and descriptions containing Markdown formatting.
+The result lists created item IDs and reports skipped fields.
 
 See the [Microsoft Graph list items documentation](https://learn.microsoft.com/graph/api/listitem-list)
 for account and permission requirements.

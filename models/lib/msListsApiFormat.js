@@ -6,11 +6,18 @@ const DEFAULT_COLUMN = 'Items';
 export function msListsColumnMapping(columns, { writable = false } = {}) {
   const fieldFor = (aliases, accepts) => {
     for (const alias of aliases) {
-      const matches = columns.filter(column => !column?.hidden && (!writable || column.readOnly === false) &&
+      const matches = columns.filter(column => !column?.hidden &&
         typeof column?.name === 'string' && /^[A-Za-z_][A-Za-z0-9_]{0,255}$/.test(column.name) &&
         typeof column?.displayName === 'string' &&
         column.displayName.toLowerCase() === alias.toLowerCase() && accepts(column));
-      if (matches.length === 1) return matches[0].name;
+      // Resolve the same alias for reads and writes before checking permissions.
+      if (matches.length > 1) return undefined;
+      if (matches.length === 1) {
+        const [column] = matches;
+        if (writable && (column.readOnly !== false ||
+            columns.some(other => other !== column && other?.name === column.name))) return undefined;
+        return column.name;
+      }
     }
   };
   return {
