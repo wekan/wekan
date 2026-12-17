@@ -100,11 +100,20 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The recovered v13.65 **FreeBSD ARM64** ZIP and single-file
-executable passed startup checks. Both served the sign-in page with
-bundled FerretDB.
+**In short:** The recovered v13.65 **FreeBSD ARM64** packages and
+**RISC-V Snaps** passed startup checks. All four served the sign-in
+page with bundled FerretDB.
 
 This release fixes the following release packaging issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5246b25e10e00a761d89e3bde37fe276151e799f">Verify the recovered v13.65 RISC-V Snaps</a>. Thanks to xet7.</summary>
+
+WeKan and Ondra matched their SHA-256 checksums and served health and
+sign-in on Ubuntu 24.04.5 RISC-V in QEMU. AppArmor enforced both service
+profiles. Each desktop entry used its own brand’s launcher.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/b39f14b3aafed7ac9399e7179a089d696e948393">Verify the recovered v13.65 FreeBSD ARM64 packages</a>. Thanks to xet7.</summary>

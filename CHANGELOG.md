@@ -7,9 +7,9 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The recovered v13.65 **FreeBSD ARM64** ZIP and single-file
-executable passed startup checks. Both served the sign-in page with
-bundled FerretDB.
+The recovered v13.65 **FreeBSD ARM64** packages and
+**RISC-V Snaps** passed startup checks. All four served the sign-in
+page with bundled FerretDB.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
