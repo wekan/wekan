@@ -872,6 +872,11 @@ are present. Empty and cleared comments keep their field pairing. Renaming
 a field in WeKan makes export use the edited name. Older imports without
 the recorded name keep their existing matching behavior.
 
+During write-back, Sync checks each selected choice against any allowed
+values listed in the OpenProject form. If one choice is missing, Sync
+skips the entire selection. When a later edit would invalidate an earlier
+confirmed edit, Sync skips the later edit and reports it.
+
 OpenProject board JSON export includes known list, version, and hierarchy
 choices even when no card selects them. Import restores the catalogs without
 assigning choices to cards.

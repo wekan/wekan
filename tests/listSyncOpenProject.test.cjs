@@ -3754,3 +3754,59 @@ for (const type of ['String', 'Formattable']) {
     }
   });
 }
+
+test('OpenProject checks every linked selection against inline form choices before write-back', async () => {
+  const { sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
+  const source = { ...config, url: new URL('/tracker', config.url).href };
+  const key = 'customField9';
+  const upstream = { id: 41, lockVersion: 7, _links: { [key]: [] } };
+  const type = '[]CustomOption';
+  const selected = [8, 9].map(id => ({ href: '/api/v3/custom_options/' + id }));
+  const links = selected.map(({ href }) => ({ href: source.url + href }));
+  const embedded = links.map(self => ({ _links: { self } }));
+  for (const [catalog, allowed] of [
+    [{ _links: { allowedValues: links } }, true],
+    [{ _embedded: { allowedValues: embedded } }, true],
+    [{ _links: { allowedValues: [] } }, false],
+    [{ _embedded: { allowedValues: embedded.slice(1) } }, false],
+    [{ _links: { allowedValues: [links[0], { href: 'https://other.invalid' + selected[1].href }] } }, false],
+  ]) {
+    const form = { body: { _type: 'Form', _embedded: {
+      schema: { [key]: { type, writable: true, location: '_links', ...catalog } },
+      payload: { _links: { [key]: selected } },
+    } } };
+    const patch = { lockVersion: 7, subject: 'Independent', ...(allowed ? { _links: { [key]: selected } } : {}) };
+    const { context, calls } = harness([form, ...(allowed ? [{ body: upstream }] : []),
+      { body: { id: 41, ...patch } }], { sameCustomChoice });
+    const warning = await context.updateOpenProjectWorkPackage(source, { token: 'fixture' }, upstream, {
+      title: 'Independent', openProjectCustomFields: [{ key, type, value: selected, linked: true }],
+    });
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), patch);
+    assert.equal(Boolean(warning), !allowed);
+  }
+});
+
+test('OpenProject keeps the previous confirmed edit when a later form changes its restrictions', async () => {
+  const { sameCustomChoice, sameScalarWorkValue } = await import('../models/lib/openProjectApiExport.js');
+  const key = 'customField9';
+  const type = 'CustomField::Hierarchy::Item';
+  const choice = { href: '/api/v3/custom_field_items/12' };
+  const upstream = { id: 41, lockVersion: 7, _links: { [key]: { href: null } }, customField14: 'Old' };
+  const property = { type, writable: true, _links: { allowedValues: [choice] } };
+  const form = (schema, payload) => ({ body: { _type: 'Form', _embedded: { schema, payload } } });
+  const patch = { lockVersion: 7, _links: { [key]: choice } };
+  for (const change of [{ writable: false }, { type: 'Version' }, { _links: { allowedValues: [] } }]) {
+    const { context, calls } = harness([
+      form({ [key]: property }, patch),
+      form({ [key]: { ...property, ...change }, customField14: { type: 'String', writable: true } },
+        { ...patch, customField14: 'New' }),
+      { body: upstream }, { body: { id: 41, ...patch } },
+    ], { sameCustomChoice, sameScalarWorkValue });
+    const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream, {
+      openProjectCustomFields: [{ key, type, value: choice, linked: true },
+        { key: 'customField14', type: 'String', value: 'New' }],
+    });
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), patch);
+    assert.match(warning, /did not confirm the requested custom field customField14/);
+  }
+});

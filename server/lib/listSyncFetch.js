@@ -1852,14 +1852,29 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
     if (stillCurrent && !await stillCurrent()) return;
     const { schema, payload: preview, validationErrors } = form?._embedded || {};
-    const property = schema?.[key];
-    if (form?._type === 'Form' && property?.type === type && (property.location == null || (linked && property.location === '_links')) &&
-        property.writable === true && (!clears || property.required === false) &&
+    const permits = property => {
+      if (property?.type !== type || property.writable !== true ||
+          (property.location != null && !(linked && property.location === '_links'))) return false;
+      if (clears) return property.required === false;
+      if (!linked) return true;
+      // The form may echo an invalid selection. Check every explicit list,
+      // including empty lists, without treating a catalog URL as a choice.
+      const selected = Array.isArray(value) ? value : [value];
+      for (const choices of [property._links?.allowedValues, property._embedded?.allowedValues]) {
+        if (!Array.isArray(choices)) continue;
+        const offered = new Set(choices.map(row =>
+          openProjectResourcePath(row?.href ?? row?._links?.self?.href, base)));
+        if (!selected.every(link => typeof link?.href === 'string' && offered.has(link.href))) return false;
+      }
+      return true;
+    };
+    if (form?._type === 'Form' && permits(schema?.[key]) &&
         !Object.keys(validationErrors || {}).length && matchesFormWorkPackage(preview) && matches(preview) &&
-        customUpdates.every(update => update.matches(preview))) {
+        customUpdates.every(update => update.matches(preview) &&
+          (!Object.hasOwn(schema, update.key) || update.permits(schema[update.key])))) {
       if (linked) payload._links = proposed._links;
       else payload[key] = value;
-      customUpdates.push({ key, linked, matches });
+      customUpdates.push({ key, linked, matches, permits });
     } else {
       warnings.push(`OpenProject did not confirm the requested custom field ${key}.`);
     }
