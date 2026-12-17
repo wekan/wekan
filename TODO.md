@@ -423,6 +423,11 @@ Completed import, export and sync changes are recorded in the
   extend board-wide mapping to additional provider-specific filters.
   Card and swimlane Sync currently require linked sources. Keep the
   remaining provider checks below open until verified on those services.
+  - **Redmine priorities** need a live move check. Map Normal and High
+    to separate lists. Add a local note and change a child issue from
+    Normal to High. Sync the origin first and verify the destination keeps
+    the card ID, note, parent and dependency, including after a temporary
+    loss of visibility. Run the Redmine mapped status Meteor suite too.
   - **GitHub and GitLab** need a live check of milestone
     mappings. Map issues without a milestone and a numbered milestone to
     separate lists. Add a local note, assign the issue, then clear the

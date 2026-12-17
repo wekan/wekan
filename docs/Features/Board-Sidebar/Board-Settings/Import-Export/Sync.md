@@ -279,14 +279,15 @@ in Taiga updates the existing card and keeps a local description if the
 Taiga description has not changed. Editing the fetched JSON
 or selecting a file clears the connection details.
 
-For Redmine, choose a project and look up its trackers and the server's
-issue statuses. Map lists by status (`5/2` for project 5, status 2) or by
-tracker (`5/tracker-7` for project 5, tracker 7). For example, assign Bug
-and Feature to separate lists. Board setup accepts one mapping scheme per
-project because an issue has both a tracker and a status. A whole-project
-mapping blocks both schemes. Tracker Sync includes open and closed issues,
-excludes subprojects, and stops if Redmine cannot confirm the tracker or
-returns an issue outside it. See Redmine's [project tracker lookup](https://www.redmine.org/projects/redmine/wiki/Rest_Projects)
+For Redmine, choose a project and look up its trackers, statuses and
+[priorities](https://www.redmine.org/projects/redmine/wiki/Rest_Enumerations).
+Map lists by status (`5/2`), tracker (`5/tracker-7`) or priority
+(`5/priority-4`). For example, assign Normal and High to separate lists.
+Choose one mapping scheme per project because an issue can match all
+three filters. A whole-project mapping blocks all three schemes.
+Tracker and priority Sync include open and closed issues, exclude
+subprojects and stop if Redmine cannot confirm the filter or returns
+an issue outside it. See Redmine's [project tracker lookup](https://www.redmine.org/projects/redmine/wiki/Rest_Projects)
 and [issue filters](https://www.redmine.org/projects/redmine/wiki/Rest_Issues).
 
 For Plane, enter the workspace URL and API key. Choose a project and

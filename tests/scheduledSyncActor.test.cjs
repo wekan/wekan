@@ -397,6 +397,13 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
       await assert.rejects(run('5/tracker-7', other), /invalid-sync-source/);
       await assert.rejects(run(other, '5/tracker-7'), /invalid-sync-source/);
     }
+    for (const other of ['5', '5/2', '5/tracker-7', '5/priority-7']) {
+      await assert.rejects(run('5/priority-7', other), /invalid-sync-source/);
+      await assert.rejects(run(other, '5/priority-7'), /invalid-sync-source/);
+    }
+    await run('5/priority-7', '5/priority-8');
+    assert.deepEqual(writes.map(row => row.projectKey), ['5/priority-7', '5/priority-8']);
+    writes.length = 0;
     await assert.rejects(run('5/tracker-7', '6/tracker-8'), /invalid-sync-source/);
     await run('5/tracker-7', '5/tracker-8');
     assert.deepEqual(writes.map(row => row.projectKey), ['5/tracker-7', '5/tracker-8']);

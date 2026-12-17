@@ -233,6 +233,7 @@ test('Redmine Board Sync looks up stable status IDs and scopes the issue request
   const request = async address => {
     const url = new URL(address);
     if (url.pathname.endsWith('/projects/5.json')) return { project: { id: 5, name: 'Project' } };
+    if (url.pathname.endsWith('/enumerations/issue_priorities.json')) throw Object.assign(new Error(), { status: 403 });
     if (url.pathname.endsWith('/issue_statuses.json')) {
       statusReads++;
       return { issue_statuses: statuses };
@@ -296,6 +297,7 @@ test('Redmine tracker mappings verify the project catalog, page scope and siblin
       assert.equal(url.searchParams.get('include'), 'trackers');
       return { project: { id: 5, name: 'Project', trackers } };
     }
+    if (url.pathname === '/enumerations/issue_priorities.json') return { issue_priorities: [] };
     if (url.pathname === '/issue_statuses.json') return { issue_statuses: [{ id: 7, name: 'Review' }] };
     assert.equal(url.pathname, '/issues.json');
     assert.equal(url.searchParams.get('tracker_id'), '7');
@@ -313,6 +315,41 @@ test('Redmine tracker mappings verify the project catalog, page scope and siblin
   trackers = [];
   await assert.rejects(sync, /did not confirm the selected tracker/);
   for (const bad of ['5/tracker-', '5/tracker-0', '5/tracker-1/2']) {
+    assert.throws(() => key(bad));
+    await assert.rejects(fetchForSync(credentials, bad, request), /Choose a Redmine/);
+  }
+});
+
+test('Redmine priority mappings check active priorities, issue scope and sibling lists', async () => {
+  const { fetchForSync, listSyncRedmineStatuses } = await import('../models/lib/apiImport/redmineapi.js');
+  const { syncSourceKey, mappedListSourceKeyPattern } = require('../models/lib/listSyncSourceIdentity');
+  const credentials = { url: 'https://redmine.example', token: 'fixture' };
+  const key = projectKey => syncSourceKey({ type: 'redmineapi', url: credentials.url, projectKey });
+  const siblings = new RegExp(mappedListSourceKeyPattern(key('5/priority-7')));
+  assert.ok(siblings.test(key('5/priority-8')));
+  for (const other of ['5', '5/7', '5/tracker-8', '6/priority-8']) assert.ok(!siblings.test(key(other)));
+  let priority = { id: 7 };
+  const priorities = [{ id: 7, name: 'High' }, { id: 8, name: 'Old', active: false }];
+  const request = async address => {
+    const url = new URL(address);
+    if (url.pathname === '/projects/5.json') return { project: { id: 5, name: 'Demo' } };
+    if (url.pathname === '/issue_statuses.json') return { issue_statuses: [] };
+    if (url.pathname === '/enumerations/issue_priorities.json') return { issue_priorities: priorities };
+    assert.equal(url.pathname, '/issues.json');
+    assert.equal(url.searchParams.get('priority_id'), '7');
+    assert.equal(url.searchParams.get('status_id'), '*');
+    assert.equal(url.searchParams.get('subproject_id'), '!*');
+    return { offset: 0, total_count: 1, issues: [{ id: 12, project: { id: 5 }, subject: 'Fix', priority }] };
+  };
+  assert.deepEqual(await listSyncRedmineStatuses(credentials, '5', request),
+    [{ id: '5/priority-7', name: 'High (priority-7)' }]);
+  const sync = () => fetchForSync(credentials, '5/priority-7', request);
+  assert.equal((await sync()).syncPriorityId, '7');
+  for (priority of [undefined, { id: 8 }, { id: [7] }]) await assert.rejects(sync, /outside the selected priority/);
+  await assert.rejects(fetchForSync(credentials, '5/priority-8', request), /did not confirm the selected priority/);
+  priorities.push(priorities[0]);
+  await assert.rejects(sync, /invalid priority catalog/);
+  for (const bad of ['5/priority-', '5/priority-0', '5/priority-1/2']) {
     assert.throws(() => key(bad));
     await assert.rejects(fetchForSync(credentials, bad, request), /Choose a Redmine/);
   }

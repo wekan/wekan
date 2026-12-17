@@ -51,7 +51,7 @@ export function redmineImportedStatuses(issues) {
   ])));
 }
 
-export function parseRedmineApi({ project, issues, issueStatuses, syncStatusId, syncTrackerId }, fields) {
+export function parseRedmineApi({ project, issues, issueStatuses, syncStatusId, syncTrackerId, syncPriorityId }, fields) {
   const selected = new Set(fields);
   const include = part => selected.size === 0 || selected.has(part);
   const columns = new Set();
@@ -99,6 +99,6 @@ export function parseRedmineApi({ project, issues, issueStatuses, syncStatusId, 
       custom_fields: customFields,
     };
   });
-  const unsupported = include('dependencies') ? importRelations(issues, tasks, Boolean(syncStatusId || syncTrackerId)) : [];
+  const unsupported = include('dependencies') ? importRelations(issues, tasks, Boolean(syncStatusId || syncTrackerId || syncPriorityId)) : [];
   return { unsupported, board: { name: project.name }, columns: [...columns].map(title => ({ title })), tasks };
 }

@@ -92,7 +92,7 @@ describe('Redmine mapped status List Sync', function () {
     }
   });
 
-  for (const axis of ['status', 'tracker']) {
+  for (const axis of ['status', 'tracker', 'priority']) {
     it(`moves an issue by ${axis} while retaining its parent, dependency and local card data`, async function () {
       if (!Meteor.isAppTest) this.skip();
       const [actor, boardId, lane, openList, closedList] = Array.from({ length: 5 }, () => Random.id());
@@ -106,23 +106,24 @@ describe('Redmine mapped status List Sync', function () {
       const relation = { id: 1, issue_id: 32, issue_to_id: 31, relation_type: 'blocks' };
       const parent = { id: 31, subject: 'Release', project, status: open, relations: [relation] };
       const child = { id: 32, subject: 'Release notes', project, status: open, parent: { id: parent.id }, relations: [relation] };
-      const byTracker = axis === 'tracker';
-      if (byTracker) {
-        project.trackers = [{ id: 7, name: 'Bug' }, { id: 8, name: 'Feature' }];
-        parent.tracker = child.tracker = project.trackers[0];
-      }
+      const choices = axis === 'status' ? [open, closed] : axis === 'tracker'
+        ? [{ id: 7, name: 'Bug' }, { id: 8, name: 'Feature' }]
+        : [{ id: 3, name: 'Normal' }, { id: 4, name: 'High' }];
+      if (axis === 'tracker') project.trackers = choices;
+      parent[axis] = child[axis] = choices[0];
       let visible = true;
       const request = async (address, options) => {
         const target = new URL(address);
         assert.equal(target.origin, url);
         assert.equal(options.headers['X-Redmine-API-Key'], 'fixture');
+        if (target.pathname === '/enumerations/issue_priorities.json') return { issue_priorities: choices };
         if (target.pathname === '/projects/17.json') return { project };
         if (target.pathname === '/issue_statuses.json') return { issue_statuses: [open, closed] };
         assert.equal(target.pathname, '/issues.json');
         assert.equal(target.searchParams.get('project_id'), '17');
         assert.equal(target.searchParams.get('include'), 'relations');
         assert.equal(target.searchParams.get('subproject_id'), '!*');
-        if (byTracker) assert.equal(target.searchParams.get('status_id'), '*');
+        if (axis !== 'status') assert.equal(target.searchParams.get('status_id'), '*');
         const issues = (visible ? [parent, child] : [parent]).filter(issue =>
           String(issue[axis].id) === target.searchParams.get(axis + '_id'));
         return { issues, offset: 0, total_count: issues.length };
@@ -138,7 +139,7 @@ describe('Redmine mapped status List Sync', function () {
         await Swimlanes.rawCollection().insertOne({ _id: lane, boardId, title: 'Work', archived: false, sort: 0 });
         for (const [index, listId] of listIds.entries()) {
           await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
-          const projectKey = project.id + '/' + (byTracker ? 'tracker-' + project.trackers[index].id : [open.id, closed.id][index]);
+          const projectKey = project.id + '/' + (axis === 'status' ? '' : axis + '-') + choices[index].id;
           await as(() => Meteor.server.method_handlers.setListSyncSource.call(invocation, listId, {
             type: 'redmineapi', url, projectKey, token: 'fixture', fields: ['title', 'dependencies', 'subtasks', 'dueComplete'],
           }));
@@ -150,7 +151,7 @@ describe('Redmine mapped status List Sync', function () {
         assert.deepEqual(original.cardDependencies.map(edge => edge.cardId), [parentCard._id]);
         await Cards.rawCollection().updateOne({ _id: original._id }, { $set: { description: 'Local note' } });
         child.status = closed;
-        if (byTracker) child.tracker = project.trackers[1];
+        child[axis] = choices[1];
         visible = false;
         assert.equal((await run(openList)).archived, 0);
         assert.equal((await run(closedList)).created, 0);

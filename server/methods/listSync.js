@@ -275,7 +275,7 @@ const boardSyncTargetPatterns = {
   planeapi: /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?:\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})?$/,
   vikunjaapi: /^[1-9]\d{0,14}(?:\/[1-9]\d{0,14}\/(?:[1-9]\d{0,14}|rule-[a-f0-9]{64}))?$/,
   taiga: /^[1-9]\d{0,15}(?:\/(?:userstories|tasks|issues|epics)\/[1-9]\d{0,15})?$/,
-  redmineapi: /^[1-9]\d{0,14}(?:\/(?:tracker-)?[1-9]\d{0,14})?$/,
+  redmineapi: /^[1-9]\d{0,14}(?:\/(?:tracker-|priority-)?[1-9]\d{0,14})?$/,
   fizzyapi: /^[a-z0-9]{1,64}(?:\/(?:[a-z0-9]{1,64}|~))?$/i,
   businessmapapi: /^[1-9]\d{0,14}(?:\/[1-9]\d{0,14})?$/,
   quireapi: /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}(?:\/(?:0|[1-9]\d{0,15}))?$/,
@@ -323,11 +323,13 @@ function boardSyncTargetOverlaps(first, second, separator = '/') {
     (first === second || first.startsWith(second + separator) || second.startsWith(first + separator));
 }
 
-// Status and tracker filters intersect. Only siblings on one axis are disjoint.
+// Status, tracker and priority filters intersect. Only siblings on one axis are disjoint.
 function redmineOverlapPattern(target) {
   const [project, scope] = target.split('/');
   if (!scope) return '^' + project + '(?:/|$)';
-  const other = scope.startsWith('tracker-') ? '[0-9]+' : 'tracker-[0-9]+';
+  const axis = scope.replace(/[0-9]+$/, '');
+  const other = ['', 'tracker-', 'priority-'].filter(prefix => prefix !== axis)
+    .map(prefix => prefix + '[0-9]+').join('|');
   return '^' + project + '(?:/(?:' + scope + '|' + other + '))?$';
 }
 

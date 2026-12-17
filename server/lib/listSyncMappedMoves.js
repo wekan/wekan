@@ -71,6 +71,7 @@ function mappedTarget(source) {
 }
 
 function mappingGroup(type, target) {
+  if (type === 'redmineapi' && target.includes('/priority-')) return target.split('/')[0] + '/priorities';
   if (type === 'redmineapi' && target.includes('/tracker-')) return target.split('/')[0] + '/trackers';
   return target.split('/').slice(0, ['youtrackapi', 'mslistsapi', 'zenkit', 'focalboardapi', 'taiga', 'vikunjaapi'].includes(type) ? 2 : 1).join('/');
 }
