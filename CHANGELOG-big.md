@@ -107,16 +107,26 @@ Three recovered v13.58 **Windows** executables passed the local
 workflow checksum check.
 **KanbanFlow** import and Sync reject incomplete task pages.
 **Jira** imports preserve explicitly cleared custom fields.
-**YouTrack**, **TickTick** and **Azure DevOps** imports prefill List Sync
-and Board Settings. TickTick, KanbanFlow, **Fizzy** and
-**Businessmap** suggest columns. **Basecamp** suggests lists and columns.
+**YouTrack**, **TickTick** and **Azure DevOps** prefill Sync.
+TickTick, KanbanFlow, **Fizzy** and **Businessmap** suggest columns.
+**Basecamp** suggests lists and columns.
 **monday.com** suggests groups. **Todoist**, **Asana**, **MeisterTask**
-and **OneNote** suggest sections. **Teamwork** suggests task lists.
+and **OneNote** suggest sections. **Teamwork** and **Planka** suggest lists.
 **Microsoft Planner** keeps bucket and checklist IDs. **Deck** maps stacks.
 **Plane**, **Linear**, YouTrack, **ClickUp**, **Quire**, **Wrike**,
 **Notion**, **Redmine** and Azure DevOps suggest workflow states.
 
 This release fixes the following import and sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b06268c4bc11f7a1bbdc7da4a2b7c9a69aee24e3">Suggest Planka lists after API import</a>. Thanks to xet7.</summary>
+
+Board Settings and List Sync suggest the server, board and list IDs.
+Lists with the same name stay separate. Sync can match imported
+comments, task lists and tasks by ID, including legacy Planka tasks.
+Editing the fetched JSON clears the suggestions.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/8c6b66fe90ae983dc567c8a316ed681d8e97d6b8">Suggest Nextcloud Deck stacks after API import</a>. Thanks to xet7.</summary>
