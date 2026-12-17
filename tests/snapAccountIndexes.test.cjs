@@ -10,7 +10,7 @@ const conflict = Object.assign(new Error('IndexOptionsConflict'), { code: 85 });
 
 function collection(indexes, failure) {
   return {
-    indexes: async () => indexes,
+    indexes: async () => [...indexes],
     drops: [],
     async dropIndex(name) {
       this.drops.push(name);
@@ -33,6 +33,27 @@ test('#7037 repairs legacy account indexes once and preserves uniqueness', async
   assert.deepEqual(users.drops, [legacy.name, ordinary.name]);
   assert.deepEqual(await users.indexes(), [
     { ...legacy, sparse: true }, { ...ordinary, unique: false, sparse: true },
+  ]);
+});
+
+test('#7037 repairs registered provider IDs after the password indexes are current', async () => {
+  const providers = [
+    'facebook', 'github', 'google', 'meetup', 'meteor-developer',
+    'twitter', 'weibo', 'oidc', 'sandstorm',
+  ];
+  const providerIndex = name => ({
+    name: `services.${name}.id_1`, key: { [`services.${name}.id`]: 1 }, unique: true,
+  });
+  const current = { ...legacy, sparse: true };
+  const custom = providerIndex('custom');
+  const ldap = { ...providerIndex('ldap'), unique: false };
+  const old = providers.map(providerIndex);
+  const users = collection([current, custom, ldap, ...old]);
+  await repairAccountIndexes(users);
+  await repairAccountIndexes(users);
+  assert.deepEqual(users.drops, old.map(i => i.name));
+  assert.deepEqual(await users.indexes(), [
+    current, custom, ldap, ...old.map(i => ({ ...i, sparse: true })),
   ]);
 });
 

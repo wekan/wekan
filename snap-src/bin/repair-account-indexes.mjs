@@ -1,13 +1,17 @@
 // #7037: older SQLite FerretDB accepted sparse but omitted it from the
 // catalog. Meteor creates these indexes before application migrations run.
-// Keep this list aligned with accounts-base, accounts-password and
-// accounts-passwordless. Only repair their default ascending indexes.
+// Only repair default ascending indexes created by the bundled accounts packages.
 const uniqueFields = new Set([
   'username', 'emails.address',
   'services.resume.loginTokens.hashedToken', 'services.resume.loginTokens.token',
   'services.email.verificationTokens.token',
   'services.password.reset.token', 'services.password.enroll.token',
   'services.passwordless.tokens.token', 'services.passwordless.token',
+  // accounts-oauth registers these at package load, even before anyone
+  // signs in. Sandstorm creates the same kind of index at startup.
+  'services.facebook.id', 'services.github.id', 'services.google.id',
+  'services.meetup.id', 'services.meteor-developer.id', 'services.twitter.id',
+  'services.weibo.id', 'services.oidc.id', 'services.sandstorm.id',
 ]);
 const ordinaryFields = new Set([
   'services.resume.haveLoginTokensToDelete', 'services.resume.loginTokens.when',
