@@ -102,9 +102,20 @@ Which databases WeKan supports
 
 **In short:** The recovered v13.67 and v13.68 **FreeBSD ARM64** ZIPs
 and single-file executables passed startup checks. All four served
-the sign-in page with bundled FerretDB.
+the sign-in page with bundled FerretDB. The recovered v13.67 **Linux
+amd64** single-file executable passed all 22 Chromium checks.
 
 This release fixes the following release packaging issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8a24d32e14e7a3c704bc79154c1b10b45ed56cb9">Verify the recovered v13.67 Linux amd64 executable</a>. Thanks to xet7.</summary>
+
+The executable built from the published ZIP passed its SHA-256 check
+and started with bundled FerretDB under x64 emulation on Ubuntu 24.04.
+Chromium verified sign-in, board membership and attachment handling,
+including a byte-for-byte comparison after download.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/80ed6be700794574dd9ed45b2ccb5139e9992296">Verify the recovered v13.67 and v13.68 FreeBSD ARM64 packages</a>. Thanks to xet7.</summary>

@@ -9,7 +9,8 @@ make changes there.
 
 The recovered v13.67 and v13.68 **FreeBSD ARM64** ZIPs
 and single-file executables passed startup checks. All four served
-the sign-in page with bundled FerretDB.
+the sign-in page with bundled FerretDB. The recovered v13.67 **Linux
+amd64** single-file executable passed all 22 Chromium checks.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
