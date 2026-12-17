@@ -1144,3 +1144,29 @@ test('a 32-bit target is built only by a 32-bit Node.js (negative: win32 from x6
   assert.doesNotMatch(wf, /HOST_LIBS/);
   assert.match(wf, /\$\{HOST_NODE:\+--host-node "\$HOST_NODE"\}/);
 });
+
+test('single-file builder rejects opposite byte order even at the correct pointer width', async () => {
+  const { build, archBits } = await import(path.join(SF, 'build.mjs'));
+  if (archBits(process.arch) !== 64) return;
+  const dir = tmp('sf-order-');
+  try {
+    const bundle = path.join(dir, 'bundle');
+    fs.mkdirSync(path.join(bundle, 'programs/server'), { recursive: true });
+    for (const name of ['main.js', 'programs/server/boot.js', 'programs/server/program.json', 'ferretdb']) {
+      fs.writeFileSync(path.join(bundle, name), '{}');
+    }
+    fs.writeFileSync(path.join(bundle, 'node'), 'nodejs.org/download/release/' + process.version + '/');
+    const target = os.endianness() === 'LE' ? 's390x' : 'amd64';
+    const out = path.join(dir, 'out');
+    for (const hostNode of [undefined, process.execPath]) {
+      assert.throws(() => build({ bundle, target, version: '1.0', hostNode, out }), /byte order/);
+      assert.equal(fs.existsSync(out), false);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  const workflow = read('.github/workflows/single-file.yml');
+  assert.match(workflow, /exec qemu-s390x .*"\$PWD\/bundle\/node" "\$@"/);
+  assert.match(workflow, /if \[ "\$TARGET" = s390x \]; then HOST_NODE="\$RUNNER_TEMP\/node-s390x"/);
+  assert.match(workflow, /qemu-s390x .*"\.\/\$out" --help/);
+});

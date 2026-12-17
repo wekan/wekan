@@ -214,6 +214,20 @@ jobs:
             echo "python=$RUNNER_TEMP/lief/bin/python" >> "$GITHUB_OUTPUT"
           fi
 
+      # SEA metadata uses native byte order. Run the verified big-endian
+      # Node under emulation for the blob and injection, then boot its VFS.
+      - name: Prepare the s390x Node.js builder
+        if: matrix.target == 's390x'
+        run: |
+          set -euo pipefail
+          bash releases/apt-install.sh qemu-user libc6-s390x-cross libstdc++6-s390x-cross
+          chmod +x bundle/node
+          cat > "$RUNNER_TEMP/node-s390x" <<'SH'
+          #!/bin/bash
+          exec qemu-s390x -L /usr/s390x-linux-gnu -E LD_LIBRARY_PATH="$PWD/bundle/node-runtime" "$PWD/bundle/node" "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/node-s390x"
+
       - name: Build the single file
         id: build
         env:
@@ -224,6 +238,7 @@ jobs:
           set -euo pipefail
           case "$TARGET" in win*) ext=.exe ;; *) ext= ;; esac
           out="wekan-${VERSION}-${TARGET}-single-file${ext}"
+          if [ "$TARGET" = s390x ]; then HOST_NODE="$RUNNER_TEMP/node-s390x"; fi
           # Exit 3: this Node.js is one LIEF cannot inject the SEA into
           # correctly (releases/single-file/sea-inject.mjs says which and why).
           # That is a missing single file, not a failed release.
@@ -231,6 +246,10 @@ jobs:
           node releases/single-file/build.mjs --bundle bundle --target "$TARGET" --version "$VERSION" --out "$out" \
             ${HOST_NODE:+--host-node "$HOST_NODE"} 2> build.err || rc=$?
           cat build.err >&2
+          if [ "$TARGET" = s390x ] && [ "$rc" = 0 ]; then
+            qemu-s390x -L /usr/s390x-linux-gnu -E LD_LIBRARY_PATH="$PWD/bundle/node-runtime" "./$out" --help > "$RUNNER_TEMP/sea-help"
+            grep -F 'Usage: wekan [command]' "$RUNNER_TEMP/sea-help"
+          fi
           rm -rf bundle
           if [ "$rc" = 3 ]; then
             reason="$(sed -n 's/^single-file build: //p' build.err | head -n1)"

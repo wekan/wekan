@@ -25,6 +25,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { endianness } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { listFiles, writeZip } from './zip.mjs';
@@ -245,6 +246,16 @@ export function build(opts) {
   if (targetBits(opts.target) !== archBits(hostArch)) {
     throw new Error(`${opts.target} is a ${targetBits(opts.target)}-bit target, but the Node.js building it is ${hostArch}: `
       + 'build it with a Node.js of the same pointer width (--host-node).');
+  }
+  // Node serializes the SEA magic, flags and lengths in native byte order.
+  // s390x is the only big-endian target in targets.json.
+  const targetOrder = opts.target === 's390x' ? 'BE' : 'LE';
+  const hostOrder = explicitHost
+    ? execFileSync(hostNode, ['-p', "require('node:os').endianness()"], { encoding: 'utf8' }).trim()
+    : endianness();
+  if (hostOrder !== targetOrder) {
+    throw new Error(`${opts.target} requires ${targetOrder} byte order, but the building Node.js uses ${hostOrder}. `
+      + 'Use --host-node with matching byte order.');
   }
   const hostVersion = explicitHost
     ? execFileSync(hostNode, ['-p', 'process.version'], { encoding: 'utf8' }).trim()
