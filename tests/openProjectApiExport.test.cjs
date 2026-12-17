@@ -1185,7 +1185,7 @@ test('exports target and observed versions from a complete paginated destination
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const catalog = '/api/v3/workspaces/5/versions';
   const version = (id, name) => ({ _type: 'Version', id, name, _links: { self: { href: '/api/v3/versions/' + id } } });
-  for (const mode of ['complete', 'prefixed', 'absolute', 'foreign-catalog', 'foreign-version', 'ambiguous', 'denied', 'unstable', 'wrong-type', 'changed-before-page-one', 'unexpected-first-offset', 'replaced-before-page-one', 'renamed-before-page-one', 'wrong-initial-type', 'wrong-initial-id']) {
+  for (const mode of ['complete', 'prefixed', 'absolute', 'foreign-catalog', 'foreign-version', 'ambiguous', 'denied', 'unstable', 'wrong-type', 'changed-before-page-one', 'unexpected-first-offset', 'replaced-before-page-one', 'renamed-before-page-one', 'wrong-initial-type', 'wrong-initial-id', 'unexpected-next']) {
     const offsets = [];
     const sent = [];
     const result = await createOpenProjectWorkPackages(credentials, '5', [
@@ -1218,6 +1218,7 @@ test('exports target and observed versions from a complete paginated destination
         const total = mode === 'ambiguous' || (mode === 'unstable' && offset === 2) ||
           (mode === 'changed-before-page-one' && offset === 0) ? 3 : 2;
         return { _type: 'Collection', offset: mode === 'unexpected-first-offset' ? 2 : offset || 1,
+          ...(mode === 'unexpected-next' && offset === 2 ? { _links: { nextByOffset: { href: catalog + '?offset=3' } } } : {}),
           total, count: rows.length, _embedded: { elements: rows } };
       }
       sent.push(body._links);

@@ -475,7 +475,10 @@ async function collection(get, path, filters = [], onPage, sortBy, fallbackPath)
       seen.add(row.id);
       elements.push(row);
     }
-    if (elements.length === total) return elements;
+    if (elements.length === total) {
+      if (page._links?.nextByOffset?.href) throw new InvalidOpenProjectCollection('Incomplete OpenProject collection');
+      return elements;
+    }
     if (!rows.length || elements.length > total) throw new InvalidOpenProjectCollection('Incomplete OpenProject collection');
   }
   throw new InvalidOpenProjectCollection('OpenProject pagination did not finish');

@@ -502,6 +502,9 @@ test('OpenProject rejects path input and duplicate or incomplete pages', async (
   await assert.rejects(client.fetch(credentials, '../1', () => assert.fail('Unexpected request')), /Choose/);
   await assert.rejects(client.list(credentials, async () => ({ total: 2, _embedded: { elements: [{ id: 1 }] } })), /repeated/);
   await assert.rejects(client.list(credentials, async () => ({ total: 2, _embedded: { elements: [] } })), /Incomplete/);
+  await assert.rejects(client.list(credentials, async () => ({
+    total: 0, _embedded: { elements: [] }, _links: { nextByOffset: { href: '/api/v3/projects?offset=2' } },
+  })), /Incomplete/);
 });
 
 test('OpenProject import checks collection offsets and reported row counts', async () => {
@@ -518,6 +521,9 @@ test('OpenProject import checks collection offsets and reported row counts', asy
   assert.deepEqual((await importProject({}))._embedded.elements.map(row => row.id), [1, 2]);
   await assert.rejects(importProject({ offset: 1 }), /Invalid OpenProject collection/);
   await assert.rejects(importProject({ count: 2 }), /Invalid OpenProject collection/);
+  await assert.rejects(importProject({
+    _links: { nextByOffset: { href: '/api/v3/projects/1/work_packages?offset=3' } },
+  }), /Incomplete OpenProject collection/);
 });
 
 test('OpenProject JSON round-trips dated worklogs and preserves adjusted card totals', async () => {
