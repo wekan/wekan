@@ -957,7 +957,9 @@ the field or its value changes before the update, WeKan also holds back
 the comment. A read-only comment does not block a valid field edit.
 If a previously synced field is missing or in conflict when Sync plans
 the update, its comment stays local. For a comment-only edit, Sync checks
-the original field value again just before writing. Reordering the same
+the original field value again just before writing. If the field appears,
+disappears or switches between a scalar and a link during that check,
+Sync keeps the comment local. Reordering the same
 set of selected links does not count as a change.
 
 OpenProject JSON export keeps comments paired with their fields. API

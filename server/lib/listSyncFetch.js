@@ -1991,19 +1991,21 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       delete payload._links[field];
       warnings.push(`OpenProject ${assignmentNames[field]} changed before write-back; the remote assignments were preserved.`);
     }
-    // A comment-only edit still describes the value seen during planning.
-    // OpenProject can change a link without changing the lock version.
+    // A field can appear, disappear or switch between a scalar and a
+    // link without a lock version change. Check both locations even when
+    // the original response only contained the comment.
+    const sameFieldLocations = key =>
+      Object.hasOwn(workPackage, key) === Object.hasOwn(current, key) &&
+      Object.hasOwn(workPackage._links || {}, key) === Object.hasOwn(current._links || {}, key);
     const sameCommentParent = key => {
       if (!key.startsWith('customComment')) return true;
       const parent = key.replace('customComment', 'customField');
       if (parentKeys.has(parent)) return true; // Checked by its own update.
-      if (Object.hasOwn(workPackage._links || {}, parent)) {
-        return Object.hasOwn(current._links || {}, parent) &&
-          sameCustomChoice(current._links[parent], workPackage._links[parent] ?? { href: null }, servicePath);
-      }
+      if (!sameFieldLocations(parent)) return false;
+      if (Object.hasOwn(workPackage._links || {}, parent) &&
+          !sameCustomChoice(current._links[parent], workPackage._links[parent] ?? { href: null }, servicePath)) return false;
       if (!Object.hasOwn(workPackage, parent)) return true;
       const original = workPackage[parent];
-      if (!Object.hasOwn(current, parent)) return false;
       if (typeof original?.raw === 'string') return current[parent]?.raw === original.raw;
       return JSON.stringify(current[parent]) === JSON.stringify(original);
     };
@@ -2014,8 +2016,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         continue;
       }
       const expected = (linked ? workPackage._links : workPackage)[key];
-      const currentFields = linked ? current?._links : current;
-      if (Object.hasOwn(currentFields || {}, key) && matches(current, expected)) continue;
+      if (sameFieldLocations(key) && matches(current, expected)) continue;
       delete (linked ? payload._links : payload)[key];
       if (key.startsWith('customField')) delete payload[key.replace('customField', 'customComment')];
       warnings.push(`OpenProject custom field ${key} changed before write-back; the remote value was preserved.`);

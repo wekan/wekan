@@ -3935,13 +3935,14 @@ test('OpenProject withholds a paired comment if a submitted choice fails or chan
   const base = { lockVersion: 7, subject: 'Independent' };
   const first = { ...base, _links: { customField9: choice } };
   const both = { ...first, customComment9: 'For the new choice' };
-  for (const mode of ['accepted', 'rejected', 'concurrent', 'comment read-only']) {
+  for (const mode of ['accepted', 'rejected', 'concurrent', 'added scalar', 'comment read-only']) {
     const schema = {
       customField9: { type: 'CustomOption', writable: mode !== 'rejected', _links: { allowedValues: [choice] } },
       customComment9: { type: 'String', writable: mode !== 'comment read-only' },
     };
     const form = payload => ({ body: { _type: 'Form', _embedded: { schema, payload } } });
-    const current = mode === 'concurrent' ? { ...upstream, _links: { customField9: { href: null } } } : upstream;
+    const current = mode === 'concurrent' ? { ...upstream, _links: { customField9: { href: null } } }
+      : mode === 'added scalar' ? { ...upstream, customField9: 0 } : upstream;
     const patch = mode === 'accepted' ? both : mode === 'comment read-only' ? first : base;
     const { context, calls } = harness([
       form(first), ...(mode === 'rejected' ? [] : [form(both), { body: current }]),
@@ -3963,6 +3964,12 @@ test('OpenProject rechecks the parent of a comment-only edit even at the same lo
   const { sameCustomChoice, sameScalarWorkValue } = await import('../models/lib/openProjectApiExport.js');
   const link = id => ({ href: '/api/v3/custom_options/' + id });
   for (const [before, after, accepted] of [
+    [{}, {}, true],
+    [{}, { customField9: 0 }, false],
+    [{}, { customField9: null }, false],
+    [{}, { _links: { customField9: link(1) } }, false],
+    [{ customField9: 'A' }, { customField9: 'A', _links: { customField9: link(1) } }, false],
+    [{ _links: { customField9: link(1) } }, { customField9: 'A', _links: { customField9: link(1) } }, false],
     [{ customField9: 0 }, { customField9: 1 }, false],
     [{ customField9: null }, {}, false],
     [{ customField9: { raw: 'A' } }, { customField9: { raw: 'A', html: '<p>A</p>' } }, true],
