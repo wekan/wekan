@@ -146,6 +146,8 @@ test('a build container\'s /tmp is this checkout\'s .tools/tmp, never its own', 
   assert.match(repack, /-v "\$CONTAINER_TMP:\/tmp"/);
   assert.match(repack, /CONTAINER_TMP="\$TMPDIR\/repack-\$ARCH-tmp"/);
   assert.match(read('releases/install-node-for-arch.sh'), /: "\$\{TMPDIR:\?TMPDIR must be the mounted \.tools\/tmp\}"/);
+  const arm64Workflow = read('.github/workflows/release-all.yml');
+  assert.match(arm64Workflow, /CONTAINER_TMP="\$\(mktemp -d "\$TMPDIR\/arm64\.XXXXXX"\)"\n\s*chmod 1777 "\$CONTAINER_TMP"\n\s*trap/, 'ARM64 container /tmp is writable');
   const conf = read('releases/db-conformance.sh');
   assert.match(conf, /--name "\$CONTAINER" -v "\$CONTAINER_TMP:\/tmp"/, 'every database container');
   assert.match(conf, /-v "\$FERRET2_TMP:\/tmp"/, 'and FerretDB 2');
