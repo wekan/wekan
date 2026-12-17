@@ -255,7 +255,10 @@ after shutdown, including files left by a previous run.
 Restaged FreeBSD ARM64 ZIPs and single-file executables for v13.56
 through v13.58 and v13.62 through v13.68 without that file. All other
 archive entries retained their contents and permissions. Verified new
-SHA-256 checksums for all twenty downloads.
+SHA-256 checksums for all twenty downloads. All ten executables reported
+the expected version under FreeBSD 14.5 ARM64 in QEMU. The v13.56 and
+v13.68 executables also passed health and sign-in checks with bundled
+FerretDB.
 
 </details>
 
