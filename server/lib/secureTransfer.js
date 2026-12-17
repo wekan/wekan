@@ -63,10 +63,12 @@ export function secureTransfer(value, context = {}) {
             (context.source === 'import:wordpress' || context.source === 'import:blogger')) return input;
         const jiraJsonText = (jiraJsonExport && (jiraCollectedText.test(path) || jiraIssueText.test(path))) ||
           (jiraMarkdownImport && path.startsWith(jiraImportPath + '/issues/') && jiraIssueText.test(path.slice(jiraImportPath.length)));
-        const cloudMarkers = jiraJsonText && /data-jira-(?:list-ids|task|cell-block|text-block-id|text-size|text-align|text-indent|panel|expand|status|mention|emoji)=/.test(input);
-        const jiraDescription = cloudMarkers || context.direction === 'export' && context.source === 'export:jira-api' &&
+        // WeKan JSON can contain Cloud and Data Center Markdown on the
+        // same board. Direct API export knows the destination dialect.
+        const jiraApiText = context.direction === 'export' && context.source === 'export:jira-api' &&
           /^\/\d+\/(?:description|environment|comments\/\d+\/text|customFieldValues\/\d+\/value)$/.test(path);
-        const jiraCloud = cloudMarkers || context.jiraCloud === true;
+        const jiraCloud = jiraJsonText || (jiraApiText && context.jiraCloud === true);
+        const jiraWiki = jiraJsonText || (jiraApiText && context.jiraCloud !== true);
         // sanitize-html removes comments. Keep the standalone markers the
         // Jira converters need while sanitizing the surrounding markup.
         const jiraMarkers = new Map();
@@ -75,19 +77,22 @@ export function secureTransfer(value, context = {}) {
           jiraMarkers.set(placeholder, marker);
           return placeholder;
         };
-        const text = jiraDescription
-          ? (jiraCloud
-            ? input.replace(jiraCloudTableMarkers, protectMarker)
-            : input.replace(jiraWikiBlockMarkers, protectMarker)
-              .replace(jiraWikiQuoteMarkers, protectMarker)
-              .replace(jiraWikiAnchor, protectMarker))
-            .replace(jiraQuotePrefixes, protectMarker)
-            .replace(jiraAngledUrl, (_match, url) => protectMarker('<') + url + protectMarker('>'))
-          : input;
+        let text = input;
+        if (jiraCloud) text = text.replace(jiraCloudTableMarkers, protectMarker);
+        if (jiraWiki) {
+          text = text.replace(jiraWikiBlockMarkers, protectMarker)
+            .replace(jiraWikiQuoteMarkers, protectMarker)
+            .replace(jiraWikiAnchor, protectMarker);
+        }
+        if (jiraCloud || jiraWiki) {
+          text = text.replace(jiraQuotePrefixes, protectMarker)
+            .replace(jiraAngledUrl, (_match, url) => protectMarker('<') + url + protectMarker('>'));
+        }
         const clean = sanitizeInput(text, {
-          allowJiraTextColor: jiraDescription,
-          allowJiraBackgroundColor: jiraDescription && jiraCloud,
-          allowJiraCloudNodes: jiraDescription && jiraCloud,
+          allowJiraTextColor: jiraCloud || jiraWiki,
+          allowJiraBackgroundColor: jiraCloud,
+          allowJiraCloudNodes: jiraCloud,
+          allowJiraWikiNodes: jiraWiki,
         });
         return jiraMarkers.size ? clean.replace(/JIRAMARKUP[0-9a-f-]{36}/g,
           marker => jiraMarkers.get(marker) || marker) : clean;

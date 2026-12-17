@@ -424,6 +424,26 @@ function response() {
     const taskText = jiraTextToMarkdown(taskDoc, adfPlainText);
     const dirtyTask = taskText.replace('<span ', '<span onclick="bad()" ') + '<script>bad()</script>';
     const jsonExport = { direction: 'export', source: 'export:jira' };
+    // Standalone formatting must not depend on a task or panel elsewhere
+    // in the description to survive a JSON transfer.
+    const roundTripJira = value => {
+      const [item] = secureTransfer([{ description: value }], jsonExport);
+      const file = formatters.jira({ board: { title: 'Board' }, lists: [], swimlanes: [],
+        items: [{ ...item, cardId: '1', title: 'Issue', listTitle: 'Doing' }] });
+      const checked = secureTransfer(JSON.parse(JSON.stringify(file)), jsonExport);
+      return parseJira(secureTransfer(checked, { direction: 'import', source: 'import:jira' })).tasks[0].description;
+    };
+    for (const [markup, expected] of [
+      [untrustedDate, date], [highlight, highlight], [structuredTable, structuredTable],
+      [inlineMarks, cleanMarks + '<cite>Handbook</cite>'], [quotedMacro, quotedMacro], [panel, panel],
+      [colored, colored], ['<hr data-jira-rule-id="line">', '<hr data-jira-rule-id="line" />'],
+      ['First<br data-jira-hard-break-text="true">Second', 'First<br data-jira-hard-break-text="true" />Second'],
+      ['<blockquote data-jira-quote-id="q">Quote</blockquote>', '<blockquote data-jira-quote-id="q">Quote</blockquote>'],
+    ]) assert.equal(roundTripJira(markup), expected);
+    assert.equal(jiraDataCenterDescription(roundTripJira(quotedMacro), null, jiraWikiToMarkdown),
+      '{quote}\n+Safe+\n{quote}');
+    assert.equal(jiraCloudDescription(roundTripJira(date), null).content[0].content[0].type, 'date');
+    assert.equal(roundTripJira('<u onclick="discard()">Keep</u><script>discard()</script>'), '<u>Keep</u>');
     const items = secureTransfer([{ cardId: '1', title: dirtyTask, listTitle: 'Doing', description: dirtyTask,
       comments: [{ text: dirtyTask }], customFields: { 'Jira environment': dirtyTask, Unrelated: dirtyTask } }], jsonExport);
     assert.equal(items[0].description, taskText);
