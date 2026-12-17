@@ -104,13 +104,23 @@ Which databases WeKan supports
 lists blank. The first Sync applies renames from **Jira, OpenProject,
 Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
 Zenkit, Teamwork, MeisterTask, Quire, Businessmap, OneNote, Notion, Wrike,
-Linear, Microsoft Planner and Microsoft Lists** to existing cards.
+Linear, monday.com, Microsoft Planner and Microsoft Lists** to existing cards.
 Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
 images can build without write access to `/Volumes`. BSD and Linux musl
 builds keep FerretDB test data out of downloads, and startup retries a
 schema check once if SQLite reports a concurrent schema change.
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/afda82e4cc0aa577ed4a193c61330c53cc195c37">Apply monday.com changes when imported items move between groups</a>. Thanks to xet7.</summary>
+
+The first Sync can apply item and subitem renames, cleared dates and
+completion changes. Server tests with simulated responses verify that
+a move on the second page keeps both card IDs, the parent link and a
+local note when the old group syncs first.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/7f7e249801fbf36b9a02a8dfdfe5bb94471119d1">Sync Linear labels and apply issue renames after import</a>. Thanks to xet7.</summary>

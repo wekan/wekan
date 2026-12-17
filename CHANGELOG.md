@@ -11,7 +11,7 @@ make changes there.
 lists blank. The first Sync applies renames from **Jira, OpenProject,
 Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
 Zenkit, Teamwork, MeisterTask, Quire, Businessmap, OneNote, Notion, Wrike,
-Linear, Microsoft Planner and Microsoft Lists** to existing cards.
+Linear, monday.com, Microsoft Planner and Microsoft Lists** to existing cards.
 Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
 images can build without write access to `/Volumes`. BSD and Linux musl
 builds keep FerretDB test data out of downloads, and startup retries a
