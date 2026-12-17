@@ -501,7 +501,7 @@ test('exports imported user-valued fields using writable destination schemas and
   });
   assert.equal(result.created.length, 3);
   assert.equal(result.skippedWorkFields, 2, 'a partial assignment and a form rejection each count as one field');
-  assert.equal(sent.filter(row => row.path === principals).length, 4, 'one lookup plus one per preview');
+  assert.equal(sent.filter(row => row.path === principals).length, 6, 'one lookup and one preview per card');
   const writes = sent.filter(row => row.path === '/api/v3/projects/5/work_packages');
   assert.deepEqual(writes.at(-1).body._links, { customField40: { href: '/api/v3/users/16' } });
   for (const { body } of writes.slice(0, 2)) {
@@ -2703,7 +2703,7 @@ test('OpenProject API export resolves bare destination option links before confi
           return { ...created, _links: { ...created._links, ...links } };
         });
       const applied = ['unique', 'absolute'].includes(mode);
-      assert.deepEqual(reads, applied || mode === 'foreign' ? [first, second, first, second, first, second] : [first, second], mode);
+      assert.deepEqual(reads, Array(applied || mode === 'foreign' ? 4 : 2).fill([first, second]).flat(), mode);
       const expected = { subject: 'Review', ...(applied ? { _links: { customField7: { href: first } } } : {}) };
       assert.deepEqual(saves, [expected, expected], mode);
       if (applied) assert.deepEqual(forms.filter(body => body._links), [expected, expected]);
@@ -2864,7 +2864,7 @@ test('OpenProject API export confirms an untitled principal choice only when the
         return { ...created, _links: { ...created._links, ...confirmed } };
       });
     const expected = ['unique', 'absolute'].includes(mode) ? { href: user } : undefined;
-    assert.deepEqual(reads, expected ? [user, other, user, other, user, other] : [user, other]);
+    assert.deepEqual(reads, Array(expected ? 4 : 2).fill([user, other]).flat());
     assert.deepEqual(saves, [expected, expected]);
     assert.equal(result.skippedWorkFields, expected ? undefined : 2);
   }
@@ -3609,5 +3609,45 @@ test('OpenProject refreshes linked choices at preview even when the catalog URL 
         _links: { customField8: { href } }, ...(omitted ? {} : { customComment8: 'Requested' }),
       }) }, type + ' ' + path);
     }
+  }
+});
+
+test('OpenProject rechecks hierarchy branches and paired comments independently for each exported card', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const path = id => '/api/v3/custom_field_items/' + id;
+  const collection = '/api/v3/custom_fields/8/items?project=5';
+  const schema = {
+    customField8: { name: 'Team', type: 'CustomField::Hierarchy::Item', writable: true,
+      _links: { allowedValues: { href: collection } } },
+    customComment8: { name: 'Reason', type: 'String', writable: true },
+  };
+  const entry = (id, label, parent) => ({ id, label, _links: {
+    self: { href: path(id) }, ...(parent ? { parent: { href: path(parent) } } : {}),
+  } });
+  for (const mode of ['moved at preview', 'unavailable at lookup']) {
+    const sent = [];
+    let reads = 0;
+    const cards = ['A', 'B'].map(title => ({ cardId: title, title, choiceFields: [{
+      name: 'Team', multi: false, choices: [{ title: 'Review', path: path(80), trail: ['Engineering', 'Review'] }],
+      comment: { name: 'Reason', value: 'Notes for ' + title },
+    }] }));
+    const result = await createOpenProjectWorkPackages(credentials, '5', cards, async (url, { method, body }) => {
+      if (method === 'GET') {
+        assert.equal(url, credentials.url + collection);
+        reads++;
+        if (mode === 'unavailable at lookup' && reads === 1) throw new Error('Unavailable');
+        const moved = mode === 'moved at preview' && reads === 2;
+        return { _type: 'Collection', total: 3, _embedded: { elements: [
+          entry(1, 'Engineering'), entry(2, 'Product'), entry(3, 'Review', moved ? 2 : 1),
+        ] } };
+      }
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema, payload: body } };
+      sent.push(structuredClone(body));
+      return { ...packageResponse(sent.length), ...body };
+    });
+    assert.deepEqual(sent, [{ subject: 'A' }, { subject: 'B', customComment8: 'Notes for B',
+      _links: { customField8: { href: path(3) } } }], mode);
+    assert.equal(result.skippedWorkFields, 2);
+    assert.equal(reads, mode === 'moved at preview' ? 4 : 3);
   }
 });

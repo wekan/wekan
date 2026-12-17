@@ -1416,12 +1416,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const categoryChoices = new Map();
   const workspaceChoices = new Map();
   const versionChoices = new Map();
-  const readVersionChoices = path => {
-    if (!versionChoices.has(path)) {
+  const readVersionChoices = (path, cache = versionChoices) => {
+    if (!cache.has(path)) {
       const read = endpoint => request(credentials.url + endpoint, { method: 'GET', headers });
-      versionChoices.set(path, readOpenProjectVersionChoices(read, path, projectId, servicePath, credentials.url).catch(() => undefined));
+      cache.set(path, readOpenProjectVersionChoices(read, path, projectId, servicePath, credentials.url).catch(() => undefined));
     }
-    return versionChoices.get(path);
+    return cache.get(path);
   };
   const prioritiesPath = '/api/v3/priorities';
   let priorityChoices;
@@ -1440,6 +1440,14 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   };
   const customChoiceCollections = new Map();
   const customChoiceNames = new Map();
+  // Share catalog reads only within one form evaluation. The same URL
+  // can return different choices at preview or on the next card.
+  const resetCustomChoices = () => {
+    principalChoices.clear();
+    principalNames.clear();
+    customChoiceCollections.clear();
+    customChoiceNames.clear();
+  };
   const loadChoices = async (key, type, property, path) => {
     const allowed = property._links?.allowedValues;
     let embedded = property._embedded?.allowedValues;
@@ -1460,7 +1468,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         collection = `${items}?project=${projectId}`;
       }
       if (!collection) return undefined;
-      if (type === 'Version') embedded = await readVersionChoices(collection);
+      if (type === 'Version') embedded = await readVersionChoices(collection, customChoiceCollections);
       else {
         if (!customChoiceCollections.has(collection)) {
           const choices = readOpenProjectHierarchyChoices(
@@ -1519,6 +1527,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const scheduleDates = ['startDate', 'dueDate', 'date'];
   for (const [position, index] of [...order].entries()) {
     const { cardId, body, work, complete, people, assigneeLogin, authorName, watcherPeople, principalFields, scalarFields, choiceFields } = requests[index];
+    resetCustomChoices();
     const parentId = createdIds.get(parentOf.get(index));
     if (parentId !== undefined) body._links = { parent: { href: `/api/v3/work_packages/${parentId}` } };
     let skipped = work.skipped;
@@ -1741,17 +1750,11 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
             [key, property && property.name === undefined ? { ...property, name: schema[key]?.name } : property]));
           const previewComments = new Map();
           if (customScalars.length) applyScalarFields(rechecked, scalarFields, resolvedSchema, previewComments);
-          // Stable URLs can serve different choices after form validation.
-          // Share reads within this preview, never with the original lookup.
+          resetCustomChoices();
           if (principals.length) {
-            principalChoices.clear();
-            principalNames.clear();
             await applyPrincipalFields(rechecked, principalFields, resolvedSchema, loadPrincipals, previewComments);
           }
           if (appliedChoices.length > principals.length) {
-            versionChoices.clear();
-            customChoiceCollections.clear();
-            customChoiceNames.clear();
             await applyChoiceFields(rechecked, choiceFields, resolvedSchema, loadChoices, previewComments);
           }
         }
