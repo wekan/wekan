@@ -244,9 +244,10 @@ export async function planOpenProjectCustomEdits(boardId, tasks, cards, packages
       if (!change?.changed) continue;
       if (selection.key.startsWith('customComment')) {
         // Only the original imported comment can be edited in place.
-        if (selection.type === 'String' && field.settings?.openProjectCommentKey === selection.key &&
+        if (['String', 'Formattable'].includes(selection.type) && field.settings?.openProjectCommentKey === selection.key &&
             (local.value === null || typeof local.value === 'string')) {
-          changes.push({ key: selection.key, type: selection.type, value: local.value, field });
+          const value = selection.type === 'Formattable' && local.value !== null ? { raw: local.value } : local.value;
+          changes.push({ key: selection.key, type: selection.type, value, field });
         }
         continue;
       }

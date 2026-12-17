@@ -3150,39 +3150,41 @@ test('OpenProject API export confirms saved same-name label IDs in the destinati
   }
 });
 
-test('OpenProject export pairs text comments with the confirmed destination scalar field', async () => {
-  const { createOpenProjectWorkPackages, openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
-  const definitions = [
-    { _id: 'score', name: 'Score', type: 'number', settings: { openProjectCommentKey: 'customField17' } },
-    { _id: 'note', name: 'Reason', type: 'text', settings: { openProjectCommentKey: 'customComment17' } },
-  ];
-  for (const mode of ['edit', 'clear', 'required', 'read-only', 'wrong name', 'parent rejected', 'preview changed', 'private']) {
-    const value = ['clear', 'required'].includes(mode) ? null : 'Reviewed';
-    const scalarFields = openProjectExportScalarFields({ customFields: [
-      { _id: 'note', value }, { _id: 'score', value: 3 },
-    ] }, definitions.map(field => ({ ...field, adminOnly: mode === 'private' && field._id === 'note' }))).reverse();
-    const schema = {
-      customField9: { name: 'Score', type: 'Integer', writable: true },
-      customComment9: { name: mode === 'wrong name' ? 'Other' : 'Reason', type: 'String',
-        writable: mode !== 'read-only', required: mode === 'required' },
-      customField12: { name: 'Reason', type: 'String', writable: true },
-    };
-    let sent;
-    await createOpenProjectWorkPackages(credentials, '5', [{ cardId: 'item', title: 'Review', scalarFields }],
-      async (url, { body }) => {
-        if (url.endsWith('/form')) {
-          const preview = structuredClone(schema);
-          if (mode === 'preview changed' && body.customField9 === 3) preview.customComment9.writable = false;
-          return { _type: 'Form', _embedded: { schema: preview, payload: body,
-            validationErrors: mode === 'parent rejected' ? { customField9: {} } : {} } };
-        }
-        sent = structuredClone(body);
-        return { ...packageResponse(9), ...body };
-      });
-    assert.deepEqual(sent, { subject: 'Review', ...(mode === 'parent rejected' ? {} : { customField9: 3 }),
-      ...(['edit', 'clear'].includes(mode) ? { customComment9: value } : {}) }, mode);
-  }
-});
+for (const type of ['String', 'Formattable']) {
+  test('OpenProject export pairs ' + type + ' comments with the confirmed destination scalar field', async () => {
+    const { createOpenProjectWorkPackages, openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
+    const definitions = [
+      { _id: 'score', name: 'Score', type: 'number', settings: { openProjectCommentKey: 'customField17' } },
+      { _id: 'note', name: 'Reason', type: 'text', settings: { openProjectCommentKey: 'customComment17', openProjectFormattable: type === 'Formattable' } },
+    ];
+    for (const mode of ['edit', 'clear', 'required', 'read-only', 'wrong name', 'wrong type', 'parent rejected', 'preview changed', 'private']) {
+      const value = ['clear', 'required'].includes(mode) ? null : 'Reviewed';
+      const scalarFields = openProjectExportScalarFields({ customFields: [
+        { _id: 'note', value }, { _id: 'score', value: 3 },
+      ] }, definitions.map(field => ({ ...field, adminOnly: mode === 'private' && field._id === 'note' }))).reverse();
+      const schema = {
+        customField9: { name: 'Score', type: 'Integer', writable: true },
+        customComment9: { name: mode === 'wrong name' ? 'Other' : 'Reason', type: mode === 'wrong type' ? (type === 'String' ? 'Formattable' : 'String') : type,
+          writable: mode !== 'read-only', required: mode === 'required' },
+        customField12: { name: 'Reason', type: mode === 'wrong type' ? (type === 'String' ? 'Formattable' : 'String') : type, writable: true },
+      };
+      let sent;
+      await createOpenProjectWorkPackages(credentials, '5', [{ cardId: 'item', title: 'Review', scalarFields }],
+        async (url, { body }) => {
+          if (url.endsWith('/form')) {
+            const preview = structuredClone(schema);
+            if (mode === 'preview changed' && body.customField9 === 3) preview.customComment9.writable = false;
+            return { _type: 'Form', _embedded: { schema: preview, payload: body,
+              validationErrors: mode === 'parent rejected' ? { customField9: {} } : {} } };
+          }
+          sent = structuredClone(body);
+          return { ...packageResponse(9), ...body };
+        });
+      assert.deepEqual(sent, { subject: 'Review', ...(mode === 'parent rejected' ? {} : { customField9: 3 }),
+        ...(['edit', 'clear'].includes(mode) ? { customComment9: type === 'Formattable' && value !== null ? { raw: value } : value } : {}) }, mode);
+    }
+  });
+}
 
 test('OpenProject pairs comments with confirmed linked fields after destination renumbering', async () => {
   const { createOpenProjectWorkPackages, openProjectExportChoiceFields, openProjectExportPrincipalFields,

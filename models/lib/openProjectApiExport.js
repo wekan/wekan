@@ -174,7 +174,8 @@ function pairedCommentLookup(card, byId) {
     const comment = paired.get(key.replace('Field', 'Comment'));
     const name = pairedExportName(field);
     if (comment?.field.type !== 'text' || (comment.value !== null && typeof comment.value !== 'string')) return { name };
-    return { name, comment: { name: pairedExportName(comment.field), value: comment.value } };
+    return { name, comment: { name: pairedExportName(comment.field), value: comment.value,
+      ...(comment.field.settings?.openProjectFormattable ? { formattable: true } : {}) } };
   };
 }
 
@@ -226,11 +227,12 @@ function applyFieldComments(body, comments, schema) {
   for (const [key, comment] of comments) {
     const commentKey = key.replace('Field', 'Comment');
     const target = schema[commentKey];
-    if (target?.writable !== true || target.type !== 'String' || target.location != null ||
+    const type = comment.formattable ? 'Formattable' : 'String';
+    if (target?.writable !== true || target.type !== type || target.location != null ||
         (target.name !== comment.name && aliases.get(commentKey) !== comment.name) ||
         (comment.value === null ? target.required !== false : typeof comment.value !== 'string')) continue;
-    body[commentKey] = comment.value;
-    applied.push([commentKey, 'String', key]);
+    body[commentKey] = comment.formattable && comment.value !== null ? { raw: comment.value } : comment.value;
+    applied.push([commentKey, type, key]);
   }
   return applied;
 }
@@ -1717,7 +1719,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           const property = previewSchema?.[key];
           const paired = !parentKey || ((Object.hasOwn(body, parentKey) || appliedChoices.includes(parentKey)) &&
             property?.writable === true &&
-            property.type === 'String' && property.location == null && property.name === schema[key].name &&
+            property.type === type && property.location == null && property.name === schema[key].name &&
             (body[key] !== null || property.required === false));
           if (paired && confirmed(key, body[key] === null) && sameScalarWorkValue(payload?.[key], body[key], type)) return true;
           delete body[key];

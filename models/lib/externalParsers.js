@@ -809,7 +809,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     });
     commentKeys(wp).forEach(key => {
       const property = schema?.[key];
-      if (property?.type === 'String' && property.location == null) {
+      if (['String', 'Formattable'].includes(property?.type) && property.location == null) {
         addScalar(key, property, wp[key]);
       } else if (typeof wp[key] === 'string') addField(key, wp[key], 'String');
     });

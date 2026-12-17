@@ -519,7 +519,9 @@ Completed import, export and sync changes are recorded in the
   before correcting a live calculation. Confirm that the next List Sync
   clears the error on the existing card.
   Verify field comment updates, clears and write-back on a live OpenProject
-  workspace. Export scalar and linked fields with comments to a project
+  workspace. If the schema offers a Formattable comment, check that its
+  raw markup survives a JSON round trip and a confirmed edit. Export
+  scalar and linked fields with comments to a project
   where the field numbers differ. Check the values and comments, including
   a read-only comment and a choice missing from the destination. Check a
   field and comment with the same name both after renumbering and when

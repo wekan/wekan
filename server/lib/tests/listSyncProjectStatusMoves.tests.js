@@ -40,7 +40,7 @@ describe('Jira and OpenProject mapped status List Sync', function () {
         return jira ? { id: String(id), key: 'REL-' + id, fields: {
           summary: title, description, status: { id: statusId, name },
         } } : { id, subject: title, description: { raw: text },
-          customField17: 3, customComment17: rationale, customField18: 'Yes', customComment18: 'Reviewed',
+          customField17: 3, customComment17: rationale, customField18: 'Yes', customComment18: { raw: '**Reviewed**' },
           _embedded: { attachments: id === 51 ? [{
             _type: 'Attachment', id: 8, fileName: 'release.txt', fileSize: 7,
             _links: { container: { href: '/api/v3/work_packages/51' },
@@ -48,7 +48,7 @@ describe('Jira and OpenProject mapped status List Sync', function () {
           }] : [], schema: { customField17: { name: 'Score', type: 'Integer' },
             customComment17: { name: 'Rationale', type: 'String' },
             customField18: { name: 'Decision', type: 'String' },
-            customComment18: { name: 'Decision', type: 'String' } } },
+            customComment18: { name: 'Decision', type: 'Formattable' } } },
           _links: { status: { href: '/api/v3/statuses/' + statusId, title: name } } };
       };
       const page = rows => jira ? { startAt: 0, total: rows.length, issues: rows } : { _embedded: { elements: rows } };
@@ -142,6 +142,15 @@ describe('Jira and OpenProject mapped status List Sync', function () {
           const changes = (await plan()).get(edited._id);
           assert.deepEqual(changes.map(({ key, type, value }) => ({ key, type, value })),
             [{ key: 'customComment17', type: 'String', value: 'Local decision' }]);
+          const rich = await CustomFields.rawCollection().findOne({ boardIds: boardId, 'settings.openProjectCommentKey': 'customComment18' });
+          assert.equal(rich.settings.openProjectFormattable, true);
+          const note = edited.customFields.find(entry => entry._id === rich._id);
+          assert.equal(note.value, '**Reviewed**');
+          note.value = '**Accepted**';
+          const richEdit = (await plan()).get(edited._id).find(change => change.key === 'customComment18');
+          assert.equal(richEdit.type, 'Formattable');
+          assert.deepEqual(richEdit.value, { raw: '**Accepted**' });
+          note.value = '**Reviewed**';
           rationale = 'Concurrent decision';
           assert.equal((await plan()).size, 0);
           rationale = null;
@@ -155,7 +164,8 @@ describe('Jira and OpenProject mapped status List Sync', function () {
           const reason = decision.replace('customField', 'customComment');
           assert.equal(restored.openProjectPairNames[reason], 'Decision');
           assert.equal(restored.custom_fields[decision], 'Yes');
-          assert.equal(restored.custom_fields[reason], 'Reviewed');
+          assert.equal(restored.custom_fields[reason], '**Reviewed**');
+          assert.equal(restored.custom_field_types[reason], 'openProjectFormattable');
         }
         description = 'Conflicting remote text';
         const conflict = await run(destination);

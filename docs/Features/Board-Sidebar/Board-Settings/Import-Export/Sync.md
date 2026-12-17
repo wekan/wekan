@@ -840,7 +840,10 @@ An explicit null clears the card's scalar value. Missing or invalid values
 leave the current value intact.
 
 Select **Custom Fields** to refresh comments attached to OpenProject
-custom fields. The source schema must identify the comment as a String.
+custom fields. The source schema must identify the comment as `String`
+or `Formattable`. For a `Formattable` comment, WeKan stores and edits the
+original markup in `raw`. API export and write-back require a matching
+comment type on the destination form.
 Sync matches the imported field by name and comment key, such as
 `customComment17`. An explicit null clears the comment. A missing comment
 leaves the card unchanged. With write-back enabled, a manual Sync can send
