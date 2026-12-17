@@ -3383,3 +3383,29 @@ test('Jira and OpenProject exports distinguish calendar dates from instants acro
     ]);
   }
 });
+
+test('Jira multiline and single-line fields select different same-name OpenProject controls', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
+  const definitions = [
+    { _id: 'rich', name: 'Notes', type: 'text', settings: { jiraRichText: true } },
+    { _id: 'plain', name: 'Notes', type: 'text', settings: { jiraSingleLine: true } },
+  ];
+  const schema = {
+    customField1: { name: 'Notes', type: 'Formattable', writable: true, required: false },
+    customField2: { name: 'Notes', type: 'String', writable: true, required: false },
+  };
+  const sent = [];
+  const cards = ['**Ready**\n\nSecond paragraph', '', null].map((value, i) => ({
+    cardId: String(i + 1), title: 'Review', scalarFields: openProjectExportScalarFields({
+      customFields: [{ _id: 'rich', value }, { _id: 'plain', value: 'Summary' }],
+    }, definitions),
+  }));
+  const result = await createOpenProjectWorkPackages(credentials, '5', cards, async (endpoint, { body }) => {
+    if (endpoint.endsWith('/form')) return { _type: 'Form', _embedded: { schema, payload: body } };
+    sent.push(structuredClone(body));
+    return { ...packageResponse(sent.length), ...body };
+  });
+  assert.deepEqual(sent, [{ raw: '**Ready**\n\nSecond paragraph' }, { raw: '' }, null].map(customField1 =>
+    ({ subject: 'Review', customField1, customField2: 'Summary' })));
+  assert.equal(result.skippedWorkFields || 0, 0);
+});

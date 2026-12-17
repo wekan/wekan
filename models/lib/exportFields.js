@@ -370,10 +370,17 @@ export function openProjectExportDateType(settings) {
 
 export function jiraExportFieldType(field) {
   if (field.type === 'date') return jiraExportDateType(field.settings);
-  return jiraPortableFieldType(field) ||
-    (field.type === 'text' && field.settings?.openProjectLink ? 'jiraUrl' : undefined);
+  const native = jiraPortableFieldType(field);
+  if (native || field.type !== 'text' || field.settings?.openProjectCommentKey) return native;
+  if (field.settings?.openProjectLink) return 'jiraUrl';
+  if (field.settings?.openProjectFormattable) return 'jiraRichText';
+  if (field.settings?.openProjectScalarType === 'String') return 'jiraSingleLine';
 }
 
-export function openProjectExportLink(field) {
-  return field.type === 'text' && (field.settings?.openProjectLink || field.settings?.jiraUrl);
+export function openProjectExportTextType(field) {
+  if (field.type !== 'text') return;
+  const settings = field.settings;
+  if (settings?.openProjectLink || settings?.jiraUrl) return 'openProjectLink';
+  if (settings?.openProjectFormattable || settings?.jiraRichText) return 'openProjectFormattable';
+  if (settings?.openProjectScalarType === 'String' || settings?.jiraSingleLine) return 'String';
 }

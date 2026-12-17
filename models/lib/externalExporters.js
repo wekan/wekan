@@ -6,7 +6,7 @@ import { jiraComponentMetadata } from './jiraProjectComponents.js';
 import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters';
-import { exportDay, jiraExportDateType, jiraExportFieldType, openProjectExportDateType, openProjectExportLink, jiraJsonFieldNames, openProjectJsonFieldNames } from './exportFields';
+import { exportDay, jiraExportDateType, jiraExportFieldType, openProjectExportDateType, openProjectExportTextType, jiraJsonFieldNames, openProjectJsonFieldNames } from './exportFields';
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
@@ -421,8 +421,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       const name = exportNames.get(field._id) ?? field.definition.name;
       let scalarType = settings?.openProjectScalarType;
       if (type === 'date') scalarType = openProjectExportDateType(settings);
-      else if (type === 'text' && settings?.openProjectFormattable) scalarType = 'openProjectFormattable';
-      else if (openProjectExportLink(field.definition)) scalarType = 'openProjectLink';
+      else if (type === 'text') scalarType = openProjectExportTextType(field.definition);
       if (['jira', 'openproject'].includes(format) && type === 'stringtemplate') {
         if (isPortableStringTemplateValue(field.value)) {
           customFieldTypes[name] = type;
@@ -438,7 +437,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         continue;
       }
       if (jiraTextKind) {
-        if (value === null || (typeof value === 'string' && (value || jiraTextKind === 'jiraRichText'))) {
+        if (value === null || (typeof value === 'string' && (value || jiraTextKind === 'jiraRichText' || jiraTextKind === 'jiraSingleLine'))) {
           customFieldTypes[name] = settings?.openProjectLink ? 'openProjectLink' : jiraTextKind;
           customFields[name] = value;
         }

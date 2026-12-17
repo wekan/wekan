@@ -657,6 +657,11 @@ issues to Jira. If any OpenProject link in a field exceeds that limit,
 Jira JSON export stores the entire field as single-line text so that
 reimport keeps both short and long links.
 
+Jira multiline custom fields map to OpenProject Formattable fields.
+Jira single-line fields map to OpenProject String fields. API and JSON
+exports use the same mapping in both directions. Jira JSON import keeps
+an explicitly blank single-line field separate from an omitted field.
+
 Full board Jira JSON transfers also preserve custom label, URL, date-only,
 and date-time field definitions when no card has a value for the field.
 Imported single-line and multiline text fields keep their Jira type in board

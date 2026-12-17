@@ -282,6 +282,8 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     let value;
     if (sourceValue === null && ['number', 'date', 'jiraDateTime', 'jiraUrl', 'jiraSingleLine'].includes(typed)) {
       value = null;
+    } else if (typed === 'jiraSingleLine' && sourceValue === '') {
+      value = '';
     } else if (typed === 'jiraRichText') {
       if (sourceValue === null || typeof sourceValue === 'string' || sourceValue?.type === 'doc') {
         value = text(sourceValue);
@@ -328,7 +330,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
         return;
       }
     }
-    if (value === undefined || (value === '' && !['dropdown', 'jiraRadio', 'jiraVersion', 'jiraCascade', 'jiraRichText'].includes(typed))) return;
+    if (value === undefined || (value === '' && !['dropdown', 'jiraRadio', 'jiraVersion', 'jiraCascade', 'jiraRichText', 'jiraSingleLine'].includes(typed))) return;
     const name = displayName(key);
     if (!includePeopleReferences && peopleNames.has(name)) return;
     const useSourceId = nameCounts.get(importedCustomFieldName(name)) > 1 || (name !== key && customFieldKeys.has(name)) ||

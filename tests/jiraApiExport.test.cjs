@@ -314,6 +314,10 @@ test('Jira exports multiline custom fields in the destination rich-text format',
     ['notes', { name: 'Acceptance notes', type: 'text', settings: { jiraRichText: true } }],
   ]));
   assert.deepEqual(typed, [{ name: 'Acceptance notes', type: 'jiraRichText', value }]);
+  const fromProject = jiraExportCustomFields({ customFields: [{ _id: 'notes', value }] }, new Map([
+    ['notes', { name: 'Acceptance notes', type: 'text', settings: { openProjectFormattable: true } }],
+  ]));
+  assert.deepEqual(fromProject, typed);
   const marks = [{ type: 'strong' }];
   const doc = { type: 'doc', version: 1, content: [
     { type: 'paragraph', content: [{ type: 'text', text: 'Ready', marks }] },
@@ -321,7 +325,7 @@ test('Jira exports multiline custom fields in the destination rich-text format',
   ] };
   for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
     const expected = version === '3' ? doc : '*Ready*\n\nSecond test';
-    for (const [customFieldValues, sameName] of [[typed, true], [[{ ...typed[0], type: 'text' }], false]]) {
+    for (const [customFieldValues, sameName] of [[typed, true], [fromProject, true], [[{ ...typed[0], type: 'text' }], false]]) {
       const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
         [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
           if (target.includes('/createmeta/')) {

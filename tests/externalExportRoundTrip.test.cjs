@@ -66,7 +66,7 @@ async function main() {
   }
 
   {
-    const { jiraExportFieldType, openProjectExportLink } = await import('../models/lib/exportFields.js');
+    const { jiraExportFieldType, openProjectExportTextType } = await import('../models/lib/exportFields.js');
     const link = { type: 'text', settings: { openProjectLink: true } };
     const url = 'https://example.test/review?a=1&b=2#notes';
     assert.equal(jiraExportFieldType(link), 'jiraUrl');
@@ -86,11 +86,40 @@ async function main() {
     }
     const field = { type: 'text', settings: { jiraUrl: true } };
     const project = formatters.openproject({ ...collected, items: [{ ...collected.items[0],
-      customFields: { Review: url }, customFieldTypes: { Review: openProjectExportLink(field) ? 'openProjectLink' : 'String' },
+      customFields: { Review: url }, customFieldTypes: { Review: openProjectExportTextType(field) },
     }] });
     const task = parsers.parseOpenProject(project).tasks[0];
     assert.equal(task.custom_fields.Review, url);
     assert.equal(task.custom_field_types.Review, 'openProjectLink');
+  }
+
+  {
+    const { jiraExportFieldType, openProjectExportTextType } = await import('../models/lib/exportFields.js');
+    const rich = { type: 'text', settings: { openProjectFormattable: true } };
+    const plain = { type: 'text', settings: { openProjectScalarType: 'String' } };
+    assert.equal(jiraExportFieldType({ type: 'text', settings: {
+      openProjectFormattable: true, openProjectCommentKey: 'customComment7',
+    } }), undefined);
+    for (const value of ['**Ready**\n\nSecond paragraph', '', null]) {
+      const customFields = { Notes: value, Summary: 'One line' };
+      const jira = formatters.jira({ ...collected, items: [{ ...collected.items[0], customFields,
+        customFieldTypes: { Notes: jiraExportFieldType(rich), Summary: jiraExportFieldType(plain) },
+      }] });
+      const issue = jiraIssueExtras(jira.issues[0], { ...jira, markdown: true });
+      assert.equal(issue.custom_fields.Notes, value ?? '');
+      assert.equal(issue.custom_field_types.Notes, 'jiraRichText');
+      assert.equal(issue.custom_field_types.Summary, 'jiraSingleLine');
+      const project = formatters.openproject({ ...collected, items: [{ ...collected.items[0], customFields,
+        customFieldTypes: {
+          Notes: openProjectExportTextType({ type: 'text', settings: { jiraRichText: true } }),
+          Summary: openProjectExportTextType({ type: 'text', settings: { jiraSingleLine: true } }),
+        },
+      }] });
+      const task = parsers.parseOpenProject(project).tasks[0];
+      assert.equal(task.custom_fields.Notes, value);
+      assert.equal(task.custom_field_types.Notes, 'openProjectFormattable');
+      assert.equal(task.custom_field_types.Summary, 'String');
+    }
   }
 
   // Kanboard.

@@ -382,7 +382,7 @@ function explicitImportScalarType(hint, value) {
     if (['openProjectLink', 'openProjectFormattable'].includes(hint)) return 'text';
     return openProjectScalarTypes.get(hint)?.fieldType || (hint === 'number' ? 'number' : undefined);
   }
-  if (value === '' && ['String', 'openProjectFormattable', 'jiraRichText'].includes(hint)) return 'text';
+  if (value === '' && ['String', 'openProjectFormattable', 'jiraRichText', 'jiraSingleLine'].includes(hint)) return 'text';
   return undefined;
 }
 
