@@ -7,8 +7,8 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The recovered v13.63 **FreeBSD ARM64** ZIP and single-file
-executable and both **RISC-V Snaps** passed startup checks.
+The v13.63 **FreeBSD ARM64** packages and v13.63 and v13.64
+**RISC-V Snaps** passed startup checks.
 **Release All Missing** now detects skipped FreeBSD ARM64 packages
 for v13.62 through v13.64.
 Three recovered v13.58 **Windows** executables passed the local

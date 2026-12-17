@@ -99,8 +99,8 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The recovered v13.63 **FreeBSD ARM64** ZIP and single-file
-executable and both **RISC-V Snaps** passed startup checks.
+**In short:** The v13.63 **FreeBSD ARM64** packages and v13.63 and v13.64
+**RISC-V Snaps** passed startup checks.
 **Release All Missing** now detects skipped FreeBSD ARM64 packages
 for v13.62 through v13.64.
 Three recovered v13.58 **Windows** executables passed the local
@@ -420,6 +420,16 @@ the verified FreeBSD ARM64 Node.js v26.15.0 runtime to be published.
 Both packages matched their SHA-256 checksums and served health and
 sign-in with bundled FerretDB on FreeBSD 14.5 ARM64 in QEMU. The extracted
 ZIP also loaded the native bcrypt and Argon2 modules.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f89048d88535f18e46c1a3aae6ab75d4202b4f1b">Verify the recovered v13.64 RISC-V Snaps</a>. Thanks to xet7.</summary>
+
+The recovered WeKan and Ondra packages matched their SHA-256 checksums.
+Both served the health endpoint and sign-in page with bundled FerretDB
+on Ubuntu 24.04.5 RISC-V in QEMU. AppArmor enforced both service
+profiles and each package registered its desktop launchers.
 
 </details>
 
