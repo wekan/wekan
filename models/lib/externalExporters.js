@@ -6,7 +6,7 @@ import { jiraComponentMetadata } from './jiraProjectComponents.js';
 import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters';
-import { exportDay, jiraExportDateType, openProjectExportDateType, jiraJsonFieldNames, openProjectJsonFieldNames } from './exportFields';
+import { exportDay, jiraExportDateType, jiraExportFieldType, openProjectExportDateType, openProjectExportLink, jiraJsonFieldNames, openProjectJsonFieldNames } from './exportFields';
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
@@ -350,8 +350,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
           !exportNames.has(field._id)) return [];
       const currencyCode = field.type === 'currency' ? portableCurrencyCode(field.settings?.currencyCode) : undefined;
       if (field.type === 'currency' && !currencyCode) return [];
-      const jiraFieldType = format === 'jira'
-        ? (field.type === 'date' ? jiraExportDateType(field.settings) : jiraPortableFieldType(field)) : undefined;
+      const jiraFieldType = format === 'jira' ? jiraExportFieldType(field) : undefined;
       return [{ name: exportNames.get(field._id) ?? field.name, type: field.type,
         ...(jiraFieldType ? { jiraFieldType } : {}),
         ...(hasJiraSourceName ? { jiraSourceFieldName } : {}),
@@ -423,7 +422,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       let scalarType = settings?.openProjectScalarType;
       if (type === 'date') scalarType = openProjectExportDateType(settings);
       else if (type === 'text' && settings?.openProjectFormattable) scalarType = 'openProjectFormattable';
-      else if (type === 'text' && settings?.openProjectLink) scalarType = 'openProjectLink';
+      else if (openProjectExportLink(field.definition)) scalarType = 'openProjectLink';
       if (['jira', 'openproject'].includes(format) && type === 'stringtemplate') {
         if (isPortableStringTemplateValue(field.value)) {
           customFieldTypes[name] = type;
@@ -432,7 +431,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         continue;
       }
       const multi = type === 'dropdownMultiSelect' && Array.isArray(field.value);
-      const jiraTextKind = format === 'jira' && type === 'text' ? jiraPortableFieldType(field.definition) : undefined;
+      const jiraTextKind = format === 'jira' && type === 'text' ? jiraExportFieldType(field.definition) : undefined;
       if (format === 'jira' && type === 'number' && (value === null || Number.isFinite(value))) {
         customFieldTypes[name] = 'number';
         customFields[name] = value;
@@ -440,7 +439,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       }
       if (jiraTextKind) {
         if (value === null || (typeof value === 'string' && (value || jiraTextKind === 'jiraRichText'))) {
-          customFieldTypes[name] = jiraTextKind;
+          customFieldTypes[name] = settings?.openProjectLink ? 'openProjectLink' : jiraTextKind;
           customFields[name] = value;
         }
         continue;

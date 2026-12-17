@@ -1,5 +1,6 @@
 'use strict';
 
+import { jiraPortableFieldType } from './jiraCustomFieldTypes.js';
 import { importedCustomFieldName, MAX_CUSTOM_FIELD_NAME } from './importedTaskPlan.js';
 import openProjectDurations from './openProjectDurations.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
@@ -365,4 +366,14 @@ export function openProjectExportDateType(settings) {
   if (settings?.openProjectScalarType === 'DateTime') return 'DateTime';
   if (settings?.jiraDateOnly) return 'openProjectDate';
   return settings?.jiraDateTime ? 'DateTime' : 'date';
+}
+
+export function jiraExportFieldType(field) {
+  if (field.type === 'date') return jiraExportDateType(field.settings);
+  return jiraPortableFieldType(field) ||
+    (field.type === 'text' && field.settings?.openProjectLink ? 'jiraUrl' : undefined);
+}
+
+export function openProjectExportLink(field) {
+  return field.type === 'text' && (field.settings?.openProjectLink || field.settings?.jiraUrl);
 }

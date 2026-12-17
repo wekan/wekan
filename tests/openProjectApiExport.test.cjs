@@ -2297,25 +2297,27 @@ test('exports an explicitly cleared OpenProject single-choice field as a null li
   assert.equal(result.skippedWorkFields, undefined);
 });
 
-test('exports an OpenProject URL field as a scalar Link, preserving its query and fragment', async () => {
-  const { createOpenProjectWorkPackages, openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
-  const url = 'https://example.test/review?a=1&b=2#notes';
-  const definitions = [{ _id: 'link', name: 'Review URL', type: 'text', settings: { openProjectLink: true } }];
-  const schema = { customField7: { name: 'Review URL', type: 'Link', writable: true } };
-  const sent = [];
-  const cards = [url, 'mailto:review@example.test', 'https://user:password@example.test/review'].map((value, index) => ({
-    cardId: String(index + 1), title: 'Review', scalarFields: openProjectExportScalarFields({
-      customFields: [{ _id: 'link', value }],
-    }, definitions),
-  }));
-  const result = await createOpenProjectWorkPackages(credentials, '5', cards, async (endpoint, { body }) => {
-    if (endpoint.endsWith('/form')) return { _type: 'Form', _embedded: { schema, payload: body } };
-    sent.push(structuredClone(body));
-    return { ...packageResponse(sent.length), ...body };
+for (const settings of [{ openProjectLink: true }, { jiraUrl: true }]) {
+  test(`exports ${Object.keys(settings)[0]} as a scalar Link, preserving its query and fragment`, async () => {
+    const { createOpenProjectWorkPackages, openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
+    const url = 'https://example.test/review?a=1&b=2#notes';
+    const definitions = [{ _id: 'link', name: 'Review URL', type: 'text', settings }];
+    const schema = { customField7: { name: 'Review URL', type: 'Link', writable: true } };
+    const sent = [];
+    const cards = [url, 'mailto:review@example.test', 'https://user:password@example.test/review'].map((value, index) => ({
+      cardId: String(index + 1), title: 'Review', scalarFields: openProjectExportScalarFields({
+        customFields: [{ _id: 'link', value }],
+      }, definitions),
+    }));
+    const result = await createOpenProjectWorkPackages(credentials, '5', cards, async (endpoint, { body }) => {
+      if (endpoint.endsWith('/form')) return { _type: 'Form', _embedded: { schema, payload: body } };
+      sent.push(structuredClone(body));
+      return { ...packageResponse(sent.length), ...body };
+    });
+    assert.deepEqual(sent, [{ subject: 'Review', customField7: url }, { subject: 'Review' }, { subject: 'Review' }]);
+    assert.equal(result.skippedWorkFields, 2);
   });
-  assert.deepEqual(sent, [{ subject: 'Review', customField7: url }, { subject: 'Review' }, { subject: 'Review' }]);
-  assert.equal(result.skippedWorkFields, 2);
-});
+}
 
 test('OpenProject DateTime values require a valid calendar date and explicit offset', async () => {
   const { scalarWorkValue, sameScalarWorkValue } = await import('../models/lib/openProjectApiExport.js');

@@ -651,6 +651,12 @@ an OpenProject Date. An OpenProject DateTime maps to a Jira date-time
 field and keeps its time in UTC. For API export, provide a writable field
 with the matching name and type.
 
+Jira URL and OpenProject Link custom fields map to each other on API
+and JSON export. WeKan skips links longer than 255 characters when sending
+issues to Jira. If any OpenProject link in a field exceeds that limit,
+Jira JSON export stores the entire field as single-line text so that
+reimport keeps both short and long links.
+
 Full board Jira JSON transfers also preserve custom label, URL, date-only,
 and date-time field definitions when no card has a value for the field.
 Imported single-line and multiline text fields keep their Jira type in board

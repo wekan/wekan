@@ -978,10 +978,15 @@ export const formatters = {
       !(validJiraResolutionTimestamp(value) && timestampFields.some(field => field.name === name)) &&
       !(computedTimeFields.some(field => field.name === name && validJiraCount(value, field.max))));
     const typesByName = new Map();
+    const longLinks = new Set();
     for (const item of all) {
-      for (const [name] of customFieldsOf(item)) {
+      for (const [name, value] of customFieldsOf(item)) {
         const types = typesByName.get(name) || new Set();
-        types.add(item.customFieldTypes?.[name]);
+        const kind = item.customFieldTypes?.[name];
+        // Jira uses one schema per field. Preserve every value as text
+        // if even one OpenProject link exceeds Jira's URL length limit.
+        if (kind === 'openProjectLink' && value?.length > 255) longLinks.add(name);
+        types.add(kind === 'openProjectLink' ? 'jiraUrl' : kind);
         typesByName.set(name, types);
       }
     }
@@ -1063,7 +1068,8 @@ export const formatters = {
     for (const [name, types] of typesByName) {
       if (types.size !== 1) continue;
       const [kind] = types;
-      const type = kind === 'jiraSelect' ? 'dropdown' : kind === 'jiraMultiSelect' ? 'dropdownMultiSelect' : kind;
+      const type = longLinks.has(name) ? 'jiraSingleLine'
+        : kind === 'jiraSelect' ? 'dropdown' : kind === 'jiraMultiSelect' ? 'dropdownMultiSelect' : kind;
       if (Object.hasOwn(JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS, type)) {
         schema[fieldKey(name)] = JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS[type];
       }

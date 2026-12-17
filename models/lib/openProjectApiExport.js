@@ -7,7 +7,7 @@ import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
 import { openProjectDestinationFieldAliases, pairedExportName } from './openProjectFieldNames.js';
 
 import { sameTimestampInstant } from './listSyncIssueDueDates.js';
-import { exportDay, openProjectExportDateType, planExportDependencies } from './exportFields.js';
+import { exportDay, openProjectExportDateType, openProjectExportLink, planExportDependencies } from './exportFields.js';
 import openProjectDurations from './openProjectDurations.js';
 import openProjectVersions from './openProjectVersions.js';
 import { normalizeTimeEntry, sumHours } from './timeEntries.js';
@@ -188,7 +188,7 @@ export function openProjectExportScalarFields(card, definitions) {
     // A field comment must never populate an ordinary same-name field.
     if (field.settings?.openProjectCommentKey?.startsWith('customComment')) return [];
     let type = field.type;
-    if (type === 'text' && field.settings?.openProjectLink) type = 'link';
+    if (openProjectExportLink(field)) type = 'link';
     else if (type === 'text' && field.settings?.openProjectFormattable) type = 'formattable';
     if (type === 'date') {
       type = openProjectExportDateType(field.settings) === 'openProjectDate' ? 'dateOnly' : 'date';

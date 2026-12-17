@@ -259,11 +259,14 @@ test('Jira export matches board-visible scalar fields by name and verifies the s
     ['duplicate', { name: 'Ambiguous', type: 'number' }],
     ['secret', { name: 'Secret', type: 'number', adminOnly: true }],
     ['url', { name: 'Reference', type: 'text', settings: { jiraUrl: true } }],
+    ['link', { name: 'Review', type: 'text', settings: { openProjectLink: true } }],
+    ['longLink', { name: 'Long URL', type: 'text', settings: { openProjectLink: true } }],
     ['unsafe', { name: 'Rejected URL', type: 'text', settings: { jiraUrl: true } }],
     ['wrong', { name: 'Long text', type: 'text' }],
   ]);
   const values = [['cost', 0], ['reference', 'PO-1'], ['review', new Date('2026-03-01T22:00:00Z')],
     ['timestamp', new Date('2026-03-01T22:15:00Z')], ['duplicate', 9], ['secret', 2], ['wrong', 'Text'],
+    ['link', 'https://example.test/review?a=1&b=2#notes'], ['longLink', 'https://example.test/' + 'a'.repeat(255)],
     ['url', 'https://docs.example.test/reference?a=1'], ['unsafe', 'file:///local']];
   const customFieldValues = jiraExportCustomFields({ customFields: values.map(([_id, value]) => ({ _id, value })) }, definitions);
   assert.equal(customFieldValues.some(field => field.name === 'Secret'), false);
@@ -280,10 +283,13 @@ test('Jira export matches board-visible scalar fields by name and verifies the s
     field(17, 'Review day', 'datetime', 'datetime'),
     field(18, 'Reference', 'string', 'url'),
     field(19, 'Rejected URL', 'string', 'url'),
+    field(20, 'Review', 'string', 'url'),
+    field(21, 'Review', 'string', 'textfield'),
+    field(22, 'Long URL', 'string', 'url'),
   ];
   for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
     const submitted = { customfield_10: 0, customfield_11: 'PO-1', customfield_12: '2026-03-01', customfield_17: '2026-03-01T22:15:00.000+0000',
-      customfield_18: 'https://docs.example.test/reference?a=1' };
+      customfield_18: 'https://docs.example.test/reference?a=1', customfield_20: 'https://example.test/review?a=1&b=2#notes' };
     const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
       [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
         if (target.includes('/createmeta/')) {
@@ -294,10 +300,10 @@ test('Jira export matches board-visible scalar fields by name and verifies the s
           assert.deepEqual(sent, submitted);
           return { id: '101', key: 'PROJ-9' };
         }
-        assert.equal(target, url + `/rest/api/${version}/issue/PROJ-9?fields=project,customfield_10,customfield_11,customfield_12,customfield_17,customfield_18`);
+        assert.equal(target, url + `/rest/api/${version}/issue/PROJ-9?fields=project,customfield_10,customfield_11,customfield_12,customfield_17,customfield_20,customfield_18`);
         return { id: '101', key: 'PROJ-9', fields: { ...submitted, customfield_11: null, customfield_17: '2026-03-02T00:15:00.000+0200', project: { key: 'PROJ' } } };
       });
-    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, skippedWorkFields: 4 });
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, skippedWorkFields: 5 });
   }
 });
 

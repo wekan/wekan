@@ -65,6 +65,34 @@ async function main() {
     assert.equal(task.custom_field_types.Moment, 'DateTime');
   }
 
+  {
+    const { jiraExportFieldType, openProjectExportLink } = await import('../models/lib/exportFields.js');
+    const link = { type: 'text', settings: { openProjectLink: true } };
+    const url = 'https://example.test/review?a=1&b=2#notes';
+    assert.equal(jiraExportFieldType(link), 'jiraUrl');
+    const mixed = [url, url.padEnd(256, 'a'), null];
+    const board = formatters.jira({ ...collected, items: mixed.map((value, i) => ({
+      ...collected.items[0], cardId: String(i + 1), customFields: { Review: value },
+      customFieldTypes: { Review: 'openProjectLink' },
+    })) });
+    assert.deepEqual(board.issues.map(issue => jiraIssueExtras(issue, board).custom_fields.Review), mixed);
+    for (const value of [url, url.padEnd(255, 'a'), url.padEnd(256, 'a'), null]) {
+      const jira = formatters.jira({ ...collected, items: [{ ...collected.items[0],
+        customFields: { Review: value }, customFieldTypes: { Review: 'openProjectLink' },
+      }] });
+      const issue = jiraIssueExtras(jira.issues[0], jira);
+      assert.equal(issue.custom_fields.Review, value);
+      assert.equal(issue.custom_field_types.Review, value?.length > 255 ? 'jiraSingleLine' : 'jiraUrl');
+    }
+    const field = { type: 'text', settings: { jiraUrl: true } };
+    const project = formatters.openproject({ ...collected, items: [{ ...collected.items[0],
+      customFields: { Review: url }, customFieldTypes: { Review: openProjectExportLink(field) ? 'openProjectLink' : 'String' },
+    }] });
+    const task = parsers.parseOpenProject(project).tasks[0];
+    assert.equal(task.custom_fields.Review, url);
+    assert.equal(task.custom_field_types.Review, 'openProjectLink');
+  }
+
   // Kanboard.
   {
     const t = child(parsers.parseKanboard(formatters.kanboard(collected)).tasks);
