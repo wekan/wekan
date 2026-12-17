@@ -304,7 +304,7 @@ export class KanboardCreator {
       };
       // Keep the values read by the API import
       // so the normal three-way merge can distinguish a rename from a local edit.
-      if (['taiga', 'youtrackapi', 'mslistsapi', 'zenkit', 'kanbanflow'].includes(cardToCreate.syncSourceType)) {
+      if (['openproject', 'taiga', 'youtrackapi', 'mslistsapi', 'zenkit', 'kanbanflow'].includes(cardToCreate.syncSourceType)) {
         cardToCreate.syncLastSource = {
           title: plan.card.title,
           // Keep explicit clears ('') distinct from missing or invalid dates.
@@ -378,7 +378,11 @@ export class KanboardCreator {
       if (urls && Object.keys(urls).length) {
         const description = restorePortableAttachmentLinks(cardToCreate.description, urls);
         if (description !== cardToCreate.description) {
-          await Cards.direct.updateAsync(cardId, { $set: { description } }, { getAutoValues: false });
+          // Rewritten attachment URLs are generated locally, not user edits.
+          await Cards.direct.updateAsync(cardId, {
+            $set: { description },
+            ...(cardToCreate.syncLastSource ? { $unset: { 'syncLastSource.description': 1 } } : {}),
+          }, { getAutoValues: false });
         }
       }
     }

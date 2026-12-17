@@ -13,6 +13,93 @@ import { syncOneList } from '/server/listSync';
 describe('Jira and OpenProject mapped status List Sync', function () {
   this.timeout(60000);
 
+  for (const provider of ['Jira Cloud', 'Jira Data Center', 'OpenProject']) {
+    it('keeps the imported ' + provider + ' card when a renamed issue moves before first Sync', async function () {
+      if (!Meteor.isAppTest) this.skip();
+      const actor = Random.id();
+      const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
+      const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
+      const call = (name, ...args) => as(() => Meteor.server.method_handlers[name].call(invocation, ...args));
+      const jira = provider !== 'OpenProject';
+      const type = jira ? 'jira' : 'openproject';
+      const projectKey = jira ? 'REL' : '17';
+      const url = provider === 'Jira Cloud' ? 'https://release.atlassian.net' : 'https://' + type + '.example.test';
+      const credentials = { url, token: 'fixture', username: 'operator@example.test' };
+      const item = (id, statusId, title, text) => {
+        const name = { 11: 'Review', 12: 'Done', 13: 'Linked' }[statusId];
+        const description = provider === 'Jira Cloud' ? { type: 'doc', version: 1, content: [
+          { type: 'paragraph', content: [{ type: 'text', text }] },
+        ] } : text;
+        return jira ? { id: String(id), key: 'REL-' + id, fields: {
+          summary: title, description, status: { id: statusId, name },
+        } } : { id, subject: title, description: { raw: text },
+          _links: { status: { href: '/api/v3/statuses/' + statusId, title: name } } };
+      };
+      const page = rows => jira ? { startAt: 0, total: rows.length, issues: rows } : { _embedded: { elements: rows } };
+      const other = item(52, '12', 'Other task', 'Unchanged');
+      const snapshot = page([item(51, '11', 'Release', 'Original'), other]);
+      if (jira) snapshot.issues.push({
+        ...item(53, '13', 'Linked issue', 'Details'),
+        remotelinks: [{ object: { title: 'Reference', url: 'https://example.test/reference' } }],
+      });
+      let boardId;
+      const listIds = [];
+      try {
+        await Meteor.users.rawCollection().insertOne({ _id: actor, username: type + '-' + actor, profile: {} });
+        boardId = await call('importBoard', snapshot, { apiImportProject: projectKey, attachmentAuth: credentials }, type, undefined);
+        if (jira) {
+          const linked = await Cards.rawCollection().findOne({ boardId, syncExternalId: 'REL-53' });
+          assert.match(linked.description, /Reference/);
+          assert.equal(linked.syncLastSource.description, undefined);
+        }
+        const lists = await Lists.rawCollection().find({ boardId }).toArray();
+        for (const statusId of ['11', '12']) {
+          const listId = lists.find(row => row.importSyncStatus?.statusId === statusId)._id;
+          listIds.push(listId);
+          await call('setListSyncSource', listId, { type, ...credentials, projectKey, statusId, fields: ['title', 'description'] });
+        }
+        const [origin, destination] = listIds;
+        const original = await Cards.rawCollection().findOne({ boardId, listId: origin });
+        const read = () => Cards.rawCollection().findOne({ _id: original._id });
+        await Cards.rawCollection().updateOne({ _id: original._id }, { $set: { description: 'Local note' } });
+        let visible = false;
+        let description = 'Original';
+        const fetchers = { [type]: async source => page(source.statusId === '11' ? [] :
+          visible ? [other, item(51, '12', 'Released', description)] : [other]) };
+        const run = listId => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers }));
+        assert.equal((await run(origin)).archived, 0);
+        const limited = await run(destination);
+        assert.equal(limited.created, 0, JSON.stringify(limited));
+        assert.equal((await read()).listId, origin);
+        assert.equal((await read()).archived, false);
+        visible = true;
+        const result = await run(destination);
+        assert.equal(result.moved, 1, JSON.stringify(result));
+        assert.equal(result.created, 0);
+        const current = await read();
+        assert.equal(current.listId, destination);
+        assert.equal(current.title, jira ? '[REL-51] Released' : 'Released');
+        assert.equal(current.description, 'Local note');
+        assert.equal(await Cards.rawCollection().countDocuments({ boardId }), jira ? 3 : 2);
+        description = 'Conflicting remote text';
+        const conflict = await run(destination);
+        assert.ok(conflict.conflicts?.some(row => row.cardId === original._id && row.field === 'description'),
+          JSON.stringify(conflict));
+        assert.equal((await read()).description, 'Local note');
+      } finally {
+        await ListSyncTargets.rawCollection().deleteMany({ listId: { $in: listIds } });
+        await ListSyncCredentials.rawCollection().deleteMany({ listId: { $in: listIds } });
+        if (boardId) {
+          await Cards.rawCollection().deleteMany({ boardId });
+          await Lists.rawCollection().deleteMany({ boardId });
+          await Swimlanes.rawCollection().deleteMany({ boardId });
+          await Boards.rawCollection().deleteOne({ _id: boardId });
+        }
+        await Meteor.users.rawCollection().deleteOne({ _id: actor });
+      }
+    });
+  }
+
   for (const type of ['jira', 'openproject']) {
     it('moves a ' + type + ' card after a confirmed status change', async function () {
       if (!Meteor.isAppTest) this.skip();

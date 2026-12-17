@@ -348,6 +348,15 @@ export class JiraCreator {
         userId: this._user(),
         labelIds: [],
       };
+      // A generated link footer must not appear to be a local edit eligible
+      // for write-back. Leave those descriptions for normal first-read review.
+      if (cardToCreate.syncSourceType === 'jira') {
+        cardToCreate.syncLastSource = {
+          title: cardToCreate.title,
+          ...(this.includeDescription && !extra.remoteLinks.length && Object.hasOwn(fields, 'description')
+            ? { description: cardToCreate.description } : {}),
+        };
+      }
       if (extra.cardKind) cardToCreate.cardKind = extra.cardKind;
       if (extra.color) cardToCreate.color = extra.color;
       const blockedFlow = importedBlockedFlow(extra.blocked, extra.blocked_reason);
@@ -424,7 +433,10 @@ export class JiraCreator {
           cardToCreate.members = [this.members[key]];
         }
       }
-      const cardId = await writeImportedEntity(Cards, cardToCreate, { preserveModifiedAt: true });
+      const cardId = await writeImportedEntity(Cards, cardToCreate, {
+        preserveModifiedAt: true,
+        preserveEmptyStrings: !!cardToCreate.syncLastSource,
+      });
       if (issue.key) this.cardsByKey[issue.key] = cardId;
       if (this.includeChecklists) await insertImportedChecklists(importedChecklists(extra.checklists, this.members), { boardId, cardId, now: this._now() });
       const files = await this.createAttachments(this.includeAttachments ? extra.attachments : [], {
@@ -446,7 +458,11 @@ export class JiraCreator {
       if (Object.keys(urls).length) {
         const description = linkImportedJiraAttachments(restorePortableAttachmentLinks(cardToCreate.description, urls), urls, linkOptions);
         if (description !== cardToCreate.description) {
-          await Cards.direct.updateAsync(cardId, { $set: { description } }, { getAutoValues: false });
+          // Rewritten attachment URLs are generated locally, not user edits.
+          await Cards.direct.updateAsync(cardId, {
+            $set: { description },
+            ...(cardToCreate.syncLastSource ? { $unset: { 'syncLastSource.description': 1 } } : {}),
+          }, { getAutoValues: false });
         }
       }
     }

@@ -51,8 +51,13 @@ project and run the lookup again to find status IDs by name. Jira
 shows statuses for the selected project. OpenProject shows its
 instance-wide status catalog. When an issue or work package moves between
 mapped statuses in the same project, Sync on the destination list moves the
-existing WeKan card and keeps its local data. The old list retains a missing
-card until a destination mapping confirms the move. Saved-query and
+existing WeKan card and keeps its local data. New API imports remember
+the original title and description. If the source title changes before the
+first Sync and you edited the description locally, the card keeps both
+changes. Conflicting edits to the same field need review. Descriptions
+with generated Jira link footers or rewritten attachment links may also
+require review. The old list retains a missing card until a destination
+mapping confirms the move. Saved-query and
 whole-project lists keep their own cards.
 To map saved queries, select **Filter**, choose the project, and select
 **List what can be imported** again. Start typing the saved filter or query
