@@ -306,7 +306,7 @@ export class KanboardCreator {
       // so the normal three-way merge can distinguish a rename from a local edit.
       if ([
         'azuredevopsapi', 'kanbanflow', 'meistertaskapi', 'mslistsapi', 'openproject', 'planeapi',
-        'taiga', 'teamworkapi', 'ticktickapi', 'todoistapi', 'youtrackapi', 'zenkit',
+        'quireapi', 'taiga', 'teamworkapi', 'ticktickapi', 'todoistapi', 'youtrackapi', 'zenkit',
       ].includes(cardToCreate.syncSourceType)) {
         cardToCreate.syncLastSource = {
           title: plan.card.title,
@@ -331,7 +331,7 @@ export class KanboardCreator {
         const label = name && (board.labels || []).find(l => l.name === name);
         if (label) cardToCreate.labelIds.push(label._id);
       }
-      if (['azuredevopsapi', 'meistertaskapi', 'planeapi', 'teamworkapi', 'youtrackapi', 'zenkit'].includes(cardToCreate.syncSourceType) && cardToCreate.labelIds.length) {
+      if (['azuredevopsapi', 'meistertaskapi', 'planeapi', 'quireapi', 'teamworkapi', 'youtrackapi', 'zenkit'].includes(cardToCreate.syncSourceType) && cardToCreate.labelIds.length) {
         cardToCreate.syncLabelIds = [...cardToCreate.labelIds];
       }
       if (plan.memberIds.length) cardToCreate.members = plan.memberIds;
@@ -368,7 +368,7 @@ export class KanboardCreator {
       const comments = urls && Object.keys(urls).length
         ? plan.comments.map(comment => restorePortableAttachmentComment(comment, urls)) : plan.comments;
       await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user(),
-        keepSyncIds: ['youtrackapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'planka', 'focalboardapi', 'vikunjaapi'].includes(this.source) && !!cardToCreate.syncSourceKey });
+        keepSyncIds: ['quireapi', 'youtrackapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'planka', 'focalboardapi', 'vikunjaapi'].includes(this.source) && !!cardToCreate.syncSourceKey });
       // Reactions WeKan could not keep (models/lib/importedReactions.js).
       const unknown = plan.comments.reduce((sum, c) => sum + (c.reactionsUnknown || 0), 0);
       const unmapped = plan.comments.reduce((sum, c) => sum + (c.reactionsUnmapped || 0), 0);

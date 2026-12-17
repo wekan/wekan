@@ -581,8 +581,10 @@ not have:
   Sync the old section first and verify the card ID, parent link, local
   note, cleared labels and date, and later write-back.
 - Verify Quire API import and List Sync against a live project with multiple
-  task pages, nested subtasks, and custom completion statuses. Move a
-  subtask between completed statuses with different values, then reopen it.
+  task pages, nested subtasks, and custom completion statuses. Before first
+  Sync, rename a subtask, edit a comment and move the task between completed
+  statuses with different values. Reopen it and repeat the comparison with
+  `WEKAN_LIVE_QUIRE_SUBTASK_OID`.
   Verify the card ID, parent, dependency, and comment history through both moves.
   Use the [Quire live check](releases/live-tests/README.md#quire-import-and-sync).
 - Verify Microsoft Planner API import and List Sync against a live basic

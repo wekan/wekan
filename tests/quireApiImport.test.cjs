@@ -100,7 +100,15 @@ test('Quire comments are read on request, keep stable IDs, and omit unavailable 
     date: '2028-04-04T10:00:00.000Z', author: 'Casey' }]);
   assert.equal(tasks[1].comments, undefined);
   assert.equal(warnings.length, 1);
-  const plan = planIssueComments(tasks[0], [{ _id: 'Existing', syncCommentId: 'quire:Comment_1', text: 'Old' }], 'quireapi');
+  const { planImportedTask } = await import('../models/lib/importedTaskPlan.js');
+  const [imported] = planImportedTask(tasks[0], { source: 'quireapi' }).comments;
+  assert.equal(imported.syncCommentId, 'quire:Comment_1');
+  assert.equal(planImportedTask(tasks[0], { source: 'quire' }).comments[0].syncCommentId, undefined);
+  for (const externalId of ['quire:', 'quire:.bad', 'quire:bad/id', 'quire:' + 'x'.repeat(129), 'planka:Comment_1']) {
+    const task = { ...tasks[0], comments: [{ ...tasks[0].comments[0], externalId }] };
+    assert.equal(planImportedTask(task, { source: 'quireapi' }).comments[0].syncCommentId, undefined);
+  }
+  const plan = planIssueComments(tasks[0], [{ ...imported, _id: 'Existing', text: 'Old' }], 'quireapi');
   assert.equal(plan.insertComments.length, 0);
   assert.match(plan.updateComments[0].text, /Reviewed/);
 });
@@ -243,4 +251,39 @@ test('Quire import only suggests unambiguous status values within the fetched pr
   for (const value of [undefined, null, '0', -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
     assert.deepEqual(parse(value), { Done: '110' });
   }
+});
+
+test('Quire live comparison checks a reopened subtask discussion and dependencies without exposing content', async () => {
+  const { default: run } = await import('../releases/live-tests/quireapi-import.mjs');
+  const env = { WEKAN_LIVE_QUIRE_TOKEN: 'fixture', WEKAN_LIVE_QUIRE_PROJECT: project.oid,
+    WEKAN_LIVE_QUIRE_SUBTASK_OID: 'Nested' };
+  const statuses = [100, 101, 0].map(value => ({ value, name: String(value) }));
+  let mode;
+  let scan;
+  const readRequest = async (address, options) => {
+    assert.equal(options.method, 'GET');
+    const { pathname, searchParams } = new URL(address);
+    if (pathname === '/api/project/list') return [project];
+    if (pathname === '/api/project/Project_1') return project;
+    if (pathname === '/api/status/list/Project_1') return statuses;
+    if (pathname === '/api/task/list/id/release-notes') {
+      if (searchParams.has('cursor')) return [{ ...last, status: statuses[1] }];
+      scan++;
+      return [{ ...root, status: statuses[0], cursor: 'next' }];
+    }
+    if (pathname.endsWith('/release-notes/14')) {
+      return [{ oid: 'note', description: scan > 1 && mode === 'edit' ? 'Changed' : 'Private' }];
+    }
+    if (pathname.startsWith('/api/comment/')) return [];
+    if (pathname.endsWith('/8')) return [{ ...child, childCount: 1, status: statuses[0] }];
+    assert.ok(pathname.endsWith('/12'));
+    return [{ id: 14, oid: 'Nested', name: 'Nested task', status: statuses[2], childCount: 0,
+      predecessorRefs: scan > 1 && mode === 'unlink' ? [] : [{ oid: root.oid }], successorRefs: [] }];
+  };
+  const check = () => {
+    scan = 0;
+    return run({ env, readRequest, log: line => assert.doesNotMatch(line, /Private|fixture|Nested/) });
+  };
+  assert.equal(await check(), 'passed');
+  for (mode of ['edit', 'unlink']) await assert.rejects(check(), /discussion or dependencies differ/);
 });
