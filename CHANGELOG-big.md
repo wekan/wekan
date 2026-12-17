@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/aae071374a819e28348e560df1dc3d7fc59baecd">Recheck OpenProject fields and choices before creating a work package</a>. Thanks to xet7.</summary>
+
+When the preview returns a changed schema, API export skips a renamed,
+missing or ambiguous field and its paired comment. It also skips a
+selection that no longer resolves to the same destination IDs, even
+when the preview echoes the submitted values.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b0ba49c61c42b4cbdeaa13d9a8126415e03e47d6">Keep markup in OpenProject field comments</a>. Thanks to xet7.</summary>
 
 When the schema declares a Formattable comment, WeKan keeps its raw
