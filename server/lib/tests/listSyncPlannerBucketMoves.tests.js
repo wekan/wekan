@@ -26,7 +26,17 @@ describe('Planner mapped bucket List Sync', function () {
     await checkMove(true);
   });
 
-  async function checkMove(imported) {
+  it('keeps the imported card when a task without a bucket is assigned before first Sync', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    await checkMove(true, 'fromNull');
+  });
+
+  it('moves a task into the null bucket mapping and writes back through it', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    await checkMove(false, 'toNull');
+  });
+
+  async function checkMove(imported, direction) {
     const actor = Random.id();
     let boardId = Random.id();
     const listIds = [];
@@ -36,7 +46,9 @@ describe('Planner mapped bucket List Sync', function () {
     const plan = { id: 'release-plan', title: 'Release project' };
     const ready = { id: 'ready', name: 'Review', planId: plan.id };
     const done = { id: 'done', name: 'Review', planId: plan.id };
-    const task = { id: 'release-task', title: 'Release notes', bucketId: ready.id, planId: plan.id,
+    const origin = direction === 'fromNull' ? null : ready.id;
+    const destination = direction === 'toNull' ? null : done.id;
+    const task = { id: 'release-task', title: 'Release notes', bucketId: origin, planId: plan.id,
       dueDateTime: '2027-01-03T11:00:00Z', appliedCategories: { category1: true },
       percentComplete: 0, checklistItemCount: 1, hasDescription: false, '@odata.etag': 'W/"v1"' };
     const entry = { title: 'Remote checklist title', isChecked: false, orderHint: '!' };
@@ -52,6 +64,7 @@ describe('Planner mapped bucket List Sync', function () {
       if (path === 'plans/' + plan.id) return plan;
       if (path === 'plans/' + plan.id + '/details') return { id: plan.id, categoryDescriptions: { category1: 'Planning' } };
       if (path === 'plans/' + plan.id + '/buckets') {
+        if (origin === null) return { value: [done] };
         return parsed.searchParams.has('$skiptoken') ? { value: [done] }
           : { value: [ready], '@odata.nextLink': address + '?$skiptoken=next' };
       }
@@ -95,8 +108,8 @@ describe('Planner mapped bucket List Sync', function () {
           await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
         }
       }
-      const [readyList, doneList] = listIds;
-      for (const [listId, state] of [[readyList, ready.id], [doneList, done.id]]) {
+      const [readyList, doneList] = origin === null ? [...listIds].reverse() : listIds;
+      for (const [listId, state] of [[readyList, origin ?? '~'], [doneList, destination ?? '~']]) {
         const projectKey = plan.id + '/' + state;
         if (imported) assert.equal((await call('listSyncImportSource', listId)).projectKey, projectKey);
         await call('setListSyncSource', listId, {
@@ -121,7 +134,7 @@ describe('Planner mapped bucket List Sync', function () {
       task.dueDateTime = null;
       task.appliedCategories = {};
       done.name = 'Published';
-      task.bucketId = done.id;
+      task.bucketId = destination;
       task.percentComplete = 100;
       task['@odata.etag'] = 'W/"v2"';
       entry.isChecked = true;
@@ -140,7 +153,7 @@ describe('Planner mapped bucket List Sync', function () {
       assert.equal((await rows()).length, 1);
       const current = await card(original._id);
       assert.equal(current.listId, doneList);
-      assert.equal(current.syncSourceKey, JSON.stringify(['plannerapi', url, plan.id + '/' + done.id]));
+      assert.equal(current.syncSourceKey, JSON.stringify(['plannerapi', url, plan.id + '/' + (destination ?? '~')]));
       assert.equal(current.description, 'Local note');
       assert.equal(current.title, task.title);
       assert.equal(current.dueComplete, true);
@@ -167,7 +180,7 @@ describe('Planner mapped bucket List Sync', function () {
       assert.deepEqual(writes, []);
       const written = await run(doneList);
       assert.equal(written.error, undefined, JSON.stringify(written));
-      assert.deepEqual(writes, [{ bucketId: done.id, title: 'Local title' }]);
+      assert.deepEqual(writes, [{ bucketId: destination, title: 'Local title' }]);
       assert.equal((await run(doneList)).moved, undefined);
     } finally {
       await ListSyncTargets.rawCollection().deleteMany({ listId: { $in: listIds } });
