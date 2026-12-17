@@ -167,8 +167,11 @@ Meteor.methods({
     // bytes, Teams' and OneNote's HTML; and a Sandstorm grain, a .zip.
     const chatZip = (importSource === 'telegram' || importSource === 'discord') &&
       (typeof board?.zipBase64 === 'string' || typeof board?.zipFile === 'string');
-    let importedBoard = chatZip || importSource === 'mail' || importSource === 'ical' || importSource === 'googletakeout' || importSource === 'slack' || importSource === 'mattermost' || importSource === 'rocketchat' || importSource === 'azuredevops' || importSource === 'msproject' || importSource === 'outlook' || importSource === 'teams' || importSource === 'onenote' || /^sandstorm[a-z]+$/.test(importSource) || importSource === 'whatsapp' || importSource === 'evernote' || importSource === 'leo' || importSource === 'opml' || importSource === 'vikunja' || importSource === 'fizzy' || importSource === 'notion' || importSource === 'plane' ? board
-      : sanitizeImported(board, importSource, this);
+    const parseFirst = chatZip || importSource === 'mail' || importSource === 'ical' || importSource === 'googletakeout' || importSource === 'slack' || importSource === 'mattermost' || importSource === 'rocketchat' || importSource === 'azuredevops' || importSource === 'msproject' || importSource === 'outlook' || importSource === 'teams' || importSource === 'onenote' || /^sandstorm[a-z]+$/.test(importSource) || importSource === 'whatsapp' || importSource === 'evernote' || importSource === 'leo' || importSource === 'opml' || importSource === 'vikunja' || importSource === 'fizzy' || importSource === 'notion' || importSource === 'plane';
+    // Sync mappings also read the provider document after parsing. Keep
+    // those reads on the same sanitized input that went to the parser.
+    if (!parseFirst) board = sanitizeImported(board, importSource, this);
+    let importedBoard = board;
     switch (importSource) {
       case 'trello':
         check(board, Object);
