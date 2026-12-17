@@ -378,6 +378,7 @@ if [ -z "${MONGO_URL:-}" ] && [ -n "${MONGO_URL_FILE:-}" ]; then
   export MONGO_URL
   echo "Using MONGO_URL from MONGO_URL_FILE"
 fi
+bundled_db_url=false
 # Use user-provided MONGO_URL if set, otherwise build from components
 if [ -n "$MONGO_URL" ]; then
     echo "Using user-provided MONGO_URL"
@@ -398,6 +399,7 @@ else
         \[*\]) : ;;                                   # already bracketed
         *:*) MONGODB_BIND_HOST="[$MONGODB_BIND_HOST]" ;;
     esac
+    bundled_db_url=true
     export MONGO_URL="mongodb://$MONGODB_BIND_HOST:$MONGODB_PORT/wekan"
     # FerretDB v1 has no replica-set oplog, so only advertise MONGO_OPLOG_URL for
     # real MongoDB; with FerretDB, WeKan falls back to polling automatically.
@@ -613,6 +615,10 @@ if [ "ferretdb" = "${DATABASE}" ]; then
     done
     stop_db_wait_page
     echo "FerretDB is ready."
+    # Meteor Accounts builds its indexes before any application code runs.
+    if [ "$bundled_db_url" = true ]; then
+        "$DB_EVAL" repair-account-indexes "$DB_URL" || exit 1
+    fi
     # #6473: SELF-HEALING attachments. Older MongoDB -> FerretDB migrations silently
     # lost attachments/avatars (CollectionFS copies.<bucket>.key was never resolved;
     # gridFsFileId-only Meteor-Files records were skipped). The MongoDB source data

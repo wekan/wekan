@@ -17,6 +17,7 @@
 //   rs-reconfig <url> <host>  force replSetReconfig rs0 to a single member <host>
 //   shutdown <url>            best-effort admin shutdownServer
 //   product-name <url>        print the Admin Panel product name (settings.productName), if set
+//   repair-account-indexes <url>  upgrade legacy FerretDB indexes before Meteor starts
 //   evidence <url>            print JSON: per-collection counts + the newest timestamp in the data
 
 // Resolve the mongodb driver via createRequire (CommonJS), NOT a bare ESM
@@ -77,6 +78,15 @@ try {
     case 'ping': {
       const r = await admin.command({ ping: 1 });
       code = r.ok === 1 ? 0 : 1;
+      break;
+    }
+    case 'repair-account-indexes': {
+      const info = await admin.command({ buildInfo: 1 });
+      if (info.ferretdbVersion) {
+        const { repairAccountIndexes } = await import('./repair-account-indexes.mjs');
+        await repairAccountIndexes(client.db('wekan').collection('users'));
+      }
+      code = 0;
       break;
     }
     case 'kind': {
