@@ -995,7 +995,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       conflicts: conflicts.slice(0, 50).map(conflict => {
         const card = cardsById.get(conflict.cardId);
         if (targetSwimlane && !conflict.resolutionScope) return { field: conflict.field, title: card?.title || '' };
-        const preview = describeSyncConflict(conflict, card, tasksById.get(conflict.externalId), list, sourceKey, existingCards);
+        const preview = describeSyncConflict(conflict, card, tasksById.get(conflict.externalId), list, sourceKey, existingCards, timeMappings);
         return targetSwimlane ? { ...preview, title: card?.title || '' } : preview;
       }) };
   }
@@ -1069,7 +1069,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       if (JSON.stringify(currentScope) !== JSON.stringify(conflictScope)) return { error: 'Your card access changed. Run Sync again.' };
     }
     return { error, reviewOnly: !!conflictScope, conflicts: conflicts.slice(0, 50).map(conflict => previewConflicts ? describeSyncConflict(conflict,
-      cardsById.get(conflict.cardId), tasksById.get(conflict.externalId), list, sourceKey, existingCards)
+      cardsById.get(conflict.cardId), tasksById.get(conflict.externalId), list, sourceKey, existingCards, timeMappings)
       : { cardId: conflict.cardId, externalId: conflict.externalId, field: conflict.field }) };
   }
   if (conflictScope) return { reviewOnly: true, conflicts: [] };

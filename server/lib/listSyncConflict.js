@@ -1,3 +1,4 @@
+const { openProjectObjectChoices } = require('../../models/lib/openProjectDurations');
 const { MAPPED_FIELDS } = require('../../models/lib/listSyncTimeEstimates');
 const { createHash } = require('node:crypto');
 const { compareSyncCardIds, setSyncDescriptionBaseline } = require('../../models/lib/listSyncTextMerge');
@@ -12,7 +13,7 @@ function normalizedNotionBaseline(card) {
   return { ...card, syncLastSource: setSyncDescriptionBaseline({ ...card.syncLastSource }, 'notionapi', card.syncLastSource.description) };
 }
 
-function describeSyncConflict(conflict, card, task, list, sourceKey, cards = []) {
+function describeSyncConflict(conflict, card, task, list, sourceKey, cards = [], timeMappings = {}) {
   if (conflict.customField && card) {
     const { customField, resolutionScope, ...identity } = conflict;
     const fingerprint = createHash('sha256').update(JSON.stringify([
@@ -40,10 +41,14 @@ function describeSyncConflict(conflict, card, task, list, sourceKey, cards = [])
   }
   if (!SCOPED_SYNC_CONFLICT_FIELDS.includes(conflict.field) || !card || !task) return conflict;
   const { field, resolutionScope, ...identity } = conflict;
-  const local = card[field], incoming = task[field];
+  const objects = field === 'customFieldObjects' && timeMappings[field]
+    ? openProjectObjectChoices(card, task, timeMappings[field]) : undefined;
+  const local = objects ? objects.local : card[field];
+  const incoming = objects ? objects.source : task[field];
   const fingerprint = createHash('sha256').update(JSON.stringify([
     list._id, list.boardId, list.syncRevision, sourceKey, conflict.cardId,
     conflict.externalId, field, local, incoming, normalizedNotionBaseline(card).syncLastSource, task.startDateMapping,
+    ...(objects ? [card[field], objects.incoming, timeMappings[field].identity] : []),
     card.archived, Object.hasOwn(card, field), ...(resolutionScope ? [resolutionScope] : []),
   ])).digest('hex');
   return { ...identity, field, ...(resolutionScope ? { listId: list._id } : {}),
@@ -54,7 +59,7 @@ function planSyncConflictResolution(conflicts, cards, tasks, list, sourceKey, re
   const conflict = conflicts.find(row => row.cardId === resolution.cardId && row.field === resolution.field);
   const card = cards.find(row => row._id === resolution.cardId);
   const task = conflict && tasks.find(row => String(row.externalId) === conflict.externalId);
-  const preview = conflict && describeSyncConflict(conflict, card, task, list, sourceKey, cards);
+  const preview = conflict && describeSyncConflict(conflict, card, task, list, sourceKey, cards, timeMappings);
   if (preview?.duplicate || preview?.archive) {
     if (preview.fingerprint !== resolution.fingerprint || resolution.choice !== 'detach') return null;
     return { card, changes: {}, unset: { syncExternalId: '', syncSourceType: '', syncSourceKey: '', syncChecklistSourceKey: '', syncLastSource: '' } };
@@ -62,6 +67,15 @@ function planSyncConflictResolution(conflicts, cards, tasks, list, sourceKey, re
   if (!preview?.fingerprint || preview.fingerprint !== resolution.fingerprint ||
       !['local', 'source'].includes(resolution.choice)) return null;
   const baseline = { ...(card.syncLastSource || {}) };
+  if (resolution.field === 'customFieldObjects' && timeMappings.customFieldObjects) {
+    const choices = openProjectObjectChoices(card, task, timeMappings.customFieldObjects);
+    if (choices.incoming === undefined) return null;
+    baseline.customFieldObjects = choices.incoming;
+    baseline.customFieldObjectsMapping = timeMappings.customFieldObjects.identity;
+    const value = choices[resolution.choice];
+    return { card, changes: { syncLastSource: baseline,
+      ...(value !== card.customFieldObjects ? { customFieldObjects: value } : {}) } };
+  }
   if (resolution.field === 'description') setSyncDescriptionBaseline(baseline, card.syncSourceType, task.description);
   else baseline[resolution.field] = task[resolution.field];
   return { card, changes: {

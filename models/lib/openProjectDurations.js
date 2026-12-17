@@ -890,6 +890,44 @@ function validOpenProjectCustomFieldObjects(value) {
   }
 }
 
+// A sparse response updates only reported IDs. Keep the source snapshot
+// separate from both possible resolutions so local edits stay local.
+function openProjectObjectChoices(card, task, mapping) {
+  const saved = card.syncLastSource;
+  const previous = saved?.customFieldObjectsMapping === mapping?.identity ? saved?.customFieldObjects : undefined;
+  const local = card.customFieldObjects;
+  const incoming = mergeOpenProjectCustomFieldObjects(previous ?? local,
+    task.customFieldObjects, task.clearedOpenProjectCustomFieldObjects);
+  const whole = { incoming, local, source: incoming };
+  if (![previous, local, incoming].every(validOpenProjectCustomFieldObjects)) return whole;
+  const base = JSON.parse(previous);
+  const current = JSON.parse(local);
+  const remote = JSON.parse(incoming);
+  const keep = {};
+  const take = {};
+  for (const key of new Set([...Object.keys(base), ...Object.keys(current), ...Object.keys(remote)])) {
+    const original = stableStringify(base[key]);
+    const here = stableStringify(current[key]);
+    const there = stableStringify(remote[key]);
+    if (here === original) {
+      if (Object.hasOwn(remote, key)) keep[key] = take[key] = remote[key];
+    } else {
+      if (Object.hasOwn(current, key)) keep[key] = current[key];
+      const selected = there === original ? current : remote;
+      if (Object.hasOwn(selected, key)) take[key] = selected[key];
+    }
+  }
+  // Leave local whitespace and property order alone on a no-op.
+  const canonical = stableStringify(current);
+  const render = records => {
+    const value = stableStringify(records);
+    return value === canonical ? local : value;
+  };
+  const choices = { incoming, local: render(keep), source: render(take) };
+  if (![choices.local, choices.source].every(validOpenProjectCustomFieldObjects)) return whole;
+  return choices;
+}
+
 function mergeOpenProjectCustomFieldObjects(previous, incoming, cleared = []) {
   if (incoming === undefined && !cleared.length) return undefined;
   const records = validOpenProjectCustomFieldObjects(previous) ? JSON.parse(previous) : {};
@@ -1139,4 +1177,4 @@ function openProjectBacklogPosition(workPackage) {
 }
 
 module.exports = { OPENPROJECT_MERGE_REQUEST_COUNTS, OPENPROJECT_WORKSPACE_PATH, openProjectQueryWorkspaceId, openProjectResourcePath, validateOpenProjectWorkPackageIdentity, openProjectStatusMetadata, hasOpenProjectScalarType, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity, openProjectBacklogPosition, openProjectHasClearedMappedValue, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_COST_TOTAL_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, OPENPROJECT_LINK_COLLECTION_PATHS, OPENPROJECT_VERSION_REFERENCE_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, openProjectMeetingAgendaRecords, readOpenProjectCustomActionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, isKnownOpenProjectRelationType, openProjectRelationRows, openProjectHasClearedLink, isOpenProjectCustomFieldObject, isOpenProjectCustomFieldObjectRecord, clearedOpenProjectCustomFieldObjects, mergeOpenProjectCustomFieldObjects, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, sameOpenProjectEffort, validOpenProjectTimestamp, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_COST_TOTAL_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, OPENPROJECT_LINK_COLLECTION_PATHS, OPENPROJECT_VERSION_REFERENCE_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, openProjectMeetingAgendaRecords, readOpenProjectCustomActionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, isKnownOpenProjectRelationType, openProjectRelationRows, openProjectHasClearedLink, isOpenProjectCustomFieldObject, isOpenProjectCustomFieldObjectRecord, clearedOpenProjectCustomFieldObjects, mergeOpenProjectCustomFieldObjects, openProjectObjectChoices, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, sameOpenProjectEffort, validOpenProjectTimestamp, validOpenProjectWorkValue };

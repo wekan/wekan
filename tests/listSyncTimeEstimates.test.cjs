@@ -885,3 +885,63 @@ test('name-based Sync keeps imported custom values separate from system fields',
     assert.ok(updated.customFields.some(field => field._id === 'system'));
   }
 });
+
+test('OpenProject object Sync merges by source field ID and resolves only competing values', async () => {
+  const { planListSyncReconcile } = await import('../models/lib/listSyncReconcile.js');
+  const { prepareSyncWrites } = require('../server/lib/listSyncPreview');
+  const field = 'customFieldObjects';
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: [field] }, [
+    { _id: 'objects', name: 'OpenProject source custom field objects', type: 'text' },
+  ]);
+  const list = { _id: 'list', boardId: 'board' };
+  const read = fields => time.addSyncTimeEstimates([{ externalId: '16' }], {
+    _embedded: { elements: [{ id: 16, ...fields }] },
+  }, mappings)[0];
+  const base = { customField1: { n: 1 }, customField2: [0, false], customField3: { n: 3 } };
+  const local = { ...base, customField1: { n: 2 }, customField4: [null] };
+  const card = { _id: 'card', syncExternalId: '16', [field]: JSON.stringify(local),
+    syncLastSource: { [field]: JSON.stringify(base), customFieldObjectsMapping: mappings[field].identity } };
+  const merge = (task, existing = card) => planSyncTextMerge([task], [existing], null, mappings);
+  const remote = { customField2: [true, 0] };
+  const independent = merge(read(remote));
+  assert.deepEqual(independent.conflicts, []);
+  assert.deepEqual(JSON.parse(independent.tasks[0][field]), { ...local, ...remote });
+  assert.deepEqual(JSON.parse(independent.baselines.get('card')[field]), { ...base, ...remote });
+  const plan = planListSyncReconcile({ externalTasks: independent.tasks, existingCards: [card] });
+  prepareSyncWrites(plan, independent.baselines);
+  const write = time.syncValueChanges(plan.toUpdate[0].changes, card, null, mappings);
+  assert.deepEqual(JSON.parse(time.cardSyncTimes(write, mappings)[field]), { ...local, ...remote });
+  assert.deepEqual(JSON.parse(write.syncLastSource[field]), { ...base, ...remote });
+  const formatted = JSON.stringify(local, null, 2);
+  assert.equal(merge(read(base), { ...card, [field]: formatted }).tasks[0][field], formatted);
+  const corrected = merge(read({ customField2: [] }));
+  assert.deepEqual(corrected.conflicts, []);
+  assert.ok(!Object.hasOwn(JSON.parse(corrected.tasks[0][field]), 'customField2'));
+  for (const fields of [{ customField1: null }, { customField1: { n: 5 }, ...remote }]) {
+    const task = read(fields);
+    const { conflicts } = merge(task);
+    assert.equal(conflicts.length, 1);
+    const preview = describeSyncConflict(conflicts[0], card, task, list, 'source', [card], mappings);
+    const source = { ...base, ...fields };
+    if (fields.customField1 === null) delete source.customField1;
+    const keep = { ...source, customField1: local.customField1, customField4: local.customField4 };
+    const take = { ...source, customField4: local.customField4 };
+    assert.deepEqual(JSON.parse(preview.local), keep);
+    assert.deepEqual(JSON.parse(preview.incoming), take);
+    for (const choice of ['local', 'source']) {
+      const resolve = row => planSyncConflictResolution(conflicts, [card], [row], list, 'source',
+        { ...preview, choice }, null, mappings);
+      assert.equal(resolve(read({ customField3: null })), null);
+      const { changes } = resolve(task);
+      assert.deepEqual(JSON.parse(changes.syncLastSource[field]), source);
+      assert.deepEqual(JSON.parse(changes[field] ?? card[field]), choice === 'local' ? keep : take);
+      const next = merge(task, { ...card, ...changes });
+      assert.deepEqual(next.conflicts, []);
+      assert.equal(next.baselines.size, 0);
+      if (fields.customField1 === null) assert.equal(next.tasks[0][field], undefined);
+      else assert.deepEqual(JSON.parse(next.tasks[0][field]), choice === 'local' ? keep : take);
+    }
+  }
+  assert.equal(merge(read(remote), { ...card, [field]: 'local note' }).conflicts.length, 1);
+  assert.equal(merge(read(remote), { ...card, syncLastSource: {} }).conflicts.length, 1);
+});

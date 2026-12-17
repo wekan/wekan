@@ -1,7 +1,7 @@
 'use strict';
 const { createHash } = require('node:crypto');
 const { MAPPED_FIELDS } = require('./listSyncTimeEstimates');
-const { mergeOpenProjectCustomFieldObjects, sameOpenProjectDuration } = require('./openProjectDurations');
+const { openProjectObjectChoices, sameOpenProjectDuration } = require('./openProjectDurations');
 const { exactFieldSelector } = require('./exactFieldSelector');
 const { ISSUE_DETAIL_SOURCES } = require('./listSyncIssueDetails');
 const { DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, SOURCE_PLANNING } = require('./apiSyncSources');
@@ -54,14 +54,16 @@ function planSyncTextMerge(tasks, cards, estimateMapping = null, timeMappings = 
         delete baseline[field]; baseline[`${field}Mapping`] = mapping.identity;
       }
     }
-    if (timeMappings.customFieldObjects) {
-      const updatedObjects = mergeOpenProjectCustomFieldObjects(
-        baseline.customFieldObjects ?? card.customFieldObjects,
-        task.customFieldObjects, task.clearedOpenProjectCustomFieldObjects);
-      if (updatedObjects === undefined) delete result.customFieldObjects;
-      else result.customFieldObjects = updatedObjects;
-    }
     for (const field of ['title', 'description', 'spentTime', 'estimate', ...MAPPED_FIELDS, 'dueDate', 'startDate', 'reminderDate', 'dueComplete']) {
+      if (field === 'customFieldObjects' && timeMappings.customFieldObjects) {
+        const choices = openProjectObjectChoices(card, task, timeMappings.customFieldObjects);
+        if (choices.incoming === undefined) delete result[field];
+        else if (choices.local === choices.source) {
+          result[field] = choices.local;
+          baseline[field] = choices.incoming;
+          continue;
+        } else result[field] = choices.incoming;
+      }
       if (result[field] === undefined) continue;
       const incoming = result[field], local = card[field];
       if (field === 'description' && card.syncSourceType === 'notionapi') {

@@ -2408,6 +2408,13 @@ null or empty collection clears that field's saved object. This mapping also
 preserves the error codes and messages returned for calculated custom fields.
 A numeric result without errors clears the previous errors for that field.
 
+After the first successful Sync, WeKan compares the saved JSON by source
+field ID. A local change to one entry and a remote change to another can
+both apply. If both sides change the same entry differently, review shows
+the full result of each choice, including entries omitted by the API.
+Each array or nested object counts as one entry. Invalid JSON or a merged
+record over the size limit requires whole-field review.
+
 To verify on a live workspace, pick a work package whose API response
 includes an object-valued custom field without a supported WeKan
 representation or a calculated field with an error. Set `WEKAN_LIVE_OPENPROJECT_URL`,
