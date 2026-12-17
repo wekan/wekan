@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/f779dd0c25ac947cc53d1debc7cfde6907338e9f">Keep standalone Jira formatting through JSON export and reimport</a>. Thanks to xet7.</summary>
+
+A date could turn into plain text when it was the only formatting in a
+field. Round-trip tests now cover Cloud dates, highlighting and tables
+as well as Data Center citations, panels and quotes in descriptions,
+environment fields and comments. Scripts and event handlers are removed.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/11f1d96bda32e38890701c9739e702634d5d818d">Keep Jira Cloud task lists through Jira JSON export and reimport</a>. Thanks to xet7.</summary>
 
 WeKan keeps task markers in descriptions, environment fields and comments
