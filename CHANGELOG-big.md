@@ -105,7 +105,8 @@ lists blank. The first Sync applies renames from **Jira, OpenProject,
 Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
 Zenkit and Microsoft Lists** to existing cards.
 Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
-images can build without write access to `/Volumes`. Startup retries a
+images can build without write access to `/Volumes`. BSD and Linux musl
+builds keep FerretDB test data out of downloads, and startup retries a
 schema check once if SQLite reports a concurrent schema change.
 
 This release fixes the following import and Sync issues:
@@ -244,6 +245,20 @@ missing its archived flag was repaired and the version check recorded.
 </details>
 
 This release fixes the following release packaging issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6e6ec5b40d12e79558f3c19ec7a58729eaa2b55b">Keep FerretDB test state out of BSD and Linux musl bundles</a>. Thanks to xet7.</summary>
+
+Startup checks now write FerretDB's process UUID to a temporary
+directory and remove it after the check. Single-file builds also skip
+the root `state.json` left by earlier checks in older ZIPs.
+
+Recovered the v13.67 Linux musl ZIPs and AppImages for ARM64 and
+x86-64. All four passed health and sign-in checks in clean Alpine
+containers, with x86-64 running under emulation. The downloads and
+their checksums are staged locally for the maintainer to attach.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/60bf8f329d221cfc43ea553a16e0f59a7f8314b7">Count all thirteen staged v13.67 downloads in release checks</a>. Thanks to xet7.</summary>
