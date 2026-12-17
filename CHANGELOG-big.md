@@ -101,18 +101,16 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** **Taiga** and **Microsoft Lists** imports suggest status
-mappings. The first Sync applies remote renames to existing cards across
-supported services. **OpenProject** supports comment export and write-back
-for scalar and linked fields, including same-name pairs across projects
-and cleared comments in JSON exports.
-Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
-images can build without write access to `/Volumes`. BSD and Linux musl
-builds keep FerretDB test data out of downloads, and startup retries a
-schema check once if SQLite reports a concurrent schema change.
-Admin CSV downloads keep session tokens out of links. The Problems
-summary shows board repair progress and lets admins resolve duplicate
-card numbers one card at a time. Startup checks list history in batches,
-and the Caddy templates retry connections during brief restarts.
+mappings. Lists exports skip ambiguous columns. The first Sync applies
+remote renames to existing cards. **OpenProject** supports comment export
+and write-back for scalar and linked fields.
+Intel Mac ZIPs include MongoDB Database Tools. Mac disk images can build
+without writing to `/Volumes`. BSD and Linux musl downloads exclude
+FerretDB test data. Startup batches list history checks and retries
+SQLite schema checks after concurrent changes.
+Admin CSV links omit session tokens. The Problems summary shows repair
+progress and lets admins resolve duplicate card numbers individually.
+Caddy templates retry connections during brief restarts.
 
 This release fixes the following administration issues:
 
@@ -141,6 +139,15 @@ report labels.
 </details>
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ddf4b4664a7f53fbac246c7416c9df7414fc35c6">Keep Microsoft Lists exports on the intended columns</a>. Thanks to xet7.</summary>
+
+Export and Sync skip ambiguous and read-only columns. For example, a
+read-only Description no longer sends card text to Notes. Sync clears a
+description only when Graph marks the column as optional, so a required
+description does not block other edits.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/ee10c8750027640b7a809790f72c74548c88f7f9">Keep invalid Microsoft Lists timestamps from changing card dates</a>. Thanks to xet7.</summary>
