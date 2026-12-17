@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.66 2026-12-17 WeKan ® release
 
 The recovered v13.64 **FreeBSD ARM64** ZIP and single-file
 executable passed startup checks. Both served the sign-in page with
@@ -13,7 +13,7 @@ bundled FerretDB. **Release All Missing** now detects the skipped
 v13.65 FreeBSD ARM64 packages. Snap startup now includes the running
 database when comparing MongoDB and FerretDB after migration.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.66](CHANGELOG-big.md#v1366-2026-12-17-wekan--release)
 
 # v13.65 2026-12-17 WeKan ® release
 
@@ -64,13 +64,3 @@ The recovered **LoongArch** executables for v13.55 and v13.56
 passed startup with default Node.js settings in a full QEMU guest.
 
 [All changes in v13.62](CHANGELOG-big.md#v1362-2026-12-16-wekan--release)
-
-# v13.61 2026-12-16 WeKan ® release
-
-**Boards** have larger list and card titles, more consistent
-spacing and a softer default blue. **Keyboard users** can rename boards,
-lists and swimlanes from their titles. Collapse controls announce their
-state, and menu icons and destructive buttons have stronger contrast.
-Regression tests now cover all ten **Planning Poker** choices on linked cards.
-
-[All changes in v13.61](CHANGELOG-big.md#v1361-2026-12-16-wekan--release)
