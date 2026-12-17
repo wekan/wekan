@@ -101,9 +101,18 @@ Which databases WeKan supports
 
 **In short:** The recovered v13.64 **FreeBSD ARM64** ZIP and single-file
 executable passed startup checks. Both served the sign-in page with
-bundled FerretDB.
+bundled FerretDB. **Release All Missing** now detects the skipped
+v13.65 FreeBSD ARM64 packages.
 
 This release fixes the following release packaging issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d4f14da46873a0595f813c6d74ca88e0301709f8">Detect missing v13.65 FreeBSD ARM64 packages</a>. Thanks to xet7.</summary>
+
+Release All Missing checks for the standard ZIP, single-file executable
+and both checksums even when the hosted job skipped all uploads.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/c4b6d36a47a5f5d10d89debc515a3a34286f627d">Verify the recovered v13.64 FreeBSD ARM64 packages</a>. Thanks to xet7.</summary>

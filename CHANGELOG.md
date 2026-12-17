@@ -9,7 +9,8 @@ make changes there.
 
 The recovered v13.64 **FreeBSD ARM64** ZIP and single-file
 executable passed startup checks. Both served the sign-in page with
-bundled FerretDB.
+bundled FerretDB. **Release All Missing** now detects the skipped
+v13.65 FreeBSD ARM64 packages.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
