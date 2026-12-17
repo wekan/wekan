@@ -1701,8 +1701,25 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const matchesType = !submittedType || (!Object.hasOwn(validationErrors || {}, 'type') &&
           (previewType === undefined ||
             openProjectDurations.openProjectResourcePath(previewType, credentials.url) === submittedType));
+        // A form can echo the request even when its schema has changed.
+        // Resolve the submitted custom fields against the new choices and
+        // names. Never redirect a value to a different field during preview.
+        const rechecked = {};
+        if (previewSchema && preview?._type === 'Form' && matchesDestinationProject(payload) && matchesType) {
+          // Some previews give only type and permissions for the same key.
+          // Keep the original name only when the property itself is present.
+          const resolvedSchema = Object.fromEntries(Object.entries(previewSchema).map(([key, property]) =>
+            [key, property && property.name === undefined ? { ...property, name: schema[key]?.name } : property]));
+          const previewComments = new Map();
+          if (customScalars.length) applyScalarFields(rechecked, scalarFields, resolvedSchema, previewComments);
+          if (principals.length) await applyPrincipalFields(rechecked, principalFields, resolvedSchema, loadPrincipals, previewComments);
+          if (appliedChoices.length > principals.length) {
+            await applyChoiceFields(rechecked, choiceFields, resolvedSchema, loadChoices, previewComments);
+          }
+        }
         const confirmed = (key, clears) => {
           const property = previewSchema?.[key];
+          if (key.startsWith('customField') && property?.name !== undefined && property.name !== schema[key]?.name) return false;
           return preview?._type === 'Form' && matchesDestinationProject(payload) && matchesType && property?.writable !== false &&
             (property?.type == null || property.type === schema[key]?.type) &&
             (!clears || property?.required !== true) && !Object.hasOwn(validationErrors || {}, key);
@@ -1711,7 +1728,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         appliedChoices = appliedChoices.filter(key => {
           const value = body._links[key];
           const clears = Array.isArray(value) ? value.length === 0 : value.href === null;
-          if (confirmed(key, clears) && sameCustomChoice(previewLinks?.[key], value, servicePath)) return true;
+          const stillAllowed = !previewSchema || sameCustomChoice(rechecked._links?.[key], value, servicePath);
+          if (stillAllowed && confirmed(key, clears) && sameCustomChoice(previewLinks?.[key], value, servicePath)) return true;
           delete body._links[key];
           return false;
         });
@@ -1721,7 +1739,10 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
             property?.writable === true &&
             property.type === type && property.location == null && property.name === schema[key].name &&
             (body[key] !== null || property.required === false));
-          if (paired && confirmed(key, body[key] === null) && sameScalarWorkValue(payload?.[key], body[key], type)) return true;
+          const stillAllowed = !previewSchema || !key.startsWith('customField') ||
+            sameScalarWorkValue(rechecked[key], body[key], type);
+          if (stillAllowed && paired && confirmed(key, body[key] === null) &&
+              sameScalarWorkValue(payload?.[key], body[key], type)) return true;
           delete body[key];
           return false;
         });

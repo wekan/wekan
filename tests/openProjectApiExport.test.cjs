@@ -3157,7 +3157,8 @@ for (const type of ['String', 'Formattable']) {
       { _id: 'score', name: 'Score', type: 'number', settings: { openProjectCommentKey: 'customField17' } },
       { _id: 'note', name: 'Reason', type: 'text', settings: { openProjectCommentKey: 'customComment17', openProjectFormattable: type === 'Formattable' } },
     ];
-    for (const mode of ['edit', 'clear', 'required', 'read-only', 'wrong name', 'wrong type', 'parent rejected', 'preview changed', 'private']) {
+    for (const mode of ['edit', 'clear', 'required', 'read-only', 'wrong name', 'wrong type', 'parent rejected', 'preview changed',
+      'parent renamed', 'parent missing', 'parent ambiguous', 'parent moved', 'private']) {
       const value = ['clear', 'required'].includes(mode) ? null : 'Reviewed';
       const scalarFields = openProjectExportScalarFields({ customFields: [
         { _id: 'note', value }, { _id: 'score', value: 3 },
@@ -3173,14 +3174,20 @@ for (const type of ['String', 'Formattable']) {
         async (url, { body }) => {
           if (url.endsWith('/form')) {
             const preview = structuredClone(schema);
-            if (mode === 'preview changed' && body.customField9 === 3) preview.customComment9.writable = false;
+            if (body.customField9 === 3) {
+              if (mode === 'preview changed') preview.customComment9.writable = false;
+              if (mode === 'parent renamed') preview.customField9.name = 'Other score';
+              if (mode === 'parent missing') delete preview.customField9;
+              if (mode === 'parent ambiguous') preview.customField13 = { ...preview.customField9 };
+              if (mode === 'parent moved') preview.customField9.location = '_links';
+            }
             return { _type: 'Form', _embedded: { schema: preview, payload: body,
               validationErrors: mode === 'parent rejected' ? { customField9: {} } : {} } };
           }
           sent = structuredClone(body);
           return { ...packageResponse(9), ...body };
         });
-      assert.deepEqual(sent, { subject: 'Review', ...(mode === 'parent rejected' ? {} : { customField9: 3 }),
+      assert.deepEqual(sent, { subject: 'Review', ...(mode.startsWith('parent ') ? {} : { customField9: 3 }),
         ...(['edit', 'clear'].includes(mode) ? { customComment9: type === 'Formattable' && value !== null ? { raw: value } : value } : {}) }, mode);
     }
   });
@@ -3194,7 +3201,8 @@ test('OpenProject pairs comments with confirmed linked fields after destination 
     ['CustomField::Hierarchy::Item', 'custom_field_items', false], ['User', 'users', false],
     ['[]User', 'groups', true],
   ]) {
-    for (const mode of ['edit', 'clear', 'private', 'duplicate', 'missing choice', 'parent rejected', 'comment rejected']) {
+    for (const mode of ['edit', 'clear', 'private', 'duplicate', 'missing choice', 'parent rejected',
+      'choice removed', 'choice replaced', 'parent renamed', 'comment rejected']) {
       const field = { _id: 'field', name: 'Owner', type: multi ? 'dropdownMultiSelect' : 'dropdown',
         settings: { openProjectCommentKey: 'customField17', dropdownItems: [
           { _id: 'one', name: 'First', openProjectHref: '/api/v3/' + resource + '/15' },
@@ -3221,12 +3229,18 @@ test('OpenProject pairs comments with confirmed linked fields after destination 
         if (url.endsWith('/form')) {
           const validationErrors = mode === 'parent rejected' ? { customField8: {} }
             : mode === 'comment rejected' ? { customComment8: {} } : {};
-          return { _type: 'Form', _embedded: { schema, payload: body, validationErrors } };
+          const preview = structuredClone(schema);
+          if (body._links?.customField8) {
+            if (mode === 'choice removed') preview.customField8._links.allowedValues = [];
+            if (mode === 'choice replaced') preview.customField8._links.allowedValues[0].href = href + '1';
+            if (mode === 'parent renamed') preview.customField8.name = 'Another field';
+          }
+          return { _type: 'Form', _embedded: { schema: preview, payload: body, validationErrors } };
         }
         sent = structuredClone(body);
         return { ...packageResponse(9), ...body };
       });
-      const linked = !['missing choice', 'parent rejected'].includes(mode);
+      const linked = !['missing choice', 'parent rejected', 'choice removed', 'choice replaced', 'parent renamed'].includes(mode);
       const accepted = ['edit', 'clear'].includes(mode);
       assert.deepEqual(sent, { subject: 'Review',
         ...(linked ? { _links: { customField8: multi ? [{ href }] : { href } } } : {}),

@@ -858,8 +858,10 @@ Fields and People for user and group fields. The destination can use a
 different field number. For example, when
 `customField17` maps to `customField9`, its comment can go only to
 `customComment9`. The create form must confirm the field and the writable
-comment. If the destination cannot match a choice or rejects the linked
-value, WeKan omits its comment. A same-name ordinary text field cannot
+comment. When the preview returns a schema, WeKan checks the mapping
+again. If the parent field disappears, changes name or becomes ambiguous,
+WeKan skips the field and its comment. The same applies if a selected
+choice disappears or maps to a different ID. A same-name ordinary text field cannot
 receive the comment.
 
 When a field and its comment share a name, WeKan adds their source keys
