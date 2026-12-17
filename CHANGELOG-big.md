@@ -112,11 +112,21 @@ TickTick, KanbanFlow, **Fizzy**, **Kanboard**, **Focalboard** and
 **Basecamp** suggests lists and columns.
 **monday.com** suggests groups. **Todoist**, **Asana**, **MeisterTask**
 and **OneNote** suggest sections. **Teamwork** and **Planka** suggest lists.
-**Microsoft Planner** keeps bucket and checklist IDs. **Deck** maps stacks.
+**Microsoft Planner** and **Vikunja** map buckets. **Deck** maps stacks.
 **Plane**, **Linear**, YouTrack, **ClickUp**, **Quire**, **Wrike**,
 **Notion**, **Redmine**, **Zenkit** and Azure DevOps suggest workflow states.
 
 This release fixes the following import and sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/461fa40cbe5a6fb0062b0486f46210e07088de61">Suggest Vikunja buckets after API import</a>. Thanks to xet7.</summary>
+
+WeKan keeps the first unfiltered manual Kanban view's bucket order
+and limits when every task has a confirmed bucket. Same-name buckets
+stay separate. Without complete assignments, tasks remain grouped by
+completion. Sync can match imported comments by ID.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/b845aa70765201d6695ac008330e1f1bc7c9a023">Suggest Focalboard view columns after API import</a>. Thanks to xet7.</summary>

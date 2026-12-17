@@ -20,7 +20,7 @@ TickTick, KanbanFlow, **Fizzy**, **Kanboard**, **Focalboard** and
 **Basecamp** suggests lists and columns.
 **monday.com** suggests groups. **Todoist**, **Asana**, **MeisterTask**
 and **OneNote** suggest sections. **Teamwork** and **Planka** suggest lists.
-**Microsoft Planner** keeps bucket and checklist IDs. **Deck** maps stacks.
+**Microsoft Planner** and **Vikunja** map buckets. **Deck** maps stacks.
 **Plane**, **Linear**, YouTrack, **ClickUp**, **Quire**, **Wrike**,
 **Notion**, **Redmine**, **Zenkit** and Azure DevOps suggest workflow states.
 
