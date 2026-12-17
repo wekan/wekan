@@ -160,6 +160,14 @@ reads also compare dates, completion and tags with the full project.
    work item lands in its state list with the expected completion flag.
    The read-only check also verifies that distinct type and state pairs
    use separate imported list names.
+   Connect two imported state lists for the same work item type. Enable
+   title, description, dates, completion, labels and spent time. Before
+   the first Sync, note a card ID and add a local label and description
+   edit. In Azure DevOps, rename the item, replace its tags, clear its
+   due date, update Completed Work and move it to the completed state.
+   Sync the origin and then the destination. Verify that the original
+   card moved with its local edits, new title, replacement tags, cleared
+   date, updated hours and completion flag.
 2. On a separate WeKan test board, map the whole project to a single list
    through Board Settings → Sync. Select Dates and Labels in List Sync and
    run Sync to create the cards. Record the ID of one card to verify it

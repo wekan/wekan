@@ -530,8 +530,9 @@ not have:
   organization. Check custom states, including same-name states mapped from
   different work item types in Board Settings. Set
   `WEKAN_LIVE_AZURE_DEVOPS_REQUIRE_SHARED_STATE=1` to require both mappings
-  in the read-only comparison. Check date and tag changes and verify that
-  a move between mapped states keeps the card ID and local data. Check that
+  in the read-only comparison. On a live import, rename a work item, change
+  its tags and completed hours, clear its due date and move it before the
+  first Sync. Verify that the card keeps its ID and local edits. Check that
   an item the token can no longer read stays in place. See the
   [Azure DevOps live checklist](releases/live-tests/README.md#azure-devops-boards-import-and-sync).
 - Verify TickTick API import and List Sync against a live Kanban project
