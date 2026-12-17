@@ -32,11 +32,48 @@ test('Mac DMG contains the drag target and validates the mounted app before uplo
   const pack = read('releases/mac/package-app.sh');
   const mac = read('.github/workflows/mac.yml');
   assert.match(pack, /ln -s \/Applications "\$scratch\/layout\/Applications"/);
-  assert.match(pack, /hdiutil create[^\n]*-format UDZO/);
+  assert.doesNotMatch(pack, /-srcfolder/);
+  assert.match(pack, /hdiutil attach[^\n]*-mountpoint "\$volume"/);
+  assert.match(pack, /volume="\$scratch\/volume"/);
+  assert.match(pack, /ditto "\$scratch\/layout" "\$volume"\s+hdiutil detach "\$volume"\s+mounted=false\s+hdiutil convert[^\n]*-format UDZO/);
+  assert.match(pack, /if \$mounted; then\s+hdiutil detach "\$volume" \|\| [^\n]*return 1/);
   assert.match(mac, /hdiutil attach[^\n]*-readonly/);
   assert.match(mac, /codesign --verify --strict "\$app"/);
   assert.match(mac, /dist\/\*\.dmg\.sha256sum/);
   assert.doesNotMatch(mac, /dist\/[^\n]*\.app\.zip/);
+});
+
+test('a failed image copy detaches before cleanup and keeps a busy volume intact', { skip: process.platform === 'win32' }, () => {
+  const { spawnSync } = require('node:child_process');
+  const { mkdtempSync, existsSync, rmSync } = require('node:fs');
+  const pack = read('releases/mac/package-app.sh');
+  const cleanup = pack.slice(pack.indexOf('volume="$scratch/volume"'), pack.indexOf('app="$scratch/layout/WeKan.app"'));
+  const copy = pack.slice(pack.indexOf('size_kib='), pack.indexOf('hdiutil verify'));
+  for (const busy of [false, true]) {
+    const scratch = mkdtempSync(path.join(require('node:os').tmpdir(), 'mac-image-'));
+    try {
+      const result = spawnSync('bash', ['-c', `
+        set -eu
+        scratch="$1"
+        busy="$2"
+        mkdir "$scratch/layout"
+        hdiutil() {
+          echo "$1"
+          if [ "$1" = detach ]; then
+            test "$2" = "$scratch/volume" && test "$busy" = false
+          fi
+        }
+        ditto() { return 1; }
+        ${cleanup}
+        ${copy}
+      `, 'test', scratch, String(busy)], { encoding: 'utf8' });
+      assert.notEqual(result.status, 0);
+      assert.equal(result.stdout.trim(), 'create\nattach\ndetach');
+      assert.equal(existsSync(scratch), busy);
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  }
 });
 
 test('the Caddy configuration keeps local HTTPS private and separates both ports', () => {

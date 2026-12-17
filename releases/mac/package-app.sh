@@ -30,7 +30,14 @@ mkdir -p "$output"
 output="$(cd "$output" && pwd -P)"
 name="WeKan-${version}-mac-${arch}"
 scratch="$(mktemp -d "$TMPDIR/wekan-mac-dmg.XXXXXX")"
-cleanup() { rm -rf "$scratch"; }
+volume="$scratch/volume"
+mounted=false
+cleanup() {
+  if $mounted; then
+    hdiutil detach "$volume" || { echo "Could not detach $volume; leaving $scratch intact" >&2; return 1; }
+  fi
+  rm -rf "$scratch"
+}
 trap cleanup EXIT
 app="$scratch/layout/WeKan.app"
 mkdir -p "$scratch/layout" "$scratch/platypus"
@@ -81,8 +88,19 @@ ln -s /Applications "$scratch/layout/Applications"
 # DiskImageMounter opens the volume on current macOS. The Finder layout is
 # generated without a GUI session or deprecated bless commands.
 python3 "$(dirname "$0")/dmg-layout.py" "$scratch/layout"
-hdiutil create -quiet -fs HFS+ -volname WeKan -format UDZO \
-  -srcfolder "$scratch/layout" "$scratch/$name.dmg"
+# Creating from a folder mounts under /Volumes, which can be unwritable
+# on a build host. Keep each writable image on its own private mount point.
+# Allow for HFS+ allocation, catalog entries and the journal.
+size_kib="$(du -sk "$scratch/layout" | awk '{print $1}')"
+size_mib=$((size_kib * 5 / 4096 + 128))
+mkdir "$volume"
+hdiutil create -quiet -size "${size_mib}m" -fs HFS+ -volname WeKan "$scratch/writable.dmg"
+hdiutil attach -quiet -nobrowse -noautoopen -mountpoint "$volume" "$scratch/writable.dmg"
+mounted=true
+ditto "$scratch/layout" "$volume"
+hdiutil detach "$volume"
+mounted=false
+hdiutil convert -quiet "$scratch/writable.dmg" -format UDZO -o "$scratch/$name.dmg"
 hdiutil verify -quiet "$scratch/$name.dmg"
 ( cd "$scratch" && shasum -a 256 "$name.dmg" > "$name.dmg.sha256sum" )
 mv -f "$scratch/$name.dmg" "$scratch/$name.dmg.sha256sum" "$output/"
