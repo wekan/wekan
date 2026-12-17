@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/208d64c73c30de4491113b8f5e8880a543e39c76">Map GitHub issues without a milestone to a separate WeKan list</a>. Thanks to xet7.</summary>
+
+Choose `milestone=none` in Board Sync or enter `owner/repo/none` in
+Board or List Sync. The same repository can have separate lists for
+numbered milestones. Tests cover lookup, overlapping mappings and
+responses that omit the milestone field or include an assigned issue.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b847ae06ef61cdfcd41a6b25382750c5a1f937c5">Keep existing cards when OpenProject reports conflicting page counts during Sync</a>. Thanks to xet7.</summary>
 
 Sync stops before applying work packages if the last expected page
