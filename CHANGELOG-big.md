@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.69 2026-12-17 WeKan ® release
 
 **In short:** The recovered v13.66 **RISC-V Snaps** for WeKan and Ondra
 passed startup checks. Both served the sign-in page with bundled FerretDB.

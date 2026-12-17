@@ -5,14 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.69 2026-12-17 WeKan ® release
 
 The recovered v13.66 **RISC-V Snaps** for WeKan and Ondra
 passed startup checks. Both served the sign-in page with bundled FerretDB.
 Snap startup now repairs older OAuth and Sandstorm indexes that could
 still cause repeated restarts after upgrading to v13.68.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.69](CHANGELOG-big.md#v1369-2026-12-17-wekan--release)
 
 # v13.68 2026-12-17 WeKan ® release
 
@@ -65,13 +65,3 @@ and **OneNote** suggest sections. **Teamwork** and **Planka** suggest lists.
 **Checklists** show date ranges and support ordering through the REST API.
 
 [All changes in v13.65](CHANGELOG-big.md#v1365-2026-12-17-wekan--release)
-
-# v13.64 2026-12-16 WeKan ® release
-
-The recovered **RISC-V Snaps** for v13.61 and v13.62
-passed startup and desktop registration under strict confinement on Ubuntu.
-Imported **YouTrack** boards can retain their Sync source.
-With self-registration off, only site admins can invite people to register
-unless an admin explicitly enables domain invitations.
-
-[All changes in v13.64](CHANGELOG-big.md#v1364-2026-12-16-wekan--release)
