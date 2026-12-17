@@ -9,8 +9,8 @@ make changes there.
 
 **Taiga** imports suggest status mappings and leave mixed
 lists blank. The first Sync applies renames from **Jira, OpenProject,
-Azure DevOps, KanbanFlow, Taiga, TickTick, Todoist, YouTrack, Zenkit and
-Microsoft Lists** to existing cards.
+Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
+Zenkit and Microsoft Lists** to existing cards.
 The recovered v13.67 and v13.68 FreeBSD ARM64 packages, v13.67 Linux
 ARM64 ZIP and both v13.67 glibc AppImages passed startup checks.
 The v13.67 Linux amd64 and ARM64

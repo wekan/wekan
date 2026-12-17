@@ -102,14 +102,25 @@ Which databases WeKan supports
 
 **In short:** **Taiga** imports suggest status mappings and leave mixed
 lists blank. The first Sync applies renames from **Jira, OpenProject,
-Azure DevOps, KanbanFlow, Taiga, TickTick, Todoist, YouTrack, Zenkit and
-Microsoft Lists** to existing cards.
+Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
+Zenkit and Microsoft Lists** to existing cards.
 The recovered v13.67 and v13.68 FreeBSD ARM64 packages, v13.67 Linux
 ARM64 ZIP and both v13.67 glibc AppImages passed startup checks.
 The v13.67 Linux amd64 and ARM64
 single-file executables each passed all 22 Chromium checks.
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1f60da454a8808e80c16d0f09ab638f8183f5ccf">Keep local edits when imported Plane work items move</a>. Thanks to xet7.</summary>
+
+New Plane imports remember the original fields and labels. A Meteor test
+with simulated API v2 responses verified that a restricted read left the
+card in place. Once visible, it moved to the renamed state with its ID,
+local note and parent link intact. Sync also applied the new title and
+completion flag and cleared the target date and imported label.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/bdce8371759cbb7332aa4bb241194a58a5b3dc68">Keep local notes when imported Todoist subtasks move</a>. Thanks to xet7.</summary>
