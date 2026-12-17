@@ -103,7 +103,7 @@ Which databases WeKan supports
 **In short:** The s390x launcher starts under QEMU. Sixteen v13.67 ZIPs,
 sixteen single-file executables and two AppImages await testing.
 Bun passed connection tests on Linux ARM64 with glibc and musl and
-browser tests on Linux x64 and both Mac architectures.
+browser tests on FreeBSD ARM64, Linux x64 and both Mac architectures.
 Twelve Snaps passed file checks.
 Jira and OpenProject skip ambiguous options. Jira imports preserve privacy,
 archive and deletion records and project picker types. Cloud checks cover
@@ -114,6 +114,15 @@ tags lag. Advisory reports recover missing repository names.
 Build reports identify skipped jobs.
 
 This release updates ARM64 builds and advisory reports:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e2fcd54d429261742d90c01b9f26ae2a6c255666">Recover the v13.67 FreeBSD ARM64 Bun ZIP</a>. Thanks to xet7.</summary>
+
+The extracted ZIP passed Argon2, bcrypt, Sharp, HTTP and DDP checks
+on FreeBSD 14.5 with FerretDB. Chromium verified signup, private board
+creation and rejection of anonymous board creation. After a restart,
+the database health check and sign-in page worked and the board remained.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/e7cd53c6473111a7bc88fd317c6f7f6524a39212">Identify skipped jobs in build reports</a>. Thanks to xet7.</summary>
