@@ -111,6 +111,15 @@ Board Sync can now put Redmine bugs and features in separate lists.
 This release adds Redmine tracker mappings:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/4a898c7ee8f8072c667590d7e5c8c4c483b1aac3">Verify tracker moves with Redmine 7.0.4</a>. Thanks to xet7.</summary>
+
+After a Bug became a Feature, syncing Bug first kept the same card ID
+and local note when Feature picked it up. A closed bug stayed on the
+board and an issue from a subproject stayed out. The Meteor tests also
+cover parent and dependency links during a tracker change.
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/2dd6a812465894fd42d5826cc87eb4ddf217ed5a">Map Redmine trackers to WeKan lists</a>. Thanks to xet7.</summary>
 
 Choose a project and look up its trackers. Sync includes open and closed
