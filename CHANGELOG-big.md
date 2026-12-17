@@ -100,14 +100,25 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** **Taiga** API imports now suggest matching statuses in
-Board Sync and leave ambiguous lists blank. The first Sync applies
-Taiga renames to the existing cards. The recovered v13.67 and
+**In short:** **Taiga** imports suggest status mappings and leave mixed
+lists blank. The first Sync applies renames from **Taiga and YouTrack**
+to the existing cards. The recovered v13.67 and
 v13.68 FreeBSD ARM64 packages, v13.67 Linux ARM64 ZIP and both v13.67
 glibc AppImages passed startup checks. The v13.67 Linux amd64 and ARM64
 single-file executables each passed all 22 Chromium checks.
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/09aa09002219fd97d38d2c3b0d3cb282e63a0a2c">Apply YouTrack edits on the first Sync after import</a>. Thanks to xet7.</summary>
+
+New imports remember the title, description and resolution state so a
+source-only edit no longer triggers a conflict. Removing a tag in YouTrack
+removes its imported label while keeping locally added labels. A Meteor
+test with simulated API responses verified that the card and comment
+retain their IDs after edits and that concurrent renames still need review.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/a46a3856be2fd8bccec05dc5253931c958dc36f2">Apply Taiga renames on the first Sync after import</a>. Thanks to xet7.</summary>
