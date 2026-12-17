@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/a4396f08046884b8098a8b52189d847f3f4b365c">Skip missing Jira selects on the destination create screen</a>. Thanks to xet7.</summary>
+
+If an imported select or multi-select is missing, API export skips its
+value or clear. A radio group, checkbox group or custom label field
+with the same title stays untouched. WeKan dropdowns without a Jira
+type can still populate compatible fields.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/277119ee9318ed15daa2ae71f57c83367fe3e881">Keep Jira radio buttons and checkboxes distinct from same-name dropdowns</a>. Thanks to xet7.</summary>
 
 Jira JSON preserves the original control type when a card is exported
