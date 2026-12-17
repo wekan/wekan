@@ -47,7 +47,7 @@ assert.equal(parseDueAt({ dueAt: '2026-09-15T14:30:00+02:00' }).dueAt.toISOStrin
  wrongCard = true; await handler(req({ dueAt: date }), {}); assert.equal(response.code, 404); assert.equal(updates.length, count);
  wrongCard = false; denied = true; await assert.rejects(handler(req({ dueAt: date }), {}), /denied/); assert.equal(updates.length, count);
  const itemSource = read('server/models/checklistItems.js');
- const itemStart = itemSource.indexOf('WebApp.handlers.put(');
+ const itemStart = itemSource.indexOf('const checklistWrites =');
  const itemEnd = itemSource.indexOf('WebApp.handlers.delete(', itemStart);
  let itemHandler; const itemUpdates = []; let itemResponse;
  vm.runInNewContext(itemSource.slice(itemStart, itemEnd), {

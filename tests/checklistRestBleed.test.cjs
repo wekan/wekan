@@ -43,6 +43,9 @@ function fixture() {
     secret: { _id: 'secret', cardId: 'victim', checklistId: 'victimList', title: 'SECRET', isFinished: false },
   };
   const inserted = [];
+  const updateAsync = async (sel, mod) => {
+    if (items[sel._id] && mod.$set) Object.assign(items[sel._id], mod.$set);
+  };
   const src = read('server/models/checklistItems.js');
   const routesSrc = src.slice(src.indexOf('WebApp.handlers.get('));
   const handlers = {};
@@ -62,13 +65,15 @@ function fixture() {
     // ListLockBleed's list check (tests/listPermissions.test.cjs pins it); the
     // lists of this fixture refuse nobody.
     assertListNotRefused: async () => {},
-    rememberPlankaChecklistDeletion: async () => {},
+    DDP: { _CurrentMethodInvocation: { withValue: ({ userId }, fn) => {
+      assert.strictEqual(userId, 'u');
+      return fn();
+    } } },
     ChecklistItems: {
       insertAsync: async doc => { inserted.push(doc); return 'new'; },
-      direct: {
-        updateAsync: async (sel, mod) => { if (items[sel._id] && mod.$set) Object.assign(items[sel._id], mod.$set); },
-        removeAsync: async sel => { delete items[sel._id]; },
-      },
+      updateAsync,
+      direct: { updateAsync },
+      removeAsync: async sel => { delete items[sel._id]; },
     },
     parseDueAt: require('../server/lib/checklistDeadlines').parseDueAt,
     sendJsonResult: (res, result) => { res.result = result; },

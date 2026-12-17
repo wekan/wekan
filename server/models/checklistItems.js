@@ -1,6 +1,7 @@
 import { rememberPlankaChecklistDeletion } from '/server/lib/plankaChecklistDeletes';
 import { parseDueAt } from '/server/lib/checklistDeadlines';
 import { Meteor } from 'meteor/meteor';
+import { DDP } from 'meteor/ddp';
 import { WebApp } from 'meteor/webapp';
 import { Authentication } from '/server/authentication';
 import { sendJsonResult } from '/server/apiMiddleware';
@@ -196,9 +197,26 @@ WebApp.handlers.post(
   },
 );
 
+// The hooks inspect the whole checklist before and after each write. Keep
+// overlapping REST edits on this server from acting on the same old state.
+const checklistWrites = new Map();
+function serializeChecklistWrite(handler) {
+  return async function(req, res) {
+    const { checklistId } = req.params;
+    const previous = checklistWrites.get(checklistId) || Promise.resolve();
+    const current = previous.catch(() => {}).then(() => handler(req, res));
+    checklistWrites.set(checklistId, current);
+    try {
+      return await current;
+    } finally {
+      if (checklistWrites.get(checklistId) === current) checklistWrites.delete(checklistId);
+    }
+  };
+}
+
 WebApp.handlers.put(
   '/api/boards/:boardId/cards/:cardId/checklists/:checklistId/items/:itemId',
-  async function(req, res) {
+  serializeChecklistWrite(async function(req, res) {
     const paramBoardId = req.params.boardId;
     const paramCardId = req.params.cardId;
     const paramChecklistId = req.params.checklistId;
@@ -251,7 +269,14 @@ WebApp.handlers.put(
     if (Object.keys($set).length) modifier.$set = $set;
     if (deadline.dueAt === null) modifier.$unset = { dueAt: '' };
     if (Object.keys(modifier).length) {
-      await ChecklistItems.direct.updateAsync({ _id: paramItemId }, modifier);
+      // The update hooks publish a check or uncheck on every write.
+      // Keep metadata edits and repeated PUTs silent.
+      if (Object.hasOwn($set, 'isFinished') && Boolean($set.isFinished) !== Boolean(checklistItem.isFinished)) {
+        await DDP._CurrentMethodInvocation.withValue({ userId: req.userId }, () =>
+          ChecklistItems.updateAsync({ _id: paramItemId }, modifier));
+      } else {
+        await ChecklistItems.direct.updateAsync({ _id: paramItemId }, modifier);
+      }
     }
 
     sendJsonResult(res, {
@@ -260,12 +285,12 @@ WebApp.handlers.put(
         _id: paramItemId,
       },
     });
-  },
+  }),
 );
 
 WebApp.handlers.delete(
   '/api/boards/:boardId/cards/:cardId/checklists/:checklistId/items/:itemId',
-  async function(req, res) {
+  serializeChecklistWrite(async function(req, res) {
     const paramBoardId = req.params.boardId;
     const paramCardId = req.params.cardId;
     const paramChecklistId = req.params.checklistId;
@@ -289,13 +314,13 @@ WebApp.handlers.delete(
     // ListLockBleed (GHSA-4734-8vrg-8j3w): the list's refusal holds over REST too (#4527).
     await assertListNotRefused(req.userId, await ReactiveCache.getBoard(paramBoardId), card.listId, 'write', 'rest:checklist-item');
 
-    await rememberPlankaChecklistDeletion(checklistItem, card, true);
-    await ChecklistItems.direct.removeAsync({ _id: paramItemId });
+    await DDP._CurrentMethodInvocation.withValue({ userId: req.userId }, () =>
+      ChecklistItems.removeAsync({ _id: paramItemId }));
     sendJsonResult(res, {
       code: 200,
       data: {
         _id: paramItemId,
       },
     });
-  },
+  }),
 );
