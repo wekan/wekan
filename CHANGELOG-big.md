@@ -100,8 +100,8 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** Single-file builds check byte order for s390x.
-Sixteen v13.67 ZIPs, ten single-file executables and two Linux
+**In short:** The s390x launcher starts under QEMU.
+Sixteen v13.67 ZIPs, eleven single-file executables and two Linux
 AppImages are ready for testing. Recovered macOS Bun packages passed
 browser and connection tests on Apple Silicon and under Rosetta.
 Twelve recovered Snaps passed file checks and await Linux startup tests.
@@ -114,6 +114,15 @@ Release inventories now include packages shared with development tools.
 Release All Missing can rebuild absent inventories from v13.31 onward.
 
 This release updates single-file builds and extends v13.67 recovery:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b4d22f9dc5dedf2d71d8c5ef29da3964a00ce8af">Fix the s390x single-file startup crash</a>. Thanks to xet7.</summary>
+
+The builder keeps Node.js at its original load addresses when adding
+the embedded archive. The recovered v13.67 executable passed checksum
+and archive checks and printed help and version information under
+QEMU on Linux. Native startup and sign-in checks remain open.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/8d91a71c5bfe5298ec39e4f0538f74e4fcb0a119">Check byte order when building single files</a>. Thanks to xet7.</summary>
