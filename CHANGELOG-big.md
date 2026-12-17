@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/46e99807ec003b577f30f093c7691357d136de00">Reject conflicting OpenProject page counts and links</a>. Thanks to xet7.</summary>
+
+When OpenProject reports all rows received but still links to another
+page, WeKan stops the work package import. Export skips version assignments
+from such a catalog. Tests cover an empty project list, a second work
+package page and a destination version catalog.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/a1275d76227964120bf068c175580e8817a2ae35">Read OpenProject hierarchy choices across pages</a>. Thanks to xet7.</summary>
 
 Import, export and Sync now read later pages of a project's hierarchy
