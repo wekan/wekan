@@ -9,7 +9,8 @@ make changes there.
 
 The recovered v13.65 **FreeBSD ARM64** packages and
 **RISC-V Snaps** passed startup checks. All four served the sign-in
-page with bundled FerretDB.
+page with bundled FerretDB. The **Snap** now repairs older FerretDB
+account indexes that caused WeKan to restart repeatedly after an update.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

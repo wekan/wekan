@@ -102,7 +102,19 @@ Which databases WeKan supports
 
 **In short:** The recovered v13.65 **FreeBSD ARM64** packages and
 **RISC-V Snaps** passed startup checks. All four served the sign-in
-page with bundled FerretDB.
+page with bundled FerretDB. The **Snap** now repairs older FerretDB
+account indexes that caused WeKan to restart repeatedly after an update.
+
+This release fixes the following Snap issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4908e1469923da0e0f6ce2f0d74d8a94fedb5a0d">Repair legacy FerretDB account indexes before Meteor starts</a>. <a href="https://github.com/wekan/wekan/issues/7037">#7037</a>. Thanks to markusst1982 and xet7 !</summary>
+
+Older FerretDB versions omitted the sparse option on account indexes.
+When the bundled database rejects a matching Meteor index with error 85,
+the Snap rebuilds it with the requested options. User documents stay intact.
+
+</details>
 
 This release fixes the following release packaging issues:
 
