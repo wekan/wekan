@@ -308,6 +308,7 @@ jobs:
           # ARMv6 runs inside the hard-float ARMv7 userland used by Release All.
           - { arch: armv6, platform: linux/arm/v7, image: debian:trixie, node_arch: armv6, ferretdb_arch: armv6, same_arch_container: false }
           - { arch: armhf,   platform: linux/arm/v7,  image: debian:trixie, node_arch: armv7l,  ferretdb_arch: armhf }
+          - { arch: armv7,   platform: linux/arm/v7,  image: debian:trixie, node_arch: armv7l,  ferretdb_arch: armhf }
           # Match the pinned LoongArch trixie image used by Release All.
           - { arch: loong64, platform: linux/loong64, image: "ghcr.io/loong64/debian:trixie@sha256:fc17ec4d333b90a55ee1ce453fedbbb0b7c026be600b610efa18201005b1a5cc", node_arch: loong64, ferretdb_arch: loong64 }
     env:

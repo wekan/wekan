@@ -310,7 +310,13 @@ details; WeKan's are below.
   EXE in `.tools/recovery/v13.67-windows/` on native Windows. Check native
   addons, health and sign-in on both architectures, plus clean extraction
   and reuse of the EXE. After those checks, attach the three packages
-  and SHA-256 files, verify the downloads and recover the remaining assets.
+  and SHA-256 files and verify the downloads.
+  Run native startup and addon checks on the sixteen v13.67 ZIPs in
+  `.tools/recovery/v13.67-ports/`. Cover Windows x86, all four Android
+  targets in Termux, x64 FreeBSD, NetBSD and OpenBSD, and Linux ARMHF,
+  ARMv6, generic ARMv7, i386, LoongArch, ppc64le, RISC-V and s390x.
+  Verify health, sign-in and DDP before attaching the tested ZIPs and
+  SHA-256 files. Verify the downloads and recover the remaining assets.
   The [cancelled run](https://github.com/wekan/wekan/actions/runs/50009996436)
   published only the amd64 ZIP and its checksum.
 - Attach the recovered standard FreeBSD ARM64 ZIP and single-file executable

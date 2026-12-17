@@ -169,6 +169,8 @@ published=""
 if [ "${2:-}" = --published-assets ]; then
     published=$(cat)
     python3 "$(dirname "$0")/bun/assets.py" single-file-expected "v$v" <<< "$published"
+fi
+if [ "${2:-}" = --published-assets ] || [ "$v" = 13.67 ]; then
     # BSD builds may be skipped when their Node.js is unavailable. An
     # already published ZIP or SEA sidecar establishes the ZIP is expected.
     printf '%s\n' "$published" | python3 -c '
@@ -186,13 +188,11 @@ with open(catalog, encoding="utf-8") as source:
         archive = prefix + ".zip"
         executable = prefix + "-single-file"
         names = {archive, executable, archive + ".sha256sum", executable + ".sha256sum"}
-        if names & published:
+        staged = version == "13.67" and target in {"freebsd-x64", "openbsd-x64", "netbsd-x64"}
+        if staged or names & published:
             print(f"bsd {target} {archive} sums")
 ' "$v" "$(dirname "$0")/bsd/targets.json" "$staged_freebsd_arm64"
-fi
 
-# Include verified v13.67 recovery builds even in the standalone inventory.
-if [ "${2:-}" = --published-assets ] || [ "$v" = 13.67 ]; then
     # Node SEA builds may be skipped for an unsupported binary. Count a
     # published single file or checksum as a commitment to publish its pair.
     # v13.58 built all three Windows targets, then failed their smoke gates.
@@ -215,10 +215,11 @@ with open(catalog, encoding="utf-8") as source:
         staged = version == "13.67" and target in {"amd64", "arm64", "mac-arm64", "mac-x64"}
         # These native jobs can skip unavailable runtimes. A partial upload
         # or a published executable establishes that the ZIP was built.
-        if target in {"mac-x64", "win32"} and (staged or published.intersection(
+        if target in {"mac-x64", "win32", "armv7"} and (version == "13.67" or published.intersection(
             {archive, archive + ".sha256sum", name, name + ".sha256sum"}
         )):
-            print(f"repack {target} {archive} sums")
+            kind = "extra" if target == "armv7" else "repack"
+            print(f"{kind} {target} {archive} sums")
         windows_recovery = (
             version == "13.58"
             and target in {"win64", "win-arm64", "win32"}
