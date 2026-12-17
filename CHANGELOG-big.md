@@ -116,6 +116,14 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/db4db98e2a4eb44d196da95edc8bf0a82f3bca91">Avoid false conflicts on OpenProject timestamp and link comments</a>. Thanks to xet7.</summary>
+
+Sync can now write a comment when OpenProject returns the same instant
+in another time zone or normalizes a URL. Changes to fractional seconds
+still count as conflicts. Plain text keeps its exact comparison.
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/7016d3553e82ed11e93ee6d5ac1385c07c2de817">Reject duplicate OpenProject choices when checking field comments</a>. Thanks to xet7.</summary>
 
 Duplicate or missing links could hide a concurrent selection change.
