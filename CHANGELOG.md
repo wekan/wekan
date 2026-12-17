@@ -9,8 +9,8 @@ make changes there.
 
 The s390x launcher starts under QEMU.
 Sixteen v13.67 ZIPs, sixteen single-file executables and two Linux
-AppImages are ready for testing. Recovered macOS Bun packages passed
-browser and connection tests on Apple Silicon and under Rosetta.
+AppImages are ready for testing. Bun packages passed connection
+tests on Linux ARM64 and browser tests on both Mac architectures.
 Twelve recovered Snaps passed file checks and await Linux startup tests.
 Jira and OpenProject exports and Sync skip ambiguous options.
 Jira imports keep privacy, archive and deletion records. Project pickers
