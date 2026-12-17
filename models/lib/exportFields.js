@@ -422,18 +422,21 @@ export function jiraHierarchyChoices(field) {
 
 // Jira has no corresponding slot for an OpenProject field comment.
 // Restore a shared name only while the generated suffix is still intact.
-export function jiraExportDefinition(field) {
-  // JSON and API export must resolve a selection to the same unique option.
-  // The empty string is reserved for clearing a single selection.
-  if (field?.type === 'dropdown' || field?.type === 'dropdownMultiSelect') {
-    const items = field.settings?.dropdownItems ?? [];
-    if (!Array.isArray(items)) return undefined;
-    const ids = new Set();
-    for (const item of items) {
-      if (typeof item?._id !== 'string' || !item._id || ids.has(item._id)) return undefined;
-      ids.add(item._id);
-    }
+// A selection must resolve to one option. The empty string clears a single choice.
+export function exportDropdownOptions(field) {
+  const items = field.settings?.dropdownItems ?? [];
+  if (!Array.isArray(items)) return undefined;
+  const options = new Map();
+  for (const item of items) {
+    if (typeof item?._id !== 'string' || !item._id || options.has(item._id)) return undefined;
+    options.set(item._id, item);
   }
+  return options;
+}
+
+export function jiraExportDefinition(field) {
+  if ((field?.type === 'dropdown' || field?.type === 'dropdownMultiSelect') &&
+      !exportDropdownOptions(field)) return undefined;
   const key = field?.settings?.openProjectCommentKey;
   if (!key) return field;
   if (!/^customField[1-9]\d{0,15}$/.test(key)) return undefined;

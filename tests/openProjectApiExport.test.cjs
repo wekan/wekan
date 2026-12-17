@@ -3651,3 +3651,35 @@ test('OpenProject rechecks hierarchy branches and paired comments independently 
     assert.equal(reads, mode === 'moved at preview' ? 4 : 3);
   }
 });
+
+test('OpenProject checks every source option before exporting selections and clears', async () => {
+  const { openProjectExportPrincipalFields, openProjectExportChoiceFields } = await import('../models/lib/openProjectApiExport.js');
+  const user = { _id: 'same', name: 'Owner', openProjectHref: '/api/v3/users/1' };
+  const version = { _id: 'same', name: 'Spring', openProjectHref: '/api/v3/versions/2' };
+  for (const multi of [false, true]) {
+    const run = (convert, dropdownItems, value, settings = {}) => convert({
+      customFields: [{ _id: 'field', value }],
+    }, [{ _id: 'field', name: 'Target', type: multi ? 'dropdownMultiSelect' : 'dropdown',
+      settings: { ...settings, dropdownItems } }]);
+    const clear = multi ? [] : '';
+    const selected = multi ? ['same'] : 'same';
+    for (const convert of [openProjectExportPrincipalFields, openProjectExportChoiceFields]) {
+      for (const items of [[user, version], [version, user], [user, null], [null, version], {}]) {
+        assert.deepEqual(run(convert, items, selected), []);
+        assert.deepEqual(run(convert, items, clear), []);
+      }
+      assert.deepEqual(run(convert, [user], clear, { [multi ? 'jiraVersions' : 'jiraVersion']: true }), []);
+    }
+    for (const resource of ['users', 'groups', 'placeholder_users']) {
+      const option = { ...user, openProjectHref: '/api/v3/' + resource + '/1' };
+      assert.equal(run(openProjectExportPrincipalFields, [option], clear)[0].clear, true);
+      assert.deepEqual(run(openProjectExportPrincipalFields, [option], clear,
+        { openProjectEmptyChoiceResource: 'versions' }), []);
+    }
+    assert.deepEqual(run(openProjectExportChoiceFields, [], clear,
+      { openProjectEmptyChoiceResource: 'principals', [multi ? 'jiraVersions' : 'jiraVersion']: true }), []);
+    assert.equal(run(openProjectExportChoiceFields, [version], clear)[0].clearType, 'Version');
+    assert.equal(run(openProjectExportChoiceFields, [{ _id: 'one', name: 'Spring' }], clear,
+      { [multi ? 'jiraVersions' : 'jiraVersion']: true })[0].clearType, 'Version');
+  }
+});

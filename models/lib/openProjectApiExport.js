@@ -9,7 +9,7 @@ import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
 import { openProjectDestinationFieldAliases, pairedExportName } from './openProjectFieldNames.js';
 
 import { sameTimestampInstant } from './listSyncIssueDueDates.js';
-import { exportDay, openProjectExportDateType, openProjectExportTextType, planExportDependencies } from './exportFields.js';
+import { exportDay, exportDropdownOptions, openProjectExportDateType, openProjectExportTextType, planExportDependencies } from './exportFields.js';
 import { availableForNamedMapping } from './systemFieldMappings.js';
 import openProjectDurations from './openProjectDurations.js';
 import openProjectVersions from './openProjectVersions.js';
@@ -279,6 +279,22 @@ export function sameScalarWorkValue(actual, expected, type) {
   return actual === expected;
 }
 
+// A clear needs the type of the whole catalog, even when local IDs are absent.
+function clearChoiceType(field) {
+  const items = field.settings?.dropdownItems ?? [];
+  if (!Array.isArray(items)) return;
+  const sourceType = jiraChoiceSchema(jiraPortableFieldType(field), field.type);
+  const resourceType = OPENPROJECT_CHOICE_TYPES_BY_RESOURCE[field.settings?.openProjectEmptyChoiceResource];
+  if (sourceType && resourceType && sourceType !== resourceType) return;
+  const declared = sourceType || resourceType;
+  if (!items.length) return declared;
+  if (sourceType && items.every(item => item && item.openProjectHref == null)) return sourceType;
+  const paths = items.map(item => openProjectChoicePath(item?.openProjectHref));
+  const type = paths.every(isOpenProjectPrincipalPath) ? 'User'
+    : Object.entries(customChoicePaths).find(([, pattern]) => paths.every(path => pattern.test(path)))?.[0];
+  return declared && declared !== type ? undefined : type;
+}
+
 export function openProjectExportPrincipalFields(card, definitions) {
   const byId = new Map(definitions.map(field => [field._id, field]));
   const commentFor = pairedCommentLookup(card, byId);
@@ -288,13 +304,12 @@ export function openProjectExportPrincipalFields(card, definitions) {
     const multi = field.type === 'dropdownMultiSelect';
     const selected = multi ? value : [value];
     if (!Array.isArray(selected)) return [];
-    const options = new Map((field.settings?.dropdownItems || []).map(item => [item._id, item]));
     if (multi ? !selected.length : value === '') {
-      const sourcePaths = [...options.values()].map(item => openProjectChoicePath(item.openProjectHref)).filter(Boolean);
-      const principal = sourcePaths.length ? sourcePaths.every(isOpenProjectPrincipalPath)
-        : field.settings?.openProjectEmptyChoiceResource === 'principals';
-      return principal ? [{ name: field.name, multi, ...commentFor(field), choices: [], complete: true, clear: true }] : [];
+      return clearChoiceType(field) === 'User'
+        ? [{ name: field.name, multi, ...commentFor(field), choices: [], complete: true, clear: true }] : [];
     }
+    const options = exportDropdownOptions(field);
+    if (!options) return [];
     const choices = selected.map(id => {
       const option = options.get(id);
       const path = openProjectChoicePath(option?.openProjectHref);
@@ -326,14 +341,12 @@ export function openProjectExportChoiceFields(card, definitions) {
     if (reservedScalarNames.has(name)) return [];
     const selected = multi ? value : [value];
     if (!Array.isArray(selected)) return [];
-    const options = new Map((field.settings?.dropdownItems || []).map(item => [item._id, item]));
     if (multi ? !selected.length : value === '') {
-      const sourcePaths = [...options.values()].map(item => openProjectChoicePath(item.openProjectHref)).filter(Boolean);
-      const clearType = sourceType || (sourcePaths.length
-        ? Object.entries(customChoicePaths).find(([, pattern]) => sourcePaths.every(path => pattern.test(path)))?.[0]
-        : OPENPROJECT_CHOICE_TYPES_BY_RESOURCE[field.settings?.openProjectEmptyChoiceResource]);
+      const clearType = clearChoiceType(field);
       return Object.hasOwn(customChoicePaths, clearType) ? [{ name, multi, ...commentFor(field), choices: [], clearType }] : [];
     }
+    const options = exportDropdownOptions(field);
+    if (!options) return [];
     const items = selected.map(id => options.get(id));
     if (items.some(item => isOpenProjectPrincipalPath(openProjectChoicePath(item?.openProjectHref)))) return [];
     const hierarchy = customChoicePaths['CustomField::Hierarchy::Item'];
