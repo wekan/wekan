@@ -102,6 +102,19 @@ Which databases WeKan supports
 
 **In short:** Jira JSON import and export now preserve cleared URL fields
 so an empty address stays distinct from a field missing from the issue.
+Maintainers can compare recovered packages and checksum files with the
+published GitHub release before deciding which files still need uploading.
+
+This release adds the following release check:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/529246e8a7f02703c8e2c1c39e21c332778a8456">Check recovered packages against GitHub release digests</a>. Thanks to xet7.</summary>
+
+Run `node releases/verify-recovery-assets.mjs` with a release tag and
+the local package paths. It verifies the staged checksums, then reports
+missing files, different contents and uploads without a usable digest.
+The check reads the public release without changing it.
+</details>
 
 This release fixes the following import and Sync issues:
 
