@@ -116,6 +116,15 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d99ff35af8c822d59b3c5dfe4d423b6023fa1641">Merge independent OpenProject custom field object edits</a>. Thanks to xet7.</summary>
+
+List Sync keeps local and remote edits to different entries in the same
+JSON record. Conflict review shows both complete results, including
+explicit clears and values omitted from the latest API response.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/cf822fb74c6275e36c906bd44e7f248f83068de5">Keep typed arrays in OpenProject custom fields</a>. Thanks to xet7.</summary>
 
 Import, JSON export and List Sync preserve numbers, booleans and nulls
