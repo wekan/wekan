@@ -105,6 +105,17 @@ ARMHF. Sixteen more v13.67 ZIPs and two 32-bit Linux AppImages are ready
 for testing. The recovered macOS Bun ZIPs and standalone executables
 passed browser and connection tests on Apple Silicon and under Rosetta.
 Twelve recovered Snaps passed file checks and await Linux startup tests.
+Jira exports skip dropdowns with missing or duplicate option IDs.
+
+This release fixes Jira exports:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6b533adc7995cd2718f638d0f7b92da691bb692a">Skip ambiguous dropdown options in Jira JSON and API exports</a>. Thanks to xet7.</summary>
+
+When two options shared a local ID, exporting a card could select the
+wrong value. WeKan skips the affected field and still exports valid
+fields with the same title.
+</details>
 
 This release improves recovery of missing packages:
 
