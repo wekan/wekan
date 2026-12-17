@@ -116,6 +116,14 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/3c001871db8103d4115ecb276d8a37597cc50938">Keep OpenProject field comments out of Jira custom fields</a>. Thanks to xet7.</summary>
+
+Jira API and JSON exports now preserve the text type and original name
+of a field paired with a comment. A local rename still takes precedence.
+Use OpenProject JSON to transfer both the value and its comment.
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/7d6760f295f2a9ebc5c10d53babea765bd53a20b">Map Microsoft Planner tasks without a bucket to a separate list</a>. Thanks to xet7.</summary>
 
 Use <code>planID/~</code> for tasks with an explicit null bucket ID.
