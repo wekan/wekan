@@ -1,7 +1,7 @@
 'use strict';
 
 const {
-  jiraTaskListBullets, jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfLinkMetadata,
+  mapJiraTaskLists, jiraTaskListBullets, jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfLinkMetadata,
   jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfTextLayout, validJiraAdfLocalId, jiraAdfMediaBlock, jiraAdfEmbeddedLink, jiraAdfPanelTypes, jiraAdfPanelOverrides,
   jiraAdfPanelBlocks, jiraAdfQuoteBlocks, jiraAdfUrlCardAttributes, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfTableGrid, jiraAdfCellMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
   JIRA_WIKI_ATTACHMENT, jiraWikiAttachmentName, jiraWikiImageFilename, jiraWikiImageAlt, jiraWikiImageOptions, JIRA_WIKI_IMAGE_OPTIONS_PREFIX, jiraCompactLiteralLanguage, JIRA_WIKI_LITERAL_BLOCK, JIRA_WIKI_INLINE_LITERAL, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
@@ -1272,15 +1272,13 @@ function restoreTaskList(block, original) {
 
 function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = false } = {}) {
   const taskLists = new Map();
-  if (Array.isArray(previous?.content)) {
-    previous = { ...previous, content: previous.content.map(block => {
-      if (block?.type !== 'taskList') return block;
-      const bullets = jiraTaskListBullets(block);
-      if (bullets === block || taskLists.has(block.attrs.localId)) unsupported();
-      taskLists.set(block.attrs.localId, block);
-      return bullets;
-    }) };
-  }
+  previous = mapJiraTaskLists(previous, (block, path) => {
+    if (block.type !== 'taskList') return block;
+    const bullets = jiraTaskListBullets(block);
+    if (bullets === block || taskLists.has(block.attrs.localId)) unsupported();
+    taskLists.set(block.attrs.localId, { block, path });
+    return bullets;
+  });
   const inlineCards = new Map();
   const rootMedia = [];
   const mediaByExpand = [];
@@ -1336,13 +1334,15 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
         JSON.stringify(previousMarkers) !== JSON.stringify(tableMarkers(doc))) unsupported();
   }
   if (taskLists.size) {
-    doc.content = doc.content.map(block => {
+    const restored = mapJiraTaskLists(doc, (block, path) => {
       const original = taskLists.get(block.attrs?.localId);
       if (!original) return block;
-      taskLists.delete(original.attrs.localId);
-      return restoreTaskList(block, original);
+      if (original.path !== path) unsupported();
+      taskLists.delete(block.attrs.localId);
+      return restoreTaskList(block, original.block);
     });
     if (taskLists.size) unsupported();
+    return restored;
   }
   return doc;
 }

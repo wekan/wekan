@@ -1370,6 +1370,28 @@ export function jiraTaskListBullets(block) {
   return { type: 'bulletList', attrs: block.attrs, content };
 }
 
+// Traverse only ADF containers that can hold tasks or lead to them.
+// Keep the enclosing path so a Markdown edit cannot reparent a task list.
+export function mapJiraTaskLists(node, visit = jiraTaskListBullets, path = '') {
+  if (!Array.isArray(node?.content)) return node;
+  const acceptsTasks = ['doc', 'panel', 'expand', 'nestedExpand', 'listItem', 'tableCell', 'tableHeader'].includes(node.type);
+  if (!acceptsTasks && !['table', 'tableRow', 'bulletList', 'orderedList'].includes(node.type)) return node;
+  let changed = false;
+  let index = 0;
+  const content = node.content.map(block => {
+    // Editing surrounding prose must not change a container's identity.
+    if (['paragraph', 'heading'].includes(block?.type)) return block;
+    const position = index++;
+    const replacement = acceptsTasks && ['taskList', 'bulletList'].includes(block?.type)
+      ? visit(block, path) : block;
+    const mapped = replacement === block
+      ? mapJiraTaskLists(block, visit, path + '/' + block?.type + ':' + position) : replacement;
+    if (mapped !== block) changed = true;
+    return mapped;
+  });
+  return changed ? { ...node, content } : node;
+}
+
 // A Jira description or comment body, whichever form it came in: ADF from
 // Cloud's API v3, wiki markup from Server, Data Center and API v2. WeKan's own
 // Jira export writes Markdown and says so (`wekanTextFormat: 'markdown'`, see
@@ -1377,9 +1399,7 @@ export function jiraTaskListBullets(block) {
 // round trip would read `# Heading` as a numbered list.
 export function jiraTextToMarkdown(value, adfPlainText, { markdown = false, baseUrl } = {}) {
   if (typeof value === 'string') return markdown ? value : jiraWikiToMarkdown(value, { baseUrl });
-  if (value?.type === 'doc' && Array.isArray(value.content)) {
-    value = { ...value, content: value.content.map(jiraTaskListBullets) };
-  }
+  value = mapJiraTaskLists(value);
   let inlineMediaIndex = 0;
   const withReferences = mapJiraAdfInlineMedia(value, () => ({
     [mediaMarker]: '\x60[Jira inline media ' + (++inlineMediaIndex) + ']\x60',

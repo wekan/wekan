@@ -1191,8 +1191,10 @@ Small paragraphs keep their size when editing text in Jira Cloud panels,
 list items, expandable sections and disclosures inside tables. Keep the
 size marker in place when editing the Markdown.
 In Jira Cloud task lists, ☐ indicates an open task and ☑ a completed
-task. You can edit text in top-level tasks, their subtasks and tasks
-with multiple paragraphs. Keep the symbols, indentation, paragraph
+task. You can edit text in tasks, their subtasks and tasks with multiple
+paragraphs. This includes task lists in panels, expandable sections,
+table cells, table disclosures and ordinary list items. Keep each task
+list in its original container. Keep the symbols, indentation, paragraph
 boundaries, item order and ID markers intact. Change completion in Jira.
 Sync skips description write-back for tasks containing unsupported
 extensions or a sublist without a preceding parent task.

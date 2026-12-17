@@ -3410,3 +3410,40 @@ require('node:test').test('Jira Cloud keeps nested task lists under their origin
     assert.throws(() => jiraCloudDescription(input, invalid), /formatting/);
   }
 });
+
+require('node:test').test('Jira Cloud task lists keep their panel, disclosure, table cell or list item', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const tasks = { type: 'taskList', attrs: { localId: 'tasks' }, content: [
+    { type: 'taskItem', attrs: { localId: 'task', state: 'TODO' }, content: [{ type: 'text', text: 'Draft' }] },
+  ] };
+  const paragraph = { type: 'paragraph', content: [{ type: 'text', text: 'Plan' }] };
+  const panel = content => ({ type: 'panel', attrs: { panelType: 'info' }, content });
+  const table = content => ({ type: 'table', content: [
+    { type: 'tableRow', content: [{ type: 'tableHeader', content }] },
+  ] });
+  const doc = (...content) => ({ type: 'doc', version: 1, content });
+  for (const block of [
+    panel([tasks]),
+    { type: 'expand', attrs: { title: 'Details' }, content: [tasks] },
+    table([tasks]), table([panel([tasks])]),
+    table([{ type: 'nestedExpand', attrs: { title: 'Details' }, content: [tasks] }]),
+    { type: 'orderedList', attrs: { order: 2 }, content: [{ type: 'listItem', content: [paragraph, tasks] }] },
+  ]) {
+    const before = doc(block);
+    const markdown = jiraTextToMarkdown(before, adfPlainText);
+    assert.match(markdown, /☐ Draft/, block.type);
+    const input = sanitizeInput(markdown.replace('Draft', 'Final'), { allowJiraCloudNodes: true, allowJiraTextColor: true });
+    assert.deepEqual(jiraCloudDescription(input, before), JSON.parse(JSON.stringify(before).replace('Draft', 'Final')));
+  }
+  const before = doc(panel([tasks]), panel([paragraph]));
+  const withIntro = doc(paragraph, ...before.content);
+  assert.deepEqual(jiraCloudDescription(jiraTextToMarkdown(withIntro, adfPlainText), before), withIntro);
+  for (const moved of [doc(panel([paragraph]), panel([tasks])), doc(tasks, panel([paragraph]))]) {
+    assert.throws(() => jiraCloudDescription(jiraTextToMarkdown(moved, adfPlainText), before), /formatting/);
+  }
+  const quote = doc({ type: 'blockquote', content: [tasks] });
+  assert.throws(() => jiraCloudDescription(jiraTextToMarkdown(quote, adfPlainText), quote), /formatting/);
+});
