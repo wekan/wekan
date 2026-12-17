@@ -8,7 +8,7 @@ import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
-import { fetchForSync } from '/models/lib/apiImport/clickupapi';
+import { fetch as fetchSource, fetchForSync } from '/models/lib/apiImport/clickupapi';
 import { syncOneList } from '/server/listSync';
 
 describe('ClickUp mapped status List Sync', function () {
@@ -16,8 +16,19 @@ describe('ClickUp mapped status List Sync', function () {
 
   it('moves home-list tasks across statuses and excludes shared tasks from another home list', async function () {
     if (!Meteor.isAppTest) this.skip();
-    const [actor, boardId, lane, readyList, doneList] = Array.from({ length: 5 }, () => Random.id());
-    const listIds = [readyList, doneList];
+    await checkMove(false);
+  });
+
+  it('closes a renamed imported task while keeping another workflow visible only in the whole list', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    await checkMove(true);
+  });
+
+  async function checkMove(imported) {
+    const actor = Random.id();
+    let boardId = Random.id();
+    const listIds = [];
+    const fields = ['title', 'description', 'subtasks', 'startDate', 'dueDate'];
     const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
     const list = { id: '100', name: 'Release project' };
@@ -28,6 +39,10 @@ describe('ClickUp mapped status List Sync', function () {
     const task = { id: 'task', list: { id: list.id }, status: ready, name: 'Release notes',
       parent: parent.id, markdown_description: 'Source notes' };
     const shared = { id: 'shared', list: { id: '200' }, status: done, name: 'Shared task' };
+    const closed = { id: 'closed', list: { id: list.id }, status: done, name: 'Previous release' };
+    task.start_date = '1800000000000';
+    task.due_date = '1800086400000';
+    if (imported) shared.status = { id: 'p200_review', status: 'Review' };
     let visible = true;
     const url = 'https://api.clickup.com';
     const request = async (address, options) => {
@@ -37,10 +52,15 @@ describe('ClickUp mapped status List Sync', function () {
       if (parsed.pathname === '/api/v2/list/100') return list;
       assert.equal(parsed.pathname, '/api/v2/list/100/task');
       assert.equal(parsed.searchParams.get('include_closed'), 'true');
+      if (imported && parsed.searchParams.get('include_timl') === 'true') {
+        return { tasks: [parent, task, closed, shared], last_page: true };
+      }
       assert.equal(parsed.searchParams.get('include_timl'), 'false');
       // Keep one shared task in the fixture to exercise defensive checking
       // of the returned home-list ID in addition to the request filter.
-      return { tasks: visible ? [parent, task, shared] : [parent, shared], last_page: true };
+      const tasks = visible ? [parent, task, shared] : [parent, shared];
+      if (imported) tasks.push(closed);
+      return { tasks, last_page: true };
     };
     const fetchers = { clickupapi: (source, credential) => fetchForSync(credential, source.projectKey, request) };
     const run = (listId, options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId), {
@@ -50,25 +70,47 @@ describe('ClickUp mapped status List Sync', function () {
     const card = id => Cards.rawCollection().findOne({ _id: id });
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'clickup-' + actor, profile: {} });
-      await Boards.rawCollection().insertOne({ _id: boardId, title: 'Status mappings', permission: 'private', archived: false,
-        members: [{ userId: actor, isAdmin: true, isActive: true }] });
-      await Swimlanes.rawCollection().insertOne({ _id: lane, boardId, title: 'Work', archived: false, sort: 0 });
-      for (const [listId, state] of [[readyList, ready.id], [doneList, done.id]]) {
-        await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
-        const projectKey = list.id + '/' + state;
-        await as(() => Meteor.server.method_handlers.setListSyncSource.call(invocation, listId, {
-          type: 'clickupapi', url, projectKey, token: 'fixture', fields: ['title', 'description', 'subtasks'],
-        }));
+      const call = (name, ...args) => as(() => Meteor.server.method_handlers[name].call(invocation, ...args));
+      if (imported) {
+        const snapshot = await fetchSource({ token: 'fixture' }, list.id, request, fields);
+        boardId = await call('importBoard', snapshot, { apiImportProject: list.id, apiImportUrl: url }, 'clickupapi', undefined);
+        const lists = await Lists.rawCollection().find({ boardId }).sort({ sort: 1 }).toArray();
+        listIds.push(...lists.map(list => list._id));
+      } else {
+        const lane = Random.id();
+        await Boards.rawCollection().insertOne({ _id: boardId, title: 'Status mappings', permission: 'private', archived: false,
+          members: [{ userId: actor, isAdmin: true, isActive: true }] });
+        await Swimlanes.rawCollection().insertOne({ _id: lane, boardId, title: 'Work', archived: false, sort: 0 });
+        listIds.push(Random.id(), Random.id());
+        for (const listId of listIds) {
+          await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
+        }
       }
-      const initial = await run(readyList);
-      assert.equal(initial.created, 2, JSON.stringify(initial));
+      const [readyList, doneList] = listIds;
+      for (const [listId, state] of [[readyList, ready.id], [doneList, done.id]]) {
+        const projectKey = list.id + '/' + state;
+        if (imported) assert.equal((await call('listSyncImportSource', listId)).projectKey, projectKey);
+        await call('setListSyncSource', listId, { type: 'clickupapi', url, projectKey, token: 'fixture', fields });
+      }
+      if (!imported) assert.equal((await run(readyList)).created, 2);
+      const sharedCard = () => Cards.rawCollection().findOne({ boardId, syncExternalId: shared.id });
+      const sharedBefore = await sharedCard();
+      if (imported) {
+        assert.equal(sharedBefore.listId, listIds[2]);
+        assert.equal((await fetchForSync({ token: 'fixture' }, list.id, request)).tasks.some(row => row.id === shared.id), true);
+      }
       const linked = await rows();
       const original = linked.find(row => row.listId === readyList);
       assert.deepEqual(JSON.parse(original.syncSourceKey), ['clickupapi', url, list.id + '/' + ready.id]);
       await Cards.rawCollection().updateOne({ _id: original._id }, { $set: { description: 'Local note' } });
 
-      done.name = 'Published';
-      assert.ok(original.syncParentId);
+      done.status = 'Published';
+      assert.ok(original.parentId);
+      assert.ok(original.startAt && original.dueAt);
+      if (!imported) assert.equal(original.syncParentId, original.parentId);
+      task.name = 'Published notes';
+      task.start_date = null;
+      task.due_date = null;
       task.status = done;
       assert.equal((await run(readyList)).archived, 0);
       visible = false;
@@ -88,16 +130,19 @@ describe('ClickUp mapped status List Sync', function () {
       assert.equal(completed.listId, doneList);
       assert.deepEqual(JSON.parse(completed.syncSourceKey), ['clickupapi', url, list.id + '/' + done.id]);
       assert.equal(completed.description, 'Local note');
-      assert.equal(completed.syncParentId, original.syncParentId);
-      assert.equal(completed.parentId, original.syncParentId);
-      assert.equal(await Cards.rawCollection().countDocuments({ boardId, syncExternalId: shared.id }), 0);
+      assert.equal(completed.title, task.name);
+      assert.ok(!completed.startAt && !completed.dueAt);
+      if (!imported) assert.equal(completed.syncParentId, original.syncParentId);
+      assert.equal(completed.parentId, original.parentId);
+      assert.deepEqual(await sharedCard(), sharedBefore);
+      assert.equal(await Cards.rawCollection().countDocuments({ boardId, syncExternalId: shared.id }), imported ? 1 : 0);
       assert.equal((await run(doneList)).moved, undefined);
 
       task.status = ready;
       const reopened = await run(readyList, { scheduled: true });
       assert.equal(reopened.moved, 1, JSON.stringify(reopened));
       assert.equal((await card(original._id)).listId, readyList);
-      assert.equal((await card(original._id)).parentId, original.syncParentId);
+      assert.equal((await card(original._id)).parentId, original.parentId);
     } finally {
       await ListSyncTargets.rawCollection().deleteMany({ listId: { $in: listIds } });
       await ListSyncCredentials.rawCollection().deleteMany({ listId: { $in: listIds } });
@@ -107,5 +152,5 @@ describe('ClickUp mapped status List Sync', function () {
       await Boards.rawCollection().deleteOne({ _id: boardId });
       await Meteor.users.rawCollection().deleteOne({ _id: actor });
     }
-  });
+  }
 });

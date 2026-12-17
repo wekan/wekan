@@ -471,7 +471,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (!planningActive) planningFields = [];
     parsed = source.type === 'todoistapi'
       ? parser(raw, undefined, { forSync: true, includeEmptyDiscussion: source.writeBack === true })
-      : source.type === 'openproject' ? parser(raw, undefined, { forSync: true })
+      : ['openproject', 'clickupapi'].includes(source.type) ? parser(raw, undefined, { forSync: true })
         : source.type === 'zenkit' ? parser(raw, { syncFields: source.fields || [], stageTarget: raw.stageTarget })
         : source.type === 'linearapi' ? parser(raw, undefined, { mappedState: source.projectKey.includes('/') })
         : source.type === 'focalboardapi' ? parser(raw, { syncFields: source.fields || [] })

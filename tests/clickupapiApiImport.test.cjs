@@ -194,3 +194,21 @@ test('ClickUp import suggests only confirmed home-list statuses for the entire c
   assert.equal(plannedApiImportSource('clickupapi', undefined, '100').url, 'https://api.clickup.com');
   assert.equal(plannedApiImportSource('clickupapi', undefined, '100/s_open'), undefined);
 });
+
+test('ClickUp import preserves cleared dates without selecting them for Sync', async () => {
+  const { parseClickUpApi, addClickUpSyncDates } = await import('../models/lib/clickupApiFormat.js');
+  const raw = { list: { id: '5', name: 'Work' }, tasks: [
+    { id: 'a', name: 'Task', start_date: null, due_date: '1000' },
+    { id: 'b', name: 'Other', due_date: 'invalid' },
+  ] };
+  const [task, other] = parseClickUpApi(raw, ['dates']).tasks;
+  assert.equal(task.startDate, '');
+  assert.equal(task.dueDate, '1970-01-01T00:00:01.000Z');
+  assert.equal(other.startDate, undefined);
+  assert.equal(other.dueDate, undefined);
+  assert.equal(parseClickUpApi(raw, ['description']).tasks[0].startDate, undefined);
+  const parsed = parseClickUpApi(raw, undefined, { forSync: true });
+  const [selected] = addClickUpSyncDates(raw, parsed.tasks, ['startDate']);
+  assert.equal(selected.startDate, '');
+  assert.equal(selected.dueDate, undefined);
+});

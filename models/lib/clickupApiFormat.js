@@ -109,7 +109,7 @@ export function clickUpStatusChoices(list) {
   return choices;
 }
 
-export function parseClickUpApi({ list, tasks }, fields) {
+export function parseClickUpApi({ list, tasks }, fields, { forSync = false } = {}) {
   const selected = new Set(fields);
   const include = part => selected.size === 0 || selected.has(part);
   const namesByStatus = new Map();
@@ -126,6 +126,8 @@ export function parseClickUpApi({ list, tasks }, fields) {
   const columns = new Set();
   const unsupported = [];
   const cards = tasks.map((task, index) => {
+    const start = timestamp(task.start_date);
+    const due = timestamp(task.due_date);
     const column = statusTitles.get(task.status?.id) || task.status?.status || 'Tasks';
     columns.add(column);
     // Whole-list reads include shared tasks. Never suggest a status filter
@@ -150,8 +152,11 @@ export function parseClickUpApi({ list, tasks }, fields) {
       ...(include('comments') ? { comments: importedComments(task) } : {}),
       ...(include('custom-fields') ? customFieldsFor(task, index, unsupported) : {}),
       ...(include('dates') ? {
-        date_creation: timestamp(task.date_created), date_due: timestamp(task.due_date),
-        date_started: timestamp(task.start_date), date_end: timestamp(task.date_closed),
+        // Sync adds only selected dates via addClickUpSyncDates.
+        ...(!forSync && (start || task.start_date === null) ? { startDate: start ?? '' } : {}),
+        ...(!forSync && (due || task.due_date === null) ? { dueDate: due ?? '' } : {}),
+        date_creation: timestamp(task.date_created), date_due: due,
+        date_started: start, date_end: timestamp(task.date_closed),
       } : {}),
     };
   });

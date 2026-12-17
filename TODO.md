@@ -643,8 +643,9 @@ not have:
   destination applies those changes and keeps both card IDs,
   their parent link, and local edits. Confirm that a hidden item stays put.
 - Verify ClickUp status mappings on a live list with closed tasks. Move a
-  task between mapped statuses and check its card ID, parent link, and
-  local edits. Share a task across lists with different workflows and
+  renamed imported task to a closed status and clear its dates before the
+  first Sync. Sync the old status first. Check the card ID, parent link,
+  dates and local edits. Share a task across lists with different workflows and
   verify the home-list status mapping and whole-list visibility.
 - Verify Asana section mappings on live projects in list and board views.
   Move a task with inherited subtasks and memberships in several projects.
