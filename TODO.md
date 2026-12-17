@@ -306,7 +306,11 @@ details; WeKan's are below.
   and their SHA-256 files from `.tools/recovery/v13.67-dmg/`. Attach the
   Linux musl ARM64 and x86-64 ZIPs with SHA-256 files and AppImages with
   SHA-256 and MD5 files from `.tools/recovery/v13.67-musl/`. Verify all
-  seventeen downloads and recover the other missing release assets.
+  seventeen downloads. Test the Windows x64 and ARM64 ZIPs and the x64
+  EXE in `.tools/recovery/v13.67-windows/` on native Windows. Check native
+  addons, health and sign-in on both architectures, plus clean extraction
+  and reuse of the EXE. After those checks, attach the three packages
+  and SHA-256 files, verify the downloads and recover the remaining assets.
   The [cancelled run](https://github.com/wekan/wekan/actions/runs/50009996436)
   published only the amd64 ZIP and its checksum.
 - Attach the recovered standard FreeBSD ARM64 ZIP and single-file executable
