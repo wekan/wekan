@@ -133,7 +133,8 @@ evidence_from_live() {
   local kind
   kind="$(live_is)" || return 1
   [ "$kind" = "$want" ] || return 1
-  log "$want is running; reading the live one instead of starting a second copy."
+  # The caller captures stdout as a single JSON document for database-choose.
+  log "$want is running; reading the live one instead of starting a second copy." >&2
   bash "$SNAP/bin/db-eval" evidence "$LIVE_URL" 2>/dev/null
 }
 
@@ -377,13 +378,5 @@ if [ "$DRY_RUN" = true ]; then
   exit 0
 fi
 
-# There is no `database` setting to write: WeKan runs on FerretDB, and what this
-# script does is make sure FerretDB HOLDS everything - the merge above. The other
-# copy is untouched in $SNAP_COMMON, and its documents are now in the FerretDB
-# one's collections, so the work done there is in the card History rather than in
-# a database nobody opens.
-if [ "$CHOICE" != ferretdb ]; then
-  log "the newest work is in MongoDB; it has been merged into FerretDB, which is what WeKan serves."
-fi
 log "done. Both copies are still in $SNAP_COMMON; nothing was deleted."
 exit 0

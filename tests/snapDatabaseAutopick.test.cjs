@@ -29,6 +29,7 @@
 //     decision about somebody's work
 
 const assert = require('assert');
+const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -53,6 +54,35 @@ const NOW = Date.UTC(2026, 7, 12, 12, 0, 0);
 const ev = (counts, newest) => ({ counts, newest, newestFrom: 'cards.dateLastActivity' });
 
 // ── the decision ────────────────────────────────────────────────────────────
+
+test('live database diagnostics stay out of the evidence passed to the chooser (#7037)', () => {
+  const script = read('snap-src/bin/database-autopick');
+  const helpers = ['log', 'live_is', 'evidence_from_live'].map(name =>
+    script.match(new RegExp('^' + name + '\\(\\) \\{[^}]*\\}', 'm'))[0],
+  ).join('\n');
+  function live(kind, evidence) {
+    const result = spawnSync('bash', ['-c', `
+      ${helpers}
+      bash() {
+        case "$2" in
+          ping) return 0 ;;
+          kind) echo "$KIND" ;;
+          evidence) echo "$EVIDENCE" ;;
+        esac
+      }
+      evidence_from_live "$KIND"
+    `], { encoding: 'utf8', env: { ...process.env, KIND: kind, EVIDENCE: JSON.stringify(evidence) } });
+    assert.strictEqual(result.status, 0, result.stderr);
+    const parsed = JSON.parse(result.stdout);
+    assert.deepStrictEqual(parsed, evidence);
+    return parsed;
+  }
+  const mongo = live('mongodb', ev({ cards: 8002, activities: 66878 }, 1786462262532));
+  const ferret = live('ferretdb', ev({ cards: 7890, activities: 73156 }, 1797433809261));
+  const decision = chooseDatabase(mongo, ferret);
+  assert.strictEqual(decision.choice, 'ferretdb');
+  assert.strictEqual(decision.merge, 'mongodb');
+});
 test('the copy that holds everything the other does is served, with nothing to merge', () => {
   // The ordinary shape after a migration that was resumed late: MongoDB kept
   // being used, so it has every card the copy has and more.
