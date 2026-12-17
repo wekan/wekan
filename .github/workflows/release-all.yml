@@ -1027,7 +1027,13 @@ jobs:
             -v "$(pwd)/releases:/releases:ro" \
             -v "$(pwd)/Dockerfile:/Dockerfile:ro" \
             -w /bundle/programs/server \
-            debian:trixie-slim bash /releases/install-node-for-arch.sh --modules-only
+            debian:trixie-slim bash -c '
+              cleanup() {
+                rm -rf /tmp/* /tmp/.[!.]* /tmp/..?* 2>/dev/null || true
+              }
+              trap cleanup EXIT
+              bash /releases/install-node-for-arch.sh --modules-only
+            '
 
       - name: Check the binaries the arm64 bundle needs exist
         if: steps.preflight.outputs.skip != 'true'
