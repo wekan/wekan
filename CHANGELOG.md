@@ -11,6 +11,8 @@ Jira JSON import and export now preserve cleared URL fields
 so an empty address stays distinct from a field missing from the issue.
 Maintainers can compare recovered packages and checksum files with the
 published GitHub release before deciding which files still need uploading.
+**Sandstorm** repairs legacy account indexes that could leave a restored
+grain stuck on “WeKan is starting”.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

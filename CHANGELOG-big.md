@@ -104,6 +104,18 @@ Which databases WeKan supports
 so an empty address stays distinct from a field missing from the issue.
 Maintainers can compare recovered packages and checksum files with the
 published GitHub release before deciding which files still need uploading.
+**Sandstorm** repairs legacy account indexes that could leave a restored
+grain stuck on “WeKan is starting”.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3d03b51db491d8a3550b387c1c6fad6475552dbf">Repair legacy account indexes before Sandstorm login starts</a>. Thanks to xet7.</summary>
+
+Older SQLite databases could omit the sparse option on account indexes.
+FerretDB then rejected the Sandstorm identity index with error 85 and
+Meteor exited before serving the grain. The launcher now runs the same
+selective repair as the Snap before loading Meteor. It preserves uniqueness
+and leaves custom indexes alone.
+</details>
 
 This release adds the following release check:
 
