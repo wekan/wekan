@@ -1,4 +1,4 @@
-import { validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
+import { jiraTextValue, validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
 import { jiraCascadeChoice } from './jiraCascadingSelect.js';
 import { importedPortableAttachments } from './portableAttachments.js';
 import cardKinds from './cardKinds.js';
@@ -270,10 +270,10 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     nameCounts.set(name, (nameCounts.get(name) || 0) + 1);
   }
   Object.keys(fields).filter(key => customFieldKeys.has(key)).forEach(key => {
-    const sourceValue = fields[key];
     const metadata = schema?.[key];
     const typed = Object.entries(JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS).find(([, spec]) =>
       jiraCustomFieldSchemaMatches(metadata, spec))?.[0];
+    const sourceValue = jiraTextValue(typed, fields[key]);
     let value;
     if (sourceValue === null && ['number', 'date', 'jiraDateTime', 'jiraUrl', 'jiraSingleLine'].includes(typed)) {
       value = null;

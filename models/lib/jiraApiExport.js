@@ -1,4 +1,4 @@
-import { validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
+import { jiraTextValue, validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
 import { jiraCascadeSelection } from './jiraCascadingSelect.js';
 import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkExporter } from './apiAttachmentExport.js';
 import { wekanAttachmentLinkExporter } from './portableAttachments.js';
@@ -74,7 +74,7 @@ function jiraOptionMatches(options, name) {
 
 function jiraCustomFieldValue(value, target, cloud) {
   const { type, allowedValues, required } = target;
-  const emptyText = value === '' && (type === 'text' || type === 'jiraUrl');
+  const emptyText = type === 'text' && value === '';
   if (emptyText || (value === null && ['text', 'number', 'date', 'jiraDateTime', 'jiraUrl', 'jiraRichText'].includes(type))) {
     return required === false ? null : undefined;
   }
@@ -151,7 +151,7 @@ function jiraCustomFieldAssignments(values, targets, fields, cloud) {
     const [target] = candidatesForField;
     const entries = candidates.get(target.id) || [];
     const exactType = expected === target.type;
-    entries.push({ value: jiraCustomFieldValue(value, target, cloud), type: target.type, exactType });
+    entries.push({ value: jiraCustomFieldValue(jiraTextValue(target.type, value), target, cloud), type: target.type, exactType });
     candidates.set(target.id, entries);
   }
   return [...candidates].flatMap(([id, entries]) => {

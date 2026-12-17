@@ -32,3 +32,8 @@ export function jiraChoiceSchema(kind, type) {
   if (kind === 'jiraCascade') return 'CustomField::Hierarchy::Item';
   if (['jiraSelect', 'jiraMultiSelect', 'jiraRadio', 'jiraCheckboxes', 'jiraLabels'].includes(kind)) return 'CustomOption';
 }
+
+// A cleared URL editor yields an empty string. Preserve missing fields as missing.
+export function jiraTextValue(kind, value) {
+  return kind === 'jiraUrl' && value === '' ? null : value;
+}

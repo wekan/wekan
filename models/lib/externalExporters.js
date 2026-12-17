@@ -1,6 +1,6 @@
 import { availableForNamedMapping } from './systemFieldMappings.js';
 import { pairedExportName } from './openProjectFieldNames.js';
-import { jiraChoiceSchema, jiraPortableFieldType, validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
+import { jiraChoiceSchema, jiraPortableFieldType, jiraTextValue, validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
 import { PORTABLE_CUSTOM_FIELD_TYPES, SCOPED_PORTABLE_CUSTOM_FIELD_TYPES, portableCurrencyCode, portableCustomFieldDisplay, portableStringTemplateSettings, isPortableStringTemplateValue } from './importedTaskPlan.js';
 import { jiraCascadeSelection } from './jiraCascadingSelect.js';
 import { jiraComponentMetadata } from './jiraProjectComponents.js';
@@ -443,9 +443,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         continue;
       }
       if (jiraTextKind) {
-        if (value === null || (typeof value === 'string' && (value || jiraTextKind === 'jiraRichText' || jiraTextKind === 'jiraSingleLine'))) {
+        if (value === null || typeof value === 'string') {
           customFieldTypes[name] = settings?.openProjectLink ? 'openProjectLink' : jiraTextKind;
-          customFields[name] = value;
+          customFields[name] = jiraTextValue(jiraTextKind, value);
         }
         continue;
       }
