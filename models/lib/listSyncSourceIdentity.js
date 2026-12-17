@@ -406,8 +406,12 @@ function plannedApiImportSource(type, url, projectKey) {
   catch (_) { return undefined; }
 }
 
-function isProjectStatusMapping(source) {
-  return ['jira', 'openproject'].includes(source?.type) && Boolean(source.statusId) && !source.filterId;
+// Only mutually exclusive filters can transfer a card between lists.
+// Saved queries and whole repositories may overlap independent mappings.
+function projectMappingId(source) {
+  if (['jira', 'openproject'].includes(source?.type) && !source.filterId) return source.statusId;
+  if (['github', 'gitlab', 'gitea', 'forgejo'].includes(source?.type)) return source.filterId;
+  return undefined;
 }
 
-module.exports = { validOneNoteMappingId, isProjectStatusMapping, msListsSyncTargetPattern, validMsListsSyncTarget, validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource, mappedListSourceKeyPattern, syncDetailSourceKey, zenkitCollectionStageKeyPattern, taigaProjectStatusKeyPattern, taigaSyncSourceUrls };
+module.exports = { validOneNoteMappingId, projectMappingId, msListsSyncTargetPattern, validMsListsSyncTarget, validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource, mappedListSourceKeyPattern, syncDetailSourceKey, zenkitCollectionStageKeyPattern, taigaProjectStatusKeyPattern, taigaSyncSourceUrls };

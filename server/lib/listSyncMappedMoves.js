@@ -13,9 +13,13 @@ import { assertNoPendingListSyncOperation } from '/server/lib/listSyncOperations
 const { assignedOnlyCardScope } = require('/models/lib/boardCardScope');
 const { listCan } = require('/models/lib/listPermissions');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
-const { normalizeSyncSource, syncSourceKey, mappedListSourceKeyPattern, taigaSyncSourceUrls, isProjectStatusMapping } = require('/models/lib/listSyncSourceIdentity');
+const { normalizeSyncSource, syncSourceKey, mappedListSourceKeyPattern, taigaSyncSourceUrls, projectMappingId } = require('/models/lib/listSyncSourceIdentity');
 
 const projectLeasePrefixes = {
+  github: 'github-repository:',
+  gitlab: 'gitlab-project:',
+  gitea: 'gitea-repository:',
+  forgejo: 'forgejo-repository:',
   jira: 'jira-project:',
   openproject: 'openproject-project:',
   azuredevopsapi: 'azure-project:',
@@ -53,7 +57,10 @@ function mappedTarget(source) {
   if (!Object.hasOwn(projectLeasePrefixes, source?.type)) return;
   try {
     const normalized = normalizeSyncSource(source);
-    if (isProjectStatusMapping(normalized)) return normalized.projectKey + '/' + normalized.statusId;
+    const mapping = projectMappingId(normalized);
+    // Keep nested repository paths together as one lease and mapping group.
+    if (mapping) return encodeURIComponent(normalized.projectKey) + '/' + mapping;
+    if (['github', 'gitlab', 'gitea', 'forgejo'].includes(source.type)) return;
     const target = normalized.projectKey;
     if (source.type === 'basecamp' && target.split('/').length !== 2) return;
     if (source.type === 'vikunjaapi' && target.includes('/rule-')) return;
@@ -127,7 +134,7 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
   const listGuardForTarget = listGuard(list);
   const group = mappingGroup(list.syncSource.type, target);
   // Scope-specific keys exclude separate whole-project or whole-team cards.
-  const projectStatus = isProjectStatusMapping(list.syncSource);
+  const projectMapping = projectMappingId(list.syncSource);
   const mappedKeys = mappedListSourceKeyPattern(sourceKey);
   const sourceKeyMatch = mappedKeys ? { $regex: mappedKeys } : sourceKey;
   const position = {
@@ -164,9 +171,9 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
   const byOriginList = new Map();
   for (const [externalId, linked] of byExternalId) {
     // An issue can match one value of each YouTrack workflow field at the
-    // same time. Jira and OpenProject also share a key with independent
+    // same time. Status and milestone mappings share a key with independent
     // whole-project and saved-query lists. Only sibling mappings can move.
-    const cards = projectStatus || list.syncSource.type === 'youtrackapi'
+    const cards = projectMapping || list.syncSource.type === 'youtrackapi'
       ? linked.filter(card => relatedLists.has(card.listId)) : linked;
     if (!cards.length || cards.some(card => card.listId === list._id)) continue;
     const [card] = cards;

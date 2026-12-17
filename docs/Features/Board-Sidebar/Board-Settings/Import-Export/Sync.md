@@ -108,6 +108,13 @@ issue pages and selects issues assigned to the configured milestone ID.
 Use `owner/repo@none` for issues without a milestone. Sync stops if the
 server omits the milestone field. GitLab, Gitea and Forgejo all offer
 `milestone=none` in the milestone lookup.
+For GitHub, GitLab, Gitea and Forgejo, use the same repository path
+or project ID for every milestone mapping. When an issue changes
+milestone, the destination list moves the existing card on its next
+Sync. This includes issues moving to or from the list for issues without
+a milestone. A missing issue stays in its current list until a mapped
+destination confirms it. Whole-repository lists keep independent cards.
+
 For GitHub, GitLab, Gitea and Forgejo, enter a token and use
 **List what can be imported** to display repositories the token can
 list. GitLab lookup lists projects the account belongs to. You can

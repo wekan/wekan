@@ -188,18 +188,25 @@ describe('Jira and OpenProject mapped status List Sync', function () {
     });
   }
 
-  for (const type of ['jira', 'openproject']) {
-    it('moves a ' + type + ' card after a confirmed status change', async function () {
+  for (const type of ['jira', 'openproject', 'github', 'gitlab', 'gitea', 'forgejo']) {
+    const repository = !['jira', 'openproject'].includes(type);
+    const field = repository ? 'milestone' : 'status';
+    it('moves a ' + type + ' card after a confirmed ' + field + ' change', async function () {
       if (!Meteor.isAppTest) this.skip();
       const [actor, boardId, lane, readyList, doneList, queryList] = Array.from({ length: 6 }, () => Random.id());
       const listIds = [readyList, doneList, queryList];
       const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
       const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
-      const projectKey = type === 'jira' ? 'P' : '17';
+      const projectKey = repository ? (type === 'gitlab' ? 'org/sub/repo' : 'org/repo') : type === 'jira' ? 'P' : '17';
       let visible = true;
-      let statusId = '11';
+      let statusId = repository ? 'none' : '11';
       let title = 'Prepare release';
       const fetchers = { [type]: async source => {
+        if (repository) {
+          if (!visible || (source.filterId && source.filterId !== statusId)) return [];
+          return [{ id: 51, iid: 51, number: 51, title, state: 'open',
+            milestone: statusId === 'none' ? null : { id: 12, number: 12, title: 'Release' } }];
+        }
         const matches = visible && (!source.statusId || source.statusId === statusId);
         if (type === 'jira') {
           const issues = matches ? [{ id: '51', key: 'P-51', fields: {
@@ -220,7 +227,7 @@ describe('Jira and OpenProject mapped status List Sync', function () {
         await Boards.rawCollection().insertOne({ _id: boardId, title: 'Status mappings', permission: 'private', archived: false,
           members: [{ userId: actor, isAdmin: true, isActive: true }] });
         await Swimlanes.rawCollection().insertOne({ _id: lane, boardId, title: 'Work', archived: false, sort: 0 });
-        const filters = [{ statusId: '11' }, { statusId: '12' }, { filterId: '21' }];
+        const filters = repository ? [{ filterId: 'none' }, { filterId: '12' }, {}] : [{ statusId: '11' }, { statusId: '12' }, { filterId: '21' }];
         for (const [index, listId] of listIds.entries()) {
           await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
           await as(() => Meteor.server.method_handlers.setListSyncSource.call(invocation, listId, {
