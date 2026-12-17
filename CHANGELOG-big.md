@@ -101,13 +101,24 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** **Taiga** imports suggest status mappings and leave mixed
-lists blank. The first Sync applies renames from **Taiga, YouTrack and
-Microsoft Lists** to existing cards. The recovered v13.67 and
+lists blank. The first Sync applies renames from **Taiga, YouTrack,
+Zenkit and Microsoft Lists** to existing cards. The recovered v13.67 and
 v13.68 FreeBSD ARM64 packages, v13.67 Linux ARM64 ZIP and both v13.67
 glibc AppImages passed startup checks. The v13.67 Linux amd64 and ARM64
 single-file executables each passed all 22 Chromium checks.
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f3b9db72671409d5acef2353f922c052b58ab5ee">Apply Zenkit edits on the first Sync after import</a>. Thanks to xet7.</summary>
+
+New Zenkit API imports remember the original text, dates and imported
+labels. A Meteor test with 101 simulated entries verified that a rename
+and a cleared due date updated the same card. The card kept its local
+label and dependency when it disappeared from the response and returned
+in a different stage with the same name.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/add5b556414f3487993f9f9fbe0f3c3d8afbba59">Apply Microsoft Lists edits on the first Sync after import</a>. Thanks to xet7.</summary>
