@@ -102,14 +102,25 @@ Which databases WeKan supports
 
 **In short:** **Taiga** imports suggest status mappings and leave mixed
 lists blank. The first Sync applies renames from **Jira, OpenProject,
-Azure DevOps, KanbanFlow, Taiga, YouTrack, Zenkit and Microsoft Lists**
-to existing cards.
+Azure DevOps, KanbanFlow, Taiga, TickTick, YouTrack, Zenkit and
+Microsoft Lists** to existing cards.
 The recovered v13.67 and v13.68 FreeBSD ARM64 packages, v13.67 Linux
 ARM64 ZIP and both v13.67 glibc AppImages passed startup checks.
 The v13.67 Linux amd64 and ARM64
 single-file executables each passed all 22 Chromium checks.
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/03d82631854c9b8ecd9890de80d5e89e6f69c918">Keep local notes when imported TickTick tasks move</a>. Thanks to xet7.</summary>
+
+New TickTick imports save the original task values for the first Sync.
+A Meteor test with simulated responses verified that a renamed task
+moved between same-name columns with its original card ID and local
+description. It also checked that clearing the due date and completing
+the task worked together and that an unassigned task stayed in Tasks.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/54b39edec92c9fece043a49e4a086fcab3eeaa3e">Keep local edits when imported Azure DevOps work items move</a>. Thanks to xet7.</summary>
