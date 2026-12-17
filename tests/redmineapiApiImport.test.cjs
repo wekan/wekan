@@ -354,3 +354,25 @@ test('Redmine priority mappings check active priorities, issue scope and sibling
     await assert.rejects(fetchForSync(credentials, bad, request), /Choose a Redmine/);
   }
 });
+
+test('Redmine priority outages leave independent mappings available without widening priority Sync', async () => {
+  const { fetchForSync, listSyncRedmineStatuses } = await import('../models/lib/apiImport/redmineapi.js');
+  const credentials = { url: 'https://redmine.example', token: 'fixture' };
+  let status;
+  const request = async address => {
+    const path = new URL(address).pathname;
+    if (path === '/projects/5.json') return { project: { id: 5, name: 'Demo', trackers: [{ id: 7, name: 'Bug' }] } };
+    if (path === '/issue_statuses.json') return { issue_statuses: [{ id: 1, name: 'Open' }] };
+    assert.equal(path, '/enumerations/issue_priorities.json');
+    if (status) throw Object.assign(new Error('Priority lookup failed'), { status });
+    return { issue_priorities: [{ id: 4, name: 'High', active: 'false' }] };
+  };
+  const lookup = () => listSyncRedmineStatuses(credentials, '5', request);
+  const sync = () => fetchForSync(credentials, '5/priority-4', request);
+  for (status of [403, 404, 408, 429, 503, undefined]) {
+    assert.deepEqual((await lookup()).map(row => row.id), ['5/1', '5/tracker-7']);
+    await assert.rejects(sync, status ? /Priority lookup failed/ : /did not confirm the selected priority/);
+  }
+  status = 401;
+  await assert.rejects(lookup, /Priority lookup failed/);
+});

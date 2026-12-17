@@ -100,9 +100,15 @@ async function readStatusCatalog(credentials, request) {
 
 const validScopeId = id => (typeof id === 'string' || Number.isSafeInteger(id)) && validId(id);
 
+function optionalCatalogFailure(error) {
+  const status = error?.status;
+  if ([403, 404, 408, 429].includes(status) || (status >= 500 && status < 600)) return undefined;
+  throw error;
+}
+
 async function readPriorities(credentials, request) {
   const catalog = await get(credentials, request, 'enumerations/issue_priorities');
-  return scopeRows(catalog?.issue_priorities, 'priority').filter(row => row.active !== false);
+  return scopeRows(catalog?.issue_priorities, 'priority').filter(row => row.active === undefined || row.active === true);
 }
 
 function projectTrackers(project) {
@@ -121,11 +127,9 @@ export async function listSyncRedmineStatuses(credentials, projectId, request) {
   const project = await readProject(credentials, request, projectId, true);
   const statuses = await readStatusCatalog(credentials, request);
   if (!statuses) throw new Error('Redmine returned an invalid status catalog');
-  const priorities = await readPriorities(credentials, request).catch(error => {
-    // Older servers and restricted accounts may only expose status and tracker lists.
-    if ([403, 404].includes(error?.status)) return [];
-    throw error;
-  });
+  // The chooser can still offer status and tracker mappings. Fetching a
+  // priority list itself always requires a confirmed catalog.
+  const priorities = await readPriorities(credentials, request).catch(optionalCatalogFailure) ?? [];
   return statuses.filter(status => typeof status.name === 'string' && status.name.trim())
     .map(status => ({ id: projectId + '/' + status.id, name: status.name.trim() }))
     .concat(projectTrackers(project).filter(row => typeof row.name === 'string' && row.name.trim())
@@ -171,13 +175,8 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
   const result = { project, issues, ...(forSync && priorityId ? { syncPriorityId: priorityId } : {}), ...(forSync && trackerId ? { syncTrackerId: trackerId } : {}), ...(forSync && statusId ? { syncStatusId: statusId } : {}) };
   if ((!fields?.length || fields.includes('dates') || fields.includes('dueComplete')) &&
       issues.some(issue => validId(issue.status?.id))) {
-    const statuses = scopedStatuses || await readStatusCatalog(credentials, request).catch(error => {
-      const status = error?.status;
-      // The status catalog is optional. Keep the issue data and let Sync
-      // retain the previous completion flag until the catalog is available.
-      if ([403, 404, 408, 429].includes(status) || (status >= 500 && status < 600)) return undefined;
-      throw error;
-    });
+    // Retain the previous completion flag until the catalog is available.
+    const statuses = scopedStatuses || await readStatusCatalog(credentials, request).catch(optionalCatalogFailure);
     if (statuses?.every(status => typeof status.is_closed === 'boolean')) {
       result.issueStatuses = statuses.map(({ id, is_closed }) => ({ id, is_closed }));
     }
