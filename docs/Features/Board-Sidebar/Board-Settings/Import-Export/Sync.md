@@ -151,7 +151,9 @@ beside each WeKan list. Direct API imports suggest these IDs in List Sync
 and Board Settings, even for columns with identical names. Editing the
 fetched JSON clears the suggestions. Each mapping reads one column across
 its swimlanes. When a task changes to another mapped column, the destination
-sync moves the existing card and keeps its local checklist. A whole-board
+sync moves the existing card and keeps its local checklist. New API imports
+remember the original title and description, so the first Sync can apply
+a rename or description edit made along with the move. A whole-board
 mapping for the same source blocks new column mappings. Import and Sync
 stop before applying changes if a requested continuation page is missing
 or ambiguous, a cursor repeats, or the page limit is reached with more

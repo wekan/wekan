@@ -10,13 +10,98 @@ import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
-import { fetchForSync } from '/models/lib/apiImport/kanbanflow';
+import { fetch as fetchBoard, fetchForSync } from '/models/lib/apiImport/kanbanflow';
 import { syncOneList } from '/server/listSync';
 
 const { apiSyncCredentials } = require('/models/lib/apiSyncSources');
 
 describe('KanbanFlow mapped column List Sync', function () {
   this.timeout(60000);
+
+  it('moves a renamed imported task from a continuation page on first Sync', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    const actor = Random.id();
+    const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
+    const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
+    const call = (name, ...args) => as(() => Meteor.server.method_handlers[name].call(invocation, ...args));
+    const board = { _id: 'release', name: 'Release project',
+      columns: [{ uniqueId: 'ready', name: 'Review' }, { uniqueId: 'done', name: 'Review' }],
+      swimlanes: [{ uniqueId: 'a', name: 'Alpha' }, { uniqueId: 'b', name: 'Beta' }] };
+    const task = { _id: 'work', name: 'Release notes', description: '' };
+    let moved = false;
+    let pages = 0;
+    const request = async address => {
+      const { pathname, searchParams } = new URL(address);
+      if (pathname === '/api/v1/board') return board;
+      if (pathname === '/api/v1/users' || pathname.endsWith('/comments')) return [];
+      assert.equal(pathname, '/api/v1/tasks');
+      if (searchParams.has('startTaskId')) {
+        assert.equal(searchParams.get('columnId'), 'done');
+        assert.equal(searchParams.get('swimlaneId'), 'b');
+        assert.equal(searchParams.get('startTaskId'), task._id);
+        pages++;
+        return [{ columnId: 'done', swimlaneId: 'b', tasks: [{ ...task }] }];
+      }
+      return [
+        { columnId: 'ready', swimlaneId: 'b', tasks: moved ? [] : [{ ...task }] },
+        { columnId: 'done', swimlaneId: 'a', tasks: [{ _id: 'other', name: 'Other lane' }] },
+        { columnId: 'done', swimlaneId: 'b', tasks: [{ _id: 'first', name: 'First page' }],
+          tasksLimited: moved, nextTaskId: task._id },
+      ];
+    };
+    const snapshot = await fetchBoard({ token: 'fixture' }, board._id, request);
+    let boardId;
+    const listIds = [];
+    try {
+      await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'kf-' + actor, profile: {} });
+      boardId = await call('importBoard', snapshot, { apiImportProject: board._id }, 'kanbanflow', undefined);
+      const lists = await Lists.rawCollection().find({ boardId }).toArray();
+      const mappings = board.columns.map(({ uniqueId }) => {
+        const listId = lists.find(row => row.importSyncStatus?.statusId === uniqueId)._id;
+        listIds.push(listId);
+        return { listId, projectKey: board._id + '/' + uniqueId };
+      });
+      const results = await call('configureBoardSync', boardId, {
+        type: 'kanbanflow', url: '', projectKey: '', token: 'fixture', username: '',
+      }, mappings);
+      assert.deepEqual(results, listIds.map(listId => ({ listId, status: 'list-sync-enabled' })));
+      const original = await Cards.rawCollection().findOne({ boardId, syncExternalId: task._id });
+      assert.equal(original.listId, listIds[0]);
+      const scope = { boardId, cardId: original._id };
+      const checklistId = Random.id();
+      await Checklists.rawCollection().insertOne({ ...scope, _id: checklistId, title: 'Local checklist', sort: 0 });
+      await ChecklistItems.rawCollection().insertOne({ ...scope, _id: Random.id(), checklistId, title: 'Local step', sort: 0, isFinished: true });
+      moved = true;
+      task.name = 'Published notes';
+      task.description = 'Updated upstream';
+      const fetchers = { kanbanflow: (source, credential) =>
+        fetchForSync(apiSyncCredentials(source.type, source, credential), source.projectKey, request, source.fields) };
+      const run = listId => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers }));
+      const origin = await run(listIds[0]);
+      assert.equal(origin.archived, 0, JSON.stringify(origin));
+      assert.equal(pages, 0);
+      const destination = await run(listIds[1]);
+      assert.equal(destination.moved, 1, JSON.stringify(destination));
+      assert.equal(pages, 1);
+      const current = await Cards.rawCollection().findOne({ _id: original._id });
+      assert.equal(current.listId, listIds[1]);
+      assert.equal(current.title, task.name);
+      assert.equal(current.description, task.description);
+      assert.equal(current.swimlaneId, original.swimlaneId);
+      assert.equal(await Cards.rawCollection().countDocuments({ boardId }), 3);
+      assert.equal(await ChecklistItems.rawCollection().countDocuments({ ...scope, checklistId, isFinished: true }), 1);
+    } finally {
+      await ListSyncTargets.rawCollection().deleteMany({ listId: { $in: listIds } });
+      await ListSyncCredentials.rawCollection().deleteMany({ listId: { $in: listIds } });
+      if (boardId) {
+        for (const collection of [ChecklistItems, Checklists, Cards, Lists, Swimlanes]) {
+          await collection.rawCollection().deleteMany({ boardId });
+        }
+        await Boards.rawCollection().deleteOne({ _id: boardId });
+      }
+      await Meteor.users.rawCollection().deleteOne({ _id: actor });
+    }
+  });
 
   it('moves a task by board and column ID while keeping its local checklist', async function () {
     if (!Meteor.isAppTest) this.skip();

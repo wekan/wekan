@@ -304,7 +304,7 @@ export class KanboardCreator {
       };
       // Keep the values read by the API import
       // so the normal three-way merge can distinguish a rename from a local edit.
-      if (['taiga', 'youtrackapi', 'mslistsapi', 'zenkit'].includes(cardToCreate.syncSourceType)) {
+      if (['taiga', 'youtrackapi', 'mslistsapi', 'zenkit', 'kanbanflow'].includes(cardToCreate.syncSourceType)) {
         cardToCreate.syncLastSource = {
           title: plan.card.title,
           // Keep explicit clears ('') distinct from missing or invalid dates.
