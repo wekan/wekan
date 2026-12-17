@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/277119ee9318ed15daa2ae71f57c83367fe3e881">Keep Jira radio buttons and checkboxes distinct from same-name dropdowns</a>. Thanks to xet7.</summary>
+
+Jira JSON preserves the original control type when a card is exported
+and reimported. API export matches each control to its own destination
+options. If multiple writable fields have the same title and type,
+WeKan skips the ambiguous field and exports the others.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/fb1ffdf998149b6eae99e3f2f42a410242f5a815">Apply Redmine changes when an imported issue moves before first Sync</a>. Thanks to xet7.</summary>
 
 An imported issue keeps its card ID and local notes when it changes
