@@ -104,8 +104,18 @@ Which databases WeKan supports
 ARMHF. Sixteen more v13.67 ZIPs and two 32-bit Linux AppImages are ready
 for testing. The recovered macOS Bun ZIPs and standalone executables
 passed browser and connection tests on Apple Silicon and under Rosetta.
+Twelve recovered Snaps passed file checks and await Linux startup tests.
 
 This release improves recovery of missing packages:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4584a44dd733576b643f3cba9171aefe2914b52b">Verify recovered WeKan and Ondra Snaps against their release ZIPs</a>. Thanks to xet7.</summary>
+
+The offline verifier checks package metadata, desktop launchers and the
+size and contents of application files. Both v13.67 variants passed on
+all six target architectures. We also verified their SHA-256 files.
+Testing under strict confinement on Linux is still pending.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/add4c3f01e4f725072af719d3d7b0cbac1179f79">Recover v13.67 ARMHF and i686 AppImages for Linux testing</a>. Thanks to xet7.</summary>
