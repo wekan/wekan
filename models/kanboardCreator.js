@@ -304,14 +304,13 @@ export class KanboardCreator {
       };
       // Keep the values read by the API import
       // so the normal three-way merge can distinguish a rename from a local edit.
-      if (['taiga', 'youtrackapi', 'mslistsapi'].includes(cardToCreate.syncSourceType)) {
+      if (['taiga', 'youtrackapi', 'mslistsapi', 'zenkit'].includes(cardToCreate.syncSourceType)) {
         cardToCreate.syncLastSource = {
           title: plan.card.title,
-          // Graph supplies UTC timestamps, an empty string for a cleared
-          // date, and no key when a column was absent from the response.
-          ...(cardToCreate.syncSourceType === 'mslistsapi' && typeof task.startDate === 'string'
+          // Keep explicit clears ('') distinct from missing or invalid dates.
+          ...(typeof task.startDate === 'string'
             ? { startDate: task.startDate } : {}),
-          ...(cardToCreate.syncSourceType === 'mslistsapi' && typeof task.dueDate === 'string'
+          ...(typeof task.dueDate === 'string'
             ? { dueDate: task.dueDate } : {}),
           ...(typeof task.due_complete === 'boolean' ? { dueComplete: task.due_complete } : {}),
           ...(typeof task.description === 'string' ? { description: plan.card.description } : {}),
@@ -327,7 +326,7 @@ export class KanboardCreator {
         const label = name && (board.labels || []).find(l => l.name === name);
         if (label) cardToCreate.labelIds.push(label._id);
       }
-      if (cardToCreate.syncSourceType === 'youtrackapi' && cardToCreate.labelIds.length) {
+      if (['youtrackapi', 'zenkit'].includes(cardToCreate.syncSourceType) && cardToCreate.labelIds.length) {
         cardToCreate.syncLabelIds = [...cardToCreate.labelIds];
       }
       if (plan.memberIds.length) cardToCreate.members = plan.memberIds;

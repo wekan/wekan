@@ -388,8 +388,9 @@ Completed import, export and sync changes are recorded in the
     WeKan card ID and local data after a source read with reduced visibility.
   - **Zenkit** needs a live API import and List Sync check with a
     collection containing more than one page of entries. Use the
-    `zenkit-import` [live check](releases/live-tests/README.md#zenkit-import-and-sync). Verify a rename
-    updates the existing card and reduced source visibility keeps it.
+    `zenkit-import` [live check](releases/live-tests/README.md#zenkit-import-and-sync).
+    Rename a second-page entry and clear its due date before the first Sync.
+    Confirm the existing card updates and reduced source visibility keeps it.
     Check mappings across multiple category fields, including same-name
     categories and explicitly empty values. Verify that changing the
     category moves the same card between mappings for that field. Check dates, labels,

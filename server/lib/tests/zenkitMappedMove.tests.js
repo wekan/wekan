@@ -8,13 +8,111 @@ import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
-import { fetchForSync } from '/models/lib/apiImport/zenkit';
+import { fetch as fetchZenkit, fetchForSync } from '/models/lib/apiImport/zenkit';
 import { syncOneList } from '/server/listSync';
 
 const { apiSyncCredentials } = require('/models/lib/apiSyncSources');
 
 describe('Zenkit mapped category List Sync', function () {
   this.timeout(60000);
+
+  it('updates a second-page imported entry and links it across stage mappings', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    const actor = Random.id();
+    const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
+    const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
+    const collection = { id: 31, shortId: 'collection-A', name: 'Release project' };
+    const stages = [{ id: 1, name: 'Review' }, { id: 2, name: 'Review' }];
+    const elements = [
+      { uuid: 'progress', name: 'Progress', elementcategory: 6, elementData: { predefinedCategories: stages } },
+      { uuid: 'labels', name: 'Labels', elementcategory: 6 },
+      { uuid: 'start', name: 'Start', elementcategory: 4 },
+      { uuid: 'due', name: 'Due', elementcategory: 4 },
+      { uuid: 'links', name: 'Dependencies', elementcategory: 19 },
+    ];
+    const entry = n => ({ uuid: '00000000-0000-4000-8000-' + String(n).padStart(12, '0'),
+      listId: collection.id, displayString: 'Entry ' + n, progress_categories_sort: [stages[0]] });
+    const first = entry(1);
+    const last = { ...entry(101), progress_categories_sort: [stages[1]], labels_categories_sort: [{ name: 'Old' }],
+      due_date: '2026-12-01', start_date: null };
+    const entries = [first, ...Array.from({ length: 99 }, (_, i) => entry(i + 2)), last];
+    const request = async (address, options) => {
+      const path = '/api/v1/lists/' + collection.shortId;
+      const { pathname } = new URL(address);
+      if (pathname === path) return collection;
+      if (pathname === path + '/elements') return elements;
+      assert.equal(pathname, path + '/entries/filter');
+      const { skip, limit } = options.body;
+      return structuredClone(entries.slice(skip, skip + limit));
+    };
+    const snapshot = await fetchZenkit({ token: 'fixture' }, collection.shortId, request);
+    assert.equal(snapshot.entries.length, 101);
+    let boardId;
+    const listIds = [];
+    try {
+      await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'zenkit-' + actor, profile: {} });
+      boardId = await as(() => Meteor.server.method_handlers.importBoard.call(invocation, snapshot,
+        { apiImportProject: collection.shortId }, 'zenkit', undefined));
+      const read = item => Cards.rawCollection().findOne({ boardId, syncExternalId: item.uuid });
+      const target = await read(first);
+      const original = await read(last);
+      assert.notEqual(original.listId, target.listId);
+      assert.equal(original.labelIds.length, 1);
+      const local = { _id: Random.id(), name: 'Local', color: 'green' };
+      await Boards.rawCollection().updateOne({ _id: boardId }, { $push: { labels: local } });
+      await Cards.rawCollection().updateOne({ _id: original._id }, { $push: { labelIds: local._id } });
+      for (const card of [target, original]) {
+        listIds.push(card.listId);
+        const source = await as(() => Meteor.server.method_handlers.listSyncImportSource.call(invocation, card.listId));
+        assert.equal(source.projectKey, collection.shortId + '/progress/' + listIds.length);
+        await as(() => Meteor.server.method_handlers.setListSyncSource.call(invocation, card.listId, {
+          type: 'zenkit', url: '', projectKey: source.projectKey, token: 'fixture',
+          fields: ['title', 'description', 'startDate', 'dueDate', 'labels', 'dependencies'],
+        }));
+      }
+      const fetchers = { zenkit: (source, credential) =>
+        fetchForSync(apiSyncCredentials(source.type, source, credential), source.projectKey, request) };
+      const run = (listId = original.listId) => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers }));
+      last.displayString = 'Ready for release';
+      last.due_date = null;
+      last.start_date = '2026-12-02T09:00:00+02:00';
+      last.labels_categories_sort = [{ name: 'Approved' }];
+      last.links_references_sort = [{ uuid: first.uuid }];
+      const result = await run();
+      assert.equal(result.created, 0, JSON.stringify(result));
+      const updated = await read(last);
+      assert.equal(updated._id, original._id);
+      assert.equal(updated.title, last.displayString);
+      assert.equal(updated.dueAt, null);
+      assert.equal(updated.startAt.toISOString(), '2026-12-02T07:00:00.000Z');
+      const board = await Boards.rawCollection().findOne({ _id: boardId });
+      assert.deepEqual(board.labels.filter(label => updated.labelIds.includes(label._id)).map(label => label.name).sort(), ['Approved', 'Local']);
+      assert.deepEqual(updated.cardDependencies.map(link => link.cardId), [target._id]);
+      entries.pop();
+      assert.equal((await run()).archived, 0);
+      assert.equal((await read(last)).archived, false);
+      last.progress_categories_sort = [stages[0]];
+      entries.push(last);
+      const moved = await run(target.listId);
+      assert.equal(moved.moved, 1, JSON.stringify(moved));
+      const restored = await read(last);
+      assert.equal(restored.listId, target.listId);
+      assert.equal(restored._id, original._id);
+      assert.ok(restored.labelIds.includes(local._id));
+      assert.deepEqual(restored.cardDependencies.map(link => link.cardId), [target._id]);
+      assert.equal(await Cards.rawCollection().countDocuments({ boardId }), 101);
+    } finally {
+      await ListSyncTargets.rawCollection().deleteMany({ listId: { $in: listIds } });
+      await ListSyncCredentials.rawCollection().deleteMany({ listId: { $in: listIds } });
+      if (boardId) {
+        await Cards.rawCollection().deleteMany({ boardId });
+        await Lists.rawCollection().deleteMany({ boardId });
+        await Swimlanes.rawCollection().deleteMany({ boardId });
+        await Boards.rawCollection().deleteOne({ _id: boardId });
+      }
+      await Meteor.users.rawCollection().deleteOne({ _id: actor });
+    }
+  });
 
   it('moves an entry within one field, preserving local data and an independent mapping', async function () {
     if (!Meteor.isAppTest) this.skip();

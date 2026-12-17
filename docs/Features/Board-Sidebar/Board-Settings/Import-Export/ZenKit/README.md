@@ -66,8 +66,11 @@ Sync moves the existing card. This also works when the field is explicitly
 cleared and the empty value is mapped. Multiple active categories can match
 multiple lists, and mappings from separate fields are independent.
 
-WeKan matches entries by UUID. Save a rename in Zenkit and run Sync again to
-verify that it updates the same card. If an entry becomes unavailable to the
+WeKan matches entries by UUID. New API imports keep the initial title,
+description and dates for comparison on the first Sync. If you rename an
+entry or clear its due date in Zenkit before that Sync, WeKan updates the
+existing card unless the same field has a conflicting local change.
+Sync can remove imported labels while keeping labels added locally. If an entry becomes unavailable to the
 API key, its card stays in WeKan. For pagination verification, run
 [`zenkit-import`](../../../../../../releases/live-tests/README.md) with a
 collection containing more than 100 active entries.

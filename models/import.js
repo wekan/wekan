@@ -191,7 +191,10 @@ Meteor.methods({
         const source = Meteor.isServer && data.apiImportProject === board.list?.shortId &&
           Array.isArray(board.entries) && Array.isArray(board.elements)
           ? plannedApiImportSource(importSource, undefined, data.apiImportProject) : undefined;
-        importedBoard = EXTERNAL_PARSERS.zenkit(importedBoard, { linkedZenkit: !!source });
+        importedBoard = EXTERNAL_PARSERS.zenkit(importedBoard, {
+          linkedZenkit: !!source,
+          syncFields: source ? ['startDate', 'dueDate'] : [],
+        });
         creator = new KanboardCreator(data, importSource);
         if (source) creator.importSyncSource = source;
         break;
