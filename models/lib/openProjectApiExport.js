@@ -8,6 +8,7 @@ import { openProjectDestinationFieldAliases, pairedExportName } from './openProj
 
 import { sameTimestampInstant } from './listSyncIssueDueDates.js';
 import { exportDay, openProjectExportDateType, openProjectExportTextType, planExportDependencies } from './exportFields.js';
+import { availableForNamedMapping } from './systemFieldMappings.js';
 import openProjectDurations from './openProjectDurations.js';
 import openProjectVersions from './openProjectVersions.js';
 import { normalizeTimeEntry, sumHours } from './timeEntries.js';
@@ -68,7 +69,7 @@ export function openProjectExportWorkFields(definitions, { dates = true, customF
   const mappings = new Map();
   for (const { name, remote, type } of workFields) {
     if (!(sourceTimestamps.includes(remote) ? dates : customFields)) continue;
-    const matches = definitions.filter(field => field.type === type && field.name === name && !hasOpenProjectScalarType(field));
+    const matches = definitions.filter(field => field.type === type && field.name === name && availableForNamedMapping(field));
     if (matches.length === 1 && !matches[0].adminOnly) mappings.set(remote, matches[0]._id);
   }
   return mappings;
@@ -944,7 +945,7 @@ export function openProjectExportRelationSource(card, definitions) {
   function read(field) {
     const { name, valid } = OPENPROJECT_TEXT_FIELDS[field];
     const matching = definitions.filter(definition => definition.name === name && definition.type === 'text' &&
-      !definition.adminOnly && !hasOpenProjectScalarType(definition));
+      !definition.adminOnly && availableForNamedMapping(definition));
     if (matching.length !== 1) return undefined;
     const entries = (card.customFields || []).filter(entry => entry._id === matching[0]._id);
     return entries.length === 1 && valid(entries[0].value) ? entries[0].value : undefined;

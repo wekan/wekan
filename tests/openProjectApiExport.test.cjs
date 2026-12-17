@@ -3409,3 +3409,17 @@ test('Jira multiline and single-line fields select different same-name OpenProje
     ({ subject: 'Review', customField1, customField2: 'Summary' })));
   assert.equal(result.skippedWorkFields || 0, 0);
 });
+
+test('API system fields ignore unrelated imported settings even when labels match', async () => {
+  const { openProjectExportWorkFields } = await import('../models/lib/openProjectApiExport.js');
+  const { namedSystemFieldId } = await import('../models/lib/systemFieldMappings.js');
+  const env = { _id: 'env', type: 'text', name: 'Jira environment' };
+  const notes = { ...env, _id: 'notes', settings: { openProjectFormattable: true } };
+  assert.equal(namedSystemFieldId([notes], env.name), undefined);
+  assert.equal(namedSystemFieldId([notes, env], env.name), 'env');
+  assert.equal(namedSystemFieldId([env, { ...env, _id: 'copy' }], env.name), undefined);
+  const duration = { _id: 'duration', type: 'text', name: 'OpenProject scheduled duration' };
+  const custom = { ...duration, _id: 'custom', settings: { jiraSingleLine: true } };
+  assert.equal(openProjectExportWorkFields([custom]).size, 0);
+  assert.deepEqual(openProjectExportWorkFields([custom, duration]), openProjectExportWorkFields([duration]));
+});

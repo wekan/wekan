@@ -617,10 +617,8 @@ Meteor.methods({
       boardIds: boardId, name: { $in: textNames },
       type: 'text', adminOnly: { $ne: true },
     }) : [];
-    const fieldId = name => {
-      const matches = textFields.filter(field => field.name === name);
-      return matches.length === 1 ? matches[0]._id : undefined;
-    };
+    const { namedSystemFieldId } = require('/models/lib/systemFieldMappings');
+    const fieldId = name => namedSystemFieldId(textFields, name);
     const environmentId = fieldId(JIRA_ENVIRONMENT_FIELD);
     const { jiraMappedTextExportValue } = require('/models/lib/listSyncTimeEstimates');
     const resolutionId = fieldId(JIRA_RESOLUTION_FIELD);

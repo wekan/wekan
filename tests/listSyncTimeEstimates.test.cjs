@@ -854,3 +854,27 @@ test('OpenProject source label mappings distinguish empty, omitted and invalid r
   assert.equal(read({ labels: [first, first] }), undefined);
   assert.equal(read({ labels: [first, { href: 'https://example.test/api/v3/labels/2' }] }), undefined);
 });
+
+test('name-based Sync keeps imported custom values separate from system fields', () => {
+  for (const [type, key, name, fieldType, settings, value] of [
+    ['jira', 'jiraEnvironment', 'Jira environment', 'text', { jiraRichText: true }, 'Staging'],
+    ['jira', 'jiraEnvironment', 'Jira environment', 'text', { openProjectFormattable: true }, 'Review'],
+    ['jira', 'jiraWatchCount', 'Jira watcher count', 'number', { jiraTimeField: 'original' }, 0],
+    ['jira', 'jiraWatchCount', 'Jira watcher count', 'number', { openProjectScalarType: 'Integer' }, 1],
+    ['openproject', 'originalEstimate', 'Estimated time (hours)', 'number', { jiraEstimateFieldId: 'customfield_10' }, 5],
+    ['openproject', 'derivedStartDate', 'Derived start date', 'date', { jiraDateOnly: true }, '2028-02-29'],
+    ['openproject', 'derivedStartDate', 'Derived start date', 'date', { jiraDateTime: true }, '2028-02-29'],
+  ]) {
+    const source = { type, fields: [key], writeBack: true };
+    const system = { _id: 'system', name, type: fieldType,
+      ...(key === 'derivedStartDate' ? { settings: { openProjectDerivedDate: true } } : {}) };
+    const custom = { _id: 'custom', name, type: fieldType, settings };
+    assert.throws(() => time.syncTimeMappings(source, [custom]), /exactly one/, JSON.stringify(settings));
+    const mapping = time.syncTimeMappings(source, [custom, system]);
+    assert.equal(mapping[key].localFieldId, 'system');
+    const original = { _id: 'custom', value: fieldType === 'date' ? new Date('2027-01-01') : fieldType === 'number' ? 42 : 'Local' };
+    const updated = time.syncValueChanges({ [key]: value }, { customFields: [original] }, null, mapping);
+    assert.deepEqual(updated.customFields.find(field => field._id === 'custom'), original);
+    assert.ok(updated.customFields.some(field => field._id === 'system'));
+  }
+});

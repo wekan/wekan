@@ -548,6 +548,12 @@ The Jira votes count has its own setting, and WeKan votes stay independent.
 A confirmed empty voter list clears the names. An unavailable or incomplete
 list leaves the previous names in place.
 
+When Sync looks up a system field by name, it skips fields already
+marked as Jira or OpenProject custom fields, time estimates or field
+comments. For example, a Jira multiline custom field renamed to
+**Jira environment** keeps its own value. Provide a separate board-visible
+text field with that name to sync the issue environment.
+
 For Jira, select **Jira watcher count** to mirror the source count into a
 single board-visible number field with that name. Zero is a valid count.
 When Jira omits the count, Sync keeps the previous value. The field is
