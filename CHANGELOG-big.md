@@ -101,7 +101,7 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** The s390x launcher starts under QEMU.
-Sixteen v13.67 ZIPs, eleven single-file executables and two Linux
+Sixteen v13.67 ZIPs, sixteen single-file executables and two Linux
 AppImages are ready for testing. Recovered macOS Bun packages passed
 browser and connection tests on Apple Silicon and under Rosetta.
 Twelve recovered Snaps passed file checks and await Linux startup tests.
@@ -114,6 +114,15 @@ Release inventories now include packages shared with development tools.
 Release All Missing can rebuild absent inventories from v13.31 onward.
 
 This release updates single-file builds and extends v13.67 recovery:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2eb3b47f2ede4e038b30c8009aaf3e373d0c284c">Recover five 32-bit v13.67 single-file executables</a>. Thanks to xet7.</summary>
+
+Release All Missing now tracks Linux ARMHF, ARMv6, generic ARMv7 and
+i386 and Windows x86 executables. All five passed checksum and archive
+checks. The four Linux launchers printed help and version information
+under QEMU. Native startup, sign-in and restart checks remain open.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/b4d22f9dc5dedf2d71d8c5ef29da3964a00ce8af">Fix the s390x single-file startup crash</a>. Thanks to xet7.</summary>
