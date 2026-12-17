@@ -116,6 +116,15 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/997cb5767c02ac0462ebe86bb01626af6cde0cc5">Keep OpenProject version pickers in Jira JSON exports</a>. Thanks to xet7.</summary>
+
+Jira JSON preserves single and multiple version selections and explicit
+clears. It carries version names without OpenProject resource URLs. Mixed
+catalogs keep their labels as ordinary dropdowns.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/a6f823c5d5c353862a735a5096528be485c0a3bf">Match version pickers between Jira and OpenProject during API export</a>. Thanks to xet7.</summary>
 
 Single and multiple version selections use the destination's version IDs.
