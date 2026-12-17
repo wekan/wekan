@@ -165,6 +165,8 @@ export function openProjectExportScalarFields(card, definitions) {
   return (card.customFields || []).flatMap(({ _id, value }) => {
     const field = byId.get(_id);
     if (!field || field.adminOnly || (reservedScalarNames.has(field.name) && !hasOpenProjectScalarType(field))) return [];
+    // A field comment must never populate an ordinary same-name field.
+    if (field.settings?.openProjectCommentKey?.startsWith('customComment')) return [];
     let type = field.type;
     if (type === 'text' && field.settings?.openProjectLink) type = 'link';
     else if (type === 'text' && field.settings?.openProjectFormattable) type = 'formattable';

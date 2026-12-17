@@ -3320,3 +3320,26 @@ test('OpenProject object live check runs the real clients, serializers and plann
   await assert.rejects(run(options), /visible object-valued custom field/);
   assert.equal(await run({ ...options, env: {} }), 'skipped');
 });
+
+test('OpenProject Sync accepts only typed field comments and keeps them out of ordinary API fields', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
+  const parse = (value, property) => parseOpenProject({ _embedded: {
+    schemas: [{ customComment17: property }],
+    elements: [{ id: 1, subject: 'Task', customComment17: value }],
+  } }, undefined, { forSync: true });
+  const property = { name: 'Rationale', type: 'String' };
+  for (const value of ['Reviewed', '', null]) {
+    const result = parse(value, property);
+    assert.deepEqual(result.tasks[0].openProjectScalarSelections.Rationale,
+      { key: 'customComment17', type: 'String', localType: 'text', value });
+    assert.ok(result.openProjectScalarFieldKeys.get(0).has('customComment17'));
+  }
+  for (const [value, schema] of [[false, property], ['x', undefined], ['x', { ...property, location: '_links' }]]) {
+    assert.equal(parse(value, schema).tasks[0].openProjectScalarSelections, undefined);
+  }
+  const field = { _id: 'comment', name: 'Rationale', type: 'text', settings: { openProjectCommentKey: 'customComment17' } };
+  const card = { customFields: [{ _id: 'comment', value: 'Reviewed' }] };
+  assert.deepEqual(openProjectExportScalarFields(card, [field]), []);
+  assert.equal(openProjectExportScalarFields(card, [{ ...field, settings: {} }]).length, 1);
+});

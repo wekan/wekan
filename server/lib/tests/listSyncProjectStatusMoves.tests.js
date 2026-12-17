@@ -3,6 +3,7 @@ import { DDP } from 'meteor/ddp';
 import { Meteor } from 'meteor/meteor';
 import { Random } from 'meteor/random';
 import Boards from '/models/boards';
+import CustomFields from '/models/customFields';
 import Cards from '/models/cards';
 import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
@@ -25,6 +26,7 @@ describe('Jira and OpenProject mapped status List Sync', function () {
       const projectKey = jira ? 'REL' : '17';
       const url = provider === 'Jira Cloud' ? 'https://release.atlassian.net' : 'https://' + type + '.example.test';
       const credentials = { url, token: 'fixture', username: 'operator@example.test' };
+      let rationale = 'Reviewed';
       const item = (id, statusId, title, text) => {
         const name = { 11: 'Review', 12: 'Done', 13: 'Linked' }[statusId];
         const description = provider === 'Jira Cloud' ? { type: 'doc', version: 1, content: [
@@ -33,6 +35,9 @@ describe('Jira and OpenProject mapped status List Sync', function () {
         return jira ? { id: String(id), key: 'REL-' + id, fields: {
           summary: title, description, status: { id: statusId, name },
         } } : { id, subject: title, description: { raw: text },
+          customField17: 3, customComment17: rationale,
+          _embedded: { schema: { customField17: { name: 'Score', type: 'Integer' },
+            customComment17: { name: 'Rationale', type: 'String' } } },
           _links: { status: { href: '/api/v3/statuses/' + statusId, title: name } } };
       };
       const page = rows => jira ? { startAt: 0, total: rows.length, issues: rows } : { _embedded: { elements: rows } };
@@ -56,7 +61,8 @@ describe('Jira and OpenProject mapped status List Sync', function () {
         for (const statusId of ['11', '12']) {
           const listId = lists.find(row => row.importSyncStatus?.statusId === statusId)._id;
           listIds.push(listId);
-          await call('setListSyncSource', listId, { type, ...credentials, projectKey, statusId, fields: ['title', 'description'] });
+          await call('setListSyncSource', listId, { type, ...credentials, projectKey, statusId,
+            fields: ['title', 'description', ...(jira ? [] : ['openProjectHierarchy'])] });
         }
         const [origin, destination] = listIds;
         const original = await Cards.rawCollection().findOne({ boardId, listId: origin });
@@ -81,6 +87,18 @@ describe('Jira and OpenProject mapped status List Sync', function () {
         assert.equal(current.title, jira ? '[REL-51] Released' : 'Released');
         assert.equal(current.description, 'Local note');
         assert.equal(await Cards.rawCollection().countDocuments({ boardId }), jira ? 3 : 2);
+        if (!jira) {
+          const field = await CustomFields.rawCollection().findOne({ boardIds: boardId, name: 'Rationale' });
+          assert.equal(field.settings.openProjectCommentKey, 'customComment17');
+          const comment = async () => (await read()).customFields.find(entry => entry._id === field._id).value;
+          assert.equal(await comment(), 'Reviewed');
+          rationale = 'Approved';
+          await run(destination);
+          assert.equal(await comment(), 'Approved');
+          rationale = null;
+          await run(destination);
+          assert.equal(await comment(), null);
+        }
         description = 'Conflicting remote text';
         const conflict = await run(destination);
         assert.ok(conflict.conflicts?.some(row => row.cardId === original._id && row.field === 'description'),
@@ -90,6 +108,7 @@ describe('Jira and OpenProject mapped status List Sync', function () {
         await ListSyncTargets.rawCollection().deleteMany({ listId: { $in: listIds } });
         await ListSyncCredentials.rawCollection().deleteMany({ listId: { $in: listIds } });
         if (boardId) {
+          await CustomFields.rawCollection().deleteMany({ boardIds: boardId });
           await Cards.rawCollection().deleteMany({ boardId });
           await Lists.rawCollection().deleteMany({ boardId });
           await Swimlanes.rawCollection().deleteMany({ boardId });

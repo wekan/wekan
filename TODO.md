@@ -518,8 +518,9 @@ Completed import, export and sync changes are recorded in the
   [read-only recovery check](releases/live-tests/README.md#openproject-calculation-recovery)
   before correcting a live calculation. Confirm that the next List Sync
   clears the error on the existing card.
-  Add typed API export and write-back for remaining fields whose destination
-  forms permit edits.
+  Verify field comment updates and clears on a live OpenProject workspace.
+  Add typed API export and write-back for field comments and other fields
+  whose destination forms permit edits.
 
 ## Need accounts on the tools, or a running copy of one
 

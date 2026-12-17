@@ -814,6 +814,14 @@ Sync skips those values and keeps the existing card text.
 An explicit null clears the card's scalar value. Missing or invalid values
 leave the current value intact.
 
+Select **Custom Fields** to refresh comments attached to OpenProject
+custom fields. The source schema must identify the comment as a String.
+Sync matches the imported field by name and comment key, such as
+`customComment17`. An explicit null clears the comment. A missing comment
+leaves the card unchanged. These comments sync from OpenProject to WeKan
+only. OpenProject JSON export keeps comments paired with their fields.
+API export skips comments to avoid filling unrelated text fields.
+
 OpenProject board JSON export includes known list, version, and hierarchy
 choices even when no card selects them. Import restores the catalogs without
 assigning choices to cards.

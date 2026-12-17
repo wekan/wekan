@@ -759,6 +759,23 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
         unsupported.push({ path: at + '/' + key, reason: 'Unsupported OpenProject calculated field errors.' });
       }
     }
+    const addScalar = (key, property, value) => {
+      const selection = openProjectScalarSelection(property.type, value);
+      if (!selection) {
+        unsupported.push({ path: `${at}/${key}`, reason: 'Value does not match the OpenProject scalar field type.' });
+        return;
+      }
+      // A clipped value must never become the baseline for the next Sync.
+      if (selection.localType === 'text' && selection.value?.length > MAX_OPENPROJECT_TEXT) {
+        unsupported.push({ path: `${at}/${key}`, reason: `OpenProject text exceeds ${MAX_OPENPROJECT_TEXT} UTF-16 code units.` });
+        return;
+      }
+      scalarSelections[resolvedFieldName(key)] = { ...selection, key };
+      const keys = openProjectScalarFieldKeys.get(index) || new Set();
+      keys.add(key);
+      openProjectScalarFieldKeys.set(index, keys);
+      addField(key, selection.value);
+    };
     customKeys(wp).forEach(key => {
       const value = wp[key];
       const property = schema?.[key];
@@ -767,21 +784,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
         return;
       }
       if (property?.location == null && Object.hasOwn(openProjectScalarLocalTypes, property?.type)) {
-        const selection = openProjectScalarSelection(property.type, value);
-        if (!selection) {
-          unsupported.push({ path: `${at}/${key}`, reason: 'Value does not match the OpenProject scalar field type.' });
-          return;
-        }
-        // A clipped value must never become the baseline for the next Sync.
-        if (selection.localType === 'text' && selection.value?.length > MAX_OPENPROJECT_TEXT) {
-          unsupported.push({ path: `${at}/${key}`, reason: `OpenProject text exceeds ${MAX_OPENPROJECT_TEXT} UTF-16 code units.` });
-          return;
-        }
-        scalarSelections[resolvedFieldName(key)] = { ...selection, key };
-        const keys = openProjectScalarFieldKeys.get(index) || new Set();
-        keys.add(key);
-        openProjectScalarFieldKeys.set(index, keys);
-        addField(key, selection.value);
+        addScalar(key, property, value);
         return;
       }
       if (isOpenProjectCustomFieldObject(value)) {
@@ -795,7 +798,10 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       }
     });
     commentKeys(wp).forEach(key => {
-      if (typeof wp[key] === 'string') addField(key, wp[key], 'String');
+      const property = schema?.[key];
+      if (property?.type === 'String' && property.location == null) {
+        addScalar(key, property, wp[key]);
+      } else if (typeof wp[key] === 'string') addField(key, wp[key], 'String');
     });
     customKeys(links).forEach(key => {
       const link = links[key];

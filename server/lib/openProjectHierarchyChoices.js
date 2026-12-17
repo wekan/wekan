@@ -189,6 +189,9 @@ async function matchingScalarFields(boardId, tasks) {
 function scalarFieldValue(field, selection) {
   const { type, localType, value } = selection;
   if (field.type !== localType) return undefined;
+  const comment = field.settings?.openProjectCommentKey;
+  if ((selection.key.startsWith('customComment') || comment?.startsWith('customComment')) &&
+      comment !== selection.key) return undefined;
   const sourceType = field.settings?.openProjectScalarType;
   if (localType === 'number' && sourceType && sourceType !== type) return undefined;
   if (localType === 'text' && ((type === 'Link') !== Boolean(field.settings?.openProjectLink) ||
