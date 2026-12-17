@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/1b6719bdf517ec105e8b465fd32fe9dd7bc822ae">Keep Jira formatting in multiline custom fields during JSON transfers</a>. Thanks to xet7.</summary>
+
+Whole and streamed Jira exports preserve task IDs, dates and quote
+markers in multiline fields. Board and scoped imports use the field
+schema to retain those markers while removing active markup. Plain
+text fields keep their usual filtering.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/a74fa7a5406842359b6d8f65dfc8272bf761b61f">Match single-line and multiline fields between Jira and OpenProject</a>. Thanks to xet7.</summary>
 
 API and JSON exports map Jira multiline fields to OpenProject Formattable
