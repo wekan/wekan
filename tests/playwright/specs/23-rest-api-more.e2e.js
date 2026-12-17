@@ -394,6 +394,62 @@ test.describe('REST API: rules + card sub-resources + core CRUD', () => {
     expect(findOne('checklists', checklistId)).toBeNull();
   });
 
+  test('checklist item edits record activity and trigger checklist completion rules', async ({ request, user, board }) => {
+    const cardId = listCards(board.boardId, board.listIds[0])[0]._id;
+    const base = `/api/boards/${board.boardId}/cards/${cardId}/checklists`;
+    const headers = authHeaders(user.token);
+    const rule = await request.post(`/api/boards/${board.boardId}/rules`, {
+      headers,
+      data: {
+        title: 'Turn completed cards red',
+        trigger: { activityType: 'completeChecklist', checklistName: '*' },
+        action: { actionType: 'setColor', selectedColor: 'red' },
+      },
+    });
+    expect(rule.status()).toBe(200);
+    const created = await request.post(base, {
+      headers, data: { title: 'Steps', items: ['First', 'Last'] },
+    });
+    expect(created.status()).toBe(200);
+    const { _id: checklistId } = await created.json();
+    const path = `${base}/${checklistId}`;
+    const response = await request.get(path, { headers });
+    expect(response.status()).toBe(200);
+    const [first, last] = (await response.json()).items;
+    const edit = async (item, data) => {
+      const response = await request.put(`${path}/items/${item._id}`, { headers, data });
+      expect(response.status()).toBe(200);
+    };
+    const activities = () => db.find('activities', {
+      checklistId, userId: user.id, activityType: { $nin: ['addChecklist', 'addChecklistItem'] },
+    }).map(activity => activity.activityType).sort();
+    const cardColor = () => findOne('cards', cardId).color;
+
+    await edit(first, { isFinished: 0 });
+    await edit(first, { isFinished: true });
+    expect(activities()).toEqual(['checkedItem']);
+    expect(cardColor()).not.toBe('red');
+    await Promise.all([
+      edit(last, { isFinished: 'true', title: 'Done' }),
+      edit(last, { isFinished: true }),
+    ]);
+    await expect.poll(cardColor).toBe('red');
+    expect(findOne('checklistItems', last._id)).toMatchObject({ title: 'Done', isFinished: true });
+
+    await edit(last, { title: 'Renamed' });
+    await edit(last, { isFinished: 1 });
+    expect(activities()).toEqual(['checkedItem', 'checkedItem', 'completeChecklist']);
+
+    await Promise.all([edit(last, { isFinished: false }), edit(last, { isFinished: false })]);
+    const removed = await request.delete(`${path}/items/${last._id}`, { headers });
+    expect(removed.status()).toBe(200);
+    expect(findOne('checklistItems', last._id)).toBeNull();
+    expect(activities()).toEqual([
+      'checkedItem', 'checkedItem', 'completeChecklist', 'removedChecklistItem',
+      'uncheckedItem', 'uncompleteChecklist',
+    ]);
+  });
+
   // ---- Comments -----------------------------------------------------------
   test('comments: create and list', async ({ request, user, board }) => {
     const listId = board.listIds[0];

@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.63
+  version: v13.64
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -6541,6 +6541,7 @@ definitions:
           - jira
           - openproject
           - ticktickapi
+          - youtrackapi
           - azuredevopsapi
           - mslistsapi
       url:
@@ -10430,6 +10431,9 @@ definitions:
         x-nullable: true
       oidcBtnText:
         type: string
+        x-nullable: true
+      allowDomainInvitations:
+        type: boolean
         x-nullable: true
       mailDomainName:
         type: string
