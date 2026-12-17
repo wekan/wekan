@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/8a067541bb77e0607cc0c119d7eb8b246b2e2268">Keep small paragraphs in Jira Cloud descriptions</a>. Thanks to xet7.</summary>
+
+Card details show small text in panels, lists and expandable sections,
+including disclosures inside tables. Sync preserves the size when you
+edit the text. Tests cover each container, sanitization and rejection
+of unsupported sizes or placements.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/34ec3d1b70f9b0354943c64fe76d2e3cffd6fb1c">Verify milestone changes with Gitea and Forgejo</a>. Thanks to xet7.</summary>
 
 With local Gitea 1.27.3 and Forgejo 17.0.3 servers, assigning and then
