@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/871beeb075cedffd728c0f8ede2849e72b48a90b">Edit Jira Cloud tasks in panels, expandable sections, tables and lists</a>. Thanks to xet7.</summary>
+
+WeKan displays task completion symbols and keeps task lists inside their
+original containers during text edits. Tests cover six placements,
+including panels and disclosures inside tables. Adding prose before a
+panel works. Moving its task list to another panel stops write-back.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/bd887c1f0ffa1fc5906591c4e93d7d8776fd2b00">Edit nested Jira Cloud tasks and tasks with multiple paragraphs</a>. Thanks to xet7.</summary>
 
 Sync preserves parent tasks, paragraph boundaries, IDs and completion
