@@ -263,6 +263,12 @@ details; WeKan's are below.
   Verify both downloads against the staged checksums. The
   [release workflow](https://github.com/wekan/wekan/actions/runs/49811352831)
   skipped this target while the Node.js runtime was unavailable.
+- Recover the v13.65 standard FreeBSD ARM64 ZIP and single-file executable.
+  The [BSD job](https://github.com/wekan/wekan/actions/runs/49989291398/job/154094234080)
+  reported success after skipping the build and upload steps. Once the
+  verified Node.js v26.15.0 runtime is published, run Release All Missing
+  and verify both packages and their SHA-256 files in the
+  [v13.65 release](https://github.com/wekan/wekan/releases/tag/v13.65).
 - Verify native startup and publication of the v13.58 standard Windows
   single-file executables for x64, ARM64 and x86 with Release All Missing.
   The [release smoke jobs](https://github.com/wekan/wekan/actions/runs/49443141739)
