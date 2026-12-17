@@ -237,3 +237,40 @@ test('Release All Missing selects missing BSD targets before planning single-fil
   assert.match(recover, /name: Missing BSD bundles[\s\S]*?needs.plan.outputs.bsd != '\[\]'[\s\S]*?uses: \.\/\.github\/workflows\/bsd.yml[\s\S]*?only: \$\{\{ needs.plan.outputs.bsd \}\}/);
   assert.match(recover, /name: Missing single-file WeKan\n    needs: \[plan, extra-arches, android, bsd\]/);
 });
+
+test('new release scans use the tagged runtime for FreeBSD ARM64 recovery', t => {
+  const dir = fs.mkdtempSync(path.join(ROOT, '.tools', 'tmp', 'bsd-runtime-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, 'gh'), `#!/bin/bash
+case "$1 $2" in
+  'release list') echo v13.67 ;;
+  'release view') echo wekan-13.67-amd64.zip ;;
+  'api repos/example/wekan/contents/Dockerfile?ref=v13.67')
+    [ "$3" = -H ] && [ "$4" = 'Accept: application/vnd.github.raw+json' ] || exit 4
+    [ "$RUNTIME" != unavailable ] || exit 5
+    echo "    NODE_VERSION=$RUNTIME " ;;
+  *) exit 6 ;;
+esac
+`, { mode: 0o755 });
+  const run = (runtime, script = 'expected-assets.sh', args = ['13.67', '--published-assets', 'example/wekan'], input = '') =>
+    spawnSync('bash', ['releases/' + script, ...args], { cwd: ROOT, encoding: 'utf8', input,
+      env: { ...process.env, PATH: dir + ':' + process.env.PATH, RUNTIME: runtime } });
+  const rows = result => {
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.split('\n').filter(line => /^(bsd|single-file) freebsd-arm64 /.test(line));
+  };
+  const expected = ['bsd freebsd-arm64 wekan-13.67-freebsd-arm64.zip sums',
+    'single-file freebsd-arm64 wekan-13.67-freebsd-arm64-single-file sums'];
+  assert.deepEqual(rows(run('v26.15.0')), expected);
+  assert.deepEqual(rows(run('v26.15.0', undefined, undefined, 'wekan-13.67-freebsd-arm64.zip\n')), expected);
+  assert.deepEqual(rows(run('v26.15.1')), []);
+  assert.deepEqual(rows(run('v26.15.1', undefined, undefined, 'wekan-13.67-freebsd-arm64.zip\n')), [expected[0]]);
+  for (const invalid of ['unavailable', 'v26.15.0beta', '']) assert.notEqual(run(invalid).status, 0);
+  const scan = runtime => run(runtime, 'release-missing-scan.sh', ['example/wekan']);
+  const missing = scan('v26.15.0');
+  const other = scan('v26.15.1');
+  assert.equal(missing.status, 0, missing.stderr);
+  assert.equal(other.status, 0, other.stderr);
+  assert.equal(Number(missing.stdout.split(' ')[1]), Number(other.stdout.split(' ')[1]) + 2);
+  assert.notEqual(scan('unavailable').status, 0);
+});

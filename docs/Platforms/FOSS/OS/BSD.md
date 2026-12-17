@@ -112,6 +112,22 @@ are where progress is checked.
 | 3. OpenBSD and NetBSD bundles | wekan/wekan | `bsd.yml` builds them automatically once node-patches has published those binaries |
 | 2, 4, 5 | | planned |
 
+## Recovering skipped FreeBSD ARM64 packages
+
+A hosted BSD job can finish successfully after skipping the build when
+the release's Node.js binary is unavailable. From v13.67 onward, Release
+All Missing reads the Dockerfile at the release tag. For Node.js v26.15.0,
+which has a verified FreeBSD ARM64 recovery build, it checks for both
+the standard ZIP and the single-file executable with their SHA-256 files.
+Publishing that runtime is still necessary for the hosted rebuild.
+
+To inspect the expected packages with an authenticated GitHub CLI, run
+`bash releases/expected-assets.sh 13.67 --published-assets wekan/wekan`
+with the published asset names on standard input, one per line. Omitting
+the repository keeps the inventory offline and skips the tag lookup.
+A failed lookup stops the online scan so it cannot report a complete
+release from incomplete information.
+
 ## See also
 
 - [Single-file WeKan](../../Single-File.md): each BSD bundle becomes one

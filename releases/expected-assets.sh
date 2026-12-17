@@ -44,7 +44,7 @@
 
 set -euo pipefail
 
-v="${1:?usage: expected-assets.sh <version> [--published-assets]   e.g. 10.58}"
+v="${1:?usage: expected-assets.sh <version> [--published-assets [owner/repo]]   e.g. 10.58}"
 
 version_at_least() {
     [ "$(printf '%s\n%s\n' "$1" "$v" | sort -V | head -n1)" = "$1" ]
@@ -138,10 +138,28 @@ staged_freebsd_arm64=false
 case "$v" in
     13.56|13.57|13.58|13.62|13.63|13.64|13.65|13.66)
         staged_freebsd_arm64=true
-        echo "bsd freebsd-arm64 wekan-${v}-freebsd-arm64.zip sums"
-        echo "single-file freebsd-arm64 wekan-${v}-freebsd-arm64-single-file sums"
         ;;
 esac
+
+# The scan, plan and final check run from the recovery checkout. Only the
+# release tag tells us whether the staged FreeBSD runtime fits this bundle.
+# Standalone inventory generation stays offline when no repo is supplied.
+if [ "${2:-}" = --published-assets ] && [ -n "${3:-}" ] && version_at_least 13.67; then
+    [[ "$v" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || exit 2
+    dockerfile=$(gh api "repos/$3/contents/Dockerfile?ref=v$v" -H 'Accept: application/vnd.github.raw+json')
+    node_version=$(sed -nE 's/^[[:space:]]*(ENV[[:space:]]+)?NODE_VERSION=v([0-9]+\.[0-9]+\.[0-9]+)([[:space:]].*)?$/\2/p' <<< "$dockerfile")
+    if ! [[ "$node_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        echo "::error::Cannot determine the Node.js version for v$v from its Dockerfile." >&2
+        exit 1
+    fi
+    if [ "$node_version" = 26.15.0 ]; then
+        staged_freebsd_arm64=true
+    fi
+fi
+if [ "$staged_freebsd_arm64" = true ]; then
+    echo "bsd freebsd-arm64 wekan-${v}-freebsd-arm64.zip sums"
+    echo "single-file freebsd-arm64 wekan-${v}-freebsd-arm64-single-file sums"
+fi
 
 # When the caller supplies the published inventory on stdin, include the
 # single-file outputs with published inputs, published sidecars or known
