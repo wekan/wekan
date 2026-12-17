@@ -130,6 +130,14 @@ report labels.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ee10c8750027640b7a809790f72c74548c88f7f9">Keep invalid Microsoft Lists timestamps from changing card dates</a>. Thanks to xet7.</summary>
+
+Import and Sync ignore impossible dates and timestamps without a time
+zone. An explicit null from SharePoint still clears the date. Write-back
+skips invalid dates while allowing other edits to proceed.
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/be1b5e4333a17b9ecdc4cd800c92aee3ff7012e2">Distinguish Microsoft Lists choices in Board Sync</a>. Thanks to xet7.</summary>
 
 The picker separates same-name columns, long labels and choices named
