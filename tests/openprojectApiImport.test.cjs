@@ -3368,3 +3368,35 @@ test('OpenProject keeps field identities stable when a same-name comment is omit
   assert.deepEqual(planImportedCustomFields([omitted]).fields.map(field => field.settings.openProjectCommentKey),
     ['customField17', 'customField23']);
 });
+
+test('OpenProject JSON restores shared schema names only for complete, unchanged pairs', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const field = 'Risk (customField17)';
+  const comment = 'Risk (customComment17)';
+  for (const mode of ['text', 'empty', 'clear', 'missing', 'renamed']) {
+    const value = mode === 'clear' ? null : mode === 'empty' ? '' : 'Reviewed';
+    const name = mode === 'renamed' ? 'Reason' : comment;
+    const item = {
+      cardId: 'item', title: 'Review',
+      customFields: { [field]: 'High', ...(mode === 'missing' ? {} : { [name]: value }) },
+      customFieldTypes: { [field]: 'dropdown', [name]: 'String' },
+      openProjectCommentKeys: { [field]: 'customField17', [name]: 'customComment17' },
+      openProjectPairNames: { [field]: 'Risk', ...(mode === 'renamed' ? {} : { [name]: 'Risk' }) },
+      openProjectChoiceLinks: { [field]: [{ href: '/api/v3/custom_options/10', title: 'High' }] },
+    };
+    const document = JSON.parse(JSON.stringify(formatters.openproject({ items: [item] })));
+    const [schema] = document._embedded.schemas;
+    const [task] = parseOpenProject(document).tasks;
+    if (mode === 'missing' || mode === 'renamed') {
+      assert.equal(schema.customField1.name, field);
+      assert.equal(schema.customComment1?.name, mode === 'renamed' ? 'Reason' : undefined);
+      continue;
+    }
+    assert.equal(schema.customField1.name, 'Risk');
+    assert.equal(schema.customComment1.name, 'Risk');
+    assert.equal(task.custom_fields['Risk (customField1)'], 'High');
+    assert.equal(task.custom_fields['Risk (customComment1)'], value);
+    assert.equal(task.openProjectPairNames['Risk (customComment1)'], 'Risk');
+  }
+});

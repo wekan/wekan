@@ -1,3 +1,4 @@
+import { pairedExportName } from './openProjectFieldNames.js';
 import { jiraPortableFieldType, validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
 import { PORTABLE_CUSTOM_FIELD_TYPES, SCOPED_PORTABLE_CUSTOM_FIELD_TYPES, portableCurrencyCode, portableCustomFieldDisplay, portableStringTemplateSettings, isPortableStringTemplateValue } from './importedTaskPlan.js';
 import { jiraCascadeSelection } from './jiraCascadingSelect.js';
@@ -409,6 +410,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       }
     }
     const openProjectCommentKeys = Object.create(null);
+    const openProjectPairNames = Object.create(null);
     const openProjectHiddenPrincipalFields = [];
     const openProjectChoiceLinks = Object.create(null);
     const openProjectEmptyChoiceResources = Object.create(null);
@@ -475,6 +477,12 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         }
         continue;
       }
+      // Explicit clears still belong to their original field/comment pair.
+      if (format === 'openproject' && settings?.openProjectCommentKey) {
+        openProjectCommentKeys[name] = settings.openProjectCommentKey;
+        const shared = pairedExportName(field.definition);
+        if (name === field.definition.name && shared !== name) openProjectPairNames[name] = shared;
+      }
       const emptyChoice = format === 'openproject' && (multi ? field.value.length === 0 : type === 'dropdown' && field.value === '');
       if (!emptyChoice && (value === undefined || value === null || value === '')) {
         if (field._id === phaseFieldId && (value === null || value === '')) customFields[name] = null;
@@ -496,9 +504,6 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         if (scalarType) customFieldTypes[name] = scalarType;
         else if (type === 'currency') customFieldTypes[name] = type;
         else if (['dropdown', 'dropdownMultiSelect'].includes(type)) customFieldTypes[name] = type;
-      }
-      if (format === 'openproject' && settings?.openProjectCommentKey) {
-        openProjectCommentKeys[name] = settings.openProjectCommentKey;
       }
       if (format === 'openproject' && (type === 'dropdown' || multi)) {
         // Keep each choice intact, including names containing commas.
@@ -613,6 +618,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         messageId: String(c.email.messageId || '').replace(/^<|>$/g, ''), at: iso(c.email.at),
       } } : {}),
       ...(Object.keys(customFields).length ? { customFields } : {}),
+      ...(Object.keys(openProjectPairNames).length ? { openProjectPairNames } : {}),
       ...(Object.keys(openProjectCommentKeys).length ? { openProjectCommentKeys } : {}),
       ...(Object.keys(customFieldTypes).length ? { customFieldTypes } : {}),
       ...(openProjectHiddenPrincipalFields.length ? { openProjectHiddenPrincipalFields } : {}),

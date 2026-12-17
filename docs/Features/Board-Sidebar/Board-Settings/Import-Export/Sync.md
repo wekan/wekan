@@ -836,7 +836,9 @@ receive the comment.
 
 When a field and its comment share a name, WeKan adds their source keys
 to the board labels to distinguish them. New imports remember the shared
-name for API export to a project with different field numbers. Renaming
+name for API export to a project with different field numbers. OpenProject
+JSON export restores the shared schema name when both original labels
+are present. Empty and cleared comments keep their field pairing. Renaming
 a field in WeKan makes export use the edited name. Older imports without
 the recorded name keep their existing matching behavior.
 

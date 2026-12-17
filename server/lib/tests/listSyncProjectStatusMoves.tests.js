@@ -9,6 +9,7 @@ import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
+import { buildExternalExport } from '/models/lib/externalExporters';
 import { parseOpenProject } from '/models/lib/externalParsers';
 import { planOpenProjectCustomEdits } from '/server/lib/openProjectHierarchyChoices';
 import { syncOneList } from '/server/listSync';
@@ -119,6 +120,15 @@ describe('Jira and OpenProject mapped status List Sync', function () {
           rationale = null;
           await run(destination);
           assert.equal(await comment(), null);
+          const exported = await as(() => buildExternalExport(boardId, 'openproject', ['custom-fields'], { _id: original._id }));
+          const [restored] = parseOpenProject(JSON.parse(JSON.stringify(exported))).tasks;
+          assert.equal(restored.custom_fields.Rationale, null);
+          assert.equal(restored.openProjectCommentKeys.Rationale, restored.openProjectCommentKeys.Score.replace('Field', 'Comment'));
+          const decision = Object.keys(restored.openProjectPairNames).find(name => name.includes('customField'));
+          const reason = decision.replace('customField', 'customComment');
+          assert.equal(restored.openProjectPairNames[reason], 'Decision');
+          assert.equal(restored.custom_fields[decision], 'Yes');
+          assert.equal(restored.custom_fields[reason], 'Reviewed');
         }
         description = 'Conflicting remote text';
         const conflict = await run(destination);

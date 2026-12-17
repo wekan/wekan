@@ -51,3 +51,12 @@ export function openProjectDestinationFieldAliases(schema) {
       schema[other]?.type === schema[key]?.type).length === 1);
   }));
 }
+
+// A disambiguating suffix belongs to the source schema. Only use the
+// recorded shared name while the board still has the generated label.
+export function pairedExportName(field) {
+  const name = field.settings?.openProjectPairName;
+  if (!name) return field.name;
+  const suffix = ' (' + field.settings.openProjectCommentKey + ')';
+  return field.name === name.slice(0, MAX_CUSTOM_FIELD_NAME - suffix.length) + suffix ? name : field.name;
+}

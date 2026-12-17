@@ -603,6 +603,7 @@ export const formatters = {
     const choiceCatalogs = collected.openProjectChoiceCatalogs || [];
     for (const { name } of choiceCatalogs) if (!fieldNames.includes(name)) fieldNames.push(name);
     const commentKeys = new Map(all.flatMap(item => Object.entries(item.openProjectCommentKeys || {})));
+    const pairNames = new Map(all.flatMap(item => Object.entries(item.openProjectPairNames || {})));
     const fieldKeys = new Map();
     const pairs = new Map();
     const usedKeys = new Set();
@@ -660,6 +661,7 @@ export const formatters = {
         : { _links: { self: { href, title } } })];
     }));
     const choiceLink = ({ title, href }) => ({ title, ...(href ? { href } : {}) });
+    const namesByKey = new Map([...fieldKeys].map(([name, key]) => [key, name]));
     const schemas = Object.fromEntries(fieldNames.map(name => {
       const fieldType = fieldTypes.get(name);
       const candidates = linkedTypesByField.get(name);
@@ -667,7 +669,11 @@ export const formatters = {
       let type = schemaTypes.get(fieldType);
       if (linkType && fieldType === 'dropdown') type = linkType;
       if (linkType && fieldType === 'dropdownMultiSelect') type = `[]${linkType}`;
-      return [fieldKeys.get(name), { name, ...(type ? { type } : {}) }];
+      const key = fieldKeys.get(name);
+      const other = key.startsWith('customComment') ? key.replace('Comment', 'Field') : key.replace('Field', 'Comment');
+      const shared = pairNames.get(name);
+      const title = shared && pairNames.get(namesByKey.get(other)) === shared ? shared : name;
+      return [key, { name: title, ...(type ? { type } : {}) }];
     }));
     return {
       ...(has(collected.board?.title) ? { _links: { self: { title: collected.board.title } } } : {}),

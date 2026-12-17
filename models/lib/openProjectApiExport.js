@@ -1,10 +1,10 @@
 import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkExporter } from './apiAttachmentExport.js';
 import { wekanAttachmentLinkExporter } from './portableAttachments.js';
 import { openProjectApiHeaders, openProjectApiPath, confirmsOpenProjectComment, matchesOpenProjectPhase, normalizeOpenProjectTimeEntryLinks, normalizeOpenProjectWorkPackagePaths, readOpenProjectAssignableSprints, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, readOpenProjectCustomPrincipal, readOpenProjectCustomVersion, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
-import { importedCustomFieldName, MAX_CUSTOM_FIELD_NAME, planImportedLinks } from './importedTaskPlan.js';
+import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
-import { openProjectDestinationFieldAliases } from './openProjectFieldNames.js';
+import { openProjectDestinationFieldAliases, pairedExportName } from './openProjectFieldNames.js';
 
 import { sameTimestampInstant } from './listSyncIssueDueDates.js';
 import { exportDay, planExportDependencies } from './exportFields.js';
@@ -159,15 +159,6 @@ const reservedScalarNames = new Set([
   openProjectDurations.OPENPROJECT_BACKLOG_POSITION_FIELD,
   OPENPROJECT_RESPONSIBLE_FIELD,
 ]);
-
-// A disambiguating suffix belongs to the source schema. Only use the
-// recorded shared name while the board still has the generated label.
-function pairedExportName(field) {
-  const name = field.settings?.openProjectPairName;
-  if (!name) return field.name;
-  const suffix = ' (' + field.settings.openProjectCommentKey + ')';
-  return field.name === name.slice(0, MAX_CUSTOM_FIELD_NAME - suffix.length) + suffix ? name : field.name;
-}
 
 function pairedCommentLookup(card, byId) {
   const paired = new Map();
