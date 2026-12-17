@@ -10,7 +10,7 @@ make changes there.
 **Taiga** imports suggest status mappings and leave mixed
 lists blank. The first Sync applies renames from **Jira, OpenProject,
 Azure DevOps, KanbanFlow, Plane, Taiga, TickTick, Todoist, YouTrack,
-Zenkit, Teamwork, MeisterTask, Quire, Businessmap, OneNote,
+Zenkit, Teamwork, MeisterTask, Quire, Businessmap, OneNote, Notion,
 Microsoft Planner and Microsoft Lists** to existing cards.
 Intel Mac ZIPs now include the MongoDB Database Tools, and Mac disk
 images can build without write access to `/Volumes`. BSD and Linux musl
