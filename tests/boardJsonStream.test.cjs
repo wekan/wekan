@@ -410,6 +410,50 @@ function response() {
         type: 'paragraph', content: [{ type: 'text', text: 'Ready', marks: [{ type: 'strong' }] }],
       }],
     });
+    const { formatters } = await import('../models/lib/externalExportFormatters.js');
+    const { parseJira, adfPlainText } = await import('../models/lib/externalParsers.js');
+    const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+    const taskDoc = { type: 'doc', version: 1, content: [{ type: 'taskList', attrs: { localId: 'tasks' }, content: [
+      { type: 'taskItem', attrs: { localId: 'item', state: 'DONE' }, content: [{ type: 'text', text: 'Ready' }] },
+    ] }] };
+    taskDoc.content.push({ type: 'table', content: [{ type: 'tableRow', content: [
+      { type: 'tableHeader', content: [{ type: 'taskList', attrs: { localId: 'more' }, content: [
+        { type: 'taskItem', attrs: { localId: 'next', state: 'TODO' }, content: [{ type: 'text', text: 'Next' }] },
+      ] }] },
+    ] }] });
+    const taskText = jiraTextToMarkdown(taskDoc, adfPlainText);
+    const dirtyTask = taskText.replace('<span ', '<span onclick="bad()" ') + '<script>bad()</script>';
+    const jsonExport = { direction: 'export', source: 'export:jira' };
+    const items = secureTransfer([{ cardId: '1', title: dirtyTask, listTitle: 'Doing', description: dirtyTask,
+      comments: [{ text: dirtyTask }], customFields: { 'Jira environment': dirtyTask, Unrelated: dirtyTask } }], jsonExport);
+    assert.equal(items[0].description, taskText);
+    assert.doesNotMatch(items[0].title + items[0].customFields.Unrelated, /<|bad/);
+    const file = formatters.jira({ board: { title: 'Board' }, lists: [], swimlanes: [], items });
+    const issue = secureTransfer(file.issues[0], jsonExport);
+    assert.equal(issue.fields.description, taskText);
+    assert.equal(issue.fields.environment, taskText);
+    assert.equal(issue.fields.comment.comments[0].body, taskText);
+    const checkedFile = secureTransfer(JSON.parse(JSON.stringify(file)), jsonExport);
+    for (const [source, jiraImportPath] of [['import:jira', undefined], ['import:scoped', ''], ['import:scoped', '/scopedApiDocument']]) {
+      const wrapped = jiraImportPath === '/scopedApiDocument';
+      const uploaded = structuredClone(checkedFile);
+      assert.equal(uploaded.issues[0].fields.description, taskText);
+      if (wrapped) uploaded.issues[0].fields.description = dirtyTask;
+      uploaded.issues[0].fields.summary = dirtyTask;
+      const checked = secureTransfer(wrapped ? { scopedApiDocument: uploaded } : uploaded,
+        { direction: 'import', source, jiraImportPath });
+      const document = wrapped ? checked.scopedApiDocument : checked;
+      const fields = document.issues[0].fields;
+      assert.doesNotMatch(fields.summary, /<|bad/);
+      assert.equal(fields.description, taskText);
+      assert.equal(fields.environment, taskText);
+      assert.equal(fields.comment.comments[0].body, taskText);
+      const parsed = parseJira(document);
+      assert.deepEqual(jiraCloudDescription(parsed.tasks[0].description, null), taskDoc);
+    }
+    const raw = { issues: [{ fields: { description: dirtyTask } }] };
+    assert.doesNotMatch(secureTransfer(raw, { direction: 'import', source: 'import:jira' })
+      .issues[0].fields.description, /<|bad/);
     const codeText = { type: 'text', text: '\n  echo "<done>" | cat\n  url(foo)\n' };
     const paragraph = { type: 'paragraph', content: [{ type: 'text', text: '<b>ordinary</b>' }] };
     const jira = { issues: [{ fields: { description: { type: 'doc', version: 1, content: [

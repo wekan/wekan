@@ -1201,7 +1201,9 @@ extensions or a sublist without a preceding parent task.
 When creating a new issue, Jira Cloud export uses the task markers from
 import to recreate open and completed tasks. Older imports without these
 markers export as ordinary bullets. Sync can still recover their task
-states from the original issue.
+states from the original issue. WeKan's Jira JSON files retain these task
+markers in descriptions, environment fields and comments during export
+and reimport.
 Use `<u>text</u>` for inline underline in either format. On Data Center, use
 `<cite>title</cite>` for an inline citation. A fenced block with the info
 string `noformat` writes back as a literal `{noformat}` block. Explicit Markdown

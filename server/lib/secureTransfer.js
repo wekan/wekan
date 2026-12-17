@@ -13,6 +13,12 @@ const jiraCloudTableMarkers = /^<!-- jira-adf-table(?:-body)?:[A-Za-z0-9%_-]{1,5
 const jiraCellCodeTextPath = /^\/issues\/\d+\/fields\/description((?:\/content\/\d+){5,})\/text$/;
 const ownValue = (object, key) => object && Object.getOwnPropertyDescriptor(object, key)?.value;
 
+// Jira JSON is checked before formatting, as streamed issues or a whole
+// document, and again on import. Only WeKan's Markdown fields carry these
+// markers. Native Jira ADF and unrelated custom fields use normal sanitization.
+const jiraCollectedText = /^\/\d+\/(?:description|comments\/\d+\/text|customFields\/Jira environment)$/;
+const jiraIssueText = /^(?:\/issues\/\d+)?\/fields\/(?:description|environment|comment\/comments\/\d+\/body)$/;
+
 function isJiraCellCodeText(board, path) {
   const match = jiraCellCodeTextPath.exec(path);
   if (!match) return false;
@@ -40,6 +46,8 @@ export function secureTransfer(value, context = {}) {
     ? (context.source === 'import:jira' ? '' : context.jiraImportPath)
     : undefined;
   const jiraImportBoard = jiraImportPath === '/scopedApiDocument' ? ownValue(value, 'scopedApiDocument') : value;
+  const jiraJsonExport = context.direction === 'export' && context.source === 'export:jira';
+  const jiraMarkdownImport = jiraImportPath !== undefined && ownValue(jiraImportBoard, 'wekanTextFormat') === 'markdown';
   try {
     const result = sanitizeTransferValue(value, {
       direction: context.direction || 'import',
@@ -53,8 +61,12 @@ export function secureTransfer(value, context = {}) {
         // its size first and sanitizes the parsed board's fields afterward.
         if (path === '' && context.direction === 'import' &&
             (context.source === 'import:wordpress' || context.source === 'import:blogger')) return input;
-        const jiraDescription = context.direction === 'export' && context.source === 'export:jira-api' &&
+        const jiraJsonText = (jiraJsonExport && (jiraCollectedText.test(path) || jiraIssueText.test(path))) ||
+          (jiraMarkdownImport && path.startsWith(jiraImportPath + '/issues/') && jiraIssueText.test(path.slice(jiraImportPath.length)));
+        const cloudMarkers = jiraJsonText && /data-jira-(?:list-ids|task|cell-block|text-block-id|text-size|text-align|text-indent|panel|expand|status|mention|emoji)=/.test(input);
+        const jiraDescription = cloudMarkers || context.direction === 'export' && context.source === 'export:jira-api' &&
           /^\/\d+\/(?:description|environment|comments\/\d+\/text|customFieldValues\/\d+\/value)$/.test(path);
+        const jiraCloud = cloudMarkers || context.jiraCloud === true;
         // sanitize-html removes comments. Keep the standalone markers the
         // Jira converters need while sanitizing the surrounding markup.
         const jiraMarkers = new Map();
@@ -64,7 +76,7 @@ export function secureTransfer(value, context = {}) {
           return placeholder;
         };
         const text = jiraDescription
-          ? (context.jiraCloud === true
+          ? (jiraCloud
             ? input.replace(jiraCloudTableMarkers, protectMarker)
             : input.replace(jiraWikiBlockMarkers, protectMarker)
               .replace(jiraWikiQuoteMarkers, protectMarker)
@@ -74,8 +86,8 @@ export function secureTransfer(value, context = {}) {
           : input;
         const clean = sanitizeInput(text, {
           allowJiraTextColor: jiraDescription,
-          allowJiraBackgroundColor: jiraDescription && context.jiraCloud === true,
-          allowJiraCloudNodes: jiraDescription && context.jiraCloud === true,
+          allowJiraBackgroundColor: jiraDescription && jiraCloud,
+          allowJiraCloudNodes: jiraDescription && jiraCloud,
         });
         return jiraMarkers.size ? clean.replace(/JIRAMARKUP[0-9a-f-]{36}/g,
           marker => jiraMarkers.get(marker) || marker) : clean;
