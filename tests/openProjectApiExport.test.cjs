@@ -3423,3 +3423,41 @@ test('API system fields ignore unrelated imported settings even when labels matc
   assert.equal(openProjectExportWorkFields([custom]).size, 0);
   assert.deepEqual(openProjectExportWorkFields([custom, duration]), openProjectExportWorkFields([duration]));
 });
+
+test('Jira version pickers and ordinary choices with identical names resolve to distinct OpenProject links', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportChoiceFields } = await import('../models/lib/openProjectApiExport.js');
+  const controls = ['jiraVersion', 'jiraSelect', 'jiraVersions', 'jiraCheckboxes'];
+  const definitions = controls.map((_id, index) => ({
+    _id, name: 'Release', type: index < 2 ? 'dropdown' : 'dropdownMultiSelect',
+    settings: { [_id]: true, dropdownItems: [{ _id: 'src', name: 'Spring' }] },
+  }));
+  const schema = Object.fromEntries(['Version', 'CustomOption', '[]Version', '[]CustomOption'].map((type, i) => [
+    'customField' + (i + 1), { name: 'Release', type, writable: true, required: false, _links: {
+      allowedValues: i % 2 ? [{ href: '/api/v3/custom_options/10', title: 'Spring' }]
+        : { href: '/api/v3/workspaces/5/versions' },
+    } },
+  ]));
+  const saved = [];
+  const cards = ['src', ''].map((id, i) => ({
+    cardId: String(i + 1), title: 'Review', choiceFields: openProjectExportChoiceFields({
+      customFields: controls.map((_id, index) => ({ _id, value: index < 2 ? id : id ? [id] : [] })),
+    }, definitions),
+  }));
+  await createOpenProjectWorkPackages(credentials, '5', cards, async (url, { method, body }) => {
+    if (method === 'GET') {
+      assert.ok(url.endsWith('/api/v3/workspaces/5/versions'));
+      return { _type: 'Collection', total: 1, _embedded: { elements: [
+        { name: 'Spring', _links: { self: { href: '/api/v3/versions/5' } } },
+      ] } };
+    }
+    if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema, payload: body } };
+    saved.push(structuredClone(body._links));
+    return { ...packageResponse(saved.length), _links: { ...packageResponse(saved.length)._links, ...body._links } };
+  });
+  const version = { href: '/api/v3/versions/5' };
+  const option = { href: '/api/v3/custom_options/10' };
+  assert.deepEqual(saved, [
+    { customField1: version, customField2: option, customField3: [version], customField4: [option] },
+    { customField1: { href: null }, customField2: { href: null }, customField3: [], customField4: [] },
+  ]);
+});

@@ -645,6 +645,13 @@ its exact name. WeKan sends the destination version IDs. If a name is
 missing, archived, disabled or ambiguous, the whole field is skipped.
 An empty selection clears only an explicitly optional picker.
 
+When exporting between Jira and OpenProject, version pickers map to
+version fields with the same name and selection count (single or multiple).
+Jira selects, radio buttons and checkboxes map to OpenProject list options.
+A version and a list option can share a name without sharing a destination
+field. WeKan skips mixed OpenProject catalogs containing both versions
+and other resources when exporting to Jira.
+
 Jira radio buttons import as single-select dropdowns, and checkboxes import
 as multi-select dropdowns. Jira JSON keeps the original control type.
 When a radio group and a select share a name, API export matches each

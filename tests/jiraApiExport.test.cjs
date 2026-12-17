@@ -2241,3 +2241,22 @@ test('Jira Cloud exports imported tasks as tasks without an existing destination
     });
   assert.deepEqual(result.created, [{ cardId: 'one', id: 'PROJ-9' }]);
 });
+
+test('OpenProject version choices export as Jira version pickers and reject mixed catalogs', async () => {
+  const { jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
+  const version = { _id: 'v', name: 'Spring', openProjectHref: '/api/v3/versions/900' };
+  const option = { ...version, _id: 'o', openProjectHref: '/api/v3/custom_options/901' };
+  const fields = new Map([
+    ['one', { name: 'Release', type: 'dropdown', settings: { dropdownItems: [version] } }],
+    ['many', { name: 'Release', type: 'dropdownMultiSelect', settings: { dropdownItems: [version] } }],
+    ['clear', { name: 'Empty', type: 'dropdown', settings: { openProjectEmptyChoiceResource: 'versions' } }],
+    ['mixed', { name: 'Mixed', type: 'dropdown', settings: { dropdownItems: [option, version] } }],
+  ]);
+  assert.deepEqual(jiraExportCustomFields({ customFields: [
+    { _id: 'one', value: 'v' }, { _id: 'many', value: ['v'] }, { _id: 'clear', value: '' }, { _id: 'mixed', value: 'o' },
+  ] }, fields), [
+    { name: 'Release', type: 'jiraVersion', value: 'Spring' },
+    { name: 'Release', type: 'jiraVersions', value: ['Spring'] },
+    { name: 'Empty', type: 'jiraVersion', value: null },
+  ]);
+});

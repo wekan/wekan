@@ -2,6 +2,7 @@ import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkE
 import { wekanAttachmentLinkExporter } from './portableAttachments.js';
 import { openProjectApiHeaders, openProjectApiPath, confirmsOpenProjectComment, matchesOpenProjectPhase, normalizeOpenProjectTimeEntryLinks, normalizeOpenProjectWorkPackagePaths, readOpenProjectAssignableSprints, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, readOpenProjectCustomPrincipal, readOpenProjectCustomVersion, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectHierarchyChoices, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
 import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.js';
+import { jiraPortableFieldType } from './jiraCustomFieldTypes.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
 import { openProjectDestinationFieldAliases, pairedExportName } from './openProjectFieldNames.js';
@@ -316,14 +317,17 @@ export function openProjectExportChoiceFields(card, definitions) {
     if (!field || field.adminOnly || reservedScalarNames.has(field.name) ||
         !['dropdown', 'dropdownMultiSelect'].includes(field.type)) return [];
     const multi = field.type === 'dropdownMultiSelect';
+    const jiraType = jiraPortableFieldType(field);
+    const sourceType = ['jiraVersion', 'jiraVersions'].includes(jiraType) ? 'Version'
+      : ['jiraSelect', 'jiraMultiSelect', 'jiraRadio', 'jiraCheckboxes'].includes(jiraType) ? 'CustomOption' : undefined;
     const selected = multi ? value : [value];
     if (!Array.isArray(selected)) return [];
     const options = new Map((field.settings?.dropdownItems || []).map(item => [item._id, item]));
     if (multi ? !selected.length : value === '') {
       const sourcePaths = [...options.values()].map(item => openProjectChoicePath(item.openProjectHref)).filter(Boolean);
-      const clearType = sourcePaths.length
+      const clearType = sourceType || (sourcePaths.length
         ? Object.entries(customChoicePaths).find(([, pattern]) => sourcePaths.every(path => pattern.test(path)))?.[0]
-        : OPENPROJECT_CHOICE_TYPES_BY_RESOURCE[field.settings?.openProjectEmptyChoiceResource];
+        : OPENPROJECT_CHOICE_TYPES_BY_RESOURCE[field.settings?.openProjectEmptyChoiceResource]);
       return Object.hasOwn(customChoicePaths, clearType) ? [{ name: field.name, multi, ...commentFor(field), choices: [], clearType }] : [];
     }
     const items = selected.map(id => options.get(id));
@@ -331,7 +335,7 @@ export function openProjectExportChoiceFields(card, definitions) {
     const hierarchy = customChoicePaths['CustomField::Hierarchy::Item'];
     const byPath = new Map([...options.values()].filter(item => hierarchy.test(item.openProjectHref || ''))
       .map(item => [item.openProjectHref, { href: item.openProjectHref, title: item.name, parent: item.openProjectParentHref }]));
-    return [{ name: field.name, multi, ...commentFor(field), choices: items.map(item => {
+    return [{ name: field.name, multi, ...(sourceType ? { sourceType } : {}), ...commentFor(field), choices: items.map(item => {
       const path = openProjectChoicePath(item?.openProjectHref);
       const trail = openProjectHierarchyTrail(byPath.get(path), byPath);
       return { title: item?.name, path, ...(trail ? { trail } : {}) };
@@ -343,11 +347,12 @@ async function applyChoiceFields(body, fields, schema, loadChoices, comments) {
   const applied = [];
   const assignments = new Map();
   const aliases = openProjectDestinationFieldAliases(schema);
-  for (const { name, multi, comment, choices, clearType } of fields) {
+  for (const { name, multi, comment, choices, clearType, sourceType } of fields) {
     const matches = Object.entries(schema || {}).filter(([key, field]) => {
       if (!matchesCustomFieldName(key, field, name, aliases) || typeof field.type !== 'string') return false;
       const type = multi ? field.type.replace(/^\[\]/, '') : field.type;
       if (!Object.hasOwn(customChoicePaths, type) || field.type !== (multi ? '[]' + type : type)) return false;
+      if (sourceType && sourceType !== type) return false;
       if (!choices.length) return clearType === type;
       return choices.every(choice => choice.path === undefined || customChoicePaths[type].test(choice.path));
     });

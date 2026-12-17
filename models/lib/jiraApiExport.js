@@ -13,6 +13,7 @@ import { jiraWikiToMarkdown } from './jiraWikiMarkup.js';
 import { cardParentIds } from './cardParents.js';
 import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.js';
 import { jiraPersonUpdate, jiraResolutionOption, JIRA_SYNC_PEOPLE_FIELDS, validJiraResolution, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
+import openProjectVersions from './openProjectVersions.js';
 import { isJiraStoryPointsField } from './jiraEstimateMapping.js';
 
 import { isCalendarDate, sameTimestampInstant } from './listSyncIssueDueDates.js';
@@ -46,12 +47,20 @@ export function jiraExportCustomFields(card, definitions, estimateFieldId) {
         !Object.hasOwn(jiraCustomFieldTypes, field.type) || reservedCustomFieldNames.has(field.name)) return [];
     let exported = value;
     const jiraFieldType = jiraExportFieldType(field);
-    const type = jiraFieldType === 'jiraDateOnly' ? field.type : jiraFieldType || field.type;
+    let type = jiraFieldType === 'jiraDateOnly' ? field.type : jiraFieldType || field.type;
     if (field.type === 'date' && value instanceof Date) {
       exported = type === 'jiraDateTime' && Number.isFinite(value.getTime()) ? value.toISOString() : exportDay(value);
     }
     if (field.type === 'dropdown' || field.type === 'dropdownMultiSelect') {
-      const byId = new Map((field.settings?.dropdownItems || []).map(item => [item._id, item.name]));
+      const items = field.settings?.dropdownItems || [];
+      if (!jiraFieldType) {
+        const version = item => openProjectVersions.openProjectChoicePath(item.openProjectHref)?.startsWith('/api/v3/versions/');
+        if (items.some(version) || field.settings?.openProjectEmptyChoiceResource === 'versions') {
+          if (!items.every(version)) return [];
+          type = field.type === 'dropdown' ? 'jiraVersion' : 'jiraVersions';
+        }
+      }
+      const byId = new Map(items.map(item => [item._id, item.name]));
       exported = field.type === 'dropdown' ? value === '' ? null : byId.get(value)
         : Array.isArray(value) ? value.map(id => byId.get(id)) : undefined;
     }
