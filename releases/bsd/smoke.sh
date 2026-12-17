@@ -11,8 +11,9 @@ port="${2:-3123}"
 work="$(mktemp -d "$TMPDIR/wekan-smoke.XXXXXX")"
 log="$work/start-wekan.log"
 (
+  # FerretDB defaults to writing its process UUID in the current directory.
   cd "$bundle"
-  PORT="$port" ROOT_URL="http://127.0.0.1:$port" WRITABLE_PATH="$work" \
+  PORT="$port" ROOT_URL="http://127.0.0.1:$port" WRITABLE_PATH="$work" FERRETDB_STATE_DIR="$work" \
     FERRETDB_LISTEN_ADDR="127.0.0.1:$((port + 1))" \
     exec ./start-wekan.sh
 ) > "$log" 2>&1 &

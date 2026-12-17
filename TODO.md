@@ -298,8 +298,10 @@ details; WeKan's are below.
   `.tools/recovery/v13.67-standard-mac-arm64/`. Attach the Intel Mac ZIP
   and single-file executable with their SHA-256 files from
   `.tools/recovery/v13.67-standard-mac-x64/`. Attach both Mac disk images
-  and their SHA-256 files from `.tools/recovery/v13.67-dmg/`. Verify all
-  thirteen downloads and recover the other missing release assets.
+  and their SHA-256 files from `.tools/recovery/v13.67-dmg/`. Attach the
+  Linux musl ARM64 and x86-64 ZIPs with SHA-256 files and AppImages with
+  SHA-256 and MD5 files from `.tools/recovery/v13.67-musl/`. Verify all
+  seventeen downloads and recover the other missing release assets.
   The [cancelled run](https://github.com/wekan/wekan/actions/runs/50009996436)
   published only the amd64 ZIP and its checksum.
 - Attach the recovered standard FreeBSD ARM64 ZIP and single-file executable

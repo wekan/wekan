@@ -42,6 +42,8 @@ const repo = path.resolve(here, '..', '..');
 // virtual file system cannot start; the single file backs up by copying
 // wekan-files instead.
 export const BUNDLE_EXCLUDE = new Set([
+  // Older bundle smoke tests left FerretDB's process identity at the root.
+  'state.json',
   'node', 'node.exe', 'ferretdb', 'ferretdb.exe', 'cpu-exec',
   'start-wekan.sh', 'start-wekan.bat', 'node-runtime', 'mongo-tools', 'mongo-tools.exe',
 ]);

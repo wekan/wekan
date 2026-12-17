@@ -140,10 +140,18 @@ test('the smoke test fails when WeKan never answers, and passes when it does (ru
     assert.match(bad.stdout, /launcher broke/);
     // A launcher that serves HTTP 200 on PORT: smoke.sh passes.
     fs.writeFileSync(path.join(tmp, 'start-wekan.sh'),
-      `#!/bin/sh\nexec "${process.execPath}" -e "require('http').createServer((q,r)=>r.end('ok')).listen(process.env.PORT,'127.0.0.1')"\n`, { mode: 0o755 });
+      `#!/bin/sh
+set -eu
+test "$FERRETDB_STATE_DIR" = "$WRITABLE_PATH"
+echo uuid > "$FERRETDB_STATE_DIR/state.json"
+echo "$FERRETDB_STATE_DIR" > test-state-dir
+exec "${process.execPath}" -e "require('http').createServer((q,r)=>r.end('ok')).listen(process.env.PORT,'127.0.0.1')"\n`, { mode: 0o755 });
     const good = spawnSync('bash', [path.join(ROOT, 'releases/bsd/smoke.sh'), tmp, '3198'], { encoding: 'utf8', env: { ...process.env, TMPDIR: tmp } });
     assert.equal(good.status, 0, good.stdout + good.stderr);
     assert.match(good.stdout, /WeKan answered HTTP 200/);
+    const stateDir = fs.readFileSync(path.join(tmp, 'test-state-dir'), 'utf8').trim();
+    assert.equal(fs.existsSync(stateDir), false, 'the temporary FerretDB state was cleaned up');
+    assert.equal(fs.existsSync(path.join(tmp, 'state.json')), false);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

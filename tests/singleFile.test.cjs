@@ -723,6 +723,8 @@ test('build, start, status, version, menu and stop a real single executable', {
     const bundle = path.join(dir, 'bundle');
     fakeBundle(bundle);
     const { build, archiveEntries, excludedFromBundle } = await import(path.join(SF, 'build.mjs'));
+    fs.writeFileSync(path.join(bundle, 'state.json'), '{}');
+    assert.equal(excludedFromBundle('programs/server/state.json'), false);
     // What goes in: the bundle without what a single file does not carry.
     const { entries, manifest } = archiveEntries({ bundle, target: 'amd64', version: '0.0', ferretdb: path.join(bundle, 'ferretdb'), nodeVersion: process.version, built: 'now' });
     const names = entries.map(e => e.name);
@@ -730,7 +732,7 @@ test('build, start, status, version, menu and stop a real single executable', {
       'releases/single-file/launcher.cjs', 'releases/single-file/lib/cli.cjs', 'releases/single-file/lib/vfsWorkarounds.cjs', 'releases/ferretdb/sqlite-recovery.mjs']) {
       assert.ok(names.includes(want), want);
     }
-    for (const never of ['bundle/ferretdb', 'bundle/start-wekan.sh', 'bundle/mongodump', 'bundle/node']) assert.ok(!names.includes(never), never);
+    for (const never of ['bundle/state.json', 'bundle/ferretdb', 'bundle/start-wekan.sh', 'bundle/mongodump', 'bundle/node']) assert.ok(!names.includes(never), never);
     assert.ok(excludedFromBundle('qemu-x86_64') && excludedFromBundle('mongo-tools.exe') && !excludedFromBundle('programs/server/node'));
     assert.equal(manifest.meteor, '3.6-test');
 
