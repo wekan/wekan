@@ -119,6 +119,15 @@ and **OneNote** suggest sections. **Teamwork** and **Planka** suggest lists.
 This release fixes the following import and sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/5116ba0aa85cae48b2c36fd52250f77afdf8e598">Keep long OpenProject custom field text intact</a>. Thanks to xet7.</summary>
+
+Import, JSON export and Sync preserve String and Formattable values
+up to 65,536 UTF-16 code units per field. Import reports longer values
+and Sync leaves existing card text alone.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/5d7a09c3d1685796fac3eadca0e461e376c2fbfb">Skip ambiguous column suggestions in Board Sync</a>. Thanks to xet7.</summary>
 
 Board Sync leaves configured lists blank. It skips imported column
