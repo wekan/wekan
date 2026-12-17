@@ -536,9 +536,9 @@ Completed import, export and sync changes are recorded in the
   Verify field comment updates, clears and write-back on a live OpenProject
   workspace. Submit a choice and its comment together, then change the
   choice remotely before write-back. Verify that neither local edit
-  overwrites the remote values. If the schema offers a Formattable
-  comment, check that its
-  raw markup survives a JSON round trip and a confirmed edit. Export
+  overwrites the remote values. Repeat with a comment-only edit and
+  a concurrent change to its field. For a Formattable comment, check
+  that raw markup survives a JSON round trip and a confirmed edit. Export
   scalar and linked fields with comments to a project
   where the field numbers differ. Check the values and comments, including
   a read-only comment and a choice missing from the destination. Change

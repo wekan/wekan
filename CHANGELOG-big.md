@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/4fbb7c55bfd83b8d54d9270c6541f584f1693573">Check OpenProject field values before writing their comments</a>. Thanks to xet7.</summary>
+
+Sync keeps a comment local when its previously synced field is missing or
+in conflict. Before writing a comment by itself, Sync checks the field
+again, even when the work package lock version has stayed the same.
+Reordering the same selections still allows the comment update.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/54fb81ab60ce0491a77b572da5db8ba44b7a8d6d">Keep OpenProject comments with confirmed field edits</a>. Thanks to xet7.</summary>
 
 When Sync submits a field and its comment together, it withholds the
