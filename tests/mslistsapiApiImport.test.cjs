@@ -313,3 +313,33 @@ test('the Microsoft Lists live check compares scoped and unscoped item IDs with 
   changed = true;
   await assert.rejects(liveCheck({ env, log, read }), /differ from the full-list read/);
 });
+
+test('Microsoft Lists import maps complete status catalogs and leaves uncertain items together', async () => {
+  const { msListsImportMapping, listSyncMsListsChoices } = await import('../models/lib/apiImport/mslistsapi.js');
+  const { parseMsListsApi } = await import('../models/lib/msListsApiFormat.js');
+  const column = { id: '00000000-0000-0000-0000-000000000001', name: 'Progress', displayName: 'Status',
+    choice: { displayAs: 'radioButtons', choices: ['Review', 'review', '(empty)', 'Done'] } };
+  const snapshot = { msListsApi: true, name: 'Work', id: listId, columns: [column],
+    items: ['Review', 'review', null, '(empty)'].map((Progress, i) => ({ id: String(i + 1), fields: { Progress } })) };
+  const parsed = parseMsListsApi(snapshot);
+  const mapped = msListsImportMapping(snapshot, parsed.tasks);
+  assert.deepEqual(mapped.columns.map(row => row.title), ['Review', 'review', '(empty)', 'Done', '(empty) (2)']);
+  assert.deepEqual(mapped.tasks.map(row => row.column_name), ['Review', 'review', '(empty) (2)', '(empty)']);
+  assert.equal(mapped.tasks[1].custom_fields.Status, 'review');
+  const targets = await listSyncMsListsChoices(credentials, listId, async address => {
+    if (address === siteLookup) return { id: 'site-id' };
+    if (address === selected + '/columns') return { value: snapshot.columns };
+    return { id: listId, displayName: 'Work', list: { template: 'genericList' } };
+  });
+  assert.deepEqual(mapped.columns.map(({ title }) => listId + '/' + mapped.importStatusIds[title]),
+    targets.map(row => row.id));
+  for (const fields of [{}, { Progress: 'Unknown' }, { Progress: ['Review'] }]) {
+    const items = [...snapshot.items, { id: '5', fields }];
+    assert.equal(msListsImportMapping({ ...snapshot, items }, parseMsListsApi({ ...snapshot, items }).tasks), undefined);
+  }
+  for (const columns of [[column, column], [{ ...column, hidden: true }],
+    [{ ...column, choice: { ...column.choice, displayAs: 'checkBoxes' } }]]) {
+    assert.equal(msListsImportMapping({ ...snapshot, columns }, parsed.tasks), undefined);
+  }
+  assert.ok(parsed.tasks.every(task => task.column_name === 'Items'));
+});

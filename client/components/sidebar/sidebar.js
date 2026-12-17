@@ -1172,7 +1172,7 @@ function clearBoardSyncScope(form) {
 Template.boardSyncPopup.onCreated(function () {
   this.syncBusy = new ReactiveVar('');
   const source = Utils.getCurrentBoard()?.importSyncSource;
-  this.importedProject = (source?.type === 'mslistsapi' || importedColumnTypes.includes(source?.type)) ? source : null;
+  this.importedProject = importedColumnTypes.includes(source?.type) ? source : null;
   this.boardSyncSource = new ReactiveVar(this.importedProject?.type || 'jira');
   this.boardSyncUsesFilter = new ReactiveVar(false);
   this.boardSyncTargetChoices = new ReactiveVar([]);

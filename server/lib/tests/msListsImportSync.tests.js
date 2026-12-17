@@ -129,8 +129,18 @@ describe('Microsoft Lists import and List Sync', function () {
 
   it('moves an item between mapped choices and keeps its card and local data', async function () {
     if (!Meteor.isAppTest) this.skip();
-    const [actor, boardId, lane, readyList, doneList] = Array.from({ length: 5 }, () => Random.id());
-    const listIds = [readyList, doneList];
+    await checkChoiceMove(false);
+  });
+
+  it('moves a renamed Microsoft Lists item before first Sync using imported choices', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    await checkChoiceMove(true);
+  });
+
+  async function checkChoiceMove(imported) {
+    if (!Meteor.isAppTest) this.skip();
+    let [actor, boardId, lane, readyList, doneList] = Array.from({ length: 5 }, () => Random.id());
+    const listIds = [];
     const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
     const url = 'https://contoso.sharepoint.com/sites/Projects';
@@ -157,21 +167,32 @@ describe('Microsoft Lists import and List Sync', function () {
     const rows = () => Cards.rawCollection().find({ boardId, syncExternalId: item.id }).toArray();
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'mslists-' + actor, profile: {} });
-      await Boards.rawCollection().insertOne({ _id: boardId, title: 'Choice mappings', permission: 'private', archived: false,
-        members: [{ userId: actor, isAdmin: true, isActive: true }] });
-      await Swimlanes.rawCollection().insertOne({ _id: lane, boardId, title: 'Work', archived: false, sort: 0 });
-      for (const listId of listIds) {
-        await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
+      if (imported) {
+        const snapshot = await fetchMicrosoftList({ url, token: 'fixture' }, projectKey, request);
+        boardId = await as(() => Meteor.server.method_handlers.importBoard.call(invocation, snapshot, {}, 'mslistsapi', undefined));
+        const lists = await Lists.rawCollection().find({ boardId }).sort({ sort: 1 }).toArray();
+        assert.deepEqual(lists.map(list => list.title), ['Ready', 'Done', '(empty)']);
+        listIds.push(...lists.map(list => list._id));
+        [readyList, doneList] = listIds;
+      } else {
+        listIds.push(readyList, doneList);
+        await Boards.rawCollection().insertOne({ _id: boardId, title: 'Choice mappings', permission: 'private', archived: false,
+          members: [{ userId: actor, isAdmin: true, isActive: true }] });
+        await Swimlanes.rawCollection().insertOne({ _id: lane, boardId, title: 'Work', archived: false, sort: 0 });
+        for (const listId of listIds) {
+          await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
+        }
       }
       const choices = await listSyncMsListsChoices({ url, token: 'fixture' }, projectKey, request);
       const mappings = listIds.map((listId, index) => ({ listId, projectKey: choices[index].id }));
       assert.deepEqual(await as(() => Meteor.server.method_handlers.configureBoardSync.call(invocation, boardId, {
         type: 'mslistsapi', url, projectKey: '', token: 'fixture', username: '',
       }, mappings)), listIds.map(listId => ({ listId, status: 'list-sync-enabled' })));
-      assert.equal((await sync(readyList)).created, 1);
+      if (!imported) assert.equal((await sync(readyList)).created, 1);
       const [original] = await rows();
       await Cards.rawCollection().updateOne({ _id: original._id }, { $set: { description: 'Local note' } });
       item.fields.Progress = 'Done';
+      item.fields.Title = 'Renamed';
       visible = false;
       assert.equal((await sync(doneList)).created, 0);
       assert.equal((await rows())[0].listId, readyList);
@@ -183,15 +204,17 @@ describe('Microsoft Lists import and List Sync', function () {
       assert.equal(extra, undefined);
       assert.equal(current._id, original._id);
       assert.equal(current.listId, doneList);
+      assert.equal(current.title, 'Renamed');
       assert.equal(current.description, 'Local note');
     } finally {
       await ListSyncTargets.rawCollection().deleteMany({ listId: { $in: listIds } });
       await ListSyncCredentials.rawCollection().deleteMany({ listId: { $in: listIds } });
+      await CustomFields.rawCollection().deleteMany({ boardIds: boardId });
       await Cards.rawCollection().deleteMany({ boardId });
       await Lists.rawCollection().deleteMany({ boardId });
       await Swimlanes.rawCollection().deleteMany({ boardId });
       await Boards.rawCollection().deleteOne({ _id: boardId });
       await Meteor.users.rawCollection().deleteOne({ _id: actor });
     }
-  });
+  }
 });

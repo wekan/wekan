@@ -217,7 +217,12 @@ for (const [type, sign, selected, choice, credentials] of [
 test('Microsoft Lists import preselects the site and list for choice lookup', async () => {
   const source = { type: 'mslistsapi', url: 'https://example.sharepoint.com/sites/project',
     projectKey: '12345678-1234-1234-1234-123456789abc' };
-  const { elements, start, methods, reply } = setup(source);
+  const { importedStatusHint } = require('../models/lib/importSyncMappings');
+  const suffix = '00000000-0000-0000-0000-000000000001/~';
+  const { elements, start, methods, reply, fields } = setup(source, [
+    { _id: 'empty', ...importedStatusHint(source, suffix) }, { _id: 'unmapped' },
+  ]);
+  assert.deepEqual(fields.map(field => field.value), [source.projectKey + '/' + suffix, '']);
   assert.equal(elements.type.value, source.type);
   assert.equal(elements.url.value, source.url);
   assert.equal(elements.lookupProject.value, source.projectKey);

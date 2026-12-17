@@ -24,11 +24,21 @@ same from a script through the REST API.
 Choose **Microsoft Lists (API)** in Import. Enter the SharePoint site
 address, such as `https://contoso.sharepoint.com/sites/Projects`, and a
 delegated Microsoft Graph token with `Sites.Read.All` from a work or school
-account. Select a list from that site. Each item becomes a card in the
-**Items** list. Import copies titles, plain-text descriptions, start and
-due dates, and a single-choice status as a text custom field.
+account. Select a list from that site. Import copies titles, plain-text
+descriptions, start and due dates, and a single-choice status as a text
+custom field.
 
-To update those cards, open **List Sync** for the imported list, choose
+When a recognized status column provides a dropdown or radio button
+catalog and every item has a known choice or an explicit null, import
+creates one WeKan list per choice plus an empty-value list. This includes
+choices with no cards yet. Open **Board Settings → Sync** to review the
+prefilled mappings and supply a token. Enable all destinations to track
+moves between choices, including changes before the first Sync.
+
+If the catalog is unavailable or any item has a missing or unknown status,
+import keeps the cards together in **Items**.
+
+To update the **Items** list, open **List Sync** for the imported list, choose
 **Microsoft Lists**, enter the same site and a Graph token, then select the
 same source list. To map multiple source lists from one site, use
 **Board Settings → Sync** and choose a different source list for each

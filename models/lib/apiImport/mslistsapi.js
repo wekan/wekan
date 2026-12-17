@@ -96,6 +96,30 @@ function choiceTargets(target) {
   return targets;
 }
 
+// A whole-list import and its choice mappings cannot overlap. Only split
+// when every imported item belongs to a confirmed choice of the same column.
+export function msListsImportMapping(snapshot, tasks) {
+  const { status } = msListsColumnMapping(snapshot.columns);
+  if (!status || !LIST_ID.test(snapshot.id)) return;
+  const targets = choiceTargets({ columns: snapshot.columns, metadata: snapshot });
+  const choices = new Map();
+  for (const [key, choice] of targets) {
+    if (choice.field === status) choices.set(choice.value, key.slice(snapshot.id.length + 1));
+  }
+  if (!choices.has(null) || choices.size < 2) return;
+  const values = new Map(snapshot.items.map(({ id, fields }) =>
+    [id, Object.hasOwn(fields, status) ? fields[status] : undefined]));
+  if (tasks.some(task => !choices.has(values.get(task.externalId)))) return;
+  let empty = '(empty)';
+  for (let i = 2; choices.has(empty); i++) empty = '(empty) (' + i + ')';
+  const title = value => value ?? empty;
+  return {
+    columns: [...choices.keys()].map(value => ({ title: title(value) })),
+    importStatusIds: Object.fromEntries([...choices].map(([value, id]) => [title(value), id])),
+    tasks: tasks.map(task => ({ ...task, column_name: title(values.get(task.externalId)) })),
+  };
+}
+
 export async function listSyncMsListsChoices(credentials, id, request) {
   const target = await readTarget(credentials, id, request);
   return [...choiceTargets(target)].map(([id, { name }]) => ({ id, name }));

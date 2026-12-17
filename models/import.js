@@ -927,6 +927,10 @@ Meteor.methods({
       if (importSource === 'mslistsapi') {
         const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
         creator.importSyncSource = plannedApiImportSource(importSource, board.siteUrl, board.id);
+        if (creator.importSyncSource) {
+          const { msListsImportMapping } = require('./lib/apiImport/mslistsapi');
+          Object.assign(importedBoard, msListsImportMapping(board, importedBoard.tasks));
+        }
       }
       const replaceId = await replaceableBoardId(this.userId, currentBoard);
       const tracked = require('/server/importRuns').trackImport({ userId: this.userId, source: importSource, creator,
