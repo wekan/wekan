@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/254d499970931e1e4f9be4001c9534dbd1e792ee">Import and export Jira custom version pickers</a>. Thanks to xet7.</summary>
+
+Jira JSON preserves single and multiple version selections, including
+explicit clears. API export looks up each name on the destination
+create screen and uses its version ID. WeKan skips the entire field
+when any selected version is unavailable or ambiguous.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/a4396f08046884b8098a8b52189d847f3f4b365c">Skip missing Jira selects on the destination create screen</a>. Thanks to xet7.</summary>
 
 If an imported select or multi-select is missing, API export skips its
