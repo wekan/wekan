@@ -3,6 +3,7 @@
 import { availableForNamedMapping, reservedJiraCustomFieldNames } from './systemFieldMappings.js';
 import { jiraPortableFieldType } from './jiraCustomFieldTypes.js';
 import { importedCustomFieldName, MAX_CUSTOM_FIELD_NAME } from './importedTaskPlan.js';
+import openProjectVersions from './openProjectVersions.js';
 import openProjectDurations from './openProjectDurations.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
 
@@ -382,9 +383,22 @@ export function openProjectExportDateType(settings) {
   return settings?.jiraDateTime ? 'DateTime' : 'date';
 }
 
+// Mixed catalogs can retain their labels in JSON but cannot safely target
+// either an ordinary Jira select or a version picker in a live project.
+export function openProjectVersionCatalog(settings) {
+  const items = settings?.dropdownItems || [];
+  const version = item => openProjectVersions.openProjectChoicePath(item.openProjectHref)?.startsWith('/api/v3/versions/');
+  if (!items.some(version) && settings?.openProjectEmptyChoiceResource !== 'versions') return;
+  return items.every(version) ? 'versions' : 'mixed';
+}
+
 export function jiraExportFieldType(field) {
   if (field.type === 'date') return jiraExportDateType(field.settings);
   const native = jiraPortableFieldType(field);
+  if (!native && ['dropdown', 'dropdownMultiSelect'].includes(field.type) &&
+      openProjectVersionCatalog(field.settings) === 'versions') {
+    return field.type === 'dropdown' ? 'jiraVersion' : 'jiraVersions';
+  }
   if (native || field.type !== 'text' || field.settings?.openProjectCommentKey) return native;
   if (field.settings?.openProjectLink) return 'jiraUrl';
   if (field.settings?.openProjectFormattable) return 'jiraRichText';

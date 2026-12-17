@@ -652,6 +652,10 @@ A version and a list option can share a name without sharing a destination
 field. WeKan skips mixed OpenProject catalogs containing both versions
 and other resources when exporting to Jira.
 
+Jira JSON also preserves single and multiple OpenProject version pickers,
+including empty selections. It stores version names without OpenProject
+resource URLs. A mixed catalog exports as an ordinary dropdown in JSON.
+
 Jira radio buttons import as single-select dropdowns, and checkboxes import
 as multi-select dropdowns. Jira JSON keeps the original control type.
 When a radio group and a select share a name, API export matches each

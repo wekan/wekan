@@ -38,7 +38,7 @@ describe('Jira choice types', function () {
     let doc = { board: { name: 'Channels' }, names, schema, issues: [{ key: 'CH-1', fields }] };
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'jira-' + actor, profile: {} });
-      for (let pass = 0; pass < 2; pass++) {
+      for (let pass = 0; pass < 3; pass++) {
         const boardId = await as(() => Meteor.server.method_handlers.importBoard.call(invocation, doc, {}, 'jira', undefined));
         boardIds.push(boardId);
         const card = await Cards.rawCollection().findOne({ boardId });
@@ -48,9 +48,23 @@ describe('Jira choice types', function () {
           jiraVersion: 'Spring', jiraVersions: ['Winter', 'Spring'],
           jiraSelect: 'Option 0', jiraRadio: 'Option 1', jiraMultiSelect: ['Option 2'], jiraCheckboxes: ['Option 3'],
         });
-        if (!pass) {
+        if (pass === 1) {
+          // Exercise the same export with version catalogs from OpenProject.
+          for (const { _id, settings } of definitions) {
+            if (!settings?.jiraVersion && !settings?.jiraVersions) continue;
+            const dropdownItems = settings.dropdownItems.map((item, index) => ({
+              ...item, openProjectHref: '/api/v3/versions/' + (900 + index),
+            }));
+            await CustomFields.rawCollection().updateOne({ _id }, {
+              $set: { 'settings.dropdownItems': dropdownItems },
+              $unset: { 'settings.jiraVersion': '', 'settings.jiraVersions': '' },
+            });
+          }
+        }
+        if (pass < 2) {
           const exported = await as(() => buildExternalExport(boardId, 'jira', ['custom-fields'], { _id: card._id }));
           doc = JSON.parse(JSON.stringify(exported));
+          assert.ok(!JSON.stringify(doc).includes('/api/v3/versions/'));
         }
       }
     } finally {

@@ -1,6 +1,6 @@
 import { availableForNamedMapping } from './systemFieldMappings.js';
 import { pairedExportName } from './openProjectFieldNames.js';
-import { jiraPortableFieldType, validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
+import { validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
 import { PORTABLE_CUSTOM_FIELD_TYPES, SCOPED_PORTABLE_CUSTOM_FIELD_TYPES, portableCurrencyCode, portableCustomFieldDisplay, portableStringTemplateSettings, isPortableStringTemplateValue } from './importedTaskPlan.js';
 import { jiraCascadeSelection } from './jiraCascadingSelect.js';
 import { jiraComponentMetadata } from './jiraProjectComponents.js';
@@ -468,7 +468,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         const selected = multi ? field.value.map(id => options.get(id))
           : [field.value === '' ? '' : options.get(field.value)];
         if (selected.every(option => typeof option === 'string')) {
-          customFieldTypes[name] = jiraPortableFieldType(field.definition) || type;
+          customFieldTypes[name] = jiraExportFieldType(field.definition) || type;
           customFields[name] = multi ? selected : selected[0];
         }
         continue;

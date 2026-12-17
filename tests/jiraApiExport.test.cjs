@@ -2260,3 +2260,30 @@ test('OpenProject version choices export as Jira version pickers and reject mixe
     { name: 'Empty', type: 'jiraVersion', value: null },
   ]);
 });
+
+test('OpenProject version catalogs retain picker type and clears through Jira JSON', async () => {
+  const { jiraExportFieldType } = await import('../models/lib/exportFields.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
+  const version = { name: 'Spring', openProjectHref: '/api/v3/versions/91' };
+  const ordinary = { name: 'Other', openProjectHref: '/api/v3/custom_options/90' };
+  for (const [type, kind, value, clear] of [
+    ['dropdown', 'jiraVersion', 'Spring', ''],
+    ['dropdownMultiSelect', 'jiraVersions', ['Spring'], []],
+  ]) {
+    const classify = settings => jiraExportFieldType({ type, settings });
+    const selected = classify({ dropdownItems: [version] });
+    const empty = classify({ openProjectEmptyChoiceResource: 'versions' });
+    assert.equal(selected, kind);
+    assert.equal(empty, kind);
+    assert.equal(classify({ dropdownItems: [version, ordinary] }), undefined);
+    assert.equal(classify({ dropdownItems: [] }), undefined);
+    const doc = formatters.jira({ board: { title: 'Release' }, items: [value, clear].map((choice, index) => ({
+      cardId: String(index + 1), title: 'Card', customFields: { Release: choice },
+      customFieldTypes: { Release: index ? empty : selected },
+    })) });
+    const restored = doc.issues.map(issue => jiraIssueExtras(issue, doc));
+    assert.deepEqual(restored.map(task => task.custom_fields.Release), [value, clear]);
+    assert.deepEqual(restored.map(task => task.custom_field_types.Release), [kind, kind]);
+  }
+});
