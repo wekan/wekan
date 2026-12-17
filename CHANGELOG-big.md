@@ -102,7 +102,7 @@ Which databases WeKan supports
 
 **In short:** **Taiga** imports suggest status mappings and leave mixed
 lists blank. The first Sync applies renames from **Jira, OpenProject,
-Azure DevOps, KanbanFlow, Taiga, TickTick, YouTrack, Zenkit and
+Azure DevOps, KanbanFlow, Taiga, TickTick, Todoist, YouTrack, Zenkit and
 Microsoft Lists** to existing cards.
 The recovered v13.67 and v13.68 FreeBSD ARM64 packages, v13.67 Linux
 ARM64 ZIP and both v13.67 glibc AppImages passed startup checks.
@@ -110,6 +110,17 @@ The v13.67 Linux amd64 and ARM64
 single-file executables each passed all 22 Chromium checks.
 
 This release fixes the following import and Sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/bdce8371759cbb7332aa4bb241194a58a5b3dc68">Keep local notes when imported Todoist subtasks move</a>. Thanks to xet7.</summary>
+
+Linked imports now use the same calendar day as Sync for scheduled
+times without a timezone. A Meteor test with simulated Todoist responses
+verified that a recurring subtask could move between same-name sections
+before the first Sync. The card kept its ID, parent and local note while
+picking up the new title and date.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/03d82631854c9b8ecd9890de80d5e89e6f69c918">Keep local notes when imported TickTick tasks move</a>. Thanks to xet7.</summary>
