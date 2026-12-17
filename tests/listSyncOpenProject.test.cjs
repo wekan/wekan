@@ -663,6 +663,24 @@ test('OpenProject Sync mirrors booked totals independently of visible time entri
   assert.deepEqual(parseOpenProject(raw).tasks.map(task => task.spentTime), [2, 2, 2, 2]);
 });
 
+test('OpenProject Sync rejects a next page after the reported total for mapped lists', async () => {
+  const next = { nextByOffset: { href: '/api/v3/queries/21?offset=3' } };
+  const empty = { total: 0, _links: next, _embedded: { elements: [] } };
+  for (const statusId of ['', '9']) {
+    const { context, calls } = harness([{ body: empty }]);
+    await assert.rejects(context.fetchOpenProjectWorkPackages({ ...config, statusId }, { token: 'fixture' }),
+      /Incomplete OpenProject/);
+    assert.equal(calls.length, 1);
+  }
+  const query = offset => ({ body: { id: 21, _links: { project: { href: '/api/v3/projects/5' } },
+    _embedded: { results: { total: 2, offset, _links: offset === 2 ? next : {},
+      _embedded: { elements: [wp(offset, 'Task')] } } } } });
+  const { context, calls } = harness([{ body: { id: 5 } }, query(1), query(2)]);
+  await assert.rejects(context.fetchOpenProjectWorkPackages({ ...config, filterId: '21' }, { token: 'fixture' }),
+    /Incomplete OpenProject/);
+  assert.equal(calls.length, 3);
+});
+
 test('OpenProject Sync applies a status filter without changing the source identity', async () => {
   const { normalizeSyncSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity.js');
   const source = { ...config, type: 'openproject' };

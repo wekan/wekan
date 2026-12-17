@@ -2108,6 +2108,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
     elements.push(...rows.map(row => normalizeOpenProjectWorkPackagePaths(row, servicePath, base)));
     if (elements.length > total) throw new Error('Invalid OpenProject result count');
     if (elements.length === total) {
+      if (body._links?.nextByOffset?.href) throw new Error('Incomplete OpenProject results at reported total');
       const needsLookup = (item, link, kind) => link?.href === undefined && Boolean(openProjectTitleKey(link?.title)) &&
         !openProjectPlanningAssignmentId(item, link, kind);
       const lookupFields = catalogEligible ? [] : fields.filter(field =>

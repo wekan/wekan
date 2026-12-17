@@ -67,6 +67,9 @@ Jira Cloud shows filters available to your account, Jira Data Center shows
 your favorites, and OpenProject shows saved queries for the selected project.
 Use distinct queries whose results do not overlap if the same source item
 should appear only once.
+If OpenProject still links to another page after returning the reported
+number of work packages, Sync stops before applying the results to that
+list. This also applies to status mappings and whole projects.
 For imported column mappings, Board Sync leaves configured lists blank.
 It also leaves a suggestion blank if another writable list already uses
 the target or has the same import hint. Archived lists are ignored.
