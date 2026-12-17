@@ -116,6 +116,16 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b22eec11125faffa2723693eb33b1a5c2162460a">Move the existing card when a repository issue changes milestone</a>. Thanks to xet7.</summary>
+
+GitHub, GitLab, Gitea and Forgejo Sync keep the original card until a
+mapped destination confirms the move. Meteor tests with simulated
+repository responses verify that assigning a milestone preserves the
+card ID and local note and leaves a whole-repository copy independent.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/7a463544d140da88cb812d37ec0bf6525f56a45e">Map GitLab, Gitea and Forgejo issues without a milestone to a separate list</a>. Thanks to xet7.</summary>
 
 Choose `milestone=none` in Board Sync or append `@none` to a GitLab
