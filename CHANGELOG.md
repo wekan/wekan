@@ -11,8 +11,7 @@ The v13.63 **FreeBSD ARM64** packages and v13.63 and v13.64
 **RISC-V Snaps** passed startup checks.
 **Release All Missing** detects skipped FreeBSD ARM64 packages
 for v13.62 through v13.64.
-Three recovered v13.58 **Windows** executables passed the local
-workflow checksum check.
+Three recovered v13.58 **Windows** executables passed checksum checks.
 **KanbanFlow** import and Sync reject incomplete task pages.
 **Jira** imports preserve explicitly cleared custom fields.
 **YouTrack**, **TickTick** and **Azure DevOps** prefill Sync.
@@ -23,7 +22,7 @@ suggest columns.
 and **OneNote** suggest sections. **Teamwork** and **Planka** suggest lists.
 **Microsoft Planner** keeps bucket and checklist IDs. **Deck** maps stacks.
 **Plane**, **Linear**, YouTrack, **ClickUp**, **Quire**, **Wrike**,
-**Notion**, **Redmine** and Azure DevOps suggest workflow states.
+**Notion**, **Redmine**, **Zenkit** and Azure DevOps suggest workflow states.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

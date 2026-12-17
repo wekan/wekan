@@ -103,8 +103,7 @@ Which databases WeKan supports
 **RISC-V Snaps** passed startup checks.
 **Release All Missing** detects skipped FreeBSD ARM64 packages
 for v13.62 through v13.64.
-Three recovered v13.58 **Windows** executables passed the local
-workflow checksum check.
+Three recovered v13.58 **Windows** executables passed checksum checks.
 **KanbanFlow** import and Sync reject incomplete task pages.
 **Jira** imports preserve explicitly cleared custom fields.
 **YouTrack**, **TickTick** and **Azure DevOps** prefill Sync.
@@ -115,9 +114,19 @@ suggest columns.
 and **OneNote** suggest sections. **Teamwork** and **Planka** suggest lists.
 **Microsoft Planner** keeps bucket and checklist IDs. **Deck** maps stacks.
 **Plane**, **Linear**, YouTrack, **ClickUp**, **Quire**, **Wrike**,
-**Notion**, **Redmine** and Azure DevOps suggest workflow states.
+**Notion**, **Redmine**, **Zenkit** and Azure DevOps suggest workflow states.
 
 This release fixes the following import and sync issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/26b651440d9f6f3c1864cb26cb17480c15059316">Keep Zenkit import fields separate from stage filters</a>. Thanks to xet7.</summary>
+
+Selecting fields during import no longer filters the collection by
+stage. Board Settings and List Sync suggest stage IDs, even when
+categories share a name. An empty selection gets its own filter.
+Missing fields and multiple selections stay unmapped.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/cece0bfab7c5f8b211bd466a729bb06d19e0e9a2">Suggest Kanboard columns after API import</a>. Thanks to xet7.</summary>
