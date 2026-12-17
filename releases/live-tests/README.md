@@ -401,6 +401,14 @@ lists. Run `node releases/live-tests/run.mjs teamworkapi-import`.
 
 1. Import the project into WeKan. Check that the lists are distinct, the
    subtask links to its parent, and the assignee name appears.
+   Record both card URLs. On this imported board, map both lists by ID.
+   Select titles, descriptions, due dates, completion, labels and subtasks.
+   Before the first Sync, add a local note to the subtask description.
+   In Teamwork rename and complete the parent, remove its due date and
+   tags, and move both tasks to the other list. Sync the origin first,
+   then the destination. Check both URLs, the parent link and local note.
+   Confirm that the parent shows the new title and completion state and
+   that its old date and tags are gone.
 2. On a separate WeKan test board, map the two lists by ID. Enable Members
    and Subtasks, then verify the assignee and parent links after Sync.
 3. Edit a linked test card's title and completion state in WeKan with

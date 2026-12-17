@@ -565,8 +565,10 @@ not have:
   content types Teamwork accepts and how it clears dates before enabling
   write-back for those fields.
   Verify task-list mappings on a live project with duplicate list names.
-  Move a task with subtasks and sync the old list first. Confirm that the
-  destination keeps the card IDs and links and handles later write-back.
+  Before the first Sync, rename and complete a task, clear its date and
+  tags, and move it with its subtasks. Sync the old list first. Confirm
+  that the destination keeps both card IDs, the parent link and a local
+  subtask note, and handles later write-back.
   See the
   [Teamwork live checklist](releases/live-tests/README.md#teamwork-import-and-sync).
 - Verify MeisterTask API import and List Sync against a live account with
