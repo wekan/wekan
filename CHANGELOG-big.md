@@ -100,8 +100,8 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** Release recovery now handles generic ARMv7 separately from
-ARMHF. Sixteen v13.67 ZIPs, four single-file executables and two Linux
+**In short:** Single-file builds check byte order for s390x.
+Sixteen v13.67 ZIPs, ten single-file executables and two Linux
 AppImages are ready for testing. Recovered macOS Bun packages passed
 browser and connection tests on Apple Silicon and under Rosetta.
 Twelve recovered Snaps passed file checks and await Linux startup tests.
@@ -113,7 +113,25 @@ Jira Cloud checks now exercise panel code and formatted text edits.
 Release inventories now include packages shared with development tools.
 Release All Missing can rebuild absent inventories from v13.31 onward.
 
-This release extends v13.67 recovery:
+This release updates single-file builds and extends v13.67 recovery:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8d91a71c5bfe5298ec39e4f0538f74e4fcb0a119">Check byte order when building single files</a>. Thanks to xet7.</summary>
+
+Node.js writes the embedded archive header in its own byte order.
+The builder now rejects a little-endian host for big-endian s390x.
+The Linux release job uses the bundle's s390x Node.js through QEMU
+and checks that the packaged launcher prints its help before upload.
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/bdba15fed6a2ca0b94364982265aa9528ba185c9">Recover six more v13.67 single-file executables</a>. Thanks to xet7.</summary>
+
+Android ARM64 and x64, Linux LoongArch, and x64 FreeBSD, NetBSD and
+OpenBSD passed architecture, checksum and embedded archive checks.
+The release inventory includes each file and its checksum. Native
+startup tests are pending.
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/ba56b1de58fe3f32b2ac744b8f1abc11de8be86d">Recover four Linux and Windows single-file executables</a>. Thanks to xet7.</summary>

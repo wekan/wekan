@@ -7,8 +7,8 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-Release recovery now handles generic ARMv7 separately from
-ARMHF. Sixteen v13.67 ZIPs, four single-file executables and two Linux
+Single-file builds check byte order for s390x.
+Sixteen v13.67 ZIPs, ten single-file executables and two Linux
 AppImages are ready for testing. Recovered macOS Bun packages passed
 browser and connection tests on Apple Silicon and under Rosetta.
 Twelve recovered Snaps passed file checks and await Linux startup tests.
