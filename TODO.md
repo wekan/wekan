@@ -738,8 +738,9 @@ not have:
   comments or private projects. Use the
   [read-only Jira Cloud attachment check](releases/live-tests/README.md#jira-cloud-attachment-visibility)
   with a public issue containing a private-comment file and a credential
-  that can read it. Also confirm that Sync skips a file on a private project
-  when Jira denies its anonymous download.
+  that can read it. Set `WEKAN_LIVE_JIRA_PRIVATE_ISSUE` and
+  `WEKAN_LIVE_JIRA_PRIVATE_ATTACHMENT` for the private project. Confirm
+  that only the public file appears after two Sync runs on fresh cards.
 - Verify issue type screen schemes, operation screens, tabs, and fields
   against a live company-managed Jira Cloud project with administrator
   access to the scheme.

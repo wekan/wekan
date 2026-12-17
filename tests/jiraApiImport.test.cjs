@@ -1857,12 +1857,22 @@ test('Jira Cloud attachment visibility check requires anonymous public content a
   };
   const log = [];
   let anonymousRestricted = { status: 404 };
+  let projectStatus = 403;
+  let publicStatus = 200;
+  let privateStatus = 404;
   const readRequest = async (address, headers, json) => {
     const url = new URL(address);
     assert.equal(url.origin, env.WEKAN_LIVE_JIRA_URL);
     if (json) {
+      if (url.pathname === '/rest/api/3/project/HIDDEN') {
+        return headers.Authorization ? { status: 200, data: { key: 'HIDDEN' } } : { status: projectStatus };
+      }
+      if (url.pathname === '/rest/api/3/issue/HIDDEN-3') {
+        return headers.Authorization ? { status: 200, data: { key: 'HIDDEN-3',
+          fields: { attachment: [{ id: '19', size: 31 }] } } } : { status: 404 };
+      }
       assert.equal(url.pathname, '/rest/api/3/issue/APP-7');
-      assert.ok(headers.Authorization);
+      if (!headers.Authorization) return { status: publicStatus, data: { key: 'APP-7' } };
       return { status: 200, data: { key: 'APP-7', fields: { attachment: [
         { id: '17', size: 23 }, { id: '18', size: 25 },
       ] } } };
@@ -1870,6 +1880,9 @@ test('Jira Cloud attachment visibility check requires anonymous public content a
     assert.equal(url.searchParams.get('redirect'), 'false');
     assert.equal(headers.Range, 'bytes=0-0');
     if (url.pathname === '/rest/api/3/attachment/content/17') return { status: 206, range: 'bytes 0-0/23' };
+    if (url.pathname === '/rest/api/3/attachment/content/19') {
+      return headers.Authorization ? { status: 206, range: 'bytes 0-0/31' } : { status: privateStatus };
+    }
     assert.equal(url.pathname, '/rest/api/3/attachment/content/18');
     return headers.Authorization ? { status: 206, range: 'bytes 0-0/25' } : anonymousRestricted;
   };
@@ -1879,7 +1892,22 @@ test('Jira Cloud attachment visibility check requires anonymous public content a
   await assert.rejects(run(options), /deny an anonymous read/);
   anonymousRestricted = { status: 303 };
   await assert.rejects(run(options), /without redirecting/);
-  assert.doesNotMatch(log.join('\n'), /fixture|maintainer|APP-7/);
+  anonymousRestricted = { status: 403 };
+  publicStatus = 404;
+  await assert.rejects(run(options), /issue visibility/);
+  publicStatus = 200;
+  env.WEKAN_LIVE_JIRA_PRIVATE_ISSUE = 'HIDDEN-3';
+  await assert.rejects(run(options), /another project/);
+  env.WEKAN_LIVE_JIRA_PRIVATE_ATTACHMENT = '19';
+  assert.equal(await run(options), 'passed');
+  projectStatus = 200;
+  await assert.rejects(run(options), /private project/);
+  projectStatus = 404;
+  privateStatus = 303;
+  await assert.rejects(run(options), /without redirecting/);
+  privateStatus = 206;
+  await assert.rejects(run(options), /deny an anonymous read/);
+  assert.doesNotMatch(log.join('\n'), /fixture|maintainer|APP-7|HIDDEN/);
 });
 
 test('Jira List Sync plans public-only attachment downloads and retains existing copies', async () => {

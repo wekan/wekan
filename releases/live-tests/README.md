@@ -56,8 +56,17 @@ account that can read both files. Set the variables in the table and run
 `node releases/live-tests/run.mjs jira-cloud-attachment-visibility`.
 The check asks for one byte from each attachment with and without the
 credential. It discards the response bodies and rejects redirects.
-This verifies the controls for anonymous access. A denial alone cannot
-distinguish a private project from a private comment.
+The check also verifies that the issue itself is readable anonymously.
+
+To check a private project too, set both `WEKAN_LIVE_JIRA_PRIVATE_ISSUE`
+(an issue key in a different project) and `WEKAN_LIVE_JIRA_PRIVATE_ATTACHMENT`
+(a third attachment ID on that issue). The same account must be able to
+read the project, issue and file. Each anonymous read must return HTTP
+401, 403 or 404. The log says when this check was omitted.
+
+Then run List Sync with attachments selected for both projects. On fresh
+cards, verify that only the public file is copied. Repeat Sync and check
+that no second copy appears. The read-only check does not run List Sync.
 
 ## OpenProject calculation recovery
 
