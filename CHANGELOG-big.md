@@ -116,6 +116,17 @@ schema check once if SQLite reports a concurrent schema change.
 This release fixes the following import and Sync issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ba47fbef2450d6bde7975ab67a05d4ed5276aa5a">Reuse verified OpenProject attachments on first Sync</a>. Thanks to xet7.</summary>
+
+When OpenProject supplies a complete attachment list and matching
+content links, WeKan checks file sizes and supported checksums during
+linked import. A work package moved between mapped statuses keeps its
+existing file copies when their revisions match. This also works for
+OpenProject installations under a URL prefix.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/0ed018c550e8b8d33f39f6f640b3ca01e43cf560">Check Jira Cloud attachment visibility across projects</a>. Thanks to xet7.</summary>
 
 The read-only check now confirms that anonymous visitors can read the
