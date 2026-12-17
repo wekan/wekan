@@ -325,6 +325,11 @@ details; WeKan's are below.
   Attach the tested Bun ZIPs and single-file executables with their
   SHA-256 files from `.tools/recovery/v13.67-bun-macos-arm64/` and
   `.tools/recovery/v13.67-bun-macos-x64/`. Verify the four downloads.
+  Test the twelve WeKan and Ondra Snap candidates in
+  `.tools/recovery/v13.67-snaps/` with strict confinement on amd64,
+  arm64, armhf, ppc64el, s390x and riscv64. Verify startup, health,
+  sign-in and restart with existing data before attaching the tested
+  Snaps and their SHA-256 files to GitHub. Keep newer Store revisions.
   Use `.tools/recovery/v13.67-bun-source/esm-bundle.tar.gz` for the
   remaining Bun targets. Rebuild and test native addons on each target
   before packaging. Recover the remaining release assets.
