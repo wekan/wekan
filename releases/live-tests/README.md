@@ -374,6 +374,11 @@ locally. It compares task IDs, states, nesting, positions and paragraph
 boundaries for both an update and a new issue export. Neither operation
 sends changes to Jira.
 
+Set `WEKAN_LIVE_JIRA_PANEL_EMPHASIS_ISSUE` to check a panel paragraph with
+three consecutive formatted text runs covering strikethrough, bold and
+italic. The check edits the middle run locally and compares the resulting
+text, marks and panel positions. Only the task issue takes precedence.
+
 Set `WEKAN_LIVE_JIRA_SMALL_TEXT_ISSUE` to an issue with small paragraphs in
 a panel, a list item, an expandable section and a disclosure inside a
 table cell. Start each small paragraph with plain text. The check adds
@@ -384,8 +389,9 @@ external media and caption keys to select this check.
 
 Set `WEKAN_LIVE_JIRA_PANEL_ISSUE` to check panels separately. Include a
 code block, divider, and block link card in panels both inside and outside
-a table. Use wrapped code and hidden line numbers where available.
-The check compares each code block including its display settings.
+a table. Enable wrapping and hide line numbers on at least one
+panel code block. The check makes a different local edit in each code
+block and compares its contents, position and display settings.
 Include a divider in a table cell’s expandable section. The panel
 issue takes precedence over the alignment, indentation, and main description keys.
 

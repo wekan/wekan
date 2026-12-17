@@ -500,6 +500,7 @@ Completed import, export and sync changes are recorded in the
     the write. Use its indentation issue option to verify the outgoing
     description before testing indented headings, paragraphs and table
     cells in a live write.
+    Run the read-only check with `WEKAN_LIVE_JIRA_PANEL_EMPHASIS_ISSUE`.
     Check adjacent strikethrough, bold and italic text after editing a
     paragraph in a Jira Cloud panel. Confirm that no literal tildes appear.
     Run the read-only check with `WEKAN_LIVE_JIRA_TASK_ISSUE` before

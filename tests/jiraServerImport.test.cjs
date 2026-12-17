@@ -3075,6 +3075,7 @@ require('node:test').test('the Jira Cloud live check verifies panel blocks and t
     { type: 'blockCard', attrs: { url: 'https://example.test/guide' } },
   ] });
   const panel = makePanel();
+  panel.content[0].attrs.hideLineNumbers = true;
   const disclosure = { type: 'nestedExpand', attrs: { title: 'Details' }, content: [{ type: 'rule' }] };
   const doc = { type: 'doc', version: 1, content: [makePanel(), { type: 'table', content: [
     { type: 'tableRow', content: [{ type: 'tableHeader', content: [panel, disclosure] }] },
@@ -3088,6 +3089,13 @@ require('node:test').test('the Jira Cloud live check verifies panel blocks and t
   const log = () => {};
   assert.equal(await liveCheck({ env, read, log }), 'passed');
   assert.equal(reads, 1);
+  assert.equal(panel.content[0].content[0].text, 'const x = 1;');
+  panel.content[0].attrs.hideLineNumbers = false;
+  await assert.rejects(liveCheck({ env, read, log }), /wrapped panel code block/);
+  panel.content[0].attrs.hideLineNumbers = true;
+  panel.content[0].attrs.wrap = false;
+  await assert.rejects(liveCheck({ env, read, log }), /wrapped panel code block/);
+  panel.content[0].attrs.wrap = true;
   panel.content.pop();
   await assert.rejects(liveCheck({ env, read, log }), /block link card in panels/);
 });
@@ -3582,4 +3590,23 @@ require('node:test').test('Jira project pickers retain names and explicit clears
   const restored = jiraIssueExtras(doc.issues[0], doc);
   assert.deepEqual(restored.custom_fields, task.custom_fields);
   assert.deepEqual(restored.custom_field_types, task.custom_field_types);
+});
+
+require('node:test').test('Jira Cloud emphasis check edits only adjacent formatted runs inside panels', async () => {
+  const { default: check } = await import('../releases/live-tests/jira-cloud-description.mjs');
+  const env = { WEKAN_LIVE_JIRA_URL: 'https://fixture.atlassian.net', WEKAN_LIVE_JIRA_TOKEN: 'fixture',
+    WEKAN_LIVE_JIRA_USERNAME: 'maintainer@example.test', WEKAN_LIVE_JIRA_PANEL_EMPHASIS_ISSUE: 'test-7' };
+  const runs = ['strike', 'strong', 'em'].map(type => ({ type: 'text', text: type, marks: [{ type }] }));
+  const paragraph = { type: 'paragraph', content: runs };
+  const description = { type: 'doc', version: 1, content: [paragraph] };
+  const run = () => check({ env, log() {}, read: async url => {
+    assert.equal(url, 'https://fixture.atlassian.net/rest/api/3/issue/TEST-7?fields=description');
+    return { key: 'TEST-7', fields: { description } };
+  } });
+  await assert.rejects(run, /adjacent strikethrough/);
+  description.content = [{ type: 'panel', attrs: { panelType: 'info' }, content: [paragraph] }];
+  assert.equal(await run(), 'passed');
+  assert.equal(runs[1].text, 'strong');
+  runs.splice(1, 0, { type: 'text', text: ' gap ' });
+  await assert.rejects(run, /adjacent strikethrough/);
 });

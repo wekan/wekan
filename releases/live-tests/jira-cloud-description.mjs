@@ -41,6 +41,44 @@ const positionedPanelBlocks = node => positionedNodes(node, (child, parent) =>
   parent.type === 'nestedExpand' && child.type === 'rule');
 const inTableCell = ({ position }) => position.some(step => ['tableCell', 'tableHeader'].includes(step.type));
 
+function editPanelCode(before) {
+  const expected = structuredClone(before);
+  const blocks = positionedPanelBlocks(expected).filter(row => row.node.type === 'codeBlock');
+  assert.ok(blocks.some(({ node }) => node.attrs?.wrap === true && node.attrs?.hideLineNumbers === true),
+    'Include a wrapped panel code block with hidden line numbers');
+  for (const [index, { node }] of blocks.entries()) {
+    // Give identical snippets distinct edits so swapping the blocks cannot pass.
+    const text = (node.content || []).map(part => part.text).join('').replace(/\r\n?/g, '\n');
+    node.content = [{ type: 'text', text: 'Verified ' + (index + 1) + ': ' + text }];
+  }
+  return expected;
+}
+
+function checkPanelEmphasis(before) {
+  const expected = structuredClone(before);
+  const paragraphs = doc => positionedNodes(doc, (node, parent) =>
+    node.type === 'paragraph' && parent.type === 'panel');
+  let edits = 0;
+  for (const { node } of paragraphs(expected)) {
+    const content = node.content || [];
+    for (let i = 0; i + 2 < content.length; i++) {
+      const runs = content.slice(i, i + 3);
+      if (!runs.every(run => run.type === 'text' && run.marks?.length && run.text?.trim())) continue;
+      const marks = new Set(runs.flatMap(run => run.marks.map(mark => mark.type)));
+      if (!['strike', 'strong', 'em'].every(type => marks.has(type))) continue;
+      runs[1].text = 'Verified ' + runs[1].text;
+      edits++;
+      break;
+    }
+  }
+  assert.ok(edits, 'Use adjacent strikethrough, bold and italic runs in one panel paragraph');
+  const markdown = jiraTextToMarkdown(expected, adfPlainText);
+  const after = jiraDescription.jiraCloudDescription(markdown, before);
+  assert.ok(isDeepStrictEqual(paragraphs(after), paragraphs(expected)),
+    'The edit must keep the original panel text and marks without extra markup');
+  jiraDescription.assertEquivalentDescription(markdown, jiraTextToMarkdown(after, adfPlainText));
+}
+
 function checkTaskEdit(before) {
   const expected = structuredClone(before);
   const items = positionedNodes(expected, node => ['taskItem', 'blockTaskItem'].includes(node.type));
@@ -86,10 +124,11 @@ export default async function run({ log = console.log, read = readJson, env = pr
   const externalMediaIssue = env.WEKAN_LIVE_JIRA_EXTERNAL_MEDIA_ISSUE?.trim();
   const captionIssue = env.WEKAN_LIVE_JIRA_CAPTION_ISSUE?.trim();
   const taskIssue = env.WEKAN_LIVE_JIRA_TASK_ISSUE?.trim();
-  const key = (taskIssue || captionIssue || externalMediaIssue || panelIssue || smallTextIssue || indentationIssue || alignmentIssue ||
+  const emphasisIssue = env.WEKAN_LIVE_JIRA_PANEL_EMPHASIS_ISSUE?.trim();
+  const key = (taskIssue || emphasisIssue || captionIssue || externalMediaIssue || panelIssue || smallTextIssue || indentationIssue || alignmentIssue ||
     env.WEKAN_LIVE_JIRA_DESCRIPTION_ISSUE?.trim())?.toUpperCase();
   if (!url || !token || !username || !key) {
-    log('SKIP jira-cloud-description: set the Jira Cloud URL, credentials and a description, alignment, indentation, small text, panel, external media, task or caption issue key.');
+    log('SKIP jira-cloud-description: set the Jira Cloud URL, credentials and a description, alignment, indentation, small text, panel, panel emphasis, external media, task or caption issue key.');
     return 'skipped';
   }
 
@@ -109,6 +148,11 @@ export default async function run({ log = console.log, read = readJson, env = pr
   if (taskIssue) {
     checkTaskEdit(before);
     log('PASS jira-cloud-description: local edits and new issue export preserve adjacent and nested tasks');
+    return 'passed';
+  }
+  if (emphasisIssue) {
+    checkPanelEmphasis(before);
+    log('PASS jira-cloud-description: the local panel edit preserves adjacent strike, bold and italic text');
     return 'passed';
   }
   const protectedBefore = protectedParts(before);
@@ -162,7 +206,8 @@ export default async function run({ log = console.log, read = readJson, env = pr
       'Use a description with a block link card inside a table cell');
   }
 
-  const markdown = jiraTextToMarkdown(before, adfPlainText);
+  const expected = panelIssue && !captionIssue && !externalMediaIssue ? editPanelCode(before) : before;
+  const markdown = jiraTextToMarkdown(expected, adfPlainText);
   // Ordinary paragraphs use an empty marker. A table disclosure wraps
   // its paragraph text inside the marker instead.
   const edit = editSmallText
@@ -187,7 +232,7 @@ export default async function run({ log = console.log, read = readJson, env = pr
     'The edit must keep each block link in its original expandable section or table cell');
   assert.ok(isDeepStrictEqual(positionedTextLayout(after), expectedLayout),
     'The edit must preserve ADF text layout in its original positions');
-  assert.ok(isDeepStrictEqual(positionedPanelBlocks(after), panelBlocks),
+  assert.ok(isDeepStrictEqual(positionedPanelBlocks(after), positionedPanelBlocks(expected)),
     'The edit must preserve Jira panel blocks and disclosure dividers in their original positions');
   jiraDescription.assertEquivalentDescription(edit, jiraTextToMarkdown(after, adfPlainText));
   log(captionIssue
@@ -195,7 +240,7 @@ export default async function run({ log = console.log, read = readJson, env = pr
     : externalMediaIssue
     ? 'PASS jira-cloud-description: the local edit preserves external media in expandable sections and tables'
     : panelIssue
-    ? 'PASS jira-cloud-description: the local edit preserves panel blocks and table disclosure dividers'
+    ? 'PASS jira-cloud-description: local code edits preserve panel display settings, block links and disclosure dividers'
     : editSmallText
     ? 'PASS jira-cloud-description: the local edit preserves small paragraphs in panels, lists and disclosures'
     : indentationIssue
