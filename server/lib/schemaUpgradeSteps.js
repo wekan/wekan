@@ -115,28 +115,45 @@ const ID_CHARS = '23456789ABCDEFGHJKLMNPQRSTWXYZabcdefghijkmnopqrstuvwxyz';
 // merge-per-swimlane-lists leaves these alone. Before this it un-bound them on
 // every new WeKan release, so after each upgrade the Restore count came back
 // to exactly the same number.
-async function listsBoundByDesign(db, lists) {
-  const bound = lists.filter(l => l && l.swimlaneId);
-  const kept = new Set();
-  if (!bound.length) return kept;
-  const original = new Map();
-  for (const h of await db.collection('positionHistory').find(
-    { entityType: 'list', entityId: { $in: bound.map(l => String(l._id)) } },
-    { projection: { entityId: 1, originalSwimlaneId: 1 } },
-  ).toArray()) {
-    if (typeof h.originalSwimlaneId === 'string' && h.originalSwimlaneId) {
-      original.set(String(h.entityId), h.originalSwimlaneId);
+async function* listUpgradeBatches(db, boardIds) {
+  // Keep the list and history reads bounded even on a large installation.
+  // Never compare titles across boards, including boards with no lists.
+  for (let start = 0; start < boardIds.length; start += 64) {
+    const ids = boardIds.slice(start, start + 64);
+    const groups = new Map(ids.map(id => [id, []]));
+    const all = await db.collection('lists').find(
+      { boardId: { $in: ids }, type: { $ne: 'template-list' } },
+      { projection: { boardId: 1, title: 1, swimlaneId: 1, archived: 1, sort: 1, createdAt: 1 } },
+    ).toArray();
+    for (const list of all) groups.get(String(list.boardId)).push(list);
+    const bound = all.filter(list => list.swimlaneId);
+    const original = new Map();
+    const mismatched = new Set();
+    for (let i = 0; i < bound.length; i += 100) {
+      const chunk = bound.slice(i, i + 100);
+      const history = await db.collection('positionHistory').find(
+        { entityType: 'list', entityId: { $in: chunk.map(l => String(l._id)) } },
+        { projection: { _id: 0, entityId: 1, originalSwimlaneId: 1 } },
+      ).toArray();
+      for (const h of history) {
+        if (typeof h.originalSwimlaneId === 'string' && h.originalSwimlaneId) {
+          original.set(String(h.entityId), h.originalSwimlaneId);
+        }
+      }
+      // Return at most one id per list, even if it has thousands of cards.
+      const wrong = await db.collection('cards').distinct('listId', {
+        $or: chunk.map(l => ({
+          listId: String(l._id), swimlaneId: { $nin: [String(l.swimlaneId), null, ''] },
+        })),
+      });
+      for (const id of wrong) mismatched.add(String(id));
+    }
+    for (const [boardId, rows] of groups) {
+      const lists = rows.filter(l => !l.swimlaneId || mismatched.has(String(l._id)) ||
+        original.get(String(l._id)) !== String(l.swimlaneId));
+      yield { boardId, lists, mismatched };
     }
   }
-  for (const l of bound) {
-    if (original.get(String(l._id)) !== String(l.swimlaneId)) continue;
-    if (await db.collection('cards').findOne(
-      { listId: String(l._id), swimlaneId: { $nin: [String(l.swimlaneId), null, ''] } },
-      { projection: { _id: 1 } },
-    )) continue;
-    kept.add(String(l._id));
-  }
-  return kept;
 }
 
 function randomId(len = 17) {
@@ -542,27 +559,14 @@ const steps = [
         { projection: { _id: 1 } },
       )) return true;
       const boardIds = (await db.collection('lists').distinct('boardId', { swimlaneId: { $nin: [null, ''] }, type: { $ne: 'template-list' } })).map(String);
-      for (const boardId of boardIds) {
-        const all = await db.collection('lists').find(
-          { boardId, type: { $ne: 'template-list' } },
-          { projection: { title: 1, swimlaneId: 1, archived: 1 } },
-        ).toArray();
-        const byDesign = await listsBoundByDesign(db, all);
-        const lists = all.filter(l => !byDesign.has(String(l._id)));
+      for await (const { lists, mismatched } of listUpgradeBatches(db, boardIds)) {
         const seen = new Set();
         for (const l of lists) {
           if (l.archived === true) continue;
           if (seen.has(l.title)) return true;   // per-swimlane duplicate copies
           seen.add(l.title);
         }
-        for (const l of lists) {
-          if (!l.swimlaneId) continue;
-          // Shape A (v7.98 stamp): cards of another swimlane point at this list
-          if (await db.collection('cards').findOne(
-            { listId: String(l._id), swimlaneId: { $nin: [String(l.swimlaneId), null, ''] } },
-            { projection: { _id: 1 } },
-          )) return true;
-        }
+        if (lists.some(l => mismatched.has(String(l._id)))) return true;
       }
       return false;
     },
@@ -573,30 +577,17 @@ const steps = [
         { projection: { _id: 1 } },
       ).toArray()).map(b => String(b._id));
       const stampedBoards = (await db.collection('lists').distinct('boardId', { swimlaneId: { $nin: [null, ''] }, type: { $ne: 'template-list' } })).map(String);
-      for (const boardId of new Set([...markerBoards, ...stampedBoards])) {
-        const all = await db.collection('lists').find(
-          { boardId, type: { $ne: 'template-list' } },
-          { projection: { title: 1, swimlaneId: 1, archived: 1, sort: 1, createdAt: 1 } },
-        ).toArray();
-        const byDesign = await listsBoundByDesign(db, all);
-        const lists = all.filter(l => !byDesign.has(String(l._id)));
+      const marked = new Set(markerBoards);
+      const ids = [...new Set([...markerBoards, ...stampedBoards])];
+      for await (const { boardId, lists, mismatched } of listUpgradeBatches(db, ids)) {
         // Only act on boards that actually show an era symptom (duplicate titles
         // or a card/list swimlane mismatch or the marker) — a healthy natively
         // per-swimlane board is left exactly as it is.
         const unarchived = lists.filter(l => l.archived !== true);
         const titleCount = new Map();
         for (const l of unarchived) titleCount.set(l.title, (titleCount.get(l.title) || 0) + 1);
-        let mismatch = false;
-        if (!markerBoards.includes(boardId) && ![...titleCount.values()].some(n => n > 1)) {
-          for (const l of unarchived) {
-            if (!l.swimlaneId) continue;
-            if (await db.collection('cards').findOne(
-              { listId: String(l._id), swimlaneId: { $nin: [String(l.swimlaneId), null, ''] } },
-              { projection: { _id: 1 } },
-            )) { mismatch = true; break; }
-          }
-          if (!mismatch) continue;
-        }
+        if (!marked.has(boardId) && ![...titleCount.values()].some(n => n > 1) &&
+            !unarchived.some(l => mismatched.has(String(l._id)))) continue;
         // merge same-title unarchived copies into one canonical shared list
         const groups = new Map();
         for (const l of unarchived) {
@@ -621,7 +612,7 @@ const steps = [
         }
         // shared lists render in EVERY swimlane via the '' fallback
         const r = await db.collection('lists').updateMany(
-          { boardId, type: { $ne: 'template-list' }, swimlaneId: { $nin: [null, ''] }, _id: { $nin: [...byDesign] } },
+          { boardId, type: { $ne: 'template-list' }, swimlaneId: { $nin: [null, ''] }, _id: { $in: lists.map(l => l._id) } },
           { $set: { swimlaneId: '' } },
         );
         fixed += (r && r.modifiedCount) || 0;

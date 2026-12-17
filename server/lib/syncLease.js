@@ -12,9 +12,15 @@ async function withSyncLease(collection, listId, work, {
   const owner = randomUUID();
   const started = now();
   try {
-    await collection.updateOne({ _id: listId, expiresAt: { $lte: started } }, {
-      $set: { owner, expiresAt: new Date(started.getTime() + leaseMs) },
-    }, { upsert: true });
+    // Match a busy lease by id without attempting to insert a duplicate.
+    // Only the insert winner or an atomic takeover of an expired lease owns it.
+    const lease = { owner, expiresAt: new Date(started.getTime() + leaseMs) };
+    const claim = await collection.updateOne({ _id: listId }, { $setOnInsert: lease }, { upsert: true });
+    if (claim.upsertedCount !== 1) {
+      const takeover = await collection.updateOne(
+        { _id: listId, expiresAt: { $lte: started } }, { $set: lease });
+      if (takeover.matchedCount !== 1) throw leaseError('sync-busy', BUSY);
+    }
   } catch (error) {
     if (error.code === 11000) throw leaseError('sync-busy', BUSY);
     throw error;

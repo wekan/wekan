@@ -31,6 +31,22 @@ test('Sync leases coordinate real database connections and recover expired owner
     await assert.rejects(run(1, 'a', () => { throw new Error('work failed'); }), /work failed/);
     assert.equal(await collections[0].countDocuments({}), 0);
   });
+  await t.test('normal contention produces no duplicate-key writes', async () => {
+    let duplicates = 0;
+    const observed = {
+      async updateOne(...args) {
+        try { return await collections[1].updateOne(...args); }
+        catch (error) { if (error.code === 11000) duplicates++; throw error; }
+      },
+    };
+    await run(0, 'pending', async ({ assertCurrent }) => {
+      await Promise.all(Array.from({ length: 20 }, () =>
+        assert.rejects(withSyncLease(observed, 'pending', () => assert.fail('busy callback ran'), options),
+          { code: 'sync-busy' })));
+      assert.equal(duplicates, 0);
+      await assertCurrent();
+    });
+  });
   await t.test('expired owner cannot renew or release its replacement', async () => {
     let finishOld, oldReady, finishNew, newReady;
     const readyOld = new Promise(resolve => { oldReady = resolve; });

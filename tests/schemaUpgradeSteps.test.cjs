@@ -509,6 +509,26 @@ await test('cross-board: card pointing at ANOTHER board\'s swimlane is pulled ba
   assert.strictEqual(db._dump('cards')[0].swimlaneId, 's1');
 });
 
+await test('list upgrade batches history and card probes without merging across boards', async () => {
+  const lists = Array.from({ length: 130 }, (_, i) => ({
+    _id: 'l' + i, boardId: 'b' + i, title: 'Same', swimlaneId: 's' + i,
+  }));
+  const db = fakeDb({
+    lists,
+    positionHistory: lists.map(l => ({ entityType: 'list', entityId: l._id, originalSwimlaneId: l.swimlaneId })),
+    cards: [{ listId: 'l129', swimlaneId: 'another' }],
+  });
+  const step = steps.find(s => s.name === 'merge-per-swimlane-lists');
+  assert.equal(await step.check(db), true);
+  assert.equal(db._ops.find, 6, 'three list batches and three history reads');
+  assert.equal(db._ops.distinct, 4, 'one board lookup and three card probes');
+  await step.run(db);
+  assert.equal(db._dump('lists').length, 130);
+  assert.deepEqual(db._dump('lists').filter(l => !l.swimlaneId).map(l => l._id), ['l129']);
+  assert.equal(await step.check(db), false);
+  assert.match(read('server/models/collectionBootstrap.js'), /ensureIndex\(PositionHistory, { entityType: 1, entityId: 1 }\)/);
+});
+
 await test('merge-per-swimlane-lists: v8.x duplicate list copies merged into one shared list', async () => {
   const db = fakeDb({
     boards: [{ _id: 'b1', archived: false, fixMissingListsCompleted: true }],

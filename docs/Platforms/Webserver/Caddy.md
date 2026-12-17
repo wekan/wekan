@@ -26,6 +26,17 @@ It does not work with FreeDNS of Namecheap. More info at
 
 ## Caddy 2
 
+To cover brief WeKan restarts, add the three retry settings in the
+example below to the existing WeKan `reverse_proxy` block. Validate
+the file with `caddy validate --config /path/to/Caddyfile` and reload
+Caddy. Upgrading WeKan leaves a custom Caddyfile in place.
+
+Caddy retries refused connections every 250 ms for up to five seconds.
+After a connection succeeds, only GET and HEAD requests are eligible for
+a retry on transport failure. A longer outage can still return 502.
+For longer upgrades, keep a healthy instance serving while its replacement
+starts. See [Caddy retry settings](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#load-balancing).
+
 WeKan Snap Candidate for any Snap distros: [OpenSuse](../FOSS/OS/OpenSuse.md) , disable internal old Caddy 1, when using Caddy 2:
 ```
 sudo snap set wekan caddy-enabled='false'
@@ -75,7 +86,11 @@ boards.example.com {
                 alpn http/1.1
         }
 
-        reverse_proxy 127.0.0.1:3025
+        reverse_proxy 127.0.0.1:3025 {
+            lb_try_duration 5s
+            lb_try_interval 250ms
+            lb_retry_match method GET HEAD
+        }
 }
 
 # Static website

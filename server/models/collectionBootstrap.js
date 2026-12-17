@@ -131,6 +131,8 @@ Meteor.startup(async () => {
 
   await ensureIndex(Presences, { serverId: -1 });
 
+  // Schema upgrades look up lists across boards without a boardId prefix.
+  await ensureIndex(PositionHistory, { entityType: 1, entityId: 1 });
   await ensureIndex(PositionHistory, { boardId: 1, entityType: 1, entityId: 1 });
   await ensureIndex(PositionHistory, { boardId: 1, entityType: 1 });
   await ensureIndex(PositionHistory, { createdAt: -1 });

@@ -136,6 +136,20 @@ test('the snap templates proxy to where WeKan listens, from the snap settings', 
   assert.match(fs.readFileSync(path.join(ROOT, 'snap-src/bin/caddy-control'), 'utf8'), /source \$SNAP\/bin\/wekan-read-settings/);
 });
 
+test('WeKan proxy templates bound retries and limit replay to reads', () => {
+  for (const text of [templateUncommented(), snapcraftTemplate(),
+    fs.readFileSync(path.join(ROOT, 'docs/Platforms/FOSS/Container/Docker/Meteor3/caddy/Caddyfile'), 'utf8')]) {
+    const proxies = text.split(/reverse_proxy (?:localhost:|127\.0\.0\.1:)(?!81 )/).slice(1);
+    assert.ok(proxies.length);
+    for (const proxy of proxies) {
+      const block = proxy.split(/\n\s*}/)[0];
+      assert.match(block, /lb_try_duration 5s\s/);
+      assert.match(block, /lb_try_interval 250ms\s/);
+      assert.match(block, /lb_retry_match method GET HEAD$/m);
+    }
+  }
+});
+
 // ---- the real Caddy --------------------------------------------------------
 
 function findCaddy() {
