@@ -959,8 +959,9 @@ If a previously synced field is missing or in conflict when Sync plans
 the update, its comment stays local. For a comment-only edit, Sync checks
 the original field value again just before writing. If the field appears,
 disappears or switches between a scalar and a link during that check,
-Sync keeps the comment local. Reordering the same
-set of selected links does not count as a change.
+Sync keeps the comment local. Reordering the same set of selected links
+does not count as a change. Duplicate links or missing link addresses
+prevent Sync from confirming a selection or writing its comment.
 
 OpenProject JSON export keeps comments paired with their fields. API
 export pairs a text comment with its exported field, including dropdown

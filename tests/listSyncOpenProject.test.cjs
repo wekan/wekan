@@ -3976,6 +3976,14 @@ test('OpenProject rechecks the parent of a comment-only edit even at the same lo
     [{ _links: { customField9: link(1) } }, { _links: { customField9: link(2) } }, false],
     [{ _links: { customField9: link(1) } }, {}, false],
     [{ _links: { customField9: [link(1), link(2)] } }, { _links: { customField9: [link(2), link(1)] } }, true],
+    [{ _links: { customField9: [link(1), link(1)] } }, { _links: { customField9: [link(1), link(2)] } }, false],
+    [{ _links: { customField9: [link(1), link(2)] } }, { _links: { customField9: [link(1), link(1)] } }, false],
+    [{ _links: { customField9: [link(1), link(1)] } }, { _links: { customField9: [link(1), link(1)] } }, false],
+    [{ _links: { customField9: [{}] } }, { _links: { customField9: [{}] } }, false],
+    [{ _links: { customField9: [null] } }, { _links: { customField9: [null] } }, false],
+    [{ _links: { customField9: {} } }, { _links: { customField9: {} } }, false],
+    [{ _links: { customField9: [] } }, { _links: { customField9: [] } }, true],
+    [{ _links: { customField9: null } }, { _links: { customField9: { href: null } } }, true],
   ]) {
     const original = { id: 41, lockVersion: 7, customComment9: 'Old' };
     const patch = { lockVersion: 7, subject: 'Independent', ...(accepted ? { customComment9: 'New' } : {}) };
@@ -3989,5 +3997,30 @@ test('OpenProject rechecks the parent of a comment-only edit even at the same lo
     });
     assert.deepEqual(JSON.parse(calls.at(-1).options.body), patch);
     assert.equal(Boolean(warning), !accepted);
+  }
+});
+
+test('OpenProject confirms each saved selection once after normalizing service paths', async () => {
+  const { sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
+  const source = { ...config, url: new URL('/tracker', config.url).href };
+  const key = 'customField9';
+  const type = '[]CustomOption';
+  const selected = [8, 9].map(id => ({ href: '/api/v3/custom_options/' + id }));
+  const upstream = { id: 41, lockVersion: 7, _links: { [key]: [] } };
+  const patch = { lockVersion: 7, _links: { [key]: selected } };
+  const form = { body: { _type: 'Form', _embedded: {
+    schema: { [key]: { type, writable: true, location: '_links', _links: { allowedValues: selected } } },
+    payload: patch,
+  } } };
+  for (const [first, confirmed] of [[selected[1], true], [selected[0], false], [null, false]]) {
+    const saved = [first, { href: source.url + selected[0].href }];
+    const { context, calls } = harness([form, { body: upstream },
+      { body: { id: 41, _links: { [key]: saved } } }], { sameCustomChoice });
+    const warning = await context.updateOpenProjectWorkPackage(source, { token: 'fixture' }, upstream, {
+      openProjectCustomFields: [{ key, type, value: selected, linked: true }],
+    });
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), patch);
+    if (confirmed) assert.equal(warning, undefined);
+    else assert.match(warning, /did not confirm the update/);
   }
 });

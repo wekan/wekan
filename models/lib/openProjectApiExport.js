@@ -419,10 +419,19 @@ async function applyChoiceFields(body, fields, schema, loadChoices, comments) {
 export function sameCustomChoice(actual, expected, servicePath = '', base) {
   const resourcePath = href => base && typeof href === 'string'
     ? openProjectDurations.openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
-  if (!Array.isArray(expected)) return (actual === null && expected.href === null) || resourcePath(actual?.href) === expected.href;
+  if (!Array.isArray(expected)) {
+    if (expected?.href === null) return actual === null || actual?.href === null;
+    return typeof expected?.href === 'string' && expected.href.trim() !== '' &&
+      resourcePath(actual?.href) === expected.href;
+  }
   if (!Array.isArray(actual) || actual.length !== expected.length) return false;
-  const hrefs = new Set(actual.map(link => resourcePath(link?.href)));
-  return expected.every(link => hrefs.has(link.href));
+  // Each selection must account for exactly one distinct returned link.
+  const remaining = new Set(actual.map(link => resourcePath(link?.href)));
+  if (remaining.size !== actual.length) return false;
+  for (const link of expected) {
+    if (typeof link?.href !== 'string' || !link.href.trim() || !remaining.delete(link.href)) return false;
+  }
+  return true;
 }
 
 const labelCollections = {
