@@ -2386,3 +2386,24 @@ test('Jira export clears empty text and URL values only on explicitly optional f
     assert.equal(result.skippedWorkFields, 5);
   }
 });
+
+test('Jira JSON and API exports exclude ambiguous local option IDs before mapping values', async () => {
+  const { jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
+  const { jiraExportDefinition, jiraJsonFieldNames } = await import('../models/lib/exportFields.js');
+  const first = { _id: 'one', name: 'Spring' };
+  const second = { _id: 'two', name: 'Summer' };
+  for (const [type, kind, value, expected] of [
+    ['dropdown', 'jiraVersion', 'one', 'Spring'],
+    ['dropdownMultiSelect', 'jiraLabels', ['one'], ['Spring']],
+  ]) {
+    const valid = { _id: 'good', type, name: 'Season', settings: { [kind]: true, dropdownItems: [first, second] } };
+    for (const dropdownItems of [[first, { ...second, _id: 'one' }], [first, null],
+      [first, { name: 'Summer' }], [first, { ...second, _id: '' }], {}]) {
+      const bad = { ...valid, _id: 'bad', settings: { [kind]: true, dropdownItems } };
+      const fields = [bad, valid];
+      assert.deepEqual([...jiraJsonFieldNames(fields.map(jiraExportDefinition).filter(Boolean))], [['good', 'Season']]);
+      assert.deepEqual(jiraExportCustomFields({ customFields: fields.map(({ _id }) => ({ _id, value })) },
+        new Map(fields.map(field => [field._id, field]))), [{ name: 'Season', type: kind, value: expected }]);
+    }
+  }
+});
