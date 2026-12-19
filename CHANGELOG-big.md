@@ -104,6 +104,8 @@ Which databases WeKan supports
 require a custom-field array with typed values before reporting success. macOS
 editor sandboxes can use **Docker Desktop**, with an opt-out and documented
 security trade-offs. A shared editor entry point exposes the contributor rules.
+Documentation now reflects Undo / Redo, custom board roles and the current
+compliance and release-recovery information.
 
 This release improves the following developer tests:
 
@@ -161,6 +163,19 @@ Editors that load repository-specific instructions now have an entry point
 that directs them to the canonical `AGENTS.md` rather than maintaining a
 second copy of workflow rules. A regression assertion keeps the entry point
 linked to those rules.
+
+</details>
+
+and refreshes the following documentation:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/96532fd1926cd564fc59e00476953d04a064297f">Refresh Undo, roles, compliance and release documentation</a>. Thanks to xet7.</summary>
+
+The backup and testing guidance now names Undo / Redo controls and records
+the role and compliance changes already implemented by the codebase.
+Current release-recovery tasks no longer remain duplicated in the maintainer
+backlog, and compliance inventory, data sources and API guidance use the
+newest project names and evidence.
 
 </details>
 

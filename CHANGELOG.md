@@ -11,6 +11,8 @@ make changes there.
 require a custom-field array with typed values before reporting success. macOS
 editor sandboxes can use **Docker Desktop**, with an opt-out and documented
 security trade-offs. A shared editor entry point exposes the contributor rules.
+Documentation now reflects Undo / Redo, custom board roles and the current
+compliance and release-recovery information.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
