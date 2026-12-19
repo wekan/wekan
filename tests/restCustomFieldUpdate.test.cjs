@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
+const { collectionWriteSucceeded } = require('../server/lib/collectionWriteOutcome');
 
 const route = '/api/boards/:boardId/custom-fields/:customFieldId';
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -13,8 +14,9 @@ const plain = value => JSON.parse(JSON.stringify(value));
 function fixture({ deny = false } = {}) {
   const calls = [];
   const document = { _id: 'field', boardIds: ['board'], name: 'Original', type: 'text', settings: {}, showOnCard: true };
-  let handler;
+  let handler, afterUpdate;
   const context = {
+    collectionWriteSucceeded,
     WebApp: { handlers: Object.fromEntries(['get', 'post', 'put', 'delete'].map(verb => [verb, (url, fn) => {
       if (verb === 'put' && url === route) handler = fn;
     }])) },
@@ -28,22 +30,32 @@ function fixture({ deny = false } = {}) {
       calls.push(['find', plain(selector)]);
       return selector._id === document._id && selector.boardIds.$in.some(id => document.boardIds.includes(id)) ? document : undefined;
     } },
-    CustomFields: { direct: { async updateAsync(selector, modifier) {
-      calls.push(['update', plain(selector), plain(modifier)]);
-      const fields = plain(modifier.$set);
-      if ('settings' in fields && typeof fields.settings !== 'object') throw new Error('Invalid settings');
-      if ('type' in fields && !['text', 'number'].includes(fields.type)) throw new Error('Invalid type');
-      if (selector._id !== document._id || !selector.boardIds.$in.some(id => document.boardIds.includes(id))) return 0;
-      Object.assign(document, fields);
-      return 1;
-    } } },
+    CustomFields: {
+      after: { update(fn) { afterUpdate = fn; } },
+      async updateAsync(selector, modifier) {
+        calls.push(['update', plain(selector), plain(modifier)]);
+        const fields = plain(modifier.$set);
+        if ('settings' in fields && typeof fields.settings !== 'object') throw new Error('Invalid settings');
+        if ('type' in fields && !['text', 'number'].includes(fields.type)) throw new Error('Invalid type');
+        if (selector._id !== document._id || !selector.boardIds.$in.some(id => document.boardIds.includes(id))) return 0;
+        const previous = plain(document);
+        Object.assign(document, fields);
+        await afterUpdate.call({ previous, affected: 1 }, 'member', document);
+        return 1;
+      },
+      async addToAllCards(field) {
+        await new Promise(resolve => setImmediate(resolve));
+        calls.push(['populate', field._id, plain(field.boardIds)]);
+      },
+    },
     sendJsonResult(res, result) { res.responses.push(plain(result)); },
   };
   const source = fs.readFileSync(path.join(__dirname, '../server/models/customFields.js'), 'utf8');
+  vm.runInNewContext(source.slice(source.indexOf('CustomFields.after.update('), source.indexOf('CustomFields.before.remove(')), context);
   vm.runInNewContext(source.slice(source.indexOf('WebApp.handlers.get(')), context);
   assert.equal(typeof handler, 'function');
   return {
-    calls, document,
+    calls, document, afterUpdate,
     async put(body, params = {}) {
       const res = { responses: [] };
       await handler({ userId: 'member', params: { boardId: 'board', customFieldId: 'field', ...params }, body }, res);
@@ -57,10 +69,31 @@ for (const invalid of [{ settings: 'invalid' }, { type: 'invalid' }]) {
   test(`a rejected ${Object.keys(invalid)[0]} update leaves accompanying fields unchanged`, async () => {
     const f = fixture();
     const before = plain(f.document);
-    await assert.rejects(f.put({ name: 'Changed', ...invalid }), /Invalid/);
+    await assert.rejects(f.put({ name: 'Changed', alwaysOnCard: true, ...invalid }), /Invalid/);
+    assert.equal(f.calls.some(([op]) => op === 'populate'), false);
     assert.deepEqual(f.document, before);
   });
 }
+
+test('updates wait for missing fields on all linked boards while alwaysOnCard is enabled', async () => {
+  const f = fixture();
+  f.document.boardIds.push('shared');
+  await f.put({ alwaysOnCard: true, boardIds: ['other'] });
+  await f.put({ name: 'Renamed' });
+  await f.put({ alwaysOnCard: false });
+  assert.deepEqual(f.calls.filter(([op]) => op === 'populate'), [
+    ['populate', 'field', ['board', 'shared']],
+    ['populate', 'field', ['board', 'shared']],
+  ]);
+});
+
+test('a write that lost its board match does not populate cards on the remaining boards', async () => {
+  const f = fixture();
+  const previous = { ...f.document, boardIds: ['board', 'shared'], alwaysOnCard: true };
+  // Collection hooks can still read the field by ID after it was unlinked.
+  await f.afterUpdate.call({ previous, affected: 0 }, 'member', { ...previous, boardIds: ['shared'] });
+  assert.deepEqual(f.calls, []);
+});
 
 test('accepted fields are saved together, including false values, with the existing response', async () => {
   const f = fixture();

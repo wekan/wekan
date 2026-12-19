@@ -8,6 +8,7 @@ import Activities from '/models/activities';
 import Cards from '/models/cards';
 import CustomFields from '/models/customFields';
 import { ensureIndex } from '/server/lib/mongoStartup';
+const { collectionWriteSucceeded } = require('/server/lib/collectionWriteOutcome');
 
 async function customFieldCreation(userId, doc) {
   await Activities.insertAsync({
@@ -82,9 +83,9 @@ CustomFields.before.update(async (userId, doc, fieldNames, modifier) => {
   }
 });
 
-CustomFields.after.update((userId, doc) => {
-  if (doc.alwaysOnCard) {
-    CustomFields.addToAllCards(doc);
+CustomFields.after.update(async function(userId, doc) {
+  if (doc.alwaysOnCard && collectionWriteSucceeded(this)) {
+    await CustomFields.addToAllCards(doc);
   }
 });
 
@@ -201,7 +202,8 @@ WebApp.handlers.put('/api/boards/:boardId/custom-fields/:customFieldId', async f
     }
   }
   if (Object.keys(set).length > 0) {
-    await CustomFields.direct.updateAsync(boardScopedField, { $set: set });
+    // Run the same alwaysOnCard hook as edits from Card Settings.
+    await CustomFields.updateAsync(boardScopedField, { $set: set });
   }
 
   sendJsonResult(res, {
