@@ -163,6 +163,7 @@ database is not an import source.
 The export menu also offers **Jira (.xml)** for a Jira issue-navigator-style
 XML view. It includes the available issue titles, descriptions, statuses,
 labels, people, dates, comments, custom-field values and parent relationships.
+Jira remote links are included in the description as Markdown links.
 It is not a Jira backup: typed custom-field definitions, checklists, issue
 history, and attachment bytes are not included. Attachment names and sizes
 are recorded, but the XML does not contain a download address for their bytes,

@@ -1,4 +1,5 @@
 import MarkdownIt from 'markdown-it';
+import { jiraDescriptionWithLinks, jiraRemoteLinkRecord } from './jiraRemoteLinks.js';
 
 const markdown = new MarkdownIt({ html: false, linkify: false });
 const rows = value => Array.isArray(value) ? value : [];
@@ -43,6 +44,8 @@ export function formatJiraIssueXml(document) {
   }
   const items = issues.map(issue => {
     const fields = issue.fields || {};
+    const remoteLinks = rows(issue.remotelinks)
+      .map(link => jiraRemoteLinkRecord(link.object, link.relationship)).filter(Boolean);
     const statusCategory = fields.status?.statusCategory?.key;
     const comments = rows(fields.comment?.comments).map((comment, index) => {
       const username = comment.author?.name || comment.author?.accountId || comment.author?.displayName;
@@ -61,7 +64,8 @@ export function formatJiraIssueXml(document) {
       `<attachment id="${++attachmentId}" name="${xml(file.name)}"${Number.isSafeInteger(file.size) && file.size >= 0 ? ` size="${file.size}"` : ''}/>`).join('');
     return `<item>${tag('project', document.board?.name || 'WeKan', ' key="WEKAN"')}` +
       `${tag('key', issue.key)}${tag('summary', fields.summary)}` +
-      `${tag('description', html(fields.description))}${tag('environment', html(fields.environment))}` +
+      `${tag('description', html(jiraDescriptionWithLinks(fields.description, remoteLinks)))}` +
+      `${tag('environment', html(fields.environment))}` +
       `${named('type', fields.issuetype)}${named('priority', fields.priority)}${named('status', fields.status)}` +
       `${statusCategory ? `<statusCategory key="${xml(statusCategory)}"/>` : ''}${named('resolution', fields.resolution)}` +
       `${person('assignee', fields.assignee)}${person('reporter', fields.reporter)}` +

@@ -43,16 +43,20 @@ async function main() {
   const exported = formatters.jiraxml({
     board: { title: 'Board & team' },
     items: [
-      { cardId: 'parent', title: 'One <two>', listTitle: 'Doing', description: '**Important** & safe',
+      { cardId: 'parent', title: 'One <two>', listTitle: 'Doing',
+        description: '**Important** & safe\n\n**Links**\n\n- [Reference](https://example.test/issue)',
         labels: ['release-ready'], owner: 'alice', createdAt: '2026-12-19T04:25:29.000Z',
         comments: [{ text: 'A **comment**', author: 'bob', date: '2026-12-19T04:25:29.000Z' }],
-        customFields: { Team: 'Blue' }, attachmentRefs: [{ id: 'opaque', name: 'note.txt', size: 12 }] },
+        customFields: { Team: 'Blue' }, attachmentRefs: [{ id: 'opaque', name: 'note.txt', size: 12 }],
+        jiraRemoteLinks: [{ title: 'Reference', url: 'https://example.test/issue' },
+          { title: 'Unsafe', url: 'javascript:alert(1)' }] },
       { cardId: 'child', title: 'Child', listTitle: 'Doing', parentCardId: 'parent' },
     ],
   });
   const roundTrip = parseJiraIssueXml(exported);
   assert.equal(roundTrip.issues[0].fields.summary, 'One <two>');
-  assert.equal(roundTrip.issues[0].fields.description, '**Important** & safe');
+  assert.equal(roundTrip.issues[0].fields.description,
+    '**Important** & safe\n\n**Links**\n\n- [Reference](https://example.test/issue)');
   assert.deepEqual(roundTrip.issues[0].fields.labels, ['release-ready']);
   assert.equal(roundTrip.issues[0].fields.comment.comments[0].body, 'A **comment**');
   assert.equal(roundTrip.issues[0].fields.attachment[0].filename, 'note.txt');
