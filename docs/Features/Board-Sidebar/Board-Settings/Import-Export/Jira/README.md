@@ -1,5 +1,52 @@
 # Jira
 
+## Jira-to-WeKan mass-import status
+
+Status checked against the current import code. One row is one Jira feature
+area, not one Jira record or field.
+
+| Summary | Status |
+| --- | ---: |
+| Feature areas with a working API import path (including partial mappings) | 15 |
+| Feature areas with no working mass-import path | 4 |
+| Total feature areas | 19 |
+| API import-path coverage | 79% (15 of 19) |
+| PostgreSQL import-path coverage | 0% (the snapshot reader is not an import path) |
+
+The percentage measures feature areas with at least some import through the
+Jira API; it is **not** a percentage of all Jira data copied. A red WeKan
+feature means its mapping is missing or incomplete even if the API can supply
+some of its data. A green check means that an import path exists for the data
+described in that row, not that every Jira setting or record is preserved.
+
+| Jira Feature | WeKan Feature | API | PostgreSQL |
+| --- | --- | :---: | :---: |
+| Jira project | WeKan board created from the selected project | ✅ | ❌ |
+| Issues and issue fields | Cards with issue key, title, description, status and available standard fields | ✅ | ❌ |
+| Workflow statuses | Lists; each issue is placed in its status list | ✅ | ❌ |
+| Jira users and issue people | Board members and card assignees; users can be mapped during import | ✅ | ❌ |
+| Issue comments | Card comments with available author and date | ✅ | ❌ |
+| Issue attachments | Card attachments; file bytes are fetched from Jira with attachment access | ✅ | ❌ |
+| Labels, priority, components and versions | <span style="color:#cf222e">Board labels; Jira priority, component and version semantics are flattened into labels</span> | ✅ | ❌ |
+| Custom fields | <span style="color:#cf222e">WeKan custom fields; supported Jira field types and value shapes are only a subset</span> | ✅ | ❌ |
+| Issue dates | Card creation, modified and due dates, plus supported WeKan dates | ✅ | ❌ |
+| Estimates, time tracking and worklogs | <span style="color:#cf222e">Card estimate/spent-time values; full per-entry worklog detail is not preserved</span> | ✅ | ❌ |
+| Issue links, parents and subtasks | Card dependencies and parent/subtask relationships when referenced issues are included | ✅ | ❌ |
+| Remote issue links | Card description link references | ✅ | ❌ |
+| Issue changelog | <span style="color:#cf222e">Jira issue history on cards; only supported history fields are mapped</span> | ✅ | ❌ |
+| Jira Software sprints, epics and rank | <span style="color:#cf222e">WeKan Scrum planning fields and available sprint snapshots; not every Jira planning record is represented</span> | ✅ | ❌ |
+| Project description, category and configuration | <span style="color:#cf222e">Some board project metadata and scheme records; Jira project configuration is not recreated in full</span> | ✅ | ❌ |
+| Issue security and restricted comment visibility | <span style="color:#cf222e">No equivalent Jira issue-security or comment-visibility permissions in WeKan</span> | ❌ | ❌ |
+| Jira Agile board filters, columns and board settings | <span style="color:#cf222e">No Jira Agile board configuration import</span> | ❌ | ❌ |
+| Jira Service Management forms, request types and SLAs | <span style="color:#cf222e">Some issue and public-comment data can become cards; forms, request types and SLA behavior are not mapped</span> | ❌ | ❌ |
+| Global Jira configuration, audit logs and app-specific records | <span style="color:#cf222e">No equivalent full-site configuration or plugin-data import</span> | ❌ | ❌ |
+
+**PostgreSQL column:** ❌ means there is no supported PostgreSQL-to-WeKan mass
+import. An experimental Jira Data Center 12.0.0 snapshot reader can read a
+subset of project and issue data, but it has no import-page or server API
+entry point, does not fetch attachment bytes, and must not be counted as a
+working import method. Direct database reads also bypass Jira permissions.
+
 ## What it is
 
 WeKan imports boards from [Jira](https://www.atlassian.com/software/jira) and
