@@ -428,3 +428,67 @@ test('OpenProject calculated-field recovery removes only the corrected error', a
     db.deleteMany('customFields', { _id: fieldId });
   }
 });
+
+test('real OpenProject work package changes sync through the list popup', async ({ page, user, board }) => {
+  const { WEKAN_LIVE_OPENPROJECT_URL: url, WEKAN_LIVE_OPENPROJECT_TOKEN: token,
+    WEKAN_LIVE_OPENPROJECT_PROJECT: project, WEKAN_LIVE_OPENPROJECT_UI_WORK_PACKAGE: workPackage } = process.env;
+  test.skip(!workPackage, 'Set the live OpenProject UI test variables.');
+  expect(url && token && /^[1-9]\d*$/.test(project || '') && /^[1-9]\d*$/.test(workPackage || ''),
+    'Set the URL, token, numeric project and numeric scratch work package ID.').toBeTruthy();
+  test.setTimeout(180000);
+  const listId = board.listIds[0];
+  const endpoint = `${url.replace(/\/+$/, '')}/api/v3/work_packages/${workPackage}`;
+  const headers = { Authorization: `Basic ${Buffer.from(`apikey:${token}`).toString('base64')}`,
+    'Content-Type': 'application/json' };
+  const read = async () => {
+    const response = await fetch(endpoint, { headers, redirect: 'error', signal: AbortSignal.timeout(30000) });
+    if (!response.ok) throw new Error(`OpenProject work package read failed: HTTP ${response.status}`);
+    return response.json();
+  };
+  const update = async (lockVersion, subject) => {
+    const response = await fetch(endpoint, { method: 'PATCH', headers, redirect: 'error', signal: AbortSignal.timeout(30000),
+      body: JSON.stringify({ lockVersion, subject }) });
+    if (!response.ok) throw new Error(`OpenProject work package update failed: HTTP ${response.status}`);
+  };
+  const original = await read();
+  expect(new URL(original._links.project.href, url).pathname)
+    .toBe(new URL(`${url.replace(/\/+$/, '')}/api/v3/projects/${project}`).pathname);
+  const projectResponse = await fetch(`${url.replace(/\/+$/, '')}/api/v3/projects/${project}/work_packages?pageSize=1`,
+    { headers, redirect: 'error', signal: AbortSignal.timeout(30000) });
+  if (!projectResponse.ok) throw new Error(`OpenProject project read failed: HTTP ${projectResponse.status}`);
+  expect((await projectResponse.json()).total, 'Use a scratch project with one work package.').toBe(1);
+  const changedTitle = `${original.subject} WeKan UI sync`;
+  let changed = false;
+  try {
+    db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url, projectKey: project,
+      token, fields: ['title'] });
+    await page.evaluate(list => {
+      Popup.close(); Popup.open('listSync', { dataContext: list })({ currentTarget: document.body,
+        target: document.body, preventDefault() {}, stopPropagation() {} });
+    }, db.findOne('lists', { _id: listId }));
+    await page.locator('.js-list-sync-now').click();
+    const card = () => db.findOne('cards', { listId, syncExternalId: workPackage });
+    await expect.poll(() => card()?.title, { timeout: 90000 }).toBe(original.subject);
+    expect(card().archived, 'Use an open scratch work package.').not.toBe(true);
+    await expect.poll(() => db.findOne('listSyncLeases', { _id: listId })).toBeFalsy();
+    changed = true;
+    await update((await read()).lockVersion, changedTitle);
+    await page.locator('.js-list-sync-now').click();
+    await expect.poll(() => card()?.title, { timeout: 90000 }).toBe(changedTitle);
+    await expect.poll(() => db.findOne('listSyncLeases', { _id: listId })).toBeFalsy();
+    await expect(page.getByRole('region', { name: 'List: List A' }).getByText(changedTitle, { exact: true })).toBeVisible();
+  } finally {
+    try {
+      if (changed) {
+        const current = await read();
+        if (current.subject === changedTitle) await update(current.lockVersion, original.subject);
+        else if (current.subject !== original.subject) throw new Error('Scratch work package changed externally; not restoring it.');
+      }
+    } finally {
+      db.deleteMany('listSyncCredentials', { listId });
+    }
+  }
+});

@@ -76,6 +76,19 @@ containing a number, boolean or null. The check compares the imported values
 and their order with the source, then checks the JSON round trip and Sync
 planning. It fails instead of passing on an unrelated object field.
 
+## OpenProject List Sync UI
+
+For the Chromium test in `list-sync-time-estimates.e2e.js`, set
+`WEKAN_LIVE_OPENPROJECT_URL`, `WEKAN_LIVE_OPENPROJECT_TOKEN`,
+`WEKAN_LIVE_OPENPROJECT_PROJECT` and
+`WEKAN_LIVE_OPENPROJECT_UI_WORK_PACKAGE`. The last two are numeric IDs.
+Use a dedicated scratch project containing only that open work package: the test
+changes its title and restores it afterwards. It checks initial sync and a source
+update via the list popup. The WeKan server must be allowed to reach the
+OpenProject host, including `LIST_SYNC_ALLOWED_PRIVATE_HOSTS` when applicable.
+Without the work package variable the test is skipped. Run it with
+`./build.sh --playwright-spec list-sync-time-estimates.e2e.js chromium`.
+
 ## OpenProject calculation recovery
 
 Use a test work package whose calculated field returns an error. Add
