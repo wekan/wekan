@@ -10,6 +10,7 @@ make changes there.
 **Jira** issue views in XML, RSS, CSV and HTML formats can be
 imported and exported. Jira imports report batch results and missing pages;
 CSV labels retain hyphens without mistaking their suffixes for colors.
+**Nextcloud Assistant** can use WeKan with the signed-in user's permissions.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

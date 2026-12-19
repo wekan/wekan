@@ -103,6 +103,7 @@ Which databases WeKan supports
 **In short:** **Jira** issue views in XML, RSS, CSV and HTML formats can be
 imported and exported. Jira imports report batch results and missing pages;
 CSV labels retain hyphens without mistaking their suffixes for colors.
+**Nextcloud Assistant** can use WeKan with the signed-in user's permissions.
 
 This release adds the following new features:
 
@@ -147,6 +148,18 @@ and export Jira-style CSV, HTML and Word HTML. The importer preserves
 available displayed fields and warns about information absent from these
 partial views. Node and browser tests cover scoped and board imports, exports
 and malformed input; imports were compared with an evaluation Jira instance.
+
+</details>
+
+**Nextcloud Assistant** - user-bound WeKan actions from the existing header.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/34e356cd93">Use WeKan from Nextcloud Assistant</a>. Thanks to xet7.</summary>
+
+The [Nextcloud companion](https://github.com/wekan/nextcloud/commit/bf86094)
+adds user-bound API tools and confirmation for actions. A local Ollama test
+creates a private board through the existing Assistant; tests also check
+administrator restrictions, private-board isolation and forged identities.
 
 </details>
 
