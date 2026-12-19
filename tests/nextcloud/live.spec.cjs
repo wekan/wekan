@@ -103,6 +103,82 @@ test('Nextcloud header Assistant processes a manually entered prompt', async ({ 
   }
 });
 
+test('native Assistant confirms and creates a WeKan board as the signed-in user', async ({ browser }) => {
+  test.skip(!fixture.localAgent, 'Requires the local WeKan Context Agent tools and Docker');
+  test.setTimeout(600000);
+  const { execFileSync } = require('node:child_process');
+  const title = `Assistant board ${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const script = `
+import asyncio, json, sys
+from nc_py_api import AsyncNextcloudApp
+from ex_app.lib.all_tools.wekan import _api
+from ex_app.lib.nc_clients import _close_async
+async def main():
+    nc = AsyncNextcloudApp()
+    try:
+        await nc.set_user(sys.argv[1])
+        me = await _api(nc, 'GET', '/api/user')
+        boards = await _api(nc, 'GET', '/api/users/' + me['_id'] + '/boards')
+        matches = [board for board in boards if board.get('title') == sys.argv[2]]
+        result = []
+        for board in matches:
+            detail = await _api(nc, 'GET', '/api/boards/' + board['_id'])
+            owned = any(m.get('userId') == me['_id'] and m.get('isAdmin') for m in detail.get('members', []))
+            if sys.argv[3] == 'delete' and owned:
+                await _api(nc, 'DELETE', '/api/boards/' + board['_id'])
+            result.append({'owned': owned})
+        print(json.dumps(result))
+    finally:
+        await _close_async(nc)
+asyncio.run(main())
+`;
+  const boards = action => JSON.parse(execFileSync('docker', [
+    'exec', '-i', fixture.agentContainer || 'nc_app_context_agent', '/opt/app/.venv/bin/python',
+    '-', fixture.navigationUser, title, action,
+  ], { input: script, encoding: 'utf8', timeout: 120000 }));
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  let sessionId;
+  try {
+    await page.goto(`${fixture.nextcloud}/index.php/login`);
+    await page.locator('input[name="user"]').fill(fixture.navigationUser);
+    await page.locator('input[name="password"]').fill(fixture.password);
+    await page.locator('button[type="submit"], input[type="submit"]').first().click();
+    await page.waitForURL(url => !url.pathname.endsWith('/login'));
+    await page.locator('header .header-menu#assistant button').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('[contenteditable="true"]').fill(`Create a WeKan board named ${title}`);
+    const created = page.waitForResponse(response =>
+      response.url().includes('/assistant/chat/new_session') && response.request().method() === 'PUT');
+    const pending = page.waitForResponse(response =>
+      response.url().includes('/assistant/chat/check_generation') && response.status() !== 417, { timeout: 300000 });
+    await dialog.locator('.input-area__button-box button').click();
+    sessionId = (await (await created).json()).session.id;
+    const response = await pending;
+    expect(response.status()).toBe(200);
+    expect((await response.json()).sessionAgencyPendingActions.map(action => action.name)).toContain('create_wekan_board');
+    expect(boards('list')).toEqual([]);
+    await dialog.getByRole('button', { name: /confirm those actions/i }).click();
+    await expect.poll(() => boards('list'), { timeout: 120000 }).toEqual([{ owned: true }]);
+  } finally {
+    try {
+      if (sessionId) {
+        const status = await page.evaluate(async id => {
+          const response = await fetch('/ocs/v2.php/apps/assistant/chat/delete_session?format=json', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json', 'OCS-APIRequest': 'true', requesttoken: OC.requestToken },
+            body: JSON.stringify({ sessionId: id }),
+          });
+          return response.status;
+        }, sessionId);
+        expect(status).toBe(200);
+      }
+    } finally {
+      try { boards('delete'); } finally { await context.close(); }
+    }
+  }
+});
+
 test('real Nextcloud sessions create distinct WeKan accounts with explicit admin policy', async ({ browser }) => {
   const sessions = [];
   try {
@@ -132,6 +208,18 @@ test('anonymous and injected identity requests cannot reach WeKan through HaRP',
     } });
     expect([401, 403]).toContain(response.status());
     expect(await response.text()).not.toContain('__meteor_runtime_config__');
+  }
+  if (fixture.localAgent) {
+    for (const headers of [{}, {
+      'ex-app-id': 'context_agent',
+      'authorization-app-api': Buffer.from('someone:wrong').toString('base64'),
+    }]) {
+      const response = await request.post(`${fixture.nextcloud}/ocs/v2.php/apps/wekan_assistant/api/v1/request?format=json`, {
+        headers: { ...headers, 'OCS-APIRequest': 'true' },
+        data: { operation: 'api', payload: { method: 'GET', path: '/api/user' } },
+      });
+      expect(response.status()).toBe(401);
+    }
   }
 });
 
