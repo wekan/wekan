@@ -1,5 +1,122 @@
 # OpenProject
 
+## OpenProject-to-WeKan mass-import status
+
+WeKan can import a selected project through the OpenProject API or import
+one or more OpenProject-format JSON files. API import fetches pages and
+available related records; JSON import reads only what the file contains.
+There is no direct OpenProject PostgreSQL import. See
+[outstanding OpenProject work](#outstanding-openproject-work) for missing
+coverage and live checks.
+
+The counts below describe feature areas with an import path, including partial
+mappings. They are **not** percentages of all OpenProject data. ✅ means some
+data in that row can be imported; ❌ means the listed feature has no import
+path. Red WeKan text identifies missing or incomplete mappings. Related
+records in a JSON file must be embedded, and API results depend on the
+account's access, selected fields, available endpoints and valid responses.
+
+| Summary | Status |
+| --- | ---: |
+| Feature areas with some API import | 16 |
+| Feature areas without an API import path | 3 |
+| Feature areas with some JSON file import | 16 |
+| Feature areas without a JSON file import path | 3 |
+| Total feature areas | 19 |
+| API import-path coverage | 84% (16 of 19) |
+| JSON file import-path coverage | 84% (16 of 19) |
+
+| OpenProject Feature | WeKan Feature | API | JSON file |
+| --- | --- | :---: | :---: |
+| Project name and description | <span style="color:#cf222e">Board title and available description; broader project configuration is not recreated</span> | ✅ | ✅ |
+| Work packages | Cards with title, description and source reference | ✅ | ✅ |
+| Statuses | <span style="color:#cf222e">Lists based on work-package statuses; unused workflow configuration is not recreated</span> | ✅ | ✅ |
+| Work-package dates | Card start, due and creation dates, with source update time as a custom field | ✅ | ✅ |
+| Assignee, responsible, author and watchers | <span style="color:#cf222e">Mapped or placeholder users, requested-by and eligible card watchers; full user profiles and roles are not recreated</span> | ✅ | ✅ |
+| Work-package activities and comments | <span style="color:#cf222e">Non-internal comments and available activity details become card comments, not native Undo history</span> | ✅ | ✅ |
+| Work-package attachments | <span style="color:#cf222e">Card attachments when metadata and authenticated downloads are available; failed downloads are reported</span> | ✅ | ✅ |
+| Parent and work-package relations | <span style="color:#cf222e">Parent cards and dependencies within the import; unsupported relation types become related-to</span> | ✅ | ✅ |
+| Type, category, priority and versions | <span style="color:#cf222e">Labels and some reference metadata; source semantics are not fully reproduced</span> | ✅ | ✅ |
+| Work-package custom fields | <span style="color:#cf222e">Supported typed custom fields, choices and reference metadata; unsupported values and behaviors remain incomplete</span> | ✅ | ✅ |
+| Estimated, remaining and spent work | <span style="color:#cf222e">Card spent hours and custom fields for estimates, remaining work and progress</span> | ✅ | ✅ |
+| Time entries | <span style="color:#cf222e">Supported completed time entries become card time entries; ongoing or invalid entries are skipped</span> | ✅ | ✅ |
+| Versions | <span style="color:#cf222e">Available versions become Scrum releases and labels; incomplete references are reported</span> | ✅ | ✅ |
+| Sprints, backlog position and story points | <span style="color:#cf222e">Scrum sprints, rank and estimate; active sprints become planned and completed sprints are not imported</span> | ✅ | ✅ |
+| Repository revisions and external file links | <span style="color:#cf222e">Available records are retained as card custom-field metadata, not imported as repositories</span> | ✅ | ✅ |
+| Work-package actions and related metadata | <span style="color:#cf222e">Some advertised records are retained as custom-field metadata; their behavior is not recreated</span> | ✅ | ✅ |
+| Internal activity and source permissions | <span style="color:#cf222e">Internal activities are omitted; OpenProject access rules are not recreated in WeKan</span> | ❌ | ❌ |
+| Workflow definitions, roles and project permissions | <span style="color:#cf222e">No equivalent full workflow, role or permission configuration import</span> | ❌ | ❌ |
+| Site audit logs, global configuration and plugin data | <span style="color:#cf222e">No full-site audit, configuration or arbitrary plugin-record import</span> | ❌ | ❌ |
+
+The table describes implemented code paths, not a guarantee of complete or
+live-verified migration. Review the loss report and configure WeKan access
+before sharing imported boards.
+
+## Outstanding OpenProject work
+
+The request is to import, export, synchronize and show OpenProject data in
+WeKan. Completed changes are recorded in the
+[Upcoming changelog](../../../../../../CHANGELOG-big.md#upcoming-wekan--release).
+
+- **Two-way sync** for remaining OpenProject fields, including card and
+  swimlane write-back operations and additional custom-field types.
+- **The rest of the data shown in WeKan**: preserve the remaining
+  OpenProject work package fields across import, card or board display,
+  JSON export, and Sync. Verify the read-only custom-field object mapping
+  against a live OpenProject workspace. Include an array containing
+  numbers, booleans or nulls and check their types and order. Start with
+  `node releases/live-tests/run.mjs openproject-custom-field-objects`, then
+  follow the [List Sync verification steps](../Sync.md#openproject-source-custom-field-objects)
+  in the running app. For the calculated-field case, use the
+  [read-only recovery check](../../../../../../releases/live-tests/README.md#openproject-calculation-recovery)
+  before correcting a live calculation. Confirm that the next List Sync
+  clears the error on the existing card.
+  Verify field comment updates, clears and write-back on a live OpenProject
+  workspace. Submit a choice and its comment together, then change the
+  choice remotely before write-back. Verify that neither local edit
+  overwrites the remote values. Repeat with a comment-only edit and
+  a concurrent change to its field. Include a field that becomes visible
+  before write-back without a lock version change. Confirm the comment
+  stays local and an independent title edit succeeds.
+  For a Formattable comment, check
+  that raw markup survives a JSON round trip and a confirmed edit. Export
+  scalar and linked fields with comments to a project
+  where the field numbers differ. Check the values and comments, including
+  a read-only comment and a choice missing from the destination. Change
+  allowed choices on the live service between lookup and preview while
+  keeping the catalog URL unchanged. Confirm that export skips both
+  the affected field and its comment. Restore the choice before the
+  next card in the same batch and verify both values transfer on that
+  card. Check a field and comment with the same name after renumbering and when
+  the API omits the comment.
+  Verify hierarchy export across live projects with different item IDs.
+  Include duplicate labels under different parents and a destination
+  with an extra ancestor. Confirm only the complete matching branch transfers.
+  Add typed export and write-back for other fields whose forms permit edits.
+- Verify scalar custom-field write-back against a live OpenProject form
+  that exposes a read-only field. The unit test covers a read-only field
+  alongside a permitted edit. A calculated field seeded in a disposable
+  OpenProject 18.0.2 community workspace returned HTTP 500 on the work
+  package and collection endpoints. The server reported a missing
+  `calculated_value_errors` method. Retry with a workspace that provides
+  a supported read-only custom field.
+- Verify hierarchy and weighted dropdown write-back against a live
+  OpenProject workspace, including destination option restrictions and
+  optional clears. Change two fields together and check that the second
+  edit is skipped if its form disallows the first selection.
+- Verify hierarchy choice export on a live OpenProject workspace with duplicate
+  leaf labels in different branches and destination IDs that differ from the
+  source. Try a project that serves its hierarchy choices through a
+  catalog link across multiple pages and verify the selected branch on the
+  new work package.
+- Verify category label write-back on a live OpenProject workspace with
+  multiple categories per work package. Chromium covers this with a prefixed
+  API fixture, including preservation of concurrent upstream changes.
+  OpenProject 18.0.2 exposed a single category per work package.
+- Verify shared-sprint List Sync against a live OpenProject response that
+  identifies the sprint by title alone. The Chromium fixture covers that
+  response shape. OpenProject 18.0.2 returned both the title and ID link.
+
 ## What it is
 
 WeKan imports boards from [OpenProject](https://www.openproject.org/) and
@@ -32,6 +149,14 @@ same from a script through the REST API.
 
 ### How to import
 
+For a direct API import, choose **OpenProject** under **Import from API**,
+enter the instance URL and API token, select a project and the fields to
+import, and review the import report. This reads the pages and available
+related records for that project. List Sync can use the retained source
+references; see [List Sync](../Sync.md).
+
+For a JSON file instead:
+
 1. In OpenProject, create an API token in your account settings. API v3 takes
    it with basic authentication, with the user name `apikey`
    ([API introduction](https://www.openproject.org/docs/api/introduction/)).
@@ -50,9 +175,9 @@ same from a script through the REST API.
 4. Paste the JSON into the text box. Tick the parts to import. **Scrum
    settings** decides whether versions, sprints, position and story points are
    imported.
-5. Click **Import**. OpenProject has no member-mapping step in WeKan, so the
-   people in the file do not become card members; the author is kept as
-   **Requested by**.
+5. Choose how to handle source people: map them to WeKan users, create
+   placeholders, or use the importing user. Click **Import**. The source
+   author is also kept as **Requested by**.
 6. Read the loss report on the import page. It is also kept in **Admin Panel →
    Problems → Recovery**.
 
@@ -60,8 +185,8 @@ same from a script through the REST API.
 
 - On the import page, under **Import many boards**, choose several OpenProject
   JSON files, or one `.zip` that holds them. Each file becomes its own board,
-  imported without member mapping. Members can be mapped later. Click **Import**
-  to import them.
+  using placeholders or the importing user. Placeholder members can be mapped
+  later. Click **Import** to import them.
 - The checkbox **One board per project** makes no difference for OpenProject:
   every work package is imported into one swimlane, **Default**. To get one
   board per OpenProject project, save one collection per project and import
@@ -258,8 +383,8 @@ What the current code does (`parseOpenProject` in
 - Relations embedded on a work package are kept from their `from` side:
   `blocks`, `blocked` (is blocked by), `duplicates`, `duplicated`; any other
   type is kept as related-to.
-- Comments are the `Activity::Comment` entries of an embedded `activities`
-  list.
+- Non-internal comments and available activity details are read from an
+  embedded `activities` list.
 - Type, category, priority (`priority:<name>`) and version (`version:<name>`)
   become labels.
 - Repository revisions advertised by the work package appear in
@@ -322,11 +447,10 @@ The import reports these on the loss report:
 - more than 50 custom fields, duplicate work package ids, and parents or
   relations that point outside the file.
 
-OpenProject has no member mapping in WeKan, so assignees do not become card
-members.
-
-The export leaves out archived cards, lists and swimlanes, labels, end dates,
-watchers, relations, checklists and attachments.
+The JSON export can carry labels, dates, watchers, relations, checklists and
+attachment references, including WeKan-specific extension fields. It is not
+a complete OpenProject backup: archived items and unsupported data are left
+out, and attachment references are subject to download availability.
 
 ### Attachment files
 

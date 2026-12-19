@@ -20,7 +20,7 @@ details; WeKan's are below.
 
 | Repository | In progress, or not verified yet | Needs a person |
 | --- | --- | --- |
-| WeKan | Remaining OpenProject Import, Export and Sync work; [Jira backlog](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Jira/README.md#outstanding-jira-work) | Verify hosted security scans and restore Dependabot access where reports are unavailable |
+| WeKan | [OpenProject backlog](docs/Features/Board-Sidebar/Board-Settings/Import-Export/OpenProject/README.md#outstanding-openproject-work); [Jira backlog](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Jira/README.md#outstanding-jira-work) | Verify hosted security scans and restore Dependabot access where reports are unavailable |
 | [gitea-patches](https://github.com/wekan/gitea-patches/blob/main/TODO.md) | 90 new upstream Gitea strings not yet in Finnish | Run "Migrate all Gitea to backups" with `--dry-run` first |
 | [omi](https://github.com/wekan/omi/blob/main/TODO.md) | Delete and import not yet run on a real Gitea folder or against the real GitHub; the import has no reactions, review comments, LFS, Actions or fork branches | Stop and back up Gitea before the first real write |
 | [welite](https://github.com/wekan/welite/blob/main/TODO.md) | WeKan data folders: no zip archives, GridFS or object-storage downloads, avatars or cross-target builds yet; retro-browser acceptance | - |
@@ -76,8 +76,6 @@ details; WeKan's are below.
 
 ## Feature requests: Import, Export and Sync with other programs
 
-Asked on 2026-11-28. Import, Export and Sync of OpenProject with WeKan,
-so that its data can be imported and shown in WeKan.
 Completed import, export and sync changes are recorded in the
 [Upcoming changelog](CHANGELOG-big.md#upcoming-wekan--release).
 
@@ -148,40 +146,6 @@ Completed import, export and sync changes are recorded in the
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
 - **Sync more than a list**: extend card and swimlane write-back to
   remaining operations and support more custom field types.
-- **Two-way sync** for remaining OpenProject fields.
-- **The rest of their data shown in WeKan**: preserve the remaining
-  OpenProject work package fields across import, card or board display,
-  JSON export, and Sync. Verify the read-only custom-field object mapping
-  against a live OpenProject workspace. Include an array containing
-  numbers, booleans or nulls and check their types and order. Start with
-  `node releases/live-tests/run.mjs openproject-custom-field-objects`, then
-  follow the [List Sync verification steps](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#openproject-source-custom-field-objects)
-  in the running app. For the calculated-field case, use the
-  [read-only recovery check](releases/live-tests/README.md#openproject-calculation-recovery)
-  before correcting a live calculation. Confirm that the next List Sync
-  clears the error on the existing card.
-  Verify field comment updates, clears and write-back on a live OpenProject
-  workspace. Submit a choice and its comment together, then change the
-  choice remotely before write-back. Verify that neither local edit
-  overwrites the remote values. Repeat with a comment-only edit and
-  a concurrent change to its field. Include a field that becomes visible
-  before write-back without a lock version change. Confirm the comment
-  stays local and an independent title edit succeeds.
-  For a Formattable comment, check
-  that raw markup survives a JSON round trip and a confirmed edit. Export
-  scalar and linked fields with comments to a project
-  where the field numbers differ. Check the values and comments, including
-  a read-only comment and a choice missing from the destination. Change
-  allowed choices on the live service between lookup and preview while
-  keeping the catalog URL unchanged. Confirm that export skips both
-  the affected field and its comment. Restore the choice before the
-  next card in the same batch and verify both values transfer on that
-  card. Check a field and comment with the same name after renumbering and when
-  the API omits the comment.
-  Verify hierarchy export across live projects with different item IDs.
-  Include duplicate labels under different parents and a destination
-  with an extra ancestor. Confirm only the complete matching branch transfers.
-  Add typed export and write-back for other fields whose forms permit edits.
 
 ## Need accounts on the tools, or a running copy of one
 
@@ -370,29 +334,6 @@ not have:
 - Verify Trello member Sync against a live list, including assignments to
   the token owner with the account scope and assignments to other members.
   See the [Trello live checklist](releases/live-tests/README.md#trello-member-sync).
-- Verify scalar custom-field write-back against a live OpenProject form
-  that exposes a read-only field. The unit test covers a read-only field
-  alongside a permitted edit. A calculated field seeded in a disposable
-  OpenProject 18.0.2 community workspace returned HTTP 500 on the work
-  package and collection endpoints. The server reported a missing
-  `calculated_value_errors` method. Retry with a workspace that provides
-  a supported read-only custom field.
-- Verify hierarchy and weighted dropdown write-back against a live
-  OpenProject workspace, including destination option restrictions and
-  optional clears. Change two fields together and check that the second
-  edit is skipped if its form disallows the first selection.
-- Verify hierarchy choice export on a live OpenProject workspace with duplicate
-  leaf labels in different branches and destination IDs that differ from the
-  source. Try a project that serves its hierarchy choices through a
-  catalog link across multiple pages and verify the selected branch on the
-  new work package.
-- Verify category label write-back on a live OpenProject workspace with
-  multiple categories per work package. Chromium covers this with a prefixed
-  API fixture, including preservation of concurrent upstream changes.
-  OpenProject 18.0.2 exposed a single category per work package.
-- Verify shared-sprint List Sync against a live OpenProject response that
-  identifies the sprint by title alone. The Chromium fixture covers that
-  response shape. OpenProject 18.0.2 returned both the title and ID link.
 - Each tool's newest release, checked with a real export file of it: Planner,
   Wrike, Teamwork, Businessmap, MeisterTask and Quire - the
   proprietary ones, whose current export is only seen with an account
