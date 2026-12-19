@@ -48,7 +48,8 @@ import { formatFizzy } from './fizzyFormat.js';
 import { formatAzureDevOpsCsv } from './azureDevOpsCsvFormat.js';
 import { formatMsListsCsv } from './msListsCsvFormat.js';
 import { formatMsProjectXml } from './msProjectXmlFormat.js';
-import { formatJiraIssueXml, formatJiraRss } from './jiraXmlExport.js';
+import { formatJiraHtml, formatJiraIssueXml, formatJiraRss } from './jiraXmlExport.js';
+import { formatJiraCsv } from './jiraCsvExport.js';
 import { formatOutlookEml } from './outlookMsgFormat.js';
 import { formatOnenote } from './onenoteApiFormat.js';
 import { SANDSTORM_APPS, formatSandstormGrain } from './sandstorm/grainApps.js';
@@ -1215,6 +1216,10 @@ export const formatters = {
     };
   },
   jiraxml: collected => formatJiraIssueXml(formatters.jira(collected)),
+  jirahtml: collected => formatJiraHtml(formatters.jira(collected)),
+  jiraword: collected => formatJiraHtml(formatters.jira(collected), true),
+  jiracsv: collected => formatJiraCsv(formatters.jira(collected)),
+  jiraexcelcsv: collected => formatJiraCsv(formatters.jira(collected), true),
   jirarss: collected => formatJiraRss(formatters.jira(collected), false, collected.board?.absoluteUrl?.()),
   jiracommentrss: collected => formatJiraRss(formatters.jira(collected), true, collected.board?.absoluteUrl?.()),
   // Asana tasks (sections become the board columns).

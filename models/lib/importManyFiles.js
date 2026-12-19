@@ -9,7 +9,8 @@ import { readCsv } from './todoistCsvFormat.js';
 import { csvSeparatorOf } from './csvImportMapping.js';
 import { IMPORT_SOURCES } from './importSources.js';
 import { massExportFilename } from './exportFields.js';
-import { parseJiraIssueXml } from './jiraXmlImport.js';
+import { parseJiraMarkup } from './jiraHtmlImport.js';
+import { isJiraCsv, parseJiraCsv } from './jiraCsvImport.js';
 
 // What each source's file is sent as comes from the one description of every
 // source (models/lib/importSources.js); these lists are read from it.
@@ -163,7 +164,8 @@ export function documentForFile(source, name, bytes) {
   }
   if (ext === 'zip' && ZIP_EXPORT_SOURCES.includes(source) && source !== 'wekan') return { zipBase64: toBase64(bytes) };
   const text = new TextDecoder('utf-8').decode(bytes).replace(/^﻿/, '');
-  if (source === 'jira' && text.trimStart().startsWith('<')) return parseJiraIssueXml(text);
+  if (source === 'jira' && text.trimStart().startsWith('<')) return parseJiraMarkup(text);
+  if (source === 'jira' && (ext === 'csv' || (!/^[\[{]/.test(text.trimStart()) && isJiraCsv(text)))) return parseJiraCsv(text);
   if (source === 'csv') {
     // As the import page: a tab separated file is read with tabs, so a value
     // with a comma in it stays one value, and a file with more semicolons than

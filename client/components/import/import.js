@@ -25,7 +25,8 @@ import TrelloImportJobs from '/models/trelloImportJobs';
 import GithubImportJobs from '/models/githubImportJobs';
 import { csvMappingData, startCsvMapping } from './csvMapping';
 import { parseCsvImportText } from '/models/lib/csvImportMapping';
-import { parseJiraIssueXml } from '/models/lib/jiraXmlImport';
+import { parseJiraMarkup } from '/models/lib/jiraHtmlImport';
+import { isJiraCsv, parseJiraCsv } from '/models/lib/jiraCsvImport';
 
 const { jiraEstimateCandidates, discoveredJiraEstimateMapping } = require('/models/lib/jiraEstimateMapping');
 const { attachmentAuthFields, isAttachmentAuthShape } = require('/models/lib/importAttachmentAuth');
@@ -402,7 +403,8 @@ Template.import.onCreated(function () {
           return;
         }
         doc = dataSource === 'csv' ? parseCsvImportText(text)
-          : dataSource === 'jira' && text.trimStart().startsWith('<') ? parseJiraIssueXml(text)
+          : dataSource === 'jira' && text.trimStart().startsWith('<') ? parseJiraMarkup(text)
+            : dataSource === 'jira' && !/^[\[{]/.test(text.trimStart()) && isJiraCsv(text) ? parseJiraCsv(text)
             : spec.send === 'text' ? text : JSON.parse(text);
       }
     } catch (e) {

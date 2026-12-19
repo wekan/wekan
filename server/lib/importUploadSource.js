@@ -43,6 +43,21 @@ async function startsAsXml(file) {
   } finally { await fd.close(); }
 }
 
+async function startsAsJiraCsv(file) {
+  const fd = await fs.promises.open(file, 'r');
+  const head = Buffer.alloc(65536);
+  try {
+    const { bytesRead } = await fd.read(head, 0, head.length, 0);
+    const text = head.subarray(0, bytesRead).toString('utf8');
+    const line = text.split(/\r?\n/, 1)[0];
+    if (!/issue key/i.test(line) || !/issue id/i.test(line)) return false;
+    if (bytesRead === head.length && line.length === text.length) {
+      throw new UploadError('invalid-import-format', 'The Jira CSV header is too long.');
+    }
+    return require('../../models/lib/jiraCsvImport.js').isJiraCsv(line);
+  } finally { await fd.close(); }
+}
+
 async function uploadedImportValue(uploadId, userId, source, { setting = {}, spec } = {}) {
   const upload = takeUpload(uploadId, userId, source);
   if (!upload) throw new UploadError('import-upload-not-found', 'The uploaded file is not there any more; choose it again');
@@ -76,7 +91,16 @@ async function uploadedImportValue(uploadId, userId, source, { setting = {}, spe
     const { size } = await fs.promises.stat(file);
     if (size > MAX_TEXT_BYTES) throw new UploadError('import-too-large', `A Jira XML file is read as one text, at most ${MAX_TEXT_BYTES} bytes`);
     try {
-      return require('../../models/lib/jiraXmlImport.js').parseJiraIssueXml(await fs.promises.readFile(file, 'utf8'));
+      return require('../../models/lib/jiraHtmlImport.js').parseJiraMarkup(await fs.promises.readFile(file, 'utf8'));
+    } catch (e) {
+      throw new UploadError('invalid-import-format', e.message);
+    }
+  }
+  if (source === 'jira' && await startsAsJiraCsv(file)) {
+    const { size } = await fs.promises.stat(file);
+    if (size > MAX_TEXT_BYTES) throw new UploadError('import-too-large', `A Jira CSV file is read as one text, at most ${MAX_TEXT_BYTES} bytes`);
+    try {
+      return require('../../models/lib/jiraCsvImport.js').parseJiraCsv(await fs.promises.readFile(file, 'utf8'));
     } catch (e) {
       throw new UploadError('invalid-import-format', e.message);
     }

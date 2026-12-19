@@ -77,9 +77,7 @@ function rssPerson(cell) {
     : displayName && displayName !== 'Unassigned' ? { displayName } : undefined;
 }
 
-function rssIssueFields(item, summary) {
-  const markup = rssMarkup(value(item, 'description'));
-  const nodes = markup.children;
+export function jiraRenderedIssueFields(nodes, summary) {
   const fields = { summary };
   const cells = DomUtils.findAll(node => node.type === 'tag' && node.name === 'td', nodes);
   for (const cell of cells) {
@@ -109,6 +107,11 @@ function rssIssueFields(item, summary) {
     const author = header && rssPerson(header);
     return { id, body: html(DomUtils.getInnerHTML(comment)), ...(author ? { author } : {}) };
   }) };
+  return fields;
+}
+
+function rssIssueFields(item, summary) {
+  const fields = jiraRenderedIssueFields(rssMarkup(value(item, 'description')).children, summary);
   const published = date(value(item, 'pubDate'));
   if (published) fields.updated = published;
   return fields;

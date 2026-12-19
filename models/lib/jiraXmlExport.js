@@ -2,6 +2,7 @@ import MarkdownIt from 'markdown-it';
 import { jiraDescriptionWithLinks, jiraRemoteLinkRecord } from './jiraRemoteLinks.js';
 
 const markdown = new MarkdownIt({ html: false, linkify: false });
+const displayMarkdown = new MarkdownIt({ html: false, linkify: false, breaks: true });
 const rows = value => Array.isArray(value) ? value : [];
 
 function xml(value) {
@@ -90,7 +91,7 @@ function rssDate(value) {
   return tag('pubDate', parsed.toUTCString());
 }
 
-function rssDescription(issue) {
+function rssDescription(issue, render = html) {
   const fields = issue.fields || {};
   const links = rows(issue.remotelinks)
     .map(link => jiraRemoteLinkRecord(link.object, link.relationship)).filter(Boolean);
@@ -99,14 +100,45 @@ function rssDescription(issue) {
   const comments = rows(fields.comment?.comments).map((comment, index) => {
     const author = comment.author?.name || comment.author?.displayName;
     return `<tr id="comment-header-${index + 1}"><td>${author ? `<a rel="${xml(author)}">${xml(comment.author?.displayName || author)}</a>` : ''}</td></tr>` +
-      `<tr id="comment-body-${index + 1}"><td>${html(comment.body)}</td></tr>`;
+      `<tr id="comment-body-${index + 1}"><td>${render(comment.body)}</td></tr>`;
   }).join('');
   return `<table>${field('Status', fields.status?.name)}${field('Type', fields.issuetype?.name)}` +
     `${field('Priority', fields.priority?.name)}${field('Resolution', fields.resolution?.name)}` +
     `${field('Project', fields.project?.name)}${field('Assignee', personValue(fields.assignee))}` +
     `${field('Reporter', personValue(fields.reporter))}${field('Labels', rows(fields.labels).join(' '))}</table>` +
-    `<table><tr><td id="descriptionArea">${html(jiraDescriptionWithLinks(fields.description, links))}</td></tr></table>` +
+    `<table><tr><td id="descriptionArea">${render(jiraDescriptionWithLinks(fields.description, links))}</td></tr></table>` +
     `<table>${comments}</table>`;
+}
+
+export function formatJiraHtml(document, fullContent = false) {
+  const issues = rows(document?.issues);
+  const title = xml(document?.board?.name || 'WeKan');
+  if (fullContent) {
+    const body = issues.map(issue =>
+      `<table class="tableBorder"><tr><td><h3 class="formtitle">[${xml(issue.key)}] ` +
+      `<a>${xml(issue.fields?.summary || issue.key)}</a></h3></td></tr></table>${rssDescription(issue,
+        value => typeof value === 'string' && value ? displayMarkdown.render(value).replace(/<br>\n/g, '<br>') : '')}`).join('');
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title></head><body>${body}</body></html>`;
+  }
+  const customKeys = [...new Set(issues.flatMap(issue => Object.keys(issue.fields || {})
+    .filter(key => /^customfield_\d+$/.test(key))))];
+  const columns = [
+    ['issuekey', 'Key', issue => issue.key], ['summary', 'Summary', issue => issue.fields?.summary],
+    ['status', 'Status', issue => issue.fields?.status?.name],
+    ['issuetype', 'Issue Type', issue => issue.fields?.issuetype?.name],
+    ['priority', 'Priority', issue => issue.fields?.priority?.name],
+    ['resolution', 'Resolution', issue => issue.fields?.resolution?.name],
+    ['description', 'Description', issue => issue.fields?.description],
+    ['environment', 'Environment', issue => issue.fields?.environment],
+    ['labels', 'Labels', issue => rows(issue.fields?.labels).join(', ')],
+    ...customKeys.map(key => [key, document.names?.[key] || key, issue => customValue(issue.fields?.[key])]),
+  ];
+  const header = columns.map(([id, label]) => `<th data-id="${xml(id)}">${xml(label)}</th>`).join('');
+  const body = issues.map((issue, index) =>
+    `<tr rel="${index + 1}" data-issuekey="${xml(issue.key)}" class="issuerow">` +
+    `${columns.map(([, , read]) => `<td>${xml(read(issue))}</td>`).join('')}</tr>`).join('');
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title></head><body>` +
+    `<table id="issuetable"><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table></body></html>`;
 }
 
 // These RSS views carry issue or comment content, not a complete board backup.

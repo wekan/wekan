@@ -122,7 +122,7 @@ test('an upload is read the way its source reads: a zip from disk, mail a messag
   for (const id of [zipId, mailId, jsonId, badId]) await upload.removeUpload(id);
 });
 
-test('Jira uploads distinguish issue XML from JSON without a filename', async () => {
+test('Jira uploads distinguish issue XML and CSV from JSON without a filename', async () => {
   const { uploadedImportValue } = require('../server/lib/importUploadSource');
   const dir = path.join(root, 'jira-xml');
   const xml = fs.readFileSync(path.join(__dirname, 'fixtures/import-formats/jira-issues.xml'), 'utf8');
@@ -138,6 +138,21 @@ test('Jira uploads distinguish issue XML from JSON without a filename', async ()
     const parsed = await uploadedImportValue(xmlId, 'u1', 'jira', { spec: { send: 'json' } });
     assert.strictEqual(parsed.issues[0].key, 'DEMO-1');
     assert.strictEqual(parsed.jiraXmlExport, true);
+    const csvId = await send('\uFEFFSummary,Issue key,Issue id,Labels\nCSV task,DEMO-2,123,release-ready');
+    const csv = await uploadedImportValue(csvId, 'u1', 'jira', { spec: { send: 'json' } });
+    assert.strictEqual(csv.issues[0].key, 'DEMO-2');
+    assert.deepStrictEqual(csv.issues[0].fields.labels, ['release-ready']);
+    const html = fs.readFileSync(path.join(__dirname, 'fixtures/import-formats/jira-issues.html'), 'utf8');
+    const htmlId = await send(html);
+    const htmlDoc = await uploadedImportValue(htmlId, 'u1', 'jira', { spec: { send: 'json' } });
+    assert.strictEqual(htmlDoc.issues[0].fields.summary, 'HTML & task');
+    const word = fs.readFileSync(path.join(__dirname, 'fixtures/import-formats/jira-full-content.html'), 'utf8');
+    const wordId = await send(word);
+    const wordDoc = await uploadedImportValue(wordId, 'u1', 'jira', { spec: { send: 'json' } });
+    assert.strictEqual(wordDoc.issues[0].fields.comment.comments[0].body, 'First comment');
+    const badCsvId = await send('Summary,Issue key,Issue id,Comment\nTask,DEMO-2,123,broken');
+    await assert.rejects(uploadedImportValue(badCsvId, 'u1', 'jira', { spec: { send: 'json' } }),
+      error => error.code === 'invalid-import-format' && /malformed/.test(error.message));
     const jsonId = await send('{"issues":[]}');
     assert.deepStrictEqual(await uploadedImportValue(jsonId, 'u1', 'jira', { spec: { send: 'json' } }), { issues: [] });
     const badId = await send('<!DOCTYPE rss><rss/>');

@@ -386,7 +386,13 @@ if (Meteor.isServer) {
         sendJsonResult(res, { code: 200, data: rendered.json });
         return;
       }
-      res.writeHead(200, { 'Content-Type': rendered.contentType });
+      res.writeHead(200, {
+        'Content-Type': rendered.contentType,
+        ...(['jirahtml', 'jiraword'].includes(format) ? {
+          'Content-Disposition': 'attachment',
+          'X-Content-Type-Options': 'nosniff',
+        } : {}),
+      });
       res.end(rendered.body);
     };
     if (board.isPublic()) {

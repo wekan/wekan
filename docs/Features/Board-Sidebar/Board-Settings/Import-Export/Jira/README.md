@@ -5,8 +5,10 @@
 WeKan imports boards from [Jira](https://www.atlassian.com/software/jira) and
 exports a board in the same shape. It reads the JSON of Jira's REST API issue
 search, `{ "issues": [...] }`: statuses become lists and issues become cards.
-Jira Data Center issue-navigator XML and issue or comment RSS feeds can also
-be imported.
+Jira Data Center issue-navigator XML, issue or comment RSS feeds, and
+issue-navigator CSV exports can also be imported.
+Jira issue-navigator HTML, printable, full-content and Word HTML views can
+be imported too.
 Comments, sub-tasks, custom fields, time tracking, estimates, issue types,
 status categories, sprints, fix versions, rank, epics and issue links are
 mapped as described below.
@@ -93,6 +95,48 @@ not merge them into existing cards. Feeds are partial views, not backups:
 missing fields, full comment dates in issue feeds and attachment bytes cannot
 be recovered. WeKan warns about missing pages and these limitations.
 
+Jira Data Center's **CSV (All fields)**, **CSV (Current fields)** and
+Excel CSV variants can be selected or pasted on the Jira import page. They
+require the `Issue key` and `Issue id` columns; if `Summary` is absent the
+issue key becomes the card title. Repeated labels, comments and attachment
+columns are recognized, and other columns are retained as custom-field text.
+The source issue ID is retained as custom-field text when custom fields are
+selected for import.
+Jira CSV timestamps without a timezone remain text rather than being assigned
+an invented timezone. Comment dates and attachment metadata are retained as
+custom-field text. Attachment files are not included in CSV and require the
+attachment sign-in to the originating Jira server.
+
+### Format coverage
+
+| Jira view | Import | Export | Important limits |
+| --- | --- | --- | --- |
+| REST issue-search JSON | yes | yes | Only fields and pages in the response are available. |
+| Issue-navigator XML | yes | yes | Not a Jira backup; attachment bytes require Jira access. |
+| Issue and comment RSS | yes | yes | Partial views; a comment feed creates cards rather than merging comments. |
+| CSV and Excel CSV | yes | yes | Timezone-free dates remain text; files are not included. |
+| HTML and printable issue table | yes | HTML table | Only visible columns; comments and files are absent. |
+| Full-content and Word HTML | yes | Word HTML | Visible descriptions and comments; Word export omits custom fields and files. |
+| Jira PostgreSQL database | no | no | Direct database import is not yet available. |
+
+HTML table, printable, full-content and Word import were compared with exports
+from an evaluation Jira Data Center instance. WeKan's HTML and Word output
+round-trips through WeKan; importing those files into Jira itself has not been
+verified. These views cannot reconstruct Jira history or omitted fields.
+
+Jira's HTML issue table and printable table contain only the displayed
+columns. WeKan imports identifiable fields and preserves other visible cell
+text as custom fields; labels and dates in these views remain text. They are
+not backups and cannot restore omitted issues, fields, comments, attachment
+bytes or history. Full-content and Word exports include visible descriptions
+and comments; their labels are recognized in English. Jira's `.doc` export is
+HTML, not a generic binary Word document. Other displayed field values,
+issue dates and comment headers remain custom-field text rather than parsed
+timestamps or structured Jira data.
+WeKan can also export an issue-table HTML view or a full-content Word HTML
+view. These formats are for viewing and reimport into WeKan, not complete Jira
+backups; the table excludes comments and the Word view excludes custom fields.
+
 The export menu also offers Jira-style issue and comment RSS views. They
 contain only the selected fields represented by each feed and can be
 reimported into WeKan. They are not a Jira backup or a Jira database import.
@@ -140,7 +184,7 @@ searches, for example by project or by date, and import each one.
 
 ### How to import many boards at once
 
-- On the import page, under **Import many boards**, choose several Jira JSON or XML
+- On the import page, under **Import many boards**, choose several Jira JSON, XML, RSS or CSV
   files, or one `.zip` that holds them. Each file becomes its own board,
   imported without member mapping. Members can be mapped later. Click **Import**
   to import them.
@@ -150,14 +194,11 @@ searches, for example by project or by date, and import each one.
   own file and import the files together.
 - From a script:
   `python3 api.py importboardsfrom jira FILE_OR_DIR ...` takes files,
-  directories of files, or `.zip` files containing Jira JSON. XML is
-  currently supported through the WeKan import UI, not this script.
+  directories of files, or `.zip` files containing Jira JSON. XML, RSS and
+  CSV are currently supported through the WeKan import UI, not this script.
 
-Jira Data Center's issue navigator also offers **CSV (All fields)**. Import
-those files as **CSV / TSV**, not Jira JSON. The generic CSV importer maps
-columns rather than recreating Jira comments and other Jira-specific records;
-use the Jira API import for richer data. Direct access to Jira's PostgreSQL
-database is not an import source.
+The generic **CSV / TSV** importer remains available for column mapping.
+Direct access to Jira's PostgreSQL database is not an import source.
 
 ### How to export
 
@@ -182,6 +223,16 @@ history, and attachment bytes are not included. Attachment names and sizes
 are recorded, but the XML does not contain a download address for their bytes,
 so WeKan reports them as unavailable when the file is reimported. Use WeKan's
 native ZIP export when those bytes are needed.
+
+The **Jira CSV** and **Jira Excel CSV** options export issue-navigator-style
+CSV with the selected WeKan fields. Excel CSV adds a UTF-8 byte-order mark.
+They include repeated label, component, version and comment columns; custom
+values are text, with structured values serialized as JSON. Issue keys and IDs
+are generated for the export, not original Jira identifiers. Spreadsheet
+formula-like cells receive a leading apostrophe for safety, which remains in
+the text if reimported. These views omit attachment bytes, board structure,
+checklists, issue relationships, history and typed custom-field definitions;
+use the native ZIP for a fuller backup. They are not Jira database backups.
 
 ### How to export all boards at once
 
