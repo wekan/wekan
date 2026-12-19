@@ -117,12 +117,15 @@ attachment sign-in to the originating Jira server.
 | CSV and Excel CSV | yes | yes | Timezone-free dates remain text; files are not included. |
 | HTML and printable issue table | yes | HTML table | Only visible columns; comments and files are absent. |
 | Full-content and Word HTML | yes | Word HTML | Visible descriptions and comments; Word export omits custom fields and files. |
+| Jira Cloud form-data XLSX | no | no | Form responses are a separate Cloud export and cannot be reconstructed from issue views. |
 | Jira PostgreSQL database | no | no | Direct database import is not yet available. |
 
 HTML table, printable, full-content and Word import were compared with exports
 from an evaluation Jira Data Center instance. WeKan's HTML and Word output
 round-trips through WeKan; importing those files into Jira itself has not been
 verified. These views cannot reconstruct Jira history or omitted fields.
+[Jira Cloud form-data XLSX exports](https://support.atlassian.com/jira-software-cloud/docs/export-search-results/)
+contain only issues with the selected form and are not Jira Excel CSV files.
 
 Jira's HTML issue table and printable table contain only the displayed
 columns. WeKan imports identifiable fields and preserves other visible cell
