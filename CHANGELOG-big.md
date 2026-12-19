@@ -184,6 +184,18 @@ administrator restrictions, private-board isolation and forged identities.
 
 and fixes the following bugs:
 
+**Dependency compatibility** - keep imports and installation working after
+dependency updates.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5f3dd626ed">Fix AWS SDK and XML parser compatibility</a>. Thanks to xet7.</summary>
+
+The S3 client now satisfies the storage library's peer dependency. Jira XML
+and CalDAV imports use the updated XML parser's error callback, preserving
+malformed-document rejection. Dependency and import tests cover the changes.
+
+</details>
+
 **Jira imports** - clearer results and safer handling of imported data.
 
 <details>
