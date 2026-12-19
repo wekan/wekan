@@ -105,9 +105,10 @@ async function main() {
     assert.equal(restored.issues[0].fields.status.name, 'Doing');
     if (fullContent) assert.equal(restored.issues[0].fields.comment.comments[0].body, 'A; comment\nline');
     else assert.equal(jiraIssueExtras(restored.issues[0], { names: restored.names }).custom_fields['Jira HTML Team [customfield_1]'], 'Blue');
-    const unsafe = formatJiraHtml({ issues: [{ key: 'SAFE-1', fields: { summary: '<script>alert(1)</script>' } }] }, fullContent);
-    assert.doesNotMatch(unsafe, /<script>/);
-    assert.equal(parseJiraMarkup(unsafe).issues[0].fields.summary, '<script>alert(1)</script>');
+    const unsafe = formatJiraHtml({ issues: [{ key: 'SAFE-1', fields: { summary: '<ScRiPt>alert(1)</ScRiPt>' } }] }, fullContent);
+    assert.ok(unsafe.includes('&lt;ScRiPt&gt;'));
+    assert.ok(unsafe.includes('&lt;/ScRiPt&gt;'));
+    assert.equal(parseJiraMarkup(unsafe).issues[0].fields.summary, '<ScRiPt>alert(1)</ScRiPt>');
   }
   for (const excel of [false, true]) {
     const formatted = formatJiraCsv(source, excel);
