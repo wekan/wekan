@@ -111,7 +111,7 @@ This release adds the following new features:
 **Jira issue views** - exchange issue views with clear data-loss warnings.
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/7357f9e436">Import Jira issue-navigator XML</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/72b5a8d64e">Import Jira issue-navigator XML</a>. Thanks to xet7.</summary>
 
 Jira XML issue exports can be imported from the board import page or into a
 selected board scope. Available issue fields, comments, attachments and subtask
@@ -122,7 +122,7 @@ unit tests cover both import paths and the loss warnings.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/399d32cd2c">Export Jira issue-navigator XML</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/16c29b8593">Export Jira issue-navigator XML</a>. Thanks to xet7.</summary>
 
 Export selected cards or whole boards to Jira-style XML, including available
 issue fields, comments and subtask references. The format does not carry
@@ -132,7 +132,7 @@ selection, access checks and multi-board exports.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/7963c9f948">Exchange issue and comment RSS views</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/30c6d4c5e2">Exchange issue and comment RSS views</a>. Thanks to xet7.</summary>
 
 Jira RSS feeds import available issue or comment information, with warnings
 about missing pages and fields. WeKan can export both views for a selected
@@ -142,7 +142,7 @@ access checks and malformed or excessively complex input.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/eb8f415439">Exchange CSV and HTML issue views</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/8a3ec11124">Exchange CSV and HTML issue views</a>. Thanks to xet7.</summary>
 
 Import Jira CSV, Excel CSV, HTML, printable, full-content and Word HTML views
 and export Jira-style CSV, HTML and Word HTML. The importer preserves
@@ -155,7 +155,7 @@ and malformed input; imports were compared with an evaluation Jira instance.
 **Nextcloud Assistant** - user-bound WeKan actions from the existing header.
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/34e356cd93">Use WeKan from Nextcloud Assistant</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/9c72848ffa">Use WeKan from Nextcloud Assistant</a>. Thanks to xet7.</summary>
 
 The [Nextcloud companion](https://github.com/wekan/nextcloud/commit/bf86094)
 adds user-bound API tools and confirmation for actions. A local Ollama test
@@ -169,7 +169,7 @@ and fixes the following bugs:
 **Jira imports** - clearer results and safer handling of imported data.
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/df088d9fef">Fix batch and CSV imports from Jira</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/d5d6a5a6b4">Fix batch and CSV imports from Jira</a>. Thanks to xet7.</summary>
 
 Batch API imports wait for the server's result before reporting which boards
 were imported. CSV labels retain hyphenated names unless their suffix is a
@@ -178,7 +178,7 @@ valid color. Browser and mapping tests cover both fixes.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/0f69049eaf">Warn when earlier Jira result pages are missing</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/03a3403a34">Warn when earlier Jira result pages are missing</a>. Thanks to xet7.</summary>
 
 Jira imports now report earlier pages omitted from an offset search response,
 as well as later pages. Regression tests cover both directions and the
@@ -189,7 +189,7 @@ warning's scoped-import UI path.
 **Jira XML export** - retain available links in exported issue views.
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/6930460f4b">Preserve remote links in issue descriptions</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/db77cfab62">Preserve remote links in issue descriptions</a>. Thanks to xet7.</summary>
 
 Remote links are included in the exported description without duplicating an
 existing links footer. The round-trip test also checks that unsafe links are
@@ -200,7 +200,7 @@ not exported.
 and improves the following developer tooling:
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/c92ad440e3">Prepare a Jira PostgreSQL snapshot reader</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/e33051b53f">Prepare a Jira PostgreSQL snapshot reader</a>. Thanks to xet7.</summary>
 
 An experimental, read-only snapshot reader targets Jira Data Center 12.0.0.
 Its records and timestamps were compared with an evaluation Jira instance,
@@ -212,7 +212,7 @@ retrieval and end-to-end migration still need work.
 
 and updates the following documentation:
 
-- [Describe the Jira Cloud form-data export limitation](https://github.com/wekan/wekan/commit/fb357122d1). Thanks to xet7.
+- [Describe the Jira Cloud form-data export limitation](https://github.com/wekan/wekan/commit/dce1d4cc22). Thanks to xet7.
 
 Thanks to above GitHub users for their contributions and translators for their translations.
 
