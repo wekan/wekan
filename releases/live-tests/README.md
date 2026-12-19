@@ -75,6 +75,8 @@ Set `WEKAN_LIVE_OPENPROJECT_REQUIRE_SCALAR_ARRAY=1` when running
 containing a number, boolean or null. The check compares the imported values
 and their order with the source, then checks the JSON round trip and Sync
 planning. It fails instead of passing on an unrelated object field.
+The Chromium List Sync spec also exercises typed arrays with a simulated
+OpenProject response; that fixture does not replace this real-service check.
 
 ## OpenProject List Sync UI
 

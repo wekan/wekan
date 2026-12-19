@@ -429,6 +429,53 @@ test('OpenProject calculated-field recovery removes only the corrected error', a
   }
 });
 
+test('OpenProject typed custom-field arrays survive List Sync and JSON export', async ({ page, request, user, board }) => {
+  const listId = board.listIds[0], fieldId = db.uid('openproject-typed-array');
+  const first = [0, false, null, '0', 'false', 1.25, true];
+  const updated = [null, false, 0, -2.5, '0', true];
+  const other = { amount: 12, unit: 'EUR' };
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text',
+    name: 'OpenProject source custom field objects' });
+  openProjectFields = { customField8: first, customField9: other };
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'time',
+      token: 'local-test-token', fields: ['title', 'customFieldObjects'] });
+    await page.evaluate(list => {
+      Popup.close(); Popup.open('listSync', { dataContext: list })({ currentTarget: document.body,
+        target: document.body, preventDefault() {}, stopPropagation() {} });
+    }, db.findOne('lists', { _id: listId }));
+    const card = () => db.findOne('cards', { listId, syncExternalId: '14' });
+    const saved = () => {
+      const value = card()?.customFields?.find(item => item._id === fieldId)?.value;
+      return value === undefined ? undefined : JSON.parse(value);
+    };
+    const sync = async expected => {
+      await page.locator('.js-list-sync-now').click();
+      await expect.poll(saved).toEqual(expected);
+      await expect.poll(() => db.findOne('listSyncLeases', { _id: listId })).toBeFalsy();
+    };
+    await sync({ customField8: first, customField9: other });
+    expect(JSON.parse(card().syncLastSource.customFieldObjects)).toEqual({ customField8: first, customField9: other });
+
+    openProjectFields = { customField8: updated };
+    await sync({ customField8: updated, customField9: other });
+    const response = await request.get(`/api/boards/${board.boardId}/export/openproject?fields=custom-fields&authToken=${encodeURIComponent(user.token)}`);
+    expect(response.ok()).toBe(true);
+    const exported = (await response.json())._embedded.elements.find(item => item.subject === 'Planned work');
+    expect(JSON.parse(exported.customFieldObjects)).toEqual({ customField8: updated, customField9: other });
+
+    openProjectFields = { customField8: [] };
+    await sync({ customField9: other });
+    expect(JSON.parse(card().syncLastSource.customFieldObjects)).toEqual({ customField9: other });
+  } finally {
+    openProjectFields = undefined;
+    db.deleteMany('customFields', { _id: fieldId });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
 test('real OpenProject work package changes sync through the list popup', async ({ page, user, board }) => {
   const { WEKAN_LIVE_OPENPROJECT_URL: url, WEKAN_LIVE_OPENPROJECT_TOKEN: token,
     WEKAN_LIVE_OPENPROJECT_PROJECT: project, WEKAN_LIVE_OPENPROJECT_UI_WORK_PACKAGE: workPackage } = process.env;
