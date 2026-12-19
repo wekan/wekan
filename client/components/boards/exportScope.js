@@ -121,6 +121,7 @@ async function readExportFile(file) {
   if (isArchiveImport(file)) throw new Error('import-zip-must-stream-to-server');
   const { importTransport, scopedTextFormat } = scopedImportFileFormat(file.name) || {};
   if (importTransport === 'excel') return documentForFile('excel', file.name, new Uint8Array(await file.arrayBuffer()));
+  if (importTransport === 'jira-xml') return documentForFile('jira', file.name, new Uint8Array(await file.arrayBuffer()));
   const text = await file.text();
   const document = scopedTextFormat ? { scopedTextFormat, text } : JSON.parse(text);
   return Array.isArray(document) ? { scopedJsonRows: document } : document;

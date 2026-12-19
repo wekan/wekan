@@ -140,8 +140,8 @@ export function jiraPortableSwimlane(title) {
   return typeof title === 'string' && title.trim() ? title : undefined;
 }
 
-export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys = new Set(), skipFields = [], markdown = false, includePeopleReferences = false, includeDates = true, resolveReference = jiraIssueReferenceKey } = {}) {
-  const textOptions = { markdown, baseUrl: jiraWikiBaseUrl(issue) };
+export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys = new Set(), skipFields = [], markdown = false, textMarkdown = false, includePeopleReferences = false, includeDates = true, resolveReference = jiraIssueReferenceKey } = {}) {
+  const textOptions = { markdown: markdown || textMarkdown, baseUrl: jiraWikiBaseUrl(issue) };
   const text = value => jiraTextToMarkdown(value, adfPlainText, textOptions);
   const fields = (issue && issue.fields) || {};
   const color = markdown ? importedColor(issue?.wekanCardColor, ALLOWED_COLORS) : undefined;
@@ -423,6 +423,9 @@ export function jiraPageWarnings(data) {
   if (!data || Array.isArray(data)) return [];
   const warnings = data.jiraProjectDetailsUnavailable === true
     ? [{ path: '/board', reason: 'Jira project details were temporarily unavailable.' }] : [];
+  if (data.jiraXmlExport === true) {
+    warnings.push({ path: '/xml', reason: 'Jira issue-navigator XML is not a full backup; issue history and other fields absent from the export cannot be imported.' });
+  }
   const issues = Array.isArray(data.issues) ? data.issues.length : 0;
   const offset = Number(data.startAt);
   const startAt = Number.isSafeInteger(offset) && offset > 0 ? offset : 0;

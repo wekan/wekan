@@ -193,8 +193,8 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
       });
     }, target);
     await expect(page.locator('.js-scoped-import-people-mode')).toBeVisible();
-    await expect(page.locator('.js-import-file-label')).toContainText('JSON (WeKan, GitHub / Gitea / Forgejo, GitLab, Jira, OpenProject, Nextcloud Deck, Kanboard, Taiga, Asana, Zenkit, Taskwarrior), ZIP (WeKan)');
-    await expect(page.locator('.pop-over input.js-import-file')).toHaveAttribute('accept', '.json,application/json,.zip,application/zip,.md,text/markdown,.org,text/x-org,.txt,text/plain,.opml,text/x-opml,.leo,application/xml,.csv,text/csv,.tsv,text/tab-separated-values,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    await expect(page.locator('.js-import-file-label')).toContainText('JSON (WeKan, GitHub / Gitea / Forgejo, GitLab, Jira, OpenProject, Nextcloud Deck, Kanboard, Taiga, Asana, Zenkit, Taskwarrior), XML (Jira issue navigator), ZIP (WeKan)');
+    await expect(page.locator('.pop-over input.js-import-file')).toHaveAttribute('accept', '.json,application/json,.xml,application/xml,.zip,application/zip,.md,text/markdown,.org,text/x-org,.txt,text/plain,.opml,text/x-opml,.leo,application/xml,.csv,text/csv,.tsv,text/tab-separated-values,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     await page.locator('.pop-over input.js-import-file').setInputFiles({
       name: 'jira.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(sources[0])),
     });
@@ -469,6 +469,41 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     db.deleteMany('scrumReleases', { boardId: board.boardId });
     db.deleteMany('recoveryEvents', { boardIds: board.boardId, type: 'import-completed-with-warnings' });
   }
+});
+
+test('scoped Jira XML import creates a card with converted rich text', async ({ loggedInPage: page, board }) => {
+  const { openBoard } = require('../helpers/auth');
+  const target = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  await openBoard(page, board.boardId, board.slug);
+  await page.evaluate(card => {
+    Popup.open('importCard', { dataContext: card })({
+      currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+    });
+  }, target);
+  const xml = '<rss><channel><issue start="0" end="1" total="1"/><item><key>XML-1</key><summary>XML card</summary><description>&lt;p&gt;&lt;strong&gt;Text&lt;/strong&gt;&lt;/p&gt;</description></item></channel></rss>';
+  await page.locator('.pop-over input.js-import-file').setInputFiles({
+    name: 'jira.xml', mimeType: 'application/xml', buffer: Buffer.from(xml),
+  });
+  await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title: '[XML-1] XML card' }))
+    .toMatchObject({ description: '**Text**', listId: target.listId, swimlaneId: target.swimlaneId });
+});
+
+test('Jira XML uploaded on the import page creates a board', async ({ loggedInPage: page }) => {
+  const { navigateInApp } = require('../helpers/auth');
+  const { waitForImportedBoard } = require('../helpers/import');
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const xml = fs.readFileSync(path.join(__dirname, '../../fixtures/import-formats/jira-issues.xml'));
+  let boardId;
+  try {
+    await navigateInApp(page, '/import/jira');
+    await page.locator('.js-import-file').setInputFiles({ name: 'jira.xml', mimeType: 'application/xml', buffer: xml });
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    boardId = page.url().match(/\/b\/([^/]+)/)[1];
+    expect(db.find('cards', { boardId }).map(card => card.title).sort()).toEqual(['[DEMO-1] Parent', '[DEMO-2] Child']);
+    expect(db.findOne('cards', { boardId, title: '[DEMO-1] Parent' }).description).toBe('**Important** work');
+  } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
 
 test('scoped JSON export menu offers each supported provider once in order', async ({ boardPage: page, board }) => {

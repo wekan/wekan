@@ -132,7 +132,7 @@ export class JiraCreator {
         ...(this.planning ? this.planning.skipFields : [])];
       this.extras.set(issue, jiraIssueExtras(issue, {
         names: data?.names ?? {}, schema: data?.schema, importedKeys, skipFields, resolveReference: this.resolveIssueReference,
-        markdown: jiraTextIsMarkdown(data), includePeopleReferences: this.includePeopleReferences, includeDates: this.includeDates,
+        markdown: jiraTextIsMarkdown(data), textMarkdown: data?.jiraXmlExport === true, includePeopleReferences: this.includePeopleReferences, includeDates: this.includeDates,
       }));
     }
     return this.extras.get(issue);
@@ -338,7 +338,7 @@ export class JiraCreator {
         dateLastActivity: this._now(),
         // ADF from Cloud's API v3; wiki markup from Server, Data Center and v2.
         description: this.includeDescription ? jiraTextToMarkdown(fields.description, adfPlainText,
-          { markdown: jiraTextIsMarkdown(data), baseUrl: jiraWikiBaseUrl(issue) }) : '',
+          { markdown: jiraTextIsMarkdown(data) || data?.jiraXmlExport === true, baseUrl: jiraWikiBaseUrl(issue) }) : '',
         listId: this.lists[statusName],
         swimlaneId: this.swimlanes.get((jiraTextIsMarkdown(data) && jiraPortableSwimlane(issue.wekanSwimlane)) || 'Default'),
         // Search order, which is the JQL's ORDER BY.

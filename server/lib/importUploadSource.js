@@ -27,6 +27,22 @@ async function startsAsZip(file) {
   return isZipMagic(head);
 }
 
+async function startsAsXml(file) {
+  const fd = await fs.promises.open(file, 'r');
+  const head = Buffer.alloc(4096);
+  let position = 0;
+  try {
+    while (true) {
+      const { bytesRead } = await fd.read(head, 0, head.length, position);
+      if (!bytesRead) return false;
+      let index = position === 0 && head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf ? 3 : 0;
+      while (index < bytesRead && [0x20, 0x09, 0x0a, 0x0d].includes(head[index])) index++;
+      if (index < bytesRead) return head[index] === 0x3c;
+      position += bytesRead;
+    }
+  } finally { await fd.close(); }
+}
+
 async function uploadedImportValue(uploadId, userId, source, { setting = {}, spec } = {}) {
   const upload = takeUpload(uploadId, userId, source);
   if (!upload) throw new UploadError('import-upload-not-found', 'The uploaded file is not there any more; choose it again');
@@ -55,6 +71,15 @@ async function uploadedImportValue(uploadId, userId, source, { setting = {}, spe
   }
   if (source === 'plane' && /\.xlsx$/i.test(upload.name || '')) {
     return { xlsxBase64: (await fs.promises.readFile(file)).toString('base64') };
+  }
+  if (source === 'jira' && await startsAsXml(file)) {
+    const { size } = await fs.promises.stat(file);
+    if (size > MAX_TEXT_BYTES) throw new UploadError('import-too-large', `A Jira XML file is read as one text, at most ${MAX_TEXT_BYTES} bytes`);
+    try {
+      return require('../../models/lib/jiraXmlImport.js').parseJiraIssueXml(await fs.promises.readFile(file, 'utf8'));
+    } catch (e) {
+      throw new UploadError('invalid-import-format', e.message);
+    }
   }
   // JSON is built from the file a chunk at a time (server/lib/streamJson.js):
   // a JavaScript string cannot exceed about 512 MB, so a larger export could

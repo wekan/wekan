@@ -25,6 +25,7 @@ import TrelloImportJobs from '/models/trelloImportJobs';
 import GithubImportJobs from '/models/githubImportJobs';
 import { csvMappingData, startCsvMapping } from './csvMapping';
 import { parseCsvImportText } from '/models/lib/csvImportMapping';
+import { parseJiraIssueXml } from '/models/lib/jiraXmlImport';
 
 const { jiraEstimateCandidates, discoveredJiraEstimateMapping } = require('/models/lib/jiraEstimateMapping');
 const { attachmentAuthFields, isAttachmentAuthShape } = require('/models/lib/importAttachmentAuth');
@@ -400,10 +401,12 @@ Template.import.onCreated(function () {
           this.setError('error-json-malformed');
           return;
         }
-        doc = dataSource === 'csv' ? parseCsvImportText(text) : spec.send === 'text' ? text : JSON.parse(text);
+        doc = dataSource === 'csv' ? parseCsvImportText(text)
+          : dataSource === 'jira' && text.trimStart().startsWith('<') ? parseJiraIssueXml(text)
+            : spec.send === 'text' ? text : JSON.parse(text);
       }
     } catch (e) {
-      this.setError('error-json-malformed');
+      this.setError(dataSource === 'jira' && e?.message ? e.message : 'error-json-malformed');
       return;
     }
 

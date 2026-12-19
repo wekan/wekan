@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="0.92"><channel>
+  <title>Jira</title>
+  <issue start="0" end="2" total="3"/>
+  <item>
+    <link>https://jira.example.test/jira/browse/DEMO-1</link>
+    <project id="1" key="DEMO">Demo</project>
+    <key id="10">DEMO-1</key><summary>Parent</summary>
+    <description>&lt;p&gt;&lt;strong&gt;Important&lt;/strong&gt; work&lt;/p&gt;</description>
+    <environment>&lt;p&gt;Test system&lt;/p&gt;</environment>
+    <type id="1">Task</type><priority id="2">High</priority>
+    <status id="3">Open</status><statusCategory key="new"/>
+    <assignee username="alice">Alice</assignee>
+    <reporter username="bob">Bob</reporter>
+    <labels><label>release-ready</label><label>urgent</label></labels>
+    <created>Sat, 19 Dec 2026 06:25:29 +0200</created>
+    <updated>Sat, 19 Dec 2026 07:25:29 +0200</updated>
+    <votes>2</votes><watches>3</watches>
+    <comments><comment id="4" author="bob" created="Sat, 19 Dec 2026 06:25:29 +0200">&lt;p&gt;A &lt;strong&gt;comment&lt;/strong&gt;&lt;/p&gt;</comment></comments>
+    <attachments><attachment id="5" name="test file.txt"/></attachments>
+    <subtasks><subtask id="11">DEMO-2</subtask><subtask id="12">DEMO-9</subtask></subtasks>
+    <customfields><customfield id="customfield_10001">
+      <customfieldname>Team</customfieldname>
+      <customfieldvalues><customfieldvalue>Blue</customfieldvalue><customfieldvalue>Green</customfieldvalue></customfieldvalues>
+    </customfield></customfields>
+  </item>
+  <item>
+    <link>https://jira.example.test/jira/browse/DEMO-2</link>
+    <project id="1" key="DEMO">Demo</project>
+    <key id="11">DEMO-2</key><summary>Child</summary>
+    <status id="3">Open</status><statusCategory key="new"/>
+  </item>
+</channel></rss>

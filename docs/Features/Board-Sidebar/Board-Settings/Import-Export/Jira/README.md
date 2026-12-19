@@ -5,6 +5,7 @@
 WeKan imports boards from [Jira](https://www.atlassian.com/software/jira) and
 exports a board in the same shape. It reads the JSON of Jira's REST API issue
 search, `{ "issues": [...] }`: statuses become lists and issues become cards.
+Jira Data Center issue-navigator XML exports can also be imported.
 Comments, sub-tasks, custom fields, time tracking, estimates, issue types,
 status categories, sprints, fix versions, rank, epics and issue links are
 mapped as described below.
@@ -73,6 +74,16 @@ same from a script through the REST API.
 
 ### How to import
 
+For a Jira Data Center issue-navigator **XML** export, select the `.xml` file
+on the Jira import page, or paste its contents. Multiple XML and JSON files
+can also be imported together. Issue descriptions and comments are converted
+from the HTML in the export; available labels, people, dates, custom-field
+values and subtask references are mapped. Attachment bytes require access to
+the originating Jira server and the attachment sign-in on the import page.
+This XML is a search view, not a Jira backup: it omits issue history and other
+data, and WeKan reports this and any missing result pages. RSS feeds and Jira
+backup XML are different formats and are not accepted as issue-navigator XML.
+
 1. In Jira, save the issues of the project from the REST API issue search.
    On Jira Cloud this is
    [`GET /rest/api/3/search/jql`](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/).
@@ -116,7 +127,7 @@ searches, for example by project or by date, and import each one.
 
 ### How to import many boards at once
 
-- On the import page, under **Import many boards**, choose several Jira JSON
+- On the import page, under **Import many boards**, choose several Jira JSON or XML
   files, or one `.zip` that holds them. Each file becomes its own board,
   imported without member mapping. Members can be mapped later. Click **Import**
   to import them.
@@ -126,7 +137,8 @@ searches, for example by project or by date, and import each one.
   own file and import the files together.
 - From a script:
   `python3 api.py importboardsfrom jira FILE_OR_DIR ...` takes files,
-  directories of files, or `.zip` files.
+  directories of files, or `.zip` files containing Jira JSON. XML is
+  currently supported through the WeKan import UI, not this script.
 
 Jira Data Center's issue navigator also offers **CSV (All fields)**. Import
 those files as **CSV / TSV**, not Jira JSON. The generic CSV importer maps

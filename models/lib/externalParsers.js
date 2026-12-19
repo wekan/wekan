@@ -1987,7 +1987,7 @@ export function parseJira(data, { forSync = false, resolveReference } = {}) {
   const markdown = jiraTextIsMarkdown(data);
   const tasks = issues.map(issue => {
     const fields = issue.fields || {};
-    const textOptions = { markdown, baseUrl: jiraWikiBaseUrl(issue) };
+    const textOptions = { markdown: markdown || data.jiraXmlExport === true, baseUrl: jiraWikiBaseUrl(issue) };
     const reporter = fields.reporter;
     const parentKey = referenceKey(fields.parent);
     const time = jiraTimeTracking(fields);

@@ -122,6 +122,32 @@ test('an upload is read the way its source reads: a zip from disk, mail a messag
   for (const id of [zipId, mailId, jsonId, badId]) await upload.removeUpload(id);
 });
 
+test('Jira uploads distinguish issue XML from JSON without a filename', async () => {
+  const { uploadedImportValue } = require('../server/lib/importUploadSource');
+  const dir = path.join(root, 'jira-xml');
+  const xml = fs.readFileSync(path.join(__dirname, 'fixtures/import-formats/jira-issues.xml'), 'utf8');
+  const ids = [];
+  const send = async text => {
+    const bytes = Buffer.from(text);
+    const { uploadId } = await upload.receiveUpload(request([bytes]), { userId: 'u1', source: 'jira', dir, room: async () => 1e9 });
+    ids.push(uploadId);
+    return uploadId;
+  };
+  try {
+    const xmlId = await send(`\uFEFF${' '.repeat(4100)}${xml}`);
+    const parsed = await uploadedImportValue(xmlId, 'u1', 'jira', { spec: { send: 'json' } });
+    assert.strictEqual(parsed.issues[0].key, 'DEMO-1');
+    assert.strictEqual(parsed.jiraXmlExport, true);
+    const jsonId = await send('{"issues":[]}');
+    assert.deepStrictEqual(await uploadedImportValue(jsonId, 'u1', 'jira', { spec: { send: 'json' } }), { issues: [] });
+    const badId = await send('<!DOCTYPE rss><rss/>');
+    await assert.rejects(uploadedImportValue(badId, 'u1', 'jira', { spec: { send: 'json' } }),
+      error => error.code === 'invalid-import-format');
+  } finally {
+    for (const id of ids) await upload.removeUpload(id);
+  }
+});
+
 test('a mailbox on disk and a zip on disk are read without the whole file in memory', async () => {
   const { decodeMailStream } = require('../server/lib/mailImport');
   const { Readable } = require('node:stream');
