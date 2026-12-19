@@ -20,7 +20,7 @@ details; WeKan's are below.
 
 | Repository | In progress, or not verified yet | Needs a person |
 | --- | --- | --- |
-| WeKan | Remaining OpenProject and Jira Import, Export and Sync work | Verify hosted security scans and restore Dependabot access where reports are unavailable |
+| WeKan | Remaining OpenProject Import, Export and Sync work; [Jira backlog](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Jira/README.md#outstanding-jira-work) | Verify hosted security scans and restore Dependabot access where reports are unavailable |
 | [gitea-patches](https://github.com/wekan/gitea-patches/blob/main/TODO.md) | 90 new upstream Gitea strings not yet in Finnish | Run "Migrate all Gitea to backups" with `--dry-run` first |
 | [omi](https://github.com/wekan/omi/blob/main/TODO.md) | Delete and import not yet run on a real Gitea folder or against the real GitHub; the import has no reactions, review comments, LFS, Actions or fork branches | Stop and back up Gitea before the first real write |
 | [welite](https://github.com/wekan/welite/blob/main/TODO.md) | WeKan data folders: no zip archives, GridFS or object-storage downloads, avatars or cross-target builds yet; retro-browser acceptance | - |
@@ -76,8 +76,8 @@ details; WeKan's are below.
 
 ## Feature requests: Import, Export and Sync with other programs
 
-Asked on 2026-11-28. One Import, Export and Sync of OpenProject and Jira with
-WeKan, so that all their data can be imported and shown in WeKan.
+Asked on 2026-11-28. Import, Export and Sync of OpenProject with WeKan,
+so that its data can be imported and shown in WeKan.
 Completed import, export and sync changes are recorded in the
 [Upcoming changelog](CHANGELOG-big.md#upcoming-wekan--release).
 
@@ -90,11 +90,6 @@ Completed import, export and sync changes are recorded in the
     separate lists. Add a local note, assign the issue, then clear the
     milestone again. Sync the origin first each time and check that the
     destination keeps the same card ID and note.
-  - **Jira Cloud and Data Center** need live verification of moves between
-    mapped statuses. Add a local note to an imported issue, then rename it
-    in Jira and change its status before the first Sync. Sync the origin
-    first. After a destination read with reduced visibility, restore access
-    and confirm the renamed card keeps its ID and local note.
   - **Zenkit** needs a live API import and List Sync check with a
     collection containing more than one page of entries. Use the
     `zenkit-import` [live check](releases/live-tests/README.md#zenkit-import-and-sync).
@@ -151,108 +146,9 @@ Completed import, export and sync changes are recorded in the
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
-  - **Jira Cloud and Data Center** still need additional rich formatting
-    in write-back. Verify that a live Jira Cloud project accepts edits to
-    descriptions containing inline media, embedded links, Jira-managed
-    links with metadata, or a block link card inside an expandable section
-    or table cell. Include an embedded link next to media in an expandable
-    section. Verify centered and end-aligned headings and paragraphs,
-    including text in table cells. Use the [read-only Jira Cloud description check](releases/live-tests/README.md#jira-cloud-description)
-    with the alignment issue to verify the outgoing document before testing
-    the write. Use its indentation issue option to verify the outgoing
-    description before testing indented headings, paragraphs and table
-    cells in a live write.
-    Run the read-only check with `WEKAN_LIVE_JIRA_PANEL_EMPHASIS_ISSUE`.
-    Check adjacent strikethrough, bold and italic text after editing a
-    paragraph in a Jira Cloud panel. Confirm that no literal tildes appear.
-    Run the read-only check with `WEKAN_LIVE_JIRA_TASK_ISSUE` before
-    testing writes. On that issue with adjacent and nested lists, edit open and
-    completed tasks, including a subtask with multiple paragraphs. Confirm
-    Jira retains each task ID, parent, paragraph boundary and state.
-    Repeat inside a panel, disclosure, table cell and ordinary list item,
-    adding a paragraph before the container during the edit. Export to
-    a new Cloud issue and verify that Jira shows the same open, completed
-    and nested tasks, including tasks in table cells.
-    Run the read-only check with `WEKAN_LIVE_JIRA_SMALL_TEXT_ISSUE`, then
-    verify a live text edit in a small paragraph inside a panel, list item,
-    expandable section and table disclosure. Confirm Jira retains the size.
-    Use its panel issue option to verify outgoing code blocks, dividers and
-    block link cards in panels, and dividers in table disclosures, before
-    testing the write. Include wrapped code and hidden line numbers and
-    verify that Jira keeps both settings after a code edit.
-    Use its external media issue option to verify the outgoing media blocks
-    in an expandable section and a table cell before testing the write.
-    Include a media group with an external image and an uploaded file.
-    Use the caption issue option to verify a captioned image at the top
-    level, in an expandable section, and in a table cell before live write-back.
-    For Data Center,
-    [Atlassian documents multiline quotes and complex markup](https://confluence.atlassian.com/spaces/JIRA042/pages/231932484/Editing%2BRich-Text%2BFields).
-    Nested multiline quote macros still need a Data Center renderer test
-    before WeKan writes that combination. Use the optional nested quote issue in
-    the [read-only Data Center description check](releases/live-tests/README.md#jira-data-center-description).
-    Verify that a live Data Center project accepts description edits around
-    an inline image with a Unicode filename, spaces, a thumbnail, a colored
-    border, and a hover title. Check a clickable image in a table cell with
-    the [read-only Data Center description check](releases/live-tests/README.md#jira-data-center-description).
-    Use the Data Center check’s optional attachment issue to verify
-    exact attachment URLs and a clickable table thumbnail together in an
-    original Jira comment.
-- **Jira PostgreSQL import**: an admin-only Jira Data Center 12.0.0 import
-  flow now uses server-configured read-only snapshots, reports restricted
-  issues/comments, and has a passing multi-project UI test. It maps supported
-  issue data, public comments, project descriptions and role definitions;
-  role definitions are reference metadata and do not change WeKan
-  permissions. Still outstanding: preserve user-profile fields and role
-  memberships safely, import attachment bytes, cover remaining custom-field
-  types and project configuration, and assess Jira audit and app-specific
-  records. Audit events cannot be replayed as WeKan Undo actions unless their
-  effects have a safe, reversible WeKan operation. Do not import credentials,
-  password hashes or private Jira records into WeKan.
-- **Jira-authoritative List Sync**: add an opt-in mode, mutually exclusive
-  with write-back, that applies present Jira values across all selected
-  supported field families. Preserve local-only items and previously synced
-  comments, labels and attachments missing upstream; report omissions and
-  keep concurrency safeguards and reversible history. Test each reconciler,
-  incomplete responses, undo and resync, permissions and the UI. Current
-  conflict-preserving sync remains the default.
-- **Remaining Jira format compatibility**: obtain representative Jira Cloud
-  form-data XLSX and applicable dashboard-chart exports, then implement and
-  test formats whose data can be interpreted. Verify whether Jira itself
-  accepts the generated CSV, HTML and Word output where supported. Document
-  omissions and formats that cannot represent a complete Jira backup; current
-  Data Center view exports were tested for import into WeKan, not for Jira
-  consumption.
-- **More Jira project records**: verify supplied SprintOpenClose events with
-  a real Jira Data Center audit export. Verify supplied sprint dates,
-  membership events, status intervals, and historical estimates from a
-  real Jira Cloud Data Lake export. Compare the reconstructed
-  snapshots with a Jira Sprint Report using the supplied boundary column
-  configuration, including a rightmost column that differs from the Done
-  status category. Use the
-  [offline Sprint Report comparison](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Jira/README.md#compare-reconstructed-snapshots-with-a-jira-sprint-report).
-  Preserve other project-wide records. Verify field scheme import, including
-  field-to-work-type associations and per-work-type settings, on a live
-  tenant with the [Field Schemes API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-field-schemes/)
-  beta enabled and global Jira administration permission. Verify the legacy
-  field configuration fallback on a company-managed Jira Cloud project where
-  the beta API is unavailable. Both modes are covered by the
-  [read-only Jira metadata check](releases/live-tests/README.md#jira-project-metadata).
-  Verify classification configuration import on
-  a live Jira Cloud project with data classification enabled, including the
-  project default, organization default, and permitted levels.
-- **Export to the service**: extend field coverage beyond the scalar,
-  list, version, cascading select, single-project picker and custom label
-  mappings. Verify Jira
-  Cloud hierarchy export against a live project with levels above Epic.
-  Jira issue descriptions link back to the original WeKan files. Linking
-  descriptions to the uploaded copies still needs a Jira update that can
-  reject concurrent description edits. Atlassian's published
-  [Cloud edit issue API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-put)
-  and [Data Center update guide](https://developer.atlassian.com/server/jira/platform/updating-an-issue-via-the-jira-rest-apis-6848604/)
-  describe setting fields but document no precondition for this update.
 - **Sync more than a list**: extend card and swimlane write-back to
   remaining operations and support more custom field types.
-- **Two-way sync** for remaining Jira and OpenProject fields.
+- **Two-way sync** for remaining OpenProject fields.
 - **The rest of their data shown in WeKan**: preserve the remaining
   OpenProject work package fields across import, card or board display,
   JSON export, and Sync. Verify the read-only custom-field object mapping
@@ -474,16 +370,6 @@ not have:
 - Verify Trello member Sync against a live list, including assignments to
   the token owner with the account scope and assignments to other members.
   See the [Trello live checklist](releases/live-tests/README.md#trello-member-sync).
-- Verify direct sprint export on live Jira Cloud and Data Center projects.
-  Check a renamed sprint selected by ID, duplicate sprint names, and an
-  issue type without a writable Sprint field.
-  Verify List Sync of a planned sprint rename, goal edit, and reschedule,
-  including a conflicting local goal and a non-UTC Jira timestamp.
-  Verify manual write-back from a board administrator for a future sprint,
-  and check Jira’s behavior when clearing a sprint date.
-- Verify that a Jira Cloud project with hidden time tracking fields omits
-  them when explicitly requested. Verify behavior when tracking is disabled
-  on Jira Data Center.
 - Verify scalar custom-field write-back against a live OpenProject form
   that exposes a read-only field. The unit test covers a read-only field
   alongside a permitted edit. A calculated field seeded in a disposable
@@ -507,71 +393,8 @@ not have:
 - Verify shared-sprint List Sync against a live OpenProject response that
   identifies the sprint by title alone. The Chromium fixture covers that
   response shape. OpenProject 18.0.2 returned both the title and ID link.
-- Verify that Jira attachment List Sync skips files restricted to private
-  comments or private projects. Use the
-  [read-only Jira Cloud attachment check](releases/live-tests/README.md#jira-cloud-attachment-visibility)
-  with a public issue containing a private-comment file and a credential
-  that can read it. Set `WEKAN_LIVE_JIRA_PRIVATE_ISSUE` and
-  `WEKAN_LIVE_JIRA_PRIVATE_ATTACHMENT` for the private project. Confirm
-  that only the public file appears after two Sync runs on fresh cards.
-- Verify issue type screen schemes, operation screens, tabs, and fields
-  against a live company-managed Jira Cloud project with administrator
-  access to the scheme.
-- Verify issue type scheme import against a live company-managed Jira Cloud
-  project with administrator access to the scheme.
-- Verify feature catalog import on live Jira Software Cloud team-managed and
-  company-managed projects, including disabled features and locked toggles.
-- Verify issue type hierarchy import on a live Jira Cloud team-managed project,
-  including its named levels and issue types.
-- Verify assigned issue security schemes on live Jira Cloud and Data Center
-  projects, including a default level and a project without an assigned scheme.
-- Verify assigned permission scheme and grant import on live Jira Cloud and
-  Data Center projects with project administration access.
-- Verify notification scheme import on live Jira Cloud and Data Center projects.
-  Check which Data Center versions return event details and how they expose them.
-- Verify project role detail import on live Jira Cloud and Data Center
-  projects using credentials with access to role details.
-- Verify project priority import against live Jira Cloud and Data Center
-  projects with a restricted priority catalog and a configured default.
-  The public projects checked returned HTTP 401 for the priority metadata
-  endpoints. Use credentials that can read the project's priority settings.
-- Verify workflow scheme import against live Jira Cloud and Data Center
-  projects using a default scheme and a project-specific scheme.
-- Verify dated worklog export against live Jira Cloud and Data Center projects
-  with time tracking enabled. Check the logged day and duration, the remaining
-  estimate, and the receipt when the account cannot log work.
-- Verify numeric, single-line text, date, and date-time field export on live Jira
-  Cloud and Data Center create screens, including duplicate source titles,
-  destination fields of different types sharing a title, and a field missing
-  from the create screen. Verify
-  single- and multi-select dropdowns, radio buttons, checkboxes, and cascading
-  selects in each issue type's option context. Include a radio group and a
-  select with the same name, and a checkbox group and multi-select with the
-  same name, after a Jira JSON round trip. Hide each select on the create
-  screen and verify that exporting values or clears leaves the other
-  controls untouched. Verify custom single- and multi-version pickers
-  with different source and destination version IDs, an archived choice
-  and an optional clear. Check custom labels alongside
-  standard issue labels and same-name multi-select fields. Verify URL and
-  multiline fields alongside same-name single-line fields, including Cloud
-  ADF and the Data Center wiki renderer for multiline content. Export empty
-  single-line and URL fields with destination defaults. Verify optional
-  clears, skipped required fields and reporting of retained defaults.
-- Verify API attachment export on live Jira Cloud and Data Center projects.
-  Check a Unicode filename, the attachment bytes, and exported comment links
-  including one for an inline image. Check the receipt for an account without
-  permission to attach files.
-  The Chromium Data Center fixture verified the comment link to the uploaded
-  copy and the description link back to WeKan. Node fixtures passed for both
-  Cloud and Data Center.
-- Verify web link export and List Sync on live Jira Cloud and Data Center
-  projects with issue linking enabled. Check the export receipt when the
-  account cannot link issues and confirm that a denied Sync lookup keeps
-  saved links.
-- Verify that live Jira Cloud and Data Center projects accept release date
-  clears through the version API and explicitly confirm both fields.
 - Each tool's newest release, checked with a real export file of it: Planner,
-  Wrike, Teamwork, Businessmap, MeisterTask, Quire and Jira - the
+  Wrike, Teamwork, Businessmap, MeisterTask and Quire - the
   proprietary ones, whose current export is only seen with an account
   (Planner's newer Status, Task title and Assignments columns are read, as
   Microsoft's help page names them; a real file would confirm their exact
