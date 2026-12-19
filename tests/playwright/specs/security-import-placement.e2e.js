@@ -489,6 +489,59 @@ test('scoped Jira XML import creates a card with converted rich text', async ({ 
     .toMatchObject({ description: '**Text**', listId: target.listId, swimlaneId: target.swimlaneId });
 });
 
+test('Jira RSS imports issues into a card scope and comment feeds into a new board', async ({ loggedInPage: page, board, user, user2 }) => {
+  const { openBoard, navigateInApp } = require('../helpers/auth');
+  const { waitForImportedBoard } = require('../helpers/import');
+  const { parseJiraIssueXml } = await import('../../../models/lib/jiraXmlImport.js');
+  const { unzipSync, strFromU8 } = require('../../../node_modules/fflate');
+  const target = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  await openBoard(page, board.boardId, board.slug);
+  await page.evaluate(card => {
+    Popup.open('importCard', { dataContext: card })({
+      currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+    });
+  }, target);
+  const issueFeed = '<rss><channel><issue start="0" end="1" total="1"/><item><title>[RSS-1] Feed card</title><description><![CDATA[<table><tr><td id="descriptionArea"><p><b>Feed</b> text</p></td></tr></table>]]></description></item></channel></rss>';
+  await page.locator('.pop-over input.js-import-file').setInputFiles({
+    name: 'issues.rss', mimeType: 'application/rss+xml', buffer: Buffer.from(issueFeed),
+  });
+  await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title: '[RSS-1] Feed card' }))
+    .toMatchObject({ description: '**Feed** text', listId: target.listId, swimlaneId: target.swimlaneId });
+  const commentFeed = '<rss><channel><comment start="0" end="1" total="1"/><item><title>RE: [RSS-2] Comment card</title><author>Feed author</author><description><![CDATA[<p>A feed comment</p>]]></description></item></channel></rss>';
+  let boardId;
+  try {
+    await navigateInApp(page, '/import/jira');
+    await page.locator('.js-import-file').setInputFiles({
+      name: 'comments.rss', mimeType: 'application/rss+xml', buffer: Buffer.from(commentFeed),
+    });
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    boardId = page.url().match(/\/b\/([^/]+)/)[1];
+    const card = db.findOne('cards', { boardId, title: '[RSS-2] Comment card' });
+    expect(card).toBeTruthy();
+    expect(db.findOne('card_comments', { cardId: card._id }).text).toContain('A feed comment');
+    for (const format of ['jirarss', 'jiracommentrss']) {
+      const url = `/api/boards/${boardId}/export/${format}`;
+      const response = await page.request.get(url, { params: { authToken: user.token, cardId: card._id } });
+      expect(response.status()).toBe(200);
+      expect(response.headers()['content-type']).toContain('application/rss+xml');
+      const feed = await response.text();
+      expect(feed).toContain(`/b/${boardId}/`);
+      const exported = parseJiraIssueXml(feed);
+      expect(exported.issues).toHaveLength(1);
+      expect(exported.issues[0].fields.comment.comments[0].body).toContain('A feed comment');
+      expect((await page.request.get(url, { params: { authToken: user2.token } })).status()).toBe(403);
+      const bulk = await page.request.get(`/api/export-all-boards/${format}`, {
+        params: { authToken: user.token, boardIds: boardId },
+      });
+      expect(bulk.status()).toBe(200);
+      const entries = unzipSync(new Uint8Array(await bulk.body()));
+      expect(Object.keys(entries)[0]).toMatch(/\.rss$/);
+      expect(parseJiraIssueXml(strFromU8(Object.values(entries)[0])).issues).toHaveLength(1);
+    }
+  } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
+});
+
 test('Jira XML uploaded on the import page creates a board', async ({ loggedInPage: page }) => {
   const { navigateInApp } = require('../helpers/auth');
   const { waitForImportedBoard } = require('../helpers/import');

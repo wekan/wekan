@@ -16,6 +16,7 @@ const TEXT_TYPES = { markdown: 'text/markdown', leo: 'application/xml', todotxt:
   opml: 'text/x-opml', orgmode: 'text/x-org',
   mbox: 'application/mbox', enex: 'application/enex+xml', mattermost: 'application/x-ndjson',
   azuredevops: 'text/csv', mslists: 'text/csv', msproject: 'application/xml', jiraxml: 'application/xml',
+  jirarss: 'application/rss+xml', jiracommentrss: 'application/rss+xml',
   // Websites (models/lib/websiteFormat.js): WordPress WXR and Blogger's Atom.
   wordpress: 'application/rss+xml', blogger: 'application/atom+xml' };
 // The tools whose import file is an Excel workbook, and the function writing

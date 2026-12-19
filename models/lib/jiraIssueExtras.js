@@ -423,7 +423,13 @@ export function jiraPageWarnings(data) {
   if (!data || Array.isArray(data)) return [];
   const warnings = data.jiraProjectDetailsUnavailable === true
     ? [{ path: '/board', reason: 'Jira project details were temporarily unavailable.' }] : [];
-  if (data.jiraXmlExport === true) {
+  if (data.jiraRssExport) {
+    const page = data.jiraRssPage;
+    warnings.push({ path: '/rss', reason: `Jira ${data.jiraRssExport} RSS is a partial view, not a backup; fields and attachment bytes absent from the feed cannot be imported.` });
+    if (data.jiraRssExport === 'comments') warnings.push({ path: '/rss/comments', reason: 'Comment feeds create cards from issue titles; they do not merge comments into existing cards.' });
+    if (page?.startAt > 0) warnings.push({ path: '/rss/startAt', reason: `${page.startAt} feed item(s) are on earlier result pages; only this file was imported` });
+    if (page?.total > page?.startAt + page?.count) warnings.push({ path: '/rss/total', reason: `${page.total - page.startAt - page.count} feed item(s) are on later result pages; only this file was imported` });
+  } else if (data.jiraXmlExport === true) {
     warnings.push({ path: '/xml', reason: 'Jira issue-navigator XML is not a full backup; issue history and other fields absent from the export cannot be imported.' });
   }
   const issues = Array.isArray(data.issues) ? data.issues.length : 0;

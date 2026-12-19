@@ -40,6 +40,45 @@ async function main() {
   assert.throws(() => parseJiraIssueXml(xml.replace('DEMO-2</key>', 'DEMO-1</key>')), /duplicate/);
   assert.throws(() => parseJiraIssueXml(xml.replace('start="0"', 'start="bad"')), /pagination/);
   assert.throws(() => parseJiraIssueXml(xml.replace('</item>', '</wrong>')), /Invalid/);
+  const issueFeed = `<?xml version="1.0"?><rss><channel><issue start="1" end="2" total="3"/>
+    <item><title>[TEST-1] Feed issue</title><pubDate>Sat, 19 Dec 2026 05:44:35 +0200</pubDate>
+    <description><![CDATA[<table><tr><td><b>Status:</b></td><td>Doing</td></tr>
+    <tr><td><b>Labels:</b></td><td>one two</td></tr>
+    <tr><td><b>Assignee:</b></td><td><a rel="alice">Alice</a></td></tr></table>
+    <table><tr><td id="descriptionArea"><p>Hello <b>world</b></p></td></tr></table>
+    <table><tr id="comment-header-3"><td>Comment by <a rel="bob">Bob</a></td></tr>
+    <tr id="comment-body-3"><td><p>Comment text</p></td></tr></table>]]></description></item>
+    </channel></rss>`;
+  const rss = parseJiraIssueXml(issueFeed);
+  assert.equal(rss.jiraRssExport, 'issues');
+  assert.deepEqual(rss.issues[0].fields.labels, ['one', 'two']);
+  assert.equal(rss.issues[0].fields.description, 'Hello **world**');
+  assert.equal(rss.issues[0].fields.updated, '2026-12-19T03:44:35.000Z');
+  assert.equal(rss.issues[0].fields.created, undefined);
+  assert.equal(rss.issues[0].fields.assignee.name, 'alice');
+  assert.equal(rss.issues[0].fields.comment.comments[0].author.displayName, 'Bob');
+  assert.ok(jiraPageWarnings(rss).some(warning => /earlier result pages/.test(warning.reason)));
+  assert.ok(jiraPageWarnings(rss).some(warning => /later result pages/.test(warning.reason)));
+  assert.ok(jiraPageWarnings(rss).some(warning => /partial view/.test(warning.reason)));
+  assert.deepEqual(documentForFile('jira', 'issues.rss', Buffer.from(issueFeed)), rss);
+  const commentFeed = `<rss><channel><comment start="0" end="2" total="2"/>
+    <item><title>RE: [TEST-1] Feed issue</title><link>https://jira.example.test/browse/TEST-1?focusedId=3#comment-3</link>
+    <pubDate>Sat, 19 Dec 2026 05:40:11 +0200</pubDate><author>Bob</author>
+    <description><![CDATA[<p>A comment</p><table><tr><td>user content</td></tr></table>
+    <table><tr><td>Author:</td><td><a href="https://jira.example.test/browse/TEST-1">TEST-1</a></td></tr></table>]]></description></item>
+    <item><title>RE: [TEST-1] Feed issue</title><description><![CDATA[<p>Second comment</p>]]></description></item>
+    </channel></rss>`;
+  const commentRss = parseJiraIssueXml(commentFeed);
+  assert.equal(commentRss.issues.length, 1);
+  assert.equal(commentRss.issues[0].fields.comment.comments.length, 2);
+  assert.match(commentRss.issues[0].fields.comment.comments[0].body, /user content/);
+  assert.doesNotMatch(commentRss.issues[0].fields.comment.comments[0].body, /Author:/);
+  assert.equal(commentRss.issues[0].fields.comment.comments[0].id, '3');
+  assert.equal(commentRss.issues[0].fields.comment.comments[0].created, '2026-12-19T03:40:11.000Z');
+  assert.throws(() => parseJiraIssueXml(issueFeed.replace('[TEST-1]', 'not a Jira issue')), /RSS issue title/);
+  assert.throws(() => parseJiraIssueXml(commentFeed.replace('start="0"', 'start="bad"')), /pagination/);
+  assert.throws(() => parseJiraIssueXml(issueFeed.replace('<p>Hello <b>world</b></p>',
+    '<div>'.repeat(65) + 'deep' + '</div>'.repeat(65))), /too complex/);
   const exported = formatters.jiraxml({
     board: { title: 'Board & team' },
     items: [
@@ -64,6 +103,23 @@ async function main() {
     .some(loss => loss.path.includes('/attachment/0')));
   assert.equal(roundTrip.issues[1].fields.parent.key, roundTrip.issues[0].key);
   assert.equal(roundTrip.issues[0].fields[Object.keys(roundTrip.names)[0]], 'Blue');
+  const rssInput = { board: { title: 'Board & team' }, items: [
+    { cardId: 'rss', title: 'Issue <one>', listTitle: 'Doing', description: '**Text**',
+      labels: ['release-ready'], modifiedAt: '2026-12-19T03:44:35.000Z',
+      comments: [{ text: 'Comment **one**', author: 'bob', date: '2026-12-19T03:40:11.000Z' }] },
+  ] };
+  const exportedIssueRss = parseJiraIssueXml(formatters.jirarss(rssInput));
+  assert.equal(exportedIssueRss.issues[0].fields.summary, 'Issue <one>');
+  assert.equal(exportedIssueRss.issues[0].fields.description, '**Text**');
+  assert.equal(exportedIssueRss.issues[0].fields.status.name, 'Doing');
+  assert.deepEqual(exportedIssueRss.issues[0].fields.labels, ['release-ready']);
+  assert.equal(exportedIssueRss.issues[0].fields.comment.comments[0].body, 'Comment **one**');
+  const exportedCommentRss = parseJiraIssueXml(formatters.jiracommentrss(rssInput));
+  assert.equal(exportedCommentRss.issues[0].fields.summary, 'Issue <one>');
+  assert.equal(exportedCommentRss.issues[0].fields.comment.comments[0].body, 'Comment **one**');
+  assert.equal(exportedCommentRss.issues[0].fields.comment.comments[0].author.displayName, 'bob');
+  assert.throws(() => formatters.jirarss({ board: { title: 'Board' },
+    items: [{ cardId: 'x', title: 'invalid\u0001', listTitle: 'Doing' }] }), /invalid XML character/);
   assert.throws(() => formatters.jiraxml({ board: { title: 'B' },
     items: [{ cardId: 'x', title: 'invalid\u0001', listTitle: 'To do' }] }), /invalid XML character/);
   console.log('Jira XML import tests passed');

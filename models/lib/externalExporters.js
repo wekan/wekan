@@ -774,7 +774,8 @@ export async function buildExternalExport(boardId, format, fields, cardSelector)
   // the HTML sanitizer stripped its markup (OPML's <outline text="..."> lost
   // every card), logged its own tags as unsafe markup on every export, and held
   // a whole board to the size of one string.
-  const collected = await collect(boardId, fields, format === 'jiraxml' ? 'jira' : format, undefined, false, cardSelector,
+  const jiraView = ['jiraxml', 'jirarss', 'jiracommentrss'].includes(format);
+  const collected = await collect(boardId, fields, jiraView ? 'jira' : format, undefined, false, cardSelector,
     format === 'jiraxml');
   if (cardSelector && format === 'kanboard') {
     const listIds = new Set(collected.items.map(item => item.listId));

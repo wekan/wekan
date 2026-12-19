@@ -41,6 +41,7 @@ export function formatJiraIssueXml(document) {
       if (!subtasks.has(parent)) subtasks.set(parent, []);
       subtasks.get(parent).push(issue.key);
     }
+
   }
   const items = issues.map(issue => {
     const fields = issue.fields || {};
@@ -80,4 +81,53 @@ export function formatJiraIssueXml(document) {
     `${tag('title', document?.board?.name || 'WeKan')}` +
     `${tag('description', 'WeKan Jira-compatible issue view; not a full Jira backup.')}` +
     `<issue start="0" end="${issues.length}" total="${issues.length}"/>${items}</channel></rss>`;
+}
+
+function rssDate(value) {
+  if (!value) return '';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) throw new Error('Jira RSS cannot represent an invalid date.');
+  return tag('pubDate', parsed.toUTCString());
+}
+
+function rssDescription(issue) {
+  const fields = issue.fields || {};
+  const links = rows(issue.remotelinks)
+    .map(link => jiraRemoteLinkRecord(link.object, link.relationship)).filter(Boolean);
+  const field = (name, value) => value ? `<tr><td><b>${name}:</b></td><td>${xml(value)}</td></tr>` : '';
+  const personValue = person => person?.displayName || person?.name || '';
+  const comments = rows(fields.comment?.comments).map((comment, index) => {
+    const author = comment.author?.name || comment.author?.displayName;
+    return `<tr id="comment-header-${index + 1}"><td>${author ? `<a rel="${xml(author)}">${xml(comment.author?.displayName || author)}</a>` : ''}</td></tr>` +
+      `<tr id="comment-body-${index + 1}"><td>${html(comment.body)}</td></tr>`;
+  }).join('');
+  return `<table>${field('Status', fields.status?.name)}${field('Type', fields.issuetype?.name)}` +
+    `${field('Priority', fields.priority?.name)}${field('Resolution', fields.resolution?.name)}` +
+    `${field('Project', fields.project?.name)}${field('Assignee', personValue(fields.assignee))}` +
+    `${field('Reporter', personValue(fields.reporter))}${field('Labels', rows(fields.labels).join(' '))}</table>` +
+    `<table><tr><td id="descriptionArea">${html(jiraDescriptionWithLinks(fields.description, links))}</td></tr></table>` +
+    `<table>${comments}</table>`;
+}
+
+// These RSS views carry issue or comment content, not a complete board backup.
+export function formatJiraRss(document, commentFeed = false, boardUrl) {
+  const issues = rows(document?.issues);
+  const entries = commentFeed
+    ? issues.flatMap(issue => rows(issue.fields?.comment?.comments).map(comment => ({ issue, comment })))
+    : issues.map(issue => ({ issue }));
+  const items = entries.map(({ issue, comment }, index) => {
+    const title = `${comment ? 'RE: ' : ''}[${issue.key}] ${issue.fields?.summary || ''}`;
+    const body = comment ? html(comment.body) : rssDescription(issue);
+    const author = comment?.author?.displayName || comment?.author?.name;
+    return `<item>${tag('title', title)}${tag('description', body)}` +
+      `${rssDate(comment ? comment.created : issue.fields?.updated)}` +
+      `${author ? tag('author', author) : ''}` +
+      `${tag('guid', `${issue.key}${comment ? `-comment-${index + 1}` : ''}`, ' isPermaLink="false"')}</item>`;
+  }).join('');
+  const page = commentFeed ? 'comment' : 'issue';
+  return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>` +
+    `${tag('title', document?.board?.name || 'WeKan')}` +
+    `${boardUrl ? tag('link', boardUrl) : ''}` +
+    `${tag('description', 'WeKan Jira-compatible RSS view; not a full backup.')}` +
+    `<${page} start="0" end="${entries.length}" total="${entries.length}"/>${items}</channel></rss>`;
 }

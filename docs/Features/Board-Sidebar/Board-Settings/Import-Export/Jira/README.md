@@ -5,7 +5,8 @@
 WeKan imports boards from [Jira](https://www.atlassian.com/software/jira) and
 exports a board in the same shape. It reads the JSON of Jira's REST API issue
 search, `{ "issues": [...] }`: statuses become lists and issues become cards.
-Jira Data Center issue-navigator XML exports can also be imported.
+Jira Data Center issue-navigator XML and issue or comment RSS feeds can also
+be imported.
 Comments, sub-tasks, custom fields, time tracking, estimates, issue types,
 status categories, sprints, fix versions, rank, epics and issue links are
 mapped as described below.
@@ -81,8 +82,20 @@ from the HTML in the export; available labels, people, dates, custom-field
 values and subtask references are mapped. Attachment bytes require access to
 the originating Jira server and the attachment sign-in on the import page.
 This XML is a search view, not a Jira backup: it omits issue history and other
-data, and WeKan reports this and any missing result pages. RSS feeds and Jira
-backup XML are different formats and are not accepted as issue-navigator XML.
+data, and WeKan reports this and any missing result pages. Jira backup XML is
+a different format and is not accepted as issue-navigator XML.
+
+Jira issue and comment RSS feeds (`.xml` or `.rss`) can also be imported.
+Issue feeds include the visible description, comments and identifiable fields;
+field names in the rendered feed are recognized in English. A comment feed
+creates cards from its issue titles and groups its comments by issue; it does
+not merge them into existing cards. Feeds are partial views, not backups:
+missing fields, full comment dates in issue feeds and attachment bytes cannot
+be recovered. WeKan warns about missing pages and these limitations.
+
+The export menu also offers Jira-style issue and comment RSS views. They
+contain only the selected fields represented by each feed and can be
+reimported into WeKan. They are not a Jira backup or a Jira database import.
 
 1. In Jira, save the issues of the project from the REST API issue search.
    On Jira Cloud this is
