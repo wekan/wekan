@@ -435,10 +435,10 @@ test('CLAUDE.md and AGENTS.md keep changelogs and direct commits to maintainer m
 
 test('Copilot instructions use AGENTS.md as the canonical repository guidance', () => {
   const instructions = read('.github/copilot-instructions.md');
-  assert.match(instructions, /repository-root \[AGENTS\.md\]\(\.\.\/AGENTS\.md\)/);
+  assert.match(instructions, /repository-root\s+\[AGENTS\.md\]\(\.\.\/AGENTS\.md\)/);
   assert.match(instructions, /canonical source/);
-  assert.match(instructions, /never push changes/);
-  assert.match(instructions, /do not add tool attribution/);
+  assert.match(instructions, /never push changes/i);
+  assert.match(instructions, /never add\s+`Co-authored-by`,\s+`Generated with`, or any other AI attribution/i);
 });
 
 console.log(`\n${passed} tests passed`);
