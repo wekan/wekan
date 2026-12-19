@@ -9,9 +9,10 @@ make changes there.
 
 **Jira** issue views in XML, RSS, CSV and HTML formats can be
 imported and exported. Jira imports report batch results and missing pages;
-CSV labels retain hyphens without mistaking their suffixes for colors.
+CSV labels retain hyphens without mistaking their suffixes for colors. An
+admin-only PostgreSQL importer now creates boards from supported Jira Data
+Center snapshots, with warnings for restricted or unsupported data.
 **Nextcloud Assistant** can use WeKan with the signed-in user's permissions.
-Experimental Jira database migration work is not yet available for imports.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

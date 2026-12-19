@@ -197,15 +197,17 @@ Completed import, export and sync changes are recorded in the
     Use the Data Center check’s optional attachment issue to verify
     exact attachment URLs and a clickable table thumbnail together in an
     original Jira comment.
-- **Jira PostgreSQL import**: finish the experimental Data Center 12.0.0
-  snapshot reader before exposing it. Add a disabled-by-default, site-admin
-  import flow with server-configured connection details, an explicit warning
-  that database access bypasses Jira permissions, and bounded, read-only,
-  consistent snapshots. Complete and verify project and custom-field mapping,
-  restricted-data reporting, and secure authenticated attachment retrieval;
-  test multi-project imports, authorization, error handling and UI end to
-  end. The reader was compared with two evaluation-project issues, but it is
-  not an import option and does not yet preserve all Jira data.
+- **Jira PostgreSQL import**: an admin-only Jira Data Center 12.0.0 import
+  flow now uses server-configured read-only snapshots, reports restricted
+  issues/comments, and has a passing multi-project UI test. It maps supported
+  issue data, public comments, project descriptions and role definitions;
+  role definitions are reference metadata and do not change WeKan
+  permissions. Still outstanding: preserve user-profile fields and role
+  memberships safely, import attachment bytes, cover remaining custom-field
+  types and project configuration, and assess Jira audit and app-specific
+  records. Audit events cannot be replayed as WeKan Undo actions unless their
+  effects have a safe, reversible WeKan operation. Do not import credentials,
+  password hashes or private Jira records into WeKan.
 - **Jira-authoritative List Sync**: add an opt-in mode, mutually exclusive
   with write-back, that applies present Jira values across all selected
   supported field families. Preserve local-only items and previously synced

@@ -102,9 +102,10 @@ Which databases WeKan supports
 
 **In short:** **Jira** issue views in XML, RSS, CSV and HTML formats can be
 imported and exported. Jira imports report batch results and missing pages;
-CSV labels retain hyphens without mistaking their suffixes for colors.
+CSV labels retain hyphens without mistaking their suffixes for colors. An
+admin-only PostgreSQL importer now creates boards from supported Jira Data
+Center snapshots, with warnings for restricted or unsupported data.
 **Nextcloud Assistant** can use WeKan with the signed-in user's permissions.
-Experimental Jira database migration work is not yet available for imports.
 
 This release adds the following new features:
 
@@ -149,6 +150,23 @@ and export Jira-style CSV, HTML and Word HTML. The importer preserves
 available displayed fields and warns about information absent from these
 partial views. Node and browser tests cover scoped and board imports, exports
 and malformed input; imports were compared with an evaluation Jira instance.
+
+</details>
+
+**Jira Data Center snapshots** - import supported project data without
+pretending a PostgreSQL snapshot preserves Jira's permissions or plugins.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d1185a655d">Import Jira Data Center project snapshots</a>. Thanks to xet7.</summary>
+
+Site administrators can select one or more Jira Data Center 12.0.0 projects
+for an import using a server-configured, read-only PostgreSQL account. The
+snapshot maps supported issue data and public comments, reports restricted
+issues and comments, and includes project descriptions and role definitions
+as reference metadata. Role memberships do not change WeKan permissions.
+Attachment file bytes, user profiles, audit logs, app records and most project
+configuration are not imported. Node tests and a Chromium UI test verify
+authorization, multi-project import and the visible role catalog.
 
 </details>
 
@@ -204,9 +222,9 @@ and improves the following developer tooling:
 
 An experimental, read-only snapshot reader targets Jira Data Center 12.0.0.
 Its records and timestamps were compared with an evaluation Jira instance,
-and tests cover role, version, timestamp-schema and resource checks. It is
-not yet exposed as an import option: authorization, complete mapping, file
-retrieval and end-to-end migration still need work.
+and tests cover role, version, timestamp-schema and resource checks. The
+subsequent admin-only import flow and its verified mapping limits are
+documented in the Jira snapshot feature entry above.
 
 </details>
 
