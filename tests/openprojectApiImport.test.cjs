@@ -3308,7 +3308,7 @@ test('OpenProject object live check runs the real clients, serializers and plann
     assert.equal(url.origin, env.WEKAN_LIVE_OPENPROJECT_URL);
     assert.equal(options.method, 'GET');
     if (url.pathname === '/api/v3/projects/7') return { id: 7, name: 'Private project' };
-    if (url.pathname === '/api/v3/work_packages/21/activities_emoji_reactions') {
+    if (/^\/api\/v3\/work_packages\/(?:21|22)\/activities_emoji_reactions$/.test(url.pathname)) {
       throw Object.assign(new Error('Unavailable'), { status: 404 });
     }
     if (url.pathname === '/api/v3/work_packages/21') {
@@ -3321,8 +3321,15 @@ test('OpenProject object live check runs the real clients, serializers and plann
   const options = { env, readRequest, log: message => log.push(message) };
   assert.equal(await run(options), 'passed');
   assert.doesNotMatch(log.join('\n'), /fixture-secret|workspace\.example|Private|private value/);
-  elements = [{ id: 21, subject: 'Typed collection', customField1: [0, 'private value', null, false] }];
-  assert.equal(await run(options), 'passed');
+  const typedOptions = { ...options, env: { ...env, WEKAN_LIVE_OPENPROJECT_REQUIRE_SCALAR_ARRAY: '1' } };
+  await assert.rejects(run(typedOptions), /array with a number, boolean or null/);
+  elements = [{ id: 21, subject: 'String array', customField1: ['private value'] }];
+  await assert.rejects(run(typedOptions), /array with a number, boolean or null/);
+  for (const value of [[0], [false], [null], [0, 'private value', null, false]]) {
+    elements = [{ id: 21, subject: 'Other object', customField1: { raw: 'private value', unit: 'USD' } },
+      { id: 22, subject: 'Typed collection', customField1: value }];
+    assert.equal(await run(typedOptions), 'passed');
+  }
   assert.doesNotMatch(log.join('\n'), /private value|Typed collection/);
   elements = [{ id: 21, subject: 'Calculation failed', customField1: null,
     customField1Errors: [{ code: 'ERROR_MATHEMATICAL', message: 'private value' }] }];

@@ -74,6 +74,7 @@ export default async function run({ log = console.log, readRequest = request, en
     WEKAN_LIVE_OPENPROJECT_PROJECT: projectId,
     WEKAN_LIVE_OPENPROJECT_CALCULATION_WORK_PACKAGE: calculationId,
     WEKAN_LIVE_OPENPROJECT_CALCULATED_FIELD: calculatedField,
+    WEKAN_LIVE_OPENPROJECT_REQUIRE_SCALAR_ARRAY: requireScalarArray,
     WEKAN_LIVE_OPENPROJECT_CALCULATION_WAIT_SECONDS: waitSetting = '300' } = env;
   if (!url || !token || !projectId) {
     log('SKIP openproject-custom-field-objects: set the OpenProject URL, API token and project ID.');
@@ -92,9 +93,16 @@ export default async function run({ log = console.log, readRequest = request, en
   const base = site.href.replace(/\/+$/, '');
   const document = await fetchProject({ url: base, token }, projectId, readRequest, ['title', 'custom-fields']);
   const imported = parseOpenProject(document);
-  const task = imported.tasks.find(row => row.custom_fields?.[fieldName] &&
-    (!checkRecovery || row.externalId === calculationId));
-  check(task, 'Use an OpenProject project with a visible object-valued custom field.');
+  const task = imported.tasks.find(row => {
+    const record = row.custom_fields?.[fieldName];
+    if (!record || (checkRecovery && row.externalId !== calculationId)) return false;
+    return requireScalarArray !== '1' || Object.values(JSON.parse(record)).some(value =>
+      Array.isArray(value) && value.some(item =>
+        item === null || typeof item === 'number' || typeof item === 'boolean'));
+  });
+  check(task, requireScalarArray === '1'
+    ? 'Use a visible object-valued custom field containing an array with a number, boolean or null.'
+    : 'Use an OpenProject project with a visible object-valued custom field.');
   const source = document._embedded.elements.find(row => String(row.id) === task.externalId);
   const record = task.custom_fields[fieldName];
   const objects = JSON.parse(record);

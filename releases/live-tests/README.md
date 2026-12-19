@@ -68,6 +68,14 @@ Then run List Sync with attachments selected for both projects. On fresh
 cards, verify that only the public file is copied. Repeat Sync and check
 that no second copy appears. The read-only check does not run List Sync.
 
+## OpenProject custom-field arrays
+
+Set `WEKAN_LIVE_OPENPROJECT_REQUIRE_SCALAR_ARRAY=1` when running
+`openproject-custom-field-objects` to require a visible custom-field array
+containing a number, boolean or null. The check compares the imported values
+and their order with the source, then checks the JSON round trip and Sync
+planning. It fails instead of passing on an unrelated object field.
+
 ## OpenProject calculation recovery
 
 Use a test work package whose calculated field returns an error. Add
