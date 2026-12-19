@@ -541,6 +541,8 @@ test('Tasks.org CalDAV reports map stable task UIDs without accepting incomplete
   const child = calendar('UID:cal-child@example.test', 'SUMMARY:Child', 'RELATED-TO:cal-parent@example.test',
     'DUE:20261215', 'STATUS:COMPLETED');
   const rows = [response(path + 'parent.ics', parent), response(path + 'child.ics', child)];
+  assert.deepEqual(readCalDavCalendarData('\uFEFF' + report(rows), new URL(credentials.url + '/')),
+    readCalDavCalendarData(report(rows), new URL(credentials.url + '/')));
   assert.deepEqual(await list(credentials), [{ id: 'calendar', name: 'tasks' }]);
   const raw = await fetch(credentials, 'calendar', async (url, options) => {
     assert.equal(url, credentials.url + '/');
@@ -564,6 +566,7 @@ test('Tasks.org CalDAV reports map stable task UIDs without accepting incomplete
     report([response('/other/foreign.ics', child)]),
     report([rows[0], rows[0]]),
     '<!DOCTYPE xml>' + report(rows),
+    ' \uFEFF' + report(rows),
     report(rows).replace('</D:multistatus>', '</D:wrong>'),
   ]) {
     assert.throws(() => readCalDavCalendarData(invalid, new URL(credentials.url + '/')), /CalDAV/);

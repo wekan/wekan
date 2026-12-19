@@ -174,7 +174,7 @@ export function parseJiraIssueXml(input) {
   }
   const invalidXml = () => { throw new Error('Invalid Jira XML export.'); };
   const root = new DOMParser({ onError: invalidXml })
-    .parseFromString(input, 'application/xml').documentElement;
+    .parseFromString(input.replace(/^\uFEFF?[ \t\r\n]*/, ''), 'application/xml').documentElement;
   const channel = root?.localName === 'rss' && child(root, 'channel');
   const page = child(channel, 'issue') || child(channel, 'comment');
   if (!channel || !page) throw new Error('Not a Jira issue-navigator XML export.');
