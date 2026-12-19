@@ -40,7 +40,7 @@ if [ "$REPO" != "$HOME/Documents/repos/wekan" ]; then
 fi
 TOOLS="$REPO/.tools"
 APP="${VSCODE_INSIDERS_APP:-/Applications/Visual Studio Code - Insiders.app}"
-APP_BIN="$APP/Contents/MacOS/Electron"
+APP_BIN="$APP/Contents/MacOS/Code - Insiders"
 PROFILE="$TOOLS/sandbox/vscode-insiders-macos.sb"
 LAUNCHER="$TOOLS/sandbox/WeKan VS Code Insiders.command"
 SCRIPT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
