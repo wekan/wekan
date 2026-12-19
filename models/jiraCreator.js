@@ -333,7 +333,7 @@ export class JiraCreator {
       const fields = issue.fields || {};
       const statusName = jiraImportListName(issue, jiraTextIsMarkdown(data));
       const cardToCreate = {
-        archived: jiraTextIsMarkdown(data) && issue.wekanArchived === true,
+        archived: (jiraTextIsMarkdown(data) || data.jiraPostgresExport === true) && issue.wekanArchived === true,
         boardId,
         dateLastActivity: this._now(),
         // ADF from Cloud's API v3; wiki markup from Server, Data Center and v2.

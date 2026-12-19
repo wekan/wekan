@@ -118,7 +118,7 @@ attachment sign-in to the originating Jira server.
 | HTML and printable issue table | yes | HTML table | Only visible columns; comments and files are absent. |
 | Full-content and Word HTML | yes | Word HTML | Visible descriptions and comments; Word export omits custom fields and files. |
 | Jira Cloud form-data XLSX | no | no | Form responses are a separate Cloud export and cannot be reconstructed from issue views. |
-| Jira PostgreSQL database | no | no | Direct database import is not yet available. |
+| Jira PostgreSQL database | no | no | An experimental snapshot reader exists, but direct database import is not yet available. |
 
 HTML table, printable, full-content and Word import were compared with exports
 from an evaluation Jira Data Center instance. WeKan's HTML and Word output
@@ -126,6 +126,13 @@ round-trips through WeKan; importing those files into Jira itself has not been
 verified. These views cannot reconstruct Jira history or omitted fields.
 [Jira Cloud form-data XLSX exports](https://support.atlassian.com/jira-software-cloud/docs/export-search-results/)
 contain only issues with the selected form and are not Jira Excel CSV files.
+
+The experimental PostgreSQL reader has no import-page or API entry point. Its
+Jira Data Center 12.0.0 snapshot was checked against an evaluation instance,
+but project configuration, some custom fields and attachment bytes are not yet
+fully mapped. A database read bypasses Jira permissions, and Jira's issue and
+comment visibility restrictions do not automatically transfer to WeKan. Do not
+use the reader as a complete or permission-preserving migration.
 
 Jira's HTML issue table and printable table contain only the displayed
 columns. WeKan imports identifiable fields and preserves other visible cell

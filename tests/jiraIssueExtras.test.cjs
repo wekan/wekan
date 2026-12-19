@@ -189,6 +189,12 @@ async function main() {
   assert.deepEqual(jiraPageWarnings({ issues: [{}, {}], startAt: 0, total: 2 }), []);
   assert.deepEqual(jiraPageWarnings({ issues: [{}], startAt: -1, total: 1 }), []);
   assert.deepEqual(jiraPageWarnings([{}]), []);
+  const databaseWarnings = jiraPageWarnings({
+    jiraPostgresExport: true, jiraPostgresRestrictedIssues: 1, jiraPostgresRestrictedComments: 2,
+  });
+  assert.match(databaseWarnings[0].reason, /bypass Jira permissions/);
+  assert.match(databaseWarnings[1].reason, /1 issue\(s\) and 2 comment\(s\)/);
+  assert.equal(jiraPageWarnings({ jiraPostgresExport: true }).length, 1);
 
   // Negative: an issue with nothing extra yields nothing.
   assert.deepEqual(jiraIssueExtras({ key: 'E-1', fields: {} }),

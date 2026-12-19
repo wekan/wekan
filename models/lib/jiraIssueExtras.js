@@ -423,6 +423,12 @@ export function jiraPageWarnings(data) {
   if (!data || Array.isArray(data)) return [];
   const warnings = data.jiraProjectDetailsUnavailable === true
     ? [{ path: '/board', reason: 'Jira project details were temporarily unavailable.' }] : [];
+  if (data.jiraPostgresExport === true) {
+    warnings.push({ path: '/postgresql', reason: 'Jira database imports bypass Jira permissions; project configuration, some custom field types and attachment bytes may not be available.' });
+    if (data.jiraPostgresRestrictedIssues || data.jiraPostgresRestrictedComments) {
+      warnings.push({ path: '/postgresql/security', reason: `${data.jiraPostgresRestrictedIssues || 0} issue(s) and ${data.jiraPostgresRestrictedComments || 0} comment(s) had Jira visibility restrictions that do not transfer to WeKan.` });
+    }
+  }
   if (data.jiraCsvExport === true) {
     warnings.push({ path: '/csv', reason: 'Jira CSV is not a full backup; timezone-free dates remain as text and missing fields cannot be imported.' });
     if (data.jiraCsvMissingSummary === true) warnings.push({ path: '/csv/summary', reason: 'The Summary column was absent; issue keys are used as card titles.' });

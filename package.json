@@ -117,6 +117,7 @@
     "pbkdf2": "^3.1.7",
     "pdfjs-dist": "~6.5.438",
     "pdfkit": "^0.20.2",
+    "pg": "^8.23.1",
     "pretty-ms": "^10.0.0",
     "qrcode-generator": "2.0.4",
     "sanitize-html": "^2.18.2",
