@@ -3,8 +3,9 @@
 macOS lacks Flatpak but has an equivalent, `sandbox-exec`, where the same
 `.tools`-only layout helps just as much.
 
-The sandbox limits VSCodium's read and write access to the
-`~/Documents/repos/wekan` directory. In that WeKan repository the `.tools`
+The sandbox limits direct filesystem access to the
+`~/Documents/repos/wekan` directory, with a Docker Desktop socket exception
+described below. In that WeKan repository the `.tools`
 subdirectory, listed in `.gitignore`, holds all related work: the companion
 repositories, the `.tools/tmp` temporary directory, the `.tools/log` log files,
 Meteor, Node.js and the caches.
@@ -17,11 +18,11 @@ It is the macOS counterpart of the Linux Flatpak sandbox in
 
 ```bash
 cd ~/Documents/repos/wekan
-docs/Security/Sandboxes/macOS/sandbox.sh --check   # set up, then show what is allowed and refused
-docs/Security/Sandboxes/macOS/sandbox.sh           # start VSCodium in the sandbox
+docs/Security/Sandboxes/macOS/vscodium.sh --check   # set up, then show what is allowed and refused
+docs/Security/Sandboxes/macOS/vscodium.sh           # start VSCodium in the sandbox
 ```
 
-`sandbox.sh` installs VSCodium with Homebrew if it is missing, writes the
+`vscodium.sh` installs VSCodium with Homebrew if it is missing, writes the
 sandbox profile, and writes a Finder launcher, `.tools/sandbox/WeKan
 VSCodium.command`. Double-click it or drag it to the Dock to start the
 sandboxed VSCodium. The first start asks whether VSCodium may access the
@@ -30,6 +31,30 @@ Documents folder: allow it, because the checkout is there.
 Install WeKan's tools into `.tools` once, from a normal terminal **outside**
 the sandbox (`./build.sh`, option 1). Inside the sandbox they are already on
 `PATH`.
+
+The corresponding launchers for VS Code and VS Code Insiders are
+`vscode.sh` and `vscode-insiders.sh` in this directory.
+
+### Docker Desktop
+
+Start Docker Desktop before running `--check`. Each launcher gives Docker's
+CLI the account's `~/.docker/run/docker.sock` through `DOCKER_HOST`, without
+opening the rest of `~/.docker` or the real Docker configuration. `--check`
+reports whether the daemon answers; a stopped Docker Desktop or a missing
+socket is reported as refused.
+
+**Docker access weakens the sandbox:** any sandboxed process can control the
+daemon, its containers, images and volumes, and can request bind mounts of
+host paths Docker Desktop is allowed to share. Such access can expose or
+change files outside the checkout despite the direct filesystem restrictions.
+The daemon and its users may also be affected. Use this only with trusted
+tools, extensions and code.
+
+To omit the socket grant, launch from a normal terminal with
+`WEKAN_SANDBOX_HOST_DOCKER=0` before the script name. This blocks the usual
+local Docker socket paths, not independently reachable remote Docker daemons
+or other network services. Restart the editor from outside the existing
+sandbox after changing this setting: a child cannot relax its parent profile.
 
 ### Claude Code in the sandbox
 
@@ -41,7 +66,7 @@ the sandbox:
 
 ```bash
 claude setup-token                                   # sign in in the browser; prints a token valid for a year
-docs/Security/Sandboxes/macOS/sandbox.sh --claude-token   # copy the token first; saved to .tools/secrets/claude-oauth-token
+docs/Security/Sandboxes/macOS/vscodium.sh --claude-token   # copy the token first; saved to .tools/secrets/claude-oauth-token
 ```
 
 The token is printed over several lines: copy all of them. `--claude-token`
@@ -49,7 +74,7 @@ reads it from the clipboard, joins the lines, and refuses a token that is
 cut short, which Claude Code would answer with "401 Invalid bearer token".
 In zsh, paste the commands without the `#` comments.
 
-Then restart the sandboxed VSCodium. `sandbox.sh` passes the token as
+Then restart the sandboxed VSCodium. `vscodium.sh` passes the token as
 `CLAUDE_CODE_OAUTH_TOKEN`, marks Claude Code's onboarding done in
 `.tools/home/.claude.json`, and sets `"claudeCode.disableLoginPrompt": true`
 in VSCodium's settings, so neither the extension nor the `claude` command in
@@ -59,8 +84,9 @@ Settings if it leaks, and make a new one when it expires.
 
 ## What the sandbox allows and refuses
 
-`sandbox.sh --check` runs these checks inside the sandbox and prints the
-result. They were verified on macOS 27:
+`vscodium.sh --check` runs these checks inside the sandbox and prints the
+result. The original filesystem restrictions were verified on macOS 27;
+Docker availability depends on the running Desktop instance:
 
 | | |
 | --- | --- |
@@ -70,12 +96,13 @@ result. They were verified on macOS 27:
 | **Allowed** | read and write `~/Documents/repos/wekan`, including `.tools/` |
 | **Allowed** | the system (`/System`, `/usr`, `/Applications`, `/opt/homebrew`), read only where macOS makes it so |
 | **Allowed** | the network, as in the Flatpak (`--share=network`): git, npm, Meteor and tests need it |
+| **Allowed by default** | the Docker Desktop socket, with the security consequences above |
 
 ## How it works
 
 `sandbox-exec` runs a program under a **Seatbelt** profile: the same
 kernel-enforced mechanism macOS uses for App Store apps and its own daemons.
-The profile is written by `sandbox.sh` to `.tools/sandbox/vscodium-macos.sb`
+The profile is written by `vscodium.sh` to `.tools/sandbox/vscodium-macos.sb`
 with the checkout's real path:
 
 ```scheme
@@ -86,12 +113,14 @@ with the checkout's real path:
 (allow file-read* file-write* (subpath "/Users/<you>/Documents/repos/wekan"))
 (deny file-read* file-write* network-outbound
       (regex #"^/private/tmp/com\.apple\.launchd\.[^/]+/Listeners$"))
+(allow file-read-metadata (literal "/Users/<you>/.docker") (literal "/Users/<you>/.docker/run"))
+(allow file-read* file-write* network-outbound (literal "/Users/<you>/.docker/run/docker.sock"))
 ```
 
 - **Every process VSCodium starts inherits it:** the editor, its helper
   processes, extensions, the integrated terminal and everything run in it
-  (`build.sh`, `meteor`, `node`, `git`, Claude Code). A command typed in the
-  sandboxed terminal cannot leave the sandbox.
+  (`build.sh`, `meteor`, `node`, `git`, Claude Code). The Docker daemon is
+  outside the profile and can access shared host files on their behalf.
 - **A home of its own:** `HOME` is `.tools/home`, as Flatpak gives an app its
   own home. Shell history, npm and git configuration and Claude Code's settings
   land there, not in the real home.
@@ -99,7 +128,7 @@ with the checkout's real path:
   `.tools/vscodium/user-data` and `.tools/vscodium/extensions`, given with
   `--user-data-dir` and `--extensions-dir`. They are not in `~/Library` or
   `~/.vscode-oss`, which the sandbox cannot reach.
-- **Started in the checkout:** `sandbox.sh` changes to the checkout before it
+- **Started in the checkout:** `vscodium.sh` changes to the checkout before it
   starts anything. Finder opens the launcher in the home directory, which the
   sandbox refuses, and VSCodium then stopped at once with "EPERM:
   process.cwd failed with error operation not permitted, uv_cwd".
@@ -110,7 +139,7 @@ with the checkout's real path:
   and which makes VSCodium start as plain Node.js ("bad option:
   --user-data-dir").
 - **The commit author:** inside the sandbox `~/.gitconfig` cannot be read, so
-  `sandbox.sh` copies `user.name` and `user.email` into the checkout's own
+  `vscodium.sh` copies `user.name` and `user.email` into the checkout's own
   `.git/config` once, from outside the sandbox. CLAUDE.md asks for exactly
   that identity in the checkout anyway.
 
@@ -122,10 +151,9 @@ with the checkout's real path:
   its own: every helper then failed with "sandbox initialization failed:
   Operation not permitted", and VSCodium exited. So VSCodium runs with
   Chromium's inner sandbox off, and the outer one confines all of it. The
-  helpers are no longer isolated *from each other*, but none of them can
-  reach anything outside the checkout. That is the property this sandbox
-  exists for. The Flatpak build of VSCodium makes the same trade with
-  zypak.
+  helpers are no longer isolated *from each other*. Direct file access remains
+  restricted, subject to the Docker exception above. The Flatpak build of
+  VSCodium makes the same trade with zypak.
 - **No Keychain: `--use-mock-keychain`.** The login keychain is in
   `~/Library/Keychains`, which the sandbox refuses. Without this switch
   VSCodium's secret storage (Electron `safeStorage`) asks for a keychain to
@@ -133,7 +161,7 @@ with the checkout's real path:
   'VSCodium Key'" (in Finnish "Avainnippua ei löydy"). Never press **Reset To
   Defaults** (*Palauta oletuksiin*) there: it would replace the login keychain
   with a new, empty one. Press **Cancel** (*Kumoa*) and start VSCodium again
-  with the updated `sandbox.sh`. With the switch, Chromium uses a built-in
+  with the updated `vscodium.sh`. With the switch, Chromium uses a built-in
   mock keychain with a fixed, publicly known key and does not touch the real
   Keychain (Claude Code's own login also lives in the Keychain; see
   "Claude Code in the sandbox" above); it is the macOS equivalent of `--password-store=basic`, which
@@ -161,8 +189,8 @@ with the checkout's real path:
 ## Updating and removing
 
 - **Update VSCodium:** run `brew upgrade --cask vscodium` outside the sandbox.
-- **Change the profile:** edit `sandbox.sh` and run it again. The `.sb` file
-  is regenerated and says so in its first line.
+- **Change the profile:** edit the relevant launcher and run it again. The
+  `.sb` file is regenerated and says so in its first line.
 - **Remove everything:** delete `.tools/sandbox`, `.tools/home` and
   `.tools/vscodium`. Nothing outside the checkout was changed, except
   VSCodium in `/Applications` if Homebrew installed it.

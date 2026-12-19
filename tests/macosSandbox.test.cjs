@@ -1,8 +1,6 @@
 'use strict';
 
-// docs/Security/Sandboxes/macOS/sandbox.sh starts VSCodium under sandbox-exec
-// so that it, its terminals and its extensions reach only this checkout - the
-// macOS counterpart of the Linux Flatpak sandbox (README.md beside it).
+// The macOS editor launchers share a Seatbelt profile and a Docker socket grant.
 // Run: node tests/macosSandbox.test.cjs
 
 const assert = require('assert');
@@ -12,14 +10,81 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const root = path.join(__dirname, '..');
-const script = fs.readFileSync(path.join(root, 'docs/Security/Sandboxes/macOS/sandbox.sh'), 'utf8');
+const scripts = [
+  ['vscodium.sh', 'VSCODIUM_APP', 'Contents/MacOS/VSCodium', 'vscodium-macos.sb'],
+  ['vscode.sh', 'VSCODE_APP', 'Contents/MacOS/Electron', 'vscode-macos.sb'],
+  ['vscode-insiders.sh', 'VSCODE_INSIDERS_APP', 'Contents/MacOS/Code - Insiders', 'vscode-insiders-macos.sb'],
+];
+const sourceDir = path.join(root, 'docs/Security/Sandboxes/macOS');
+const script = fs.readFileSync(path.join(sourceDir, 'vscodium.sh'), 'utf8');
 let passed = 0;
 const test = (name, fn) => { const r = fn(); if (r === 'skip') { console.log('  skip -', name); return; } passed += 1; console.log('  ok -', name); };
 
-test('the profile refuses every user\'s files and opens only the checkout', () => {
+test('the profile refuses user files except the checkout and Docker socket', () => {
   assert.match(script, /\(deny file-read\* file-write\* \(subpath "\/Users"\) \(subpath "\/Volumes"\)\)/);
   assert.match(script, /\(allow file-read\* file-write\* \(subpath \$\(sb_string "\$REPO"\)\)\)/);
   assert.match(script, /com\\\\\.apple\\\\\.launchd/, 'and the ssh-agent socket');
+});
+
+test('each launcher generates the scoped Docker grant and an opt-out', () => {
+  if (process.platform !== 'darwin') return 'skip';
+  const tmpBase = path.join(root, '.tools', 'tmp');
+  fs.mkdirSync(tmpBase, { recursive: true });
+  const tmp = fs.mkdtempSync(path.join(tmpBase, 'macos-docker-'));
+  try {
+    const repo = path.join(tmp, 'checkout with spaces');
+    const dest = path.join(repo, 'docs/Security/Sandboxes/macOS');
+    const bin = path.join(tmp, 'bin');
+    const home = path.join(tmp, 'isolated-home');
+    const app = path.join(tmp, 'Fake App');
+    const capture = path.join(tmp, 'arguments');
+    fs.mkdirSync(dest, { recursive: true });
+    fs.mkdirSync(bin);
+    fs.mkdirSync(home);
+    fs.writeFileSync(path.join(bin, 'git'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, 'sandbox-exec'), '#!/bin/sh\nprintf "%s\\n" "$@" > "$TEST_CAPTURE"\n', { mode: 0o755 });
+    const hostHome = os.userInfo().homedir;
+    const socket = `${hostHome}/.docker/run/docker.sock`;
+    const docker = '/Applications/Docker.app/Contents/Resources/bin/docker';
+    const dockerEnv = { ...process.env, HOME: home, DOCKER_HOST: `unix://${socket}` };
+    const sandboxAvailable = spawnSync('/usr/bin/sandbox-exec',
+      ['-p', '(version 1) (allow default)', '/usr/bin/true']).status === 0;
+    const dockerAvailable = sandboxAvailable && fs.existsSync(docker) &&
+      spawnSync(docker, ['version', '--format', '{{.Server.Version}}'], { env: dockerEnv, timeout: 10000 }).status === 0;
+    if (!dockerAvailable) console.log('  skip - live Docker socket probe (daemon or nested sandbox unavailable)');
+    for (const [name, appVar, binary, profileName] of scripts) {
+      const target = path.join(dest, name);
+      fs.copyFileSync(path.join(sourceDir, name), target);
+      const appBin = path.join(app, binary);
+      fs.mkdirSync(path.dirname(appBin), { recursive: true });
+      fs.writeFileSync(appBin, '', { mode: 0o755 });
+      for (const enabled of [true, false]) {
+        const result = spawnSync('bash', [target, '--check'], {
+          encoding: 'utf8',
+          env: { ...process.env, HOME: home, PATH: `${bin}:${process.env.PATH}`,
+            [appVar]: app, TEST_CAPTURE: capture, WEKAN_SANDBOX_HOST_DOCKER: enabled ? '1' : '0' },
+        });
+        assert.strictEqual(result.status, 0, `${name}: ${result.stderr}`);
+        const profile = fs.readFileSync(path.join(repo, '.tools/sandbox', profileName), 'utf8');
+        const args = fs.readFileSync(capture, 'utf8');
+        assert.ok(profile.includes(`(literal ${JSON.stringify(socket)})`));
+        assert.ok(profile.includes('(deny file-read* file-write* (subpath "/Users") (subpath "/Volumes"))'));
+        assert.ok(!profile.includes(`(subpath ${JSON.stringify(hostHome + '/.docker')})`));
+        assert.strictEqual(args.includes(`DOCKER_HOST=unix://${socket}\n`), enabled);
+        assert.strictEqual(profile.includes('(allow file-read* file-write* network-outbound (literal ' + JSON.stringify(socket) + '))'), enabled);
+        assert.strictEqual(profile.includes('(literal "/var/run/docker.sock")'), !enabled);
+        assert.match(args, /docker version --format/);
+        if (dockerAvailable) {
+          const real = spawnSync('/usr/bin/sandbox-exec', ['-f', path.join(repo, '.tools/sandbox', profileName),
+            docker, 'version', '--format', '{{.Server.Version}}'], { encoding: 'utf8', env: dockerEnv, timeout: 10000 });
+          if (enabled) assert.strictEqual(real.status, 0, `${name}: ${real.stderr}`);
+          else assert.notStrictEqual(real.status, 0, `${name}: opted-out socket connected`);
+        }
+      }
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
 test('VSCodium runs with a clean environment, its data and temporary files in .tools', () => {
