@@ -12,7 +12,7 @@ support (`packages/wekan-oidc/`), both of which the Nextcloud paths below build 
 ## Remaining steps
 
 > **Status:** the ExApp implementation is now in `wekan/nextcloud` (local checkout
-> `.tools/nextcloud`), with opt-in Nextcloud authentication in WeKan. Local HTTP,
+> `.tools/w/nextcloud`), with opt-in Nextcloud authentication in WeKan. Local HTTP,
 > WebSocket, lifecycle and account-isolation tests are supplemented by the native
 > Nextcloud/AppAPI/HaRP acceptance matrix described below. Docker image validation
 > remains a separate deployment check. The standalone
@@ -61,7 +61,7 @@ Store (the image lives in a registry the app references).
 
 ### A1. Companion repository implementation
 
-`.tools/nextcloud` is the checkout of `wekan/nextcloud`:
+`.tools/w/nextcloud` is the checkout of `wekan/nextcloud`:
 
 ```text
 appinfo/info.xml       App Store metadata, USER routes and admin-ID setting
@@ -138,6 +138,10 @@ metadata and temporary files are excluded from new tarballs; the signing key is
 stored outside the package and cleaned up afterward. The certificate verifies
 the signature before the App Store request. A rejected request fails the job.
 
+Before publishing, it runs the companion Node and Context Agent Python suites,
+checks the bridge's version guard and unauthorized requests against Docker
+Nextcloud 32 and 35, and checks an amd64 ExApp test image's lifecycle. The full
+native Nextcloud matrix and Assistant's real-provider tests remain separate.
 Neither the companion branch nor the image's `latest` tag is changed: completing
 an older release must not roll back a newer version. The signing certificate must
 already be registered with the App Store; the workflow does not register or

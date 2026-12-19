@@ -13,7 +13,7 @@ fi
 node_version=$(python3 -c 'import re; from pathlib import Path; print(re.search(r"NODE_VERSION[=:]([^\s]+)", Path("Dockerfile").read_text()).group(1).lstrip("v"))')
 node="${NODE_BINARY:-$PWD/.tools/node-v${node_version}-linux-x64/bin/node}"
 "$node" tests/run-node-suites.cjs nextcloud Nextcloud
-"$node" --test .tools/nextcloud/tests/*.test.mjs
+"$node" --test .tools/w/nextcloud/tests/*.test.mjs
 export PATH="$(dirname "$node"):$PWD/.tools/.meteor:$PATH"
 export METEOR_WAREHOUSE_DIR="$PWD/.tools/.meteor"
 # With the warehouse, as releases/tools-env.sh: Meteor otherwise springboards forever.

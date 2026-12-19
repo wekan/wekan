@@ -125,7 +125,7 @@ try:
               'NEXTCLOUD_SERVER': str(server), 'NEXTCLOUD_ADMIN_USERS': '["ncadmin"]',
               'WEKAN_NEXTCLOUD_PROXY_KEY': proxykey, 'WEKAN_PUBLIC_URL': ncurl + '/exapps/wekan/',
               'WEKAN_BACKEND_PORT': str(backendport),
-              'NEXTCLOUD_GATEWAY_MODULE': str(ROOT / '.tools/nextcloud/ex_app/gateway.mjs')}
+              'NEXTCLOUD_GATEWAY_MODULE': str(ROOT / '.tools/w/nextcloud/ex_app/gateway.mjs')}
     storage = work / 'storage/wekan/files'
     for directory in ['db', 'attachments', 'avatars']: (storage / directory).mkdir(parents=True)
     webroot = server
@@ -260,7 +260,7 @@ ops = ["Login"]
     wekan_processes = start_wekan(initial_bundle)
     # Parse the real metadata, preserving its USER routes, rather than inventing a permissive route.
     import xml.etree.ElementTree as ET
-    info = ET.parse(ROOT / '.tools/nextcloud/appinfo/info.xml').getroot()
+    info = ET.parse(ROOT / '.tools/w/nextcloud/appinfo/info.xml').getroot()
     routes = [{'url': r.findtext('url'), 'verb': r.findtext('verb'),
                'access_level': {'PUBLIC': 0, 'USER': 1, 'ADMIN': 2}[r.findtext('access_level')]}
               for r in info.findall('./external-app/routes/route')]
@@ -278,7 +278,7 @@ ops = ["Login"]
         'candidate_test_version': args.candidate_version,
         'candidate_app_sha256': hashlib.sha256((bundle / 'programs/server/app/app.js').read_bytes()).hexdigest(),
         'baseline_app_sha256': hashlib.sha256((initial_bundle / 'programs/server/app/app.js').read_bytes()).hexdigest(),
-        'companion_commit': subprocess.check_output(['git', '-C', ROOT / '.tools/nextcloud', 'rev-parse', 'HEAD'], text=True).strip(),
+        'companion_commit': subprocess.check_output(['git', '-C', ROOT / '.tools/w/nextcloud', 'rev-parse', 'HEAD'], text=True).strip(),
         'wekan_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()}))
     browserenv = {'WEKAN_NEXTCLOUD_FIXTURE': str(fixturepath),
                   'NODE_PATH': str(RUNTIME / 'browser/node_modules'),

@@ -62,6 +62,13 @@ assert.ok(nc.includes('nextcloud-exapp-capability.json'));
 assert.ok(nc.includes('docker run --rm --entrypoint /usr/local/bin/node "ghcr.io/wekan/wekan:v$VERSION" -e'));
 assert.ok(!/--entrypoint \/bin\/sh|--entrypoint bash/.test(nc), 'no shell in the WeKan image');
 assert.ok(nc.includes('node --test exapp/tests/*.test.mjs'));
+assert.ok(nc.includes('exapp/tests/test_agent_tools.py'));
+assert.ok(nc.includes('python3 exapp/tests/bridge-container.py'));
+assert.ok(nc.includes('tests/nextcloud/container.py --image wekan-exapp-test'));
+assert.ok(nc.indexOf('tests/nextcloud/container.py --image wekan-exapp-test') <
+  nc.indexOf('Publish the missing versioned ExApp image'), 'acceptance checks precede publication');
+assert.ok(fs.readFileSync(path.join(root, 'tests/nextcloud/run.sh'), 'utf8')
+  .includes('.tools/w/nextcloud/tests/*.test.mjs'));
 assert.ok(nc.includes('--platform linux/amd64,linux/arm64'));
 assert.ok(!nc.includes('--clobber'));
 assert.ok(!nc.includes('wekan-exapp:latest'));

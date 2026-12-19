@@ -37,14 +37,17 @@ try:
       fetch('http://127.0.0.1:23000/heartbeat').then(async r=>{assert.equal(r.status,200);console.log('ready')}).catch(()=>process.exit(1));'''
     deadline = time.monotonic() + 120
     while True:
-        try:
-            docker('exec', name, 'node', '-e', probe); break
-        except subprocess.CalledProcessError:
-            if time.monotonic() > deadline: raise
-            time.sleep(1)
+        result = subprocess.run(['docker', 'exec', name, 'node', '-e', probe],
+                                capture_output=True, text=True)
+        if result.returncode == 0:
+            break
+        if time.monotonic() > deadline:
+            raise RuntimeError(f'Container readiness failed: {result.stderr}')
+        time.sleep(1)
     inspect = json.loads(docker('inspect', name))[0]
     assert inspect['HostConfig']['Privileged'] is False
     assert inspect['HostConfig']['NetworkMode'] == 'none'
+    assert inspect['Config']['StopSignal'] == 'SIGTERM'
     assert all(m['Destination'] != '/var/run/docker.sock' for m in inspect['Mounts'])
     docker('exec', name, 'node', '-e', "require('fs').writeFileSync('/data/restart-proof','retained')")
     started = time.monotonic()
@@ -52,7 +55,8 @@ try:
     assert time.monotonic() - started < 20, 'Supervisor did not shut down before Docker forced it'
     assert json.loads(docker('inspect', name))[0]['State']['ExitCode'] == 0
     docker('start', name)
-    assert docker('exec', name, 'cat', '/data/restart-proof') == 'retained'
+    assert docker('exec', name, 'node', '-e',
+                  "process.stdout.write(require('fs').readFileSync('/data/restart-proof','utf8'))") == 'retained'
     print('PASS container: privilege drop, private storage, heartbeat, no privileged mode/socket, bounded shutdown and restart')
 finally:
     (work / 'container.log').write_text(docker('logs', name))

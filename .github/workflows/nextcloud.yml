@@ -80,6 +80,20 @@ jobs:
         if: steps.guard.outputs.ok == 'true' && steps.plan.outputs.skip != 'true'
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
+      - name: Test release and ExApp acceptance checks
+        if: steps.guard.outputs.ok == 'true' && steps.plan.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          node tests/ucsNextcloudWorkflows.test.cjs
+          node --test exapp/tests/*.test.mjs
+          docker build --tag wekan-context-agent-test exapp/context-agent
+          docker run --rm --network none --entrypoint /opt/app/.venv/bin/python -i \
+            wekan-context-agent-test - < exapp/tests/test_agent_tools.py
+          python3 exapp/tests/bridge-container.py
+          docker buildx build --load --platform linux/amd64 --tag wekan-exapp-test \
+            --build-arg "WEKAN_VERSION=$VERSION" exapp
+          python3 tests/nextcloud/container.py --image wekan-exapp-test
+
       - name: Publish the missing versioned ExApp image
         if: steps.guard.outputs.ok == 'true' && steps.plan.outputs.skip != 'true'
         env:
@@ -97,7 +111,6 @@ jobs:
           # image, old or new, has /usr/local/bin/node.
           docker run --rm --entrypoint /usr/local/bin/node "ghcr.io/wekan/wekan:v$VERSION" -e \
             'const fs = require("fs"); fs.statSync("/build/nextcloud-exapp-capability.json"); fs.accessSync("/build/ferretdb", fs.constants.X_OK)'
-          node --test exapp/tests/*.test.mjs
           image="ghcr.io/wekan/wekan-exapp:v$VERSION"
           if docker buildx imagetools inspect "$image" > .tools/exapp-image.txt 2> .tools/exapp-image-error.txt; then
             echo 'Keeping the existing versioned ExApp image.'

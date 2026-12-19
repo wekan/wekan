@@ -88,9 +88,13 @@ with zipfile.ZipFile(wekan) as z:
     z.extractall(target)  # nosec B202 - every member was checked above
 ferret = github_asset('wekan/FerretDB', 'latest', 'ferretdb-amd64', 'ferretdb')
 ferret.chmod(0o755)
-for name, remote, branch in [('nextcloud', 'wekan/nextcloud', 'main'), ('nextcloud-harp', 'nextcloud/HaRP', 'v0.4.5')]:
-    if not (ROOT / '.tools' / name).exists():
-        run('git', 'clone', '--depth', '1', '--branch', branch, f'https://github.com/{remote}.git', ROOT / '.tools' / name)
+for destination, remote, branch in [
+    (ROOT / '.tools/w/nextcloud', 'wekan/nextcloud', 'main'),
+    (ROOT / '.tools/nextcloud-harp', 'nextcloud/HaRP', 'v0.4.5'),
+]:
+    if not destination.exists():
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        run('git', 'clone', '--depth', '1', '--branch', branch, f'https://github.com/{remote}.git', destination)
 # Versions match the selected HaRP release's Dockerfile.
 run('python3', '-m', 'venv', RUNTIME / 'harp-venv')
 run(RUNTIME / 'harp-venv/bin/pip', 'install', '--cache-dir', RUNTIME / 'pip-cache', 'aiohttp', 'pydantic==2.13.4',
