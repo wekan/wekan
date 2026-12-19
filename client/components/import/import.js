@@ -1578,7 +1578,7 @@ Template.apiImportFetch.events({
       const result = await Meteor.applyAsync('apiImportProjects',
         [service, credentials, selected.map(option => option.value), selectedFields(), chosenMembersMode(true),
           !!tpl.find('.js-api-import-remember-sync')?.checked],
-        { noRetry: true });
+        { noRetry: true, returnServerResultPromise: true });
       const names = new Map(selected.map(option => [option.value, option.text]));
       const completed = new Set(result.filter(row => row.ok).map(row => row.id));
       tpl.items.set(tpl.items.get().filter(item => !completed.has(item.id)));

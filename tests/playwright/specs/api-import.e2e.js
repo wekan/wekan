@@ -746,6 +746,7 @@ test('API batch selection reports each project and keeps failed projects availab
       meteor.applyAsync = function (name, ...args) {
         if (name !== 'apiImportProjects') return originalApply.call(this, name, ...args);
         window.__projectImportCalls.push(args);
+        if (!args[1].returnServerResultPromise) return Promise.resolve(undefined);
         if (args[0][0] === 'notionapi' && args[0][2].length === 1) {
           return Promise.resolve([{ id: 'B', ok: false, error: 'import-too-large' }]);
         }
@@ -773,6 +774,7 @@ test('API batch selection reports each project and keeps failed projects availab
     expect(args[2]).toEqual(['A', 'B']);
     expect(args[5]).toBe(service === 'jira');
     expect(options.noRetry).toBe(true);
+    expect(options.returnServerResultPromise).toBe(true);
     if (service === 'notionapi') {
       await page.locator('#api-import-token').fill('test-token');
       await page.locator('.js-api-import-select-all').click();

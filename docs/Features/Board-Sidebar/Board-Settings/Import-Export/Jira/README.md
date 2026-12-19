@@ -128,6 +128,12 @@ searches, for example by project or by date, and import each one.
   `python3 api.py importboardsfrom jira FILE_OR_DIR ...` takes files,
   directories of files, or `.zip` files.
 
+Jira Data Center's issue navigator also offers **CSV (All fields)**. Import
+those files as **CSV / TSV**, not Jira JSON. The generic CSV importer maps
+columns rather than recreating Jira comments and other Jira-specific records;
+use the Jira API import for richer data. Direct access to Jira's PostgreSQL
+database is not an import source.
+
 ### How to export
 
 1. In WeKan, open the board, then **Board Settings → Export**.

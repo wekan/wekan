@@ -1541,6 +1541,31 @@ test('Kanri: an all-data export imports every board, one board per project; othe
 
 // "Import many boards" (models/lib/importManyFiles.js): several files, and a
 // .zip holding more, each its own board, with what each became listed.
+test('CSV: importing multiple Jira exports preserves hyphenated labels', async ({ loggedInPage: page }) => {
+  const marker = db.uid('jira-csv');
+  const titles = [`${marker}-one`, `${marker}-two`];
+  try {
+    await navigateInApp(page, '/import/csv');
+    await page.locator('.js-import-many-files').setInputFiles(titles.map((title, index) => ({
+      name: `project-${index}.csv`,
+      mimeType: 'text/csv',
+      buffer: Buffer.from(`Summary,Status,Labels\n${title},Backlog,wekan-mass-test\n`),
+    })));
+    await page.locator('.js-import-without-mapping').click();
+    await expect(page.locator('.js-import-many-results li.is-imported')).toHaveCount(2, { timeout: 60_000 });
+    await expect(page.locator('.js-import-many-results li.is-failed')).toHaveCount(0);
+    for (const title of titles) {
+      const card = db.findOne('cards', { title });
+      const board = db.findOne('boards', { _id: card.boardId });
+      expect(board.labels.filter(label => card.labelIds.includes(label._id)))
+        .toEqual([expect.objectContaining({ name: 'wekan-mass-test', color: 'black' })]);
+    }
+  } finally {
+    const boardIds = titles.map(title => db.findOne('cards', { title })?.boardId).filter(Boolean);
+    db.cleanup({ boardIds });
+  }
+});
+
 test('Import many boards: several files and a .zip of them become one board each', async ({ loggedInPage: page }) => {
   const { zipSync, strToU8 } = require('../../../node_modules/fflate');
   const titles = ['Many A', 'Many B', 'Many C'];

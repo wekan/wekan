@@ -13,6 +13,8 @@
 // against them too.
 
 import Papa from 'papaparse';
+import { ALLOWED_COLORS } from '../../config/const.js';
+import { isHexColor } from './contrastColor.js';
 
 // Every field the mapping step offers, in the order it shows them.
 //   field      - the key used in a mapping's `columns`
@@ -443,8 +445,9 @@ export function splitLabels(value) {
   for (const token of cellString(value).split(/[\s,]+/)) {
     if (!token) continue;
     const dash = token.lastIndexOf('-');
-    const label = dash > 0 && /^[a-z]+$/.test(token.slice(dash + 1))
-      ? { name: token.slice(0, dash), color: token.slice(dash + 1) }
+    const color = token.slice(dash + 1);
+    const label = dash > 0 && (ALLOWED_COLORS.includes(color) || isHexColor(color))
+      ? { name: token.slice(0, dash), color }
       : { name: token, color: 'black' };
     if (!out.some(l => l.name === label.name && l.color === label.color)) out.push(label);
   }

@@ -121,6 +121,14 @@ async function main() {
     assert.doesNotMatch(creator, /getUser\(\{\s*username/);
   });
 
+  await test('hyphenated labels retain their names unless the suffix is a valid color', () => {
+    assert.deepEqual(m.splitLabels('wekan-mass-test Bug-red Release-stage-#abcdef'), [
+      { name: 'wekan-mass-test', color: 'black' },
+      { name: 'Bug', color: 'red' },
+      { name: 'Release-stage', color: '#abcdef' },
+    ]);
+  });
+
   await test('WeKan CSV and Excel export headers are recognised in every language', () => {
     const csvLayout = m.CSV_EXPORT_LAYOUT;
     const excelLayout = m.EXCEL_EXPORT_LAYOUT;
