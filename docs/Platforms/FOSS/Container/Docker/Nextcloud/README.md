@@ -17,8 +17,9 @@ matrix results below do not verify the current release.
    [bootstrapping](#local-and-deployment-validation), run
    `bash build.sh nextcloud-tests` on Linux x86_64 for Nextcloud 32–35 and the
    FRP/mTLS `/cloud` case. The attempted x86_64 Docker run on the ARM Mac did
-   not complete: a minimal Rspack build crashed under QEMU. Rosetta with Apple
-   Virtualization Framework has not yet been verified.
+   not complete. On 2026-12-19 (UTC), an isolated Docker amd64 test with
+   Node 26.15.1 and Rspack 2.3.7 again crashed with SIGSEGV under QEMU.
+   Rosetta with Apple Virtualization Framework has not yet been verified.
 3. **Test actual Docker-managed deployment.** With AppAPI and HaRP, verify
    certificate installation and FRP/mTLS, both amd64 and arm64 images, user
    isolation, administrator permissions, WebSockets, attachments, restart,
