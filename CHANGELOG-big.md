@@ -217,6 +217,8 @@ not exported.
 
 and improves the following developer tooling:
 
+**Jira snapshots** - preparing and validating read-only snapshot access.
+
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/e33051b53f">Prepare a Jira PostgreSQL snapshot reader</a>. Thanks to xet7.</summary>
 
@@ -225,6 +227,20 @@ Its records and timestamps were compared with an evaluation Jira instance,
 and tests cover role, version, timestamp-schema and resource checks. The
 subsequent admin-only import flow and its verified mapping limits are
 documented in the Jira snapshot feature entry above.
+
+</details>
+
+**Nextcloud** - validating the ExApp and its publication workflow.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/93389f204e">Check the ExApp before publication</a>. Thanks to xet7.</summary>
+
+The workflow tests the companion and checks the bridge's version guard and
+unauthorized requests against Docker Nextcloud 32 and 35. A container lifecycle
+test checks the ExApp's graceful shutdown and retained storage. The companion
+sets the stop signal explicitly, and the native test runner uses its current
+checkout path. Full Assistant compatibility and deployment tests remain
+separate.
 
 </details>
 
