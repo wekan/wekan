@@ -100,13 +100,14 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** **Jira** issue-navigator XML can be imported and exported, and
-Jira imports report batch results and missing result pages. CSV imports accept
-labels containing hyphens without mistaking their suffixes for colors.
+**In short:** **Jira** issue-navigator XML and issue and comment RSS views can
+be imported and exported, and Jira imports report batch results and missing
+result pages. CSV imports accept labels containing hyphens without mistaking
+their suffixes for colors.
 
 This release adds the following new features:
 
-**Jira XML** - exchange issue-navigator views with clear data-loss warnings.
+**Jira issue views** - exchange XML and RSS views with clear data-loss warnings.
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/7357f9e436">Import Jira issue-navigator XML</a>. Thanks to xet7.</summary>
@@ -126,6 +127,16 @@ Export selected cards or whole boards to Jira-style XML, including available
 issue fields, comments and subtask references. The format does not carry
 attachment bytes or all WeKan metadata. Tests cover round trips, field
 selection, access checks and multi-board exports.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7963c9f948">Exchange issue and comment RSS views</a>. Thanks to xet7.</summary>
+
+Jira RSS feeds import available issue or comment information, with warnings
+about missing pages and fields. WeKan can export both views for a selected
+scope or multiple boards. Tests cover real Jira feed shapes, round trips,
+access checks and malformed or excessively complex input.
 
 </details>
 

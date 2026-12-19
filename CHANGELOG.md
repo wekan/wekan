@@ -7,9 +7,10 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-**Jira** issue-navigator XML can be imported and exported, and
-Jira imports report batch results and missing result pages. CSV imports accept
-labels containing hyphens without mistaking their suffixes for colors.
+**Jira** issue-navigator XML and issue and comment RSS views can
+be imported and exported, and Jira imports report batch results and missing
+result pages. CSV imports accept labels containing hyphens without mistaking
+their suffixes for colors.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
