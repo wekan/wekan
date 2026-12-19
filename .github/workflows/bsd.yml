@@ -179,7 +179,7 @@ jobs:
 
       - name: Build and start in FreeBSD
         if: steps.node.outputs.skip != 'true' && matrix.os == 'freebsd'
-        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b
+        uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915
         with:
           release: ${{ matrix.release }}
           arch: ${{ matrix.vm_arch }}
