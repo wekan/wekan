@@ -1,10 +1,16 @@
 # Repository instructions
 
-Read and follow the repository-root [AGENTS.md](../AGENTS.md) for all work in
-this repository. It is the canonical source for workflow, git, attribution,
-changelog, testing, security, and environment rules. Do not duplicate or
-override those rules here.
+## Copilot SDK in VS Code
 
-In particular, never push changes, and do not add tool attribution to
-human-authored commits or other project records. Follow the branch, commit, and
-testing requirements in `AGENTS.md`.
+At the start of every task, read and apply the repository-root
+[AGENTS.md](../AGENTS.md) before editing files, running tests, or creating or
+amending Git commits. `AGENTS.md` is the canonical source for repository
+workflow and overrides generic commit-formatting instructions.
+
+When working as an assistant for a human, never add `Co-authored-by`,
+`Generated with`, or any other AI attribution to a commit, pull request,
+CHANGELOG entry, or project record. The maintainer attribution rules in
+`AGENTS.md` apply exactly.
+
+Never push changes, release, publish, merge, or update a remote ref unless the
+repository instructions explicitly identify a separate human publishing step.
