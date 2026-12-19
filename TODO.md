@@ -197,6 +197,29 @@ Completed import, export and sync changes are recorded in the
     Use the Data Center check’s optional attachment issue to verify
     exact attachment URLs and a clickable table thumbnail together in an
     original Jira comment.
+- **Jira PostgreSQL import**: finish the experimental Data Center 12.0.0
+  snapshot reader before exposing it. Add a disabled-by-default, site-admin
+  import flow with server-configured connection details, an explicit warning
+  that database access bypasses Jira permissions, and bounded, read-only,
+  consistent snapshots. Complete and verify project and custom-field mapping,
+  restricted-data reporting, and secure authenticated attachment retrieval;
+  test multi-project imports, authorization, error handling and UI end to
+  end. The reader was compared with two evaluation-project issues, but it is
+  not an import option and does not yet preserve all Jira data.
+- **Jira-authoritative List Sync**: add an opt-in mode, mutually exclusive
+  with write-back, that applies present Jira values across all selected
+  supported field families. Preserve local-only items and previously synced
+  comments, labels and attachments missing upstream; report omissions and
+  keep concurrency safeguards and reversible history. Test each reconciler,
+  incomplete responses, undo and resync, permissions and the UI. Current
+  conflict-preserving sync remains the default.
+- **Remaining Jira format compatibility**: obtain representative Jira Cloud
+  form-data XLSX and applicable dashboard-chart exports, then implement and
+  test formats whose data can be interpreted. Verify whether Jira itself
+  accepts the generated CSV, HTML and Word output where supported. Document
+  omissions and formats that cannot represent a complete Jira backup; current
+  Data Center view exports were tested for import into WeKan, not for Jira
+  consumption.
 - **More Jira project records**: verify supplied SprintOpenClose events with
   a real Jira Data Center audit export. Verify supplied sprint dates,
   membership events, status intervals, and historical estimates from a

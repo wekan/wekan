@@ -11,6 +11,7 @@ make changes there.
 imported and exported. Jira imports report batch results and missing pages;
 CSV labels retain hyphens without mistaking their suffixes for colors.
 **Nextcloud Assistant** can use WeKan with the signed-in user's permissions.
+Experimental Jira database migration work is not yet available for imports.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

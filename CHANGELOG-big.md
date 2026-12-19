@@ -104,6 +104,7 @@ Which databases WeKan supports
 imported and exported. Jira imports report batch results and missing pages;
 CSV labels retain hyphens without mistaking their suffixes for colors.
 **Nextcloud Assistant** can use WeKan with the signed-in user's permissions.
+Experimental Jira database migration work is not yet available for imports.
 
 This release adds the following new features:
 
@@ -195,6 +196,23 @@ existing links footer. The round-trip test also checks that unsafe links are
 not exported.
 
 </details>
+
+and improves the following developer tooling:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c92ad440e3">Prepare a Jira PostgreSQL snapshot reader</a>. Thanks to xet7.</summary>
+
+An experimental, read-only snapshot reader targets Jira Data Center 12.0.0.
+Its records and timestamps were compared with an evaluation Jira instance,
+and tests cover role, version, timestamp-schema and resource checks. It is
+not yet exposed as an import option: authorization, complete mapping, file
+retrieval and end-to-end migration still need work.
+
+</details>
+
+and updates the following documentation:
+
+- [Describe the Jira Cloud form-data export limitation](https://github.com/wekan/wekan/commit/fb357122d1). Thanks to xet7.
 
 Thanks to above GitHub users for their contributions and translators for their translations.
 
