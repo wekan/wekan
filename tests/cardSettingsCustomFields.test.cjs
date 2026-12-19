@@ -72,7 +72,7 @@ test('Up and Down move one step, and not past the ends', () => {
 test('Show on Card is "add to all cards": the server adds such a field to every card', () => {
   const server = read('server/models/customFields.js');
   assert.match(server, /CustomFields\.after\.insert\([\s\S]{0,200}if \(doc\.alwaysOnCard\) \{\n\s+CustomFields\.addToAllCards\(doc\);/);
-  assert.match(server, /CustomFields\.after\.update\(\(userId, doc\) => \{\n\s+if \(doc\.alwaysOnCard\) \{\n\s+CustomFields\.addToAllCards\(doc\);/);
+  assert.match(server, /CustomFields\.after\.update\([\s\S]{0,200}if \(doc\.alwaysOnCard && collectionWriteSucceeded\(this\)\) \{\n\s+await CustomFields\.addToAllCards\(doc\);/);
   assert.match(read('client/components/cards/minicard.jade'), /each customFieldsWD\n\s+if definition\.showOnCard/, 'what the minicard reads');
 });
 
