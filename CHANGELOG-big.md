@@ -98,6 +98,25 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The **OpenProject** live check can require a custom-field array
+with typed values before reporting success.
+
+This release improves the following developer test:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d54a01c27f8fd749c245d000387c6bf54b8c8d1e">Check typed OpenProject custom-field arrays</a>. Thanks to xet7.</summary>
+
+The read-only import, JSON round-trip and Sync planning check can now require
+an array containing a number, boolean or null. It selects a matching work
+package rather than passing on an unrelated object field. Local fixtures cover
+each value type and missing arrays; live workspace verification remains open.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v13.72 2026-12-17 WeKan ® release
 
 **In short:** The s390x launcher starts under QEMU. Sixteen v13.67 ZIPs,

@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The **OpenProject** live check can require a custom-field array
+with typed values before reporting success.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.72 2026-12-17 WeKan ® release
 
 The s390x launcher starts under QEMU. Sixteen v13.67 ZIPs,
