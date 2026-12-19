@@ -7,10 +7,10 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The **OpenProject** live check can require a custom-field array
-with typed values before reporting success. macOS editor sandboxes can use
-**Docker Desktop**, with an opt-out and documented security trade-offs. A shared
-editor entry point now exposes the repository's contributor rules.
+**OpenProject** live checks cover List Sync in Chromium and can
+require a custom-field array with typed values before reporting success. macOS
+editor sandboxes can use **Docker Desktop**, with an opt-out and documented
+security trade-offs. A shared editor entry point exposes the contributor rules.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

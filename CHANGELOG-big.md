@@ -100,12 +100,24 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The **OpenProject** live check can require a custom-field array
-with typed values before reporting success. macOS editor sandboxes can use
-**Docker Desktop**, with an opt-out and documented security trade-offs. A shared
-editor entry point now exposes the repository's contributor rules.
+**In short:** **OpenProject** live checks cover List Sync in Chromium and can
+require a custom-field array with typed values before reporting success. macOS
+editor sandboxes can use **Docker Desktop**, with an opt-out and documented
+security trade-offs. A shared editor entry point exposes the contributor rules.
 
-This release improves the following developer test:
+This release improves the following developer tests:
+
+**OpenProject** - live import and List Sync verification.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/719dc19a456f6c26b547888aa57fff368dabcd9c">Test real List Sync in Chromium</a>. Thanks to xet7.</summary>
+
+The opt-in UI test connects to a scratch OpenProject project, syncs its work
+package through the list popup, changes its title remotely and verifies the
+updated card. It restores the source title afterwards. The full affected
+Chromium spec passed against OpenProject 18.0.2.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/b010e963a0ddf659c0c4388d355652f8626caa41">Check typed OpenProject custom-field arrays</a>. Thanks to xet7.</summary>
