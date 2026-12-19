@@ -15,6 +15,45 @@ async function login(browser, username) {
   return { context, page, id: await page.evaluate(() => Meteor.userId()) };
 }
 
+test('Nextcloud navigation embeds an authenticated WeKan below its header', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await page.goto(`${fixture.nextcloud}/index.php/login`);
+    await page.locator('input[name="user"]').fill(fixture.navigationUser || 'alice');
+    await page.locator('input[name="password"]').fill(fixture.password);
+    await page.locator('button[type="submit"], input[type="submit"]').first().click();
+    await page.waitForURL(url => !url.pathname.endsWith('/login'));
+    const script = page.waitForResponse(response =>
+      response.url().includes('/proxy/wekan/js/menu.js'));
+    await page.getByRole('link', { name: /wekan/i }).click();
+    const response = await script;
+    expect(new URL(response.url()).pathname).toMatch(/\/js\/menu\.js$/);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('javascript');
+    const iframe = page.locator('iframe[title="WeKan"]');
+    await expect(iframe).toBeVisible();
+    await page.waitForFunction(() => {
+      const frame = document.querySelector('iframe[title="WeKan"]');
+      return frame?.contentWindow?.Meteor?.userId() && frame.contentWindow.Meteor.status().connected;
+    });
+    const layout = await page.evaluate(() => ({
+      headerBottom: document.querySelector('header').getBoundingClientRect().bottom,
+      frame: document.querySelector('iframe[title="WeKan"]').getBoundingClientRect().toJSON(),
+    }));
+    expect(layout.frame.top).toBeGreaterThanOrEqual(layout.headerBottom - 1);
+    expect(layout.frame.height).toBeGreaterThan(200);
+    await page.reload();
+    await expect(iframe).toBeVisible();
+    await page.waitForFunction(() => {
+      const frame = document.querySelector('iframe[title="WeKan"]');
+      return frame?.contentWindow?.Meteor?.userId() && frame.contentWindow.Meteor.status().connected;
+    });
+  } finally {
+    await context.close();
+  }
+});
+
 test('real Nextcloud sessions create distinct WeKan accounts with explicit admin policy', async ({ browser }) => {
   const sessions = [];
   try {
