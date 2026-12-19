@@ -132,15 +132,11 @@ Set `WRITABLE_PATH`like in Docker example above.
 
 ## Development
 
-In Progress direct support without Rclone, if getting it working sometime.
-
-Meteor-Files currently uses official AWS-SDK that does not yet directly support custom endpoint like MinIO:
-- https://github.com/veliovgroup/Meteor-Files/issues/862
-- https://github.com/veliovgroup/Meteor-Files/blob/master/docs/aws-s3-integration.md
-- https://github.com/wekan/wekan/issues/142#issuecomment-1365249290
-
-MinIO code examples:
-- https://github.com/minio/minio-js/tree/master/examples
+WeKan has direct S3/MinIO-compatible storage support in
+**Admin Panel / Attachments / S3/MinIO Storage** and in scheduled and
+continuous backups. Configure the endpoint, region, bucket and credentials
+there; Rclone remains useful for providers and workflows that do not use the
+built-in S3-compatible storage adapters.
 
 Related RocketChat docs about MinIO:
 - https://docs.rocket.chat/guides/administration/admin-panel/settings/file-upload/minio

@@ -56,7 +56,7 @@ function ropaDraft({ inventory = INVENTORY, values = {}, services = {}, today = 
     '- Purpose: planning and tracking work on shared boards, and the accounts that use them.',
     '- Data subjects: the people who have an account here, and people named on the boards.',
     '- Legal basis: (fill in - for example contract, or legitimate interest).',
-    '- Security measures: see Admin Panel / Problems / Compliance and docs/Security/Compliance.',
+    '- Security measures: see Admin Panel / Problems / Compliance and docs/Compliance.',
     '',
     '## What is stored, why and for how long',
     '',

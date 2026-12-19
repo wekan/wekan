@@ -27,9 +27,9 @@ https://github.com/wekan/wekan/issues/2811
 
 ## Backup before testing. And backup daily in production.
 
-Why? Well, Wekan has no undo yet. If you delete Swimlane/List/Card, it's gone.
-That's why it's harder to reach in submenu. It's better to Arhive those,
-and unarchive.
+Why? Archive and undo are the safest first recovery paths, but not every
+change or permanent purge is reversible. Use [Undo / Redo](../Features/Undo/README.md)
+for recorded changes and keep a verified backup before destructive tests.
 
 [Backup](../Backup/Backup.md)
 

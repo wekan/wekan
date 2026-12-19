@@ -1,4 +1,4 @@
-# WeKan compliance gap analysis - legal sources (checked 2026-11-22)
+# WeKan compliance - legal sources
 
 Companion to [README.md](README.md). Every legal citation in
 that report points at an entry below. Each entry gives the official

@@ -299,6 +299,11 @@ implemented yet https://github.com/wekan/wekan/issues/2405
 but it takes some time to develop.
 ```
 
+**Current status.** The IRC transcript is from before browser push and ntfy
+notifications were implemented. Current standalone WeKan has per-device browser
+push and member-level ntfy notifications; browser push and ntfy are not offered
+on Sandstorm. See [Notifications on your phone with ntfy](../Features/Notifications/ntfy.md).
+
 ***
 ### Q: Board crashes?
 

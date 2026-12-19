@@ -53,7 +53,7 @@ It's a very specific niche, with limited amount competitors, with all of this ap
 - [Reporting all new bugs immediately](https://github.com/wekan/wekan/issues).
   New features and fixes are added to Wekan [many times a day](../../CHANGELOG.md).
 - [Backups](../Backup/Backup.md) of Wekan database once a day miminum.
-  Bugs, updates, users deleting list or card, harddrive full, harddrive crash etc can eat your data. There is no undo yet.
+  Bugs, updates, users deleting list or card, harddrive full, harddrive crash etc can eat your data. Use the [Undo / Redo](../Features/Undo/README.md) controls for changes that have a history record.
   Some bug can cause Wekan board to not load at all, requiring manual fixing of database content.
 
 ## What is Wekan Team?

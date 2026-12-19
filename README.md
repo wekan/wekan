@@ -282,7 +282,7 @@ It's better than at chat where details get lost when chat scrolls up.
 - [Reporting all new bugs immediately](https://github.com/wekan/wekan/issues).
   New features and fixes are added to WeKan ® [many times a day](https://github.com/wekan/wekan/blob/main/CHANGELOG.md).
 - [Backups](https://github.com/wekan/wekan/blob/main/docs/Backup/Backup.md) of WeKan ® database once a day minimum.
-  Bugs, updates, users deleting list or card, harddrive full, harddrive crash etc can eat your data. There is no undo yet.
+  Bugs, updates, users deleting list or card, harddrive full, harddrive crash etc can eat your data. Use the [Undo / Redo](docs/Features/Undo/README.md) controls for changes that have a history record.
   Some bugs can cause WeKan ® board to not load at all, requiring manual fixing of database content.
 
 ## Roadmap and Demo

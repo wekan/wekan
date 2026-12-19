@@ -10,9 +10,9 @@ where it is changed. It changes nothing.
 
 ## Read more
 
-- [Running WeKan under GDPR, HIPAA, NIS2, ISO 27001 and SOC 2](../../../Security/Compliance/README.md) -
+- [Running WeKan under GDPR, HIPAA, NIS2, ISO 27001 and SOC 2](../../../Compliance/README.md) -
   which of these matter for whom, and the recommended values.
-- [The compliance analysis](../../../Compliance/README.md), WP-12.
+- [The compliance guide](../../../Compliance/README.md).
 - [Security settings](../../../Security/Security-Settings.md).
 
 ## How to use it

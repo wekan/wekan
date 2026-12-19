@@ -2,12 +2,12 @@
 
 // Personal-data inventory: every MongoDB collection WeKan defines, what
 // personal data it holds, why, for how long, and what happens to it when a
-// person is erased (docs/Compliance/README.md rows 2.1 and 2.2, work package
-// WP-3; [GDPR] Art. 30(1), [LGPD] Art. 37, [PIPL] Art. 51).
+// person is erased (docs/Compliance/README.md; [GDPR] Art. 30(1),
+// [LGPD] Art. 37, [PIPL] Art. 51).
 //
-// It is the ONE list the later work packages are driven from - erasure
-// (WP-4), the personal-data export (WP-5) and the privacy notice and Admin
-// Panel / Settings / Privacy pages (WP-6) - so a collection added without an
+// It is the source for erasure,
+// the personal-data export and the privacy notice and Admin Panel / Settings /
+// Privacy pages - so a collection added without an
 // entry here is a collection none of them know about.
 // tests/personalDataInventory.test.cjs scans the tree for every
 // `new Mongo.Collection('x')` and Meteor-Files `collectionName: 'x'` and
@@ -36,7 +36,7 @@
 //                   only by an id, e.g. authored history kept by #1289) or
 //                   'n/a'.
 //   erasureWhere    the file that ACTUALLY does it today on user deletion or
-//                   anonymisation, or null when nothing does (the WP-4 gap).
+//                   anonymisation, or null when no erasure rewrite is needed.
 //                   For an integrity-checked delivery record - a checksum
 //                   protects it against replay, so it is never rewritten - it
 //                   is the compaction that reduces the row to ids, and its
@@ -835,7 +835,7 @@ const INVENTORY = Object.freeze([
     definedBy: "export const DataAccessLog = new Mongo.Collection('dataAccessLog');",
     categories: ['identity', 'network', 'usage'],
     subjectField: 'userId',
-    purpose: 'Who downloaded what (WP-11): one row per person, day, kind of export and target, with a count, the last address and the username.',
+    purpose: 'Who downloaded what: one row per person, day, kind of export and target, with a count, the last address and the username.',
     legalBasisHint: 'legitimate interest',
     retention: { env: 'ADMIN_AUDIT_RETENTION_DAYS', default: 'as the audit log: 365 days (0 keeps it)', where: 'server/lib/dataAccessLog.js' },
     erasure: 'anonymize',
@@ -2281,7 +2281,7 @@ const INVENTORY = Object.freeze([
     retention: { env: null, default: 'until the member clears them', where: 'server/trelloApiImport.js' },
     erasure: 'delete',
     erasureWhere: 'models/lib/userErasure.js',
-    notes: 'Third-party credentials kept after user deletion: WP-4 gap.',
+    notes: 'Third-party credentials are removed by the user-erasure implementation.',
   },
   {
     collection: 'trello_export_jobs',
@@ -2349,12 +2349,12 @@ const INVENTORY = Object.freeze([
     definedBy: 'const Users = Meteor.users;',
     categories: ['identity', 'contact', 'network', 'auth', 'usage'],
     subjectField: '_id',
-    purpose: 'The accounts: username, full name, e-mail addresses, profile and preferences, login services, 2FA/passkey/SQRL metadata, push subscriptions, sign-in addresses, and which versions of the terms and privacy notice the person accepted (legalAcceptances, WP-8).',
+    purpose: 'The accounts: username, full name, e-mail addresses, profile and preferences, login services, 2FA/passkey/SQRL metadata, push subscriptions, sign-in addresses, and which versions of the terms and privacy notice the person accepted.',
     legalBasisHint: 'contract',
     retention: { env: 'LOGIN_ADDRESS_RETENTION_DAYS', default: 'until the account is deleted; sign-in address entries 365 days', where: 'server/lib/loginAddressRetention.js' },
     erasure: 'delete',
     erasureWhere: 'server/models/users.js',
-    notes: 'Meteor accounts collection (Meteor.users), so no new Mongo.Collection line. removeUser deletes the document and Users.after.remove runs models/lib/userDeletionCleanup.js; anonymizeUser (models/lib/userAnonymization.js) rewrites names and e-mail and removes loginAddresses, passkeys, sqrl, webPushSubscriptions, ntfy, profile.emailToCard, profile.emailBuffer and every login token (WP-4); legalAcceptances stays, as it names nobody. LOGIN_ADDRESS_RECORDED=false records no sign-in address at all, and USERS_ANONYMIZE_INACTIVE_AFTER_DAYS anonymises an account that many days after it was disabled for inactivity.',
+    notes: 'Meteor accounts collection (Meteor.users), so no new Mongo.Collection line. removeUser deletes the document and Users.after.remove runs models/lib/userDeletionCleanup.js; anonymizeUser (models/lib/userAnonymization.js) rewrites names and e-mail and removes loginAddresses, passkeys, sqrl, webPushSubscriptions, ntfy, profile.emailToCard, profile.emailBuffer and every login token. legalAcceptances stays, as it names nobody. LOGIN_ADDRESS_RECORDED=false records no sign-in address at all, and USERS_ANONYMIZE_INACTIVE_AFTER_DAYS anonymises an account that many days after it was disabled for inactivity.',
   },
   {
     collection: 'versionChecks',
@@ -2456,8 +2456,8 @@ function entriesWithCategory(category, inventory = INVENTORY) {
   return inventory.filter(entry => entry.categories.includes(category));
 }
 
-// Collections whose erasure should delete or anonymise but that nothing
-// erases today: the work list of WP-4.
+// Collections whose erasure should delete or anonymise but for which no
+// implementation is found by the inventory.
 function erasureGaps(inventory = INVENTORY) {
   return inventory
     .filter(entry => (entry.erasure === 'delete' || entry.erasure === 'anonymize') && !entry.erasureWhere)

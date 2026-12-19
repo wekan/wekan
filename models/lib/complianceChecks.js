@@ -3,7 +3,7 @@
 // Admin Panel / Problems / Compliance (docs/Compliance/README.md WP-12): a
 // read-only checklist of the settings the laws and standards most asked about
 // look for, each linking to the pane where it is changed. It only reports:
-// whether a check matters is the operator's call (docs/Security/Compliance/).
+// whether a check matters is the operator's call (docs/Compliance/).
 //
 //   ok    the setting is as recommended
 //   warn  worth a look: recommended for any deployment with personal data

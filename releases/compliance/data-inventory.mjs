@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // data-inventory.mjs - write docs/Compliance/Data-Inventory.md from
-// models/lib/personalDataInventory.js (docs/Compliance/README.md, WP-3).
+// models/lib/personalDataInventory.js (docs/Compliance/README.md).
 //
 // The module is the inventory; the Markdown is only a view of it, so it is
 // never edited by hand: change the module and run this.
@@ -31,7 +31,13 @@ function retentionOf(entry) {
 function whereOf(entry) {
   const parts = [`defined: ${code(entry.definedIn)}`];
   if (entry.retention.where) parts.push(`retention: ${code(entry.retention.where)}`);
-  parts.push(`erasure: ${entry.erasureWhere ? code(entry.erasureWhere) : 'nothing yet'}`);
+  let erasureStatus = 'n/a';
+  if (entry.erasureWhere) {
+    erasureStatus = code(entry.erasureWhere);
+  } else if (entry.erasure === 'delete' || entry.erasure === 'anonymize') {
+    erasureStatus = 'gap';
+  }
+  parts.push(`erasure: ${erasureStatus}`);
   return parts.join('; ');
 }
 
@@ -55,7 +61,7 @@ export function dataInventoryMarkdown(mod = inventory) {
     '',
     'Which MongoDB collection holds which personal data, why, for how long, and',
     'what happens to it when a person is erased: the inventory of',
-    '[Compliance](README.md) rows 2.1 and 2.2 (work package WP-3). It is the',
+    '[Compliance](README.md). It is the',
     'starting point of a record of processing activities ([GDPR] Art. 30(1)) that',
     'the operator of an instance completes: the legal basis column is a hint, the',
     'operator decides it, and the recipients depend on what the instance has',
@@ -64,8 +70,8 @@ export function dataInventoryMarkdown(mod = inventory) {
     `- **${all.length} collections**, ${personal.length} of them with personal data.`,
     `- **Health data** ([GDPR] Art. 9 special category): ${health.join(', ') || 'none'}.`,
     `- **Financial data**: ${financial.join(', ') || 'none'}.`,
-    `- **Not erased yet** (erasure should delete or anonymise, nothing does it today;`,
-    `  the work list of WP-4): ${gaps.length} collections - ${gaps.join(', ') || 'none'}.`,
+    `- **Erasure gaps** (delete or anonymise required, no implementation found):`,
+    `  ${gaps.length} collections - ${gaps.join(', ') || 'none'}.`,
     '',
     'Categories: identity (who a person is), contact (e-mail and other addresses),',
     'network (IP addresses, devices), usage (what a person did and when), content',

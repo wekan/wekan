@@ -11,7 +11,7 @@ included, so links in cards, exports and previews work as before.
 
 ## Read more
 
-- [Running WeKan under GDPR, HIPAA, NIS2, ISO 27001 and SOC 2](../../../Security/Compliance/README.md) -
+- [Running WeKan under GDPR, HIPAA, NIS2, ISO 27001 and SOC 2](../../../Compliance/README.md) -
   encryption at rest, and when disk encryption is enough.
 - [Security settings](../../../Security/Security-Settings.md) -
   `ATTACHMENTS_PASSPHRASE` and `BACKUP_PASSPHRASE`.

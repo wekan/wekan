@@ -197,7 +197,10 @@ A:
   - Using permissions at WeKan sidebar https://github.com/wekan/wekan/blob/main/client/components/sidebar/sidebar.js#L1854-L1875
   - List of roles: https://github.com/wekan/wekan/wiki/REST-API-Role . Change at board or Admin Panel. Also Organizations/Teams.
   - Worker role: https://github.com/wekan/wekan/issues/2788
-  - Not implemented yet: Granular Roles https://github.com/wekan/wekan/issues/3022
+  - Custom board roles are implemented in Admin Panel / People / Roles and on
+    board members. The broader umbrella request for every possible role
+    combination and organization/team semantics remains
+    https://github.com/wekan/wekan/issues/3022
 - Check is user logged in, with `if (Meteor.user()) {`
 - Check is code running at server `if (Meteor.isServer()) {` or client `if Meteor.isClient()) {` .
 - Here is some authentication code https://github.com/wekan/wekan/blob/main/server/authentication.js

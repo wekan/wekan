@@ -9,8 +9,8 @@ representative in the EU and the security contact. Everybody - signed in or
 not - reads the published pages at `/privacy`, `/terms`, `/cookies` and
 `/imprint`; they are linked from the login page and from Member Settings /
 Privacy and my data. The duty to have them is the operator's
-([the compliance analysis](../../../Compliance/README.md), rows 7.1 to 7.5,
-WP-6); WeKan makes it possible.
+([the compliance guide](../../../Compliance/README.md)); WeKan makes it
+possible.
 
 ## Read more
 

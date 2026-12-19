@@ -1,4 +1,6 @@
-REST API is not complete yet, please add missing functionality with pull requests to devel branch.
+The REST API covers a large and growing set of board, card, list, member and
+administration operations. It may not expose every feature available in the
+browser UI; request missing operations in an issue or a pull request.
 
 If you are in a hurry, you can use these to have more functionality:
 * https://restheart.org
