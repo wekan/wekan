@@ -101,7 +101,8 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** The **OpenProject** live check can require a custom-field array
-with typed values before reporting success.
+with typed values before reporting success. macOS editor sandboxes can use
+**Docker Desktop**, with an opt-out and documented security trade-offs.
 
 This release improves the following developer test:
 
@@ -112,6 +113,19 @@ The read-only import, JSON round-trip and Sync planning check can now require
 an array containing a number, boolean or null. It selects a matching work
 package rather than passing on an unrelated object field. Local fixtures cover
 each value type and missing arrays; live workspace verification remains open.
+
+</details>
+
+and improves the following developer tooling:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c53d5c7cf5735e7cfe860d40778b27ab33cfa8c4">Allow Docker Desktop in macOS editor sandboxes</a>. Thanks to xet7.</summary>
+
+The three editor launchers grant access to the account's Docker Desktop
+socket and report daemon availability in their checks. The grant can be
+disabled and its effect on sandbox isolation is documented. Tests cover each
+generated profile and opt-out; live Docker access still needs verification
+from outside an existing macOS sandbox.
 
 </details>
 

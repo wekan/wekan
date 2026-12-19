@@ -8,7 +8,8 @@ make changes there.
 # Upcoming WeKan ® release
 
 The **OpenProject** live check can require a custom-field array
-with typed values before reporting success.
+with typed values before reporting success. macOS editor sandboxes can use
+**Docker Desktop**, with an opt-out and documented security trade-offs.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
