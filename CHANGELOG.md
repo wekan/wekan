@@ -9,7 +9,8 @@ make changes there.
 
 The **OpenProject** live check can require a custom-field array
 with typed values before reporting success. macOS editor sandboxes can use
-**Docker Desktop**, with an opt-out and documented security trade-offs.
+**Docker Desktop**, with an opt-out and documented security trade-offs. A shared
+editor entry point now exposes the repository's contributor rules.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

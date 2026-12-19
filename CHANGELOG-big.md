@@ -102,12 +102,13 @@ Which databases WeKan supports
 
 **In short:** The **OpenProject** live check can require a custom-field array
 with typed values before reporting success. macOS editor sandboxes can use
-**Docker Desktop**, with an opt-out and documented security trade-offs.
+**Docker Desktop**, with an opt-out and documented security trade-offs. A shared
+editor entry point now exposes the repository's contributor rules.
 
 This release improves the following developer test:
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/d54a01c27f8fd749c245d000387c6bf54b8c8d1e">Check typed OpenProject custom-field arrays</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/b010e963a0ddf659c0c4388d355652f8626caa41">Check typed OpenProject custom-field arrays</a>. Thanks to xet7.</summary>
 
 The read-only import, JSON round-trip and Sync planning check can now require
 an array containing a number, boolean or null. It selects a matching work
@@ -119,13 +120,25 @@ each value type and missing arrays; live workspace verification remains open.
 and improves the following developer tooling:
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/c53d5c7cf5735e7cfe860d40778b27ab33cfa8c4">Allow Docker Desktop in macOS editor sandboxes</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/625d16610f6722a902a366b7e52ad2e962676245">Allow Docker Desktop in macOS editor sandboxes</a>. Thanks to xet7.</summary>
 
 The three editor launchers grant access to the account's Docker Desktop
 socket and report daemon availability in their checks. The grant can be
 disabled and its effect on sandbox isolation is documented. Tests cover each
 generated profile and opt-out; live Docker access still needs verification
 from outside an existing macOS sandbox.
+
+</details>
+
+and documents the following repository guidance:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1bcf63debac922209121f41bc479019864bdba7e">Provide repository rules through an editor-specific entry point</a>. Thanks to xet7.</summary>
+
+Editors that load repository-specific instructions now have an entry point
+that directs them to the canonical `AGENTS.md` rather than maintaining a
+second copy of workflow rules. A regression assertion keeps the entry point
+linked to those rules.
 
 </details>
 
