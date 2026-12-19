@@ -151,6 +151,17 @@ warning's scoped-import UI path.
 
 </details>
 
+**Jira XML export** - retain available links in exported issue views.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6930460f4b">Preserve remote links in issue descriptions</a>. Thanks to xet7.</summary>
+
+Remote links are included in the exported description without duplicating an
+existing links footer. The round-trip test also checks that unsafe links are
+not exported.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.73 2026-12-19 WeKan ® release
