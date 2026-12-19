@@ -98,6 +98,25 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** **Jira** batch imports now report their results correctly.
+CSV imports accept labels containing hyphens without mistaking their suffixes
+for colors.
+
+This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/df088d9fef">Fix batch and CSV imports from Jira</a>. Thanks to xet7.</summary>
+
+Batch API imports wait for the server's result before reporting which boards
+were imported. CSV labels retain hyphenated names unless their suffix is a
+valid color. Browser and mapping tests cover both fixes.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v13.73 2026-12-19 WeKan ® release
 
 **In short:** **OpenProject** live checks cover List Sync in Chromium and can

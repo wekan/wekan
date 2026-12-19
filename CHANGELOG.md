@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+**Jira** batch imports now report their results correctly.
+CSV imports accept labels containing hyphens without mistaking their suffixes
+for colors.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.73 2026-12-19 WeKan ® release
 
 **OpenProject** live checks cover List Sync in Chromium and can
