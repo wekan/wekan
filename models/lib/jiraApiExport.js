@@ -16,6 +16,7 @@ import { jiraPersonUpdate, jiraResolutionOption, JIRA_SYNC_PEOPLE_FIELDS, validJ
 import { isJiraStoryPointsField } from './jiraEstimateMapping.js';
 
 import { isCalendarDate, sameTimestampInstant } from './listSyncIssueDueDates.js';
+import { jiraWorklogStarted } from './jiraTimeEntries.js';
 
 import { jiraRemoteLinkRecords, reservedJiraCustomFieldNames, jiraCustomFieldSchemaMatches, validJiraCustomUrl } from './jiraIssueExtras.js';
 
@@ -597,10 +598,11 @@ async function exportIssueWebLinks(client, base, key, records) {
 }
 
 async function exportIssueWorklogs(client, base, key, issueId, entries, spentTime) {
-  const worklogs = entries.flatMap(({ date, hours }) => {
+  const worklogs = entries.flatMap(entry => {
+    const { date, hours } = entry;
     const timeSpentSeconds = Math.round(hours * 3600);
     return isCalendarDate(date) && Number.isSafeInteger(timeSpentSeconds) && timeSpentSeconds > 0 && hours <= 1000
-      ? [{ started: date + 'T00:00:00.000+0000', timeSpentSeconds }]
+      ? [{ started: jiraWorklogStarted(entry), timeSpentSeconds }]
       : [];
   });
   const total = worklogs.reduce((sum, row) => sum + row.timeSpentSeconds, 0);

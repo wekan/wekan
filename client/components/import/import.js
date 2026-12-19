@@ -716,7 +716,7 @@ Template.import.onCreated(function () {
         settled = true;
         Meteor.clearTimeout(watchdog);
         if (err) {
-          this.setError(err.error);
+          this.setError(err.error === 'invalid-jira-visibility' ? err.reason : err.error);
         } else {
           Session.set('fromBoard', null);
             openOrReportImportedBoard(res, boardSlug(importedData));
@@ -808,6 +808,11 @@ Template.import.helpers({
 });
 
 Template.import.events({
+  'click .js-import-many-open-board'(event) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    openOrReportImportedBoard(this.boardId, 'board');
+  },
   'click .js-import-many-all-boards'(event) {
     event.preventDefault();
     FlowRouter.go('home');
@@ -1591,7 +1596,7 @@ Template.apiImportFetch.events({
       const completed = new Set(result.filter(row => row.ok).map(row => row.id));
       tpl.items.set(tpl.items.get().filter(item => !completed.has(item.id)));
       parent.manyResults.set(result.map(row => ({
-        name: names.get(row.id), boardId: row.boardId, ok: row.ok, error: row.ok ? '' : TAPi18n.__(row.error || 'error-json-malformed'),
+        name: names.get(row.id), boardId: row.boardId, ok: row.ok, error: row.ok ? '' : row.reason || TAPi18n.__(row.error || 'error-json-malformed'),
       })));
     } catch (error) {
       apiImportFailed(tpl, error);

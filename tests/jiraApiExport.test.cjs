@@ -444,10 +444,10 @@ test('Jira export creates and verifies web links only through the destination is
 test('exports dated Jira worklogs without adjusting estimates or retrying uncertain posts', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const timeEntries = [
-    { date: '2026-03-01', hours: 1.25, note: 'Private note', author: 'Somebody' },
+    { date: '2026-03-01', hours: 1.25, jiraStartedAt: '2026-03-01T14:30:00.000+0530', note: 'Private note', author: 'Somebody' },
     { date: '2026-03-02', hours: 1 },
     { date: '2026-03-03', hours: 0.5 },
-    { date: '2026-03-04', hours: 0.25 },
+    { date: '2026-03-04', hours: 0.25, jiraStartedAt: '2026-03-03T14:30:00.000+0530' },
     { date: '2026-02-30', hours: 0.5 },
   ];
   for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
@@ -464,7 +464,7 @@ test('exports dated Jira worklogs without adjusting estimates or retrying uncert
         return { ...options.body, id: '21', issueId: '10003' };
       });
     assert.deepEqual(calls, [
-      { started: '2026-03-01T00:00:00.000+0000', timeSpentSeconds: 4500 },
+      { started: '2026-03-01T14:30:00.000+0530', timeSpentSeconds: 4500 },
       { started: '2026-03-02T00:00:00.000+0000', timeSpentSeconds: 3600 },
       { started: '2026-03-03T00:00:00.000+0000', timeSpentSeconds: 1800 },
       { started: '2026-03-04T00:00:00.000+0000', timeSpentSeconds: 900 },

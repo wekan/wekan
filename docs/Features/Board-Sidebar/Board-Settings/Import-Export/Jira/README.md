@@ -33,7 +33,7 @@ preserved.
 | Labels, priority, components and versions | <span style="color:#cf222e">Board labels; Jira priority, component and version semantics are flattened into labels</span> | ✅ | ✅ |
 | Custom fields | <span style="color:#cf222e">WeKan custom fields; supported Jira field types and value shapes are only a subset</span> | ✅ | ✅ |
 | Issue dates | Card creation, modified and due dates, plus supported WeKan dates | ✅ | ✅ |
-| Estimates, time tracking and worklogs | <span style="color:#cf222e">Card estimate/spent-time values; full per-entry worklog detail is not preserved</span> | ✅ | ✅ |
+| Estimates, time tracking and worklogs | <span style="color:#cf222e">Card estimates and time entries with available author, date and note; restricted PostgreSQL worklogs are omitted and per-entry details are not preserved in full</span> | ✅ | ✅ |
 | Issue links, parents and subtasks | Card dependencies and parent/subtask relationships when referenced issues are included | ✅ | ✅ |
 | Remote issue links | Card description link references | ✅ | ✅ |
 | Issue changelog | <span style="color:#cf222e">Jira issue history is shown on cards; it is not replayed as WeKan Undo history</span> | ✅ | ✅ |
@@ -41,8 +41,28 @@ preserved.
 | Project description, category, roles and configuration | <span style="color:#cf222e">Board description and role definitions are reference metadata; role membership, permission schemes and most Jira configuration are not recreated</span> | ✅ | ✅ |
 | Issue security and restricted comment visibility | <span style="color:#cf222e">No equivalent Jira issue-security or comment-visibility permissions in WeKan</span> | ❌ | ❌ |
 | Jira Agile board filters, columns and board settings | <span style="color:#cf222e">No Jira Agile board configuration import</span> | ❌ | ❌ |
-| Jira Service Management forms, request types and SLAs | <span style="color:#cf222e">Some issue and public-comment data can become cards; forms, request types and SLA behavior are not mapped</span> | ❌ | ❌ |
+| Jira Service Management forms, request types and SLAs | <span style="color:#cf222e">Some issue and comment data can become cards; forms, request types and SLA behavior are not mapped</span> | ❌ | ❌ |
 | Global Jira configuration, audit logs and app-specific records | <span style="color:#cf222e">No equivalent full-site configuration or plugin-data import</span> | ❌ | ❌ |
+
+**Visibility limitation:** WeKan does not reproduce Jira's issue, comment or
+worklog restrictions. Import stops when it detects an explicit restriction or
+an unrecognized explicit comment visibility flag rather than copying that
+record without its permissions. API import verifies
+that each Service Management comment appears as explicitly public in the
+service request comments API; if verification fails, the import stops. API
+import and sync also stop if an issue has a security level or its security
+cannot be verified. Data Center may omit the security field for unrestricted
+issues; WeKan checks those issues against a `level IS EMPTY` search and
+requires their IDs and update timestamps to match before importing or syncing.
+This is not an atomic Jira snapshot: permissions can change after the check.
+Jira may omit issues the sync account can no longer see, so absence from a
+search cannot establish why an issue is missing. Previously
+synchronized data is not automatically secured or removed when access changes
+and must be reviewed separately. For
+other records and exported files, omitted visibility metadata does not prove
+that records are unrestricted. Only share an
+imported board with people authorized to see every record; do not use this
+import when Jira visibility differences must be preserved.
 
 **PostgreSQL column:** ✅ means the admin-only Jira Data Center 12.0.0
 PostgreSQL import path maps at least some data in that row. It is not a
@@ -50,10 +70,15 @@ complete database migration: it uses the `JIRA_POSTGRESQL_URL`,
 `JIRA_POSTGRESQL_TIMEZONE`, and optional `JIRA_POSTGRESQL_SSL` server
 environment variables, requires a read-only unprivileged database role, and
 imports only Jira issues with no issue-security level and comments with no
-visibility restriction. It cannot copy attachment bytes or recreate Jira's
+visibility restriction. It also excludes worklogs with group or role
+restrictions, reporting their count. Affected issues show the sum of imported
+unrestricted worklogs instead of Jira's total, and omit the remaining estimate.
+It cannot copy attachment bytes or recreate Jira's
 visibility rules. Project descriptions and role definitions are imported as
 reference metadata; role memberships are not imported or applied as WeKan
-permissions. The reader also does not cover Jira Software, Service Management,
+permissions. The database reader refuses Service Management and unknown
+project types because it cannot verify their comment visibility. It also does
+not cover Jira Software planning records, Service Management,
 global configuration, audit, or installed-app schemas represented by the
 remaining rows.
 
@@ -156,12 +181,14 @@ reach the Jira PostgreSQL host; use the database container's private network
 address when both services share a Docker network.
 
 Select **Jira PostgreSQL (Data Center 12.0.0)**, choose one or more projects,
-and import. The reader omits issue-secured issues, comments with role or group
-visibility, and links involving an issue-secured issue. This is deliberate:
+and import. The reader omits issue-secured issues, comments and worklogs with
+role or group visibility, and links involving an issue-secured issue. This is deliberate:
 WeKan does not implement Jira's per-issue visibility permissions. Most project
 configuration, role memberships, installed-app/global records and attachment
 file bytes are not included, so this is not a full Jira backup or a
 permission-preserving migration.
+Opening an imported board from the batch results first shows its import-loss
+report when one is available.
 
 For a Jira Data Center issue-navigator **XML** export, select the `.xml` file
 on the Jira import page, or paste its contents. Multiple XML and JSON files
@@ -542,8 +569,12 @@ Older fields without markers, duplicate mappings and invalid values are omitted.
 Native WeKan export/import and whole-board duplication retain the markers,
 remap custom-field IDs and preserve Scrum's selected estimate field. Browser
 regression coverage exports the resulting boards back to Jira and verifies
-the original numeric seconds. This preserves time totals, not
-individual worklog entries or all Jira Scrum data.
+the original numeric seconds. Jira worklogs with an available start timestamp
+retain its time and timezone in their WeKan time entry and in Jira JSON or
+API export. The time entry displays that timestamp; changing its day clears it
+and a later Jira export uses midnight on the new day. Native WeKan board
+export preserves the time total, not the individual worklog entries. Not all
+Jira Scrum data is preserved.
 
 #### Explicit Scrum estimate mapping
 
@@ -1033,6 +1064,14 @@ Through the REST API (`POST /api/boards/import/<source>`), send the same as
   `jira-scrum-import.e2e.js`, `duplicate-dependencies.e2e.js` (Jira duplicate
   links through native board transfer), and the `list-sync-*.e2e.js` cases
   for Sync, all in `tests/playwright/specs/`.
+- The optional live tests in `api-import.e2e.js` use
+  `WEKAN_LIVE_JIRA_URL`, `WEKAN_LIVE_JIRA_PROJECT`, and
+  `WEKAN_LIVE_JIRA_TOKEN`. The restricted-record test additionally requires
+  `WEKAN_LIVE_JIRA_MUTATION=1`, a loopback URL, and a disposable Jira
+  project with a Task issue type and an Administrators role. It creates and
+  deletes a test issue, comment and worklog; do not run it on production.
+  The WeKan test server must allow the Jira loopback host for API import and
+  List Sync. These checks do not establish that WeKan preserves Jira permissions.
 
 ## Commits
 

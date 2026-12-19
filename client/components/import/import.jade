@@ -25,7 +25,7 @@ template(name="import")
             li.import-report-row(class="{{#if ok}}is-imported{{else}}is-failed{{/if}}")
               | {{name}}:
               if boardUrl
-                a(href="{{boardUrl}}") {{_ 'import-report-open-board'}}
+                a.js-import-many-open-board(href="{{boardUrl}}") {{_ 'import-report-open-board'}}
               else if ok
                 | {{_ 'import-many-imported'}}
               else

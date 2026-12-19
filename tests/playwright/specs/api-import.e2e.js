@@ -2798,6 +2798,176 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
   }
 });
 
+test('Jira API import rejects issues with restricted or unknown security', async ({ loggedInPage: page }) => {
+  let security;
+  let includeSnapshot = false;
+  let verificationRequests = 0;
+  const updated = '2026-12-19T10:00:00.000+0000';
+  const upstream = http.createServer((req, res) => {
+    if (req.headers.authorization !== 'Bearer jira-visibility-fixture') return res.writeHead(401).end();
+    const requestUrl = new URL(req.url, 'http://localhost');
+    const pathname = requestUrl.pathname;
+    let body;
+    if (pathname === '/rest/api/2/project') body = [{ key: 'DEMO', name: 'Visibility project' }];
+    if (pathname === '/rest/api/2/search') {
+      const verifying = requestUrl.searchParams.get('jql').includes('level IS EMPTY');
+      if (verifying) verificationRequests += 1;
+      body = { startAt: 0, total: 1, issues: [{ id: '1', key: 'DEMO-1',
+        fields: { summary: 'Visibility test issue', ...(includeSnapshot ? { updated } : {}),
+          ...(!verifying && security !== undefined ? { security } : {}) } }] };
+    }
+    if (pathname === '/rest/api/2/project/DEMO') body = { key: 'DEMO', name: 'Visibility project', projectTypeKey: 'software' };
+    res.writeHead(body ? 200 : 404, { 'Content-Type': 'application/json' }).end(JSON.stringify(body || {}));
+  });
+  const url = await listenReachable(upstream);
+  let boardId;
+  try {
+    await navigateInApp(page, '/import/jira');
+    await page.locator('#api-import-url').fill(url);
+    await page.locator('#api-import-token').fill('jira-visibility-fixture');
+    await page.locator('.js-api-import-list').click();
+    await page.locator('.js-api-import-item').selectOption({ label: 'Visibility project' });
+    for (const value of [undefined, { id: '1' }]) {
+      security = value;
+      await page.locator('.js-api-import-fetch').click();
+      await expect(page.locator('.js-api-import-message')).toContainText('cannot preserve their visibility');
+      await expect(page.locator('#import-textarea')).not.toHaveValue(/Visibility test issue/);
+    }
+    security = null;
+    await page.locator('.js-api-import-fetch').click();
+    await expect(page.locator('#import-textarea')).toHaveValue(/Visibility test issue/);
+    await page.locator('#api-import-token').fill('jira-visibility-fixture');
+    security = undefined;
+    includeSnapshot = true;
+    await page.locator('#import-textarea').fill('');
+    await page.locator('.js-api-import-fetch').click();
+    await expect(page.locator('#import-textarea')).toHaveValue(/"security":null/);
+    expect(verificationRequests).toBe(1);
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    boardId = page.url().match(/\/b\/([^/]+)/)[1];
+    expect(db.findOne('cards', { boardId, title: '[DEMO-1] Visibility test issue' })).toBeTruthy();
+  } finally {
+    await new Promise(resolve => upstream.close(resolve));
+    if (boardId) db.cleanup({ boardIds: [boardId] });
+  }
+});
+
+test('Jira Data Center live import and Sync verify omitted issue security', async ({ loggedInPage: page }) => {
+  const { WEKAN_LIVE_JIRA_URL: url, WEKAN_LIVE_JIRA_TOKEN: token, WEKAN_LIVE_JIRA_PROJECT: project } = process.env;
+  test.skip(!url || !token || !project, 'Set the Jira Data Center live-test URL, token and project.');
+  let boardId;
+  let listId;
+  try {
+    await navigateInApp(page, '/import/jira');
+    for (const toggle of await page.locator('.js-import-part-toggle').all()) {
+      const wanted = await toggle.getAttribute('data-field') === 'description';
+      const checked = await toggle.locator('.materialCheckBox').evaluate(element => element.classList.contains('is-checked'));
+      if (wanted !== checked) await toggle.click();
+    }
+    await page.locator('#api-import-url').fill(url);
+    await page.evaluate(value => {
+      const input = document.querySelector('#api-import-token');
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, token);
+    await page.locator('.js-api-import-list').click();
+    await page.locator('.js-api-import-item').selectOption(project);
+    await page.locator('.js-api-import-fetch').click();
+    await expect(page.locator('#import-textarea')).not.toHaveValue('');
+    const data = JSON.parse(await page.locator('#import-textarea').inputValue());
+    expect(data.issues.length).toBeGreaterThan(0);
+    expect(data.issues.every(issue => issue.fields.security === null)).toBe(true);
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    boardId = page.url().match(/\/b\/([^/]+)/)[1];
+    expect(db.countDocuments('cards', { boardId })).toBeGreaterThan(0);
+    listId = db.findOne('lists', { boardId })._id;
+    const result = await page.evaluate(async ({ listId, url, token, project }) => {
+      await Meteor.callAsync('setListSyncSource', listId,
+        { type: 'jira', url, token, projectKey: project, fields: ['title'] });
+      return Meteor.callAsync('syncListNow', listId);
+    }, { listId, url, token, project });
+    expect(result.error).toBeUndefined();
+  } finally {
+    if (listId) db.deleteMany('listSyncCredentials', { listId });
+    if (boardId) db.cleanup({ boardIds: [boardId] });
+  }
+});
+
+test('Jira Data Center live import refuses restricted comments and worklogs', async ({ loggedInPage: page }) => {
+  const { WEKAN_LIVE_JIRA_URL: url, WEKAN_LIVE_JIRA_TOKEN: token, WEKAN_LIVE_JIRA_PROJECT: project,
+    WEKAN_LIVE_JIRA_MUTATION: mutation } = process.env;
+  test.skip(!url || !token || !project || mutation !== '1',
+    'Set the live Jira test variables and WEKAN_LIVE_JIRA_MUTATION=1 for disposable issue tests.');
+  const origin = new URL(url);
+  if (!['http:', 'https:'].includes(origin.protocol) || !['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname) ||
+      origin.username || origin.password) throw new Error('The Jira mutation test requires a loopback URL.');
+  const jira = async (path, method = 'GET', body) => {
+    const response = await fetch(new URL(path, origin), {
+      method,
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'Content-Type': 'application/json' },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    if (!response.ok) throw new Error(`Jira fixture ${method} failed with status ${response.status}`);
+    return response.status === 204 ? null : response.json();
+  };
+  let issueId;
+  try {
+    const metadata = await jira(`/rest/api/2/project/${encodeURIComponent(project)}`);
+    const issueType = metadata.issueTypes?.find(item => item.name === 'Task' && !item.subtask);
+    if (!issueType?.id) throw new Error('The Jira test project needs a Task issue type.');
+    const created = await jira('/rest/api/2/issue', 'POST', { fields: {
+      project: { key: project }, issuetype: { id: issueType.id }, summary: `WeKan visibility test ${Date.now()}`,
+    } });
+    if (!/^[1-9]\d*$/.test(created.id || '')) throw new Error('Jira did not return a valid test issue ID.');
+    issueId = created.id;
+    const comment = await jira(`/rest/api/2/issue/${issueId}/comment`, 'POST', {
+      body: 'Restricted test comment', visibility: { type: 'role', value: 'Administrators' },
+    });
+    expect(comment.visibility).toMatchObject({ type: 'role', value: 'Administrators' });
+    const before = db.countDocuments('boards', {});
+    await navigateInApp(page, '/import/jira');
+    for (const toggle of await page.locator('.js-import-part-toggle').all()) {
+      const wanted = ['description', 'comments', 'dates'].includes(await toggle.getAttribute('data-field'));
+      const checked = await toggle.locator('.materialCheckBox').evaluate(element => element.classList.contains('is-checked'));
+      if (wanted !== checked) await toggle.click();
+    }
+    await page.locator('#api-import-url').fill(url);
+    await page.evaluate(value => {
+      const input = document.querySelector('#api-import-token');
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, token);
+    await page.locator('.js-api-import-list').click();
+    await page.locator('.js-api-import-item').selectOption(project);
+    await page.locator('.js-api-import-fetch').click();
+    await expect(page.locator('.js-api-import-message')).toContainText('cannot preserve their visibility');
+    await expect(page.locator('#import-textarea')).not.toHaveValue(/Restricted test comment/);
+    expect(db.countDocuments('boards', {})).toBe(before);
+
+    await jira(`/rest/api/2/issue/${issueId}/comment/${encodeURIComponent(comment.id)}`, 'DELETE');
+    const worklog = await jira(`/rest/api/2/issue/${issueId}/worklog`, 'POST', {
+      comment: 'Restricted test worklog', timeSpentSeconds: 60,
+      started: new Date().toISOString().replace('Z', '+0000'),
+      visibility: { type: 'role', value: 'Administrators' },
+    });
+    expect(worklog.visibility).toMatchObject({ type: 'role', value: 'Administrators' });
+    const result = await page.evaluate(async ({ url, token, project }) => {
+      try {
+        await Meteor.callAsync('apiImportFetch', 'jira', { url, token }, project, ['description', 'comments', 'dates']);
+        return null;
+      } catch (error) {
+        return error.reason || error.message;
+      }
+    }, { url, token, project });
+    expect(result).toContain('cannot preserve their visibility');
+    expect(db.countDocuments('boards', {})).toBe(before);
+  } finally {
+    if (issueId) await jira(`/rest/api/2/issue/${issueId}`, 'DELETE');
+  }
+});
+
 test('Jira Data Center API imports project role descriptions without copying actors', async ({ loggedInPage: page, request, user }) => {
   const role = { id: 20, name: 'Release reviewers', description: 'Review releases' };
   const path = '/rest/api/2/project/84';

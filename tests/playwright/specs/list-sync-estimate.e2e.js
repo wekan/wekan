@@ -9,7 +9,7 @@ test.beforeAll(async () => {
   server = http.createServer((_req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ startAt: 0, total: 1, issues: [{ key: 'EST-1', fields: {
-      summary: 'Estimated task', description: '', status: { name: 'Open' },
+      summary: 'Estimated task', description: '', status: { name: 'Open' }, security: null,
       ...(value === undefined ? {} : { customfield_100: value }),
     } }] }));
   });

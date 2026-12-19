@@ -30,7 +30,7 @@ test.beforeAll(async () => {
       res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 14, subject: 'Planned work', ...openProjectFields }] } }));
       return;
     }
-    res.end(JSON.stringify({ startAt: 0, total: 1, issues: [{ key: 'TIME-1', fields: { summary: 'Time estimates', ...fields } }] }));
+    res.end(JSON.stringify({ startAt: 0, total: 1, issues: [{ key: 'TIME-1', fields: { summary: 'Time estimates', security: null, ...fields } }] }));
   });
   // Where WeKan can reach it, in Docker on macOS too (helpers/reachable-server.cjs).
   base = await listenReachable(server);

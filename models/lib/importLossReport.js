@@ -23,7 +23,8 @@ export function importLossReport({ source, warnings = [], unsupported = [] } = {
     .filter(e => e && (e.path || e.reason));
   if (!entries.length) return null;
   const notImported = entries.filter(e => e.kind === 'not imported').length;
-  const listed = entries.slice(0, MAX_LISTED).map(e => `${clip(e.path)} ${clip(e.reason)}`.trim());
+  const ordered = [...entries.filter(e => e.priority === true), ...entries.filter(e => e.priority !== true)];
+  const listed = ordered.slice(0, MAX_LISTED).map(e => `${clip(e.path)} ${clip(e.reason)}`.trim());
   const more = entries.length - listed.length;
   const detail = `${clip(source || 'import')}: ${notImported} not imported, ${entries.length - notImported} warning(s). `
     + listed.join('; ') + (more > 0 ? `; and ${more} more` : '');

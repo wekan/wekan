@@ -31,6 +31,7 @@ let jiraVoteCount;
 let jiraWatchCount;
 let jiraSourceUpdated;
 let jiraSourceStatus;
+let jiraIssueSecurity;
 let jiraEnvironment, ignoreJiraEnvironmentEdit;
 let cardScopeTitles, includeSecondCommentIssue, cardScopeAuthorizations;
 let jiraVoters;
@@ -1122,6 +1123,9 @@ test.beforeAll(async () => {
       if (writableJiraIssue?.denyStartDateEditMetadata) return res.writeHead(404).end();
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         fields: { customfield_105: { schema: { type: 'date' }, operations: ['set'], required: false },
+          customfield_100: { schema: { type: 'number' }, operations: ['set'], required: false },
+          duedate: { schema: { type: 'date' }, operations: ['set'], required: false },
+          timetracking: { operations: ['edit'] },
           ...(writableJiraIssue?.peopleEditMetadata || {}),
           ...(writableJiraIssue?.fixVersionOptions ? { fixVersions: {
             operations: ['set'], required: false, allowedValues: writableJiraIssue.fixVersionOptions,
@@ -1230,6 +1234,12 @@ test.beforeAll(async () => {
     if (jiraServicePosts && url.pathname === '/rest/api/2/issue/903') {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         id: '903', key: 'DESK-1', fields: { project: { key: 'DESK' }, security: null },
+      }));
+      return;
+    }
+    if (jiraServicePosts && url.pathname === '/rest/api/2/issue/905') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        id: '905', key: 'DESK-2', fields: { project: { key: 'DESK' }, security: { id: '1' } },
       }));
       return;
     }
@@ -1408,14 +1418,14 @@ test.beforeAll(async () => {
       const requested = url.searchParams.get('fields')?.split(',').includes('environment');
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         startAt: 0, total: 1, issues: [{ id: '904', key: 'ENVIRONMENT-1',
-          fields: { summary: 'Environment', ...(requested ? { environment: jiraEnvironment } : {}) } }],
+          fields: { summary: 'Environment', security: null, ...(requested ? { environment: jiraEnvironment } : {}) } }],
       }));
       return;
     }
     if (project === 'LABELWRITE' && jiraLabelWriteFixture) {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         startAt: 0, total: 1, issues: [{ id: '902', key: 'LABELWRITE-1',
-          fields: { summary: jiraLabelWriteFixture.summary || 'Labels', labels: jiraLabelWriteFixture.search, priority: jiraLabelWriteFixture.priority,
+          fields: { summary: jiraLabelWriteFixture.summary || 'Labels', security: null, labels: jiraLabelWriteFixture.search, priority: jiraLabelWriteFixture.priority,
             ...jiraLabelWriteFixture.options } }],
       }));
       return;
@@ -1454,7 +1464,7 @@ test.beforeAll(async () => {
       issues[0].fields.security = null;
     }
     if (project === 'CARDSCOPE' && issues.length) issues.push({ key: 'SAME-2', fields: { summary: cardScopeTitles?.[1] || 'Other issue' } });
-    if (project === 'DESK') issues.push({ key: 'DESK-2', fields: { summary: 'Second service issue' } });
+    if (project === 'DESK') issues.push({ id: '905', key: 'DESK-2', fields: { summary: 'Second service issue' } });
     if (project === 'COMMENTS') {
       issues[0].id = '880';
       issues[0].fields.security = null;
@@ -1492,6 +1502,10 @@ test.beforeAll(async () => {
     if (project === 'SCOPED') issues.push({ key: 'SAME-2', fields: {
       summary: 'Hidden source title', description: 'Hidden source description', status: { name: 'Open' },
     } });
+    for (const issue of issues) {
+      if (!Object.hasOwn(issue.fields, 'security')) issue.fields.security = null;
+    }
+    if (project === 'SECURITY') issues[0].fields.security = jiraIssueSecurity ?? null;
     const respond = () => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ startAt: 0, total: issues.length, issues }));
@@ -5428,7 +5442,7 @@ test('card and swimlane Sync can select an independent linked Jira server and pr
       return;
     }
     res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-      startAt: 0, total: 1, issues: [{ key: 'SAME-1', fields: { summary, description: '', environment, customfield_10100: estimate } }],
+      startAt: 0, total: 1, issues: [{ key: 'SAME-1', fields: { summary, description: '', environment, customfield_10100: estimate, security: null } }],
     }));
   });
   const alternateUrl = await listenReachable(alternate);
@@ -6136,8 +6150,10 @@ test('Jira List Sync maps visible assignee emails to verified board members', as
     writableJiraIssue.fields.assignee = assignee;
     await call(page, 'syncListNow', listId);
     writableJiraIssue.fields.security = { id: '42' };
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ jiraPeopleUpdated: 1 });
-    expect(card().members).toEqual([]);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({
+      error: expect.stringContaining('cannot preserve their visibility'),
+    });
+    expect(card()).toMatchObject({ members: [user.id], jiraSyncedMemberIds: [user.id] });
   } finally {
     writableJiraIssue = undefined;
     db.deleteMany('listSyncCredentials', { listId });
@@ -6178,6 +6194,26 @@ test('Jira List Sync shows mapped voter identities and preserves local votes', a
     await expect(voterNames).toHaveCount(0);
   } finally {
     jiraVoters = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira List Sync stops before changing cards when issue security is restricted', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const config = { type: 'jira', url: base, projectKey: 'SECURITY', token: 'fixture', fields: ['title'] };
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  await call(page, 'setListSyncSource', listId, config);
+  try {
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const card = db.findOne('cards', { listId, syncExternalId: 'SAME-1' });
+    jiraIssueSecurity = { id: '1' };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({
+      error: expect.stringContaining('cannot preserve their visibility'),
+    });
+    expect(db.findOne('cards', { _id: card._id }).title).toBe(card.title);
+  } finally {
+    jiraIssueSecurity = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

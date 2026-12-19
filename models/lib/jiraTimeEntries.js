@@ -11,6 +11,7 @@
 // Pure, no Meteor: tests/jiraServerImport.test.cjs.
 
 const { MAX_HOURS, sumHours } = require('./timeEntries');
+const { validJiraResolutionTimestamp } = require('./jiraSyncTextFields');
 
 const round = n => Math.round(n * 10000) / 10000;
 
@@ -28,6 +29,8 @@ function jiraTimeEntries(worklogs, members = {}, spentTime) {
       hours,
       date: w.day || null,
       source: 'manual',
+      ...(validJiraResolutionTimestamp(w.started) && w.started.slice(0, 10) === w.day
+        ? { jiraStartedAt: w.started } : {}),
       ...(userId ? { userId } : {}),
       ...(note ? { note } : {}),
     });
@@ -37,4 +40,9 @@ function jiraTimeEntries(worklogs, members = {}, spentTime) {
   return entries;
 }
 
-module.exports = { jiraTimeEntries };
+function jiraWorklogStarted(entry) {
+  return validJiraResolutionTimestamp(entry.jiraStartedAt) && entry.jiraStartedAt.slice(0, 10) === entry.date
+    ? entry.jiraStartedAt : `${entry.date}T00:00:00.000+0000`;
+}
+
+module.exports = { jiraTimeEntries, jiraWorklogStarted };

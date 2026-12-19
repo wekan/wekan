@@ -7,6 +7,12 @@ import { jiraProjectIdentity, jiraProjectAvatars, jiraProjectClassification, jir
 import { jiraProjectStatuses } from '../jiraProjectStatuses.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 import { validJiraResolutionTimestamp } from '../jiraSyncTextFields.js';
+import {
+  assertJiraImportVisibility,
+  JiraImportVisibilityError,
+  jiraCommentHasNoKnownRestriction,
+  verifyJiraDataCenterIssueSecurity,
+} from '../jiraImportVisibility.js';
 
 const MAX_PAGES = 200;
 const MAX_ISSUES = 20000;
@@ -387,6 +393,9 @@ export async function readJiraSyncComments(get, version, projectKey, result, exp
     throw new Error('Invalid Jira project key');
   }
   if (!result.issues.length) return result;
+  if (result.issues.some(issue => issue?.fields?.security !== null)) {
+    throw new Error('Jira comment sync contains restricted issues or cannot verify their visibility. WeKan cannot preserve their visibility permissions; the sync was not performed.');
+  }
   const base = `/rest/api/${version}`;
   const project = await get(`${base}/project/${projectKey}`);
   if (typeof project?.key !== 'string' || project.key.toUpperCase() !== projectKey.toUpperCase() ||
@@ -401,13 +410,10 @@ export async function readJiraSyncComments(get, version, projectKey, result, exp
         !/^[1-9]\d*$/.test(issue.key.slice(prefix.length))) {
       throw new Error('Unexpected Jira comment source issue');
     }
-    let comments = [];
-    if (!issue.fields?.security) {
-      comments = project.projectTypeKey === 'service_desk'
-        ? await readJiraServiceRequestComments(get, issue.key)
-        : (await issueRecords(get, `${base}/issue/${issue.key}/comment`, 'comments',
-          expandProperties && version === 3 ? '&expand=properties' : '')).comments;
-    }
+    const comments = project.projectTypeKey === 'service_desk'
+      ? await readJiraServiceRequestComments(get, issue.key)
+      : (await issueRecords(get, `${base}/issue/${issue.key}/comment`, 'comments',
+        expandProperties && version === 3 ? '&expand=properties' : '')).comments;
     if (comments === undefined) {
       issues.push({ ...issue, syncComments: undefined });
       continue;
@@ -415,7 +421,7 @@ export async function readJiraSyncComments(get, version, projectKey, result, exp
     count += comments.length;
     if (count > MAX_ISSUES) throw new Error('Jira comment sync limit exceeded');
     if (comments.some(comment => !/^[1-9]\d*$/.test(comment.id))) throw new Error('Invalid Jira comment ID');
-    issues.push({ ...issue, syncComments: comments.filter(comment => !comment.visibility && comment.jsdPublic !== false) });
+    issues.push({ ...issue, syncComments: comments.filter(jiraCommentHasNoKnownRestriction) });
   }
   return { ...result, issues, commentProjectType: project.projectTypeKey };
 }
@@ -579,6 +585,46 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     if (includeLinks && !Array.isArray(issue.remotelinks) && !Array.isArray(issue.remoteLinks)) {
       const result = await readOptionalIssueDetail(get, `${issuePath}/remotelink`);
       if (Array.isArray(result)) issue.remotelinks = result;
+    }
+  }
+  assertJiraImportVisibility({ issues });
+  const issuesWithComments = includeComments
+    ? issues.filter(issue => issue.fields?.comment?.comments?.length) : [];
+  if (issuesWithComments.length) {
+    const projectPath = `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}`;
+    let project = await readOptionalIssueDetail(get, projectPath);
+    let identity = jiraProjectIdentity(project);
+    if (identity && identity.key.toUpperCase() !== projectKey.toUpperCase() &&
+        !identity.previousKeys?.includes(projectKey.toUpperCase()) && !cloud) {
+      const expanded = await readOptionalIssueDetail(get, projectPath + '?expand=projectKeys');
+      const expandedIdentity = jiraProjectIdentity(expanded);
+      if (expandedIdentity?.key.toUpperCase() === identity.key.toUpperCase() &&
+          (!identity.id || !expandedIdentity.id || identity.id === expandedIdentity.id)) {
+        project = expanded;
+        identity = expandedIdentity;
+      }
+    }
+    if (!identity || (identity.key.toUpperCase() !== projectKey.toUpperCase() &&
+        !identity.previousKeys?.includes(projectKey.toUpperCase())) ||
+        !['software', 'business', 'service_desk'].includes(project.projectTypeKey)) {
+      throw new JiraImportVisibilityError();
+    }
+    if (project.projectTypeKey === 'service_desk') {
+      const prefix = `${project.key.toUpperCase()}-`;
+      for (const issue of issuesWithComments) {
+        const key = typeof issue.key === 'string' ? issue.key.toUpperCase() : '';
+        if (!key.startsWith(prefix) || !/^[1-9]\d{0,19}$/.test(key.slice(prefix.length))) {
+          throw new JiraImportVisibilityError();
+        }
+        const publicComments = await readJiraServiceRequestComments(get, issue.key);
+        const publicIds = new Set((publicComments || [])
+          .filter(jiraCommentHasNoKnownRestriction)
+          .map(comment => comment.id));
+        if (!publicComments || issue.fields.comment.comments.some(comment =>
+          typeof comment?.id !== 'string' || !publicIds.has(comment.id))) {
+          throw new JiraImportVisibilityError();
+        }
+      }
     }
   }
   let historyIssues = includeComments || includeScrumHistory(fields)
@@ -1192,6 +1238,10 @@ export async function fetch(credentials, id, request, fields) {
     schema ??= response.schema;
     for (const issue of response.issues) {
       if (typeof issue?.key !== 'string' || !issue.key.trim() || keys.has(issue.key)) throw new Error('Invalid or repeated Jira issue');
+      if (!issue.fields || typeof issue.fields !== 'object' ||
+          ((cloud || Object.hasOwn(issue.fields, 'security')) && issue.fields.security !== null)) {
+        throw new JiraImportVisibilityError();
+      }
       if (issue.id != null) {
         const id = String(issue.id);
         if (ids.has(id)) throw new Error('Repeated Jira issue ID during pagination');
@@ -1202,7 +1252,10 @@ export async function fetch(credentials, id, request, fields) {
       if (issues.length > MAX_ISSUES) throw new Error('Jira issue limit exceeded');
     }
     if (!cloud) {
-      if (issues.length === total) return completeIssueRecords({ issues, names, schema }, get, cloud, fields, id);
+      if (issues.length === total) {
+        const verified = await verifyJiraDataCenterIssueSecurity(get, issues);
+        return completeIssueRecords({ issues: verified, names, schema }, get, cloud, fields, id);
+      }
       if (issues.length > total || !response.issues.length) throw new Error('Incomplete Jira issue pagination');
       continue;
     }

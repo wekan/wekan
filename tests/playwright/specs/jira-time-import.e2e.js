@@ -118,6 +118,57 @@ test('Jira import section controls exclude estimates and spent time independentl
  }finally{for(const id of ids){db.deleteMany('customFields',{boardIds:id});db.cleanup({boardIds:[id]});}}
 });
 
+test('Jira worklog start time is displayed and round-trips until its day changes', async ({ loggedInPage: page, request, user }) => {
+  const started = '2028-02-29T23:15:40.123+0530';
+  const source = { issues: [{ key: 'TIME-1', fields: {
+    summary: 'Worklog timestamp', status: { name: 'Open' }, timespent: 3600,
+    worklog: { total: 1, worklogs: [{ started, timeSpentSeconds: 3600, author: { name: user.username } }] },
+  } }] };
+  let boardId;
+  try {
+    boardId = await page.evaluate(input => Meteor.callAsync('importBoard', input, { membersMode: 'me' }, 'jira'), source);
+    const board = db.findOne('boards', { _id: boardId });
+    const card = db.findOne('cards', { boardId });
+    const entry = db.findOne('timeEntries', { boardId, cardId: card._id });
+    expect(entry.jiraStartedAt).toBe(started);
+    db.updateOne('boards', { _id: boardId }, { $set: { allowsSpentTime: true } });
+    await navigateInApp(page, `/b/${boardId}/${board.slug}/${card._id}`);
+    const section = page.locator('[data-card-section="time"]');
+    await expect(section).toBeVisible();
+    const menu = page.locator('.js-section-spent-time');
+    if (!await menu.isVisible() && await section.locator('.js-toggle-card-section').getAttribute('aria-expanded') === 'false') {
+      await section.locator('.js-toggle-card-section').click();
+    }
+    await menu.click();
+    await expect(page.locator('.time-entry-source-timestamp')).toHaveText(started);
+    const jiraUrl = `/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`;
+    const exported = async () => {
+      const response = await request.get(jiraUrl);
+      expect(response.status()).toBe(200);
+      return (await response.json()).issues[0].fields.worklog.worklogs[0].started;
+    };
+    expect(await exported()).toBe(started);
+    await page.locator(`.js-time-entry-edit[data-id="${entry._id}"]`).click();
+    const form = page.locator('.js-time-entry-add');
+    await form.locator('[name="hours"]').fill('2');
+    await form.locator('button[type="submit"]').click();
+    await expect.poll(() => db.findOne('timeEntries', { _id: entry._id }).hours).toBe(2);
+    expect(await exported()).toBe(started);
+    await page.locator(`.js-time-entry-edit[data-id="${entry._id}"]`).click();
+    await form.locator('[name="date"]').fill('2028-03-01');
+    await form.locator('button[type="submit"]').click();
+    await expect.poll(() => db.findOne('timeEntries', { _id: entry._id }).date).toBe('2028-03-01');
+    expect(db.findOne('timeEntries', { _id: entry._id }).jiraStartedAt).toBeUndefined();
+    expect(await exported()).toBe('2028-03-01T00:00:00.000+0000');
+  } finally {
+    if (boardId) {
+      db.deleteMany('timeEntries', { boardId });
+      db.deleteMany('customFields', { boardIds: boardId });
+      db.cleanup({ boardIds: [boardId] });
+    }
+  }
+});
+
 
 test('Jira keeps votes and affected versions in their original JSON fields', async ({ loggedInPage: page, request, user }) => {
   const ids = [];

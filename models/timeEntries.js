@@ -17,6 +17,7 @@ TimeEntries.attachSchema(new SimpleSchema({
   hours: { type: Number, min: -10000, max: 10000 },
   note: { type: String, optional: true, max: 500 },
   source: { type: String, allowedValues: ['manual', 'card', 'legacy'] },
+  jiraStartedAt: { type: String, optional: true, max: 40 },
   // The invoice the entry is on (server/billing.js); absent while not invoiced.
   invoiceId: { type: String, optional: true },
   // A board admin's decision, when the board approves time before billing it

@@ -138,10 +138,19 @@ async function readJiraPostgresProject(config, project) {
       JOIN public.project p ON p.id = i.project
       WHERE p.pkey = $1 AND a.actiontype = 'comment'
         AND (a.actionlevel IS NOT NULL OR a.rolelevel IS NOT NULL)`, project);
+    const restrictedWorklogs = await count(client, `
+      SELECT count(*)::text AS count FROM public.worklog w
+      JOIN public.jiraissue i ON i.id = w.issueid
+      JOIN public.project p ON p.id = i.project
+      WHERE p.pkey = $1 AND i.security IS NULL
+        AND (w.grouplevel IS NOT NULL OR w.rolelevel IS NOT NULL)`, project);
     const projects = await pages(client, `SELECT p.id::text AS id, p.pkey AS key, p.pname AS name,
       p.description, p.url, p.projecttype AS "projectTypeKey"
       FROM public.project p WHERE p.pkey = $1 ORDER BY p.id LIMIT $2 OFFSET $3`, project, budget, 1);
     if (projects.length !== 1) throw new Error('Jira project was not found.');
+    if (!['software', 'business'].includes(projects[0].projectTypeKey)) {
+      throw new Error('Jira database import cannot verify comment visibility for this project type.');
+    }
     const roles = await pages(client, `SELECT r.id::text AS id, r.name, r.description
       FROM public.projectrole r
       WHERE EXISTS (SELECT 1 FROM public.project p WHERE p.pkey = $1)
@@ -150,6 +159,8 @@ async function readJiraPostgresProject(config, project) {
       SELECT i.id::text AS id, p.pkey || '-' || i.issuenum AS key, i.summary, i.description, i.environment,
         i.created, i.updated,
         i.duedate::date::text AS duedate, i.timeoriginalestimate, i.timeestimate, i.timespent,
+        EXISTS (SELECT 1 FROM public.worklog w WHERE w.issueid = i.id
+          AND (w.grouplevel IS NOT NULL OR w.rolelevel IS NOT NULL)) AS "hasRestrictedWorklogs",
         i.reporter, i.assignee, i.creator, i.security::text AS security, i.archived,
         i.votes, i.watches, s.id AS statusid, s.pname AS status, t.id AS issuetypeid, t.pname AS issuetype,
         pr.id AS priorityid, pr.pname AS priority, r.id AS resolutionid, r.pname AS resolution
@@ -173,8 +184,10 @@ async function readJiraPostgresProject(config, project) {
         assignee: row.assignee ? { name: row.assignee } : null,
         creator: row.creator ? { name: row.creator } : null,
         created: row.created, updated: row.updated, duedate: row.duedate,
-        timeoriginalestimate: row.timeoriginalestimate, timeestimate: row.timeestimate,
-        timespent: row.timespent, votes: { votes: row.votes }, watches: { watchCount: row.watches },
+        timeoriginalestimate: row.timeoriginalestimate,
+        timeestimate: row.hasRestrictedWorklogs ? null : row.timeestimate,
+        timespent: row.hasRestrictedWorklogs ? 0 : row.timespent,
+        votes: { votes: row.votes }, watches: { watchCount: row.watches },
         labels: [], components: [], fixVersions: [], versions: [], issuelinks: [],
         comment: { comments: [] }, worklog: { worklogs: [] }, attachment: [],
       },
@@ -204,10 +217,22 @@ async function readJiraPostgresProject(config, project) {
       w.startdate AS started
       FROM public.worklog w JOIN public.jiraissue i ON i.id = w.issueid
       JOIN public.project p ON p.id = i.project
-      WHERE p.pkey = $1 AND i.security IS NULL ORDER BY w.id LIMIT $2 OFFSET $3`);
+      WHERE p.pkey = $1 AND i.security IS NULL
+        AND w.grouplevel IS NULL AND w.rolelevel IS NULL ORDER BY w.id LIMIT $2 OFFSET $3`);
     for (const row of worklogs) issue(row).fields.worklog.worklogs.push({
       author: row.author ? { name: row.author } : null, comment: row.body, started: row.started, timeSpentSeconds: row.timeworked,
     });
+    const { MAX_HOURS } = require('../../models/lib/timeEntries');
+    for (const row of issueRows) {
+      if (!row.hasRestrictedWorklogs) continue;
+      const fields = byId.get(row.id).fields;
+      const seconds = fields.worklog.worklogs.reduce((sum, worklog) => {
+        const value = worklog.timeSpentSeconds;
+        return Number.isSafeInteger(value) && value > 0 && value / 3600 <= MAX_HOURS ? sum + value : sum;
+      }, 0);
+      if (!Number.isSafeInteger(seconds)) throw new Error('Jira public worklog total exceeds the supported range.');
+      fields.timespent = seconds;
+    }
     const names = {};
     const custom = await related(`SELECT v.issue::text AS issue, v.customfield::text AS field, c.cfname AS name,
       v.numbervalue, v.textvalue, v.stringvalue, v.datevalue::text AS datevalue, o.customvalue AS option
@@ -317,7 +342,8 @@ async function readJiraPostgresProject(config, project) {
       },
     }, issues, names, jiraPostgresExport: true,
       jiraPostgresRestrictedIssues: restrictedIssues,
-      jiraPostgresRestrictedComments: restrictedComments };
+      jiraPostgresRestrictedComments: restrictedComments,
+      jiraPostgresRestrictedWorklogs: restrictedWorklogs };
   });
 }
 

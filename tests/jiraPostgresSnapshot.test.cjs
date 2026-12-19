@@ -19,7 +19,9 @@ class FakeClient {
       return { rows: [{ read_only: 'on', ...scenario.role }] };
     }
     if (sql.includes('SELECT count(*)::text AS count')) {
-      return { rows: [{ count: String(scenario.counts?.[sql.includes('public.jiraaction') ? 'comments' : 'issues'] || 0) }] };
+      const kind = sql.includes('public.jiraaction') ? 'comments'
+        : sql.includes('public.worklog') ? 'worklogs' : 'issues';
+      return { rows: [{ count: String(scenario.counts?.[kind] || 0) }] };
     }
     if (sql.includes("e.property_key = 'jira.version'")) {
       return { rows: [{ propertyvalue: scenario.version || '12.0.0' }] };
@@ -88,7 +90,7 @@ async function main() {
   await assert.rejects(readJiraPostgresProject(config, "ABC' OR true --"), /Invalid Jira project key/);
   scenario = { rows: sql => sql.includes('FROM public.projectrole r') ? []
     : sql.includes('FROM public.project p WHERE p.pkey')
-      ? [{ key: 'ABC', name: 'Empty project' }] : [] };
+      ? [{ key: 'ABC', name: 'Empty project', projectTypeKey: 'software' }] : [] };
   const project = await readJiraPostgresProject(config, 'ABC');
   assert.equal(project.board.name, 'Empty project');
   assert.deepEqual(project.issues, []);
@@ -98,7 +100,15 @@ async function main() {
   assert.ok(pageQueries.every(q => q.params[0] === 'ABC' && !q.sql.includes("'ABC'")));
   assert.ok(pageQueries.every(q => !q.sql.includes('AT TIME ZONE')));
 
-  scenario = { counts: { issues: 1, comments: 1 }, rows: sql => {
+  for (const projectTypeKey of ['service_desk', undefined]) {
+    scenario = { rows: sql => sql.includes('FROM public.project p WHERE p.pkey')
+      ? [{ key: 'ABC', name: 'Example', projectTypeKey }] : [] };
+    await assert.rejects(readJiraPostgresProject(config, 'ABC'), /cannot verify comment visibility/);
+    assert.ok(!clients.at(-1).queries.some(q => q.sql.includes('FROM public.jiraaction a') &&
+      !q.sql.includes('SELECT count(*)::text AS count')));
+  }
+
+  scenario = { counts: { issues: 1, comments: 1, worklogs: 2 }, rows: sql => {
     if (sql.includes('FROM public.projectrole r')) return [{
       id: '2', name: 'Developers', description: 'Project developers',
     }];
@@ -108,8 +118,15 @@ async function main() {
     }];
     if (sql.includes('FROM public.jiraissue i JOIN public.project p')) return [{
       id: '1', key: 'ABC-1', summary: 'Task', status: 'Doing', archived: 'Y', security: null,
+      timespent: 10800, timeestimate: 7200, timeoriginalestimate: 14400, hasRestrictedWorklogs: true,
     }, {
       id: '4', key: 'ABC-4', summary: 'Restricted task', status: 'Doing', security: '7',
+    }, {
+      id: '6', key: 'ABC-6', summary: 'Unrestricted task', security: null,
+      timespent: 7200, timeestimate: 3600, timeoriginalestimate: 10800, hasRestrictedWorklogs: false,
+    }, {
+      id: '7', key: 'ABC-7', summary: 'No public worklogs', security: null,
+      timespent: 3600, timeestimate: 7200, hasRestrictedWorklogs: true,
     }].filter(row => !sql.includes('i.security IS NULL') || row.security === null);
     if (sql.includes('FROM public.label l')) return [{ issue: '1', label: 'release' }];
     if (sql.includes('FROM public.jiraaction a')) return [{
@@ -119,6 +136,15 @@ async function main() {
       issue: '1', id: '5', author: 'alice', body: 'Restricted comment', actionlevel: 'team',
       created: '2026-01-01T12:00:00Z',
     }].filter(row => !sql.includes('a.actionlevel IS NULL') || (!row.actionlevel && !row.rolelevel));
+    if (sql.includes('FROM public.worklog w')) return [{
+      issue: '1', author: 'alice', body: 'Public work', started: '2026-01-01T12:00:00Z',
+      timeworked: 3600, grouplevel: null, rolelevel: null,
+    }, {
+      issue: '1', author: 'bob', body: 'Group-only work', timeworked: 3600, grouplevel: 'team', rolelevel: null,
+    }, {
+      issue: '1', author: 'carol', body: 'Role-only work', timeworked: 3600, grouplevel: null, rolelevel: 10000,
+    }].filter(row => !sql.includes('w.grouplevel IS NULL AND w.rolelevel IS NULL')
+      || (row.grouplevel === null && row.rolelevel === null));
     if (sql.includes('FROM public.fileattachment a')) return [{
       issue: '1', id: '3', filename: 'report.txt', mimetype: 'text/plain', filesize: 10,
     }];
@@ -132,12 +158,34 @@ async function main() {
     id: '2', name: 'Developers', description: 'Project developers',
   }]);
   assert.equal(mapped.issues[0].wekanArchived, true);
-  assert.deepEqual(mapped.issues.map(row => row.key), ['ABC-1']);
+  assert.deepEqual(mapped.issues.map(row => row.key), ['ABC-1', 'ABC-6', 'ABC-7']);
   assert.deepEqual(mapped.issues[0].fields.labels, ['release']);
   assert.equal(mapped.issues[0].fields.comment.comments[0].body, 'Public comment');
+  assert.deepEqual(mapped.issues[0].fields.worklog.worklogs, [{
+    author: { name: 'alice' }, comment: 'Public work', started: '2026-01-01T12:00:00Z',
+    timeSpentSeconds: 3600,
+  }]);
+  assert.equal(mapped.issues[0].fields.timespent, 3600);
+  assert.equal(mapped.issues[0].fields.timeestimate, null);
+  assert.equal(mapped.issues[0].fields.timeoriginalestimate, 14400);
+  assert.equal(mapped.issues[1].fields.timespent, 7200);
+  assert.equal(mapped.issues[1].fields.timeestimate, 3600);
+  assert.equal(mapped.issues[2].fields.timespent, 0);
+  assert.equal(mapped.issues[2].fields.timeestimate, null);
+  const { jiraTimeTracking } = require('../models/lib/jiraTimeTracking');
+  assert.deepEqual(jiraTimeTracking(mapped.issues[0].fields), { original: 4, spent: 1 });
+  assert.deepEqual(jiraTimeTracking(mapped.issues[2].fields), { spent: 0 });
   assert.equal(mapped.issues[0].fields.attachment[0].filename, 'report.txt');
   assert.equal(mapped.jiraPostgresRestrictedIssues, 1);
   assert.equal(mapped.jiraPostgresRestrictedComments, 1);
+  assert.equal(mapped.jiraPostgresRestrictedWorklogs, 2);
+  client = clients.at(-1);
+  const restrictedWorklogCount = client.queries.find(q =>
+    q.sql.includes('SELECT count(*)::text AS count') && q.sql.includes('FROM public.worklog w'));
+  assert.match(restrictedWorklogCount.sql, /i\.security IS NULL/);
+  assert.match(restrictedWorklogCount.sql, /w\.grouplevel IS NOT NULL OR w\.rolelevel IS NOT NULL/);
+  assert.ok(client.queries.some(q => q.sql.includes('AS "hasRestrictedWorklogs"') &&
+    q.sql.includes('w.issueid = i.id') && q.sql.includes('w.grouplevel IS NOT NULL OR w.rolelevel IS NOT NULL')));
   assert.ok(client.queries.some(q => q.sql.includes('i.security IS NULL')));
   assert.ok(client.queries.some(q => q.sql.includes('a.actionlevel IS NULL')));
   assert.ok(!client.queries.some(q => /projectroleactor|audit_log|audit_item|cwd_user/i.test(q.sql)));

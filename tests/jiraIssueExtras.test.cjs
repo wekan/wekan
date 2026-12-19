@@ -191,9 +191,18 @@ async function main() {
   assert.deepEqual(jiraPageWarnings([{}]), []);
   const databaseWarnings = jiraPageWarnings({
     jiraPostgresExport: true, jiraPostgresRestrictedIssues: 1, jiraPostgresRestrictedComments: 2,
+    jiraPostgresRestrictedWorklogs: 3,
   });
   assert.match(databaseWarnings[0].reason, /bypass Jira permissions/);
-  assert.match(databaseWarnings[1].reason, /1 issue\(s\) and 2 comment\(s\)/);
+  assert.match(databaseWarnings[1].reason, /1 issue\(s\), 2 comment\(s\) and 3 worklog\(s\)/);
+  assert.match(databaseWarnings[1].reason, /were omitted/);
+  const { importLossReport } = await import('../models/lib/importLossReport.js');
+  const crowdedReport = importLossReport({
+    source: 'jira', warnings: databaseWarnings,
+    unsupported: Array.from({ length: 25 }, (_, i) => ({ path: `/issues/${i}`, reason: 'not imported' })),
+  });
+  assert.match(crowdedReport.detail, /3 worklog\(s\) were omitted/);
+  assert.match(jiraPageWarnings({ jiraPostgresExport: true, jiraPostgresRestrictedWorklogs: 1 })[1].reason, /1 worklog/);
   assert.equal(jiraPageWarnings({ jiraPostgresExport: true }).length, 1);
 
   // Negative: an issue with nothing extra yields nothing.

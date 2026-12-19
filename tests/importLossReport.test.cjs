@@ -39,6 +39,15 @@ async function main() {
   assert.match(many.detail, /; and 480 more$/);
   assert.ok(many.detail.length < 20 * 420, `detail is bounded (${many.detail.length})`);
 
+  const priority = importLossReport({
+    source: 'jira',
+    unsupported: Array.from({ length: 25 }, (_, i) => ({ path: `/issues/${i}`, reason: 'not imported' })),
+    warnings: [{ path: '/postgresql/security', reason: 'restricted worklogs omitted', priority: true }],
+  });
+  assert.match(priority.detail, /\/postgresql\/security restricted worklogs omitted/);
+  assert.match(priority.detail, /25 not imported, 1 warning/);
+  assert.match(priority.detail, /; and 6 more$/);
+
   // Both external-import creators record it after the board exists.
   const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
   const kanboard = read('models/kanboardCreator.js');

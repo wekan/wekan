@@ -136,7 +136,7 @@ Meteor.methods({
       _id: entryId, cardId: card._id, boardId: card.boardId, source: 'manual',
       invoiceId: { $exists: false }, approval: { $ne: 'approved' },
       openProjectTimeRemovedAt: { $exists: false }, openProjectSendStartedAt: { $exists: false },
-      ...exactFieldSelector(entry, ['date', 'hours', 'note', 'openProjectSentTimeEntryId', 'openProjectTimeBaseline']),
+      ...exactFieldSelector(entry, ['date', 'hours', 'note', 'jiraStartedAt', 'openProjectSentTimeEntryId', 'openProjectTimeBaseline']),
     }, {
       $set: { date, hours, ...(note ? { note } : {}),
         ...(entry.openProjectSentTimeEntryId && entry.openProjectTimeSourceKey ? { openProjectTimeEditPending: true } : {}),
@@ -144,7 +144,10 @@ Meteor.methods({
         ...(entry.openProjectSentTimeEntryId && !entry.openProjectTimeBaseline
           ? { openProjectTimeBaseline: openProjectTimeEntryBaseline(entry) } : {}),
       },
-      ...(!note ? { $unset: { note: '' } } : {}),
+      ...(!note || (entry.jiraStartedAt && date !== entry.date) ? { $unset: {
+        ...(!note ? { note: '' } : {}),
+        ...(entry.jiraStartedAt && date !== entry.date ? { jiraStartedAt: '' } : {}),
+      } } : {}),
     });
     if (!changed) return false;
     if (hours !== entry.hours) await Cards.updateAsync(card._id, { $inc: { spentTime: hours - entry.hours } });
@@ -193,6 +196,7 @@ Meteor.methods({
       total: sumHours(entries),
       entries: entries.map(e => ({
         _id: e._id, date: e.date || null, hours: e.hours, note: e.note || '', source: e.source,
+        ...(e.jiraStartedAt ? { jiraStartedAt: e.jiraStartedAt } : {}),
         userId: e.userId || null, name: e.userId ? name.get(e.userId) || '' : '',
         invoiced: !!e.invoiceId, mine: e.userId === userId,
         editable: e.userId === userId && e.source === 'manual' && !e.invoiceId &&

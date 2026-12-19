@@ -47,6 +47,7 @@ import {
 import { JIRA_VOTES_FIELD, jiraDescriptionWithLinks, jiraImportTitle, jiraIssueExtras, jiraPageWarnings, jiraPortableLabelColors, jiraPortableSwimlane, planJiraCustomFields } from '/models/lib/jiraIssueExtras';
 import { getImportExportSecuritySettings } from '/models/lib/importExportSecurity';
 import { jiraGetMembersToMap } from '/models/lib/jiraMembersMapper';
+import { assertJiraImportVisibility } from '/models/lib/jiraImportVisibility';
 import { normalizeDependency } from '/models/metadata/dependencies';
 import { jiraIssueDependency, jiraIssueReferenceResolver } from './lib/jiraIssueDependencies';
 
@@ -601,6 +602,8 @@ export class JiraCreator {
   }
 
   async create(board, currentBoardId) {
+    try { assertJiraImportVisibility(board); }
+    catch (error) { throw new Meteor.Error('invalid-jira-visibility', error.message); }
     if (Meteor.isServer && (await getImportExportSecuritySettings()).anonymizeImportUsers) this.includePeopleReferences = false;
     // Validate before archiving a Sandstorm board or creating any documents.
     try { this.estimateMapping = this.includeProjectPlanning ? validateJiraEstimateMapping(board) : null; }

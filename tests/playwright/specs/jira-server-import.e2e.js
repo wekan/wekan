@@ -239,6 +239,27 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
   }
 });
 
+test('Jira import refuses explicitly restricted comments and worklogs before creating a board', async ({ loggedInPage: page }) => {
+  for (const restricted of [
+    { comment: { comments: [{ body: 'Private comment', visibility: { type: 'role', value: 'Developers' } }] } },
+    { worklog: { worklogs: [{ timeSpentSeconds: 60, comment: 'Private worklog', visibility: { type: 'group', value: 'team' } }] } },
+  ]) {
+    const name = `Jira restricted ${db.uniqueSuffix()}`;
+    try {
+      await navigateInApp(page, '/import/jira');
+      await page.locator('#import-textarea').fill(JSON.stringify({ board: { name }, issues: [{
+        key: 'OPS-1', fields: { summary: 'Issue', security: null, ...restricted },
+      }] }));
+      await page.locator('.js-import-without-mapping').click();
+      await expect(page.locator('.import-page > .warning')).toContainText('cannot preserve their visibility');
+      expect(db.countDocuments('boards', { title: name })).toBe(0);
+    } finally {
+      const boardIds = db.find('boards', { title: name }).map(board => board._id);
+      db.cleanup({ boardIds });
+    }
+  }
+});
+
 test('a Jira Server export: wiki markup becomes formatted text and every person is offered for mapping', async ({ loggedInPage: page }) => {
   const name = `Jira Server ${db.uniqueSuffix()}`;
   const source = { startAt: 0, maxResults: 50, total: 2, board: { name }, issues: [
@@ -277,7 +298,8 @@ test('a Jira Server export: wiki markup becomes formatted text and every person 
     const cards = db.find('cards', { boardId });
     const server = cards.find(card => card.title.includes('OPS-7'));
     const cloud = cards.find(card => card.title.includes('OPS-8'));
-    expect(server.description).toBe('## Steps\n1. Renew\n1. Deploy **today**\n\nRun `certbot renew` or see [the runbook](https://wiki.invalid/runbook).');
+    // The marker preserves the heading's adjacency to the list on Jira write-back.
+    expect(server.description).toBe('<!-- jira-wiki-heading:%20:0:1 -->\n## Steps\n1. Renew\n1. Deploy **today**\n\nRun `certbot renew` or see [the runbook](https://wiki.invalid/runbook).');
     expect(server.requestedBy).toBe('Rita Example');
     // Negative: Cloud's ADF is plain text, its stars are no markup.
     expect(cloud.description).toBe('Literal \\*stars\\* stay');

@@ -24,6 +24,8 @@ function harness(responses, extras = {}) {
     ...require('../models/lib/listSyncIssueDetails.js'),
     ...require('../models/lib/jiraVotes.js'),
     ...require('../models/lib/jiraDescriptionWriteBack.js'),
+    verifyJiraDataCenterIssueSecurity: async (...args) =>
+      (await import('../models/lib/jiraImportVisibility.js')).verifyJiraDataCenterIssueSecurity(...args),
     readJiraSyncWebLinks: async (...args) =>
       (await import('../models/lib/apiImport/jira.js')).readJiraSyncWebLinks(...args),
     ...require('../models/lib/openProjectDurations.js'),
@@ -53,7 +55,7 @@ function harness(responses, extras = {}) {
 
 test('Jira web link Sync distinguishes a complete empty list from unavailable records', async () => {
   const { parseJira } = await import('../models/lib/externalParsers.js');
-  const row = key => ({ key, fields: { summary: key } });
+  const row = key => ({ key, fields: { summary: key, security: null } });
   for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test', '2']]) {
     const issues = ['PROJ-1', 'PROJ-2', 'PROJ-3', 'PROJ-4'].map(row);
     const page = version === '3' ? { issues, isLast: true } : { issues, total: 4, startAt: 0 };
@@ -80,6 +82,52 @@ test('Jira Cloud and Data Center search request the creator when selected', asyn
       { token: 'fixture', username: 'name@example.test' });
     assert.ok(new URL(calls[0].url).searchParams.get('fields').split(',').includes('creator'));
   }
+});
+
+test('Jira Sync requires an explicitly unrestricted issue on every search page', async () => {
+  for (const cloud of [true, false]) {
+    const url = cloud ? 'https://example.atlassian.net' : 'https://jira.example.test';
+    const source = { url, projectKey: 'DEMO', fields: ['title'] };
+    for (const security of [undefined, false, '', { id: '1' }]) {
+      const issue = { key: 'DEMO-1', fields: { summary: 'Task',
+        ...(security !== undefined ? { security } : {}) } };
+      const body = cloud ? { issues: [issue], isLast: true }
+        : { issues: [issue], startAt: 0, total: 1 };
+      const { context, calls } = harness([{ body }]);
+      await assert.rejects(context.fetchJiraIssues(source, { token: 'fixture' }),
+        /cannot preserve their visibility/);
+      assert.equal(calls.length, 1);
+      assert.ok(new URL(calls[0].url).searchParams.get('fields').split(',').includes('security'));
+    }
+    const issue = { key: 'DEMO-1', fields: { summary: 'Task', security: null } };
+    const body = cloud ? { issues: [issue], isLast: true }
+      : { issues: [issue], startAt: 0, total: 1 };
+    const { context } = harness([{ body }]);
+    assert.equal((await context.fetchJiraIssues(source, { token: 'fixture' })).issues[0].key, issue.key);
+    const restricted = { key: 'DEMO-2', fields: { security: { id: '1' } } };
+    const pages = cloud
+      ? [{ issues: [issue], isLast: false, nextPageToken: 'next' }, { issues: [restricted], isLast: true }]
+      : [{ issues: [issue], startAt: 0, total: 2 }, { issues: [restricted], startAt: 1, total: 2 }];
+    const paged = harness(pages.map(page => ({ body: page })));
+    await assert.rejects(paged.context.fetchJiraIssues(source, { token: 'fixture' }),
+      /cannot preserve their visibility/);
+    assert.equal(paged.calls.length, 2);
+  }
+});
+
+test('Jira Data Center Sync verifies omitted security against an unchanged issue', async () => {
+  const issue = { id: '17', key: 'DEMO-1', fields: {
+    summary: 'Task', updated: '2026-12-19T10:00:00.000+0000',
+  } };
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO', fields: ['title'] };
+  const page = { startAt: 0, total: 1, issues: [issue] };
+  const success = harness([{ body: page }, { body: page }]);
+  const result = await success.context.fetchJiraIssues(source, { token: 'fixture' });
+  assert.equal(result.issues[0].fields.security, null);
+  assert.match(new URL(success.calls[1].url).searchParams.get('jql'), /level IS EMPTY/);
+  const changed = harness([{ body: page }, { body: { ...page,
+    issues: [{ ...issue, fields: { ...issue.fields, updated: '2026-12-19T10:01:00.000+0000' } }] } }]);
+  await assert.rejects(changed.context.fetchJiraIssues(source, { token: 'fixture' }), /cannot preserve their visibility/);
 });
 
 test('Jira workflow transitions require one available destination and a current issue and card', async () => {
@@ -1677,9 +1725,9 @@ test('Jira Sync discovers and reads one Start date field on Cloud and Data Cente
   const { addIssueDueDates } = require('../models/lib/listSyncIssueDueDates');
   const field = { id: 'customfield_105', name: 'Start date', schema: { type: 'date' } };
   const issues = [
-    { key: 'DEMO-1', fields: { [field.id]: '2028-02-29', duedate: '2028-03-01' } },
-    { key: 'DEMO-2', fields: { [field.id]: null } },
-    { key: 'DEMO-3', fields: {} },
+    { key: 'DEMO-1', fields: { [field.id]: '2028-02-29', duedate: '2028-03-01', security: null } },
+    { key: 'DEMO-2', fields: { [field.id]: null, security: null } },
+    { key: 'DEMO-3', fields: { security: null } },
   ];
   for (const [url, version, result] of [
     ['https://demo.atlassian.net', 3, { issues, isLast: true }],
@@ -2070,6 +2118,7 @@ test('Jira Cloud rich-text write-back keeps the conflict check across equivalent
 });
 
 test('Jira Cloud comment edits accept regrouped text and still detect remote changes', async () => {
+  const { jiraCommentHasNoKnownRestriction } = await import('../models/lib/jiraImportVisibility.js');
   const source = { url: 'https://fixture.atlassian.net', projectKey: 'DEMO' };
   const credential = { token: 'fixture' };
   const issue = { id: '10', key: 'DEMO-1', fields: { project: { key: 'DEMO' }, security: null } };
@@ -2079,7 +2128,7 @@ test('Jira Cloud comment edits accept regrouped text and still detect remote cha
   const previous = doc('Original');
   const next = doc('Updated');
   const reply = body => ({ body: { id: '20', body } });
-  const fixture = (...rest) => harness([{ body: issue }, ...rest], { require });
+  const fixture = (...rest) => harness([{ body: issue }, ...rest], { require, jiraCommentHasNoKnownRestriction });
   const edit = ({ context }) => context.updateJiraIssueComment(source, credential, issue, 'jira:20', previous, next, async () => true);
 
   const changed = fixture(reply(doc('Orig', 'inal')), reply(doc('Up', 'dated')));
@@ -2096,6 +2145,44 @@ test('Jira Cloud comment edits accept regrouped text and still detect remote cha
 
   const unconfirmed = fixture(reply(previous), reply(doc('Different response')));
   await assert.rejects(edit(unconfirmed), /did not confirm the comment edit/);
+
+  for (const flags of [{ public: false }, { jsdPublic: 'false' }, { visibility: false }]) {
+    const restricted = fixture({ body: { id: '20', body: previous, ...flags } });
+    assert.equal(await edit(restricted), false);
+    assert.equal(restricted.calls.length, 2);
+
+    const changedVisibility = fixture(reply(previous), { body: { id: '20', body: next, ...flags } });
+    await assert.rejects(edit(changedVisibility), /did not confirm the comment edit/);
+  }
+});
+
+test('Jira Service Management write-back rejects conflicting comment visibility', async () => {
+  const { jiraCommentHasNoKnownRestriction } = await import('../models/lib/jiraImportVisibility.js');
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const credential = { token: 'fixture' };
+  const issue = { id: '10', key: 'DEMO-1', fields: { project: { key: 'DEMO' }, security: null } };
+  const request = { issueId: '10', issueKey: 'DEMO-1' };
+  const publicComment = { id: '20', public: true };
+  const fixture = responses => harness(responses, { require, jiraCommentHasNoKnownRestriction });
+
+  const created = fixture([{ body: issue }, { body: request }, { body: { ...publicComment, body: 'New' } }]);
+  assert.equal(await created.context.addJiraServiceRequestComment(source, credential, issue, 'New', async () => true), 'jira:20');
+  const edited = fixture([{ body: issue }, { body: publicComment }, { body: { id: '20', body: 'Old' } },
+    { body: { id: '20', body: 'New' } }, { body: publicComment }]);
+  assert.equal(await edited.context.updateJiraIssueComment(source, credential, issue, 'jira:20', 'Old', 'New',
+    async () => true, { serviceRequest: true }), true);
+
+  for (const flags of [{ jsdPublic: 'false' }, { visibility: false }]) {
+    const restricted = fixture([{ body: issue }, { body: { ...publicComment, ...flags } }]);
+    assert.equal(await restricted.context.updateJiraIssueComment(source, credential, issue, 'jira:20', 'Old', 'New',
+      async () => true, { serviceRequest: true }), false);
+    assert.equal(restricted.calls.length, 2);
+
+    const unconfirmed = fixture([{ body: issue }, { body: request },
+      { body: { ...publicComment, ...flags, body: 'New' } }]);
+    await assert.rejects(unconfirmed.context.addJiraServiceRequestComment(source, credential, issue, 'New',
+      async () => true), /did not confirm the public comment/);
+  }
 });
 
 test('Jira skips a changed assignee or reporter independently during write-back', async () => {

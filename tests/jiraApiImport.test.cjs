@@ -2,6 +2,67 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
+test('Jira Data Center verifies omitted security against an unchanged empty-level snapshot', async () => {
+  const { verifyJiraDataCenterIssueSecurity } = await import('../models/lib/jiraImportVisibility.js');
+  const updated = '2026-12-19T10:00:00.000+0000';
+  const issues = Array.from({ length: 51 }, (_, index) => ({
+    id: String(index + 1), key: `DEMO-${index + 1}`, fields: { updated },
+  }));
+  const requests = [];
+  const get = async path => {
+    const query = new URL(path, 'https://jira.example.test').searchParams;
+    const jql = query.get('jql');
+    assert.match(jql, /^key in \([A-Z0-9_,\-]+\) AND level IS EMPTY$/);
+    const keys = jql.match(/\(([^)]+)\)/)[1].split(',');
+    requests.push(keys);
+    const rows = keys.map(key => issues.find(issue => issue.key === key));
+    return { startAt: 0, total: rows.length, issues: rows };
+  };
+  const verified = await verifyJiraDataCenterIssueSecurity(get, issues);
+  assert.deepEqual(requests.map(batch => batch.length), [50, 1]);
+  assert.ok(verified.every(issue => issue.fields.security === null));
+  assert.ok(issues.every(issue => !Object.hasOwn(issue.fields, 'security')));
+
+  const first = issues[0];
+  for (const result of [
+    { startAt: 0, total: 0, issues: [] },
+    { startAt: 1, total: 1, issues: [first] },
+    { startAt: 0, total: 1, issues: [{ ...first, id: '99' }] },
+    { startAt: 0, total: 1, issues: [{ ...first, fields: { updated: '2026-12-19T10:01:00.000+0000' } }] },
+    { startAt: 0, total: 1, issues: [{ ...first, fields: { updated, security: { id: '1' } } }] },
+  ]) {
+    await assert.rejects(verifyJiraDataCenterIssueSecurity(async () => result, [first]), /visibility/);
+  }
+  await assert.rejects(verifyJiraDataCenterIssueSecurity(async () => assert.fail('Made request'),
+    [{ ...first, fields: { security: false, updated } }]), /visibility/);
+  await assert.rejects(verifyJiraDataCenterIssueSecurity(async () => assert.fail('Made request'),
+    [{ ...first, fields: {} }]), /visibility/);
+});
+
+test('Jira Data Center import verifies omitted issue security before importing', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const issue = { id: '17', key: 'DEMO-1', fields: {
+    summary: 'Unrestricted', updated: '2026-12-19T10:00:00.000+0000',
+  } };
+  let visible = true;
+  const request = async url => {
+    const parsed = new URL(url);
+    if (parsed.pathname.endsWith('/project/DEMO')) return { key: 'DEMO', name: 'Demo' };
+    if (parsed.pathname.endsWith('/search')) {
+      if (parsed.searchParams.get('jql').includes('level IS EMPTY')) {
+        return { startAt: 0, total: visible ? 1 : 0, issues: visible ? [issue] : [] };
+      }
+      return { startAt: 0, total: 1, issues: [issue] };
+    }
+    return undefined;
+  };
+  const credentials = { url: 'https://jira.example.test', token: 'test-token' };
+  const result = await fetch(credentials, 'DEMO', request, ['title']);
+  assert.equal(result.issues[0].fields.security, null);
+  visible = false;
+  await assert.rejects(fetch(credentials, 'DEMO', request, ['title']), /visibility/);
+});
+
 for (const cloud of [true, false]) {
   test(`Jira ${cloud ? 'Cloud' : 'Data Center'} lists projects and reads all search pages`, async () => {
     const client = await import('../models/lib/apiImport/jira.js');
@@ -34,6 +95,7 @@ for (const cloud of [true, false]) {
         return { startAt: 0, isLast: true, values: [{ id: 82, originBoardId: 8, name: 'Future sprint', state: 'future' }] };
       }
       if (pathname.endsWith('/remotelink')) return [{ object: { title: 'Build', url: 'https://ci.example.test/build' } }];
+      if (pathname.endsWith('/changelog')) return { startAt: 0, total: 0, values: [] };
       if (pathname.endsWith('/watchers')) {
         if (pathname.includes('DEMO-2')) throw Object.assign(new Error('Forbidden'), { status: 403 });
         return { watchers: [{ accountId: 'person1', name: 'person1' }] };
@@ -44,7 +106,7 @@ for (const cloud of [true, false]) {
       assert.equal(searchParams.get('jql'), 'project = "DEMO" ORDER BY key ASC');
       assert.equal(searchParams.get('fields'), '*all');
       const next = searchParams.has('nextPageToken') || searchParams.get('startAt') === '1';
-      const issues = [{ key: next ? 'DEMO-2' : 'DEMO-1', fields: { project, watches: { watchCount: 1 }, votes: { votes: 2 } } }];
+      const issues = [{ key: next ? 'DEMO-2' : 'DEMO-1', fields: { security: null, project, watches: { watchCount: 1 }, votes: { votes: 2 } } }];
       return cloud
         ? { issues, isLast: next, nextPageToken: 'cursor' }
         : { issues, startAt: next ? 1 : 0, total: 2 };
@@ -88,7 +150,7 @@ test('Jira Cloud and Data Center import reject a repeated issue ID under a diffe
     let calls = 0;
     await assert.rejects(fetch({ url, username: 'test', token: 'test-token' }, 'DEMO', async () => {
       const first = calls++ === 0;
-      return { issues: [{ id: first ? '42' : 42, key: first ? 'DEMO-1' : 'DEMO-2' }],
+      return { issues: [{ id: first ? '42' : 42, key: first ? 'DEMO-1' : 'DEMO-2', fields: { security: null } }],
         startAt: first ? 0 : 1, total: 2, isLast: !first, nextPageToken: 'next' };
     }, ['title']), /Repeated Jira issue ID/);
     assert.equal(calls, 2);
@@ -102,10 +164,15 @@ test('Jira follows truncated comments and worklogs only when selected', async ()
   const request = async url => {
     const { pathname, searchParams } = new URL(url);
     if (pathname.endsWith('/search')) return { total: 1, startAt: 0, issues: [{ key: 'DEMO-1', fields: {
+      security: null,
       comment: { total: 2, comments: [{ id: '1' }] }, worklog: { total: 2, worklogs: [{ id: '1' }] },
       watches: { watchCount: 1 },
     } }] };
-    if (pathname.endsWith('/project/DEMO') || pathname.endsWith('/versions') || pathname.endsWith('/statuses') || pathname.endsWith('/components') || pathname.endsWith('/agile/1.0/board')) {
+    if (pathname.endsWith('/project/DEMO') && !searchParams.has('expand')) {
+      return { key: 'DEMO', projectTypeKey: 'software' };
+    }
+    if (pathname.endsWith('/project/DEMO')) throw Object.assign(new Error('Forbidden'), { status: 403 });
+    if (pathname.endsWith('/versions') || pathname.endsWith('/statuses') || pathname.endsWith('/components') || pathname.endsWith('/agile/1.0/board')) {
       throw Object.assign(new Error('Forbidden'), { status: 403 });
     }
     if (pathname.endsWith('/watchers') || pathname.endsWith('/remotelink')) {
@@ -132,6 +199,163 @@ test('Jira follows truncated comments and worklogs only when selected', async ()
   assert.deepEqual(calls, ['comments', 'comments']);
 });
 
+test('Jira import rejects explicitly restricted records before creating a board', async () => {
+  const { assertJiraImportVisibility, JiraImportVisibilityError, JIRA_VISIBILITY_ERROR } =
+    await import('../models/lib/jiraImportVisibility.js');
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const makeDocument = fields => ({ issues: [{ key: 'DEMO-1', fields: { summary: 'Issue', ...fields } }] });
+  const publicDocument = makeDocument({ security: null,
+    comment: { comments: [{ body: 'public', visibility: null, jsdPublic: true },
+      { body: 'public', public: true }, { body: 'unspecified' }] },
+    worklog: { worklogs: [{ timeSpentSeconds: 60, visibility: null }] } });
+  assert.doesNotThrow(() => assertJiraImportVisibility(publicDocument));
+  assert.equal(scopedExternalDocument(publicDocument).cards.length, 1);
+  for (const fields of [
+    { security: { id: '1' } },
+    { comment: { comments: [{ visibility: { type: 'role', value: 'Developers' } }] } },
+    { comment: { comments: [{ jsdPublic: false }] } },
+    { comment: { comments: [{ public: false }] } },
+    { comment: { comments: [{ jsdPublic: 'false' }] } },
+    { comment: { comments: [{ jsdPublic: null }] } },
+    { comment: { comments: [{ public: 'false' }] } },
+    { comment: { comments: [{ public: 0 }] } },
+    { worklog: { worklogs: [{ visibility: { type: 'group', value: 'team' } }] } },
+  ]) {
+    const document = makeDocument(fields);
+    assert.throws(() => assertJiraImportVisibility(document), error =>
+      error instanceof JiraImportVisibilityError && error.message === JIRA_VISIBILITY_ERROR);
+    assert.throws(() => scopedExternalDocument(document), /cannot preserve their visibility/);
+  }
+});
+
+test('Jira API import rejects restricted or unverifiable issues on every page', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  for (const cloud of [true, false]) {
+    const credentials = { url: cloud ? 'https://test.atlassian.net' : 'https://example.test',
+      token: 'fixture', ...(cloud ? { username: 'test@example.test' } : {}) };
+    for (const security of [undefined, false, '', { id: '1' }]) {
+      let calls = 0;
+      await assert.rejects(fetch(credentials, 'DEMO', async () => {
+        calls += 1;
+        const fields = security === undefined ? {} : { security };
+        return { issues: [{ key: 'DEMO-1', fields }],
+          ...(cloud ? { isLast: true } : { startAt: 0, total: 1 }) };
+      }, ['title']), /cannot preserve their visibility/);
+      assert.equal(calls, 1);
+    }
+    let calls = 0;
+    await assert.rejects(fetch(credentials, 'DEMO', async () => {
+      const first = calls++ === 0;
+      return { issues: [{ key: first ? 'DEMO-1' : 'DEMO-2',
+        fields: { security: first ? null : { id: '1' } } }],
+      ...(cloud ? { isLast: !first, nextPageToken: 'next' }
+        : { startAt: first ? 0 : 1, total: 2 }) };
+    }, ['title']), /cannot preserve their visibility/);
+    assert.equal(calls, 2);
+  }
+});
+
+test('Jira API import verifies Service Management comments are explicitly public', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  for (const cloud of [false, true]) {
+    const credentials = { url: cloud ? 'https://test.atlassian.net' : 'https://example.test',
+      token: 'fixture', ...(cloud ? { username: 'test@example.test' } : {}) };
+    const run = async (project, comments, pages) => fetch(credentials, 'DESK', async address => {
+      const { pathname, searchParams } = new URL(address);
+      if (pathname.endsWith('/search') || pathname.endsWith('/search/jql')) {
+        return { issues: [{ key: 'DESK-1', fields: { security: null,
+          comment: { comments, total: comments.length } } }],
+        ...(cloud ? { isLast: true } : { startAt: 0, total: 1 }) };
+      }
+      if (pathname.endsWith('/project/DESK')) {
+        if (project instanceof Error) throw project;
+        return project;
+      }
+      if (pathname === '/rest/servicedeskapi/request/DESK-1/comment') {
+        assert.equal(searchParams.get('public'), 'true');
+        assert.equal(searchParams.get('internal'), 'false');
+        const page = pages[Number(searchParams.get('start'))];
+        if (page instanceof Error) throw page;
+        return page;
+      }
+      if (pathname.endsWith('/changelog')) return { startAt: 0, total: 0, values: [] };
+      throw new Error(`Unexpected Jira request: ${pathname}`);
+    }, ['comments']);
+    const project = { key: 'DESK', projectTypeKey: 'service_desk' };
+    const rows = [{ id: '1', body: 'Public' }, { id: '2', body: 'Other' }];
+    const pages = {
+      0: { start: 0, isLastPage: false, values: [{ id: '1', public: true }] },
+      1: { start: 1, isLastPage: true, values: [{ id: '2', public: true }] },
+    };
+    assert.equal((await run(project, rows, pages)).issues[0].fields.comment.comments.length, 2);
+    for (const rejectedPages of [
+      { ...pages, 1: { start: 1, isLastPage: true, values: [{ id: '2', public: false }] } },
+      { ...pages, 1: { start: 1, isLastPage: true, values: [{ id: '2' }] } },
+      { ...pages, 1: { start: 1, isLastPage: true, values: [{ id: '2', public: true, visibility: { type: 'role' } }] } },
+      { ...pages, 1: { start: 1, isLastPage: true, values: [{ id: '2', public: true, jsdPublic: false }] } },
+      { ...pages, 1: { start: 1, isLastPage: true, values: [{ id: '2', public: true, jsdPublic: 'false' }] } },
+      { 0: { start: 0, isLastPage: true, values: [{ id: '1', public: true }] } },
+    ]) await assert.rejects(run(project, rows, rejectedPages), /visibility could not be verified/);
+    await assert.rejects(run(project, [{ body: 'No ID' }], pages), /visibility could not be verified/);
+    await assert.rejects(run({ key: 'DESK' }, rows, pages), /visibility could not be verified/);
+    await assert.rejects(run({ key: 'OTHER', projectTypeKey: 'service_desk' }, rows, pages),
+      /visibility could not be verified/);
+    await assert.rejects(run(Object.assign(new Error('Forbidden'), { status: 403 }), rows, pages),
+      /visibility could not be verified/);
+    await assert.rejects(run(project, rows, { 0: Object.assign(new Error('Not found'), { status: 404 }) }),
+      /visibility could not be verified/);
+    assert.equal((await run({ key: 'DESK', projectTypeKey: 'software' }, rows, {}))
+      .issues[0].fields.comment.comments.length, 2);
+  }
+});
+
+test('Jira comment import accepts only a verified former Data Center project key', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://example.test', token: 'fixture' };
+  const run = expanded => fetch(credentials, 'OLD', async address => {
+    const { pathname, searchParams } = new URL(address);
+    if (pathname.endsWith('/search')) return { startAt: 0, total: 1, issues: [{
+      key: 'NEW-1', fields: { security: null, comment: { comments: [{ id: '1' }] } },
+    }] };
+    if (pathname.endsWith('/project/OLD')) return searchParams.has('expand') ? expanded
+      : { key: 'NEW', id: '84', projectTypeKey: 'software' };
+    throw new Error(`Unexpected Jira request: ${pathname}`);
+  }, ['comments']);
+  const expanded = { key: 'NEW', id: '84', projectTypeKey: 'software', projectKeys: ['NEW', 'OLD'] };
+  assert.equal((await run(expanded)).issues[0].fields.comment.comments[0].id, '1');
+  await assert.rejects(run({ ...expanded, id: '85' }), /visibility could not be verified/);
+  await assert.rejects(run({ ...expanded, projectKeys: ['NEW'] }), /visibility could not be verified/);
+});
+
+test('Jira API import checks restricted comments and worklogs on later detail pages', async () => {
+  const client = await import('../models/lib/apiImport/jira.js');
+  for (const cloud of [false, true]) {
+    for (const field of ['comment', 'worklog']) {
+      const key = field === 'comment' ? 'comments' : 'worklogs';
+      const credentials = { url: cloud ? 'https://test.atlassian.net' : 'https://example.test',
+        token: 'fixture', ...(cloud ? { username: 'test@example.test' } : {}) };
+      const seen = [];
+      const request = async address => {
+        const { pathname, searchParams } = new URL(address);
+        if (pathname.endsWith('/search') || pathname.endsWith('/search/jql')) {
+          const issue = { key: 'DEMO-1', fields: { security: null,
+            [field]: { total: 2, [key]: [{ id: '1' }] } } };
+          return cloud ? { issues: [issue], isLast: true }
+            : { issues: [issue], total: 1, startAt: 0 };
+        }
+        assert.ok(pathname.endsWith('/' + field));
+        const startAt = Number(searchParams.get('startAt'));
+        seen.push(startAt);
+        return { total: 2, startAt, [key]: [{ id: String(startAt + 1),
+          ...(startAt ? { visibility: { type: 'role', value: 'Developers' } } : {}) }] };
+      };
+      await assert.rejects(client.fetch(credentials, 'DEMO', request, [field === 'comment' ? 'comments' : 'dates']),
+        /cannot preserve their visibility/);
+      assert.deepEqual(seen, [0, 1]);
+    }
+  }
+});
+
 test('Jira import retrieves omitted worklogs when the issue reports spent time', async () => {
   const client = await import('../models/lib/apiImport/jira.js');
   const { parseJira } = await import('../models/lib/externalParsers.js');
@@ -147,7 +371,7 @@ test('Jira import retrieves omitted worklogs when the issue reports spent time',
         { timespent: 3600, worklog: { total: 0, worklogs: [] } },
       ];
       return { total: fields.length, startAt: 0,
-        issues: fields.map((row, i) => ({ key: 'DEMO-' + (i + 1), fields: { summary: 'Issue', ...row } })) };
+        issues: fields.map((row, i) => ({ key: 'DEMO-' + (i + 1), fields: { security: null, summary: 'Issue', ...row } })) };
     }
     if (pathname.endsWith('/worklog')) {
       calls.push(pathname);
@@ -171,7 +395,6 @@ test('Jira Sync paginates public comments and checks project, issue and comment 
   const { parseJira } = await import('../models/lib/externalParsers.js');
   const issues = [
     { key: 'DEMO-1', fields: { security: null } },
-    { key: 'DEMO-2', fields: { security: { id: '1000' } } },
   ];
   const calls = [];
   const get = async path => {
@@ -185,18 +408,26 @@ test('Jira Sync paginates public comments and checks project, issue and comment 
     ] }, author: { displayName: 'Alice' }, created: '2026-11-30T00:00:00Z' }] : [
       { id: '102', body: 'Private', visibility: { type: 'role' } },
       { id: '103', body: 'Internal', jsdPublic: false },
+      { id: '104', body: 'Internal', public: false },
+      { id: '105', body: 'Unknown', jsdPublic: 'false' },
+      { id: '106', body: 'Unknown', visibility: false },
     ];
-    return { startAt, total: 3, comments };
+    return { startAt, total: 6, comments };
   };
   const synced = parseJira(await readJiraSyncComments(get, 3, 'DEMO', { issues }));
   assert.equal(calls.length, 3);
   assert.deepEqual(synced.tasks[0].comments, [{
     externalId: 'jira:101', text: 'Public note', authorName: 'Alice', date: '2026-11-30T00:00:00Z',
   }]);
-  assert.deepEqual(synced.tasks[1].comments, []);
+  for (const fields of [{ security: { id: '1000' } }, {}, { security: false }, { security: '' }]) {
+    await assert.rejects(readJiraSyncComments(
+      () => assert.fail('Visibility must be checked before Jira requests'),
+      3, 'DEMO', { issues: [...issues, { key: 'DEMO-2', fields }] },
+    ), /cannot preserve their visibility/);
+  }
   await assert.rejects(readJiraSyncComments(async () => ({ key: 'DEMO', projectTypeKey: 'unknown' }),
     3, 'DEMO', { issues }), /Software, Business or Service Management/);
-  await assert.rejects(readJiraSyncComments(get, 3, 'DEMO', { issues: [{ key: 'OTHER-1' }] }), /Unexpected/);
+  await assert.rejects(readJiraSyncComments(get, 3, 'DEMO', { issues: [{ key: 'OTHER-1', fields: { security: null } }] }), /Unexpected/);
   await assert.rejects(readJiraSyncComments(async path => path.includes('/project/')
     ? { key: 'DEMO', projectTypeKey: 'business' }
     : { startAt: 0, total: 1, comments: [{ id: 'bad' }] }, 2, 'DEMO', { issues }), /Invalid Jira comment ID/);
@@ -243,7 +474,8 @@ test('Jira Sync reads only explicitly public Service Management request comments
     };
     assert.equal(start, 2);
     return { start, isLastPage: true, values: [{ id: '103', public: true, body: 'Customer reply',
-      created: { iso8601: '2026-11-30T00:00:00Z' } }] };
+      created: { iso8601: '2026-11-30T00:00:00Z' } },
+    { id: '104', public: true, jsdPublic: 'false', body: 'Unknown' }] };
   };
   const result = parseJira(await readJiraSyncComments(get, 3, 'DESK', scope));
   assert.deepEqual(result.tasks[0].comments, [{
@@ -253,7 +485,7 @@ test('Jira Sync reads only explicitly public Service Management request comments
   const mixed = await readJiraSyncComments(async path => {
     if (path.includes('/request/DESK-2/')) throw missing;
     return get(path);
-  }, 3, 'DESK', { issues: [...scope.issues, { key: 'DESK-2', fields: {} }] });
+  }, 3, 'DESK', { issues: [...scope.issues, { key: 'DESK-2', fields: { security: null } }] });
   assert.equal(parseJira(mixed).tasks[1].comments, undefined);
   await assert.rejects(readJiraSyncComments(async path => {
     if (path.includes('start=2')) throw missing;
@@ -400,10 +632,9 @@ test('Jira API import includes complete history in all-fields and Comments impor
           historyRequests += 1;
           return { startAt: 0, total: 1, values: [sourceEvent] };
         }
-        const issues = [
-          { key: 'DEMO-1', fields: { security: null } },
-          { key: 'DEMO-2', fields: { security: { id: 'private' } } },
-        ];
+        // Restricted issues are rejected by import; the history reader's
+        // separate test above still checks that it never fetches their history.
+        const issues = [{ key: 'DEMO-1', fields: { security: null } }];
         const schema = { customfield_12: { type: 'number' }, customfield_44: { custom: 'com.pyxis.greenhopper.jira:gh-sprint' } };
         const names = { customfield_12: 'Story points' };
         if (cloud) return { issues, schema, names, isLast: true };
@@ -414,7 +645,6 @@ test('Jira API import includes complete history in all-fields and Comments impor
       assert.deepEqual(result.issues[0].changelog?.histories, full ? [sourceEvent] : scrumOnly ? [{ created: event.created,
         items: [{ field: 'status', from: undefined, fromString: 'To Do', toString: 'Done' }, { field: 'sprint', from: '7', fromString: undefined, to: '8', toString: 'Sprint 8' }, { field: 'resolution', from: '10000', fromString: 'Fixed' }, { fieldId: 'issuetype', from: '4', fromString: undefined, to: '5' }, { fieldId: 'customfield_12', from: undefined, fromString: '3.5' }] }] : undefined);
       assert.equal(result.issues[0].changelog?.oldestFirst, cloud && expected ? true : undefined);
-      assert.equal(result.issues[1].changelog, undefined);
       assert.deepEqual(result.jiraProjectStatuses, !fields?.length || scrumOnly ? [{ id: '18', category: 'done', name: 'Released' }] : undefined);
       assert.equal(historyRequests, cloud && expected ? 1 : 0);
     }
@@ -556,6 +786,7 @@ test('Jira project versions include releases with no issue assignments when Scru
     let denied = false;
     const request = async url => {
       const { pathname } = new URL(url);
+      if (pathname.endsWith('/changelog')) return { startAt: 0, total: 0, values: [] };
       if (pathname.endsWith('/agile/1.0/board')) return { startAt: 0, isLast: true, values: [] };
       if (pathname.endsWith('/versions')) {
         assert.ok(pathname.endsWith(`/rest/api/${cloud ? 3 : 2}/project/DEMO/versions`));
@@ -564,7 +795,7 @@ test('Jira project versions include releases with no issue assignments when Scru
         return versions;
       }
       return { isLast: true, startAt: 0, total: 1, issues: [
-        { key: 'DEMO-1', fields: { fixVersions: [{ id: '1', name: 'Current release' }] } },
+        { key: 'DEMO-1', fields: { security: null, fixVersions: [{ id: '1', name: 'Current release' }] } },
       ] };
     };
     const document = await client.fetch(credentials, 'DEMO', request, ['scrum']);
@@ -780,7 +1011,7 @@ test('Jira project identity falls back to matching search data when project deta
     const result = await fetch(credentials, 'DEMO', async url => {
       const path = new URL(url).pathname;
       if (path.endsWith('/search')) return { total: 1, startAt: 0,
-        issues: [{ key: 'DEMO-1', remotelinks: [], fields: { project: source } }] };
+        issues: [{ key: 'DEMO-1', remotelinks: [], fields: { security: null, project: source } }] };
       assert.equal(path, '/rest/api/2/project/DEMO');
       throw Object.assign(new Error('Forbidden'), { status: 403 });
     }, ['description']);
@@ -795,7 +1026,7 @@ test('Jira issue import survives a temporary project metadata failure and report
   const { jiraPageWarnings } = await import('../models/lib/jiraIssueExtras.js');
   const credentials = { url: 'https://example.test', token: 'fixture' };
   const project = { key: 'DEMO', id: '84', name: 'Search name' };
-  const issue = { key: 'DEMO-1', remotelinks: [], fields: { project, summary: 'Available issue' } };
+  const issue = { key: 'DEMO-1', remotelinks: [], fields: { security: null, project, summary: 'Available issue' } };
   const read = status => fetch(credentials, 'DEMO', async url => {
     const path = new URL(url).pathname;
     if (path.endsWith('/search')) return { total: 1, startAt: 0, issues: [issue] };
@@ -818,7 +1049,7 @@ test('Jira project import fills sparse details from matching issue records', asy
   const readBoard = async (details, project = embedded) => (await fetch(credentials, 'DEMO', async url => {
     const path = new URL(url).pathname;
     if (path.endsWith('/search')) return { total: 1, startAt: 0,
-      issues: [{ key: 'DEMO-1', remotelinks: [], fields: { project } }] };
+      issues: [{ key: 'DEMO-1', remotelinks: [], fields: { security: null, project } }] };
     assert.equal(path, '/rest/api/2/project/DEMO');
     return { key: 'DEMO', ...details };
   }, ['description'])).board;
@@ -853,7 +1084,7 @@ test('Jira reads a project lead when search returns other project metadata only'
   const board = (await fetch(credentials, 'DEMO', async url => {
     const path = new URL(url).pathname;
     if (path.endsWith('/search')) return { total: 1, startAt: 0,
-      issues: [{ key: 'DEMO-1', remotelinks: [], fields: { project } }] };
+      issues: [{ key: 'DEMO-1', remotelinks: [], fields: { security: null, project } }] };
     assert.equal(path, '/rest/api/2/project/DEMO');
     return { ...project, lead: { displayName: 'Casey Patel' } };
   }, ['description'])).board;
@@ -867,7 +1098,7 @@ test('Jira Data Center imports previous project keys from the project expansion'
   const board = (await fetch(credentials, 'DEMO', async url => {
     const { pathname, searchParams } = new URL(url);
     if (pathname.endsWith('/search')) return { total: 1, startAt: 0,
-      issues: [{ key: 'DEMO-1', remotelinks: [], fields: { project } }] };
+      issues: [{ key: 'DEMO-1', remotelinks: [], fields: { security: null, project } }] };
     assert.equal(pathname, '/rest/api/2/project/DEMO');
     assert.equal(searchParams.get('expand'), 'projectKeys');
     return { ...project, projectKeys: ['DEMO', 'older', 'OLDER', 'OLD_2', ' A ', 42] };
@@ -882,7 +1113,7 @@ test('Jira import through a former project key uses only verified current projec
   const readBoard = async (embedded, details) => (await fetch(credentials, 'OLD', async url => {
     const { pathname, searchParams } = new URL(url);
     if (pathname.endsWith('/search')) return { total: embedded.length, startAt: 0,
-      issues: embedded.map((project, index) => ({ key: 'NEW-' + (index + 1), remotelinks: [], fields: { project } })) };
+      issues: embedded.map((project, index) => ({ key: 'NEW-' + (index + 1), remotelinks: [], fields: { security: null, project } })) };
     assert.equal(pathname, '/rest/api/2/project/OLD');
     assert.equal(searchParams.get('expand'), 'projectKeys');
     return details;
@@ -1321,8 +1552,9 @@ test('Jira project detail headers preserve embedded records for the same scheme'
     const metadataReads = [];
     const result = await fetch(credentials, 'DEMO', async address => {
       const { pathname } = new URL(address);
+      if (pathname.endsWith('/changelog')) return { startAt: 0, total: 0, values: [] };
       if (pathname.endsWith('/search/jql')) return { issues: [{ id: '1', key: 'DEMO-1',
-        fields: { summary: 'Issue', project: { id: '84', key: 'DEMO', ...embedded } },
+        fields: { security: null, summary: 'Issue', project: { id: '84', key: 'DEMO', ...embedded } },
       }], isLast: true };
       if (pathname.endsWith('/project/DEMO')) return { id: '84', key: 'DEMO', ...details };
       if (pathname.endsWith('/board')) return { values: [], startAt: 0, isLast: true };
@@ -1608,7 +1840,7 @@ test('Jira Cloud imports issues and available roles when optional project scheme
       throw Object.assign(new Error('Unavailable metadata'), { status: unavailable.get(pathname) });
     }
     if (pathname.endsWith('/search/jql')) return { issues: [{
-      id: '106', key: 'DEMO-1', fields: { summary: 'Imported issue', project: { id: '84', key: 'DEMO' } },
+      id: '106', key: 'DEMO-1', fields: { security: null, summary: 'Imported issue', project: { id: '84', key: 'DEMO' } },
     }], isLast: true };
     if (pathname === '/rest/api/3/project/DEMO') return { id: '84', key: 'DEMO', name: 'Engineering' };
     if (pathname === path + '/role') return { Reviewers: path + '/role/20' };
@@ -1638,7 +1870,7 @@ test('Jira Cloud preserves project classification metadata and keeps issues when
     const result = await fetch(credentials, 'DEMO', async address => {
       const { pathname } = new URL(address);
       if (pathname.endsWith('/search/jql')) return { issues: [{ id: '106', key: 'DEMO-1',
-        fields: { summary: 'Imported issue', project: { id: '84', key: 'DEMO' } } }], isLast: true };
+        fields: { security: null, summary: 'Imported issue', project: { id: '84', key: 'DEMO' } } }], isLast: true };
       if (pathname === '/rest/api/3/project/DEMO') return { id: '84', key: 'DEMO',
         ...(mode.startsWith('embedded') ? { classification: { defaultClassificationLevel: level } } : {}) };
       if (pathname === '/rest/api/3/project/84/classification-level/default') {

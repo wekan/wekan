@@ -26,6 +26,7 @@ import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProject
 import { openProjectActivity } from '/models/lib/externalExportFormatters';
 import { createPlannerTasks, MAX_PLANNER_EXPORT_CARDS } from '/models/lib/plannerApiExport';
 import { createJiraIssues, jiraExportCustomFields } from '/models/lib/jiraApiExport';
+import { JiraImportVisibilityError, JIRA_VISIBILITY_ERROR } from '/models/lib/jiraImportVisibility';
 import { JIRA_ENVIRONMENT_FIELD, jiraDescriptionWithoutLinks, jiraRemoteLinkRecords } from '/models/lib/jiraIssueExtras';
 import { JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_SYNC_PEOPLE_FIELDS } from '/models/lib/jiraSyncTextFields';
 import { secureTransfer } from '/server/lib/secureTransfer';
@@ -142,10 +143,10 @@ async function prepareExportTimeEntries(boardId, records) {
   const TimeEntries = require('/models/timeEntries').default;
   const entries = await TimeEntries.find({ boardId, cardId: { $in: [...byId.keys()] },
     openProjectTimeRemovedAt: { $exists: false }, date: { $type: 'string' }, hours: { $gt: 0 } },
-  { fields: { cardId: 1, date: 1, hours: 1 }, sort: { date: 1, _id: 1 } }).fetchAsync();
-  for (const { cardId, date, hours } of entries) {
+  { fields: { cardId: 1, date: 1, hours: 1, jiraStartedAt: 1 }, sort: { date: 1, _id: 1 } }).fetchAsync();
+  for (const { cardId, date, hours, jiraStartedAt } of entries) {
     const record = byId.get(cardId);
-    (record.timeEntries ||= []).push({ date, hours });
+    (record.timeEntries ||= []).push({ date, hours, ...(jiraStartedAt ? { jiraStartedAt } : {}) });
   }
 }
 
@@ -237,8 +238,12 @@ Meteor.methods({
         }
         result.push({ id, ok: Boolean(boardId), ...(boardId ? { boardId } : {}) });
       } catch (error) {
-        // Return only an error code; request details can contain private data.
-        result.push({ id, ok: false, error: error instanceof Meteor.Error ? error.error : 'api-import-failed' });
+        // Request details can contain private data; only the fixed visibility
+        // message is safe to return alongside an error code.
+        const visibilityError = service === 'jira' && (error instanceof JiraImportVisibilityError ||
+          (error instanceof Meteor.Error && error.error === 'invalid-jira-visibility'));
+        result.push({ id, ok: false, error: error instanceof Meteor.Error ? error.error : 'api-import-failed',
+          ...(visibilityError ? { reason: JIRA_VISIBILITY_ERROR } : {}) });
       }
     }
     return result;

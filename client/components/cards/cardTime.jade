@@ -52,6 +52,8 @@ template(name="cardTimeEntries")
               else
                 | {{_ 'time-entry-undated'}}
             span.time-entry-hours {{entry.hours}} {{_ 'workload-hours-short'}}
+            if entry.jiraStartedAt
+              span.time-entry-source-timestamp(title="{{_ 'time'}}") {{entry.jiraStartedAt}}
             if entry.name
               span.time-entry-who {{entry.name}}
             if entry.note

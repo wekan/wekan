@@ -548,6 +548,7 @@ class ScopedImporter {
       return {
         seconds: log.seconds,
         day: isCalendarDate(log.day) ? log.day : null,
+        ...(typeof log.started === 'string' ? { started: log.started } : {}),
         ...(author ? { author } : {}),
         ...(people && typeof authorName === 'string' ? { authorName } : {}),
         ...(notes && typeof log.note === 'string' ? { note: log.note } : {}),

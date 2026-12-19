@@ -73,3 +73,20 @@ test('Jira export omits undated entries and preserves net time after negative ad
   assert.equal(adjusted.worklog, undefined);
   assert.equal(adjusted.timetracking.timeSpentSeconds, 1800);
 });
+
+test('Jira worklog start timestamps survive export only while their date matches', async () => {
+  const { jiraTimeEntries } = require('../models/lib/jiraTimeEntries');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const started = '2028-02-29T23:15:40.123+0530';
+  const [entry] = jiraTimeEntries([{ seconds: 3600, day: '2028-02-29', started }], {}, 1);
+  assert.equal(entry.jiraStartedAt, started);
+  const worklog = row => formatters.jira({ board: { title: 'Tracked' },
+    items: [{ cardId: 'card', timetracking: { timeSpentSeconds: 3600 }, timeEntries: [row] }],
+  }).issues[0].fields.worklog.worklogs[0];
+  assert.equal(worklog(entry).started, started);
+  assert.equal(worklog({ ...entry, date: '2028-03-01' }).started, '2028-03-01T00:00:00.000+0000');
+  for (const invalid of ['2028-02-30T12:00:00.000+0000', '2028-02-29', 'not a date']) {
+    assert.equal(jiraTimeEntries([{ seconds: 3600, day: '2028-02-29', started: invalid }], {}, 1)[0].jiraStartedAt, undefined);
+    assert.equal(worklog({ ...entry, jiraStartedAt: invalid }).started, '2028-02-29T00:00:00.000+0000');
+  }
+});

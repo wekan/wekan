@@ -45,6 +45,8 @@ test('Jira PostgreSQL import is admin-only and imports every listed project', as
     const imported = db.findOne('boards', { _id: boardIds[0] });
     expect(imported.jiraProjectIdentity.roles.length).toBeGreaterThan(0);
     await boardLinks.first().click();
+    await expect(page.locator('.js-import-report')).toContainText('Jira database imports bypass Jira permissions');
+    await page.locator('.js-open-imported-board').click();
     await page.locator('.js-toggle-page-sidebar').click();
     await expect(page.locator('.jira-project-roles').filter({ hasText: imported.jiraProjectIdentity.roles[0].name }).first())
       .toBeVisible();

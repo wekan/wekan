@@ -445,8 +445,8 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   // Time entries: the mapped author's own, the unmapped one's name in the
   // note, and the rest of the card's time spent as one undated entry.
   assert.deepEqual(jiraTimeEntries(more.worklogs, { anna: 'wekanAnna' }, 2.5), [
-    { hours: 1.5, date: '2026-11-20', source: 'manual', userId: 'wekanAnna', note: 'Fixed **it**' },
-    { hours: 0.5, date: '2026-11-21', source: 'manual', note: 'ZOE:' },
+    { hours: 1.5, date: '2026-11-20', source: 'manual', jiraStartedAt: '2026-11-20T09:00:00.000+0000', userId: 'wekanAnna', note: 'Fixed **it**' },
+    { hours: 0.5, date: '2026-11-21', source: 'manual', jiraStartedAt: '2026-11-21T09:00:00.000+0000', note: 'ZOE:' },
     { hours: 0.5, date: null, source: 'legacy' },
   ]);
   assert.deepEqual(jiraTimeEntries(more.worklogs, {}, 2).map(e => e.hours), [1.5, 0.5], 'no rest when they add up');
@@ -535,7 +535,8 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
     const src = fs.readFileSync(path.join(root, rel), 'utf8');
     assert.doesNotMatch(src, /adfPlainText\((?:fields\.description|c\.body|comment\.body)\)/, `${rel}: a body through adfPlainText alone`);
   }
-  assert.match(fs.readFileSync(path.join(root, 'models/jiraCreator.js'), 'utf8'), /description: this.includeDescription \? jiraTextToMarkdown\(fields\.description, adfPlainText,\s*\{ markdown: jiraTextIsMarkdown\(data\), baseUrl: jiraWikiBaseUrl\(issue\) \}\)/);
+  // Jira's XML view also supplies already-rendered Markdown.
+  assert.match(fs.readFileSync(path.join(root, 'models/jiraCreator.js'), 'utf8'), /description: this.includeDescription \? jiraTextToMarkdown\(fields\.description, adfPlainText,\s*\{ markdown: jiraTextIsMarkdown\(data\) \|\| data\?\.jiraXmlExport === true, baseUrl: jiraWikiBaseUrl\(issue\) \}\)/);
 
   console.log('jiraServerImport: ok');
 })().catch(error => {

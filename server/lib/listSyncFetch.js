@@ -16,6 +16,7 @@
 import * as teamworkapiClient from '/models/lib/apiImport/teamworkapi';
 import { fetchSafe } from '/server/lib/ssrfGuard';
 import { sameJiraRichText } from '/models/lib/jiraDescriptionWriteBack';
+import { jiraCommentHasNoKnownRestriction, verifyJiraDataCenterIssueSecurity } from '/models/lib/jiraImportVisibility';
 // In a Sandstorm grain the bridge proxy is the only way out: through the
 // Powerbox grant a board member gave the list's tracker (server/sandstormEgress.js).
 import { isSandstormServer, syncFetch } from '/server/sandstormEgress';
@@ -250,10 +251,14 @@ async function fetchJiraStartDateField(get, version) {
   return ids.values().next().value;
 }
 
-function appendJiraIssuePage(issues, keys, ids, rows) {
+function appendJiraIssuePage(issues, keys, ids, rows, allowMissingSecurity = false) {
   for (const issue of rows) {
     if (typeof issue?.key !== 'string' || !issue.key.trim() || keys.has(issue.key)) {
       throw new Error('Invalid or repeated Jira issue key during pagination');
+    }
+    if (!issue.fields || typeof issue.fields !== 'object' ||
+        ((!allowMissingSecurity || Object.hasOwn(issue.fields, 'security')) && issue.fields.security !== null)) {
+      throw new Error('Jira sync contains restricted issues or cannot verify their visibility. WeKan cannot preserve their visibility permissions; the sync was not performed.');
     }
     if (issue.id != null) {
       const id = String(issue.id);
@@ -272,7 +277,7 @@ async function fetchJiraCloudIssues(base, jql, headers, estimateFieldId, plannin
   url.searchParams.set('maxResults', '200');
   // Enhanced search otherwise returns only issue IDs. Request the fields the
   // shared parser uses so synchronization cannot replace titles with defaults.
-  const fields = ['summary', 'description', 'status', 'duedate', 'assignee', 'reporter', 'labels', 'timetracking', 'timespent', 'timeoriginalestimate', 'timeestimate'];
+  const fields = ['summary', 'description', 'status', 'duedate', 'assignee', 'reporter', 'labels', 'timetracking', 'timespent', 'timeoriginalestimate', 'timeestimate', 'security'];
   if (estimateFieldId !== undefined) {
     if (!/^customfield_\d{1,20}$/.test(estimateFieldId)) throw new Error('Invalid Jira estimate field');
     fields.push(estimateFieldId);
@@ -283,7 +288,6 @@ async function fetchJiraCloudIssues(base, jql, headers, estimateFieldId, plannin
   if (planning.releases || planning.labels) fields.push('fixVersions');
   if (planning.dependencies) fields.push('issuelinks');
   if (planning.subtasks) fields.push('parent');
-  if (planning.comments || planning.people || planning.voterIdentities || planning.history) fields.push('security');
   if (planning.votes) fields.push('votes');
   if (planning.watchCount) fields.push('watches');
   if (planning.environment) fields.push('environment');
@@ -396,7 +400,7 @@ export async function fetchJiraIssues(syncSource, credential) {
   }
   const estimateFieldId = syncSource.estimateFieldId;
   if (estimateFieldId !== undefined && !/^customfield_\d{1,20}$/.test(estimateFieldId)) throw new Error('Invalid Jira estimate field');
-  const extraFields = [...(planning.sprintField ? [planning.sprintField] : []), ...(startDateField ? [startDateField] : []), ...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments || planning.people || voterIdentities || history ? ['security'] : []), ...(labels ? ['labels', 'priority', 'components', 'versions'] : []), ...(labels || planning.releases ? ['fixVersions'] : []), ...(planning.votes ? ['votes'] : []), ...(planning.watchCount ? ['watches'] : []), ...((fields.includes('jiraStatus') || fields.includes('jiraStatusCategory')) ? ['status'] : []), ...(planning.environment ? ['environment'] : []), ...(planning.resolution ? ['resolution'] : []), ...(planning.resolutionTimestamp ? ['resolutiondate'] : []), ...planning.sourceTimestamps, ...planning.computedTimeFields, ...(planning.issueType ? ['issuetype'] : []), ...(planning.assignee || planning.people ? ['assignee'] : []), ...(planning.reporter ? ['reporter'] : []), ...(planning.creator ? ['creator'] : []), ...(planning.attachments ? ['attachment'] : [])];
+  const extraFields = ['security', 'updated', ...(planning.sprintField ? [planning.sprintField] : []), ...(startDateField ? [startDateField] : []), ...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(labels ? ['labels', 'priority', 'components', 'versions'] : []), ...(labels || planning.releases ? ['fixVersions'] : []), ...(planning.votes ? ['votes'] : []), ...(planning.watchCount ? ['watches'] : []), ...((fields.includes('jiraStatus') || fields.includes('jiraStatusCategory')) ? ['status'] : []), ...(planning.environment ? ['environment'] : []), ...(planning.resolution ? ['resolution'] : []), ...(planning.resolutionTimestamp ? ['resolutiondate'] : []), ...planning.sourceTimestamps, ...planning.computedTimeFields, ...(planning.issueType ? ['issuetype'] : []), ...(planning.assignee || planning.people ? ['assignee'] : []), ...(planning.reporter ? ['reporter'] : []), ...(planning.creator ? ['creator'] : []), ...(planning.attachments ? ['attachment'] : [])];
   const selectedFields = extraFields.length ? `&fields=*navigable,${extraFields.join(',')}` : '';
   const issues = [], keys = new Set(), ids = new Set();
   let total;
@@ -407,12 +411,14 @@ export async function fetchJiraIssues(syncSource, credential) {
     total = body.total;
     if (total > MAX_SYNC_ITEMS) throw new Error('Sync item limit exceeded');
     if (!body.issues.length && issues.length < total) throw new Error('Incomplete Jira pagination');
-    appendJiraIssuePage(issues, keys, ids, body.issues);
+    appendJiraIssuePage(issues, keys, ids, body.issues, true);
     if (issues.length > total) throw new Error('Invalid Jira result count');
     // Jira Server/Data Center returns every navigable field, the Sprint field
     // and fixVersions included; the field list names which one is the Sprint.
     if (issues.length === total) {
-      const completeIssues = history ? await readJiraDataCenterIssueHistories(get, syncSource.projectKey, issues) : issues;
+      const verified = await verifyJiraDataCenterIssueSecurity(get, issues,
+        new Error('Jira sync contains restricted issues or cannot verify their visibility. WeKan cannot preserve their visibility permissions; the sync was not performed.'));
+      const completeIssues = history ? await readJiraDataCenterIssueHistories(get, syncSource.projectKey, verified) : verified;
       return complete({ ...body, startAt: 0, issues: completeIssues, ...(planning.sprintField ? { schema: sprintSchema(planning.sprintField) } : {}) });
     }
   }
@@ -1161,11 +1167,11 @@ export async function updateJiraIssueComment(source, credential, issue, sentId, 
   // confirm visibility through the customer request API independently.
   const confirmPublicRequestComment = async () => {
     const { body: reply } = await fetchJson(`${base}/rest/servicedeskapi/request/${id}/comment/${remoteId}`, headers);
-    return String(reply?.id) === remoteId && reply.public === true;
+    return String(reply?.id) === remoteId && reply.public === true && jiraCommentHasNoKnownRestriction(reply);
   };
   if (serviceRequest && !await confirmPublicRequestComment()) return false;
   const { body: current } = await fetchJson(url, headers);
-  const isPublicComment = value => String(value?.id) === remoteId && !value.visibility && value.jsdPublic !== false;
+  const isPublicComment = value => String(value?.id) === remoteId && jiraCommentHasNoKnownRestriction(value);
   if (!isPublicComment(current)) return false;
   const { isDeepStrictEqual } = require('node:util');
   const sameBody = (actual, expected) => sameJiraRichText(actual, expected, cloud, isDeepStrictEqual);
@@ -1197,7 +1203,7 @@ export async function addJiraServiceRequestComment(source, credential, issue, bo
   const { body: request } = await fetchJson(requestUrl, headers);
   if (String(request?.issueId) !== id || request.issueKey !== issue.key || !await claim()) return null;
   const comment = await writeSyncJson(`${requestUrl}/comment`, 'POST', auth, { body, public: true });
-  if (comment?.public !== true || comment.body !== body ||
+  if (comment?.public !== true || !jiraCommentHasNoKnownRestriction(comment) || comment.body !== body ||
       typeof comment.id !== 'string' || !/^[1-9]\d{0,19}$/.test(comment.id)) {
     throw new Error('Jira Service Management did not confirm the public comment.');
   }

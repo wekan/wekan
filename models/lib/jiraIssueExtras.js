@@ -31,8 +31,8 @@ export { jiraDescriptionWithLinks, jiraDescriptionWithoutLinks, jiraRemoteLinkRe
 //   watchers      the watchers' keys: the issue's `watchers` (GET
 //                 /issue/<key>/watchers, as OpenProject's Jira Migrator adds
 //                 it) or fields.watches.watchers
-//   worklogs      fields.worklog.worklogs: { seconds, day, author, authorName,
-//                 note } - time entries of the card (JiraCreator)
+//   worklogs      fields.worklog.worklogs: { seconds, day, started, author,
+//                 authorName, note } - time entries of the card (JiraCreator)
 //   remoteLinks   the issue's `remotelinks` (GET /issue/<key>/remotelink):
 //                 { title, url }, web addresses only
 //   unsupported   an attachment with no address, a parent outside the import,
@@ -192,6 +192,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
       return {
         seconds: w.timeSpentSeconds,
         day: /^\d{4}-\d\d-\d\d$/.test(started) ? started : null,
+        ...(validJiraResolutionTimestamp(w.started) ? { started: w.started } : {}),
         author: userKey(w.author),
         authorName: w.author && (w.author.displayName || w.author.name),
         note: text(w.comment).slice(0, 500),
@@ -425,8 +426,8 @@ export function jiraPageWarnings(data) {
     ? [{ path: '/board', reason: 'Jira project details were temporarily unavailable.' }] : [];
   if (data.jiraPostgresExport === true) {
     warnings.push({ path: '/postgresql', reason: 'Jira database imports bypass Jira permissions; project role definitions are reference-only, and most project configuration, role memberships, some custom field types and attachment bytes are not imported.' });
-    if (data.jiraPostgresRestrictedIssues || data.jiraPostgresRestrictedComments) {
-      warnings.push({ path: '/postgresql/security', reason: `${data.jiraPostgresRestrictedIssues || 0} issue(s) and ${data.jiraPostgresRestrictedComments || 0} comment(s) had Jira visibility restrictions that do not transfer to WeKan.` });
+    if (data.jiraPostgresRestrictedIssues || data.jiraPostgresRestrictedComments || data.jiraPostgresRestrictedWorklogs) {
+      warnings.push({ path: '/postgresql/security', priority: true, reason: `${data.jiraPostgresRestrictedIssues || 0} issue(s), ${data.jiraPostgresRestrictedComments || 0} comment(s) and ${data.jiraPostgresRestrictedWorklogs || 0} worklog(s) were omitted because their Jira visibility restrictions cannot be enforced in WeKan. For affected issues, time spent includes only imported unrestricted worklogs and the remaining estimate is omitted.` });
     }
   }
   if (data.jiraCsvExport === true) {
