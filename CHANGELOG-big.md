@@ -196,6 +196,8 @@ malformed-document rejection. Dependency and import tests cover the changes.
 
 </details>
 
+- [Keep BOM-prefixed Jira and CalDAV XML working](https://github.com/wekan/wekan/commit/0084d1200c). Thanks to xet7.
+
 **Jira imports** - clearer results and safer handling of imported data.
 
 <details>
