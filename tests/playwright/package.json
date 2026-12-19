@@ -2,11 +2,11 @@
   "name": "wekan-playwright-tests",
   "private": true,
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "axe-core": "^4.14.1",
     "pdfkit": "^0.21.0"
   },
   "dependencies": {
-    "mongodb": "^7.10.0"
+    "mongodb": "^7.10.1"
   }
 }
