@@ -100,11 +100,24 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** **Jira** imports report batch results and missing result pages.
-CSV imports accept labels containing hyphens without mistaking their suffixes
-for colors.
+**In short:** **Jira** issue-navigator XML can be imported, and Jira imports
+report batch results and missing result pages. CSV imports accept labels
+containing hyphens without mistaking their suffixes for colors.
 
-This release fixes the following bugs:
+This release adds the following new feature:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7357f9e436">Import Jira issue-navigator XML</a>. Thanks to xet7.</summary>
+
+Jira XML issue exports can be imported from the board import page or into a
+selected board scope. Available issue fields, comments, attachments and subtask
+references are mapped; missing pages and data not in the export are reported.
+The XML reader rejects malformed documents and external entities. Browser and
+unit tests cover both import paths and the loss warnings.
+
+</details>
+
+and fixes the following bugs:
 
 **Jira imports** - clearer results and safer handling of imported data.
 
