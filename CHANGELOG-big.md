@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.73 2026-12-19 WeKan ® release
 
 **In short:** **OpenProject** live checks cover List Sync in Chromium and can
 require a custom-field array with typed values before reporting success. macOS
