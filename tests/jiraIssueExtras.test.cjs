@@ -183,7 +183,11 @@ async function main() {
   assert.equal(jiraPageWarnings({ issues: [{}], nextPageToken: 'abc' }).length, 1);
   assert.equal(jiraPageWarnings({ issues: [{}], nextPageToken: 'abc', isLast: true }).length, 0);
   assert.match(jiraPageWarnings({ issues: [{}, {}], startAt: 0, total: 5 })[0].reason, /^3 issue/);
-  assert.deepEqual(jiraPageWarnings({ issues: [{}, {}], startAt: 3, total: 5 }), []);
+  assert.match(jiraPageWarnings({ issues: [{}, {}], startAt: 3, total: 5 })[0].reason, /^3 issue.*earlier/);
+  assert.deepEqual(jiraPageWarnings({ issues: [{}], startAt: 2, total: 5, isLast: false }).map(w => w.path),
+    ['/startAt', '/nextPageToken', '/total']);
+  assert.deepEqual(jiraPageWarnings({ issues: [{}, {}], startAt: 0, total: 2 }), []);
+  assert.deepEqual(jiraPageWarnings({ issues: [{}], startAt: -1, total: 1 }), []);
   assert.deepEqual(jiraPageWarnings([{}]), []);
 
   // Negative: an issue with nothing extra yields nothing.

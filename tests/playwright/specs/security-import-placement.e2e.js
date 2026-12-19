@@ -152,7 +152,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     settings: { dropdownItems: [{ _id: 'local-choice', name: 'Public' }] } });
   try {
     const sources = [
-      { isLast: false, nextPageToken: 'private-page-cursor',
+      { isLast: false, nextPageToken: 'private-page-cursor', startAt: 2, total: 5,
         names: { customfield_11: 'Points', customfield_12: 'Risk score' }, issues: [
         { key: 'J-1', remotelinks: [{ object: { title: 'Reference', url: 'https://example.invalid/reference' } }],
           fields: { summary: 'Jira parent', created: '2028-02-28T12:00:00Z', updated: '2028-03-01T14:00:00Z',
@@ -251,6 +251,8 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
       boardIds: scope.boardId, type: 'import-completed-with-warnings', source: `import:${source}`,
     });
     await expect.poll(() => recovery('jira')?.detail).toContain('more result pages exist');
+    expect(recovery('jira').detail).toContain('2 issue(s) are on earlier result pages');
+    expect(recovery('jira').detail).toContain('1 issue(s) are on later result pages');
     expect(recovery('jira').detail).not.toContain('private-page-cursor');
     expect(recovery('jira').detail).toContain('/tasks/0/dependencies linked item is not part of this import');
     expect(recovery('jira').detail).toContain('/tasks/0/assignees Assignees require a mapping');

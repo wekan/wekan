@@ -767,8 +767,8 @@ The import reports these on the loss report:
 - an attachment that could not be downloaded, and why (no sign-in given, a
   refused address, an HTTP error);
 - a parent or Epic Link to an issue that is not in the file;
-- more result pages than the file holds (`nextPageToken`, or a `total`
-  larger than the issues in the file);
+- result pages missing before or after the file (`startAt`, `nextPageToken`,
+  or `total`);
 - active sprints without enough data to establish a commitment (imported as
   planned), and closed sprint snapshots rebuilt from the issues or unavailable
   because a boundary date is missing;

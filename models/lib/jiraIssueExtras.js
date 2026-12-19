@@ -424,13 +424,17 @@ export function jiraPageWarnings(data) {
   const warnings = data.jiraProjectDetailsUnavailable === true
     ? [{ path: '/board', reason: 'Jira project details were temporarily unavailable.' }] : [];
   const issues = Array.isArray(data.issues) ? data.issues.length : 0;
+  const offset = Number(data.startAt);
+  const startAt = Number.isSafeInteger(offset) && offset > 0 ? offset : 0;
+  if (startAt) {
+    warnings.push({ path: '/startAt', reason: `${startAt} issue(s) are on earlier result pages; only this file was imported` });
+  }
   if (data.isLast === false || (typeof data.nextPageToken === 'string' && data.nextPageToken && data.isLast !== true)) {
-    return [...warnings, { path: '/nextPageToken', reason: 'more result pages exist; only the pages in this file were imported' }];
+    warnings.push({ path: '/nextPageToken', reason: 'more result pages exist; only the pages in this file were imported' });
   }
   const total = Number(data.total);
-  const startAt = Number(data.startAt) || 0;
   if (Number.isFinite(total) && total > startAt + issues) {
-    return [...warnings, { path: '/total', reason: `${total - startAt - issues} issue(s) are on other result pages; only this file was imported` }];
+    warnings.push({ path: '/total', reason: `${total - startAt - issues} issue(s) are on later result pages; only this file was imported` });
   }
   return warnings;
 }
