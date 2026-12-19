@@ -33,6 +33,29 @@ for (const invalid of [{ settings: 'invalid' }, { type: 'invalid' }]) {
   });
 }
 
+test('enabling alwaysOnCard fills missing fields on existing cards without replacing values', async ({ request, user, board }) => {
+  const field = await createField(request, user, board);
+  const scope = { boardId: board.boardId };
+  const saved = { _id: field.id, value: 'Keep me' };
+  db.updateOne('cards', { ...scope, title: 'Alpha Card' }, { $set: { customFields: [saved] } });
+
+  async function update(data) {
+    const response = await request.put(field.url, { headers: headers(user.token), data });
+    expect(response.status()).toBe(200);
+    const cards = db.find('cards', scope);
+    expect(cards).toHaveLength(3);
+    for (const card of cards) {
+      expect(card.customFields).toEqual([card.title === 'Alpha Card' ? saved : { _id: field.id, value: null }]);
+    }
+  }
+
+  await update({ alwaysOnCard: true });
+  // A later edit also fills gaps while the field is enabled.
+  db.updateOne('cards', { ...scope, title: 'Beta Card' }, { $set: { customFields: [] } });
+  await update({ name: 'Renamed' });
+  await update({ alwaysOnCard: false });
+});
+
 if (targetsWeLite) test.use({ javaScriptEnabled: false });
 
 test('custom-field updates persist together and the board displays the accepted name', async ({ page, request, user, board }) => {
