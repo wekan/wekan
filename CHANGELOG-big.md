@@ -110,6 +110,16 @@ This release improves the following developer tests:
 **OpenProject** - live import and List Sync verification.
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/680fbf57f6c5d182530ce24166ddc81741fc97d0">Verify typed arrays through the List Sync UI</a>. Thanks to xet7.</summary>
+
+The Chromium test sends arrays containing numbers, booleans, nulls and strings
+through a simulated OpenProject response. It checks initial Sync, updates,
+sparse responses, clearing and JSON export while retaining unrelated records.
+Verification against a real source returning typed arrays remains open.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/719dc19a456f6c26b547888aa57fff368dabcd9c">Test real List Sync in Chromium</a>. Thanks to xet7.</summary>
 
 The opt-in UI test connects to a scratch OpenProject project, syncs its work
