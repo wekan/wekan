@@ -143,7 +143,7 @@ fi
 
 # 3) The sandbox profile (Seatbelt, the language of sandbox-exec), written for
 #    this checkout's own path. Everything is allowed except the file system
-#    under /Users and /Volumes, except the checkout and Docker socket.
+#    under /Users and /Volumes, except the checkout and scoped Docker access.
 sb_string() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')"; }
 ancestors=""
 dir="$REPO"
@@ -170,11 +170,22 @@ EOF
 docker_env=()
 if [ "${WEKAN_SANDBOX_HOST_DOCKER:-1}" != 0 ]; then
 	cat >> "$PROFILE" <<EOF
-;; Docker Desktop socket only; the daemon can access shared host files.
+;; Docker Desktop socket; the daemon can access shared host files.
 (allow file-read-metadata (literal $(sb_string "$HOST_HOME/.docker")) (literal $(sb_string "$HOST_HOME/.docker/run")))
 (allow file-read* file-write* network-outbound (literal $(sb_string "$DOCKER_SOCKET")))
+;; Docker Desktop settings only, not the rest of Library or its app group.
+(allow file-read-metadata
+	(literal $(sb_string "$HOST_HOME/Library"))
+	(literal $(sb_string "$HOST_HOME/Library/Group Containers"))
+	(literal $(sb_string "$HOST_HOME/Library/Group Containers/group.com.docker"))
+	(literal $(sb_string "$HOST_HOME/Library/Application Support"))
+	(literal $(sb_string "$HOST_HOME/Library/Application Support/Docker")))
+(allow file-read* file-write*
+	(literal $(sb_string "$HOST_HOME/Library/Group Containers/group.com.docker/settings-store.json"))
+	(literal $(sb_string "$HOST_HOME/Library/Group Containers/group.com.docker/settings.json"))
+	(literal $(sb_string "$HOST_HOME/Library/Application Support/Docker/settings-store.json")))
 EOF
-	docker_env=(DOCKER_HOST="unix://$DOCKER_SOCKET")
+	docker_env=(DOCKER_HOST="unix://$DOCKER_SOCKET" WEKAN_DOCKER_SETTINGS="$HOST_HOME/Library/Group Containers/group.com.docker/settings-store.json")
 else
 	cat >> "$PROFILE" <<EOF
 (deny file-read* file-write* network-outbound (literal $(sb_string "$DOCKER_SOCKET")) (literal "/var/run/docker.sock") (literal "/private/var/run/docker.sock"))
@@ -217,6 +228,7 @@ if [ "$MODE" = check ]; then
 		try "write this checkout"      "touch \"$WEKAN_TOOLS_DIR/tmp/.sandbox-test\" && rm \"$WEKAN_TOOLS_DIR/tmp/.sandbox-test\""
 		try "git in this checkout"     "git -C \"$WEKAN_DIR\" status --short"
 		try "Docker Desktop daemon"    "docker version --format \"{{.Server.Version}}\""
+		try "read Docker Desktop settings" "test -r \"\$WEKAN_DOCKER_SETTINGS\""
 		try "the network"              "curl -fsS -o /dev/null https://github.com"
 	'
 	rm -f "$HOME/.wekan-sandbox-test" 2>/dev/null || true

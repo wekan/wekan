@@ -4,8 +4,8 @@ macOS lacks Flatpak but has an equivalent, `sandbox-exec`, where the same
 `.tools`-only layout helps just as much.
 
 The sandbox limits direct filesystem access to the
-`~/Documents/repos/wekan` directory, with a Docker Desktop socket exception
-described below. In that WeKan repository the `.tools`
+`~/Documents/repos/wekan` directory, with Docker Desktop exceptions described
+below. In that WeKan repository the `.tools`
 subdirectory, listed in `.gitignore`, holds all related work: the companion
 repositories, the `.tools/tmp` temporary directory, the `.tools/log` log files,
 Meteor, Node.js and the caches.
@@ -39,9 +39,19 @@ The corresponding launchers for VS Code and VS Code Insiders are
 
 Start Docker Desktop before running `--check`. Each launcher gives Docker's
 CLI the account's `~/.docker/run/docker.sock` through `DOCKER_HOST`, without
-opening the rest of `~/.docker` or the real Docker configuration. `--check`
-reports whether the daemon answers; a stopped Docker Desktop or a missing
-socket is reported as refused.
+opening the rest of `~/.docker`. It also permits reading and writing only
+Docker Desktop's `settings-store.json` (and the older `settings.json`) in
+`~/Library/Group Containers/group.com.docker/`, plus the documented
+`~/Library/Application Support/Docker/settings-store.json` location.
+The rest of `~/Library` remains closed. `--check` reports whether the daemon
+answers and whether the group-container settings file is readable; a missing
+file is also reported as refused. It never prints settings contents.
+
+The settings grant lets every sandboxed process read or change all values in
+those files, not only Rosetta or the virtual machine manager; settings may
+contain sensitive information. Editing a file does not guarantee that a
+running Docker Desktop applies it or preserves it. Use Docker Desktop's
+interface to apply settings and restart it when required.
 
 **Docker access weakens the sandbox:** any sandboxed process can control the
 daemon, its containers, images and volumes, and can request bind mounts of
@@ -50,11 +60,13 @@ change files outside the checkout despite the direct filesystem restrictions.
 The daemon and its users may also be affected. Use this only with trusted
 tools, extensions and code.
 
-To omit the socket grant, launch from a normal terminal with
-`WEKAN_SANDBOX_HOST_DOCKER=0` before the script name. This blocks the usual
-local Docker socket paths, not independently reachable remote Docker daemons
-or other network services. Restart the editor from outside the existing
-sandbox after changing this setting: a child cannot relax its parent profile.
+To omit both the socket and settings grants, launch from a normal terminal
+with `WEKAN_SANDBOX_HOST_DOCKER=0` before the script name. This blocks the
+usual local Docker socket paths, not independently reachable remote Docker
+daemons or other network services. Restart the editor from outside the
+existing sandbox after changing the profile or this setting: a child cannot
+relax its parent profile. Restarting Docker Desktop itself can interrupt
+running containers.
 
 ### Claude Code in the sandbox
 
@@ -90,13 +102,13 @@ Docker availability depends on the running Desktop instance:
 
 | | |
 | --- | --- |
-| **Refused** | the home directory: Desktop, Documents outside the checkout, Downloads, `~/Library`, browser profiles |
+| **Refused** | the home directory: Desktop, Documents outside the checkout, Downloads, `~/Library` except the Docker settings files, browser profiles |
 | **Refused** | `~/.ssh`, `~/.gitconfig`, the login session's ssh-agent socket |
 | **Refused** | other users' homes, `/Users/Shared`, other disks under `/Volumes` |
 | **Allowed** | read and write `~/Documents/repos/wekan`, including `.tools/` |
 | **Allowed** | the system (`/System`, `/usr`, `/Applications`, `/opt/homebrew`), read only where macOS makes it so |
 | **Allowed** | the network, as in the Flatpak (`--share=network`): git, npm, Meteor and tests need it |
-| **Allowed by default** | the Docker Desktop socket, with the security consequences above |
+| **Allowed by default** | the Docker Desktop socket and settings files, with the security consequences above |
 
 ## How it works
 
@@ -115,6 +127,16 @@ with the checkout's real path:
       (regex #"^/private/tmp/com\.apple\.launchd\.[^/]+/Listeners$"))
 (allow file-read-metadata (literal "/Users/<you>/.docker") (literal "/Users/<you>/.docker/run"))
 (allow file-read* file-write* network-outbound (literal "/Users/<you>/.docker/run/docker.sock"))
+(allow file-read-metadata
+      (literal "/Users/<you>/Library")
+      (literal "/Users/<you>/Library/Group Containers")
+      (literal "/Users/<you>/Library/Group Containers/group.com.docker")
+      (literal "/Users/<you>/Library/Application Support")
+      (literal "/Users/<you>/Library/Application Support/Docker"))
+(allow file-read* file-write*
+      (literal "/Users/<you>/Library/Group Containers/group.com.docker/settings-store.json")
+      (literal "/Users/<you>/Library/Group Containers/group.com.docker/settings.json")
+      (literal "/Users/<you>/Library/Application Support/Docker/settings-store.json"))
 ```
 
 - **Every process VSCodium starts inherits it:** the editor, its helper

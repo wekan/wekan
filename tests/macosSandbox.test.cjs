@@ -1,6 +1,6 @@
 'use strict';
 
-// The macOS editor launchers share a Seatbelt profile and a Docker socket grant.
+// The macOS editor launchers share scoped Docker socket and settings grants.
 // Run: node tests/macosSandbox.test.cjs
 
 const assert = require('assert');
@@ -20,13 +20,13 @@ const script = fs.readFileSync(path.join(sourceDir, 'vscodium.sh'), 'utf8');
 let passed = 0;
 const test = (name, fn) => { const r = fn(); if (r === 'skip') { console.log('  skip -', name); return; } passed += 1; console.log('  ok -', name); };
 
-test('the profile refuses user files except the checkout and Docker socket', () => {
+test('the profile refuses user files except the checkout and scoped Docker access', () => {
   assert.match(script, /\(deny file-read\* file-write\* \(subpath "\/Users"\) \(subpath "\/Volumes"\)\)/);
   assert.match(script, /\(allow file-read\* file-write\* \(subpath \$\(sb_string "\$REPO"\)\)\)/);
   assert.match(script, /com\\\\\.apple\\\\\.launchd/, 'and the ssh-agent socket');
 });
 
-test('each launcher generates the scoped Docker grant and an opt-out', () => {
+test('each launcher generates scoped Docker grants and an opt-out', () => {
   if (process.platform !== 'darwin') return 'skip';
   const tmpBase = path.join(root, '.tools', 'tmp');
   fs.mkdirSync(tmpBase, { recursive: true });
@@ -45,6 +45,11 @@ test('each launcher generates the scoped Docker grant and an opt-out', () => {
     fs.writeFileSync(path.join(bin, 'sandbox-exec'), '#!/bin/sh\nprintf "%s\\n" "$@" > "$TEST_CAPTURE"\n', { mode: 0o755 });
     const hostHome = os.userInfo().homedir;
     const socket = `${hostHome}/.docker/run/docker.sock`;
+    const settings = [
+      `${hostHome}/Library/Group Containers/group.com.docker/settings-store.json`,
+      `${hostHome}/Library/Group Containers/group.com.docker/settings.json`,
+      `${hostHome}/Library/Application Support/Docker/settings-store.json`,
+    ];
     const docker = '/Applications/Docker.app/Contents/Resources/bin/docker';
     const dockerEnv = { ...process.env, HOME: home, DOCKER_HOST: `unix://${socket}` };
     const sandboxAvailable = spawnSync('/usr/bin/sandbox-exec',
@@ -52,6 +57,7 @@ test('each launcher generates the scoped Docker grant and an opt-out', () => {
     const dockerAvailable = sandboxAvailable && fs.existsSync(docker) &&
       spawnSync(docker, ['version', '--format', '{{.Server.Version}}'], { env: dockerEnv, timeout: 10000 }).status === 0;
     if (!dockerAvailable) console.log('  skip - live Docker socket probe (daemon or nested sandbox unavailable)');
+    if (!sandboxAvailable) console.log('  skip - live settings access probe (nested sandbox unavailable)');
     for (const [name, appVar, binary, profileName] of scripts) {
       const target = path.join(dest, name);
       fs.copyFileSync(path.join(sourceDir, name), target);
@@ -73,7 +79,38 @@ test('each launcher generates the scoped Docker grant and an opt-out', () => {
         assert.strictEqual(args.includes(`DOCKER_HOST=unix://${socket}\n`), enabled);
         assert.strictEqual(profile.includes('(allow file-read* file-write* network-outbound (literal ' + JSON.stringify(socket) + '))'), enabled);
         assert.strictEqual(profile.includes('(literal "/var/run/docker.sock")'), !enabled);
+        for (const file of settings) assert.strictEqual(profile.includes(`(literal ${JSON.stringify(file)})`), enabled, `${name}: ${file}`);
+        const settingsGrant = `(allow file-read* file-write*\n${settings.map(file => `\t(literal ${JSON.stringify(file)})`).join('\n')})`;
+        assert.strictEqual(profile.includes(settingsGrant), enabled, `${name}: settings read/write grant`);
+        assert.ok(!profile.includes(`(subpath ${JSON.stringify(hostHome + '/Library')})`));
+        assert.ok(!profile.includes(`(subpath ${JSON.stringify(hostHome + '/Library/Group Containers/group.com.docker')})`));
+        assert.strictEqual(args.includes(`WEKAN_DOCKER_SETTINGS=${settings[0]}\n`), enabled);
         assert.match(args, /docker version --format/);
+        assert.match(args, /read Docker Desktop settings/);
+        if (sandboxAvailable) {
+          const mockHome = path.join(tmp, 'mock-home');
+          const mockSettings = settings[0].replace(hostHome + '/Library', mockHome + '/Library');
+          const sibling = path.join(path.dirname(mockSettings), 'other.json');
+          fs.mkdirSync(path.dirname(mockSettings), { recursive: true });
+          fs.writeFileSync(mockSettings, 'fixture');
+          fs.writeFileSync(sibling, 'private');
+          const allowRepo = `(allow file-read* file-write* (subpath ${JSON.stringify(repo)}))`;
+          const mockProfile = profile
+            .replaceAll(hostHome + '/Library', mockHome + '/Library')
+            .replace(allowRepo, `${allowRepo}\n(deny file-read* file-write* (subpath ${JSON.stringify(mockHome)}))`);
+          const mockProfilePath = path.join(tmp, 'mock-settings.sb');
+          fs.writeFileSync(mockProfilePath, mockProfile);
+          const read = file => spawnSync('/usr/bin/sandbox-exec',
+            ['-f', mockProfilePath, '/bin/cat', file], { encoding: 'utf8' });
+          const write = file => spawnSync('/usr/bin/sandbox-exec',
+            ['-f', mockProfilePath, '/bin/sh', '-c', 'printf updated > "$1"', 'probe', file], { encoding: 'utf8' });
+          assert.strictEqual(read(mockSettings).status === 0, enabled, `${name}: settings read`);
+          assert.strictEqual(write(mockSettings).status === 0, enabled, `${name}: settings write`);
+          assert.strictEqual(fs.readFileSync(mockSettings, 'utf8'), enabled ? 'updated' : 'fixture');
+          assert.notStrictEqual(read(sibling).status, 0, `${name}: sibling read`);
+          assert.notStrictEqual(write(sibling).status, 0, `${name}: sibling write`);
+          assert.strictEqual(fs.readFileSync(sibling, 'utf8'), 'private');
+        }
         if (dockerAvailable) {
           const real = spawnSync('/usr/bin/sandbox-exec', ['-f', path.join(repo, '.tools/sandbox', profileName),
             docker, 'version', '--format', '{{.Server.Version}}'], { encoding: 'utf8', env: dockerEnv, timeout: 10000 });
