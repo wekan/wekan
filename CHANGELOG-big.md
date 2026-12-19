@@ -231,6 +231,18 @@ not exported.
 
 and improves the following developer tooling:
 
+**macOS sandbox** - narrowly scoped access to Docker Desktop settings.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c7d4db650d">Allow access to Docker Desktop settings files</a>. Thanks to xet7.</summary>
+
+The editor launchers grant access to specific Docker Desktop settings files
+while keeping the rest of the user's Library closed. The Docker opt-out
+removes the settings grant too. Tests check each generated profile; live
+Seatbelt checks still require an editor started outside the existing sandbox.
+
+</details>
+
 **Jira snapshots** - preparing and validating read-only snapshot access.
 
 <details>
