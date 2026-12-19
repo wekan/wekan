@@ -7,6 +7,6 @@
     "pdfkit": "^0.21.0"
   },
   "dependencies": {
-    "mongodb": "^7.10.0"
+    "mongodb": "^7.10.1"
   }
 }
