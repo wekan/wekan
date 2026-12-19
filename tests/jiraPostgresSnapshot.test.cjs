@@ -18,6 +18,9 @@ class FakeClient {
     if (sql.includes('FROM pg_catalog.pg_roles r')) {
       return { rows: [{ read_only: 'on', ...scenario.role }] };
     }
+    if (sql.includes('SELECT count(*)::text AS count')) {
+      return { rows: [{ count: String(scenario.counts?.[sql.includes('public.jiraaction') ? 'comments' : 'issues'] || 0) }] };
+    }
     if (sql.includes("e.property_key = 'jira.version'")) {
       return { rows: [{ propertyvalue: scenario.version || '12.0.0' }] };
     }
@@ -83,8 +86,9 @@ async function main() {
   await assert.rejects(listJiraPostgresProjects(config), /resource limit|record exceeds/);
 
   await assert.rejects(readJiraPostgresProject(config, "ABC' OR true --"), /Invalid Jira project key/);
-  scenario = { rows: sql => sql.includes('FROM public.project p WHERE p.pkey')
-    ? [{ key: 'ABC', name: 'Empty project' }] : [] };
+  scenario = { rows: sql => sql.includes('FROM public.projectrole r') ? []
+    : sql.includes('FROM public.project p WHERE p.pkey')
+      ? [{ key: 'ABC', name: 'Empty project' }] : [] };
   const project = await readJiraPostgresProject(config, 'ABC');
   assert.equal(project.board.name, 'Empty project');
   assert.deepEqual(project.issues, []);
@@ -94,28 +98,49 @@ async function main() {
   assert.ok(pageQueries.every(q => q.params[0] === 'ABC' && !q.sql.includes("'ABC'")));
   assert.ok(pageQueries.every(q => !q.sql.includes('AT TIME ZONE')));
 
-  scenario = { rows: sql => {
-    if (sql.includes('FROM public.project p WHERE p.pkey')) return [{ key: 'ABC', name: 'Example' }];
-    if (sql.includes('FROM public.jiraissue i JOIN public.project p')) return [{
-      id: '1', key: 'ABC-1', summary: 'Task', status: 'Doing', archived: 'Y', security: '7',
+  scenario = { counts: { issues: 1, comments: 1 }, rows: sql => {
+    if (sql.includes('FROM public.projectrole r')) return [{
+      id: '2', name: 'Developers', description: 'Project developers',
     }];
+    if (sql.includes('FROM public.project p WHERE p.pkey')) return [{
+      id: '84', key: 'ABC', name: 'Example', description: 'Project description',
+      projectTypeKey: 'software', url: 'https://jira.example.test/projects/ABC',
+    }];
+    if (sql.includes('FROM public.jiraissue i JOIN public.project p')) return [{
+      id: '1', key: 'ABC-1', summary: 'Task', status: 'Doing', archived: 'Y', security: null,
+    }, {
+      id: '4', key: 'ABC-4', summary: 'Restricted task', status: 'Doing', security: '7',
+    }].filter(row => !sql.includes('i.security IS NULL') || row.security === null);
     if (sql.includes('FROM public.label l')) return [{ issue: '1', label: 'release' }];
     if (sql.includes('FROM public.jiraaction a')) return [{
-      issue: '1', id: '2', author: 'alice', body: 'Private comment', actionlevel: 'team',
+      issue: '1', id: '2', author: 'alice', body: 'Public comment', actionlevel: null, rolelevel: null,
       created: '2026-01-01T12:00:00Z',
-    }];
+    }, {
+      issue: '1', id: '5', author: 'alice', body: 'Restricted comment', actionlevel: 'team',
+      created: '2026-01-01T12:00:00Z',
+    }].filter(row => !sql.includes('a.actionlevel IS NULL') || (!row.actionlevel && !row.rolelevel));
     if (sql.includes('FROM public.fileattachment a')) return [{
       issue: '1', id: '3', filename: 'report.txt', mimetype: 'text/plain', filesize: 10,
     }];
     return [];
   } };
   const mapped = await readJiraPostgresProject(config, 'ABC');
+  assert.equal(mapped.board.description, 'Project description');
+  assert.equal(mapped.board.projectIdentity.id, '84');
+  assert.equal(mapped.board.projectIdentity.projectTypeKey, 'software');
+  assert.deepEqual(mapped.board.projectIdentity.roles, [{
+    id: '2', name: 'Developers', description: 'Project developers',
+  }]);
   assert.equal(mapped.issues[0].wekanArchived, true);
+  assert.deepEqual(mapped.issues.map(row => row.key), ['ABC-1']);
   assert.deepEqual(mapped.issues[0].fields.labels, ['release']);
-  assert.equal(mapped.issues[0].fields.comment.comments[0].body, 'Private comment');
+  assert.equal(mapped.issues[0].fields.comment.comments[0].body, 'Public comment');
   assert.equal(mapped.issues[0].fields.attachment[0].filename, 'report.txt');
   assert.equal(mapped.jiraPostgresRestrictedIssues, 1);
   assert.equal(mapped.jiraPostgresRestrictedComments, 1);
+  assert.ok(client.queries.some(q => q.sql.includes('i.security IS NULL')));
+  assert.ok(client.queries.some(q => q.sql.includes('a.actionlevel IS NULL')));
+  assert.ok(!client.queries.some(q => /projectroleactor|audit_log|audit_item|cwd_user/i.test(q.sql)));
   console.log('Jira PostgreSQL snapshot tests passed');
 }
 

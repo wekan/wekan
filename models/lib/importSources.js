@@ -45,6 +45,7 @@ export const IMPORT_SOURCES = [
   { key: 'csv', name: 'CSV / TSV', paste: true, files: ['.csv', '.tsv', '.txt'], send: 'rows', creator: 'csv' },
   { key: 'excel', name: 'Excel', files: ['.xlsx'], send: 'excel', creator: 'csv' },
   { key: 'jira', name: 'Jira', paste: true, files: ['.json', '.xml', '.rss', '.csv', '.html', '.htm', '.doc'], send: 'json', creator: 'jira' },
+  { key: 'jirapostgres', name: 'Jira PostgreSQL (Data Center 12.0.0)', paste: false, files: ['.json'], send: 'json', creator: 'jira', adminOnly: true, instructionKey: 'api-import-desc' },
   { key: 'kanboard', name: 'Kanboard', ...JSON_SOURCE },
   { key: 'deck', name: 'NextCloud Deck', ...JSON_SOURCE },
   { key: 'openproject', name: 'OpenProject', ...JSON_SOURCE },

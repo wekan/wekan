@@ -424,7 +424,7 @@ export function jiraPageWarnings(data) {
   const warnings = data.jiraProjectDetailsUnavailable === true
     ? [{ path: '/board', reason: 'Jira project details were temporarily unavailable.' }] : [];
   if (data.jiraPostgresExport === true) {
-    warnings.push({ path: '/postgresql', reason: 'Jira database imports bypass Jira permissions; project configuration, some custom field types and attachment bytes may not be available.' });
+    warnings.push({ path: '/postgresql', reason: 'Jira database imports bypass Jira permissions; project role definitions are reference-only, and most project configuration, role memberships, some custom field types and attachment bytes are not imported.' });
     if (data.jiraPostgresRestrictedIssues || data.jiraPostgresRestrictedComments) {
       warnings.push({ path: '/postgresql/security', reason: `${data.jiraPostgresRestrictedIssues || 0} issue(s) and ${data.jiraPostgresRestrictedComments || 0} comment(s) had Jira visibility restrictions that do not transfer to WeKan.` });
     }

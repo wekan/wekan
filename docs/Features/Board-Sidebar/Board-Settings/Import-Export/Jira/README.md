@@ -7,45 +7,55 @@ area, not one Jira record or field.
 
 | Summary | Status |
 | --- | ---: |
-| Feature areas with a working API import path (including partial mappings) | 15 |
-| Feature areas with no working mass-import path | 4 |
+| Feature areas with some data imported through Jira API (partial mappings included) | 15 |
+| Feature areas with no Jira API import path | 4 |
+| Feature areas with some data imported through PostgreSQL (partial mappings included) | 13 |
+| Feature areas with no PostgreSQL import path | 6 |
 | Total feature areas | 19 |
-| API import-path coverage | 79% (15 of 19) |
-| PostgreSQL import-path coverage | 0% (the snapshot reader is not an import path) |
+| Jira API import-path coverage | 79% (15 of 19) |
+| PostgreSQL import-path coverage | 68% (13 of 19) |
 
-The percentage measures feature areas with at least some import through the
-Jira API; it is **not** a percentage of all Jira data copied. A red WeKan
-feature means its mapping is missing or incomplete even if the API can supply
-some of its data. A green check means that an import path exists for the data
-described in that row, not that every Jira setting or record is preserved.
+The percentages measure feature areas with at least some import through each
+path; they are **not** percentages of all Jira data copied. A red WeKan
+feature means its mapping is missing or incomplete even if an import path can
+supply some of its data. A green check means that an import path exists for
+some of the data described in that row, not that every setting or record is
+preserved.
 
 | Jira Feature | WeKan Feature | API | PostgreSQL |
 | --- | --- | :---: | :---: |
-| Jira project | WeKan board created from the selected project | ✅ | ❌ |
-| Issues and issue fields | Cards with issue key, title, description, status and available standard fields | ✅ | ❌ |
-| Workflow statuses | Lists; each issue is placed in its status list | ✅ | ❌ |
-| Jira users and issue people | Board members and card assignees; users can be mapped during import | ✅ | ❌ |
-| Issue comments | Card comments with available author and date | ✅ | ❌ |
-| Issue attachments | Card attachments; file bytes are fetched from Jira with attachment access | ✅ | ❌ |
-| Labels, priority, components and versions | <span style="color:#cf222e">Board labels; Jira priority, component and version semantics are flattened into labels</span> | ✅ | ❌ |
-| Custom fields | <span style="color:#cf222e">WeKan custom fields; supported Jira field types and value shapes are only a subset</span> | ✅ | ❌ |
-| Issue dates | Card creation, modified and due dates, plus supported WeKan dates | ✅ | ❌ |
-| Estimates, time tracking and worklogs | <span style="color:#cf222e">Card estimate/spent-time values; full per-entry worklog detail is not preserved</span> | ✅ | ❌ |
-| Issue links, parents and subtasks | Card dependencies and parent/subtask relationships when referenced issues are included | ✅ | ❌ |
-| Remote issue links | Card description link references | ✅ | ❌ |
-| Issue changelog | <span style="color:#cf222e">Jira issue history on cards; only supported history fields are mapped</span> | ✅ | ❌ |
+| Jira project | WeKan board created from the selected project | ✅ | ✅ |
+| Issues and issue fields | Cards with issue key, title, description, status and available standard fields | ✅ | ✅ |
+| Workflow statuses | Lists; each issue is placed in its status list | ✅ | ✅ |
+| Jira users and issue people | <span style="color:#cf222e">Issue people can be mapped by username; Jira profile fields and project role memberships are not preserved</span> | ✅ | ✅ |
+| Issue comments | Card comments with available author and date | ✅ | ✅ |
+| Issue attachments | <span style="color:#cf222e">API imports can fetch file bytes; PostgreSQL imports preserve metadata only, without the file</span> | ✅ | ❌ |
+| Labels, priority, components and versions | <span style="color:#cf222e">Board labels; Jira priority, component and version semantics are flattened into labels</span> | ✅ | ✅ |
+| Custom fields | <span style="color:#cf222e">WeKan custom fields; supported Jira field types and value shapes are only a subset</span> | ✅ | ✅ |
+| Issue dates | Card creation, modified and due dates, plus supported WeKan dates | ✅ | ✅ |
+| Estimates, time tracking and worklogs | <span style="color:#cf222e">Card estimate/spent-time values; full per-entry worklog detail is not preserved</span> | ✅ | ✅ |
+| Issue links, parents and subtasks | Card dependencies and parent/subtask relationships when referenced issues are included | ✅ | ✅ |
+| Remote issue links | Card description link references | ✅ | ✅ |
+| Issue changelog | <span style="color:#cf222e">Jira issue history is shown on cards; it is not replayed as WeKan Undo history</span> | ✅ | ✅ |
 | Jira Software sprints, epics and rank | <span style="color:#cf222e">WeKan Scrum planning fields and available sprint snapshots; not every Jira planning record is represented</span> | ✅ | ❌ |
-| Project description, category and configuration | <span style="color:#cf222e">Some board project metadata and scheme records; Jira project configuration is not recreated in full</span> | ✅ | ❌ |
+| Project description, category, roles and configuration | <span style="color:#cf222e">Board description and role definitions are reference metadata; role membership, permission schemes and most Jira configuration are not recreated</span> | ✅ | ✅ |
 | Issue security and restricted comment visibility | <span style="color:#cf222e">No equivalent Jira issue-security or comment-visibility permissions in WeKan</span> | ❌ | ❌ |
 | Jira Agile board filters, columns and board settings | <span style="color:#cf222e">No Jira Agile board configuration import</span> | ❌ | ❌ |
 | Jira Service Management forms, request types and SLAs | <span style="color:#cf222e">Some issue and public-comment data can become cards; forms, request types and SLA behavior are not mapped</span> | ❌ | ❌ |
 | Global Jira configuration, audit logs and app-specific records | <span style="color:#cf222e">No equivalent full-site configuration or plugin-data import</span> | ❌ | ❌ |
 
-**PostgreSQL column:** ❌ means there is no supported PostgreSQL-to-WeKan mass
-import. An experimental Jira Data Center 12.0.0 snapshot reader can read a
-subset of project and issue data, but it has no import-page or server API
-entry point, does not fetch attachment bytes, and must not be counted as a
-working import method. Direct database reads also bypass Jira permissions.
+**PostgreSQL column:** ✅ means the admin-only Jira Data Center 12.0.0
+PostgreSQL import path maps at least some data in that row. It is not a
+complete database migration: it uses the `JIRA_POSTGRESQL_URL`,
+`JIRA_POSTGRESQL_TIMEZONE`, and optional `JIRA_POSTGRESQL_SSL` server
+environment variables, requires a read-only unprivileged database role, and
+imports only Jira issues with no issue-security level and comments with no
+visibility restriction. It cannot copy attachment bytes or recreate Jira's
+visibility rules. Project descriptions and role definitions are imported as
+reference metadata; role memberships are not imported or applied as WeKan
+permissions. The reader also does not cover Jira Software, Service Management,
+global configuration, audit, or installed-app schemas represented by the
+remaining rows.
 
 ## What it is
 
@@ -124,6 +134,35 @@ same from a script through the REST API.
 
 ### How to import
 
+#### Import a Jira Data Center database snapshot
+
+The PostgreSQL option appears in **Import from API** for site administrators.
+Configure it on the WeKan server (never in a browser or client-visible
+setting):
+
+```sh
+JIRA_POSTGRESQL_URL='postgresql://wekan_reader:<password>@<jira-db-host>:5432/<jira-database>'
+JIRA_POSTGRESQL_TIMEZONE='UTC'
+JIRA_POSTGRESQL_SSL='false'
+```
+
+`JIRA_POSTGRESQL_SSL` is optional and accepts only `true` or `false`. The
+database role must be non-superuser, have no elevated role memberships, have
+SELECT access to the Jira tables, have no write or schema-creation privileges,
+and set `default_transaction_read_only=on`. The importer independently checks
+these restrictions and opens a repeatable-read, read-only transaction. It
+supports Jira Data Center **12.0.0** only. The WeKan server must be able to
+reach the Jira PostgreSQL host; use the database container's private network
+address when both services share a Docker network.
+
+Select **Jira PostgreSQL (Data Center 12.0.0)**, choose one or more projects,
+and import. The reader omits issue-secured issues, comments with role or group
+visibility, and links involving an issue-secured issue. This is deliberate:
+WeKan does not implement Jira's per-issue visibility permissions. Most project
+configuration, role memberships, installed-app/global records and attachment
+file bytes are not included, so this is not a full Jira backup or a
+permission-preserving migration.
+
 For a Jira Data Center issue-navigator **XML** export, select the `.xml` file
 on the Jira import page, or paste its contents. Multiple XML and JSON files
 can also be imported together. Issue descriptions and comments are converted
@@ -165,7 +204,7 @@ attachment sign-in to the originating Jira server.
 | HTML and printable issue table | yes | HTML table | Only visible columns; comments and files are absent. |
 | Full-content and Word HTML | yes | Word HTML | Visible descriptions and comments; Word export omits custom fields and files. |
 | Jira Cloud form-data XLSX | no | no | Form responses are a separate Cloud export and cannot be reconstructed from issue views. |
-| Jira PostgreSQL database | no | no | An experimental snapshot reader exists, but direct database import is not yet available. |
+| Jira PostgreSQL database | yes (admin-only) | no | Jira Data Center 12.0.0 only; partial project snapshot; restricted issues/comments omitted; attachment bytes unavailable. |
 
 HTML table, printable, full-content and Word import were compared with exports
 from an evaluation Jira Data Center instance. WeKan's HTML and Word output
@@ -174,12 +213,31 @@ verified. These views cannot reconstruct Jira history or omitted fields.
 [Jira Cloud form-data XLSX exports](https://support.atlassian.com/jira-software-cloud/docs/export-search-results/)
 contain only issues with the selected form and are not Jira Excel CSV files.
 
-The experimental PostgreSQL reader has no import-page or API entry point. Its
-Jira Data Center 12.0.0 snapshot was checked against an evaluation instance,
-but project configuration, some custom fields and attachment bytes are not yet
-fully mapped. A database read bypasses Jira permissions, and Jira's issue and
-comment visibility restrictions do not automatically transfer to WeKan. Do not
-use the reader as a complete or permission-preserving migration.
+The PostgreSQL API import reads a Jira Data Center 12.0.0 snapshot using
+server-side configuration. It is visible only to site administrators and
+requires an unprivileged read-only database role. Because the database read
+bypasses Jira permissions and WeKan cannot reproduce Jira's issue and comment
+visibility rules, restricted issues and comments are deliberately omitted;
+attachment metadata may be present, but file bytes are not imported. Project
+role definitions are imported as reference metadata without their assigned
+users or groups, and do not alter WeKan permissions.
+
+Create a dedicated login on the Jira database, as its database administrator;
+use an actual secret in place of the placeholder and keep it out of source
+control:
+
+```sql
+CREATE ROLE wekan_reader LOGIN PASSWORD '<secret>'
+  NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+GRANT CONNECT ON DATABASE jira TO wekan_reader;
+GRANT USAGE ON SCHEMA public TO wekan_reader;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO wekan_reader;
+ALTER ROLE wekan_reader SET default_transaction_read_only = on;
+```
+
+Set the three server environment variables before starting WeKan. Grant
+SELECT again after Jira adds new tables. The importer refuses database roles
+with write privileges or elevated role memberships.
 
 Jira's HTML issue table and printable table contain only the displayed
 columns. WeKan imports identifiable fields and preserves other visible cell

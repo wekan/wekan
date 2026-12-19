@@ -769,7 +769,9 @@ Template.import.helpers({
     // groups the Export menu uses; WeKan's own is headed by the product name,
     // and a company with several products by the company's name.
     const { groupTools } = require('/models/lib/toolGroups');
-    return groupTools(IMPORT_SOURCES.map(source => ({
+    return groupTools(IMPORT_SOURCES
+      .filter(source => !source.adminOnly || Meteor.user()?.isAdmin === true)
+      .map(source => ({
       key: source.key,
       // "a previous export of <Product name>", which for an unbranded WeKan is
       // "WeKan" and for a rebranded one is whatever it was rebranded to.
@@ -1531,6 +1533,7 @@ Template.apiImportFetch.onCreated(function () {
 Template.apiImportFetch.helpers({
   fields() { return (apiImportService(Template.currentData().service) || { fields: [] }).fields; },
   batch() { return !Template.currentData().scopedImport && apiImportService(Template.currentData().service)?.batch; },
+  notice() { return apiImportService(Template.currentData().service)?.notice || ''; },
   rememberSyncAvailable() { return !Template.currentData().scopedImport && ['jira', 'openproject'].includes(Template.currentData().service); },
   items() { return Template.instance().items.get(); },
   busy() { return Template.instance().busy.get(); },

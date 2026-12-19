@@ -365,8 +365,11 @@ template(name="importMapMembersAddPopup")
 
 template(name="apiImportFetch")
   .api-import-fetch
+    if notice
+      p.quiet.js-api-import-notice {{notice}}
     unless rememberSyncAvailable
-      p.quiet {{_ 'api-import-desc'}}
+      if fields.length
+        p.quiet {{_ 'api-import-desc'}}
     //- API buttons validate credentials independently of the pasted-file form.
     each fields
       p

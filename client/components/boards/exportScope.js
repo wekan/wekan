@@ -477,7 +477,8 @@ Template.exportScopeBody.helpers({
     return DIRECT_API_EXPORT_SERVICES.map(service => ({ ...service, target }));
   },
   scopedApiServices() {
-    return Meteor.settings.public?.sandstorm ? [] : BOARD_API_IMPORT_SERVICES;
+    return Meteor.settings.public?.sandstorm ? [] : BOARD_API_IMPORT_SERVICES
+      .filter(service => !service.adminOnly);
   },
   scopedApiImportSelection() {
     const template = Template.instance();

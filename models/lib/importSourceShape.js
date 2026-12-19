@@ -14,7 +14,7 @@ export function validateImportSourceShape(source, value, { uploadedFile } = {}) 
     case 'mondayapi': valid = typeof value?.board?.name === 'string' && arrayAt(value.board, 'groups') && arrayAt(value, 'items'); break;
     case 'wrikeapi': valid = typeof value?.folder?.name === 'string' && arrayAt(value, 'tasks'); break;
     case 'redmineapi': valid = typeof value?.project?.name === 'string' && arrayAt(value, 'issues'); break;
-    case 'jira': valid = arrayAt(value, 'issues'); break;
+    case 'jira': case 'jirapostgres': valid = arrayAt(value, 'issues'); break;
     case 'github': case 'gitlab': case 'gitea': case 'forgejo':
       valid = Array.isArray(value) || arrayAt(value, 'issues'); break;
     case 'planeapi': valid = typeof value?.project?.name === 'string' && arrayAt(value, 'states') && arrayAt(value, 'tasks'); break;

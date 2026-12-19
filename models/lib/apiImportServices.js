@@ -174,6 +174,10 @@ const API_IMPORT_SERVICES = [
     { name: 'username', label: 'api-import-username' },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
+  { key: 'jirapostgres', name: 'Jira PostgreSQL (Data Center 12.0.0)', batch: true,
+    adminOnly: true, importSource: 'jira',
+    notice: 'Reads Jira Data Center 12.0.0 through a server-configured read-only PostgreSQL account. This bypasses Jira permissions; restricted issues and comments are omitted, and attachment bytes are not copied.',
+    fields: [] },
   { key: 'notionapi', name: 'Notion (API)', batch: true, fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },

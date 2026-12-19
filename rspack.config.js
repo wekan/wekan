@@ -58,6 +58,14 @@ module.exports = defineConfig(Meteor => ({
     externals: [/^kerberos$/],
     resolve: {
       alias: {
+        // Keep pg's Node.js driver graph on its CommonJS entry points; the ESM
+        // wrappers produce non-constructible EventEmitter imports in Rspack.
+        'pg$': path.resolve(__dirname, 'node_modules/pg/lib/index.js'),
+        'pg/esm/index.mjs$': path.resolve(__dirname, 'node_modules/pg/lib/index.js'),
+        'pg-pool$': path.resolve(__dirname, 'node_modules/pg-pool/index.js'),
+        'pg-pool/esm/index.mjs$': path.resolve(__dirname, 'node_modules/pg-pool/index.js'),
+        'pg-protocol$': path.resolve(__dirname, 'node_modules/pg-protocol/dist/index.js'),
+        'pg-protocol/esm/index.js$': path.resolve(__dirname, 'node_modules/pg-protocol/dist/index.js'),
         'nodemailer/lib/addressparser$': path.resolve(__dirname, 'node_modules/nodemailer/dist/cjs/addressparser/index.js'),
       },
     },

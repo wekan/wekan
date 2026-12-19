@@ -15,9 +15,9 @@ const { API_IMPORT_SERVICES, DIRECT_API_EXPORT_SERVICES, MAX_FIELD_LENGTH, apiIm
 
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const KEYS = ['tasksorgcaldav', 'youtrackapi', 'focalboardapi', 'zenkit', 'azuredevopsapi', 'planeapi', 'vikunjaapi', 'kanboard', 'deck', 'planka', 'mslistsapi', 'plannerapi', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'teamworkapi', 'basecamp', 'googletasks', 'meistertaskapi', 'businessmapapi', 'fizzyapi', 'quireapi', 'googlekeep', 'ticktickapi', 'todoistapi', 'openproject', 'mondayapi', 'wrikeapi', 'redmineapi', 'asana', 'clickupapi', 'linearapi', 'jira', 'notionapi', 'taiga'];
+const KEYS = ['tasksorgcaldav', 'youtrackapi', 'focalboardapi', 'zenkit', 'azuredevopsapi', 'planeapi', 'vikunjaapi', 'kanboard', 'deck', 'planka', 'mslistsapi', 'plannerapi', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'teamworkapi', 'basecamp', 'googletasks', 'meistertaskapi', 'businessmapapi', 'fizzyapi', 'quireapi', 'googlekeep', 'ticktickapi', 'todoistapi', 'openproject', 'mondayapi', 'wrikeapi', 'redmineapi', 'asana', 'clickupapi', 'linearapi', 'jira', 'jirapostgres', 'notionapi', 'taiga'];
 const PARSERS = { tasksorgcaldav: 'parseTasksOrgCalDav', youtrackapi: 'parseYouTrackApi', focalboardapi: 'parseFocalboardApi', zenkit: 'parseZenkit', azuredevopsapi: 'parseAzureDevOpsApi', planeapi: 'parsePlaneApi', vikunjaapi: 'parseVikunjaApi', kanboard: 'parseKanboard', deck: 'parseNextcloudDeck', planka: 'parsePlankaApi', mslistsapi: 'parseMsListsApi', plannerapi: 'parsePlannerApi', mstodo: 'parseMicrosoftTodoApi', onenote: 'parseOnenoteApi', teams: 'parseTeamsExport', kanbanflow: 'parseKanbanflowApi',
-  teamworkapi: 'parseTeamworkApi', basecamp: 'parseBasecampApi', businessmapapi: 'parseBusinessmapApi', fizzyapi: 'parseFizzyApi', quireapi: 'parseQuireApi', meistertaskapi: 'parseMeisterTaskApi', googletasks: 'parseGoogleTasksApi', googlekeep: 'parseGoogleKeepApi', ticktickapi: 'parseTickTickApi', todoistapi: 'parseTodoistApi', openproject: 'parseOpenProject', mondayapi: 'parseMondayApi', wrikeapi: 'parseWrikeApi', jira: 'parseJira', redmineapi: 'parseRedmineApi', asana: 'parseAsana', clickupapi: 'parseClickUpApi', linearapi: 'parseLinearApi', taiga: 'parseTaiga', notionapi: 'parseNotionApi' };
+  teamworkapi: 'parseTeamworkApi', basecamp: 'parseBasecampApi', businessmapapi: 'parseBusinessmapApi', fizzyapi: 'parseFizzyApi', quireapi: 'parseQuireApi', meistertaskapi: 'parseMeisterTaskApi', googletasks: 'parseGoogleTasksApi', googlekeep: 'parseGoogleKeepApi', ticktickapi: 'parseTickTickApi', todoistapi: 'parseTodoistApi', openproject: 'parseOpenProject', mondayapi: 'parseMondayApi', wrikeapi: 'parseWrikeApi', jira: 'parseJira', jirapostgres: 'parseJira', redmineapi: 'parseRedmineApi', asana: 'parseAsana', clickupapi: 'parseClickUpApi', linearapi: 'parseLinearApi', taiga: 'parseTaiga', notionapi: 'parseNotionApi' };
 
 (async () => {
   // The import page's services; trellolist is for List Sync only
@@ -53,6 +53,9 @@ const PARSERS = { tasksorgcaldav: 'parseTasksOrgCalDav', youtrackapi: 'parseYouT
     ['planka', { url: 'not a url', username: 'u', password: 'p' }, /url is not valid/],
   ]) assert.throws(() => cleanApiImportCredentials(key, input), why, `${key} ${JSON.stringify(input)}`);
   assert.equal(apiImportService('nope'), null);
+  assert.equal(apiImportService('jirapostgres').adminOnly, true);
+  assert.equal(apiImportService('jirapostgres').importSource, 'jira');
+  assert.deepEqual(cleanApiImportCredentials('jirapostgres', {}), {});
   console.log('  ok - the catalog and its credential check');
 
   // The server: login, the import switch, no Sandstorm, rate limited, nothing stored.
@@ -61,6 +64,7 @@ const PARSERS = { tasksorgcaldav: 'parseTasksOrgCalDav', youtrackapi: 'parseYouT
   assert.match(server, /await assertImportEnabled\(\);/, 'the Admin Panel switch that disables import also disables this');
   assert.match(server, /Meteor\.settings\?\.public\?\.sandstorm\) throw/);
   assert.match(server, /cleanApiImportCredentials\(service, credentials\)/);
+  assert.match(server, /if \(serviceInfo\.adminOnly\)/, 'the PostgreSQL import is site-admin-only');
   assert.match(server, /DDPRateLimiter\.addRule\(\{ type: 'method', name: name => \['apiImportList', 'apiImportFetch'\]\.includes\(name\)/);
   for (const key of KEYS) assert.match(server, new RegExp(`import \\* as ${key} from '/models/lib/apiImport/${key}';`));
   // Negative: credentials never written anywhere or logged.
@@ -118,14 +122,14 @@ const PARSERS = { tasksorgcaldav: 'parseTasksOrgCalDav', youtrackapi: 'parseYouT
     assert.match(parsers, new RegExp(`  ${key}: ${PARSERS[key]},`), key);
     if (!['openproject', 'asana', 'deck', 'zenkit', 'youtrackapi', 'focalboardapi', 'tasksorgcaldav'].includes(key)) assert.match(importJs, new RegExp(`      case '${key}':`), key);
     assert.ok(fs.existsSync(path.join(ROOT, `models/lib/apiImport/${key}.js`)), `${key} client`);
-    const testPrefix = { azuredevopsapi: 'azureDevOps', planeapi: 'plane', mondayapi: 'monday', wrikeapi: 'wrike', teamworkapi: 'teamwork', fizzyapi: 'fizzy', quireapi: 'quire', meistertaskapi: 'meistertask', businessmapapi: 'businessmap', plannerapi: 'planner', ticktickapi: 'ticktick' }[key] || key;
+    const testPrefix = { azuredevopsapi: 'azureDevOps', planeapi: 'plane', mondayapi: 'monday', wrikeapi: 'wrike', teamworkapi: 'teamwork', fizzyapi: 'fizzy', quireapi: 'quire', meistertaskapi: 'meistertask', businessmapapi: 'businessmap', plannerapi: 'planner', ticktickapi: 'ticktick', jirapostgres: 'jiraPostgres' }[key] || key;
     const testFile = ['deck', 'kanboard'].includes(key) ? 'apiSyncSources.test.cjs'
       : { tasksorgcaldav: 'apiSyncSources.test.cjs', youtrackapi: 'youTrackApiImport.test.cjs', zenkit: 'zenkitImport.test.cjs', focalboardapi: 'focalboard.test.cjs' }[key] || testPrefix + 'ApiImport.test.cjs';
     assert.ok(fs.existsSync(path.join(ROOT, 'tests', testFile)), key + ' test');
     if (['tasksorgcaldav', 'youtrackapi', 'focalboardapi', 'azuredevopsapi', 'planeapi', 'vikunjaapi', 'teamworkapi', 'todoistapi', 'redmineapi', 'clickupapi', 'linearapi', 'taiga', 'notionapi', 'mondayapi', 'wrikeapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi', 'ticktickapi', 'mslistsapi'].includes(key)) {
       const { instructionKey } = await import('../models/lib/importSources.js');
       assert.equal(instructionKey(key), 'api-import-desc');
-    } else if (!['openproject', 'jira', 'asana', 'deck', 'kanboard', 'zenkit'].includes(key)) {
+    } else if (!['openproject', 'jira', 'jirapostgres', 'asana', 'deck', 'kanboard', 'zenkit'].includes(key)) {
       assert.ok(fs.existsSync(path.join(ROOT, `releases/live-tests/${key}-import.mjs`)), `${key} live test`);
       assert.equal(typeof en[`import-board-instruction-${key}`], 'string', `${key} instruction`);
     }
@@ -134,6 +138,7 @@ const PARSERS = { tasksorgcaldav: 'parseTasksOrgCalDav', youtrackapi: 'parseYouT
   // The page: the form, and secrets cleared once used.
   const page = read('client/components/import/import.js');
   assert.match(read('client/components/import/import.jade'), /if apiImport\s*\n\s*\+apiImportFetch\(service=apiImport\)/);
+  assert.match(read('client/components/import/import.jade'), /js-api-import-notice/);
   assert.match(page, /tpl\.\$\('\.js-api-import-field\[type="password"\]'\)\.val\(''\);/);
   assert.match(read('client/components/import/import.jade'), /type="password" autocomplete="off"/);
   for (const key of ['api-import-desc', 'api-import-list', 'api-import-fetch', 'api-import-fetched', 'api-import-failed', 'api-import-token']) {

@@ -71,6 +71,16 @@ async function assertMayCreateBoardOnServer(userId, source) {
   await assertMayCreateBoard(userId, { source, type: 'board' });
 }
 
+async function assertAdminOnlyImportSource(userId, source) {
+  if (!Meteor.isServer) return;
+  const { importSource } = require('./lib/importSources');
+  if (!importSource(source)?.adminOnly) return;
+  const user = await Meteor.users.findOneAsync(userId, { fields: { isAdmin: 1, loginDisabled: 1 } });
+  if (user?.isAdmin !== true || user.loginDisabled === true) {
+    throw new Meteor.Error('error-notAuthorized');
+  }
+}
+
 async function replaceableBoardId(userId, boardId) {
   if (!boardId || !userId) return undefined;
   const board = await ReactiveCache.getBoard(boardId);
@@ -115,6 +125,7 @@ Meteor.methods({
       recordAnonymousImportAttempt('importBoard', this.connection);
       throw new Meteor.Error('error-notAuthorized');
     }
+    await assertAdminOnlyImportSource(this.userId, importSource);
     // Admin Panel / Features / Security: master switch to disable all import.
     await assertImportEnabled();
     // CreateBleed: every import makes a new board - the UI's, and POST
@@ -186,6 +197,7 @@ Meteor.methods({
         creator = new CsvCreator(data);
         break;
       case 'jira':
+      case 'jirapostgres':
         check(board, Object);
         creator = new JiraCreator(data);
         break;

@@ -20,7 +20,7 @@ async function main() {
   test('every source is described once, with what its file is sent as', () => {
     const keys = reg.IMPORT_SOURCES.map(s => s.key);
     assert.equal(new Set(keys).size, keys.length, 'no source twice');
-    assert.equal(keys.length, 106, "every source the import page offers");
+    assert.equal(keys.length, 107, "every source the import page offers");
     for (const key of ['tasksorgcaldav', 'youtrackapi', 'focalboardapi', 'mslistsapi', 'meistertaskapi', 'plannerapi', 'businessmapapi', 'fizzyapi', 'quireapi', 'teamworkapi', 'redmineapi', 'asana', 'clickupapi', 'linearapi', 'notionapi', 'ticktickapi', 'azuredevopsapi']) {
       assert.ok(reg.isApiImport(key), `${key} is available for API import`);
     }
@@ -43,6 +43,8 @@ async function main() {
   test('the server knows every source the registry names, and the generalized ones are parsed', () => {
     const shape = read('models/lib/importSourceShape.js');
     const importJs = read('models/import.js');
+    assert.match(importJs, /assertAdminOnlyImportSource\(this\.userId, importSource\)/,
+      'admin-only sources are authorized on the server, not just hidden in the page');
     for (const source of reg.IMPORT_SOURCES) {
       assert.match(shape, new RegExp(`case '${source.key}':`), `${source.key} has a shape check`);
       // Leo and OPML, and mail, Slack, Google Takeout and Evernote, are decoded on
@@ -62,7 +64,7 @@ async function main() {
     // Telegram and Discord: the export folder zipped, with the message files beside the JSON.
     assert.deepEqual(many.ZIP_EXPORT_SOURCES.sort(), ['discord', 'fizzy', 'googletakeout', 'htmlsite', 'markdownsite', 'notion', 'onenote', 'outlook', 'plane', 'rocketchat', 'sandstormdavros', 'sandstormethercalc', 'sandstormgogs', 'sandstormhackercms', 'sandstormmutodo', 'sandstormprioritize', 'sandstormradicalecalendar', 'sandstormradicalecontacts', 'sandstormsandchat', 'sandstormwekan', 'sandstormwordpress', 'sandstormyatl', 'slack', 'substack', 'teams', 'telegram', 'vikunja', 'wekan']);
     assert.match(read('api.py'), /ZIP_IMPORT_SOURCES = \{'vikunja', 'notion', 'plane', 'slack', 'googletakeout', 'telegram', 'discord', 'rocketchat', 'fizzy',\s+'outlook', 'teams', 'onenote',\s+'sandstormwekan', [^}]*'sandstormwordpress'\}/);
-    assert.deepEqual(many.OWN_CREATOR_SOURCES.sort(), ['csv', 'excel', 'jira', 'trello', 'wekan']);
+    assert.deepEqual(many.OWN_CREATOR_SOURCES.sort(), ['csv', 'excel', 'jira', 'jirapostgres', 'trello', 'wekan']);
     // api.py cannot import JavaScript; its lists must agree by hand.
     const api = read('api.py');
     assert.match(api, new RegExp(`EXCEL_IMPORT_SOURCES = \\{${many.EXCEL_SOURCES.map(k => `'${k}'`).join(', ')}\\}`));

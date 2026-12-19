@@ -31,6 +31,13 @@ async function pages(client, query, project, budget, limit = MAX_ROWS) {
   throw new Error('Jira database import exceeds the row limit.');
 }
 
+async function count(client, query, project) {
+  const result = await client.query(query, [project]);
+  const value = Number(result.rows[0]?.count);
+  if (!Number.isSafeInteger(value) || value < 0) throw new Error('Invalid Jira database count.');
+  return value;
+}
+
 async function withSnapshot(config, read) {
   if (!config || typeof config.connectionString !== 'string' || !config.connectionString ||
       typeof config.timezone !== 'string' || !config.timezone) {
@@ -121,9 +128,24 @@ async function readJiraPostgresProject(config, project) {
   if (typeof project !== 'string' || !PROJECT_KEY.test(project)) throw new Error('Invalid Jira project key.');
   return withSnapshot(config, async client => {
     const budget = { rows: 0, bytes: 0 };
-    const projects = await pages(client, `SELECT p.pkey AS key, p.pname AS name
+    const restrictedIssues = await count(client, `
+      SELECT count(*)::text AS count FROM public.jiraissue i
+      JOIN public.project p ON p.id = i.project
+      WHERE p.pkey = $1 AND i.security IS NOT NULL`, project);
+    const restrictedComments = await count(client, `
+      SELECT count(*)::text AS count FROM public.jiraaction a
+      JOIN public.jiraissue i ON i.id = a.issueid
+      JOIN public.project p ON p.id = i.project
+      WHERE p.pkey = $1 AND a.actiontype = 'comment'
+        AND (a.actionlevel IS NOT NULL OR a.rolelevel IS NOT NULL)`, project);
+    const projects = await pages(client, `SELECT p.id::text AS id, p.pkey AS key, p.pname AS name,
+      p.description, p.url, p.projecttype AS "projectTypeKey"
       FROM public.project p WHERE p.pkey = $1 ORDER BY p.id LIMIT $2 OFFSET $3`, project, budget, 1);
     if (projects.length !== 1) throw new Error('Jira project was not found.');
+    const roles = await pages(client, `SELECT r.id::text AS id, r.name, r.description
+      FROM public.projectrole r
+      WHERE EXISTS (SELECT 1 FROM public.project p WHERE p.pkey = $1)
+      ORDER BY r.id LIMIT $2 OFFSET $3`, project, budget, 1000);
     const issueRows = await pages(client, `
       SELECT i.id::text AS id, p.pkey || '-' || i.issuenum AS key, i.summary, i.description, i.environment,
         i.created, i.updated,
@@ -136,7 +158,7 @@ async function readJiraPostgresProject(config, project) {
       LEFT JOIN public.issuetype t ON t.id = i.issuetype
       LEFT JOIN public.priority pr ON pr.id = i.priority
       LEFT JOIN public.resolution r ON r.id = i.resolution
-      WHERE p.pkey = $1 ORDER BY i.id LIMIT $2 OFFSET $3`, project, budget, MAX_ISSUES);
+      WHERE p.pkey = $1 AND i.security IS NULL ORDER BY i.id LIMIT $2 OFFSET $3`, project, budget, MAX_ISSUES);
     const issues = issueRows.map(row => ({
       id: row.id, key: row.key, ...(row.archived === 'Y' ? { wekanArchived: true } : {}),
       fields: {
@@ -166,21 +188,23 @@ async function readJiraPostgresProject(config, project) {
     const related = async sql => pages(client, sql, project, budget);
     const labels = await related(`SELECT l.issue::text AS issue, l.label FROM public.label l
       JOIN public.jiraissue i ON i.id = l.issue JOIN public.project p ON p.id = i.project
-      WHERE p.pkey = $1 AND l.fieldid IS NULL ORDER BY l.id LIMIT $2 OFFSET $3`);
+      WHERE p.pkey = $1 AND i.security IS NULL AND l.fieldid IS NULL ORDER BY l.id LIMIT $2 OFFSET $3`);
     for (const row of labels) issue(row).fields.labels.push(row.label);
     const comments = await related(`SELECT a.issueid::text AS issue, a.id::text AS id, a.author, a.actionbody AS body,
       a.actionlevel, a.rolelevel,
       a.created
       FROM public.jiraaction a JOIN public.jiraissue i ON i.id = a.issueid
       JOIN public.project p ON p.id = i.project
-      WHERE p.pkey = $1 AND a.actiontype = 'comment' ORDER BY a.id LIMIT $2 OFFSET $3`);
+      WHERE p.pkey = $1 AND i.security IS NULL AND a.actiontype = 'comment'
+        AND a.actionlevel IS NULL AND a.rolelevel IS NULL ORDER BY a.id LIMIT $2 OFFSET $3`);
     for (const row of comments) issue(row).fields.comment.comments.push({
       id: row.id, body: row.body, author: row.author ? { name: row.author } : null, created: row.created,
     });
     const worklogs = await related(`SELECT w.issueid::text AS issue, w.author, w.worklogbody AS body, w.timeworked,
       w.startdate AS started
       FROM public.worklog w JOIN public.jiraissue i ON i.id = w.issueid
-      JOIN public.project p ON p.id = i.project WHERE p.pkey = $1 ORDER BY w.id LIMIT $2 OFFSET $3`);
+      JOIN public.project p ON p.id = i.project
+      WHERE p.pkey = $1 AND i.security IS NULL ORDER BY w.id LIMIT $2 OFFSET $3`);
     for (const row of worklogs) issue(row).fields.worklog.worklogs.push({
       author: row.author ? { name: row.author } : null, comment: row.body, started: row.started, timeSpentSeconds: row.timeworked,
     });
@@ -190,7 +214,7 @@ async function readJiraPostgresProject(config, project) {
       FROM public.customfieldvalue v JOIN public.customfield c ON c.id = v.customfield
       JOIN public.jiraissue i ON i.id = v.issue JOIN public.project p ON p.id = i.project
       LEFT JOIN public.customfieldoption o ON o.id::text = v.stringvalue AND o.customfield = v.customfield
-      WHERE p.pkey = $1 ORDER BY v.id LIMIT $2 OFFSET $3`);
+      WHERE p.pkey = $1 AND i.security IS NULL ORDER BY v.id LIMIT $2 OFFSET $3`);
     for (const row of custom) {
       const key = `customfield_${row.field}`;
       names[key] = row.name;
@@ -206,6 +230,7 @@ async function readJiraPostgresProject(config, project) {
       LEFT JOIN public.component c ON a.sink_node_entity = 'Component' AND c.id = a.sink_node_id
       LEFT JOIN public.projectversion v ON a.sink_node_entity = 'Version' AND v.id = a.sink_node_id
       WHERE p.pkey = $1 AND a.source_node_entity = 'Issue'
+        AND i.security IS NULL
         AND a.association_type IN ('IssueComponent', 'IssueFixVersion', 'IssueVersion')
       ORDER BY a.source_node_id, a.association_type, a.sequence, a.sink_node_id LIMIT $2 OFFSET $3`);
     for (const row of associations) {
@@ -219,7 +244,8 @@ async function readJiraPostgresProject(config, project) {
       FROM public.userassociation a JOIN public.jiraissue i ON i.id = a.sink_node_id
       JOIN public.project p ON p.id = i.project
       LEFT JOIN public.app_user u ON u.lower_user_name = lower(a.source_name)
-      WHERE p.pkey = $1 AND a.sink_node_entity = 'Issue' AND a.association_type IN ('WatchIssue', 'VoteIssue')
+      WHERE p.pkey = $1 AND i.security IS NULL AND a.sink_node_entity = 'Issue'
+        AND a.association_type IN ('WatchIssue', 'VoteIssue')
       ORDER BY a.sink_node_id, a.association_type, a.source_name LIMIT $2 OFFSET $3`);
     for (const row of people) {
       const target = issue(row);
@@ -232,7 +258,8 @@ async function readJiraPostgresProject(config, project) {
       FROM public.issuelink l JOIN public.issuelinktype t ON t.id = l.linktype
       JOIN public.jiraissue s ON s.id = l.source JOIN public.project sp ON sp.id = s.project
       JOIN public.jiraissue d ON d.id = l.destination JOIN public.project dp ON dp.id = d.project
-      WHERE sp.pkey = $1 OR dp.pkey = $1 ORDER BY l.id LIMIT $2 OFFSET $3`);
+      WHERE (sp.pkey = $1 OR dp.pkey = $1) AND s.security IS NULL AND d.security IS NULL
+      ORDER BY l.id LIMIT $2 OFFSET $3`);
     for (const row of links) {
       const source = byId.get(row.source), destination = byId.get(row.destination);
       if (row.pstyle === 'jira_subtask') {
@@ -247,13 +274,15 @@ async function readJiraPostgresProject(config, project) {
     }
     const remoteLinks = await related(`SELECT l.issueid::text AS issue, l.title, l.url, l.relationship
       FROM public.remotelink l JOIN public.jiraissue i ON i.id = l.issueid
-      JOIN public.project p ON p.id = i.project WHERE p.pkey = $1 ORDER BY l.id LIMIT $2 OFFSET $3`);
+      JOIN public.project p ON p.id = i.project
+      WHERE p.pkey = $1 AND i.security IS NULL ORDER BY l.id LIMIT $2 OFFSET $3`);
     for (const row of remoteLinks) (issue(row).remotelinks ||= []).push({
       object: { title: row.title, url: row.url }, relationship: row.relationship,
     });
     const attachments = await related(`SELECT a.issueid::text AS issue, a.id::text AS id, a.filename, a.mimetype, a.filesize
       FROM public.fileattachment a JOIN public.jiraissue i ON i.id = a.issueid
-      JOIN public.project p ON p.id = i.project WHERE p.pkey = $1 ORDER BY a.id LIMIT $2 OFFSET $3`);
+      JOIN public.project p ON p.id = i.project
+      WHERE p.pkey = $1 AND i.security IS NULL ORDER BY a.id LIMIT $2 OFFSET $3`);
     for (const row of attachments) issue(row).fields.attachment.push({
       id: row.id, filename: row.filename, mimeType: row.mimetype, size: row.filesize,
     });
@@ -262,7 +291,7 @@ async function readJiraPostgresProject(config, project) {
       c.id::text AS itemid, c.field, c.fieldtype, c.oldvalue, c.oldstring, c.newvalue, c.newstring
       FROM public.changegroup g JOIN public.changeitem c ON c.groupid = g.id
       JOIN public.jiraissue i ON i.id = g.issueid JOIN public.project p ON p.id = i.project
-      WHERE p.pkey = $1 ORDER BY g.id, c.id LIMIT $2 OFFSET $3`);
+      WHERE p.pkey = $1 AND i.security IS NULL ORDER BY g.id, c.id LIMIT $2 OFFSET $3`);
     const groups = new Map();
     for (const row of histories) {
       let history = groups.get(row.id);
@@ -275,9 +304,20 @@ async function readJiraPostgresProject(config, project) {
       history.items.push({ field: row.field, fieldtype: row.fieldtype, from: row.oldvalue,
         fromString: row.oldstring, to: row.newvalue, toString: row.newstring });
     }
-    return { board: { name: projects[0].name }, issues, names, jiraPostgresExport: true,
-      jiraPostgresRestrictedIssues: issueRows.filter(row => row.security).length,
-      jiraPostgresRestrictedComments: comments.filter(row => row.actionlevel || row.rolelevel).length };
+    return { board: {
+      name: projects[0].name,
+      description: projects[0].description,
+      projectIdentity: {
+        id: projects[0].id,
+        key: projects[0].key,
+        name: projects[0].name,
+        projectTypeKey: projects[0].projectTypeKey,
+        url: projects[0].url,
+        roles,
+      },
+    }, issues, names, jiraPostgresExport: true,
+      jiraPostgresRestrictedIssues: restrictedIssues,
+      jiraPostgresRestrictedComments: restrictedComments };
   });
 }
 

@@ -2125,6 +2125,7 @@ export const EXTERNAL_PARSERS = {
   plane: parsePlaneExport,
   orgmode: parseOrgMode,
   jira: parseJira,
+  jirapostgres: parseJira,
   // Fetched from the service's API (server/apiImport.js, models/lib/apiImport/).
   planka: parsePlankaApi,
   mstodo: parseMicrosoftTodoApi,

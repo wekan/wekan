@@ -67,6 +67,12 @@ template(name='homeSidebar')
                   | {{id}}
                 if isDefault
                   |  ({{_ 'default'}})
+      if roles.length
+        details.jira-project-roles
+          summary Jira · {{_ 'roles'}}
+          ul
+            each roles
+              li(title="{{description}}") {{name}}
       if classification
         with classification
           details.jira-project-classification
