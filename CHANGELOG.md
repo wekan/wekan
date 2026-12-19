@@ -7,7 +7,7 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-**Jira** batch imports now report their results correctly.
+**Jira** imports report batch results and missing result pages.
 CSV imports accept labels containing hyphens without mistaking their suffixes
 for colors.
 

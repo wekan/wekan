@@ -100,11 +100,13 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** **Jira** batch imports now report their results correctly.
+**In short:** **Jira** imports report batch results and missing result pages.
 CSV imports accept labels containing hyphens without mistaking their suffixes
 for colors.
 
 This release fixes the following bugs:
+
+**Jira imports** - clearer results and safer handling of imported data.
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/df088d9fef">Fix batch and CSV imports from Jira</a>. Thanks to xet7.</summary>
@@ -112,6 +114,15 @@ This release fixes the following bugs:
 Batch API imports wait for the server's result before reporting which boards
 were imported. CSV labels retain hyphenated names unless their suffix is a
 valid color. Browser and mapping tests cover both fixes.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0f69049eaf">Warn when earlier Jira result pages are missing</a>. Thanks to xet7.</summary>
+
+Jira imports now report earlier pages omitted from an offset search response,
+as well as later pages. Regression tests cover both directions and the
+warning's scoped-import UI path.
 
 </details>
 
