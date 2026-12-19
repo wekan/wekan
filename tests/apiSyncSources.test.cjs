@@ -564,6 +564,7 @@ test('Tasks.org CalDAV reports map stable task UIDs without accepting incomplete
     report([response('/other/foreign.ics', child)]),
     report([rows[0], rows[0]]),
     '<!DOCTYPE xml>' + report(rows),
+    report(rows).replace('</D:multistatus>', '</D:wrong>'),
   ]) {
     assert.throws(() => readCalDavCalendarData(invalid, new URL(credentials.url + '/')), /CalDAV/);
   }

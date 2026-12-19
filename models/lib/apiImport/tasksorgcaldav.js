@@ -12,7 +12,7 @@ const children = (element, ns, name) => Array.from(element.childNodes || []).fil
 export function readCalDavCalendarData(xml, collection) {
   if (typeof xml !== 'string' || /<!DOCTYPE/i.test(xml)) throw new Error('Invalid CalDAV report.');
   const invalidXml = () => { throw new Error('Invalid CalDAV report XML.'); };
-  const doc = new DOMParser({ errorHandler: { warning: invalidXml, error: invalidXml, fatalError: invalidXml } })
+  const doc = new DOMParser({ onError: invalidXml })
     .parseFromString(xml, 'application/xml');
   const root = doc.documentElement;
   if (root?.namespaceURI !== DAV || root.localName !== 'multistatus' || children(root, DAV, 'error').length) {

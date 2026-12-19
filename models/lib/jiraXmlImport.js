@@ -173,7 +173,7 @@ export function parseJiraIssueXml(input) {
     throw new Error('Invalid Jira XML export.');
   }
   const invalidXml = () => { throw new Error('Invalid Jira XML export.'); };
-  const root = new DOMParser({ errorHandler: { warning: invalidXml, error: invalidXml, fatalError: invalidXml } })
+  const root = new DOMParser({ onError: invalidXml })
     .parseFromString(input, 'application/xml').documentElement;
   const channel = root?.localName === 'rss' && child(root, 'channel');
   const page = child(channel, 'issue') || child(channel, 'comment');
