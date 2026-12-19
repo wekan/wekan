@@ -1,39 +1,59 @@
 # Dev: WeKan for Nextcloud — building, publishing to the App Store, and integrations
 
-What must be added to the WeKan GitHub repos so that WeKan's GitHub Actions can build a
-**Nextcloud-deployable** WeKan (using WeKan's existing Docker image), how to **publish it
-to the Nextcloud App Store**, and what **integrations** are possible (local AI, Deck,
-SSO, email, …).
+## Remaining before App Store publication
+
+**Status on 2026-12-19 (UTC):** the public Nextcloud App Store catalog has no `wekan`
+entry. The latest published WeKan release observed was v13.73; the companion
+checkout has changes not yet published to `wekan/nextcloud`. Certificate
+registration and repository secrets have not been verified. The older Linux
+matrix results below do not verify the current release.
+
+1. **Publish the source and a compatible WeKan image.** The maintainer must
+   publish the pending `wekan/nextcloud` changes and choose or publish a WeKan
+   release whose image contains the current integration,
+   `/build/nextcloud-exapp-capability.json` and the FerretDB binary. Verify the
+   selected version rather than assuming an older image has the required code.
+2. **Re-run the acceptance matrix for that source and release.** After
+   [bootstrapping](#local-and-deployment-validation), run
+   `bash build.sh nextcloud-tests` on Linux x86_64 for Nextcloud 32–35 and the
+   FRP/mTLS `/cloud` case. The attempted x86_64 Docker run on the ARM Mac did
+   not complete: a minimal Rspack build crashed under QEMU. Rosetta with Apple
+   Virtualization Framework has not yet been verified.
+3. **Test actual Docker-managed deployment.** With AppAPI and HaRP, verify
+   certificate installation and FRP/mTLS, both amd64 and arm64 images, user
+   isolation, administrator permissions, WebSockets, attachments, restart,
+   volume-preserving upgrade and backup restore. The ARM64 image's direct
+   connection to Nextcloud 32 passed basic tests, but that is not a
+   Docker-managed HaRP deployment test.
+4. **Validate Assistant separately.** The optional bridge and customized
+   Context Agent currently declare Nextcloud 32 only. With a configured local
+   tool-calling provider, test authentication, user and site-admin permissions,
+   confirmation and board creation on newer versions before extending their
+   version metadata. Their installation and distribution are separate from the
+   ExApp Store workflow; the normal matrix does not run the AI-provider test.
+5. **Complete App Store registration and credentials.** If not already done,
+   obtain the signing certificate for app ID `wekan` and register the app.
+   Configure repository secrets `NEXTCLOUD_APP_PRIVATE_KEY`,
+   `NEXTCLOUD_APP_PUBLIC_CRT`, `NEXTCLOUD_APPSTORE_TOKEN`, `GHCR_AUTH` and
+   `WEKAN_REPO_TOKEN`, including read access to `wekan/nextcloud`. See
+   [certificate and registration](#b2-get-a-signing-certificate-one-time) and
+   [secrets](#a5-secretskeys-to-add-wekanwekan).
+6. **The maintainer runs the standalone publication workflow.** Run
+   [nextcloud.yml](../../../../../../.github/workflows/nextcloud.yml) manually
+   with the selected published WeKan version, then check its job summary and
+   the App Store listing. It builds the versioned images, signs the archive and
+   submits it; missing secrets cause a no-publication skip. The normal WeKan
+   release workflows do not run it.
+
+---
+
+This guide describes the existing WeKan ExApp, its separate App Store release
+workflow, validation, and available Nextcloud integrations. Publication and
+production validation remain outstanding as listed above.
 
 WeKan already publishes public Docker images from release-all.yml's `docker` job —
 `wekanteam/wekan`, `quay.io/wekan/wekan`, `ghcr.io/wekan/wekan` — and already ships OIDC
 support (`packages/wekan-oidc/`), both of which the Nextcloud paths below build on.
-
-## Remaining steps
-
-> **Status:** the ExApp implementation is now in `wekan/nextcloud` (local checkout
-> `.tools/w/nextcloud`), with opt-in Nextcloud authentication in WeKan. Local HTTP,
-> WebSocket, lifecycle and account-isolation tests are supplemented by the native
-> Nextcloud/AppAPI/HaRP acceptance matrix described below. Docker image validation
-> remains a separate deployment check. The standalone
-> [nextcloud.yml](../../../../../../.github/workflows/nextcloud.yml) runs only manually.
-
-1. **Publish a new WeKan image containing this integration.** The ExApp Dockerfile
-   and workflow require `/build/nextcloud-exapp-capability.json` and the bundled
-   FerretDB binary. An older image cannot acquire the Meteor authentication code
-   merely by wrapping it. Then publish the companion repository changes.
-2. **Test the image with Nextcloud 32–35, AppAPI and HaRP.** Verify two users,
-   explicit administrator IDs, private boards, WebSocket reconnect, attachments,
-   avatars, disable/re-enable, restart, volume-preserving upgrade and restore.
-   The native matrix below covers these application flows; Docker-managed deployment
-   and architecture-specific image execution remain separate checks.
-3. **Get the app signing certificate** for app ID `wekan`, register it with the
-   App Store, and add `NEXTCLOUD_APP_PRIVATE_KEY`, `NEXTCLOUD_APP_PUBLIC_CRT`,
-   `NEXTCLOUD_APPSTORE_TOKEN`, `GHCR_AUTH`, and `WEKAN_REPO_TOKEN` with read access
-   to `wekan/nextcloud`.
-4. **Run `nextcloud.yml` separately** with the published WeKan version. It tests
-   the companion, builds amd64/arm64 ExApp images, signs the archive and submits it.
-   Neither `release-all.yml` nor `release-all-missing.yml` calls this workflow.
 
 **How to add a secret:** GitHub → the `wekan/wekan` repo → **Settings → Secrets and
 variables → Actions → New repository secret**; or `gh secret set NAME --repo wekan/wekan`
@@ -57,7 +77,7 @@ Store (the image lives in a registry the app references).
 
 ---
 
-## A. Building WeKan for Nextcloud (what to add to the repos)
+## A. Building WeKan for Nextcloud
 
 ### A1. Companion repository implementation
 
@@ -127,13 +147,14 @@ WeKan release and Docker image exist. To retry a failed publication, run it agai
 with the same version:
 
 ```sh
-gh workflow run nextcloud.yml -f version=12.28
+# Replace VERSION with the selected published WeKan version, without v.
+gh workflow run nextcloud.yml -f version=VERSION
 ```
 
 The standalone job checks the upstream GitHub release and App Store catalog, skips an
 already-published app version, and builds only a missing versioned ExApp image.
-Metadata uses a three-part app version (`12.28.0` for WeKan `12.28`) and image tag
-`v12.28`. An existing release tarball is reused instead of overwritten. Git
+Metadata uses a three-part app version (for example `13.73.0` for WeKan `13.73`)
+and image tag `vVERSION`. An existing release tarball is reused instead of overwritten. Git
 metadata and temporary files are excluded from new tarballs; the signing key is
 stored outside the package and cleaned up afterward. The certificate verifies
 the signature before the App Store request. A rejected request fails the job.
@@ -148,14 +169,18 @@ already be registered with the App Store; the workflow does not register or
 replace certificates. No live signing/publication was exercised during the
 implementation; Docker deployment validation and publication credentials remain required.
 
-### A5. Secrets/keys to add (`wekan/wekan`)
-| Secret | New/existing | What it is |
-|---|---|---|
-| `NEXTCLOUD_APP_PRIVATE_KEY` | **new** | The app signing **private key** (`APP_ID.key`) |
-| `NEXTCLOUD_APP_PUBLIC_CRT` | **new** | The Nextcloud-issued **certificate** (`APP_ID.crt`) |
-| `NEXTCLOUD_APPSTORE_TOKEN` | **new** | App Store developer API token (upload releases) |
-| `WEKAN_REPO_TOKEN` | **extend** | Add `wekan/nextcloud` to its repo scope |
-| `GHCR_AUTH` | existing | Base64-encoded `username:token` permitted to publish the ExApp image to GHCR |
+### A5. Secrets/keys to configure (`wekan/wekan`)
+
+Their configuration has not been verified. Check all five before running the
+workflow:
+
+| Secret | What it is |
+|---|---|
+| `NEXTCLOUD_APP_PRIVATE_KEY` | The app signing **private key** (`wekan.key`) |
+| `NEXTCLOUD_APP_PUBLIC_CRT` | The Nextcloud-issued **certificate** (`wekan.crt`) |
+| `NEXTCLOUD_APPSTORE_TOKEN` | App Store developer API token |
+| `WEKAN_REPO_TOKEN` | Token with read access to `wekan/nextcloud` |
+| `GHCR_AUTH` | Base64-encoded `username:token` permitted to publish the ExApp image to GHCR |
 
 ---
 
@@ -164,29 +189,28 @@ implementation; Docker deployment validation and publication credentials remain 
 Same store (apps.nextcloud.com) for both tracks; an ExApp just adds the `<external-app>`
 block and references a container image instead of shipping PHP.
 
-### B1. Files to create
-- **`appinfo/info.xml`** — mandatory: `<id>` (= folder name), `<name lang="en">`,
-  `<description lang="en">` (Markdown ok), `<version>` (semver), `<licence>` (SPDX,
-  British spelling), `<author>`, `<bugs>` (tracker URL),
-  `<dependencies><nextcloud min-version="32" max-version="35"/></dependencies>`.
-  Optional: `<summary>`, `<category>` (e.g. `organization`, `tools`, `integration`,
-  `workflow`, `ai`), `<screenshot>` (HTTPS), `<website>`, `<repository>`, `<donation>`.
-  For an ExApp, add the `<external-app>` block (§A1).
-- **ExApp only:** `ex_app/` (backend + optional Vue frontend) and a **`Dockerfile`**.
+### B1. Existing app files
+
+The companion repository already contains `appinfo/info.xml`, the ExApp
+gateway and a Dockerfile. The metadata declares Nextcloud 32–35; this is a
+separate support range from the optional Assistant components. The workflow
+prepares versioned metadata for each release.
 
 ### B2. Get a signing certificate (one-time)
 ```sh
 mkdir -p ~/.nextcloud/certificates && cd ~/.nextcloud/certificates
-openssl req -nodes -newkey rsa:4096 -keyout APP_ID.key -out APP_ID.csr -subj "/CN=APP_ID"
+openssl req -nodes -newkey rsa:4096 -keyout wekan.key -out wekan.csr -subj "/CN=wekan"
 ```
-Submit `APP_ID.csr` as a PR to **`nextcloud/app-certificate-requests`**; when merged you
-receive `APP_ID.crt`.
+Submit the CSR through the
+[App Store review form](https://apps.nextcloud.com/developer/apps/submit) or
+as a pull request to `nextcloud/app-certificate-requests`. After approval,
+obtain `wekan.crt`. Keep the private key secret.
 
 ### B3. Register the app
 At `https://apps.nextcloud.com/developer/apps/new`, providing the public cert and a
 signature over the app id:
 ```sh
-echo -n "APP_ID" | openssl dgst -sha512 -sign ~/.nextcloud/certificates/APP_ID.key | openssl base64
+echo -n "wekan" | openssl dgst -sha512 -sign ~/.nextcloud/certificates/wekan.key | openssl base64
 ```
 
 ### B4. Build, sign, and upload a release
@@ -203,9 +227,8 @@ echo -n "APP_ID" | openssl dgst -sha512 -sign ~/.nextcloud/certificates/APP_ID.k
    ```
    A pre-release id in the version (e.g. `-alpha.1`) → **beta** channel; `nightly:true` →
    **nightly**.
-4. **CI:** the documented GitHub Actions path uses **`R0Wi/nextcloud-appstore-push-action`**
-   with secrets `APP_PRIVATE_KEY`, `APP_PUBLIC_CRT`, `APPSTORE_TOKEN` (community
-   alternative: `skjnldsv/publish-nextcloud-app`).
+4. **CI:** WeKan's `nextcloud.yml` performs these steps itself; it does not use
+   a third-party App Store publishing action.
 
 ### B5. Documentation (verified)
 | Topic | URL |
@@ -231,14 +254,10 @@ echo -n "APP_ID" | openssl dgst -sha512 -sign ~/.nextcloud/certificates/APP_ID.k
 
 ---
 
-## C. Integrations possible on the Nextcloud platform
+## C. Nextcloud integrations
 
-Two integration modes, and the distinction matters:
-
-- **WeKan as an outbound OCS API client** (works today, WeKan stays external, no ExApp
-  needed): AI, Deck, Provisioning, WebDAV/CalDAV.
-- **In-Nextcloud UI surfaces** (need a companion app / ExApp running inside Nextcloud):
-  Dashboard, Unified Search, Notifications, Talk bots, Flow.
+The ExApp provides Nextcloud navigation and sign-in. Deck, WebDAV and CalDAV
+are separately configured WeKan integrations and do not require the ExApp.
 
 ### C1. Using Nextcloud AI in WeKan
 
@@ -250,97 +269,33 @@ user's API permissions. Creating boards and generic API calls require explicit
 confirmation. Site-administrator rights are assigned only through the ExApp's
 `NEXTCLOUD_ADMIN_USERS` configuration.
 
-The Nextcloud administrator must configure a tool-calling provider. To keep data
-local, configure a local provider such as Ollama and verify the selected provider:
-Nextcloud Assistant can also send data to cloud providers, and other enabled
-Context Agent tools may contact external services.
+Install the native bridge and customized Context Agent separately, as described
+in the companion README. They declare Nextcloud 32 only; compatibility with
+33–35 has not been established. A site admin must configure a tool-calling
+Task Processing provider. For local processing, use a local provider such as
+Ollama and verify the selected provider: Nextcloud Assistant can also use cloud
+providers, and other enabled Context Agent tools may contact external services.
 
-The following is an alternative API integration, not implemented in the
-standalone WeKan server.
-Since Nextcloud 30, the **Task Processing API** is the single unified AI entry point
-(it supersedes the old Text Processing / Text-To-Image / Speech-To-Text APIs). It is
-exposed over **OCS**, so WeKan's server can call it as an authenticated client:
-
-```
-POST /ocs/v2.php/taskprocessing/schedule
-Headers: OCS-APIRequest: true ; Basic auth (user + app password)
-Body: {"type":"core:text2text:summary","input":{...},"appId":"wekan"}
-```
-then poll for the result. The model runs **on the Nextcloud side** via a backend:
-- **`llm2`** — fully local LLMs via llama.cpp (any GGUF model); rates **Green** on
-  Nextcloud's Ethical AI rating.
-- **`integration_openai`** — any OpenAI-compatible engine (**LocalAI**, Ollama, vLLM…).
-- **Context Chat** — RAG over the user's Nextcloud files.
-
-Useful task types for cards: `core:text2text` (draft a description), `…:summary`
-(summarize comments), `…:headline` (suggest a title), `…:translate`.
-
-> WeKan does **not** need to be an ExApp to *use* the AI — it only needs an app-password
-> and OCS. (Registering as an ExApp AI *provider* is a different, much larger thing and
-> is not required here.)
+The standalone WeKan server does **not** directly call Nextcloud's Task
+Processing API. That would be a separate integration; see the
+[Task Processing documentation](https://docs.nextcloud.com/server/stable/developer_manual/digging_deeper/task_processing.html).
 
 ### C2. Integration matrix
 
-| Feature | Nextcloud mechanism | How WeKan uses it | Doc |
-|---|---|---|---|
-| **AI** | Nextcloud Assistant, Context Agent and a Task Processing provider | User-bound WeKan API tools with action confirmation on Nextcloud 32 | https://docs.nextcloud.com/server/stable/developer_manual/digging_deeper/assistant_integration.html |
-| **Kanban interop (Deck)** | Deck REST/OCS API `/ocs/v2.php/apps/deck/api/v1.0/` | Import/sync Deck boards↔WeKan (Deck stacks→WeKan lists, cards→cards) | https://deck.readthedocs.io/en/latest/API/ |
-| **SSO / login** | `user_oidc` (NC as OIDC client) or the `oidc` provider app (NC as IdP); LDAP; SAML | **WeKan already has OIDC** (`packages/wekan-oidc/`) — point it at Nextcloud's `oidc` provider for zero-code SSO | https://github.com/nextcloud/user_oidc |
-| **User/group provisioning** | OCS Provisioning API `/ocs/v1.php/cloud/users` | Mirror Nextcloud users/groups into WeKan (JIT alongside OIDC) | https://docs.nextcloud.com/server/stable/admin_manual/configuration_user/user_provisioning_api.html |
-| **Embed WeKan in NC UI** | **External Sites** app (iframe menu entry) | Add a "WeKan" top-menu item loading WeKan in an iframe (relax WeKan's `X-Frame-Options`/CSP for the NC origin) | https://docs.nextcloud.com/server/stable/admin_manual/configuration_server/external_sites.html |
-| **Files** | WebDAV `/remote.php/dav/files/USER/` | Attach/pull Nextcloud files onto cards | https://docs.nextcloud.com/server/stable/developer_manual/client_apis/WebDAV/index.html |
-| **Calendar / due dates** | CalDAV `/remote.php/dav/` | Publish card due dates as a CalDAV calendar | https://docs.nextcloud.com/server/stable/developer_manual/client_apis/WebDAV/index.html |
-| **Email** | Nextcloud **Mail** app (IMAP/SMTP client) + server SMTP | WeKan sends its own SMTP mail; NC Mail is a separate mailbox, not a relay WeKan drives | https://apps.nextcloud.com/apps/mail |
-| **Dashboard / Search / Notifications / Talk bots / Flow** | Dashboard widget, Unified Search, Notifications, Talk bot, Flow APIs | Require an in-Nextcloud **companion app/ExApp** — not reachable from external WeKan by REST alone | https://docs.nextcloud.com/server/stable/developer_manual/ |
+| Feature | Current behavior |
+|---|---|
+| **Assistant** | Optional user-bound WeKan API tools on Nextcloud 32, with action confirmation; newer versions need validation. |
+| **Deck** | [Import Deck boards and refresh a WeKan list](../../../../../Features/Board-Sidebar/Board-Settings/Import-Export/Nextcloud-Deck/README.md) from the Deck API. WeKan can export Deck-shaped JSON, but this is not automatic two-way synchronization or a direct Deck import. |
+| **Sign-in** | The ExApp uses the signed-in Nextcloud user; standalone WeKan also supports OIDC, configured separately. |
+| **Files** | A site admin can configure Nextcloud Files as [WebDAV attachment storage](../../../../../Features/Admin-Panel/Attachments/README.md); this is not a Nextcloud file picker. |
+| **Calendar** | A board admin can configure [CalDAV due-date sync](../../../../../Features/Board-Sidebar/Board-Settings/Date.md): WeKan writes events and reads moved dates back every 15 minutes. |
+| **Email** | WeKan sends its own SMTP mail; Nextcloud Mail is a separate mail client. |
 
-**Honest caveats:** The standalone WeKan server does not implement the proposed
-outbound AI calls; neither it nor the ExApp yet implements Deck, Provisioning or WebDAV/CalDAV
-REST integrations. A Deck↔WeKan bridge is feasible but must be built (none is
-maintained). Dashboard/Search/Notifications/Talk/Flow assume code running
-*inside* Nextcloud.
+The ExApp creates WeKan accounts on first sign-in and does not implement
+general Nextcloud user/group provisioning. Dashboard, unified search,
+notifications, Talk and Flow integration are not provided by this package.
 
 ---
-
-## D. Comparison: kanban / project software for Nextcloud
-
-| App | Type | Kanban features | API | AI | License | URL |
-|---|---|---|---|---|---|---|
-| **Deck** | Built-in native (PHP) | Full: boards, stacks, cards, labels, due dates, assignees, checklists, attachments, comments, sharing | Deck REST/OCS API; CalDAV for dates | Yes (in-platform Assistant/Task Processing) | AGPL-3.0 | https://apps.nextcloud.com/apps/deck |
-| **Nextcloud Tables** | Built-in native | Kanban-*ish* views over a no-code database; not true drag-drop stacks | Tables REST API v1/v2 | Via platform Assistant | AGPL-3.0 | https://apps.nextcloud.com/apps/tables |
-| **WeKan** | External (Meteor/Node) / ExApp | Full Trello-like: swimlanes, WIP limits, custom fields, rules, subtasks, templates — richer boards than Deck | Own REST API; consumes NC OCS APIs as a client | Can call NC Task Processing API as an OCS client (§C1) | MIT | https://github.com/wekan/wekan |
-| Kanboard / Planka / Focalboard | External | Full kanban, own stacks | Own APIs | varies | varies (OSS) | integrate via SSO/iframe only |
-
-**Bottom line:** **Deck is the only native, first-party kanban** for Nextcloud. Tables
-offers board-like views but is a database app. Everything genuinely kanban (WeKan,
-Kanboard, Planka, Focalboard) is a **separate app** that *integrates with* Nextcloud
-(SSO/OIDC, iframe embed, OCS calls) rather than running as a native NC app.
-
----
-
-## E. Checklist
-
-- [x] Companion implementation `wekan/nextcloud` (ExApp): `appinfo/info.xml` + `<external-app>`, Node
-      AppAPI-handshake wrapper, Dockerfile (WeKan + embedded FerretDB SQLite)
-- [ ] Obtain the app **signing certificate** (PR to `nextcloud/app-certificate-requests`)
-      and **register** the app at apps.nextcloud.com
-- [ ] Add secrets `NEXTCLOUD_APP_PRIVATE_KEY`, `NEXTCLOUD_APP_PUBLIC_CRT`,
-      `NEXTCLOUD_APPSTORE_TOKEN`; extend `WEKAN_REPO_TOKEN` to `wekan/nextcloud`
-- [ ] Run `nextcloud.yml` separately for the selected published WeKan version
-      (build ExApp image → regenerate info.xml → sign → `POST /api/v1/apps/releases`)
-- [x] Require **HaRP** deploy daemon (WebSocket/DDP) and Nextcloud 32–35 in the docs
-- [x] Allow the Nextcloud 32 header Assistant to use WeKan with the signed-in
-      user's permissions
-- [ ] (Integrations) Document/point WeKan OIDC at Nextcloud `oidc` provider (SSO);
-      optionally add standalone Task Processing AI calls and a Deck sync bridge
-- [x] Native tests with real Nextcloud 32–35 + HaRP: sign-in, realtime DDP,
-      attachments, avatars, lifecycle, restart, upgrade and volume restore
-- [ ] Run the container acceptance checks and validate the amd64/arm64 Docker images
-
-## See also
-
-- [UCS-upgrades.md](../UCS/UCS-upgrades.md) — the same "Docker WeKan on a platform + migration" pattern for Univention.
-- [Snap-Ondra-Gantt.md](../../Snap/Snap-Ondra-Gantt.md) — the "push to a downstream repo + publish from release-all.yml" pattern.
-- [Linux.md](../../../OS/OS-future-alternatives/Linux.md) — Docker/Snap/Flatpak in the broader Linux update picture.
 
 ## Local and deployment validation
 
@@ -348,7 +303,7 @@ The native acceptance runner uses real Nextcloud, its matching bundled AppAPI,
 HaRP (HAProxy and the Python agent), Chromium, WeKan and FerretDB SQLite. Runtime
 files, databases, browser downloads and test credentials stay in `.tools/`; each
 run writes logs and failure traces under `.tools/log/nextcloud-tests/<datetime>/`.
-The sandbox setup follows [the local toolchain instructions](../../../../../Security/Sandboxes/vscodium/README.md).
+The sandbox setup follows [the Linux toolchain instructions](../../../../../Security/Sandboxes/Linux/README.md).
 
 On Linux x86_64 with Python 3.12+, a C compiler, make, curl, git and OpenSSL,
 install the Dockerfile-selected Node.js under `.tools` first,
@@ -357,7 +312,8 @@ then prepare a published **ExApp-capable** baseline and run the matrix:
 ```sh
 mkdir -p .tools/tmp
 export TMPDIR="$PWD/.tools/tmp"
-python3 tests/nextcloud/bootstrap.py --version 12.32
+# Replace VERSION with a published ExApp-capable baseline, without v.
+python3 tests/nextcloud/bootstrap.py --version VERSION
 bash build.sh nextcloud-tests              # Nextcloud 32, 33, 34 and 35
 bash build.sh nextcloud-tests 32           # one major while debugging
 ```
@@ -367,18 +323,10 @@ WeKan source into `.tools/nextcloud-runtime/source`, installs its server
 dependencies and tests an upgrade from the published bundle to that fresh build.
 An incremented patch number is used **only in the isolated AppAPI fixture** to
 exercise its update command; this does not change repository versions or publish
-a release. The baseline needs the source `nextcloudTransport` preload because
-published v12.32 loses identity headers in SockJS. The freshly built candidate
-runs its own compiled transport fix without that preload. Older pre-ExApp
-bundles such as v12.29 are not valid baselines.
-
-For a Nextcloud installation below a path, use the prepared source candidate:
-
-```sh
-python3 tests/nextcloud/native.py --major 35 --subpath /cloud --frp-tls \
-  --upgrade-from .tools/nextcloud-runtime/wekan/bundle \
-  --candidate-bundle .tools/nextcloud-runtime/source/bundle --candidate-version 12.32.1
-```
+a release. The runner preloads the current `nextcloudTransport` source in the
+baseline bundle; the freshly built candidate runs its own compiled transport
+without that preload. This distinction matters when interpreting baseline
+results. Older pre-ExApp bundles are not valid baselines.
 
 `runtime.json` records versions, the checkout commit at test startup, bundle
 hashes and whether each bundle used the source preload. The bundle hashes
@@ -434,8 +382,9 @@ Each row includes five browser scenarios plus restart, upgrade and restore.
 
 All eight focused Node suites, including the nine Python release tests, and all
 18 companion tests passed. `results.json` in the same log root summarizes these
-runs. Docker was unavailable, so the container runner exited with an explicit
-not-run result; no Docker image or ARM64 execution is claimed.
+runs. Docker was unavailable for that historical run, so its container runner
+reported not-run. The later ARM64 direct-connect check described above is
+separate.
 
 Docker image execution remains a separate check. After building a local ExApp
 image containing the tested source, run:
@@ -454,5 +403,4 @@ not actions performed by these tests.
 
 The existing `tests/playwright/specs/nextcloud.e2e.js` also supports a separately
 deployed stack via `WEKAN_NEXTCLOUD_URL` and `WEKAN_NEXTCLOUD_STORAGE_STATE`.
-Keep storage-state files private. Deck, calendar and the remaining section C
-integrations are proposed extensions.
+Keep storage-state files private.
