@@ -238,9 +238,8 @@ Two integration modes, and the distinction matters:
 
 ### C1. Using Nextcloud AI in WeKan
 
-The ExApp's embedded WeKan page offers an Assistant button when Nextcloud
-Assistant is enabled. Select text in WeKan and click the button to prefill the
-Assistant form; review and submit it there. Copy results back manually.
+Use Nextcloud's existing Assistant in its top header. It cannot yet access
+WeKan or call its API; copy text and results manually.
 The Nextcloud administrator must configure a provider. To keep data local,
 configure a local provider such as Ollama and verify the selected provider:
 Nextcloud Assistant can also send data to cloud providers.
@@ -273,7 +272,7 @@ Useful task types for cards: `core:text2text` (draft a description), `…:summar
 
 | Feature | Nextcloud mechanism | How WeKan uses it | Doc |
 |---|---|---|---|
-| **AI** | Nextcloud Assistant and its configured Task Processing provider | The ExApp passes selected text to the Assistant form for review | https://docs.nextcloud.com/server/stable/developer_manual/digging_deeper/assistant_integration.html |
+| **AI** | Nextcloud Assistant and its configured Task Processing provider | Available in the Nextcloud header; WeKan API access is not yet implemented | https://docs.nextcloud.com/server/stable/developer_manual/digging_deeper/assistant_integration.html |
 | **Kanban interop (Deck)** | Deck REST/OCS API `/ocs/v2.php/apps/deck/api/v1.0/` | Import/sync Deck boards↔WeKan (Deck stacks→WeKan lists, cards→cards) | https://deck.readthedocs.io/en/latest/API/ |
 | **SSO / login** | `user_oidc` (NC as OIDC client) or the `oidc` provider app (NC as IdP); LDAP; SAML | **WeKan already has OIDC** (`packages/wekan-oidc/`) — point it at Nextcloud's `oidc` provider for zero-code SSO | https://github.com/nextcloud/user_oidc |
 | **User/group provisioning** | OCS Provisioning API `/ocs/v1.php/cloud/users` | Mirror Nextcloud users/groups into WeKan (JIT alongside OIDC) | https://docs.nextcloud.com/server/stable/admin_manual/configuration_user/user_provisioning_api.html |
@@ -283,8 +282,8 @@ Useful task types for cards: `core:text2text` (draft a description), `…:summar
 | **Email** | Nextcloud **Mail** app (IMAP/SMTP client) + server SMTP | WeKan sends its own SMTP mail; NC Mail is a separate mailbox, not a relay WeKan drives | https://apps.nextcloud.com/apps/mail |
 | **Dashboard / Search / Notifications / Talk bots / Flow** | Dashboard widget, Unified Search, Notifications, Talk bot, Flow APIs | Require an in-Nextcloud **companion app/ExApp** — not reachable from external WeKan by REST alone | https://docs.nextcloud.com/server/stable/developer_manual/ |
 
-**Honest caveats:** The Assistant integration requires the ExApp. Standalone
-WeKan does not yet implement the proposed AI, Deck, Provisioning or WebDAV/CalDAV
+**Honest caveats:** Neither the ExApp nor standalone WeKan yet implements the
+proposed AI, Deck, Provisioning or WebDAV/CalDAV
 REST integrations. A Deck↔WeKan bridge is feasible but must be built (none is
 maintained). Dashboard/Search/Notifications/Talk/Flow assume code running
 *inside* Nextcloud.
@@ -318,7 +317,8 @@ Kanboard, Planka, Focalboard) is a **separate app** that *integrates with* Nextc
 - [ ] Run `nextcloud.yml` separately for the selected published WeKan version
       (build ExApp image → regenerate info.xml → sign → `POST /api/v1/apps/releases`)
 - [x] Require **HaRP** deploy daemon (WebSocket/DDP) and Nextcloud 32–35 in the docs
-- [x] Open Nextcloud Assistant with selected WeKan text in the ExApp
+- [ ] Allow the Nextcloud header Assistant to use WeKan with the signed-in
+      user's permissions
 - [ ] (Integrations) Document/point WeKan OIDC at Nextcloud `oidc` provider (SSO);
       optionally add standalone Task Processing AI calls and a Deck sync bridge
 - [x] Native tests with real Nextcloud 32–35 + HaRP: sign-in, realtime DDP,
@@ -440,4 +440,4 @@ not actions performed by these tests.
 The existing `tests/playwright/specs/nextcloud.e2e.js` also supports a separately
 deployed stack via `WEKAN_NEXTCLOUD_URL` and `WEKAN_NEXTCLOUD_STORAGE_STATE`.
 Keep storage-state files private. AI, Deck, calendar and other section C
-integrations other than the Assistant button are proposed extensions.
+integrations are proposed extensions.

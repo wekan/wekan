@@ -42,7 +42,9 @@ test('Nextcloud navigation embeds an authenticated WeKan below its header', asyn
       frame: document.querySelector('iframe[title="WeKan"]').getBoundingClientRect().toJSON(),
     }));
     expect(layout.frame.top).toBeGreaterThanOrEqual(layout.headerBottom - 1);
+    expect(layout.frame.top).toBeLessThanOrEqual(layout.headerBottom + 1);
     expect(layout.frame.height).toBeGreaterThan(200);
+    await expect(page.locator('[data-wekan-assistant]')).toHaveCount(0);
     await page.reload();
     await expect(iframe).toBeVisible();
     await page.waitForFunction(() => {
@@ -54,11 +56,11 @@ test('Nextcloud navigation embeds an authenticated WeKan below its header', asyn
   }
 });
 
-test('Nextcloud Assistant processes explicitly selected WeKan text', async ({ browser }) => {
+test('Nextcloud header Assistant processes a manually entered prompt', async ({ browser }) => {
   test.skip(!fixture.localAssistant, 'Requires a configured local Nextcloud Assistant provider');
   const context = await browser.newContext();
   const page = await context.newPage();
-  let taskId;
+  let sessionId;
   try {
     await page.goto(`${fixture.nextcloud}/index.php/login`);
     await page.locator('input[name="user"]').fill(fixture.navigationUser || 'alice');
@@ -68,43 +70,33 @@ test('Nextcloud Assistant processes explicitly selected WeKan text', async ({ br
     await page.getByRole('link', { name: /wekan/i }).click();
     const iframe = page.locator('iframe[title="WeKan"]');
     await expect(iframe).toBeVisible();
-    await page.frameLocator('iframe[title="WeKan"]').locator('body').waitFor();
-    await iframe.evaluate(frame => {
-      const input = frame.contentDocument.createElement('textarea');
-      input.value = 'Say hello';
-      frame.contentDocument.body.appendChild(input);
-      input.focus();
-      input.select();
-    });
-    await page.locator('[data-wekan-assistant]').click();
+    await page.locator('header .header-menu#assistant button').click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.locator('[contenteditable="true"]')).toHaveText('Say hello');
-    const scheduled = page.waitForResponse(response =>
-      response.url().includes('/taskprocessing/schedule') && response.request().method() === 'POST');
-    await dialog.getByRole('button', { name: 'Send request' }).click();
-    const response = await scheduled;
-    const body = await response.json();
-    expect(response.status(), body.ocs?.data?.message).toBe(200);
-    taskId = body.ocs.data.task.id;
-    let task;
-    await expect.poll(async () => {
-      const result = await page.request.get(`${fixture.nextcloud}/ocs/v2.php/taskprocessing/task/${taskId}?format=json`,
-        { headers: { 'OCS-APIRequest': 'true' } });
-      expect(result.ok()).toBe(true);
-      task = (await result.json()).ocs.data.task;
-      if (task.status === 'STATUS_FAILED') throw new Error(task.error_message);
-      return task.status;
-    }, { timeout: 90000 }).toBe('STATUS_SUCCESSFUL');
-    expect(task.output.output).toBeTruthy();
-    await expect(dialog.getByText(task.output.output, { exact: false })).toBeVisible();
+    await dialog.locator('[contenteditable="true"]').fill('Say hello');
+    const created = page.waitForResponse(response =>
+      response.url().includes('/assistant/chat/new_session') && response.request().method() === 'PUT');
+    const completed = page.waitForResponse(response =>
+      response.url().includes('/assistant/chat/check_generation') && response.status() !== 417,
+    { timeout: 90000 });
+    await dialog.locator('.input-area__button-box button').click();
+    const createdResponse = await created;
+    expect(createdResponse.status()).toBe(200);
+    sessionId = (await createdResponse.json()).session.id;
+    const response = await completed;
+    expect(response.status()).toBe(200);
+    const message = await response.json();
+    expect(message.content).toBeTruthy();
+    await expect(dialog.getByText(message.content, { exact: false })).toBeVisible();
   } finally {
-    if (taskId) {
+    if (sessionId) {
       const status = await page.evaluate(async ({ id, nextcloud }) => {
-        const response = await fetch(`${nextcloud}/ocs/v2.php/taskprocessing/task/${id}?format=json`, {
-          method: 'DELETE', headers: { 'OCS-APIRequest': 'true', requesttoken: OC.requestToken },
+        const response = await fetch(`${nextcloud}/ocs/v2.php/apps/assistant/chat/delete_session?format=json`, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json', 'OCS-APIRequest': 'true', requesttoken: OC.requestToken },
+          body: JSON.stringify({ sessionId: id }),
         });
         return response.status;
-      }, { id: taskId, nextcloud: fixture.nextcloud });
+      }, { id: sessionId, nextcloud: fixture.nextcloud });
       expect(status).toBe(200);
     }
     await context.close();
