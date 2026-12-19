@@ -258,6 +258,7 @@ const EXPORT_FORMAT_GROUPS = [
       // the Trello import reads (server/lib/renderExternalExport.js streamTrelloZip).
       { key: 'trellozip', icon: 'fa-file-archive-o', labelKey: 'attachments', labelPrefix: 'Trello .zip', path: 'export/trellozip', ext: 'zip', scopes: BOARD_ONLY },
       { key: 'markdown', icon: 'fa-file-text-o', label: 'Markdown', path: 'export/markdown', ext: 'md' },
+      { key: 'jiraxml', icon: 'fa-file-code-o', label: 'Jira (.xml)', path: 'export/jiraxml', ext: 'xml' },
       { key: 'leo', icon: 'fa-sitemap', label: 'Leo', path: 'export/leo', ext: 'leo' },
       { key: 'opml', icon: 'fa-indent', label: 'OPML', path: 'export/opml', ext: 'opml' },
       { key: 'orgmode', icon: 'fa-list-alt', label: 'Org mode', path: 'export/orgmode', ext: 'org' },

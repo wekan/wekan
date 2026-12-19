@@ -135,7 +135,8 @@ const SCOPED_FILE_FORMATS = {
   json: { label: 'JSON', path: 'export', mimeType: 'application/json',
     providers: ['WeKan', ...SCOPED_EXTERNAL_JSON_FORMATS.map(({ label, importLabel }) => importLabel || label)],
     externalExports: EXTERNAL_JSON_FILE_FORMATS.filter(format => !format.boardOnly).map(format => format.key) },
-  xml: { label: 'XML', mimeType: 'application/xml', providers: ['Jira issue navigator'], importTransport: 'jira-xml' },
+  xml: { label: 'XML', mimeType: 'application/xml', providers: ['Jira issue navigator'], importTransport: 'jira-xml',
+    externalExports: ['jiraxml'] },
   zip: { label: 'ZIP', path: 'exportZip', mimeType: 'application/zip',
     providers: ['WeKan'], importTransport: 'archive' },
   md: { label: 'Markdown', mimeType: 'text/markdown', providers: ['Markdown Kanban', 'Obsidian Kanban'],
@@ -174,7 +175,7 @@ const EXPORT_FILE_EXTENSIONS = {
   superproductivity: 'json', vikunja: 'zip', fizzy: 'zip', mattermost: 'jsonl', rocketchat: 'zip',
   wordpress: 'xml', wordpressjson: 'json', ghost: 'json', blogger: 'xml', markdownsite: 'zip', htmlsite: 'zip',
   sandstormprioritize: 'zip', sandstormyatl: 'zip', sandstormmutodo: 'zip', sandstormsandchat: 'zip', sandstormethercalc: 'zip', sandstormradicalecalendar: 'zip', sandstormradicalecontacts: 'zip', sandstormdavros: 'zip', sandstormhackercms: 'zip',
-  msproject: 'xml', outlook: 'zip', onenote: 'zip', teams: 'json',
+  msproject: 'xml', jiraxml: 'xml', outlook: 'zip', onenote: 'zip', teams: 'json',
 };
 const exportFileExtension = format =>
   SCOPED_EXTERNAL_EXPORT_EXTENSIONS[format] || EXPORT_FILE_EXTENSIONS[format] || 'json';

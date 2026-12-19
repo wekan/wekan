@@ -48,6 +48,7 @@ import { formatFizzy } from './fizzyFormat.js';
 import { formatAzureDevOpsCsv } from './azureDevOpsCsvFormat.js';
 import { formatMsListsCsv } from './msListsCsvFormat.js';
 import { formatMsProjectXml } from './msProjectXmlFormat.js';
+import { formatJiraIssueXml } from './jiraXmlExport.js';
 import { formatOutlookEml } from './outlookMsgFormat.js';
 import { formatOnenote } from './onenoteApiFormat.js';
 import { SANDSTORM_APPS, formatSandstormGrain } from './sandstorm/grainApps.js';
@@ -1213,6 +1214,7 @@ export const formatters = {
       })),
     };
   },
+  jiraxml: collected => formatJiraIssueXml(formatters.jira(collected)),
   // Asana tasks (sections become the board columns).
   // A task's dependencies are what it waits for, as the Asana import reads
   // them (models/lib/externalParsers.js parseAsana): over the whole board.

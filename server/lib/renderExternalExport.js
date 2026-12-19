@@ -15,7 +15,7 @@ const TEXT_TYPES = { markdown: 'text/markdown', leo: 'application/xml', todotxt:
   pivotal: 'text/csv', redmine: 'text/csv', notion: 'text/csv', superproductivity: 'application/json', quire: 'text/csv',
   opml: 'text/x-opml', orgmode: 'text/x-org',
   mbox: 'application/mbox', enex: 'application/enex+xml', mattermost: 'application/x-ndjson',
-  azuredevops: 'text/csv', mslists: 'text/csv', msproject: 'application/xml',
+  azuredevops: 'text/csv', mslists: 'text/csv', msproject: 'application/xml', jiraxml: 'application/xml',
   // Websites (models/lib/websiteFormat.js): WordPress WXR and Blogger's Atom.
   wordpress: 'application/rss+xml', blogger: 'application/atom+xml' };
 // The tools whose import file is an Excel workbook, and the function writing

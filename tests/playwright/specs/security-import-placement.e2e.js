@@ -318,7 +318,8 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(jiraItem.title).toContain('Checklist step');
     expect(jiraItem.boardId).toBe(scope.boardId);
     expect(db.findOne('card_comments', { cardId: card(pairs[1][0])._id }).text).toContain('Imported change');
-    expect(await upload(sources[0])).toMatchObject({ cards: 2, attachments: 0, attachmentsSkipped: 1, warnings: 4 });
+    // Both earlier and later missing pages now count as warnings as well.
+    expect(await upload(sources[0])).toMatchObject({ cards: 2, attachments: 0, attachmentsSkipped: 1, warnings: 6 });
     const planning = { names: { customfield_20: 'Sprint' },
       issues: [{ key: 'J-4', fields: { summary: 'Planning import', issuetype: { name: 'Story' }, updated: '2028-03-02T14:00:00Z',
         comment: { comments: [{ body: 'Planning note', author: { displayName: 'Source author' } }] },
@@ -506,6 +507,36 @@ test('Jira XML uploaded on the import page creates a board', async ({ loggedInPa
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
 
+test('Jira XML export respects card scope and board access', async ({ boardPage: page, board, user, user2 }) => {
+  const { parseJiraIssueXml } = await import('../../../models/lib/jiraXmlImport.js');
+  const { unzipSync, strFromU8 } = require('../../../node_modules/fflate');
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  db.updateOne('cards', { _id: card._id }, { $set: { description: '**Exported** text' } });
+  const url = `/api/boards/${board.boardId}/export/jiraxml`;
+  const response = await page.request.get(url, { params: { authToken: user.token, cardId: card._id, fields: 'description' } });
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toContain('application/xml');
+  const document = parseJiraIssueXml(await response.text());
+  expect(document.issues).toHaveLength(1);
+  expect(document.issues[0].fields).toMatchObject({ summary: 'Alpha Card', description: '**Exported** text' });
+  const withoutDescription = await page.request.get(url, {
+    params: { authToken: user.token, cardId: card._id, fields: 'labels' },
+  });
+  expect(withoutDescription.status()).toBe(200);
+  expect(parseJiraIssueXml(await withoutDescription.text()).issues[0].fields.description || '').toBe('');
+  expect((await page.request.get(url, { params: { authToken: user2.token } })).status()).toBe(403);
+  expect((await page.request.get(url, { params: { authToken: user.token, cardId: '../invalid' } })).status()).toBe(400);
+  const bulk = await page.request.get('/api/export-all-boards/jiraxml', {
+    params: { authToken: user.token, boardIds: board.boardId, fields: 'description' },
+  });
+  expect(bulk.status()).toBe(200);
+  const entries = unzipSync(new Uint8Array(await bulk.body()));
+  expect(Object.keys(entries)).toHaveLength(1);
+  expect(Object.keys(entries)[0]).toMatch(/\.xml$/);
+  const bulkDocument = parseJiraIssueXml(strFromU8(Object.values(entries)[0]));
+  expect(bulkDocument.issues.some(issue => issue.fields.summary === 'Alpha Card')).toBe(true);
+});
+
 test('scoped JSON export menu offers each supported provider once in order', async ({ boardPage: page, board }) => {
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   await page.locator(`#js-list-${card.listId} .js-open-list-menu`).click();
@@ -517,7 +548,7 @@ test('scoped JSON export menu offers each supported provider once in order', asy
     await expect(options.and(page.locator(`a[href*="/export/${format}?"]`))).toHaveCount(1);
   }
   await expect(options.and(page.locator('a[href*="/export/trello?"]'))).toHaveCount(0);
-  for (const [format, extension] of [['opml', 'opml'], ['planner', 'xlsx'], ['redmine', 'csv'], ['mbox', 'mbox']]) {
+  for (const [format, extension] of [['opml', 'opml'], ['planner', 'xlsx'], ['redmine', 'csv'], ['mbox', 'mbox'], ['jiraxml', 'xml']]) {
     const link = options.and(page.locator(`a[href*="/export/${format}?"]`));
     await expect(link).toHaveAttribute('download', new RegExp(`-${format}\\.${extension}$`));
   }

@@ -160,6 +160,15 @@ database is not an import source.
    The file is what WeKan's own Jira import reads, so a board round-trips
    through it.
 
+The export menu also offers **Jira (.xml)** for a Jira issue-navigator-style
+XML view. It includes the available issue titles, descriptions, statuses,
+labels, people, dates, comments, custom-field values and parent relationships.
+It is not a Jira backup: typed custom-field definitions, checklists, issue
+history, and attachment bytes are not included. Attachment names and sizes
+are recorded, but the XML does not contain a download address for their bytes,
+so WeKan reports them as unavailable when the file is reimported. Use WeKan's
+native ZIP export when those bytes are needed.
+
 ### How to export all boards at once
 
 1. **All Boards → sidebar → Export all boards**, then choose **Jira**.
