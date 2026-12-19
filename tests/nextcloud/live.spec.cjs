@@ -54,6 +54,63 @@ test('Nextcloud navigation embeds an authenticated WeKan below its header', asyn
   }
 });
 
+test('Nextcloud Assistant processes explicitly selected WeKan text', async ({ browser }) => {
+  test.skip(!fixture.localAssistant, 'Requires a configured local Nextcloud Assistant provider');
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  let taskId;
+  try {
+    await page.goto(`${fixture.nextcloud}/index.php/login`);
+    await page.locator('input[name="user"]').fill(fixture.navigationUser || 'alice');
+    await page.locator('input[name="password"]').fill(fixture.password);
+    await page.locator('button[type="submit"], input[type="submit"]').first().click();
+    await page.waitForURL(url => !url.pathname.endsWith('/login'));
+    await page.getByRole('link', { name: /wekan/i }).click();
+    const iframe = page.locator('iframe[title="WeKan"]');
+    await expect(iframe).toBeVisible();
+    await page.frameLocator('iframe[title="WeKan"]').locator('body').waitFor();
+    await iframe.evaluate(frame => {
+      const input = frame.contentDocument.createElement('textarea');
+      input.value = 'Say hello';
+      frame.contentDocument.body.appendChild(input);
+      input.focus();
+      input.select();
+    });
+    await page.locator('[data-wekan-assistant]').click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.locator('[contenteditable="true"]')).toHaveText('Say hello');
+    const scheduled = page.waitForResponse(response =>
+      response.url().includes('/taskprocessing/schedule') && response.request().method() === 'POST');
+    await dialog.getByRole('button', { name: 'Send request' }).click();
+    const response = await scheduled;
+    const body = await response.json();
+    expect(response.status(), body.ocs?.data?.message).toBe(200);
+    taskId = body.ocs.data.task.id;
+    let task;
+    await expect.poll(async () => {
+      const result = await page.request.get(`${fixture.nextcloud}/ocs/v2.php/taskprocessing/task/${taskId}?format=json`,
+        { headers: { 'OCS-APIRequest': 'true' } });
+      expect(result.ok()).toBe(true);
+      task = (await result.json()).ocs.data.task;
+      if (task.status === 'STATUS_FAILED') throw new Error(task.error_message);
+      return task.status;
+    }, { timeout: 90000 }).toBe('STATUS_SUCCESSFUL');
+    expect(task.output.output).toBeTruthy();
+    await expect(dialog.getByText(task.output.output, { exact: false })).toBeVisible();
+  } finally {
+    if (taskId) {
+      const status = await page.evaluate(async ({ id, nextcloud }) => {
+        const response = await fetch(`${nextcloud}/ocs/v2.php/taskprocessing/task/${id}?format=json`, {
+          method: 'DELETE', headers: { 'OCS-APIRequest': 'true', requesttoken: OC.requestToken },
+        });
+        return response.status;
+      }, { id: taskId, nextcloud: fixture.nextcloud });
+      expect(status).toBe(200);
+    }
+    await context.close();
+  }
+});
+
 test('real Nextcloud sessions create distinct WeKan accounts with explicit admin policy', async ({ browser }) => {
   const sessions = [];
   try {
