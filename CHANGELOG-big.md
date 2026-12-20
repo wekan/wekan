@@ -98,6 +98,27 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Card Settings checkboxes now change immediately when clicked,
+including on slower connections.
+
+This release fixes the following bugs:
+
+**Card Settings** - checkbox feedback stays responsive while board updates
+arrive.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/02e7124ad5">Fix delayed Card Settings checkbox state</a>. Thanks to mimZD and xet7.</summary>
+
+Card Settings checkboxes waited for subscription and Blaze rerender timing
+before changing their visual state. The shared toggle now updates its
+`aria-checked` value and check mark immediately, while the reactive board
+value remains authoritative. A focused regression test covers the shared
+behavior.
+
+</details>
+
 # v13.74 2026-12-20 WeKan ® release
 
 **In short:** **Jira** issue views in XML, RSS, CSV and HTML formats can be

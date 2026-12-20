@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Card Settings checkboxes now change immediately when clicked,
+including on slower connections.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.74 2026-12-20 WeKan ® release
 
 **Jira** issue views in XML, RSS, CSV and HTML formats can be
