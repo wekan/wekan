@@ -3,6 +3,8 @@ import { WebApp } from 'meteor/webapp';
 import { createAuthMiddleware } from 'meteor/accounts-express';
 import { ReactiveCache } from '/imports/reactiveCache';
 import Attachments from '/models/attachments';
+import Boards from '/models/boards';
+import { generateUniversalAttachmentUrl } from '/models/lib/universalUrlGenerator';
 import {
   findOrCreateHeaderLoginUser,
   isTrustedHeaderLoginSource,
@@ -150,6 +152,38 @@ async function apiUploadStorage() {
   } catch (error) {
     return STORAGE_NAME_FILESYSTEM;
   }
+}
+
+// Both upload formats store the attachment before the board can select it.
+async function activateUploadedBackground(board, upload, userId) {
+  // The upload hook removes rejected files and publishes only validated images.
+  const attachment = await Attachments.collection.findOneAsync(liveAttachments({ _id: upload._id }));
+  if (!attachment) return { status: 400, message: 'Background failed validation' };
+
+  let failure = { status: 500, message: 'Failed to set board background' };
+  if (attachment.meta.source === 'board-background') {
+    try {
+      // Check membership at write time in case the caller lost admin rights during upload.
+      const selector = { _id: board._id };
+      if (!(await ReactiveCache.getUser({ _id: userId, isAdmin: true }))) {
+        selector.members = { $elemMatch: { userId, isActive: true, isAdmin: true } };
+      }
+      const prefix = new URL(Meteor.absoluteUrl()).pathname.replace(/\/$/, '');
+      const backgroundImageURL = prefix + generateUniversalAttachmentUrl(attachment._id);
+      const updated = await Boards.updateAsync(selector, {
+        $set: { backgroundImageId: attachment._id, backgroundImageURL },
+      });
+      if (updated) return null;
+      failure = { status: 403, message: 'Board admin required' };
+    } catch (error) {
+      console.error('Error setting board background:', error);
+      // An update hook may have thrown after the board was saved.
+      const updated = await ReactiveCache.getBoard(board._id);
+      if (updated?.backgroundImageId === attachment._id) return null;
+    }
+  }
+  await softDeleteAttachment({ userId, attachment });
+  return failure;
 }
 
 WebApp.handlers.use('/api/attachment/upload', async (req, res, next) => {
@@ -394,7 +428,7 @@ WebApp.handlers.use('/api/attachment/upload', async (req, res, next) => {
           fileRef = await addAttachmentFromStream(limitStream(req, effectiveApiUploadMaxBytes), {
             fileName, userId,
             type: String(query.fileType || req.headers['content-type'] || 'image/png').slice(0, 255),
-            meta: { boardId, fileId: new ObjectId().toString(), source: 'api-background', storageBackend: targetStorage },
+            meta: { boardId, fileId: new ObjectId().toString(), source: 'pending-board-background', storageBackend: targetStorage },
           }, fileStoreStrategyFactory);
         } catch (error) {
           if (error && error.message === 'import-attachment-too-large') {
@@ -403,16 +437,8 @@ WebApp.handlers.use('/api/attachment/upload', async (req, res, next) => {
           console.error('API raw background upload error:', error);
           return sendErrorResponse(res, 500, 'Failed to upload background');
         }
-        if (targetStorage !== STORAGE_NAME_FILESYSTEM) {
-          Meteor.defer(() => {
-            try {
-              moveToStorage(fileRef, targetStorage, fileStoreStrategyFactory);
-            } catch (error) {
-              console.error('Error moving background to target storage:', error);
-            }
-          });
-        }
-        await board.setBackgroundImage(fileRef._id);
+        const failure = await activateUploadedBackground(board, fileRef, userId);
+        if (failure) return sendErrorResponse(res, failure.status, failure.message);
         const updated = await ReactiveCache.getBoard(boardId);
         return sendJsonResponse(res, 200, {
           success: true,
@@ -449,7 +475,7 @@ WebApp.handlers.use('/api/attachment/upload', async (req, res, next) => {
         try {
           const data = JSON.parse(body);
           const { boardId, fileData, fileName, fileType } = data;
-          if (!boardId || !fileData || !fileName) {
+          if (typeof boardId !== 'string' || !boardId.trim() || !fileData || !fileName) {
             return sendErrorResponse(res, 400, 'Missing required parameters');
           }
           if (typeof fileData !== 'string') {
@@ -486,7 +512,7 @@ WebApp.handlers.use('/api/attachment/upload', async (req, res, next) => {
             return sendErrorResponse(res, 413, 'Background exceeds API upload limit');
           }
           const fileId = new ObjectId().toString();
-          const meta = { boardId, fileId, source: 'api-background', storageBackend: targetStorage };
+          const meta = { boardId, fileId, source: 'pending-board-background', storageBackend: targetStorage };
           // writeAsync, not the client-only insertAsync; its after-upload hook
           // validates the image and moves it to the default storage.
           const uploader = await Attachments.writeAsync(fileBuffer, {
@@ -495,7 +521,8 @@ WebApp.handlers.use('/api/attachment/upload', async (req, res, next) => {
           if (!uploader) {
             return sendErrorResponse(res, 500, 'Failed to upload background');
           }
-          await board.setBackgroundImage(uploader._id);
+          const failure = await activateUploadedBackground(board, uploader, userId);
+          if (failure) return sendErrorResponse(res, failure.status, failure.message);
           const updated = await ReactiveCache.getBoard(boardId);
           sendJsonResponse(res, 200, {
             success: true,
