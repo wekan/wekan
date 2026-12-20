@@ -94,6 +94,16 @@ const defaultView = 'home';
 const MCB = '.materialCheckBox';
 const CKCLS = 'is-checked';
 
+function updateCardSettingsToggleImmediately(button) {
+  if (!button || button.disabled) return;
+  const checked = button.getAttribute('aria-checked') === 'true';
+  const next = !checked;
+  button.setAttribute('aria-checked', next ? 'true' : 'false');
+  button.classList.toggle(CKCLS, next);
+  const check = button.querySelector(MCB);
+  if (check) check.classList.toggle(CKCLS, next);
+}
+
 function getMinicardSetting(board, onMinicardField, cardField, defaultValue) {
   if (!board) return false;
   if (board[onMinicardField] !== null && board[onMinicardField] !== undefined) {
@@ -3100,6 +3110,11 @@ const cardSettingsEvents = {
   'click .js-card-field-order-handle'(evt) { evt.preventDefault(); },
   // Only the checkbox just clicked animates; its own handler does the change.
   'click .card-field-order-toggle'(evt, tpl) {
+    // The board update is optimistic in Meteor, but subscription and Blaze
+    // rerender timing may delay the visual state on a slow connection. Change
+    // this checkbox immediately; the reactive board value remains authoritative
+    // and will confirm or reject the state on the next update.
+    updateCardSettingsToggleImmediately(evt.currentTarget);
     const cell = evt.currentTarget.closest('.js-card-field-order-row');
     if (cell) tpl.animating.set(`${cell.dataset.key}:${cell.dataset.side}`);
   },
