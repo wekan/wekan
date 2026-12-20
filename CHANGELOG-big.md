@@ -115,7 +115,7 @@ Card Settings checkboxes waited for subscription and Blaze rerender timing
 before changing their visual state. The shared toggle now updates its
 `aria-checked` value and check mark immediately, while the reactive board
 value remains authoritative. A focused regression test covers the shared
-behavior.
+behavior. Fixes [#7053](https://github.com/wekan/wekan/issues/7053).
 
 </details>
 
