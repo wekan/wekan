@@ -100,10 +100,28 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** Card Settings checkboxes now change immediately when clicked,
-including on slower connections.
+**In short:** **REST API** board background uploads now activate validated
+images reliably. **Card Settings** checkboxes change immediately, including on
+slower connections.
 
 This release fixes the following bugs:
+
+**REST API** - board background uploads validate, authorize and activate
+consistently.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/495cb53564594914379cbdf0d4e82dc26c3887c9">Activate validated board backgrounds uploaded through the REST API</a>. Thanks to AhmedLukman and xet7.</summary>
+
+JSON and raw background uploads could store an image without selecting it
+because the board setter expected a Meteor user context that REST requests do
+not have. Both formats now wait for image validation and use the authenticated
+caller when checking board-admin access and activating the image. Cleanup
+preserves an image if a board update hook throws after the board was saved.
+Tests cover validation, permissions, both upload formats, failure cleanup and
+the active background in board settings. Fixes
+[#7054](https://github.com/wekan/wekan/pull/7054).
+
+</details>
 
 **Card Settings** - checkbox feedback stays responsive while board updates
 arrive.

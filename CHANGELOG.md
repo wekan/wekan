@@ -7,8 +7,9 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-Card Settings checkboxes now change immediately when clicked,
-including on slower connections.
+**REST API** board background uploads now activate validated
+images reliably. **Card Settings** checkboxes change immediately, including on
+slower connections.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
