@@ -36,12 +36,14 @@ check('the shared checks: card, board, swimlane, list, write access, attachments
   assert.match(helper, /await userHasBoardWriteAccess\(board, userId\)/);
 });
 
-check('a raw background upload is board-admin gated and streams', () => {
+check('background uploads pass the authenticated user to the board after the admin check', () => {
   const upload = route('/api/attachment/upload-background');
   const raw = upload.slice(upload.indexOf('// A raw upload'), upload.indexOf("let body = '';"));
   assert.match(raw, /if \(!isAdmin\) return sendErrorResponse\(res, 403, 'Board admin required'\);/);
   assert.ok(raw.indexOf('if (!isAdmin)') < raw.indexOf('addAttachmentFromStream('));
-  assert.match(raw, /await board\.setBackgroundImage\(fileRef\._id\);/);
+  assert.match(raw, /await activateUploadedBackground\(board, fileRef, userId\)/);
+  assert.match(upload, /await activateUploadedBackground\(board, uploader, userId\)/);
+  assert.doesNotMatch(raw, /moveToStorage\(/, 'only the validation hook moves the background');
 });
 
 check('raw downloads stream after the checks, as downloads that cannot run here', () => {

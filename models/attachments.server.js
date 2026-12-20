@@ -183,6 +183,8 @@ Attachments.onAfterUpload = async function (fileObj) {
     } catch (e) { /* best effort */ }
   }
 
+  const pendingBackground = fileObj.meta.source === 'pending-board-background';
+  let detectedMime;
   // Filename hardening for EVERY upload, on all storage backends:
   //   1. Reject a filename that itself looks like an exploit (HTML/JS/XML/etc.).
   //   2. Normalize + correct the stored name: URL-decode, fold confusable
@@ -199,7 +201,7 @@ Attachments.onAfterUpload = async function (fileObj) {
       return;
     }
     const { detectStoredFileMime } = require('./lib/fileTypeCorrection');
-    const detectedMime = await detectStoredFileMime(fileObj, fileStoreStrategyFactory);
+    detectedMime = await detectStoredFileMime(fileObj, fileStoreStrategyFactory);
     const originalName = fileObj.name;
     const correctedName = sanitizeUploadFileName(originalName, detectedMime || fileObj.type);
     if (correctedName && correctedName !== originalName) {
@@ -245,10 +247,7 @@ Attachments.onAfterUpload = async function (fileObj) {
   // The filesystem destination used to skip this block entirely, while only
   // GridFS/cloud migrations were checked.
   const fileObjId = fileObj._id;
-  // Do not hold Meteor-Files' completion hook open while scanning. Its client
-  // waits for this hook before completing the upload UI, and the stored record
-  // is reliably queryable once this deferred task starts.
-  Meteor.defer(async () => {
+  const validateAndMove = async () => {
     try {
       const currentFileObj = await ReactiveCache.getAttachment(fileObjId);
       if (!currentFileObj) return;
@@ -259,9 +258,14 @@ Attachments.onAfterUpload = async function (fileObj) {
         effectiveUploadMaxBytes,
         attachmentUploadExternalProgram,
       );
-      if (!isValid) {
+      if (!isValid || (pendingBackground && !detectedMime?.startsWith('image/'))) {
         await Attachments.removeAsync(fileObjId);
         return;
+      }
+
+      if (pendingBackground) {
+        // Only validated images belong in the boardBackgrounds publication.
+        await Attachments.collection.updateAsync(fileObjId, { $set: { 'meta.source': 'board-background' } });
       }
 
       // Only migrate if the destination is different from filesystem.
@@ -271,10 +275,18 @@ Attachments.onAfterUpload = async function (fileObj) {
           moveToStorage(fileObjAfterValidation, storageDestination, fileStoreStrategyFactory);
         }
       }
+      return true;
     } catch (error) {
       console.error('[onAfterUpload] Error during validation and storage migration:', error);
     }
-  });
+  };
+  // REST activates the image as soon as writeAsync or addFile returns.
+  // Keep the usual deferred scan for uploads from the UI.
+  if (pendingBackground) {
+    if (!(await validateAndMove())) return;
+  } else {
+    Meteor.defer(validateAndMove);
+  }
 
   // Every new attachment gets its SHA-256 and its plain search text, in the
   // background, and an "added" row in the card history carrying that hash
