@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.74 2026-12-20 WeKan ® release
 
 **Jira** issue views in XML, RSS, CSV and HTML formats can be
 imported and exported. Jira imports report batch results and missing pages;
@@ -14,7 +14,7 @@ admin-only PostgreSQL importer now creates boards from supported Jira Data
 Center snapshots, with warnings for restricted or unsupported data.
 **Nextcloud Assistant** can use WeKan with the signed-in user's permissions.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.74](CHANGELOG-big.md#v1374-2026-12-20-wekan--release)
 
 # v13.73 2026-12-19 WeKan ® release
 
@@ -70,12 +70,3 @@ progress and lets admins resolve duplicate card numbers individually.
 Caddy templates retry connections during brief restarts.
 
 [All changes in v13.70](CHANGELOG-big.md#v1370-2026-12-17-wekan--release)
-
-# v13.69 2026-12-17 WeKan ® release
-
-The recovered v13.66 **RISC-V Snaps** for WeKan and Ondra
-passed startup checks. Both served the sign-in page with bundled FerretDB.
-Snap startup now repairs older OAuth and Sandstorm indexes that could
-still cause repeated restarts after upgrading to v13.68.
-
-[All changes in v13.69](CHANGELOG-big.md#v1369-2026-12-17-wekan--release)

@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.74 2026-12-20 WeKan ® release
 
 **In short:** **Jira** issue views in XML, RSS, CSV and HTML formats can be
 imported and exported. Jira imports report batch results and missing pages;
