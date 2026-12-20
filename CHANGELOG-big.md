@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.75 2026-12-20 WeKan ® release
 
 **In short:** **REST API** board background uploads now activate validated
 images reliably. **Card Settings** checkboxes change immediately, including on

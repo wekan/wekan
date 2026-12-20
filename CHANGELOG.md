@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.75 2026-12-20 WeKan ® release
 
 **REST API** board background uploads now activate validated
 images reliably. **Card Settings** checkboxes change immediately, including on
 slower connections.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.75](CHANGELOG-big.md#v1375-2026-12-20-wekan--release)
 
 # v13.74 2026-12-20 WeKan ® release
 
@@ -62,19 +62,3 @@ published GitHub release before deciding which files still need uploading.
 grain stuck on “WeKan is starting”.
 
 [All changes in v13.71](CHANGELOG-big.md#v1371-2026-12-17-wekan--release)
-
-# v13.70 2026-12-17 WeKan ® release
-
-**Taiga** and **Microsoft Lists** imports suggest status
-mappings. Lists exports skip ambiguous columns. The first Sync applies
-remote renames to existing cards. **OpenProject** supports comment export
-and write-back for scalar and linked fields.
-Intel Mac ZIPs include MongoDB Database Tools. Mac disk images can build
-without writing to `/Volumes`. BSD and Linux musl downloads exclude
-FerretDB test data. Startup batches list history checks and retries
-SQLite schema checks after concurrent changes.
-Admin CSV links omit session tokens. The Problems summary shows repair
-progress and lets admins resolve duplicate card numbers individually.
-Caddy templates retry connections during brief restarts.
-
-[All changes in v13.70](CHANGELOG-big.md#v1370-2026-12-17-wekan--release)
