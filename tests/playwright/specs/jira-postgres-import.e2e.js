@@ -30,11 +30,11 @@ test('Jira PostgreSQL import is admin-only and imports every listed project', as
     const message = page.locator('.js-api-import-message');
     const configurationNotice = page.getByText(/Configure JIRA_POSTGRESQL_URL/);
     const emptyNotice = page.getByText(/nothing to import/i);
-    await expect.poll(async () => (await projects.count()) > 0 || (await message.textContent())?.length > 0 ||
+    await expect.poll(async () => (await projects.count()) > 0 || (await message.allTextContents()).some(text => text.length > 0) ||
       await configurationNotice.isVisible() || await emptyNotice.isVisible())
       .toBe(true);
     if (await projects.count() === 0) {
-      const text = await message.textContent();
+      const text = (await message.allTextContents()).join(' ');
       if (await configurationNotice.isVisible()) {
         test.skip(true, 'Jira PostgreSQL is not configured in this test environment');
       }
