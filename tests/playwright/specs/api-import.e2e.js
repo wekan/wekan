@@ -1189,7 +1189,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       }
       if (request.url.endsWith('/form') && JSON.parse(body)._links?.targetVersions?.length > 1) {
         response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
-          _type: 'Form', _embedded: { validationErrors: {}, payload: { ...sourceTimes, storyPoints: JSON.parse(body).storyPoints, customField46: JSON.parse(body).customField46, customField48: JSON.parse(body).customField48, _links: { targetVersions: versions, status: closedStatus, customField45: JSON.parse(body)._links.customField45, customField47: JSON.parse(body)._links.customField47, customField49: JSON.parse(body)._links.customField49, customField50: JSON.parse(body)._links.customField50, author: JSON.parse(body)._links.author } } },
+          _type: 'Form', _embedded: { validationErrors: {}, payload: JSON.parse(body) },
         }));
         return;
       }
@@ -1201,7 +1201,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       }
       if (request.url.endsWith('/form')) {
         response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
-          _type: 'Form', _embedded: { schema: {
+          _type: 'Form', _embedded: { payload: JSON.parse(body), validationErrors: {}, schema: {
             status: { writable: true, _links: { allowedValues: [closedStatus] } },
             budget: { writable: true, _links: { allowedValues: { href: '/api/v3/projects/7/budgets' } } },
             assignee: { writable: true, _links: { allowedValues: { href: '/api/v3/workspaces/7/available_assignees' } } },
@@ -1237,6 +1237,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       const result = relationBody ? { _type: 'Relation', id: 101, ...relationBody,
         _links: { ...relationBody._links, from: { href: request.url.slice(0, -'/relations'.length) } } } : {
         _type: 'WorkPackage', ...sourceTimes, ...JSON.parse(body), id: 20 + calls.filter(call => call.method === 'POST' && call.path === '/api/v3/projects/7/work_packages').length, _links: {
+          ...JSON.parse(body)._links,
           project: { href: '/api/v3/projects/7' }, author: JSON.parse(body)._links?.author, status: JSON.parse(body)._links?.status, customField47: JSON.parse(body)._links?.customField47,
           budget: JSON.parse(body)._links?.budget, categories: JSON.parse(body)._links?.categories, projectPhase: JSON.parse(body)._links?.projectPhase,
           customField45: JSON.parse(body)._links?.customField45,
@@ -1390,7 +1391,8 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     if (scope === 'card') await expect(form.getByText('Watching — Skipped 1', { exact: true })).toBeVisible();
     if (scope === 'list') {
       await expect(form.getByText('Dependencies: Completed 1', { exact: true })).toBeVisible();
-      await expect(form.getByText('Custom Fields — Skipped 2')).toBeVisible();
+      // Progress is read-only and the automatic-scheduling response does not confirm either date.
+      await expect(form.getByText('Custom Fields — Skipped 3')).toBeVisible();
       await expect(form.getByText(/Subtasks.*Skipped 1/i)).toBeVisible();
     }
     await expect(form.locator('li')).toHaveText(scope === 'list' ? ['21', '22'] : ['21']);
@@ -1406,8 +1408,8 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
         { path: '/api/v3/projects/7/budgets', method: 'GET' },
         { path: '/api/v3/workspaces/7/available_assignees?offset=1&pageSize=100', method: 'GET' },
       ] : []),
-      { path: allowedPrincipals, method: 'GET' },
-      ...[...(scope === 'card' ? ['/form', '/form', '/form'] : []), ''].map(suffix => ({
+      ...(scope === 'card' ? [{ path: allowedPrincipals, method: 'GET' }] : []),
+      ...[...(scope === 'card' ? ['/form', '/form', '/form', '/form'] : ['/form']), ''].flatMap((suffix, index) => [{
         path: '/api/v3/projects/7/work_packages' + suffix, method: 'POST', body: {
           subject: 'Alpha Card', ...(isMilestone ? { date: '2026-12-09' } : dateRange),
           estimatedTime: 'PT5400S', storyPoints: scope === 'card' ? null : 0, ignoreNonWorkingDays: false,
@@ -1418,7 +1420,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
             projectPhase: { href: '/api/v3/project_phases/9' }, budget: { href: scope === 'card' ? '/api/v3/budgets/12' : null }, priority: { href: '/api/v3/priorities/4' } },
           ...(scope === 'card' ? { ...sourceTimes, percentageDone: 40, customField46: 1.25, customField48: reviewUrl } : {}),
         },
-      })),
+      }, ...(scope === 'card' && index === 0 ? [{ path: allowedPrincipals, method: 'GET' }] : [])]),
       ...(scope === 'card' ? [
         { method: 'POST', path: commentPath, body: { comment: { raw: note } } },
         { method: 'GET', path: availableWatchersPath },
