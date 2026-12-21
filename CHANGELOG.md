@@ -10,6 +10,8 @@ make changes there.
 **Bun AOT** is available as a separate experimental build, with
 local builds and optional GitHub release assets gated by a startup check.
 Pending invitations are also protected from reissue by an unauthorized inviter.
+OIDC and OAuth login writes now remain compatible with FerretDB deployments
+that include a `readConcern` option.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

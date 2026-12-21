@@ -103,6 +103,8 @@ Which databases WeKan supports
 **In short:** **Bun AOT** is available as a separate experimental build, with
 local builds and optional GitHub release assets gated by a startup check.
 Pending invitations are also protected from reissue by an unauthorized inviter.
+OIDC and OAuth login writes now remain compatible with FerretDB deployments
+that include a `readConcern` option.
 
 This release fixes the following CRITICAL SECURITY ISSUE:
 
@@ -115,6 +117,24 @@ empty board list. Re-invites now require the original invitation author or a
 site administrator before changing the pending grant or sending the invitation
 email again. Unit and browser regressions cover ownership, empty board lists
 and unchanged pending invitation records.
+
+</details>
+
+This release fixes the following bugs:
+
+**Database compatibility** - OAuth and OIDC login writes work across the
+supported database backends.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/dcd0bff708">Keep OAuth pending-credential writes compatible with FerretDB read concerns</a>. Thanks to Alishara and xet7.</summary>
+
+The Meteor OAuth package can issue an update command that carries a top-level
+`readConcern` option. FerretDB rejected that option as an unknown update field,
+which stopped OIDC callback handling and could leave the browser unable to find
+the matching login attempt. The FerretDB fork now ignores read concerns on
+insert, update, delete and find-and-modify write commands, while the WeKan
+database conformance catalogue verifies upsert and replace operations with the
+option. Fixes [#7055](https://github.com/wekan/wekan/issues/7055).
 
 </details>
 
