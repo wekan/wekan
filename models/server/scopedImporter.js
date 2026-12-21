@@ -15,7 +15,7 @@ import Checklists from '/models/checklists';
 import ChecklistItems from '/models/checklistItems';
 import CustomFields from '/models/customFields';
 import TimeEntries from '/models/timeEntries';
-import { sortsAfter } from '/models/lib/insertPosition';
+import { gapIsExhausted, sortsAfter } from '/models/lib/insertPosition';
 import { importedBlockedFlow, importedDate, planImportedLinks, threadImportedComments } from '/models/lib/importedTaskPlan';
 import { insertImportedComments, recordImportLosses } from '/models/lib/importedCardChildren';
 import { linkImportedJiraAttachments, jiraWikiAttachmentNameKey } from '/models/lib/jiraWikiMarkup';
@@ -53,8 +53,8 @@ const isPlainObject = value =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
 class ScopedImporter {
-  // target: { boardId, swimlaneId?, listId?, cardId? } - what the menu was
-  // opened on. The kind of target decides what is imported and where it goes.
+  // target: { boardId, swimlaneId?, listId?, cardId?, checklistId? }
+  // The kind of target decides what is imported and where it goes.
   constructor(target, doc, options = {}) {
     this._target = target || {};
     this._doc = doc || {};
@@ -74,6 +74,7 @@ class ScopedImporter {
     this._source = options.source || 'import:scoped';
     // The card whose menu was used, found ON the board by run().
     this._targetCard = null;
+    this._targetChecklist = null;
     // Old id -> new id, so a card's checklists and comments find it again.
     this._cardIdMap = {};
     // Where each new card landed, so an attachment's meta points at the list and
@@ -109,6 +110,18 @@ class ScopedImporter {
     const board = await ReactiveCache.getBoard(this._target.boardId);
     if (!board) throw new Meteor.Error('board-not-found', 'Board not found');
     await this._checkPlacement(board);
+
+    if (this._targetChecklist) {
+      // This placement adds content to an existing card instead of creating a new one.
+      const { assignedOnlyAllowsCard } = require('/models/lib/boardCardScope');
+      if (!assignedOnlyAllowsCard(board, this._userId, this._targetCard)) {
+        throw new Meteor.Error('not-authorized', 'Forbidden');
+      }
+      await require('/server/lib/listPermissionGate').assertListsWritable(this._userId, board,
+        [this._targetCard.listId]);
+      await this._importChecklists(board);
+      return this._counts;
+    }
 
     if (this._target.cardId) await this._importCards(board);
     else if (this._target.listId) await this._importLists(board);
@@ -200,7 +213,7 @@ class ScopedImporter {
     this._counts.scrumSkipped = scrumPlanningLossCount + result.losses.length;
   }
 
-  // ImportPlacementBleed: the list, swimlane and card the import is placed
+  // ImportPlacementBleed: the list, swimlane, card or checklist the import is placed
   // beside are looked up ON this board - the caller was authorized for the
   // board, not for whatever ids came with it. An id of another board is
   // refused before anything is written, as the REST card create refuses it.
@@ -210,7 +223,11 @@ class ScopedImporter {
       list: t.listId ? await ReactiveCache.getList({ _id: t.listId, boardId: board._id }) : null,
       swimlane: t.swimlaneId ? await ReactiveCache.getSwimlane({ _id: t.swimlaneId, boardId: board._id }) : null,
       card: t.cardId ? await ReactiveCache.getCard({ _id: t.cardId, boardId: board._id }) : null,
+      checklist: t.checklistId ? await ReactiveCache.getChecklist({ _id: t.checklistId, boardId: board._id }) : null,
     };
+    if (found.checklist && !t.cardId) {
+      found.card = await ReactiveCache.getCard({ _id: found.checklist.cardId, boardId: board._id });
+    }
     const wrong = importPlacementError({ ...t, boardId: board._id }, found);
     if (wrong) {
       try {
@@ -223,6 +240,7 @@ class ScopedImporter {
       throw new Meteor.Error('error-import-placement', `${wrong} does not belong to this board.`);
     }
     this._targetCard = found.card;
+    this._targetChecklist = found.checklist;
   }
 
   // ── swimlanes ─────────────────────────────────────────────────────────────
@@ -857,29 +875,45 @@ class ScopedImporter {
 
   async _importChecklists(board) {
     if (!this.hasField('checklists')) return;
-    const checklists = this._rows('checklists');
+    const target = this._targetChecklist;
+    let checklists = this._rows('checklists');
     const items = this._rows('checklistItems');
-    const checklistIdMap = {};
+    const checklistIdMap = new Map();
+    let sorts;
+    if (target && checklists.length) {
+      // The archive can list checklists in creation order even after a drag.
+      checklists = [...checklists].sort((a, b) => (a.sort || 0) - (b.sort || 0));
+      // A copy can have the same sort as its original. Include ties in the
+      // boundary check because an import must leave existing checklists in place.
+      const next = await ReactiveCache.getChecklist({
+        cardId: target.cardId, _id: { $ne: target._id }, sort: { $gte: target.sort },
+      }, { sort: { sort: 1 }, fields: { sort: 1 } });
+      sorts = sortsAfter([target.sort, next?.sort], target.sort, checklists.length);
+      if (gapIsExhausted([target.sort, ...sorts, next?.sort ?? Infinity])) {
+        throw new Meteor.Error('error-import-placement', 'Reorder the destination checklists before importing.');
+      }
+    }
 
-    for (const checklist of checklists) {
-      const cardId = this._cardIdMap[checklist.cardId];
+    for (const [index, checklist] of checklists.entries()) {
+      const cardId = target ? target.cardId : this._cardIdMap[checklist.cardId];
       if (!cardId) continue;
       const newId = await Checklists.direct.insertAsync({
+        boardId: board._id,
         cardId,
         title: checklist.title || 'Checklist',
-        sort: typeof checklist.sort === 'number' ? checklist.sort : 0,
+        sort: sorts ? sorts[index] : (typeof checklist.sort === 'number' ? checklist.sort : 0),
         createdAt: this._now(),
         ...(typeof checklist.hideCheckedItems === 'boolean'
           ? { hideCheckedItems: checklist.hideCheckedItems } : {}),
       });
-      checklistIdMap[checklist._id] = newId;
+      checklistIdMap.set(checklist._id, { checklistId: newId, cardId });
       this._counts.checklists += 1;
     }
 
     for (const item of items) {
-      const checklistId = checklistIdMap[item.checklistId];
-      const cardId = this._cardIdMap[item.cardId];
-      if (!checklistId || !cardId) continue;
+      const parent = checklistIdMap.get(item.checklistId);
+      if (!parent) continue;
+      const { checklistId, cardId } = parent;
       const dueAt = this.hasField('dates') ? importedDate(item.dueAt) : null;
       const id = item.assigneeId;
       const assigneeId = this._externalSource && this.hasField('people') && typeof id === 'string' &&

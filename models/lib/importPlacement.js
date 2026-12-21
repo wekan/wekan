@@ -10,14 +10,14 @@
 //
 // Pure: the caller looks each id up WITH the board's id in the query and hands
 // over what it found, so the decision is testable without a database.
-//   target: { boardId, listId?, swimlaneId?, cardId? } as the request gave it
-//   found:  { list, swimlane, card } - each the document found on THAT board,
+//   target: { boardId, listId?, swimlaneId?, cardId?, checklistId? }
+//   found:  { list, swimlane, card, checklist } - each found on THAT board,
 //           or null/undefined when there is none there
 // Returns null when every id given belongs to the board, else which one does
-// not: 'listId', 'swimlaneId' or 'cardId'.
+// not.
 
-const PLACEMENT_KEYS = ['listId', 'swimlaneId', 'cardId'];
-const FOUND_KEY = { listId: 'list', swimlaneId: 'swimlane', cardId: 'card' };
+const PLACEMENT_KEYS = ['listId', 'swimlaneId', 'cardId', 'checklistId'];
+const FOUND_KEY = { listId: 'list', swimlaneId: 'swimlane', cardId: 'card', checklistId: 'checklist' };
 
 function given(value) {
   return value !== undefined && value !== null && value !== '';
@@ -31,6 +31,9 @@ function importPlacementError(target, found) {
     const doc = f[FOUND_KEY[key]];
     if (typeof t[key] !== 'string' || !doc || doc._id !== t[key] || doc.boardId !== t.boardId) return key;
   }
+  // A checklist import writes to an existing card, even without a cardId in the request.
+  if (given(t.checklistId) && (!f.card || f.card.boardId !== t.boardId ||
+      f.card._id !== f.checklist.cardId)) return 'checklistId';
   return null;
 }
 

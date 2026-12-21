@@ -203,6 +203,11 @@ runOnServer(function () {
       }
 
       const scope = parseExportScope(req.query);
+      // A malformed checklist id must not turn into a whole-board import.
+      if (Object.hasOwn(req.query, 'checklistId') && !scope.checklistId) {
+        answer(400, { error: 'Invalid checklistId' });
+        return;
+      }
       const { ScopedImporter } = require('./server/scopedImporter');
       const importer = new ScopedImporter(
         { boardId, ...scope },
@@ -216,6 +221,10 @@ runOnServer(function () {
       // bad request, answered as the REST card create answers it.
       if (error && error.error === 'error-import-placement') {
         answer(400, { error: error.reason });
+        return;
+      }
+      if (error && error.error === 'not-authorized') {
+        answer(403, { error: error.reason });
         return;
       }
       const message = error && ['import-zip-too-large', 'import-disk-full'].includes(error.message)
