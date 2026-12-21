@@ -103,6 +103,20 @@ test.describe('Voting & watchers', () => {
     expect(critical).toHaveLength(0);
   });
 
+  test('watching a list renders its eye icon in the header', async ({ boardPage, board }) => {
+    const bp = new BoardPage(boardPage);
+    const [listId] = board.listIds;
+
+    await bp.openListMenu(listId);
+    await bp.clickListMenuItem('a.js-toggle-watch-list');
+
+    const header = bp.list(listId).locator('.list-header');
+    const icon = header.locator('i.list-header-watch-icon.fa.fa-eye');
+    await expect(icon).toBeVisible();
+    await expect(icon).toHaveText('');
+    await expect(header).not.toContainText('i.fa.fa-eye');
+  });
+
   test('watching/unwatching the board works without errors', async ({ boardPage, board }) => {
     const errors = [];
     boardPage.on('pageerror', e => errors.push(e.message));

@@ -94,7 +94,7 @@ template(name="listHeader")
       if isMiniScreen
         if isCurrentList
           if isWatching
-            i.list-header-watch-icon i.fa.fa-eye
+            i.list-header-watch-icon.fa.fa-eye
           div.list-header-menu
             unless currentUser.isCommentOnly
               unless currentUser.isReadOnly
@@ -123,7 +123,7 @@ template(name="listHeader")
                 i.fa.fa-arrows
       else if currentUser.isBoardMember
         if isWatching
-          i.list-header-watch-icon i.fa.fa-eye
+          i.list-header-watch-icon.fa.fa-eye
         unless currentUser.isCommentOnly
           unless currentUser.isReadOnly
             unless currentUser.isReadAssignedOnly
