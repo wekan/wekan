@@ -16,20 +16,8 @@ import {
   ldapTextValue,
   ldapTextValues,
   ldapEmailAddresses,
+  getLdapAttributeValue,
 } from './ldapTextValues';
-
-Object.defineProperty(Object.prototype, "getLDAPValue", {
-  value: function (prop) {
-      const self = this;
-      for (let key in self) {
-          if (key.toLowerCase() == prop.toLowerCase()) {
-              return self[key];
-          }
-      }
-  },
-
-  enumerable: false
-});
 
 export function slug(text) {
   if (LDAP.settings_get('LDAP_UTF8_NAMES_SLUGIFY') !== true) {
@@ -84,11 +72,11 @@ export function getLdapUsername(ldapUser) {
 
   if (usernameField.indexOf('#{') > -1) {
     return usernameField.replace(/#{(.+?)}/g, function(match, field) {
-      return ldapUser.getLDAPValue(field);
+      return getLdapAttributeValue(ldapUser, field);
     });
   }
 
-  return ldapUser.getLDAPValue(usernameField);
+  return getLdapAttributeValue(ldapUser, usernameField);
 }
 
 export function getLdapEmail(ldapUser) {
@@ -96,11 +84,11 @@ export function getLdapEmail(ldapUser) {
 
   if (emailField.indexOf('#{') > -1) {
     return emailField.replace(/#{(.+?)}/g, function(match, field) {
-      return ldapTextValues(ldapUser.getLDAPValue(field))[0] || '';
+      return ldapTextValues(getLdapAttributeValue(ldapUser, field))[0] || '';
     });
   }
 
-  return ldapTextValues(ldapUser.getLDAPValue(emailField))[0] || '';
+  return ldapTextValues(getLdapAttributeValue(ldapUser, emailField))[0] || '';
 }
 
 export function getLdapFullname(ldapUser) {
@@ -112,10 +100,10 @@ export function getLdapFullname(ldapUser) {
   };
   if (fullnameField.indexOf('#{') > -1) {
     return fullnameField.replace(/#{(.+?)}/g, function(match, field) {
-      return asText(ldapUser.getLDAPValue(field));
+      return asText(getLdapAttributeValue(ldapUser, field));
     });
   }
-  return asText(ldapUser.getLDAPValue(fullnameField));
+  return asText(getLdapAttributeValue(ldapUser, fullnameField));
 }
 
 export function getLdapUserUniqueID(ldapUser) {
@@ -139,14 +127,14 @@ export function getLdapUserUniqueID(ldapUser) {
 
   if (Unique_Identifier_Field.length > 0) {
     Unique_Identifier_Field = Unique_Identifier_Field.find((field) => {
-      const val = ldapUser._raw.getLDAPValue(field);
+      const val = getLdapAttributeValue(ldapUser._raw, field);
       return val != null && val !== '' && !(Array.isArray(val) && val.length === 0);
     });
     if (Unique_Identifier_Field) {
 		    log_debug(`Identifying user with: ${  Unique_Identifier_Field}`);
       Unique_Identifier_Field = {
         attribute: Unique_Identifier_Field,
-        value: ldapUser._raw.getLDAPValue(Unique_Identifier_Field).toString('hex'),
+        value: getLdapAttributeValue(ldapUser._raw, Unique_Identifier_Field).toString('hex'),
       };
     }
     return Unique_Identifier_Field;
@@ -167,15 +155,15 @@ export function getDataToSyncUserData(ldapUser, user) {
 		    log_debug(`Mapping field ${ldapField} -> ${userField}`);
       switch (userField) {
       case 'email': {
-        // #6481: read the mapped LDAP attribute case-insensitively via
-        // getLDAPValue, the same accessor used everywhere else (getLdapEmail,
+        // #6481: read the mapped LDAP attribute case-insensitively via the
+        // helper used everywhere else (getLdapEmail,
         // getLdapUsername, ...). The old `ldapUser.hasOwnProperty(ldapField)` /
         // `ldapUser[ldapField]` was case-SENSITIVE, so a fieldmap of `mail`
         // against an LDAP/AD server that returns the attribute as `Mail` (or any
         // other casing) yielded `email: undefined` even though the attribute was
         // present. This worked on older WeKan (ldapjs lowercased keys) and broke
         // after the move to ldapts, which preserves the server's attribute case.
-        const ldapValue = ldapUser.getLDAPValue(ldapField);
+        const ldapValue = getLdapAttributeValue(ldapUser, ldapField);
         if (ldapValue === undefined || ldapValue === null || ldapValue === '') {
           log_debug(`user does not have attribute: ${ ldapField }`);
           return;
@@ -372,9 +360,9 @@ export async function addLdapUser(ldapUser, username, password) {
     } else {
       userObject.email = userData.emails[0].address;
     }
-  } else if (ldapTextValue(ldapUser.getLDAPValue('mail')).includes('@')) {
+  } else if (ldapTextValue(getLdapAttributeValue(ldapUser, 'mail')).includes('@')) {
     // #6481: case-insensitive, matching the fieldmap path above.
-    userObject.email = ldapTextValues(ldapUser.getLDAPValue('mail'))[0];
+    userObject.email = ldapTextValues(getLdapAttributeValue(ldapUser, 'mail'))[0];
   } else if (LDAP.settings_get('LDAP_DEFAULT_DOMAIN') !== '') {
     userObject.email = `${ username || uniqueId.value }@${ LDAP.settings_get('LDAP_DEFAULT_DOMAIN') }`;
   } else {

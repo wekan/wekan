@@ -22,4 +22,18 @@ function ldapEmailAddresses(value) {
   });
 }
 
-module.exports = { ldapTextValue, ldapTextValues, ldapEmailAddresses };
+function getLdapAttributeValue(object, property) {
+  if (object === null || typeof object !== 'object') return undefined;
+  const wanted = String(property).toLowerCase();
+  for (const key of Object.keys(object)) {
+    if (key.toLowerCase() === wanted) return object[key];
+  }
+  return undefined;
+}
+
+module.exports = {
+  ldapTextValue,
+  ldapTextValues,
+  ldapEmailAddresses,
+  getLdapAttributeValue,
+};

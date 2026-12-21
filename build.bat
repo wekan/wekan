@@ -261,8 +261,9 @@ echo   3^) Bundles ^(10 entries^)
 echo   4^) Docker images ^(5 entries^)
 echo   5^) Sandstorm ^(5 entries^)
 echo   6^) Translations ^(9 entries^)
-echo   7^) Git and repo ^(10 entries^)
-echo   8^) Server and VM ^(4 entries^)
+echo   7^) Bun ^(1 entry^)
+echo   8^) Git and repo ^(10 entries^)
+echo   9^) Server and VM ^(4 entries^)
 set "choice="
 set /p "choice=Choose: "
 if "%choice%"=="1" goto rel_release
@@ -271,8 +272,9 @@ if "%choice%"=="3" goto rel_bundles
 if "%choice%"=="4" goto rel_dockerimages
 if "%choice%"=="5" goto rel_sandstorm
 if "%choice%"=="6" goto rel_translations
-if "%choice%"=="7" goto rel_gitandrepo
-if "%choice%"=="8" goto rel_serverandvm
+if "%choice%"=="7" goto rel_bun
+if "%choice%"=="8" goto rel_gitandrepo
+if "%choice%"=="9" goto rel_serverandvm
 if "%choice%"=="0" goto menu
 goto menu_releases
 
@@ -465,6 +467,17 @@ if "%choice%"=="0" goto menu_releases
 goto rel_translations
 
 REM ---------------------------------------------------------------------------
+:rel_bun
+echo.
+echo -- Releases / Bun --   ^(0 = Back^)
+echo   1^) Build a local experimental AOT bundle from the latest published release
+set "choice="
+set /p "choice=Choose: "
+if "%choice%"=="1" call :rel_run "releases/bun/build-aot-local.sh" "Target (optional, defaults to this machine)"
+if "%choice%"=="0" goto menu_releases
+goto rel_bun
+
+REM ---------------------------------------------------------------------------
 :rel_gitandrepo
 echo.
 echo -- Releases / Git and repo --   ^(0 = Back^)
@@ -581,6 +594,7 @@ echo   build.bat version                  show the version numbers this would re
 echo   build.bat rebuild-docs             rebuild wekan.yml + wekan.html
 echo   build.bat release-snap 10.50       release the snap of that version
 echo   build.bat pull-translations        pull and merge the newest translations
+echo   build.bat bun-aot                  build this machine's Bun AOT release bundle
 echo   build.bat push-translation ja      push one language to Transifex
 echo   build.bat fill-translations        how many strings each language still needs
 echo   build.bat add-tag v10.50           tag the release
@@ -647,6 +661,7 @@ echo   sandstorm-make-spk                 Make the .spk package
 echo   sandstorm-test-dev                 Run the Sandstorm dev server
 echo   release-sandstorm                  Release the Sandstorm version
 echo   pull-translations                  Pull the newest translations from Transifex and merge them
+echo   bun-aot                            Build this machine's Bun AOT release bundle
 echo   fill-translations                  How many strings each language still needs
 echo   push-translation                   Push one language to Transifex   ^<Language code, e.g. ja^>
 echo   push-all-translations              Push every language to Transifex
@@ -735,6 +750,7 @@ if /I "%K%"=="sandstorm-make-spk" (set "CMD=bash releases/sandstorm-make-spk.sh"
 if /I "%K%"=="sandstorm-test-dev" (set "CMD=bash releases/sandstorm-test-dev.sh" ^& goto cli_go)
 if /I "%K%"=="release-sandstorm" (set "CMD=bash releases/release-sandstorm.sh" ^& goto cli_go)
 if /I "%K%"=="pull-translations" (set "CMD=bash releases/translations/pull-translations.sh" ^& goto cli_go)
+if /I "%K%"=="bun-aot" (set "CMD=bash releases/bun/build-aot-local.sh" ^& goto cli_go)
 if /I "%K%"=="fill-translations" (set "CMD=node releases/translations/fill-translations.mjs --missing" ^& goto cli_go)
 if /I "%K%"=="push-translation" (set "CMD=bash releases/translations/push-translation.sh" ^& goto cli_go)
 if /I "%K%"=="push-all-translations" (set "CMD=bash releases/translations/push-all-translations.sh" ^& goto cli_go)

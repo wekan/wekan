@@ -5,12 +5,15 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
+import stat
 import sys
 import tempfile
 import time
 import urllib.error
 import urllib.request
 import zipfile
+from pathlib import PurePosixPath
 
 ROOT = Path(__file__).resolve().parent
 TARGETS = json.loads((ROOT / 'targets.json').read_text(encoding='utf-8'))
@@ -23,6 +26,17 @@ def sha256_file(path):
         for chunk in iter(lambda: source.read(1 << 20), b''):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def verify_checksum(path, checksum_path):
+    fields = Path(checksum_path).read_text(encoding='utf-8').split()
+    if len(fields) != 2 or fields[1].lstrip('*') != Path(path).name:
+        raise ValueError('Checksum file does not name the expected archive')
+    expected, = fields[:1]
+    if not re.fullmatch(r'[0-9a-fA-F]{64}', expected):
+        raise ValueError('Checksum file does not contain a SHA-256 digest')
+    if sha256_file(path) != expected.lower():
+        raise ValueError('Archive checksum mismatch')
 
 
 def api(path):
@@ -106,6 +120,94 @@ def plan_single_files(release, only='', missing=False):
             continue
         rows.append(item)
     return {'tag': tag, 'matrix': {'include': rows}, 'count': len(rows)}
+
+
+def aot_targets():
+    return [item for item in TARGETS
+            if item['kind'] in ('native', 'musl')
+            and item['platform'] in ('linux', 'darwin', 'win32')]
+
+
+def aot_asset_name(tag, target):
+    validate_tag(tag)
+    if target not in {item['target'] for item in aot_targets()}:
+        raise ValueError('Unknown or unsupported Bun AOT target: ' + target)
+    return f'wekan-{tag[1:]}-bunaot-{target}.zip'
+
+
+def plan_aot(release):
+    tag = validate_tag(release['tag_name'])
+    if release.get('draft') or release.get('prerelease'):
+        raise ValueError('Bun AOT assets require the latest published WeKan release')
+    published = {item['name'] for item in release['assets']}
+    rows = []
+    for item in aot_targets():
+        archive = asset_name(tag, item['target'])
+        if not {archive, archive + '.sha256sum'} <= published:
+            raise ValueError(f'Latest release is missing the Bun input bundle or checksum: {archive}')
+        rows.append(item)
+    return {'tag': tag, 'version': tag[1:], 'matrix': {'include': rows}, 'count': len(rows)}
+
+
+def extract_aot_bundle(archive_path, bundle_path):
+    bundle = Path(bundle_path)
+    if bundle.exists():
+        raise ValueError('Refusing to overwrite an existing Bun AOT bundle directory')
+    bundle.mkdir(parents=True)
+    root = bundle.resolve()
+    try:
+        with zipfile.ZipFile(archive_path) as source:
+            for item in source.infolist():
+                if '\\' in item.filename:
+                    raise ValueError('Bun release archive contains a non-portable path')
+                path = PurePosixPath(item.filename)
+                if path.is_absolute() or '..' in path.parts or not path.parts or path.parts[0] != 'bundle':
+                    raise ValueError('Bun release archive contains a path outside bundle/')
+                relative = Path(*path.parts[1:])
+                destination = bundle / relative
+                resolved = destination.resolve()
+                if resolved != root and root not in resolved.parents:
+                    raise ValueError('Bun release archive contains a path outside bundle/')
+                mode = item.external_attr >> 16
+                if stat.S_ISLNK(mode):
+                    raise ValueError('Bun release archive contains a symbolic link')
+                if item.is_dir():
+                    destination.mkdir(parents=True, exist_ok=True)
+                    continue
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                with source.open(item) as source_file, destination.open('wb') as output_file:
+                    shutil.copyfileobj(source_file, output_file)
+                if mode & 0o111:
+                    destination.chmod(mode & 0o777)
+        if not (bundle / 'index.mjs').is_file():
+            raise ValueError('Bun release archive is missing bundle/index.mjs')
+    except Exception:
+        shutil.rmtree(bundle)
+        raise
+
+
+def fetch_aot_bundle(target, bundle_path, tag='', repository='wekan/wekan'):
+    if tag:
+        validate_tag(tag)
+    release = api(f'repos/{repository}/releases/' + ('tags/' + tag if tag else 'latest'))
+    tag = validate_tag(release['tag_name'])
+    if release.get('draft') or release.get('prerelease'):
+        raise ValueError('Bun AOT inputs must come from a published WeKan release')
+    name = asset_name(tag, target)
+    published = {item['name']: item for item in release['assets']}
+    checksum_name = name + '.sha256sum'
+    if name not in published or checksum_name not in published:
+        raise ValueError(f'Latest release is missing the Bun input bundle or checksum: {name}')
+    scratch = Path('.tools/tmp')
+    scratch.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='bunaot-input-', dir=scratch) as work:
+        archive = Path(work) / name
+        checksum = Path(work) / checksum_name
+        download(published[name]['browser_download_url'], archive)
+        download(published[checksum_name]['browser_download_url'], checksum)
+        verify_checksum(archive, checksum)
+        extract_aot_bundle(archive, bundle_path)
+    return tag
 
 
 def download(url, destination, attempts=5):
@@ -202,9 +304,51 @@ def package(tag, target):
     smoke_marker.unlink()
 
 
+def package_aot(tag, target, bundle_path, output_path):
+    name = aot_asset_name(tag, target)
+    bundle = Path(bundle_path)
+    smoke_marker = bundle / '.bunaot-smoke-ok'
+    if not smoke_marker.is_file():
+        raise ValueError('Refusing to package a Bun AOT bundle without successful startup smoke tests')
+    executable = bundle / ('bunaot.exe' if target.startswith('windows-') else 'bunaot')
+    if not executable.is_file():
+        raise ValueError('Refusing to package a Bun AOT bundle without its native executable')
+    output = Path(output_path)
+    output.mkdir(parents=True, exist_ok=True)
+    scratch = Path('.tools/tmp')
+    scratch.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='bunaot-package-', dir=scratch) as work:
+        staged_zip = Path(work) / name
+        staged_sum = Path(work) / (name + '.sha256sum')
+        root = bundle.resolve()
+        with zipfile.ZipFile(staged_zip, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
+            for directory, directories, files in os.walk(bundle, followlinks=True):
+                directories.sort()
+                relative_directory = Path(directory).relative_to(bundle)
+                for entry in [directory, *(str(Path(directory) / item) for item in directories + files)]:
+                    path = Path(entry)
+                    resolved = path.resolve()
+                    try:
+                        resolved.relative_to(root)
+                    except ValueError as error:
+                        raise ValueError(f'Bun AOT bundle contains a path outside its root: {path}') from error
+                archive.write(directory, (Path('bundle') / relative_directory).as_posix())
+                for filename in sorted(files):
+                    file = Path(directory) / filename
+                    if file.is_file() and file != smoke_marker:
+                        relative_file = file.relative_to(bundle)
+                        archive.write(file, (Path('bundle') / relative_file).as_posix())
+        digest = sha256_file(staged_zip)
+        with staged_sum.open('w', encoding='utf-8', newline='\n') as sums:
+            sums.write(f'{digest}  {name}\n')
+        staged_zip.replace(output / name)
+        staged_sum.replace(output / (name + '.sha256sum'))
+    smoke_marker.unlink()
+
+
 if __name__ == '__main__':
     command, *args = sys.argv[1:]
-    if command in ('plan', 'single-file-plan'):
+    if command in ('plan', 'single-file-plan', 'aot-plan'):
         repository = os.environ['GITHUB_REPOSITORY']
         tag = os.environ.get('RELEASE_TAG', '')
         if tag:
@@ -214,8 +358,10 @@ if __name__ == '__main__':
         missing = os.environ.get('MISSING_ONLY') == 'true'
         if command == 'plan':
             result = plan(release, api('repos/oven-sh/bun/releases/latest'), only, missing)
-        else:
+        elif command == 'single-file-plan':
             result = plan_single_files(release, only, missing)
+        else:
+            result = plan_aot(release)
         with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
             for key, value in result.items():
                 out.write(f'{key}={json.dumps(value, separators=(",", ":")) if isinstance(value, dict) else value}\n')
@@ -233,5 +379,16 @@ if __name__ == '__main__':
         fetch_runtime(*args)
     elif command == 'package':
         package(*args)
+    elif command == 'aot-package':
+        package_aot(*args)
+    elif command == 'aot-fetch':
+        target, bundle_path, *optional = args
+        print(fetch_aot_bundle(target, bundle_path, *(optional or ['', 'wekan/wekan'])))
+    elif command == 'aot-names':
+        tag, target = args
+        print(asset_name(tag, target))
+        print(aot_asset_name(tag, target))
+    elif command == 'verify-checksum':
+        verify_checksum(*args)
     else:
         raise ValueError('Unknown command: ' + command)

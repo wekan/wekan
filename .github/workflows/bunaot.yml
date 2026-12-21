@@ -1,0 +1,100 @@
+name: Bun AOT
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wekan-bunaot-latest
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 releases/bun/assets.py aot-plan
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    permissions:
+      contents: write
+    name: Bun AOT ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      TARGET: ${{ matrix.target }}
+      TARGET_PLATFORM: ${{ matrix.platform }}
+      TARGET_ARCH: ${{ matrix.arch }}
+      RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+      DO_NOT_TRACK: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: node-version
+        run: |
+          version=$(sed -n 's/.*NODE_VERSION=v\([^[:space:]]*\).*/\1/p' Dockerfile | head -1)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.node-version.outputs.version }}
+          architecture: ${{ matrix.arch }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Fetch and verify the latest release's Bun bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 releases/bun/assets.py aot-fetch "$TARGET" bundle "$RELEASE_TAG" "$GITHUB_REPOSITORY"
+      - name: Build and smoke-test the AOT executable
+        if: matrix.kind != 'musl'
+        run: bash releases/bun/build-aot-target.sh
+      - name: Build and smoke-test the musl AOT executable
+        if: matrix.kind == 'musl'
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work \
+            -e TARGET -e RELEASE_TAG \
+            alpine:3.23 sh -ec '
+              apk add --no-cache bash coreutils nodejs python3
+              bash releases/bun/build-aot-target.sh'
+      - name: Check packaged AOT release files
+        id: ready
+        run: |
+          archives=(dist/*.zip)
+          checksums=(dist/*.zip.sha256sum)
+          [ "${#archives[@]}" -eq 1 ]
+          [ "${#checksums[@]}" -eq 1 ]
+          test -s "${archives[0]}"
+          test -s "${checksums[0]}"
+      - name: Attach the tested AOT files to the latest release
+        if: ${{ always() && steps.ready.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash releases/github-release-upload.sh "$GITHUB_REPOSITORY" "$RELEASE_TAG" \
+            dist/*.zip dist/*.zip.sha256sum

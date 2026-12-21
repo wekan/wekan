@@ -3095,6 +3095,7 @@ RELEASE_SCRIPTS=(	"Release|Release All: audit, commit, push and build with Actio
 	"Translations|Report English strings that regressed|releases/translations/report-english-regressions.mjs|||"
 	"Translations|Prove a pull keeps human translations (no network)|releases/translations/verify-human-preference.mjs|||"
 	"Translations|Merge a finished pull by hand|releases/translations/merge-translations.mjs|||"
+	"Bun|Build a local experimental AOT bundle from the latest published release|releases/bun/build-aot-local.sh|Target (optional, defaults to this machine)||bun-aot"
 	"Git and repo|git pull - fetch, fast-forward or merge, repoint moved CHANGELOG links|!git_pull|||git-pull"
 	"Git and repo|git push - verify the CHANGELOG links, push, pull-and-retry once if origin moved|!git_push|||git-push"
 	"Git and repo|Commit with the editor open for a multi-line message|releases/commit.sh|||"
@@ -3262,6 +3263,7 @@ Examples:
   ./build.sh build-bundle-s390x 10.50 build the s390x bundle of that version
   ./build.sh release-snap 10.50       release the snap of that version
   ./build.sh pull-translations        pull and merge the newest translations
+  ./build.sh bun-aot                  build this machine's Bun AOT release bundle
   ./build.sh push-translation ja      push one language to Transifex
   ./build.sh fill-translations        how many strings each language still needs
   ./build.sh add-tag v10.50           tag the release

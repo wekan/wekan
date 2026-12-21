@@ -54,6 +54,25 @@ checked against that release's SHA256 manifest. The target catalog is checked
 against its assets: new or removed OS/CPU targets fail planning visibly.
 `-baseline` aliases and profiling executables are not separate OS/CPU targets.
 
+## Optional AOT experiment
+
+The separate, manually dispatched `.github/workflows/bunaot.yml` builds the
+latest published release's Bun bundles with `bun build --compile --aot` on the
+documented Linux, musl Linux, macOS and Windows targets. It keeps the regular
+JIT archives unchanged and attaches only successful AOT smoke-tested archives
+named `wekan-<version>-bunaot-<target>.zip` with matching SHA-256 files.
+Android and FreeBSD are excluded because Bun does not document AOT executables
+for those targets.
+
+To build the matching AOT archive locally, run `./build.sh bun-aot` on Unix or
+`build.bat bun-aot` on Windows. The command downloads and verifies the latest
+published Bun bundle for the current host, then writes the archive under
+`.tools/bun-aot/`; it does not upload or publish anything. Python and Node.js
+are required; the matching Bun runtime comes from the
+downloaded release bundle. Pass a specific target as an argument only when it
+matches the local host, for example
+`./build.sh bun-aot linux-x64`.
+
 ## Temporary Meteor dependency
 
 Meteor's Bun/ESM support is still proposed in

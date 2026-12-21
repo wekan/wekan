@@ -49,6 +49,146 @@ class BunReleaseTests(unittest.TestCase):
         self.assertEqual(assets.plan(self.release, self.bun, '["android-arm64"]', True)['count'], 0)
         self.assertEqual(assets.plan(self.release, self.bun, '["android-arm64"]')['count'], 1)
 
+    def test_aot_plan_uses_only_supported_targets_and_requires_jit_inputs(self):
+        self.release['assets'] = [
+            {'name': name}
+            for item in assets.aot_targets()
+            for name in (
+                assets.asset_name('v12.34', item['target']),
+                assets.asset_name('v12.34', item['target']) + '.sha256sum',
+            )
+        ]
+        result = assets.plan_aot(self.release)
+        self.assertEqual(result['tag'], 'v12.34')
+        self.assertEqual(result['version'], '12.34')
+        self.assertEqual(result['count'], 8)
+        self.assertEqual(
+            {row['target'] for row in result['matrix']['include']},
+            {item['target'] for item in assets.aot_targets()},
+        )
+        self.assertFalse(any(row['platform'] in ('android', 'freebsd')
+                             for row in result['matrix']['include']))
+        self.release['assets'].pop()
+        with self.assertRaisesRegex(ValueError, 'missing the Bun input bundle or checksum'):
+            assets.plan_aot(self.release)
+        self.release['prerelease'] = True
+        with self.assertRaisesRegex(ValueError, 'latest published'):
+            assets.plan_aot(self.release)
+
+    def test_aot_archive_contains_executable_and_matching_checksum(self):
+        import hashlib
+        import zipfile
+        with tempfile.TemporaryDirectory(dir=ROOT / '.tools/tmp') as tmp:
+            previous = Path.cwd()
+            try:
+                os.chdir(tmp)
+                bundle = Path('bundle')
+                bundle.mkdir()
+                with self.assertRaisesRegex(ValueError, 'without successful startup'):
+                    assets.package_aot('v12.34', 'linux-x64', bundle, 'dist')
+                executable = bundle / 'bunaot'
+                executable.write_bytes(b'native executable')
+                executable.chmod(0o755)
+                (bundle / '.bunaot-smoke-ok').write_text('ok')
+                (bundle / 'index.mjs').write_text('await start();\n')
+                (bundle / 'programs').mkdir()
+                (bundle / 'programs/server').mkdir()
+                (bundle / 'programs/server/program.json').write_text('{}')
+                assets.package_aot('v12.34', 'linux-x64', bundle, 'dist')
+                name = assets.aot_asset_name('v12.34', 'linux-x64')
+                archive = Path('dist') / name
+                with zipfile.ZipFile(archive) as zipped:
+                    self.assertIsNone(zipped.testzip())
+                    self.assertEqual(zipped.read('bundle/bunaot'), b'native executable')
+                    self.assertEqual(zipped.read('bundle/programs/server/program.json'), b'{}')
+                    self.assertEqual(zipped.getinfo('bundle/bunaot').external_attr >> 16 & 0o777, 0o755)
+                    self.assertNotIn('bundle/.bunaot-smoke-ok', zipped.namelist())
+                self.assertFalse((bundle / '.bunaot-smoke-ok').exists())
+                self.assertEqual(
+                    Path(str(archive) + '.sha256sum').read_text(),
+                    hashlib.sha256(archive.read_bytes()).hexdigest() + '  ' + name + '\n',
+                )
+                (bundle / '.bunaot-smoke-ok').write_text('ok')
+                with self.assertRaisesRegex(ValueError, 'without its native executable'):
+                    assets.package_aot('v12.34', 'windows-x64', bundle, 'dist')
+            finally:
+                os.chdir(previous)
+
+    def test_aot_archive_normalizes_absolute_bundle_paths(self):
+        import zipfile
+        with tempfile.TemporaryDirectory(dir=ROOT / '.tools/tmp') as tmp:
+            bundle = Path(tmp) / 'bundle'
+            bundle.mkdir()
+            executable = bundle / 'bunaot'
+            executable.write_bytes(b'native executable')
+            executable.chmod(0o755)
+            (bundle / '.bunaot-smoke-ok').write_text('ok')
+            (bundle / 'programs/server').mkdir(parents=True)
+            (bundle / 'programs/server/program.json').write_text('{}')
+            output = Path(tmp) / 'dist'
+            assets.package_aot('v12.34', 'macos-arm64', bundle, output)
+            archive = output / assets.aot_asset_name('v12.34', 'macos-arm64')
+            with zipfile.ZipFile(archive) as zipped:
+                self.assertIn('bundle/bunaot', zipped.namelist())
+                self.assertIn('bundle/programs/server/program.json', zipped.namelist())
+                self.assertFalse(any(name.startswith('/') or str(bundle) in name
+                                     for name in zipped.namelist()))
+
+    def test_aot_fetch_verifies_and_safely_extracts_release_bundle(self):
+        import hashlib
+        import io
+        import zipfile
+
+        def bundle_zip(entries):
+            output = io.BytesIO()
+            with zipfile.ZipFile(output, 'w') as archive:
+                for name, content in entries:
+                    archive.writestr(name, content)
+            return output.getvalue()
+
+        def release_with(archive_bytes):
+            name = assets.asset_name('v12.34', 'linux-x64')
+            checksum = hashlib.sha256(archive_bytes).hexdigest() + '  ' + name + '\n'
+            return ({
+                'tag_name': 'v12.34',
+                'assets': [
+                    {'name': name, 'browser_download_url': 'archive'},
+                    {'name': name + '.sha256sum', 'browser_download_url': 'checksum'},
+                ],
+            }, {'archive': archive_bytes, 'checksum': checksum.encode()})
+
+        with tempfile.TemporaryDirectory(dir=ROOT / '.tools/tmp') as tmp:
+            previous = Path.cwd()
+            try:
+                os.chdir(tmp)
+                Path('.tools/tmp').mkdir(parents=True)
+                valid, valid_downloads = release_with(bundle_zip([
+                    ('bundle/', b''),
+                    ('bundle/bun', b'runtime'),
+                    ('bundle/index.mjs', b'await boot();'),
+                ]))
+                malicious, malicious_downloads = release_with(bundle_zip([
+                    ('bundle/../outside.txt', b'escape'),
+                ]))
+
+                def fake_download(url, destination):
+                    Path(destination).write_bytes(current_downloads[url])
+
+                current_downloads = valid_downloads
+                with patch.object(assets, 'api', side_effect=[valid, malicious]), \
+                        patch.object(assets, 'download', fake_download):
+                    self.assertEqual(assets.fetch_aot_bundle('linux-x64', 'bundle'), 'v12.34')
+                    self.assertEqual(Path('bundle/bun').read_bytes(), b'runtime')
+                    self.assertEqual(Path('bundle/index.mjs').read_bytes(), b'await boot();')
+                    current_downloads = malicious_downloads
+                    with self.assertRaisesRegex(ValueError, 'path outside bundle'):
+                        assets.fetch_aot_bundle('linux-x64', 'bad-bundle')
+                self.assertFalse(Path('bad-bundle').exists())
+                self.assertFalse(Path('outside.txt').exists())
+                self.assertEqual(list(Path('.tools/tmp').iterdir()), [])
+            finally:
+                os.chdir(previous)
+
     def test_missing_single_files_require_checksummed_inputs(self):
         names = [
             'wekan-12.34-bun-windows-arm64.zip',
@@ -196,6 +336,22 @@ class BunReleaseTests(unittest.TestCase):
                 self.assertFalse(Path('bundle/bun').exists())
             finally:
                 os.chdir(previous)
+
+    def test_release_archive_checksum_verification_is_portable_and_exact(self):
+        import hashlib
+        with tempfile.TemporaryDirectory(dir=ROOT / '.tools/tmp') as tmp:
+            archive = Path(tmp) / 'wekan-v.zip'
+            checksum = Path(tmp) / 'wekan-v.zip.sha256sum'
+            archive.write_bytes(b'verified archive')
+            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+            checksum.write_text(f'{digest}  {archive.name}\n')
+            assets.verify_checksum(archive, checksum)
+            checksum.write_text(f'{digest}  other.zip\n')
+            with self.assertRaisesRegex(ValueError, 'does not name'):
+                assets.verify_checksum(archive, checksum)
+            checksum.write_text(f'{"0" * 64}  {archive.name}\n')
+            with self.assertRaisesRegex(ValueError, 'checksum mismatch'):
+                assets.verify_checksum(archive, checksum)
 
     def test_checksum_file_is_lf_on_every_platform(self):
         # Windows text mode wrote CRLF, and `sha256sum -c` then looked for a
