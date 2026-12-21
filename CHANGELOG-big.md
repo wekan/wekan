@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.77 2026-12-21 WeKan ® release
 
 **In short:** WeKan JSON imports keep each list attached to its original
 swimlane. The **List Watch** icon now renders correctly on desktop and mobile.

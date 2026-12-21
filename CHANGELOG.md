@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.77 2026-12-21 WeKan ® release
 
 WeKan JSON imports keep each list attached to its original
 swimlane. The **List Watch** icon now renders correctly on desktop and mobile.
@@ -14,7 +14,7 @@ with rejected presentation values recorded in Admin Panel / Problems.
 **FerretDB**'s causal readConcern fix has regression coverage for the driver's
 `afterClusterTime` timestamp across all four write commands.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.77](CHANGELOG-big.md#v1377-2026-12-21-wekan--release)
 
 # v13.76 2026-12-21 WeKan ® release
 
@@ -57,20 +57,3 @@ Documentation now reflects Undo / Redo, custom board roles and the current
 compliance and release-recovery information.
 
 [All changes in v13.73](CHANGELOG-big.md#v1373-2026-12-19-wekan--release)
-
-# v13.72 2026-12-17 WeKan ® release
-
-The s390x launcher starts under QEMU. Sixteen v13.67 ZIPs,
-sixteen single-file executables and two AppImages await testing.
-Bun passed connection tests on Linux ARM64 with glibc and musl and
-browser tests on FreeBSD ARM64, Linux x64 and both Mac architectures.
-Twelve Snaps passed file checks.
-Jira and OpenProject skip ambiguous options. Jira imports preserve privacy,
-archive and deletion records and project picker types. Cloud checks cover
-formatted edits. Redmine priority moves preserve notes and links.
-Release inventories include shared dependencies and can be rebuilt from
-v13.31 onward. ARM64 builds can use verified Node.js archives when Docker
-tags lag. Advisory reports recover missing repository names.
-Build reports identify skipped jobs.
-
-[All changes in v13.72](CHANGELOG-big.md#v1372-2026-12-17-wekan--release)
