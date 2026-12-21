@@ -11,7 +11,9 @@ make changes there.
 local builds and optional GitHub release assets gated by a startup check.
 Pending invitations are also protected from reissue by an unauthorized inviter.
 OIDC and OAuth login writes now remain compatible with FerretDB deployments
-that include a `readConcern` option.
+that include a `readConcern` option. Jira imports and List Sync now respect
+board-local fields and literal project names, while release checks reject
+bundled FerretDB instance state.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

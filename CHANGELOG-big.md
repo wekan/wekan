@@ -104,7 +104,9 @@ Which databases WeKan supports
 local builds and optional GitHub release assets gated by a startup check.
 Pending invitations are also protected from reissue by an unauthorized inviter.
 OIDC and OAuth login writes now remain compatible with FerretDB deployments
-that include a `readConcern` option.
+that include a `readConcern` option. Jira imports and List Sync now respect
+board-local fields and literal project names, while release checks reject
+bundled FerretDB instance state.
 
 This release fixes the following CRITICAL SECURITY ISSUE:
 
@@ -135,6 +137,29 @@ the matching login attempt. The FerretDB fork now ignores read concerns on
 insert, update, delete and find-and-modify write commands, while the WeKan
 database conformance catalogue verifies upsert and replace operations with the
 option. Fixes [#7055](https://github.com/wekan/wekan/issues/7055).
+
+</details>
+
+and fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6004001c96">Fix import, sync and release validation regressions</a>. Thanks to xet7.</summary>
+
+Jira dropdown imports now reuse only matching fields scoped to the destination
+board, and Redmine List Sync escapes project and scope values before building
+regular expressions. The admin custom-field checkbox uses its immediately
+updated target state, and checklist date badges use their existing translated
+titles.
+
+Release bundle validation rejects symlinked, non-regular or initialized
+FerretDB `state.json` files, and ZIP archives containing that file. Regression
+tests also authenticate CSV exports with the Bearer header, exercise the
+current import/export shapes, and keep the documented external-tool and
+sandbox paths aligned with the repository.
+
+Focused Node regression suites passed. The full browser and database test run
+was still in progress when this entry was written, so it does not claim that
+the whole run passed.
 
 </details>
 
