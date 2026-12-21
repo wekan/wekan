@@ -98,6 +98,29 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Native ZIP imports can now place checklists and their items
+beside an existing checklist without creating extra cards or lists. Destination
+validation and permissions protect the selected card.
+
+This release fixes the following bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/21740cbb3dfd302453684a208619bb00228356a0">Place ZIP-imported checklists on the selected card</a>. Thanks to AhmedLukman and xet7.</summary>
+
+A native ZIP import targeting a checklist previously imported the whole
+archive into the board instead. It now inserts the imported checklists and
+items after that checklist, preserves their relative order, respects selected
+fields, and checks the destination card and list permissions before writing.
+Invalid targets and ambiguous or exhausted sort positions are rejected.
+Regression coverage checks placement validation, saved records, permissions
+and visible checklist order. See [#7058](https://github.com/wekan/wekan/pull/7058).
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v13.77 2026-12-21 WeKan ® release
 
 **In short:** WeKan JSON imports keep each list attached to its original

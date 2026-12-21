@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Native ZIP imports can now place checklists and their items
+beside an existing checklist without creating extra cards or lists. Destination
+validation and permissions protect the selected card.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.77 2026-12-21 WeKan ® release
 
 WeKan JSON imports keep each list attached to its original
