@@ -162,6 +162,22 @@ coverage. See the [FerretDB fix](https://github.com/wekan/FerretDB/commit/7a3b9f
 
 </details>
 
+and improves the following developer-facing build and test tools:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1d0a243f3b609b6227c8de9542188c77b904f9b8">Keep Bun AOT helpers and test guards aligned with current behavior</a>. Thanks to xet7.</summary>
+
+The local and target Bun AOT scripts now source `releases/tools-env.sh`, so
+temporary files use `.tools/tmp` and the repository toolchain. Regression
+guards now reflect the checkbox handler's updated `aria-checked` state, use a
+curated List Sync dependency icon, and include DependencyBleed in the Hall of
+Fame inventory. The REST 404 harness supplies the dependency helpers needed to
+reach the intended missing-dependency behavior. The ZIP extractor names its
+handle `archive` to avoid a false positive in the UTF-8 release-script guard.
+Focused Node suites and shell/Python syntax checks pass.
+
+</details>
+
 # v13.76 2026-12-21 WeKan ® release
 
 **In short:** **Bun AOT** is available as a separate experimental build, with
