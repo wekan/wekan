@@ -102,6 +102,21 @@ Which databases WeKan supports
 
 **In short:** **Bun AOT** is available as a separate experimental build, with
 local builds and optional GitHub release assets gated by a startup check.
+Pending invitations are also protected from reissue by an unauthorized inviter.
+
+This release fixes the following CRITICAL SECURITY ISSUE:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c0ceeff89b">Prevent an unauthorized inviter from reissuing another user's pending board grant</a>. Thanks to a1barad1 and xet7.</summary>
+
+The `sendInvitation` method could replace a pending invitation's board grant
+when any domain-authorized caller re-invited the same email, including with an
+empty board list. Re-invites now require the original invitation author or a
+site administrator before changing the pending grant or sending the invitation
+email again. Unit and browser regressions cover ownership, empty board lists
+and unchanged pending invitation records.
+
+</details>
 
 This release adds the following new feature:
 
