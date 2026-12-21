@@ -135,9 +135,24 @@ the source author path retained when People is selected.
 
 </details>
 
-and fixes the following browser test:
+and fixes the following browser tests:
 
-- [Drag the calendar popup by its resize grip](https://github.com/wekan/wekan/commit/c656adfdc739ed607a27d27244def145a6539739). Thanks to xet7.
+**Calendar** - test resizing from the actual grip.
+
+- [Drag the popup by its resize grip](https://github.com/wekan/wekan/commit/c656adfdc739ed607a27d27244def145a6539739). Thanks to xet7.
+
+**OpenProject export** - make mock responses confirm submitted values.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e200d981f5f3f97d4ee2ba8ffac1090e2aaf6009">Correct the browser export fixtures</a>. Thanks to xet7.</summary>
+
+The simulated form and work package responses retain submitted fields and
+links, so the exporter can verify assignments as it would against a real
+response. The test checks the additional validation requests and reports
+unconfirmed automatic-scheduling dates instead of treating them as saved.
+The card and list scenarios passed in Chromium and WebKit.
+
+</details>
 
 Thanks to above GitHub users for their contributions and translators for their translations.
 
