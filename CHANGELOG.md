@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+**Bun AOT** is available as a separate experimental build, with
+local builds and optional GitHub release assets gated by a startup check.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.75 2026-12-20 WeKan ® release
 
 **REST API** board background uploads now activate validated
