@@ -68,6 +68,7 @@ const GUARDED = {
   adminfieldbleed: ['tests/adminFieldBoundary.test.cjs', 'tests/playwright/specs/admin-only-custom-fields.e2e.js'],
   copyidentitybleed: ['tests/cardCopyOverrides.test.cjs', 'tests/playwright/specs/card-copy-boundary.e2e.js'],
   directorygroupbleed: ['tests/ldapAuthenticationBoundary.test.cjs', 'tests/casGroupBoundary.test.cjs'],
+  dependencybleed: ['tests/dependencyAccess.test.cjs', 'tests/duplicateDependencies.test.cjs'],
   exportscopebleed: ['tests/exportAccess.test.cjs'],
   historyscopebleed: ['tests/historyReadScope.test.cjs'],
   ldapbindbleed: ['tests/ldapAuthenticationBoundary.test.cjs'],
@@ -405,7 +406,8 @@ test('the whole published list is accounted for', () => {
   // 156 -> 162: the six advisories in v13.59 and v13.60, all guarded.
   // 162 -> 163: ListDeleteBleed (GHSA-jw3p-pffx-r44m).
   // 163 -> 165: DomainProofBleed and TemplatePointerBleed.
-  assert.strictEqual(total, 165, 'the Hall of Fame and this list disagree on how many there are');
+  // 165 -> 166: DependencyBleed (GHSA awaited), guarded.
+  assert.strictEqual(total, 166, 'the Hall of Fame and this list disagree on how many there are');
 });
 
 test('the companion Hall of Fame names match the inventory when available', () => {

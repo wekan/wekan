@@ -106,7 +106,7 @@ test('the app reads the rule, and the board-wide toggle is gone', () => {
   assert.ok(popup.indexOf('+memberDependencyMenuItems') < popup.indexOf('js-my-cards'), 'above everything else');
 });
 
-test('dependency presentation values are allowlisted and rejected values are reported', () => {
+test('DependencyBleed: dependency presentation values are allowlisted and rejected values are reported', () => {
   const server = read('server/models/dependencies.js');
   assert.match(server, /isValidDependencyColor/);
   assert.match(server, /isValidDependencyIcon/);

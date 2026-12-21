@@ -43,7 +43,7 @@ test('every dependency type has an English label and an involutive inverse', asy
     assert.equal(m.DEPENDENCY_TYPE_INVERSE[m.DEPENDENCY_TYPE_INVERSE[id]], id);
   }
 });
-test('dependency colors and icons cannot enter CSS or Font Awesome class attributes', async () => {
+test('DependencyBleed: dependency colors and icons cannot enter CSS or Font Awesome class attributes', async () => {
   const m = await metadata();
   assert.equal(m.normalizeDependency({ cardId: 'b', color: '#123456' }).color, '#123456');
   assert.equal(m.normalizeDependency({ cardId: 'b', color: '#ABCDEF' }).color, '#abcdef');

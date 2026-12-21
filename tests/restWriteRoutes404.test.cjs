@@ -233,7 +233,13 @@ test('negative: a card moved to another board mid-delete keeps its children, and
 function dependencyRoute(verb, body) {
   const card = { _id: 'c', boardId: 'b', cardDependencies: [{ cardId: 't', type: 'blocks' }] };
   const prelude = functionSource('server/models/dependencies.js', 'hasDependencyOn');
-  const extra = () => ({ async checkRestDependencyAccess() {}, DEPENDENCY_TYPE_IDS: ['blocks'] });
+  const extra = () => ({
+    async checkRestDependencyAccess() {},
+    DEPENDENCY_TYPE_IDS: ['blocks'],
+    recordInvalidDependencyPresentation() {},
+    normalizeDependencies: dependencies => (Array.isArray(dependencies) ? dependencies : []),
+    normalizeDependency: dependency => dependency,
+  });
   const cache = { getCard: sel => (sel._id === card._id && sel.boardId === card.boardId ? card : undefined) };
   return targetId => call('server/models/dependencies.js', verb, '/api/boards/:boardId/cards/:cardId/dependencies/:targetId',
     { params: { boardId: 'b', cardId: 'c', targetId }, body, cache, extra, prelude });

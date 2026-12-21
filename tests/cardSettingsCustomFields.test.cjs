@@ -98,8 +98,8 @@ test('the section: definitions as items, its own checkbox the Custom Fields flag
   assert.match(js, /rows: customFields \? \[\] : rows,/);
   // Writes: the definition's flag, the same CustomFields write as the sidebar.
   assert.match(js, /'click \.js-card-settings-custom-field-toggle'\(evt, tpl\) \{[\s\S]{0,400}if \(!id \|\| !\(Utils\.canModifyBoard && Utils\.canModifyBoard\(\)\)\) return;[\s\S]{0,800}CustomFields\.update\(id, \{ \$set: set \}\);/);
-  // From what the checkbox shows, so two quick clicks turn it on and off.
-  assert.match(js, /definitionToggleSet\(side,\n\s+evt\.currentTarget\.getAttribute\('aria-checked'\) !== 'true'\)/);
+  // The shared checkbox handler has already set aria-checked to the target state.
+  assert.match(js, /definitionToggleSet\(side,\n\s+evt\.currentTarget\.getAttribute\('aria-checked'\) === 'true'\)/);
   assert.match(js, /Object\.entries\(sorts\)\.forEach\(\(\[id, sort\]\) => CustomFields\.update\(id, \{ \$set: \{ sort \} \}\)\);/);
   assert.match(js, /ownListOnly: true,\n\s+items: '> \.js-card-settings-custom-field\.is-positioned', handle: '\.js-card-settings-custom-field-handle',/);
   // 2026-10-28: opened BELOW the + and the item's hamburger, in a panel of

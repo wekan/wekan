@@ -156,8 +156,8 @@ def extract_aot_bundle(archive_path, bundle_path):
     bundle.mkdir(parents=True)
     root = bundle.resolve()
     try:
-        with zipfile.ZipFile(archive_path) as source:
-            for item in source.infolist():
+        with zipfile.ZipFile(archive_path) as archive:
+            for item in archive.infolist():
                 if '\\' in item.filename:
                     raise ValueError('Bun release archive contains a non-portable path')
                 path = PurePosixPath(item.filename)
@@ -175,7 +175,7 @@ def extract_aot_bundle(archive_path, bundle_path):
                     destination.mkdir(parents=True, exist_ok=True)
                     continue
                 destination.parent.mkdir(parents=True, exist_ok=True)
-                with source.open(item) as source_file, destination.open('wb') as output_file:
+                with archive.open(item) as source_file, destination.open('wb') as output_file:
                     shutil.copyfileobj(source_file, output_file)
                 if mode & 0o111:
                     destination.chmod(mode & 0o777)

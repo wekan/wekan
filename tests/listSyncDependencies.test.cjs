@@ -21,7 +21,7 @@ test('List Sync mirrors owned dependencies while preserving locally created and 
     cardDependencies: [local], syncDependencyKeys: [],
   });
 
-  const styled = { ...planned.cardDependencies[1], icon: 'star' };
+  const styled = { ...planned.cardDependencies[1], color: '#334455', icon: 'flag' };
   assert.deepEqual(planSyncedDependencies({
     ...card, ...planned, cardDependencies: [local, styled],
   }, [], ids), { cardDependencies: [local, styled], syncDependencyKeys: [] });

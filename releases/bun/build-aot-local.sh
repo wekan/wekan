@@ -3,8 +3,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
-export TMPDIR="$root/.tools/tmp"
-mkdir -p "$TMPDIR"
+. "$root/releases/tools-env.sh"   # temporary files and downloads go to .tools/tmp
 
 case "$(uname -s)" in
   Darwin) platform=macos ;;

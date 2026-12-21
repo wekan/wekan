@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-root=$(pwd)
-export TMPDIR="${TMPDIR:-$root/.tools/tmp}"
-mkdir -p "$TMPDIR"
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+cd "$root"
+. "$root/releases/tools-env.sh"   # temporary files and downloads go to .tools/tmp
 : "${TARGET:?}" "${RELEASE_TAG:?}"
 
 bundle_dir=${BUNDLE_DIR:-bundle}
