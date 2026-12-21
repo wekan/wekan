@@ -27,6 +27,7 @@ const {
   normalizeInviteEmail,
   isInvitationCodeSendable,
   buildReinviteModifier,
+  canManageInvitation,
   shouldRemoveInvitationOnEmailFailure,
 } = require('/models/lib/invitationCodeEmail');
 const { substituteVars } = require('/models/lib/ruleVarsSubstitute');
@@ -667,6 +668,16 @@ Meteor.methods({
 
         const invitation = await getReactiveCache().getInvitationCode({ email });
         if (invitation) {
+          if (!canManageInvitation(invitation, this.userId, user.isAdmin)) {
+            try {
+              require('/server/lib/securityLog').record({
+                key: 'authz.invitation-author', action: 'blocked', source: 'sendInvitation',
+                detail: 'A pending invitation may only be re-issued by its author or a site administrator.',
+              });
+            } catch (e) { /* logging must never break the guard */ }
+            rc = -1;
+            throw new Meteor.Error('not-allowed');
+          }
           // #4043: a re-invite must never re-send a stale code. When the
           // stored invitation is no longer valid (or has no usable code), a
           // fresh code overwrites it with valid restored to true, so the
@@ -675,11 +686,6 @@ Meteor.methods({
           const modifier = buildReinviteModifier(invitation, boards, () =>
             generateInvitationCode(),
           );
-          // A different sender must not inherit the previous sender's authority.
-          if (invitation.authorId !== this.userId) {
-            modifier.$set.authorId = this.userId;
-            modifier.$set.code = generateInvitationCode();
-          }
           const updated = await InvitationCodes.updateAsync(
             invitation._id,
             modifier,

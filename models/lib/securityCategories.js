@@ -62,6 +62,7 @@ const CATALOG = {
   // and recorded, as ssrf.webhook (#6782) is.
   'authz.linked-write': { category: 'authz', bleed: 'LinkedWriteBleed', severity: 'high', cwe: 'CWE-863', blocksAccount: false },
   'authz.invitation-boards': { category: 'authz', bleed: 'InvitationBoardBleed', severity: 'high', cwe: 'CWE-639' },
+  'authz.invitation-author': { category: 'authz', bleed: 'InvitationBoardBleed', severity: 'low', cwe: 'CWE-862' },
   'authz.invitation-profile': { category: 'authz', bleed: 'InviteProfileBleed', severity: 'high', cwe: 'CWE-863' },
   'authz.rule-button': { category: 'authz', bleed: 'RuleButtonBleed', severity: 'high', cwe: 'CWE-639' },
   'authz.manage-board': { category: 'authz', bleed: 'ManageBoardBleed', severity: 'high', cwe: 'CWE-863' },

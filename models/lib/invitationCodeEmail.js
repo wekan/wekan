@@ -82,6 +82,15 @@ function buildReinviteModifier(invitation, boards, generateCode) {
   return { $set };
 }
 
+// A pending invitation belongs to the user who created it. Only that author
+// or a site administrator may replace or re-issue its board grant.
+function canManageInvitation(invitation, callerId, callerIsAdmin) {
+  return Boolean(
+    callerIsAdmin === true ||
+      (invitation && callerId && invitation.authorId === callerId),
+  );
+}
+
 // After an SMTP failure, only an invitation created by this very invite call
 // may be deleted (nothing was ever delivered for it). A pre-existing document
 // must survive, because its code was already delivered in an earlier email.
@@ -95,5 +104,6 @@ module.exports = {
   hasUsableCode,
   isInvitationCodeSendable,
   buildReinviteModifier,
+  canManageInvitation,
   shouldRemoveInvitationOnEmailFailure,
 };

@@ -28,6 +28,18 @@ test('negative: complete board grant is checked before either invitation mutatio
   assert.match(body, /key: 'authz.invitation-boards'/);
 });
 
+test('negative: re-inviting another user pending grant is rejected before mutation', () => {
+  const text = fs.readFileSync('server/models/settings.js', 'utf8');
+  const at = text.indexOf('  async sendInvitation(');
+  const body = text.slice(at, text.indexOf('\n  },', at));
+  const ownerGate = body.indexOf('canManageInvitation(invitation, this.userId, user.isAdmin)');
+  const mutation = body.indexOf('buildReinviteModifier(invitation, boards');
+  assert.ok(ownerGate > 0);
+  assert.ok(ownerGate < mutation);
+  assert.match(body, /key: 'authz.invitation-author'/);
+  assert.doesNotMatch(body, /modifier\.\$set\.authorId\s*=|modifier\.\$set\.code\s*=/);
+});
+
 test('#7034 registration invitations require current site permission, even for board admins', async () => {
   const { mayInviteToRegister, registrationInvitationAllowed } = require('../models/lib/invitationBoardPermission');
   const settings = { disableRegistration: true, mailDomainName: 'Example.com' };

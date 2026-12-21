@@ -24,6 +24,7 @@ const {
   hasUsableCode,
   isInvitationCodeSendable,
   buildReinviteModifier,
+  canManageInvitation,
   shouldRemoveInvitationOnEmailFailure,
 } = require('../models/lib/invitationCodeEmail');
 
@@ -80,6 +81,15 @@ test('re-invite of a STILL-VALID invitation keeps its code (earlier email stays 
   // No code/valid churn: the code delivered in the first email still validates.
   assert.strictEqual('code' in modifier.$set, false);
   assert.strictEqual('valid' in modifier.$set, false);
+});
+
+test('only the invitation author or a site admin may re-issue it', () => {
+  const invitation = { _id: 'i1', authorId: 'author', code: STRONG, valid: true };
+  assert.strictEqual(canManageInvitation(invitation, 'author', false), true);
+  assert.strictEqual(canManageInvitation(invitation, 'other', false), false);
+  assert.strictEqual(canManageInvitation(invitation, 'other', true), true);
+  assert.strictEqual(canManageInvitation(invitation, null, false), false);
+  assert.strictEqual(canManageInvitation(null, 'author', false), false);
 });
 
 test('#4043: re-invite of an INVALIDATED invitation overwrites it with a fresh valid code', () => {
