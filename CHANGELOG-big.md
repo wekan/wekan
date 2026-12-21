@@ -135,6 +135,10 @@ the source author path retained when People is selected.
 
 </details>
 
+and fixes the following browser test:
+
+- [Drag the calendar popup by its resize grip](https://github.com/wekan/wekan/commit/c656adfdc739ed607a27d27244def145a6539739). Thanks to xet7.
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.77 2026-12-21 WeKan ® release
