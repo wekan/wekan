@@ -9,7 +9,8 @@ make changes there.
 
 Native ZIP imports can now place checklists and their items
 beside an existing checklist without creating extra cards or lists. Destination
-validation and permissions protect the selected card.
+validation and permissions protect the selected card. The Jira project sidebar
+no longer repeats its roles.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

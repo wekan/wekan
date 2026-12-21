@@ -102,9 +102,12 @@ Which databases WeKan supports
 
 **In short:** Native ZIP imports can now place checklists and their items
 beside an existing checklist without creating extra cards or lists. Destination
-validation and permissions protect the selected card.
+validation and permissions protect the selected card. The Jira project sidebar
+no longer repeats its roles.
 
-This release fixes the following bug:
+This release fixes the following bugs:
+
+**Native imports** - place imported checklists at their intended destination.
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/21740cbb3dfd302453684a208619bb00228356a0">Place ZIP-imported checklists on the selected card</a>. Thanks to AhmedLukman and xet7.</summary>
@@ -116,6 +119,19 @@ fields, and checks the destination card and list permissions before writing.
 Invalid targets and ambiguous or exhausted sort positions are rejected.
 Regression coverage checks placement validation, saved records, permissions
 and visible checklist order. See [#7058](https://github.com/wekan/wekan/pull/7058).
+
+</details>
+
+**Jira sidebar** - show imported project roles once.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e15a60e2677df0ef1bd5fedad78ea4b48355d4b1">Remove duplicate project roles</a>. Thanks to xet7.</summary>
+
+The project sidebar rendered the same Jira roles in two separate sections.
+It now keeps the labeled section once, only when roles are present. A source
+regression checks the conditional section, and the browser test requires
+exactly one section. The OpenProject selective-import browser test also expects
+the source author path retained when People is selected.
 
 </details>
 
