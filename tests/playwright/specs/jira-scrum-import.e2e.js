@@ -249,8 +249,9 @@ test('Jira project identity and category survive empty project import and whole-
     const remoteUpdate = await page.evaluate(date => new Date(date).toLocaleString(), projectIdentity.insight.lastIssueUpdateTime);
     await expect(sidebar.locator('.jira-project-last-issue-update')).toHaveText(`Last Modified · ${remoteUpdate}`);
     const roles = sidebar.locator('.jira-project-roles');
-    await expect(roles.locator('summary').first()).toHaveText('Jira · Roles');
-    await roles.locator('summary').first().click();
+    await expect(roles).toHaveCount(1);
+    await expect(roles.locator('summary')).toHaveText('Jira · Roles');
+    await roles.locator('summary').click();
     await expect(roles.locator('li')).toHaveText(['Reviewers']);
     await expect(roles.locator('li')).toHaveAttribute('title', 'Reviews changes');
     const priorities = sidebar.locator('.jira-project-priorities');

@@ -2,6 +2,15 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
+test('Jira project roles render once and only when present', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const jade = fs.readFileSync(path.join(__dirname, '../client/components/sidebar/sidebar.jade'), 'utf8');
+  const home = jade.split("template(name='homeSidebar')")[1].split('\ntemplate(')[0];
+  assert.equal((home.match(/details\.jira-project-roles\b/g) || []).length, 1);
+  assert.match(home, /if roles\.length\s+details\.jira-project-roles\s+summary Jira · \{\{_ 'roles'\}\}\s+ul\s+each roles\s+li\(title="\{\{description\}\}"\) \{\{name\}\}/);
+});
+
 test('Jira Data Center verifies omitted security against an unchanged empty-level snapshot', async () => {
   const { verifyJiraDataCenterIssueSecurity } = await import('../models/lib/jiraImportVisibility.js');
   const updated = '2026-12-19T10:00:00.000+0000';

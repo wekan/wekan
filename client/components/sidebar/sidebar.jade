@@ -246,12 +246,6 @@ template(name='homeSidebar')
                 if scope.project.id
                   small.jira-project-issue-type-scope
                     |  ({{_ 'gcs-project-id'}} · {{scope.project.id}})
-      if roles.length
-        details.jira-project-roles
-          summary {{_ 'roles'}}
-          ul
-            each roles
-              li(title="{{description}}") {{name}}
   if jiraProjectStatuses.length
     details.jira-project-statuses
       summary.js-jira-project-statuses Jira · {{_ 'status'}}

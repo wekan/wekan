@@ -870,7 +870,7 @@ test('OpenProject selective import respects the selected work package fields', a
         expect(card.assignees).toEqual([card.userId]);
         expect(card.requestedBy).toBe('Source author');
         expect(names.sort()).toEqual(['OpenProject assignee reference', 'OpenProject author name',
-          'OpenProject responsible reference']);
+          'OpenProject responsible reference', 'OpenProject source author path']);
         continue;
       }
       expect(card.assignees).toEqual([]);
