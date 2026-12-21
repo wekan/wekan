@@ -141,9 +141,10 @@ and fixes the following browser tests:
 
 - [Drag the popup by its resize grip](https://github.com/wekan/wekan/commit/c656adfdc739ed607a27d27244def145a6539739). Thanks to xet7.
 
-**Jira import** - check placement alongside the selected list.
+**Jira import** - check placement and wait for project results reliably.
 
 - [Verify scoped imports create the next list](https://github.com/wekan/wekan/commit/c818e392203ca8600eaf274c0a33d30df41f10cd). Thanks to xet7.
+- [Avoid blocking PostgreSQL import test polling](https://github.com/wekan/wekan/commit/8469513b02774ac3d2551b5d6525231f539466af). Thanks to xet7.
 
 **OpenProject export** - make mock responses confirm submitted values.
 
