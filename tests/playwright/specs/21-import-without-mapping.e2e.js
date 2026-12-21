@@ -105,6 +105,51 @@ test.describe('Import without mapping members', () => {
       timeout: 20_000,
     });
   });
+
+  test('importing lists in separate swimlanes keeps them in their own lanes', async ({ loggedInPage }) => {
+    const title = `Issue 7056 ${Date.now()}`;
+    const multiSwimlaneExport = {
+      ...wekanExport,
+      title,
+      swimlanes: [
+        { _id: 'source-lane-a', title: 'Lane A', archived: false, sort: 0 },
+        { _id: 'source-lane-b', title: 'Lane B', archived: false, sort: 1 },
+      ],
+      lists: [
+        { _id: 'source-list-a', title: 'List in Lane A', archived: false, sort: 0, swimlaneId: 'source-lane-a' },
+        { _id: 'source-list-b', title: 'List in Lane B', archived: false, sort: 0, swimlaneId: 'source-lane-b' },
+      ],
+      cards: [],
+    };
+    let importedBoardId;
+    try {
+      await navigateInApp(loggedInPage, '/import/wekan');
+      await loggedInPage.locator('#import-textarea').fill(JSON.stringify(multiSwimlaneExport));
+      await loggedInPage.locator('.js-import-without-mapping').click();
+      await waitForImportedBoard(loggedInPage);
+
+      const imported = db.findOne('boards', { title });
+      expect(imported).toBeTruthy();
+      importedBoardId = imported._id;
+      const laneA = db.findOne('swimlanes', { boardId: importedBoardId, title: 'Lane A' });
+      const laneB = db.findOne('swimlanes', { boardId: importedBoardId, title: 'Lane B' });
+      const listA = db.findOne('lists', { boardId: importedBoardId, title: 'List in Lane A' });
+      const listB = db.findOne('lists', { boardId: importedBoardId, title: 'List in Lane B' });
+
+      expect(listA.swimlaneId).toBe(laneA._id);
+      expect(listB.swimlaneId).toBe(laneB._id);
+      const laneAView = loggedInPage.locator(`#swimlane-${laneA._id}`);
+      const laneBView = loggedInPage.locator(`#swimlane-${laneB._id}`);
+      await expect(laneAView.locator('.js-list:not(.js-list-composer)')).toHaveCount(1);
+      await expect(laneBView.locator('.js-list:not(.js-list-composer)')).toHaveCount(1);
+      await expect(laneAView).toContainText('List in Lane A');
+      await expect(laneAView).not.toContainText('List in Lane B');
+      await expect(laneBView).toContainText('List in Lane B');
+      await expect(laneBView).not.toContainText('List in Lane A');
+    } finally {
+      if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
+    }
+  });
 });
 
 test('Malagasy import choices distinguish placeholders and bulk files', async ({ loggedInPage: page }) => {

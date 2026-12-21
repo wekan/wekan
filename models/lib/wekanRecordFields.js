@@ -56,14 +56,21 @@ export const RECORDS = {
   },
 };
 
-// The fields of one record. `maps`: { members, cards, comments } - exported
-// id -> new id - and `now`, the import's time.
-export function wekanRecordFields(kind, doc, { members = {}, cards = {}, comments = {}, now = new Date() } = {}) {
+// The fields of one record. `maps`: { members, cards, comments, swimlanes } -
+// exported id -> new id - and `now`, the import's time.
+export function wekanRecordFields(kind, doc, {
+  members = {}, cards = {}, comments = {}, swimlanes = {}, now = new Date(),
+} = {}) {
   const spec = RECORDS[kind];
   if (!spec || !isObject(doc)) return {};
   const out = {};
   for (const field of spec.copied) {
     if (doc[field] !== undefined && doc[field] !== null) out[field] = doc[field];
+  }
+  if (kind === 'lists' && typeof doc.swimlaneId === 'string' && doc.swimlaneId
+    && Object.hasOwn(swimlanes, doc.swimlaneId)) {
+    const swimlaneId = swimlanes[doc.swimlaneId];
+    if (typeof swimlaneId === 'string' && swimlaneId) out.swimlaneId = swimlaneId;
   }
   if (kind === 'customFields') {
     if (out.cardKinds !== undefined) out.cardKinds = cardKinds.cleanCardKinds(out.cardKinds);
@@ -107,7 +114,7 @@ export function wekanRecordFields(kind, doc, { members = {}, cards = {}, comment
 
 // Fields the creator writes under another name, or derived.
 export const SPECIAL = {
-  lists: ['archivedAt', 'roleExceptions', 'type'],
+  lists: ['archivedAt', 'roleExceptions', 'swimlaneId', 'type'],
   swimlanes: ['archivedAt', 'type'],
   checklists: ['finishedAt', 'lastResetAt'],
   checklistItems: ['assigneeId', 'linkedCardId'],

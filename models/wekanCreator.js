@@ -183,7 +183,13 @@ export class WekanCreator {
    */
   // The id maps models/lib/wekanRecordFields.js remaps by.
   _recordMaps() {
-    return { members: this.members, cards: this.cards, comments: this.commentIds, now: this._now() };
+    return {
+      members: this.members,
+      cards: this.cards,
+      comments: this.commentIds,
+      swimlanes: this.swimlanes,
+      now: this._now(),
+    };
   }
 
   _user(wekanUserId) {
@@ -1209,8 +1215,9 @@ export class WekanCreator {
       { method: 'applyFeatureProfileTemplate' },
       // Entry requirements refer to custom fields by their new IDs.
       { method: 'createCustomFields', source: 'customFields' },
-      { method: 'createLists', source: 'lists' },
       { method: 'createSwimlanes', source: 'swimlanes' },
+      // List swimlane IDs refer to the imported lanes' new IDs.
+      { method: 'createLists', source: 'lists' },
       // Board Settings name lists, so they come once the lists exist.
       { method: 'createBoardSettings' },
       { method: 'createCards', source: 'cards' },

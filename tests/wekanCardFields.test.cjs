@@ -123,6 +123,7 @@ async function main() {
     const src = read('models/wekanCreator.js');
     assert.match(src, /Object\.assign\(cardToCreate, wekanCardFields\(card, \{ members: this\.members, attachmentIds: this\.attachmentIds \}\)\);/);
     const stages = src.slice(src.indexOf('return runImportPipeline(this, board, ['));
+    assert.ok(stages.indexOf("'createSwimlanes'") < stages.indexOf("'createLists'"), 'swimlane IDs map before lists');
     assert.ok(stages.indexOf("'createLists'") < stages.indexOf("'createBoardSettings'"), 'after the lists');
     assert.ok(stages.indexOf("'createSwimlanes'") < stages.indexOf("'createBoardSettings'"));
     assert.ok(stages.indexOf("'createBoardSettings'") < stages.indexOf("'createCards'"));
@@ -132,6 +133,14 @@ async function main() {
   });
 
   const records = await import('../models/lib/wekanRecordFields.js');
+  test('list swimlane IDs map to imported lanes; missing mappings are not retained', () => {
+    const swimlanes = { sourceLane: 'importedLane' };
+    assert.deepEqual(records.wekanRecordFields('lists', { swimlaneId: 'sourceLane' }, { swimlanes }),
+      { swimlaneId: 'importedLane' });
+    assert.deepEqual(records.wekanRecordFields('lists', { swimlaneId: 'missingLane' }, { swimlanes }), {});
+    assert.deepEqual(records.wekanRecordFields('lists', {}, { swimlanes }), {});
+  });
+
   test('native imports omit Notion and Planka synchronization bookkeeping', () => {
     assert.deepEqual(cardFields.wekanCardFields({ notionSyncedMemberIds: ['source-member'] }), {});
     const now = new Date('2026-12-02T00:00:00Z');
