@@ -9,6 +9,8 @@ import {
   dependencyTypeMeta,
   normalizeDependency,
   normalizeDependencies,
+  normalizeDependencyColor,
+  normalizeDependencyIcon,
 } from '/models/metadata/dependencies';
 
 // #3392: pure-logic tests for the typed card-dependency ("Red Strings") helpers.

@@ -43,3 +43,15 @@ test('every dependency type has an English label and an involutive inverse', asy
     assert.equal(m.DEPENDENCY_TYPE_INVERSE[m.DEPENDENCY_TYPE_INVERSE[id]], id);
   }
 });
+test('dependency colors and icons cannot enter CSS or Font Awesome class attributes', async () => {
+  const m = await metadata();
+  assert.equal(m.normalizeDependency({ cardId: 'b', color: '#123456' }).color, '#123456');
+  assert.equal(m.normalizeDependency({ cardId: 'b', color: '#ABCDEF' }).color, '#abcdef');
+  for (const bad of ['red;position:fixed', 'url(javascript:alert(1))', '"><script>', '#123', '']) {
+    assert.equal(m.normalizeDependency({ cardId: 'b', color: bad }).color, m.DEFAULT_DEPENDENCY_COLOR);
+  }
+  assert.equal(m.normalizeDependency({ cardId: 'b', icon: 'lock' }).icon, 'lock');
+  for (const bad of ['fa-lock', 'lock" onmouseover="alert(1)', '<script>', 'not-a-font-awesome-icon']) {
+    assert.equal(m.normalizeDependency({ cardId: 'b', icon: bad }).icon, m.DEFAULT_DEPENDENCY_ICON);
+  }
+});

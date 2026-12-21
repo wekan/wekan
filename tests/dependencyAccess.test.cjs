@@ -106,6 +106,16 @@ test('the app reads the rule, and the board-wide toggle is gone', () => {
   assert.ok(popup.indexOf('+memberDependencyMenuItems') < popup.indexOf('js-my-cards'), 'above everything else');
 });
 
+test('dependency presentation values are allowlisted and rejected values are reported', () => {
+  const server = read('server/models/dependencies.js');
+  assert.match(server, /isValidDependencyColor/);
+  assert.match(server, /isValidDependencyIcon/);
+  assert.match(server, /key: 'xss\.dependency'/);
+  assert.match(server, /action: 'blocked'/);
+  assert.doesNotMatch(server, /modifier\[.*\] = body\[(?:'color'|'icon')\]/,
+    'REST writes must not store raw dependency presentation values');
+});
+
 test('every write goes through the rule, and the client cannot write My Dependencies (negative)', () => {
   const server = read('server/models/dependencies.js');
   for (const method of ['setDependencyVisibility', 'setBoardDependency', 'removeBoardDependency', 'importBoardDependencies',

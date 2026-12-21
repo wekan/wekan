@@ -41,6 +41,26 @@ export const DEPENDENCY_ICON_CHOICES = [
   'sitemap', 'share-alt', 'code-fork', 'tasks',
 ];
 
+export function normalizeDependencyColor(color) {
+  return typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color)
+    ? color.toLowerCase()
+    : DEFAULT_DEPENDENCY_COLOR;
+}
+
+export function normalizeDependencyIcon(icon) {
+  return typeof icon === 'string' && DEPENDENCY_ICON_CHOICES.includes(icon)
+    ? icon
+    : DEFAULT_DEPENDENCY_ICON;
+}
+
+export function isValidDependencyColor(color) {
+  return typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color);
+}
+
+export function isValidDependencyIcon(icon) {
+  return typeof icon === 'string' && DEPENDENCY_ICON_CHOICES.includes(icon);
+}
+
 // The reverse of each relation, used when remapping a dependency onto the other
 // card (e.g. when showing "blocks" as "is-blocked-by" from the target's side).
 export const DEPENDENCY_TYPE_INVERSE = {
@@ -80,8 +100,8 @@ export function normalizeDependency(dep) {
     type: DEPENDENCY_TYPE_IDS.includes(dep.type)
       ? dep.type
       : DEFAULT_DEPENDENCY_TYPE,
-    color: dep.color || DEFAULT_DEPENDENCY_COLOR,
-    icon: dep.icon || DEFAULT_DEPENDENCY_ICON,
+    color: normalizeDependencyColor(dep.color),
+    icon: normalizeDependencyIcon(dep.icon),
   };
 }
 

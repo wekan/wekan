@@ -12,6 +12,8 @@ import {
   DEPENDENCY_TYPE_IDS,
   normalizeDependency,
   normalizeDependencies,
+  isValidDependencyColor,
+  isValidDependencyIcon,
 } from '/models/metadata/dependencies';
 const { MY_DEPENDENCIES_MAX, canViewBoard, canEditBoardDependencies, canSeeCard, canEditCardDependency,
   lineKey, normalizeMyDependencies, mergeDependencyLines } = require('/models/lib/dependencyAccess');
@@ -98,6 +100,23 @@ async function boardDependencyContext(userId, sourceCardId, targetCardId) {
 async function writeBoardDependencies(cardId, next) {
   await Cards.updateAsync(cardId, { $set: { cardDependencies: next } });
 }
+function recordInvalidDependencyPresentation(props, source) {
+  if (!props) return;
+  const badColor = props.color !== undefined && !isValidDependencyColor(props.color);
+  const badIcon = props.icon !== undefined && !isValidDependencyIcon(props.icon);
+  if (!badColor && !badIcon) return;
+  try {
+    require('/server/lib/securityLog').record({
+      key: 'xss.dependency',
+      action: 'blocked',
+      source,
+      detail: [
+        badColor ? 'Invalid dependency color rejected.' : null,
+        badIcon ? 'Invalid dependency icon rejected.' : null,
+      ].filter(Boolean).join(' '),
+    });
+  } catch (e) { /* logging must never break the guard */ }
+}
 function resolverFor(cards) {
   const byId = {}, byNumber = {}, byTitle = {};
   cards.forEach(card => {
@@ -142,6 +161,7 @@ Meteor.methods({
     check(sourceCardId, String);
     check(targetCardId, String);
     check(props, Match.ObjectIncluding({}));
+    recordInvalidDependencyPresentation(props, 'setBoardDependency');
     const { source } = await boardDependencyContext(this.userId, sourceCardId, targetCardId);
     const deps = normalizeDependencies(source.cardDependencies);
     const existing = deps.find(dep => dep.cardId === targetCardId);
@@ -176,6 +196,7 @@ Meteor.methods({
     const additions = new Map();
     let unmatched = 0, skipped = 0;
     for (const line of lines) {
+      recordInvalidDependencyPresentation(line, 'importBoardDependencies');
       const from = resolve(line.from, line.fromCardNumber, line.fromTitle);
       const to = resolve(line.to, line.toCardNumber, line.toTitle);
       if (!from || !to || from._id === to._id || (!admin && !canEditCardDependency(board, this.userId, from, to))
@@ -208,6 +229,7 @@ Meteor.methods({
     check(sourceCardId, String);
     check(targetCardId, String);
     check(props, Match.ObjectIncluding({}));
+    recordInvalidDependencyPresentation(props, 'setMyDependency');
     if (!this.userId) throw forbidden();
     const [source, target] = await Promise.all([ReactiveCache.getCard(sourceCardId), ReactiveCache.getCard(targetCardId)]);
     const board = source && await viewableBoard(this.userId, source.boardId);
@@ -246,6 +268,7 @@ Meteor.methods({
     const incoming = [];
     let unmatched = 0;
     for (const line of lines) {
+      recordInvalidDependencyPresentation(line, 'importMyDependencies');
       const from = resolve(line.from, line.fromCardNumber, line.fromTitle);
       const to = resolve(line.to, line.toCardNumber, line.toTitle);
       if (!from || !to || from._id === to._id) { unmatched += 1; continue; }
@@ -362,6 +385,7 @@ if (Meteor.isServer) {
       const paramCardId = req.params.cardId;
       const body = req.body || {};
       const targetId = body.cardId || body.dependsOn;
+      recordInvalidDependencyPresentation(body, 'POST /api/.../dependencies');
       await checkRestDependencyAccess(req.userId, paramBoardId, paramCardId, targetId);
       const card = await ReactiveCache.getCard({
         _id: paramCardId,
@@ -438,13 +462,26 @@ if (Meteor.isServer) {
       });
       if (!card) throw new Meteor.Error('not-found', 'Card not found');
       const body = req.body || {};
+      recordInvalidDependencyPresentation(body, 'PUT /api/.../dependencies/:targetId');
       if (body.type && !DEPENDENCY_TYPE_IDS.includes(body.type)) {
         throw new Meteor.Error('bad-request', `type must be one of: ${DEPENDENCY_TYPE_IDS.join(', ')}`);
       }
+      const existing = normalizeDependencies(card.cardDependencies).find(
+        dep => dep.cardId === paramTargetId,
+      );
+      if (!existing) {
+        throw new Meteor.Error('not-found', 'Dependency not found');
+      }
+      const entry = normalizeDependency({
+        cardId: paramTargetId,
+        type: body.type || existing.type,
+        color: body.color || existing.color,
+        icon: body.icon || existing.icon,
+      });
       const modifier = {};
       ['type', 'color', 'icon'].forEach(key => {
         if (body[key] !== undefined) {
-          modifier[`cardDependencies.$.${key}`] = body[key];
+          modifier[`cardDependencies.$.${key}`] = entry[key];
         }
       });
       if (Object.keys(modifier).length === 0) {

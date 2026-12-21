@@ -125,6 +125,10 @@ const CATALOG = {
   'xss.source':      { category: 'xss', bleed: 'SourceBleed', severity: 'high', cwe: 'CWE-79' },
   'xss.mime':        { category: 'xss', bleed: 'MimeBleed', severity: 'high', cwe: 'CWE-79' },
   'xss.input':       { category: 'xss', bleed: 'InputBleed', severity: 'medium', cwe: 'CWE-79' },
+  // Card-dependency colors and icon names are stored and rendered by several
+  // board surfaces. Only a valid 6-digit hex color and an offered Font Awesome
+  // icon may reach the shared model; other values are refused/recorded.
+  'xss.dependency':  { category: 'xss', bleed: 'DependencyBleed', severity: 'low', cwe: 'CWE-79', blocksAccount: false },
   // A card, comment or checklist link to an operating-system handler with a
   // code-execution history (ms-msdt:, search-ms:, telnet: ...). Never linked
   // (models/lib/urlSchemeAllowlist.js OS_HANDLERS), so writing one is an
