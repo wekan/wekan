@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The **List Watch** icon now renders correctly on desktop and
+mobile. **FerretDB**'s causal readConcern fix has regression coverage for the
+driver's `afterClusterTime` timestamp across all four write commands.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.76 2026-12-21 WeKan ® release
 
 **Bun AOT** is available as a separate experimental build, with

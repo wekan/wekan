@@ -98,6 +98,39 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The **List Watch** icon now renders correctly on desktop and
+mobile. **FerretDB**'s causal readConcern fix has regression coverage for the
+driver's `afterClusterTime` timestamp across all four write commands.
+
+This release fixes the following bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e93836753c1f0dcb7ea2dd41e847cf5852bdcedd">Render the List Watch eye icon in both layouts</a>. Thanks to Nich01asFox and xet7.</summary>
+
+Both responsive branches now apply Font Awesome's `fa` and `fa-eye` classes
+to the watch marker itself. Previously, Jade rendered the icon shorthand as
+literal text. The source regression guard checks both branches, and a browser
+test covers the rendered icon and rejects the literal text. See [#7057](https://github.com/wekan/wekan/issues/7057).
+
+</details>
+
+and strengthens the following developer-facing test coverage:
+
+<details>
+<summary><a href="https://github.com/wekan/FerretDB/commit/132666c0b3bfb4f423e2ba5b76ae4bf64fb38072">Pin the causal readConcern timestamp in write-command parser tests</a>. Thanks to Alishara and xet7.</summary>
+
+The FerretDB write-command parser fix accepts top-level `readConcern` on
+insert, update, delete and find-and-modify. The follow-up test supplies the
+driver-shaped `afterClusterTime` BSON timestamp to all four parsers, rather
+than only testing `level: "local"`. This pins the causal-consistency form in
+[#7055](https://github.com/wekan/wekan/issues/7055). The runtime fix is
+already recorded in v13.76; this follow-up strengthens its regression
+coverage. See the [FerretDB fix](https://github.com/wekan/FerretDB/commit/7a3b9fe826a654a1d8669048835a5275b8d09a79).
+
+</details>
+
 # v13.76 2026-12-21 WeKan ® release
 
 **In short:** **Bun AOT** is available as a separate experimental build, with
