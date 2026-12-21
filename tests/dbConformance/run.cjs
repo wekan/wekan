@@ -102,7 +102,7 @@ async function runCase(db, c) {
         upserted: r.upsertedCount || 0, docs: after };
     }
     case 'replace': {
-      const r = await col.replaceOne(c.filter, c.replacement);
+      const r = await col.replaceOne(c.filter, c.replacement, c.options || {});
       return { matched: r.matchedCount, modified: r.modifiedCount,
         docs: await col.find({}, { sort: { _id: 1 } }).toArray() };
     }
