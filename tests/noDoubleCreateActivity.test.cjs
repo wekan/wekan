@@ -29,8 +29,11 @@ function jsFiles(dir) {
 }
 
 test('the hook records creation, with the card author when no method user is known', () => {
-  assert.match(read('server/models/cards.js'),
-    /Cards\.after\.insert\(async \(userId, doc\) => \{[\s\S]{0,300}?await cardCreation\(userId \|\| doc\.userId, doc\);/);
+  const source = read('server/models/cards.js');
+  const start = source.indexOf('Cards.after.insert(async (userId, doc) => {');
+  const end = source.indexOf('\n});', start);
+  assert.ok(start >= 0 && end > start, 'the Cards.after.insert hook was not found');
+  assert.match(source.slice(start, end), /if \(!deferSyncRecording\('create', doc\)\) await cardCreation\(userId \|\| doc\.userId, doc\);/);
 });
 
 test('New issue and the REST linked card no longer record it again', () => {

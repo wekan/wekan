@@ -66,10 +66,14 @@ test('a company with several products is headed by its name, which its products 
 
 test('negative: a company group needs two products, and only its own name is dropped', () => {
   const importNames = new Map([...read('models/lib/importSources.js')
-    .matchAll(/\{ key: '([a-z]+)', name: '([^']+)'/g)].map(m => [m[1], m[2]]));
+    .matchAll(/\{ key: '([a-z]+)', (?:name|product):? ?(?:'([^']+)'|true)/g)].map(m => [m[1], m[2] || m[1]]));
+  const exportScope = read('client/components/boards/exportScope.js');
+  const exportStart = exportScope.indexOf("key: 'json',");
+  const exportEnd = exportScope.indexOf('// Is this popup a whole board', exportStart);
+  const exportKeys = new Set([...exportScope.slice(exportStart, exportEnd).matchAll(/key: '([a-z-]+)'/g)].map(m => m[1]));
   for (const def of TOOL_GROUPS.filter(g => g.label)) {
     const keys = MEMBERS[def.group];
-    assert.ok(keys.every(k => importNames.has(k) || k.startsWith('trello')), `${def.label}: a key that is not a tool`);
+    assert.ok(keys.every(k => importNames.has(k) || exportKeys.has(k) || k.startsWith('trello')), `${def.label}: a key that is not a tool`);
     // Trello's three ways out (file, .zip, API) are one product.
     const products = new Set(keys.map(k => k.replace(/^trello.*/, 'trello')));
     assert.ok(products.size >= 2, `${def.label} heads only one product`);
@@ -90,7 +94,7 @@ test('negative: a company group needs two products, and only its own name is dro
 
 test('both pages draw the headings', () => {
   assert.match(read('client/components/import/import.jade'), /each importSources\n\s*if groupHeading\n\s*li\.import-source-group \{\{groupHeading\}\}/);
-  assert.match(read('client/components/import/import.js'), /groupTools\(IMPORT_SOURCES\.map/);
+  assert.match(read('client/components/import/import.js'), /groupTools\(IMPORT_SOURCES\s*\.filter\(source => !source\.adminOnly/);
   assert.match(read('client/components/import/import.js'), /source\.groupLabel \|\| product/);
   assert.match(read('client/components/boards/exportScope.js'), /entry\.groupLabel \|\| group\.heading/);
   assert.match(read('client/components/boards/exportScope.js'), /if \(group\.key !== 'json'\) return \[group\];[\s\S]*groupTools\(group\.entries\)/);

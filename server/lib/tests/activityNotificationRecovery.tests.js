@@ -52,7 +52,8 @@ describe('Activity notification recovery', function () {
     if (!Meteor.isAppTest) this.skip();
     const userId = Random.id(), activityId = Random.id(), orphanId = Random.id();
     const intents = ActivityNotificationIntents.rawCollection(), leases = ActivityNotificationLeases.rawCollection();
-    const activity = { _id: activityId, activityType: 'createCard', userId, createdAt: new Date(1000), modifiedAt: new Date(1000) };
+    const activityDate = new Date();
+    const activity = { _id: activityId, activityType: 'createCard', userId, createdAt: activityDate, modifiedAt: activityDate };
     const saved = { ...activityNotificationServices };
     let release;
     const gate = new Promise(resolve => { release = resolve; });

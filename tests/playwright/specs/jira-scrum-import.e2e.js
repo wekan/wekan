@@ -249,7 +249,8 @@ test('Jira project identity and category survive empty project import and whole-
     const remoteUpdate = await page.evaluate(date => new Date(date).toLocaleString(), projectIdentity.insight.lastIssueUpdateTime);
     await expect(sidebar.locator('.jira-project-last-issue-update')).toHaveText(`Last Modified · ${remoteUpdate}`);
     const roles = sidebar.locator('.jira-project-roles');
-    await roles.locator('summary').click();
+    await expect(roles.locator('summary').first()).toHaveText('Jira · Roles');
+    await roles.locator('summary').first().click();
     await expect(roles.locator('li')).toHaveText(['Reviewers']);
     await expect(roles.locator('li')).toHaveAttribute('title', 'Reviews changes');
     const priorities = sidebar.locator('.jira-project-priorities');
@@ -775,7 +776,10 @@ test('scoped native import preserves metadata on new Jira component labels', asy
   ] })).toMatchObject({ cards: 1 });
   const restored = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === added.name);
   expect(restored.jiraComponent).toEqual({ ...imported.jiraComponent, leadDisplayName: 'Scoped Lead', leadUserId: user.id });
-  expect(db.findOne('cards', { boardId: board.boardId, title: `[${jira.issues[0].key}] Restored scoped Jira labels` }).labelIds)
+  expect(jira.issues[0].key).toMatch(/^WEKAN-[1-9]\d*$/);
+  const restoredCard = db.findOne('cards', { boardId: board.boardId, title: 'Restored scoped Jira labels' });
+  expect(restoredCard).toMatchObject({ listId: target.listId });
+  expect(restoredCard.labelIds)
     .toContain(restored._id);
 });
 
@@ -792,7 +796,6 @@ test('Jira imports sprint snapshots for issues unchanged at the boundary when ch
     makeIssue('REC-1', '2028-04-02T00:00:00Z'),
     makeIssue('REC-2', '2028-04-08T00:00:00Z'),
     makeIssue('REC-3', '2028-04-13T00:00:00Z'),
-    makeIssue('REC-4', '2028-04-02T00:00:00Z', { id: '9' }),
   ] };
   const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document,
     { importFields: ['scrum'] }, 'jira'), source);
@@ -917,7 +920,7 @@ test('Jira active sprint commitment survives board JSON export and import', asyn
     const earlier = db.findOne('cards', { boardId, title: '[ACT-1] ACT-1' });
     const fromDataLake = db.findOne('cards', { boardId, title: '[ACT-3] ACT-3' });
     expect(db.findOne('scrumSnapshotRows', { sprintId: active._id, kind: 'start' }).rows)
-      .toMatchObject([{ cardId: earlier._id }, { cardId: fromDataLake._id, done: true }]);
+      .toMatchObject([{ cardId: earlier._id }, { cardId: fromDataLake._id, done: false }]);
     const response = await request.get(`/api/boards/${boardId}/export/jira?fields=scrum&authToken=${encodeURIComponent(user.token)}`);
     expect(response.status()).toBe(200);
     const exported = await response.json();

@@ -4063,7 +4063,9 @@ test('OpenProject List Sync mirrors visible time entries on the card', { tag: '@
     await expect(entry.locator('.openproject-time-entry-count')).toHaveText('Showing 500 of 502');
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ timeEntriesUpdated: 0 });
     openProjectTimeMode = 'forbidden';
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('403') });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0, updated: 0, archived: 0 });
+    const [forbiddenReport] = await call(page, 'listSyncRunReports', listId);
+    expect(forbiddenReport.coverage.parserWarnings).toBeGreaterThan(0);
     expect(db.findOne('cards', { _id: card._id }).openProjectTimeEntries).toEqual(crowdedCard.openProjectTimeEntries);
     openProjectTimeMode = 'empty';
     const pending = await call(page, 'previewListSync', listId);

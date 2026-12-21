@@ -3,6 +3,10 @@ const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
 const { loginWithToken, navigateInApp } = require('../helpers/auth');
 
+const csvGet = (page, url, token) => page.request.get(url, {
+  headers: { Authorization: `Bearer ${token}` },
+});
+
 test('admin can view live Meteor instrumentation while a regular user cannot', async ({ page, adminUser, user }) => {
   await loginWithToken(page, adminUser.id, adminUser.token);
   await navigateInApp(page, '/admin/problems/instrumentation');
@@ -16,15 +20,14 @@ test('admin can view live Meteor instrumentation while a regular user cannot', a
   expect(JSON.stringify(snapshot)).not.toContain(adminUser.id);
   const link = page.locator('a[href*="export/instrumentation.csv"]');
   const url = new URL(await link.getAttribute('href'), page.url());
-  const response = await page.request.get(url.href);
+  const response = await csvGet(page, url.href, adminUser.token);
   expect(response.ok()).toBeTruthy();
   const body = await response.text();
   expect(body).toContain('connections opened,connections closed,connections active');
   expect(body).toContain(',DDP,');
   expect(body).toContain(',Method,');
   expect(body).not.toContain(adminUser.id);
-  url.searchParams.set('authToken', user.token);
-  expect((await page.request.get(url.href)).status()).toBe(403);
+  expect((await csvGet(page, url.href, user.token)).status()).toBe(403);
 
   await loginWithToken(page, user.id, user.token);
   const denied = await page.evaluate(async () => {
@@ -72,11 +75,10 @@ test('Performance links to Speed and Instrumentation CSV exports', async ({ page
     const link = page.locator(`a[data-dataset="${dataset}"]`);
     await expect(link).toBeVisible();
     const url = new URL(await link.getAttribute('href'), page.url());
-    const response = await page.request.get(url.href);
+    const response = await csvGet(page, url.href, adminUser.token);
     expect(response.ok()).toBeTruthy();
     expect(await response.text()).toContain(header);
-    url.searchParams.set('authToken', user.token);
-    expect((await page.request.get(url.href)).status()).toBe(403);
+    expect((await csvGet(page, url.href, user.token)).status()).toBe(403);
   }
 });
 
@@ -93,14 +95,13 @@ test('Broken Cards exports the report selection as CSV', async ({ page, adminUse
     await expect(page.getByRole('heading', { name: 'Broken Cards' })).toBeVisible();
     const link = page.locator('a[href*="broken-cards.csv"]');
     const url = new URL(await link.getAttribute('href'), page.url());
-    const response = await page.request.get(url.href);
+    const response = await csvGet(page, url.href, adminUser.token);
     expect(response.ok()).toBeTruthy();
     const content = await response.text();
     expect(content).toContain(`${broken},Broken CSV fixture,,fixture-list,fixture-lane,cardType-card,`);
     expect(content).not.toContain(healthy);
     expect(content).not.toContain('PRIVATE-CARD-BODY');
-    url.searchParams.set('authToken', user.token);
-    expect((await page.request.get(url.href)).status()).toBe(403);
+    expect((await csvGet(page, url.href, user.token)).status()).toBe(403);
   } finally {
     db.deleteMany('cards', { _id: { $in: [broken, healthy] } });
   }
@@ -122,7 +123,7 @@ test('Cards, Files and Rules reports export metadata CSVs', async ({ page, admin
     for (const { report, expected } of cases) {
       await navigateInApp(page, `/admin/problems/${report}`);
       const link = page.locator(`a[href*="export/${report}.csv"]`);
-      const response = await page.request.get(new URL(await link.getAttribute('href'), page.url()).href);
+      const response = await csvGet(page, new URL(await link.getAttribute('href'), page.url()).href, adminUser.token);
       expect(response.ok()).toBeTruthy();
       const body = await response.text();
       expect(body.split('\r\n')).toContain(expected);
@@ -150,7 +151,7 @@ test('Impersonation and Webhooks reports export metadata CSVs', async ({ page, a
     for (const { report, expected } of cases) {
       await navigateInApp(page, `/admin/problems/${report}`);
       const link = page.locator(`a[href*="export/${report}.csv"]`);
-      const response = await page.request.get(new URL(await link.getAttribute('href'), page.url()).href);
+      const response = await csvGet(page, new URL(await link.getAttribute('href'), page.url()).href, adminUser.token);
       expect(response.ok()).toBeTruthy();
       const body = await response.text();
       expect(body.split('\r\n')).toContain(expected);
@@ -212,21 +213,20 @@ test('Data health CSV exports scan counts and live findings separately', async (
     await navigateInApp(page, '/admin/problems/summary');
     const link = page.locator('.js-data-health-csv');
     const url = new URL(await link.getAttribute('href'), page.url());
-    const csv = await page.request.get(url.href);
+    const csv = await csvGet(page, url.href, adminUser.token);
     expect(csv.ok()).toBeTruthy();
     const body = await csv.text();
     expect(body).toContain(`${at.toISOString()},25,card-parent-gone,0`);
     expect(body).toContain(`${at.toISOString()},25,card-duplicate-number,2`);
     expect(body).not.toContain('PRIVATE-SAMPLE-ID');
-    url.searchParams.set('authToken', user.token);
-    expect((await page.request.get(url.href)).status()).toBe(403);
+    expect((await csvGet(page, url.href, user.token)).status()).toBe(403);
     const findings = page.locator('.js-data-health-finding-csv');
     await findings.locator('summary').click();
     const findingLink = name => findings.locator(`a[data-dataset="data-health-${name}"]`);
     const orphansLink = findingLink('orphan-records');
     await expect(orphansLink).toBeVisible();
     const orphansUrl = new URL(await orphansLink.getAttribute('href'), page.url());
-    const orphans = await page.request.get(orphansUrl.href);
+    const orphans = await csvGet(page, orphansUrl.href, adminUser.token);
     expect(orphans.status()).toBe(200);
     const orphanCsv = await orphans.text();
     for (const id of ['checklist-card-gone', 'comment-card-gone', 'attachment-card-gone']) {
@@ -236,11 +236,10 @@ test('Data health CSV exports scan counts and live findings separately', async (
     expect(orphanCsv).toContain(`comment-wrong-board,${missing}-wrong-board,${cardIds[0]},${missing},${boardId}`);
     expect(orphanCsv).not.toContain(`${missing}-deleted`);
     expect(orphanCsv).not.toContain(`${missing}-live-card`);
-    orphansUrl.searchParams.set('authToken', user.token);
-    expect((await page.request.get(orphansUrl.href)).status()).toBe(403);
+    expect((await csvGet(page, orphansUrl.href, user.token)).status()).toBe(403);
     const referenceLink = findingLink('broken-references');
     const referenceUrl = new URL(await referenceLink.getAttribute('href'), page.url());
-    const references = await page.request.get(referenceUrl.href);
+    const references = await csvGet(page, referenceUrl.href, adminUser.token);
     expect(references.status()).toBe(200);
     const referenceCsv = await references.text();
     expect(referenceCsv).toContain(`card-parent-gone,${cardIds[0]},${cardIds[0]},${boardId},card,${missing}`);
@@ -249,11 +248,10 @@ test('Data health CSV exports scan counts and live findings separately', async (
     expect(referenceCsv).toContain(`checklist-item-other-card,${missing},${cardIds[0]},${boardId},checklist,${missing},${missing}`);
     expect(referenceCsv).not.toContain('PRIVATE ITEM');
     expect(referenceCsv).toContain(`checklist-item-orphan,${missing}-orphan,${cardIds[0]},${boardId},checklist,${missing}-gone,`);
-    referenceUrl.searchParams.set('authToken', user.token);
-    expect((await page.request.get(referenceUrl.href)).status()).toBe(403);
+    expect((await csvGet(page, referenceUrl.href, user.token)).status()).toBe(403);
     const placementLink = findingLink('card-placement');
     const placementUrl = new URL(await placementLink.getAttribute('href'), page.url());
-    const placement = await page.request.get(placementUrl.href);
+    const placement = await csvGet(page, placementUrl.href, adminUser.token);
     expect(placement.status()).toBe(200);
     const placementCsv = await placement.text();
     for (const kind of ['list', 'swimlane']) {
@@ -261,21 +259,19 @@ test('Data health CSV exports scan counts and live findings separately', async (
       expect(placementCsv).toContain(`card-foreign-${kind},${cardIds[1]},${boardId},${missing}-foreign-list,${missing}-foreign-lane,${missing}`);
     }
     expect(placementCsv).not.toContain('=CSV card');
-    placementUrl.searchParams.set('authToken', user.token);
-    expect((await page.request.get(placementUrl.href)).status()).toBe(403);
+    expect((await csvGet(page, placementUrl.href, user.token)).status()).toBe(403);
     const membershipLink = findingLink('board-membership');
     const membershipUrl = new URL(await membershipLink.getAttribute('href'), page.url());
-    const membership = await page.request.get(membershipUrl.href);
+    const membership = await csvGet(page, membershipUrl.href, adminUser.token);
     expect(membership.status()).toBe(200);
     const membershipCsv = await membership.text();
     expect(membershipCsv).toContain(`board-duplicate-member,${boardId},${user.id},2,1,0`);
     expect(membershipCsv).toContain(`board-ghost-member,${boardId},${missing},1,1,1`);
     expect(membershipCsv).not.toContain(user.email);
-    membershipUrl.searchParams.set('authToken', user.token);
-    expect((await page.request.get(membershipUrl.href)).status()).toBe(403);
+    expect((await csvGet(page, membershipUrl.href, user.token)).status()).toBe(403);
     const fieldLink = findingLink('custom-fields');
     const fieldUrl = new URL(await fieldLink.getAttribute('href'), page.url());
-    const fields = await page.request.get(fieldUrl.href);
+    const fields = await csvGet(page, fieldUrl.href, adminUser.token);
     expect(fields.status()).toBe(200);
     const fieldCsv = await fields.text();
     expect(fieldCsv).toContain(`customfield-no-board,${missing}-field-empty,,`);
@@ -284,11 +280,10 @@ test('Data health CSV exports scan counts and live findings separately', async (
     expect(fieldCsv).toContain(`card-dead-field-values,${missing}-field-deleted,${boardId},${cardIds[0]}`);
     expect(fieldCsv).not.toContain(`card-dead-field-values,${missing}-field-mixed`);
     expect(fieldCsv).not.toMatch(/PRIVATE FIELD VALUE|VALID FIELD VALUE/);
-    fieldUrl.searchParams.set('authToken', user.token);
-    expect((await page.request.get(fieldUrl.href)).status()).toBe(403);
+    expect((await csvGet(page, fieldUrl.href, user.token)).status()).toBe(403);
     const structureLink = findingLink('board-structure');
     const structureUrl = new URL(await structureLink.getAttribute('href'), page.url());
-    const structure = await page.request.get(structureUrl.href);
+    const structure = await csvGet(page, structureUrl.href, adminUser.token);
     expect(structure.status()).toBe(200);
     const structureCsv = await structure.text();
     expect(structureCsv).toContain(`swimlane-no-board,swimlane,${missing}-foreign-lane,${missing}`);
@@ -297,29 +292,26 @@ test('Data health CSV exports scan counts and live findings separately', async (
     expect(structureCsv).toContain(`list-foreign-swimlane,list,${missing}-foreign-bound,${boardId},${missing}-foreign-lane,${missing}`);
     expect(structureCsv).toContain(`sort-not-a-number,list,${missing}-bound,${boardId}`);
     expect(structureCsv).toContain(`card-no-archived-flag,card,${missing}-no-archive,${boardId}`);
-    structureUrl.searchParams.set('authToken', user.token);
-    expect((await page.request.get(structureUrl.href)).status()).toBe(403);
+    expect((await csvGet(page, structureUrl.href, user.token)).status()).toBe(403);
     const emailLink = findingLink('duplicate-email');
     const emailUrl = new URL(await emailLink.getAttribute('href'), page.url());
-    const emails = await page.request.get(emailUrl.href);
+    const emails = await csvGet(page, emailUrl.href, adminUser.token);
     expect(emails.status()).toBe(200);
     const emailCsv = await emails.text();
     expect(emailCsv).toMatch(new RegExp(`${missing}-user-[ab],${missing}-user-[ab]`));
     expect(emailCsv.toLowerCase()).not.toContain(`${missing}@example.invalid`);
-    emailUrl.searchParams.set('authToken', user.token);
-    expect((await page.request.get(emailUrl.href)).status()).toBe(403);
+    expect((await csvGet(page, emailUrl.href, user.token)).status()).toBe(403);
     for (const [dataset, expected] of [
       ['board-no-admin', [`${boardId},CSV board`]],
       ['card-duplicate-number', cardIds.map(id => `${boardId},CSV board,17,${id},'=CSV card`)],
     ]) {
       const detail = page.locator(`.js-data-health-detail-csv[href*="data-health-${dataset}.csv"]`);
       const detailUrl = new URL(await detail.getAttribute('href'), page.url());
-      const result = await page.request.get(detailUrl.href);
+      const result = await csvGet(page, detailUrl.href, adminUser.token);
       expect(result.ok()).toBeTruthy();
       const lines = (await result.text()).split('\r\n');
       for (const row of expected) expect(lines).toContain(row);
-      detailUrl.searchParams.set('authToken', user.token);
-      expect((await page.request.get(detailUrl.href)).status()).toBe(403);
+      expect((await csvGet(page, detailUrl.href, user.token)).status()).toBe(403);
     }
   } finally {
     db.deleteMany('attachments', { 'meta.boardId': boardId });
@@ -361,15 +353,14 @@ test('Sign-in refusals CSV summarizes counts without account names or addresses'
     await loginWithToken(page, adminUser.id, adminUser.token);
     await navigateInApp(page, '/admin/problems/summary');
     const url = new URL(await page.locator('.js-login-refusals-csv').getAttribute('href'), page.url());
-    const csv = await page.request.get(url.href);
+    const csv = await csvGet(page, url.href, adminUser.token);
     expect(csv.ok()).toBeTruthy();
     const body = await csv.text();
     const row = body.split('\r\n').find(line => line.startsWith('bad-password,'));
     expect(Number(row.split(',')[1])).toBeGreaterThanOrEqual(12);
     expect(body).not.toContain('PRIVATE-REFUSAL-NAME');
     expect(body).not.toContain('192.0.2.11');
-    url.searchParams.set('authToken', user.token);
-    expect((await page.request.get(url.href)).status()).toBe(403);
+    expect((await csvGet(page, url.href, user.token)).status()).toBe(403);
   } finally { db.deleteMany('eventlog', { _id: { $in: [`${id}-first`, `${id}-second`] } }); }
 });
 
@@ -383,13 +374,12 @@ test('Backup history exports run metadata as CSV', async ({ page, adminUser, use
     await navigateInApp(page, '/admin/problems/backup');
     const link = page.locator('.js-backup-runs-csv');
     const url = new URL(await link.getAttribute('href'), page.url());
-    const response = await page.request.get(url.href);
+    const response = await csvGet(page, url.href, adminUser.token);
     expect(response.ok()).toBeTruthy();
     const body = await response.text();
     expect(body).toContain(`${id},${startedAt.toISOString()},,scheduled,,filesystem,failed,,`);
     expect(body).not.toContain('PRIVATE-BACKUP');
-    url.searchParams.set('authToken', user.token);
-    expect((await page.request.get(url.href)).status()).toBe(403);
+    expect((await csvGet(page, url.href, user.token)).status()).toBe(403);
   } finally { db.deleteOne('backupRuns', { _id: id }); }
 });
 
@@ -407,23 +397,21 @@ test('API usage exports counts grouped by endpoint as CSV', async ({ page, admin
     await navigateInApp(page, '/admin/problems/api');
     const link = page.locator('a[href*="api-usage.csv"]');
     const url = new URL(await link.getAttribute('href'), page.url());
-    const response = await page.request.get(url.href);
+    const response = await csvGet(page, url.href, adminUser.token);
     expect(response.ok()).toBeTruthy();
     const body = await response.text();
     expect(body).toContain(`${endpoint},12,${firstAt.toISOString()},${at.toISOString()}`);
     expect(body).not.toContain('PRIVATE-API-USER');
-    url.searchParams.set('authToken', user.token);
-    expect((await page.request.get(url.href)).status()).toBe(403);
+    expect((await csvGet(page, url.href, user.token)).status()).toBe(403);
     const detailLink = page.locator('a[data-dataset="api-usage-details"]');
     await expect(detailLink).toBeVisible();
     const detailUrl = new URL(await detailLink.getAttribute('href'), page.url());
-    const details = await page.request.get(detailUrl.href);
+    const details = await csvGet(page, detailUrl.href, adminUser.token);
     expect(details.ok()).toBeTruthy();
     const detailCsv = await details.text();
     expect(detailCsv).toContain(`PRIVATE-API-USER,${endpoint},5,${firstAt.toISOString()},${firstAt.toISOString()},203.0.113.201`);
     expect(detailCsv).not.toContain('PRIVATE-API-DETAIL');
-    detailUrl.searchParams.set('authToken', user.token);
-    expect((await page.request.get(detailUrl.href)).status()).toBe(403);
+    expect((await csvGet(page, detailUrl.href, user.token)).status()).toBe(403);
   } finally { db.deleteMany('eventlog', { _id: { $in: [`${id}-a`, `${id}-b`] } }); }
 });
 
@@ -442,13 +430,12 @@ test('Security CSV summary groups findings without account or address details', 
     const link = page.locator('a[data-dataset="security-events"]');
     await expect(link).toBeVisible();
     const url = new URL(await link.getAttribute('href'), page.url());
-    const response = await page.request.get(url.href);
+    const response = await csvGet(page, url.href, adminUser.token);
     expect(response.ok()).toBeTruthy();
     const body = await response.text();
     expect(body).toContain(`HistoryIntegrity,${id},low,2,10,${at.toISOString()},${at.toISOString()}`);
     expect(body).not.toMatch(/PRIVATE-SECURITY|203\.0\.113\.199/);
-    url.searchParams.set('authToken', user.token);
-    expect((await page.request.get(url.href)).status()).toBe(403);
+    expect((await csvGet(page, url.href, user.token)).status()).toBe(403);
   } finally {
     db.deleteMany('eventlog', { _id: { $in: [`${id}-first`, `${id}-second`] } });
   }
@@ -467,13 +454,12 @@ test('Speed CSV groups slow requests by kind and category', async ({ page, admin
     await navigateInApp(page, '/admin/problems/speed');
     const link = page.locator('a[href*="speed-events.csv"]');
     const url = new URL(await link.getAttribute('href'), page.url());
-    const response = await page.request.get(url.href);
+    const response = await csvGet(page, url.href, adminUser.token);
     expect(response.ok()).toBeTruthy();
     const body = await response.text();
     expect(body).toContain(`SlowRequest,${category},low,2,12,${at.toISOString()},${at.toISOString()}`);
     expect(body).not.toContain('PRIVATE-SPEED-DETAIL');
-    url.searchParams.set('authToken', user.token);
-    expect((await page.request.get(url.href)).status()).toBe(403);
+    expect((await csvGet(page, url.href, user.token)).status()).toBe(403);
   } finally { db.deleteMany('eventlog', { _id: { $in: [`${id}-legacy`, `${id}-current`] } }); }
 });
 
@@ -498,7 +484,7 @@ test('Resource and email reports export event breakdowns as CSVs', async ({ page
     for (const { pane, stream, kind } of reports) {
       await navigateInApp(page, `/admin/problems/${pane}`);
       const link = page.locator(`a[href*="${stream}-events.csv"]`);
-      const response = await page.request.get(new URL(await link.getAttribute('href'), page.url()).href);
+      const response = await csvGet(page, new URL(await link.getAttribute('href'), page.url()).href, adminUser.token);
       expect(response.ok()).toBeTruthy();
       const body = await response.text();
       expect(body).toContain(`${kind},csv-fixture,warning,1,3,${at.toISOString()},${at.toISOString()}`);
@@ -507,14 +493,13 @@ test('Resource and email reports export event breakdowns as CSVs', async ({ page
         const snapshotLink = page.locator(`a[data-dataset="${stream}-current"]`);
         await expect(snapshotLink).toBeVisible();
         const url = new URL(await snapshotLink.getAttribute('href'), page.url());
-        const snapshot = await page.request.get(url.href);
+        const snapshot = await csvGet(page, url.href, adminUser.token);
         expect(snapshot.status()).toBe(200);
         const [header, firstRow] = (await snapshot.text()).trim().split('\r\n');
         expect(header).toContain({ cpu: 'exported at,CPU percent,cores', ram: 'exported at,RAM percent,RAM used bytes',
           disk: 'exported at,path,roles,used percent' }[stream]);
         if (stream !== 'disk' || firstRow) expect(firstRow).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-        url.searchParams.set('authToken', user.token);
-        expect((await page.request.get(url.href)).status()).toBe(403);
+        expect((await csvGet(page, url.href, user.token)).status()).toBe(403);
       }
     }
   } finally { db.deleteMany('eventlog', { _id: { $in: reports.map(({ stream }) => `${id}-${stream}`) } }); }

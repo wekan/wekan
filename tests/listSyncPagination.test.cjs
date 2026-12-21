@@ -3,6 +3,7 @@ const {test}=require('node:test');const assert=require('node:assert/strict');con
 function harness(responses){
  const calls=[];const context={URL,Buffer,AbortController,setTimeout,clearTimeout,process:{env:{}},...require('../models/lib/listSyncIssueDetails.js'),
     ...require('../models/lib/jiraVotes.js'),
+    ...require('../models/lib/jiraImportVisibility.js'),
  // SyncBleed: every request goes through the SSRF guard; stub it in its place.
  fetchSafe:async(url,options)=>{calls.push({url,options});const response=responses.shift();if(!response)throw new Error('Unexpected request');if(response.error)throw new Error(response.error);return {ok:(response.status || 200) < 400,status:response.status || 200,headers:new Headers(response.headers),json:async()=>response.body};}};
  vm.createContext(context);vm.runInContext(fs.readFileSync('server/lib/listSyncFetch.js','utf8').replace(/^import .*$/gm,'').replace(/export /g,''),context);
@@ -10,13 +11,13 @@ function harness(responses){
 }
 const config={url:'https://tracker.example',projectKey:'team/project'};const credential={username:'test',token:'test-token'};
 test('Jira fetches all offset pages using the actual returned count',async()=>{
- const {context,calls}=harness([{body:{startAt:0,total:3,issues:[{key:'A'}]}},{body:{startAt:1,total:3,issues:[{key:'B'},{key:'C'}]}}]);
+ const {context,calls}=harness([{body:{startAt:0,total:3,issues:[{key:'A',fields:{security:null}}]}},{body:{startAt:1,total:3,issues:[{key:'B',fields:{security:null}},{key:'C',fields:{security:null}}]}}]);
  const result=await context.fetchJiraIssues(config,credential);
- assert.equal(result.issues.length,3);assert.match(calls[1].url,/startAt=1$/);
+ assert.equal(result.issues.length,3);assert.equal(new URL(calls[1].url).searchParams.get('startAt'),'1');
 });
 test('Jira rejects incomplete, inconsistent or malformed later pages',async()=>{
- for(const second of [{startAt:1,total:2,issues:[]},{startAt:0,total:2,issues:[{key:'B'}]},{startAt:1,total:3,issues:[{key:'B'}]},{}]){
-  const {context}=harness([{body:{startAt:0,total:2,issues:[{key:'A'}]}},{body:second}]);
+ for(const second of [{startAt:1,total:2,issues:[]},{startAt:0,total:2,issues:[{key:'B',fields:{security:null}}]},{startAt:1,total:3,issues:[{key:'B',fields:{security:null}}]},{}]){
+  const {context}=harness([{body:{startAt:0,total:2,issues:[{key:'A',fields:{security:null}}]}},{body:second}]);
   await assert.rejects(context.fetchJiraIssues(config,credential),/pagination/);
  }
  const {context}=harness([{body:{startAt:0,total:0,issues:[]}}]);
@@ -60,7 +61,7 @@ test('advertised array totals cannot silently truncate when next links are missi
 });
 
 test('Jira Cloud uses enhanced search, explicit fields and opaque page tokens',async()=>{
- const {context,calls}=harness([{body:{issues:[{key:'A'}],isLast:false,nextPageToken:'a+/= &b'}},{body:{issues:[{key:'B'}],isLast:true}}]);
+ const {context,calls}=harness([{body:{issues:[{key:'A',fields:{security:null}}],isLast:false,nextPageToken:'a+/= &b'}},{body:{issues:[{key:'B',fields:{security:null}}],isLast:true}}]);
  const result=await context.fetchJiraIssues({...config,url:'https://team.atlassian.net'},credential);
  assert.equal(result.issues.length,2);
  const first=new URL(calls[0].url),second=new URL(calls[1].url);
@@ -83,9 +84,9 @@ test('Jira Cloud refuses missing termination metadata and repeating tokens',asyn
 test('Jira Cloud and Data Center Sync reject duplicate and missing issue keys across pages', async () => {
   for (const cloud of [false, true]) {
     const source = cloud ? { ...config, url: 'https://team.atlassian.net' } : config;
-    const first = { issues: [{ key: 'A' }], startAt: 0, total: 2, isLast: false, nextPageToken: 'next' };
+    const first = { issues: [{ key: 'A', fields: { security: null } }], startAt: 0, total: 2, isLast: false, nextPageToken: 'next' };
     for (const issue of [{ key: 'A' }, {}, { key: ' ' }]) {
-      const second = { issues: [issue], startAt: 1, total: 2, isLast: true };
+      const second = { issues: [issue && { ...issue, fields: { security: null } }], startAt: 1, total: 2, isLast: true };
       const { context, calls } = harness([{ body: first }, { body: second }]);
       await assert.rejects(context.fetchJiraIssues(source, credential), /Invalid or repeated Jira issue key/);
       assert.equal(calls.length, 2);
@@ -96,8 +97,8 @@ test('Jira Cloud and Data Center Sync reject duplicate and missing issue keys ac
 test('Jira Cloud and Data Center Sync reject a repeated issue ID under a different key', async () => {
   for (const url of ['https://team.atlassian.net', config.url]) {
     const { context, calls } = harness([
-      { body: { issues: [{ id: '42', key: 'A' }], startAt: 0, total: 2, isLast: false, nextPageToken: 'next' } },
-      { body: { issues: [{ id: 42, key: 'B' }], startAt: 1, total: 2, isLast: true } },
+      { body: { issues: [{ id: '42', key: 'A', fields: { security: null } }], startAt: 0, total: 2, isLast: false, nextPageToken: 'next' } },
+      { body: { issues: [{ id: 42, key: 'B', fields: { security: null } }], startAt: 1, total: 2, isLast: true } },
     ]);
     await assert.rejects(context.fetchJiraIssues({ ...config, url }, credential), /Repeated Jira issue ID/);
     assert.equal(calls.length, 2);

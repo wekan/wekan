@@ -55,6 +55,14 @@ sources of the format.
 | --- | --- | --- |
 | [Trello](./Trello/README.md) | Board JSON (Menu → More → Print and Export → Export JSON) | Trello board JSON |
 | [Jira](./Jira/README.md) | Issue-search JSON (`GET /rest/api/3/search/jql?fields=*all`) | Jira issues JSON |
+| [Jira PostgreSQL (Data Center 12.0.0)](./Jira/README.md#import-a-jira-data-center-database-snapshot) | Admin-only import from a server-configured read-only PostgreSQL connection | — |
+| [Jira CSV](./Jira/README.md) | Jira CSV issue view | Jira CSV |
+| [Jira Excel CSV](./Jira/README.md) | Jira Excel CSV issue view | Jira Excel CSV |
+| [Jira (.xml)](./Jira/README.md) | Jira Data Center issue-navigator XML | Jira-style issue-navigator XML |
+| [Jira (.html)](./Jira/README.md) | Jira issue-table HTML | Jira issue-table HTML |
+| [Jira (.doc)](./Jira/README.md) | Jira full-content / Word HTML view | Jira full-content Word HTML |
+| [Jira issues (.rss)](./Jira/README.md) | Jira issue RSS feed | Jira issue RSS feed |
+| [Jira comments (.rss)](./Jira/README.md) | Jira comment RSS feed | Jira comment RSS feed |
 | [Asana](./Asana/README.md) | Tasks export JSON | Asana tasks JSON |
 | [Zenkit](./ZenKit/README.md) | List export JSON | Zenkit list JSON |
 | [Microsoft Planner](./Microsoft-Planner/README.md) | The Excel workbook from *Export as Excel* (classic: *Export plan to Excel*) | Planner Excel workbook (`.xlsx`) |

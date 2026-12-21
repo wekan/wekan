@@ -167,14 +167,28 @@ test('every value compiled into a RegExp is escaped, or the site is reviewed', (
       if (file === 'models/lib/listSyncSourceIdentity.js' &&
           source.split('\n')[line - 1] ===
             '  return pattern && new RegExp(pattern).test(originalKey) ? originalKey : sourceKey;') {
-        // The helper escapes the key prefix and appends a fixed provider suffix.
+        // The helper escapes the key prefix and appends either a fixed provider
+        // suffix or a numeric suffix after one of two fixed Redmine axes.
         assert.match(source, /const pattern = originalKey && mappedListSourceKeyPattern\(sourceKey\);/);
         assert.match(source, /RegExp\.escape\(prefix\) \+ '\/' \+ suffix/);
-        assert.match(source, /const suffix = mappedListKeySuffixes\.get\(source\.type\);/);
+        assert.ok(source.includes("const axis = source.type === 'redmineapi' && source.projectKey.match(/\\/(tracker-|priority-)/);"));
+        assert.ok(source.includes("const suffix = axis ? axis[1] + '[1-9][0-9]{0,14}' : mappedListKeySuffixes.get(source.type);"));
         const suffixes = source.match(/const mappedListKeySuffixes = new Map\(\[\n([\s\S]+?)\n\]\);/)[1];
         for (const entry of suffixes.split('\n').filter(row => !row.trimStart().startsWith('//'))) {
           assert.match(entry, /^  \['[a-z]+', (?:'[^']+'|"[^"]+")\],$/);
         }
+        continue;
+      }
+      if (file === 'server/methods/listSync.js' &&
+          source.split('\n')[line - 1].includes('new RegExp(redmineOverlapPattern(')) {
+        const helperStart = source.indexOf('function redmineOverlapPattern(');
+        const helperEnd = source.indexOf('\nfunction notionBoardSyncOverlapPattern(', helperStart);
+        const helper = source.slice(helperStart, helperEnd);
+        assert.match(helper, /escapeRegExp\(project\)/);
+        assert.match(helper, /escapeRegExp\(scope\)/);
+        assert.match(helper, /const other = \['', 'tracker-', 'priority-'\]/);
+        assert.match(helper, /\.map\(prefix => prefix \+ '\[0-9\]\+'\)\.join\('\|'\)/);
+        assert.match(source, /const escapeRegExp = value => String\(value\)\.replace\(\/\[\.\*\+\?\^\$\{\}\(\)\|\[\\\]\\\\\]\/g, '\\\\\$&'\);/);
         continue;
       }
       // Markdown-it reuses the fixed Jira attachment pattern with a sticky flag.

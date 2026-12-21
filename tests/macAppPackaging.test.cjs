@@ -54,8 +54,8 @@ test('a failed image copy detaches before cleanup and keeps a busy volume intact
     try {
       const result = spawnSync('bash', ['-c', `
         set -eu
-        scratch="$1"
-        busy="$2"
+        scratch="$TEST_SCRATCH"
+        busy="$TEST_BUSY"
         mkdir "$scratch/layout"
         hdiutil() {
           echo "$1"
@@ -66,7 +66,7 @@ test('a failed image copy detaches before cleanup and keeps a busy volume intact
         ditto() { return 1; }
         ${cleanup}
         ${copy}
-      `, 'test', scratch, String(busy)], { encoding: 'utf8' });
+      `], { encoding: 'utf8', env: { ...process.env, TEST_SCRATCH: scratch, TEST_BUSY: String(busy) } });
       assert.notEqual(result.status, 0);
       assert.equal(result.stdout.trim(), 'create\nattach\ndetach');
       assert.equal(existsSync(scratch), busy);

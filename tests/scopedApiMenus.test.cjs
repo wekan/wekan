@@ -59,7 +59,10 @@ for (const scope of [{}, { listId: 'list' }, { swimlaneId: 'lane' }, { cardId: '
     const ui = menus();
     const target = { boardId: 'board', ...scope };
     ui.show(scope);
-    assert.deepEqual(ui.helpers.scopedApiServices(), services.BOARD_API_IMPORT_SERVICES);
+    const visibleImports = services.BOARD_API_IMPORT_SERVICES.filter(service => !service.adminOnly);
+    assert.deepEqual(ui.helpers.scopedApiServices(), visibleImports);
+    assert.ok(ui.helpers.scopedApiServices().every(service => !service.adminOnly),
+      'admin-only imports are not offered from board menus');
     const credentials = { token: 'fixture' };
     assert.deepEqual(await ui.load('jira', credentials), { target,
       doc: { scopedApiSource: 'jira', scopedApiDocument: [] } });

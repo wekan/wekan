@@ -29,18 +29,23 @@ test('Recovery shows paged Sync diagnostics and denies non-administrators', asyn
     const panel = page.locator('.sync-recovery-reports');
     const eventsLink = page.locator('a[href*="recovery-events.csv"]');
     const eventsUrl = new URL(await eventsLink.getAttribute('href'), page.url());
-    const eventsCsv = await page.request.get(eventsUrl.href);
+    const eventsCsv = await page.request.get(eventsUrl.href, {
+      headers: { Authorization: `Bearer ${adminUser.token}` },
+    });
     expect(eventsCsv.ok()).toBeTruthy();
     const eventsBody = await eventsCsv.text();
     expect(eventsBody.split('\r\n').find(row => row.startsWith(`${listId},`)))
       .toContain(',import-warnings,,warning,import:openproject,no,no,diagnostic-board');
     expect(eventsBody).not.toContain('PRIVATE-RECOVERY');
-    eventsUrl.searchParams.set('authToken', user.token);
-    expect((await page.request.get(eventsUrl.href)).status()).toBe(403);
+    expect((await page.request.get(eventsUrl.href, {
+      headers: { Authorization: `Bearer ${user.token}` },
+    })).status()).toBe(403);
     await expect(panel).toContainText('Sync run diagnostics');
     const href = await panel.getByRole('link', { name: 'Export CSV' }).getAttribute('href');
     const csvUrl = new URL(href, page.url());
-    const csv = await page.request.get(csvUrl.href);
+    const csv = await page.request.get(csvUrl.href, {
+      headers: { Authorization: `Bearer ${adminUser.token}` },
+    });
     expect(csv.ok()).toBeTruthy();
     expect(csv.headers()['content-type']).toContain('text/csv');
     const body = await csv.text();
@@ -49,8 +54,9 @@ test('Recovery shows paged Sync diagnostics and denies non-administrators', asyn
     expect(body).not.toContain(`${listId}-old`);
     expect(body).not.toContain('PRIVATE-TOKEN');
     expect(body).not.toContain('/<script>extension');
-    csvUrl.searchParams.set('authToken', user.token);
-    expect((await page.request.get(csvUrl.href)).status()).toBe(403);
+    expect((await page.request.get(csvUrl.href, {
+      headers: { Authorization: `Bearer ${user.token}` },
+    })).status()).toBe(403);
     await panel.locator('.js-table-page-search').fill(listId);
     await panel.locator('.js-table-page-search').press('Enter');
     await expect(panel.locator('tbody tr')).toHaveCount(10);

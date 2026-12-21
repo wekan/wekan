@@ -1236,7 +1236,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       const relationBody = request.url.endsWith('/relations') ? JSON.parse(body) : undefined;
       const result = relationBody ? { _type: 'Relation', id: 101, ...relationBody,
         _links: { ...relationBody._links, from: { href: request.url.slice(0, -'/relations'.length) } } } : {
-        _type: 'WorkPackage', ...sourceTimes, storyPoints: JSON.parse(body).storyPoints, customField46: JSON.parse(body).customField46, customField48: JSON.parse(body).customField48, id: 20 + calls.filter(call => call.method === 'POST' && call.path === '/api/v3/projects/7/work_packages').length, _links: {
+        _type: 'WorkPackage', ...sourceTimes, ...JSON.parse(body), id: 20 + calls.filter(call => call.method === 'POST' && call.path === '/api/v3/projects/7/work_packages').length, _links: {
           project: { href: '/api/v3/projects/7' }, author: JSON.parse(body)._links?.author, status: JSON.parse(body)._links?.status, customField47: JSON.parse(body)._links?.customField47,
           budget: JSON.parse(body)._links?.budget, categories: JSON.parse(body)._links?.categories, projectPhase: JSON.parse(body)._links?.projectPhase,
           customField45: JSON.parse(body)._links?.customField45,
@@ -1405,8 +1405,8 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       ...(scope === 'card' ? [
         { path: '/api/v3/projects/7/budgets', method: 'GET' },
         { path: '/api/v3/workspaces/7/available_assignees?offset=1&pageSize=100', method: 'GET' },
-        { path: allowedPrincipals, method: 'GET' },
       ] : []),
+      { path: allowedPrincipals, method: 'GET' },
       ...[...(scope === 'card' ? ['/form', '/form', '/form'] : []), ''].map(suffix => ({
         path: '/api/v3/projects/7/work_packages' + suffix, method: 'POST', body: {
           subject: 'Alpha Card', ...(isMilestone ? { date: '2026-12-09' } : dateRange),
@@ -1555,11 +1555,19 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
           resolution: { required: true, operations: ['set'], allowedValues: [{ id: '18', name: 'Fixed' }] },
         } }] });
       }
-      if (url.pathname === '/rest/api/2/issue/PROJ-9' && url.searchParams.get('fields') === 'project,customfield_10700,customfield_10800,customfield_10900') {
-        return json(200, { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, customfield_10700: 'PO-42', customfield_10800: [{ id: '90' }], customfield_10900: '+Ready+\n\nSecond line' } });
+      if (url.pathname === '/rest/api/2/issue/PROJ-9' && url.searchParams.has('fields')) {
+        return json(200, { id: '101', key: 'PROJ-9', fields: {
+          project: { key: 'PROJ' }, customfield_10700: 'PO-42', customfield_10800: [{ id: '90' }],
+          customfield_10900: '+Ready+\n\nSecond line', priority: { id: '2' },
+          timetracking: { originalEstimate: '90m' }, duedate: '2026-12-09',
+          assignee: { name: 'jira-assignee' }, reporter: { name: 'jira-reporter' },
+          description: '{panel:title=Review}\n{color:red}Review *Warning* [now|https://example.test/guide] with {{--help}}{color}. +Underline+ H~2~O x^2^ ??Handbook??\n{panel}',
+          customfield_10400: '2026-12-07', customfield_10600: 0,
+          fixVersions: [{ id: '4' }, { id: '41' }], components: [{ id: '6' }],
+        } });
       }
-      if (url.pathname === '/rest/api/2/issue/PROJ-9' && url.searchParams.get('fields') === 'fixVersions') {
-        return json(200, { key: 'PROJ-9', fields: { fixVersions: [{ id: '4' }, { id: '41' }] } });
+      if (url.pathname === '/rest/api/2/issue/PROJ-10' && url.searchParams.get('fields') === 'project,parent') {
+        return json(200, { id: '102', key: 'PROJ-10', fields: { project: { key: 'PROJ' }, parent: { key: 'PROJ-9' } } });
       }
       if (url.pathname === '/rest/api/2/version/41') return json(200, versions.find(version => version.id === '41'));
       if (url.pathname === '/rest/api/2/issue/createmeta/FIRST/issuetypes') {
@@ -1771,7 +1779,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
           ...(includeDescription ? { customfield_10700: 'PO-42', customfield_10800: [{ id: '90' }], customfield_10900: '+Ready+\n\nSecond line', assignee: { name: 'jira-assignee' }, reporter: { name: 'jira-reporter' }, description: '{panel:title=Review}\n{color:red}Review *Warning* [now|https://example.test/guide] with {{--help}}{color}. +Underline+ H~2~O x^2^ ??Handbook??\n{panel}' } : {}),
           ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', components: [{ id: '6' }], priority: { id: '2' }, fixVersions: [{ id: '4' }, { id: '41' }], customfield_10600: 0, timetracking: { originalEstimate: '90m' } } : {}) } } },
       ...(includeDescription ? [
-        { path: '/rest/api/2/issue/PROJ-9?fields=project,customfield_10700,customfield_10800,customfield_10900', method: 'GET', auth: 'Bearer test-token' },
+        { path: '/rest/api/2/issue/PROJ-9?fields=project,customfield_10700,customfield_10800,customfield_10900,priority,timetracking,duedate,assignee,reporter,description,customfield_10400,customfield_10600,fixVersions,components', method: 'GET', auth: 'Bearer test-token' },
         { path: '/rest/api/2/issue/PROJ-9/comment', method: 'POST', auth: 'Bearer test-token', body: { body: 'Ready to +review+' } },
         { path: '/rest/api/2/issue/PROJ-9/remotelink', method: 'POST', auth: 'Bearer test-token', body: webLink },
         { path: '/rest/api/2/issue/PROJ-9/remotelink/36', method: 'GET', auth: 'Bearer test-token' },
@@ -1784,13 +1792,14 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
         { path: '/rest/api/2/issue/101?fields=status,project', method: 'GET', auth: 'Bearer test-token' },
         { path: '/rest/api/2/issue/101/transitions', method: 'POST', auth: 'Bearer test-token', body: { transition: { id: '21' }, fields: { resolution: { id: '18' } } } },
         { path: '/rest/api/2/issue/101?fields=status,project,resolution', method: 'GET', auth: 'Bearer test-token' },
-        { path: '/rest/api/2/issue/PROJ-9?fields=fixVersions', method: 'GET', auth: 'Bearer test-token' },
+        { path: '/rest/api/2/issue/PROJ-9?fields=project,fixVersions', method: 'GET', auth: 'Bearer test-token' },
         { path: '/rest/api/2/version/41', method: 'GET', auth: 'Bearer test-token' },
         { path: '/rest/api/2/version/41', method: 'PUT', auth: 'Bearer test-token', body: { archived: true } },
       ] : []),
       ...(listExport ? [
         { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
           body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10001' }, summary: 'Beta Card', parent: { key: 'PROJ-9' } } } },
+        { path: '/rest/api/2/issue/PROJ-10?fields=project,parent', method: 'GET', auth: 'Bearer test-token' },
         { path: '/rest/api/2/issueLinkType', method: 'GET', auth: 'Bearer test-token' },
         { path: '/rest/api/2/issueLink', method: 'POST', auth: 'Bearer test-token',
           body: { type: { id: '18' }, inwardIssue: { key: 'PROJ-9' }, outwardIssue: { key: 'PROJ-10' } } },

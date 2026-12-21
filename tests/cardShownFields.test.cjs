@@ -205,8 +205,15 @@ test('the popup: high enough, moved and maximized, no tick animates on opening i
   assert.match(css, /\.card-settings-inline \.card-field-order-toggle\.is-animating \.materialCheckBox \{ transition: 0\.2s; \}/);
   assert.ok(!read('client/components/sidebar/sidebar.css').includes('.card-settings-sections'), 'negative: the pane\'s rules are gone');
   // A board-wide checkbox animates when clicked too, and only that one.
-  assert.match(read('client/components/sidebar/sidebar.js'), /'click \.card-field-order-toggle'\(evt, tpl\) \{\n\s+const cell = evt\.currentTarget\.closest\('\.js-card-field-order-row'\);\n\s+if \(cell\) tpl\.animating\.set\(`\$\{cell\.dataset\.key\}:\$\{cell\.dataset\.side\}`\);/);
   const js = read('client/components/sidebar/sidebar.js');
+  const clickAt = js.indexOf("'click .card-field-order-toggle'(evt, tpl) {");
+  const clickEnd = js.indexOf('\n  },', clickAt);
+  assert.ok(clickAt >= 0 && clickEnd > clickAt, 'board-wide checkbox handler is missing');
+  const clickHandler = js.slice(clickAt, clickEnd);
+  const updateAt = clickHandler.indexOf('updateCardSettingsToggleImmediately(evt.currentTarget);');
+  const rowAt = clickHandler.indexOf("evt.currentTarget.closest('.js-card-field-order-row')");
+  const animateAt = clickHandler.indexOf('tpl.animating.set(`${cell.dataset.key}:${cell.dataset.side}`);');
+  assert.ok(updateAt >= 0 && rowAt > updateAt && animateAt > rowAt, 'only the clicked board checkbox updates and animates its row');
   // Opening or closing a hamburger's panel animates nothing (2026-10-28:
   // there is no Show switch any more - both sides are panes).
   assert.match(js, /function togglePanel\(tpl, key\) \{\n\s+tpl\.animating\.set\(null\);/, 'opening a panel animates nothing');

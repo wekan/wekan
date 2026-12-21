@@ -103,7 +103,8 @@ test('each launcher generates scoped Docker grants and an opt-out', () => {
           const read = file => spawnSync('/usr/bin/sandbox-exec',
             ['-f', mockProfilePath, '/bin/cat', file], { encoding: 'utf8' });
           const write = file => spawnSync('/usr/bin/sandbox-exec',
-            ['-f', mockProfilePath, '/bin/sh', '-c', 'printf updated > "$1"', 'probe', file], { encoding: 'utf8' });
+            ['-f', mockProfilePath, '/bin/sh', '-c', 'printf updated > "$OUTPUT_FILE"'],
+            { encoding: 'utf8', env: { ...process.env, OUTPUT_FILE: file } });
           assert.strictEqual(read(mockSettings).status === 0, enabled, `${name}: settings read`);
           assert.strictEqual(write(mockSettings).status === 0, enabled, `${name}: settings write`);
           assert.strictEqual(fs.readFileSync(mockSettings, 'utf8'), enabled ? 'updated' : 'fixture');

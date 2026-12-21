@@ -19,7 +19,7 @@ fixes work: the current, unpatched application passes those tests too.
 
 Followed the root [AGENTS.md](../../../AGENTS.md), the relevant test/build functions
 in [build.sh](../../../build.sh), and the
-[sandbox instructions](../Sandboxes/vscodium/README.md). In particular:
+[sandbox instructions](../Sandboxes/Linux/README.md). In particular:
 
 - Read actual source, including callers, templates, model mutations, global
   accessibility transformations and existing tests; did not treat the report as

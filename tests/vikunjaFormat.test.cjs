@@ -376,7 +376,7 @@ async function main() {
     assert.equal(typeof formatters.vikunja, 'function');
     const imp = read('models/import.js');
     // Later formats parsed before sanitizing (Plane) follow in the same condition.
-    assert.match(imp, /importSource === 'opml' \|\| importSource === 'vikunja'(?: \|\| importSource === '[a-z]+')* \? board/);
+    assert.match(imp, /if \(!parseFirst\) board = sanitizeImported\(board, importSource, this\);/);
     assert.match(imp, /case 'vikunja':[\s\S]*?check\(board, Match\.OneOf\(Object, String\)\);[\s\S]*?readVikunjaImport\(importedBoard\);\s*importedBoard = EXTERNAL_PARSERS\.vikunja\(importedBoard\);[\s\S]*?sanitizeImported\(importedBoard, 'vikunja', this\);\s*creator = new KanboardCreator\(data, 'vikunja'\);/);
     // The bytes of each format are made in server/lib/renderExternalExport.js,
     // shared by the board export route and "Export all boards".

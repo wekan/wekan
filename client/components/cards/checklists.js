@@ -974,7 +974,7 @@ function registerChecklistDate(kind, badge, add, picker) {
   const isStart = kind === 'start';
   const field = isStart ? 'startAt' : 'dueAt';
   const popup = isStart ? 'editChecklistStartDate' : 'editChecklistDueDate';
-  const titleKey = isStart ? 'editCardStartDatePopup-title' : 'editCardDueDatePopup-title';
+  const titleKey = isStart ? 'card-start' : 'card-due';
 
   badge.onCreated(function () {
     this.date = new ReactiveVar();

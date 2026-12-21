@@ -4044,11 +4044,11 @@ Template.cardSettingsInline.events({
     const id = item && item.dataset.id;
     const side = item && item.dataset.side;
     if (!id || !(Utils.canModifyBoard && Utils.canModifyBoard())) return;
-    // From what the checkbox shows: the cached definition can still be the
-    // one before a click just made, and two quick clicks would both write on.
+    // The shared checkbox handler above updates aria-checked immediately. Use
+    // that target state so quick clicks keep alternating before the cache updates.
     const definition = ReactiveCache.getCustomField(id);
     const set = definition && cardSettingsCustomFields.definitionToggleSet(side,
-      evt.currentTarget.getAttribute('aria-checked') !== 'true');
+      evt.currentTarget.getAttribute('aria-checked') === 'true');
     if (!set) return;
     tpl.animating.set(`customField:${id}:${side}`);
     CustomFields.update(id, { $set: set });

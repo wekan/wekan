@@ -22,6 +22,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const acorn = require('acorn');
 
 const repoRoot = path.resolve(__dirname, '..');
 const read = rel => fs.readFileSync(path.join(repoRoot, rel), 'utf8');
@@ -40,13 +41,23 @@ function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
 function bodyOf(source, marker) {
   const at = source.indexOf(marker);
   assert.ok(at >= 0, `marker not found: ${marker}`);
-  const open = source.indexOf('{', at + marker.length - 1);
+  const searchFrom = at + marker.length - 1;
+  const tokenizer = acorn.tokenizer(source, { ecmaVersion: 'latest', sourceType: 'module', allowHashBang: true });
+  let open = -1;
   let depth = 0;
-  for (let i = open; i < source.length; i += 1) {
-    if (source[i] === '{') depth += 1;
-    else if (source[i] === '}') {
-      depth -= 1;
-      if (depth === 0) return source.slice(open, i + 1);
+  for (;;) {
+    const token = tokenizer.getToken();
+    if (token.type.label === 'eof') break;
+    if (open === -1) {
+      if (token.start >= searchFrom && token.type.label === '{') {
+        open = token.start;
+        depth = 1;
+      }
+      continue;
+    }
+    if (token.type.label === '{' || token.type.label === '${') depth += 1;
+    else if (token.type.label === '}' && --depth === 0) {
+      return source.slice(open, token.end);
     }
   }
   throw new Error(`unbalanced body for ${marker}`);

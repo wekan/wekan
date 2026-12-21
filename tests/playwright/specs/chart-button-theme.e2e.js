@@ -17,7 +17,7 @@ for (const theme of ['belize', 'pomegranate', 'dark', 'custom']) {
       const button = page.locator('.chart-options button[type=submit]');
       await expect(button).toBeVisible();
       await expect(button).toHaveClass(/primary/);
-      const knownBackground = { custom: 'rgb(102, 51, 153)', belize: 'rgb(33, 102, 148)' };
+      const knownBackground = { custom: 'rgb(102, 51, 153)', belize: 'rgb(41, 79, 110)' };
       let expected;
       await expect.poll(async () => {
         expected = await button.evaluate(el => {

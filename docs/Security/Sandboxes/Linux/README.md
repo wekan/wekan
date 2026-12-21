@@ -527,7 +527,7 @@ PATH="$T/node-v26.9.0-linux-arm64/bin:$PATH" MONGO_URL="mongodb://127.0.0.1:2701
 ### Docker: the host's, through `flatpak-spawn --host`
 
 `docker` / `docker-compose` / `podman` are not installed inside the VSCodium Flatpak
-sandbox. `vscodium-sandbox.sh` grants `--talk-name=org.freedesktop.Flatpak`, so the
+sandbox. `vscodium.sh` grants `--talk-name=org.freedesktop.Flatpak`, so the
 HOST's Docker can be reached as `flatpak-spawn --host docker ...`. `build.sh`'s
 `docker_available` and `docker_exec` use exactly that when `docker` is not in `PATH`,
 which is how Playwright Firefox and WebKit run in the official Playwright image when
@@ -547,7 +547,7 @@ command on the host, outside every restriction above, and the Docker socket is
 root-equivalent on the host. An AI assistant's own permission settings should
 therefore allow only `flatpak-spawn --host docker ...`, never `flatpak-spawn
 --host` in general. To keep the sandbox closed, launch it with
-`WEKAN_SANDBOX_HOST_DOCKER=0 ./vscodium-sandbox.sh`; then `flatpak-spawn --host`
+`WEKAN_SANDBOX_HOST_DOCKER=0 ./vscodium.sh`; then `flatpak-spawn --host`
 fails, and the browsers that need Docker have to be run on the host.
 
 Without Docker, reproduce a `docker-compose.yml`-style setup by running FerretDB and

@@ -10,7 +10,7 @@ repositories, the `.tools\tmp` temporary directory, the `.tools\log` log files,
 Node.js, Meteor and the caches.
 
 It is the Windows counterpart of the Linux Flatpak sandbox in
-[../vscodium](../vscodium/README.md) and the macOS one in
+[../Linux](../Linux/README.md) and the macOS one in
 [../macOS](../macOS/README.md).
 
 ## Quick start

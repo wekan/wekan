@@ -52,6 +52,8 @@ test('the README links the page from its import and export lists', () => {
 const DIRECTORY = {
   wekan: 'WeKan', json: 'WeKan', 'json-no-attachments': 'WeKan', 'json-no-archive': 'WeKan', zip: 'WeKan', trello: 'Trello', 'trello-api': 'Trello', trellozip: 'Trello', csv: 'CSV', scsv: 'CSV', tsv: 'CSV',
   excel: 'Excel', pdf: 'PDF', html: 'HTML', ical: 'iCalendar', 'dep-json': 'Dependencies', 'dep-svg': 'Dependencies', jira: 'Jira',
+  jirapostgres: 'Jira', jiracsv: 'Jira', jiraexcelcsv: 'Jira', jiraxml: 'Jira', jirahtml: 'Jira', jiraword: 'Jira',
+  jirarss: 'Jira', jiracommentrss: 'Jira',
   kanboard: 'Kanboard', deck: 'Nextcloud-Deck', openproject: 'OpenProject', github: 'GitHub', gitlab: 'GitLab', gitea: 'Gitea',
   forgejo: 'Forgejo', asana: 'Asana', zenkit: 'ZenKit', markdown: 'Markdown', leo: 'Leo', opml: 'OPML', orgmode: 'Org-mode',
   todotxt: 'Todo-txt', taskwarrior: 'Taskwarrior', focalboard: 'Focalboard', focalboardapi: 'Focalboard', youtrackapi: 'YouTrack', todoist: 'Todoist', todoistapi: 'Todoist', planner: 'Microsoft-Planner',

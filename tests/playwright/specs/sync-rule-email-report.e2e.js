@@ -74,7 +74,7 @@ test(`administrator filters, pages and refreshes rule email attempts in Recovery
       const link = panel.locator('[data-dataset="sync-rule-email-attempts"]');
       await expect(link).toBeVisible();
       const url = await link.getAttribute('href');
-      const response = await page.request.get(url);
+      const response = await page.request.get(url, { headers: { Authorization: `Bearer ${adminUser.token}` } });
       expect(response.status()).toBe(200);
       const csv = await response.text();
       expect(csv).toContain('command id,invocation id,attempt id,status,started at,finished at');
@@ -82,7 +82,7 @@ test(`administrator filters, pages and refreshes rule email attempts in Recovery
       expect(csv).toContain(',unconfirmed,');
       expect(csv).toContain(',sent,');
       expect(csv).not.toMatch(/private body|address@example\.org/);
-      expect((await page.request.get(url.replace(/authToken=[^&]+/, `authToken=${encodeURIComponent(user.token)}`))).status()).toBe(403);
+      expect((await page.request.get(url, { headers: { Authorization: `Bearer ${user.token}` } })).status()).toBe(403);
     }
     await search.fill(`${prefix}missing`); await search.press('Enter');
     await expect(rows).toHaveCount(0);
@@ -168,17 +168,19 @@ test('administrator reviews and discards a legacy rule email', async ({ page, us
     const link = panel.locator('.js-rule-email-legacy-csv');
     await expect(link).toBeVisible();
     const url = await link.getAttribute('href');
-    const response = await page.request.get(url);
+    const response = await page.request.get(url, { headers: { Authorization: `Bearer ${adminUser.token}` } });
     expect(response.status()).toBe(200);
     const csv = await response.text();
     expect(csv).toContain(`${id},legacy-board,legacy-card,unbound,yes`);
     expect(csv).not.toMatch(/legacy@example\.org|wekan@example\.org|Legacy subject/);
-    expect((await page.request.get(url.replace(/authToken=[^&]+/, `authToken=${encodeURIComponent(user.token)}`))).status()).toBe(403);
+    expect((await page.request.get(url, { headers: { Authorization: `Bearer ${user.token}` } })).status()).toBe(403);
     page.once('dialog', dialog => dialog.accept());
     await row.locator('.js-rule-email-legacy-discard').click();
     await expect(row).toHaveCount(0);
     expect(db.findOne('listSyncRuleEmailAttempts', { _id: id }).state).toBe('dropped');
-    expect(await (await page.request.get(url)).text()).not.toContain(id);
+    expect(await (await page.request.get(url, {
+      headers: { Authorization: `Bearer ${adminUser.token}` },
+    })).text()).not.toContain(id);
   } finally {
     db.deleteMany('listSyncRulePlans', { _id: planDoc });
     db.deleteMany('listSyncRuleEmailCommands', { _id: id });

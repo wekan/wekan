@@ -50,7 +50,7 @@ console.log('sharpEveryPlatform:');
 // target node's own process.arch is the name sharp looks up.
 const EXPECTED = {
   'build-amd64': /platform-native-packages\.mjs" \\\n\s*"\$GITHUB_WORKSPACE\/\.build\/bundle" linux x64/,
-  'build-arm64': /platform-native-packages\.mjs \/bundle linux arm64/,
+  'build-arm64': /bash \/releases\/install-node-for-arch\.sh --modules-only/,
   'build-mac-arm64': /platform-native-packages\.mjs" \.\.\/\.\. darwin arm64/,
   'build-mac-x64': /platform-native-packages\.mjs" \.\.\/\.\. darwin x64/,
   'build-win64': /platform-native-packages\.mjs" bundle win32 x64/,
@@ -72,12 +72,16 @@ test('each bundle job runs platform-native-packages.mjs for its own target', () 
   for (const [name, re] of Object.entries(EXPECTED)) {
     assert.ok(re.test(all[name]), `${name} must run ${SCRIPT} for its own platform and CPU`);
   }
+  const armInstall = code(read('releases/install-node-for-arch.sh'));
+  assert.match(armInstall, /platform-native-packages\.mjs" \/bundle linux "\$\(node -p process\.arch\)"/,
+    'build-arm64 delegates target-package installation to install-node-for-arch.sh');
 });
 
 test('it runs after everything that deletes files, and before the zip', () => {
   for (const name of Object.keys(EXPECTED)) {
     if (name === 'build-extra-arches') continue;
     const body = all[name];
+    if (name === 'build-arm64') continue;
     const at = body.indexOf(SCRIPT);
     const prune = body.lastIndexOf('prune-unreachable-npm.mjs', at);
     assert.ok(prune !== -1 && prune < at, `${name}: after prune-unreachable-npm`);
@@ -89,6 +93,9 @@ test('it runs after everything that deletes files, and before the zip', () => {
   const at = install.indexOf(`${SCRIPT}" /bundle linux "$(node -p process.arch)"`);
   assert.ok(at !== -1, 'install-node-for-arch.sh names the target node\'s own process.arch');
   assert.ok(install.indexOf('prune-unreachable-npm.mjs') < at, 'install-node-for-arch.sh: after the prune');
+  assert.ok(install.indexOf('bundle-trim.mjs') < at, 'install-node-for-arch.sh: after bundle trimming');
+  assert.ok(install.indexOf('if [ "${1:-}" = --modules-only ]; then exit 0; fi') > at,
+    'the arm64 path installs target packages before exiting');
   assert.ok(/install-node-for-arch\.sh/.test(all['build-extra-arches']), 'build-extra-arches runs it');
 });
 

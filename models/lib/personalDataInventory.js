@@ -2349,7 +2349,7 @@ const INVENTORY = Object.freeze([
     definedBy: 'const Users = Meteor.users;',
     categories: ['identity', 'contact', 'network', 'auth', 'usage'],
     subjectField: '_id',
-    purpose: 'The accounts: username, full name, e-mail addresses, profile and preferences, login services, 2FA/passkey/SQRL metadata, push subscriptions, sign-in addresses, and which versions of the terms and privacy notice the person accepted.',
+    purpose: 'The accounts: username, full name, e-mail addresses, profile and preferences, login services, 2FA/passkey/SQRL metadata, push subscriptions, sign-in addresses, legalAcceptances (which versions of the terms and privacy notice the person accepted).',
     legalBasisHint: 'contract',
     retention: { env: 'LOGIN_ADDRESS_RETENTION_DAYS', default: 'until the account is deleted; sign-in address entries 365 days', where: 'server/lib/loginAddressRetention.js' },
     erasure: 'delete',

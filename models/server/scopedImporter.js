@@ -746,18 +746,23 @@ class ScopedImporter {
       const jiraDate = jira && source.type === 'date';
       const jiraKind = jira ? jiraPortableFieldType(source) : undefined;
       const jiraSourceName = jira && validJiraSourceFieldName(source.settings?.jiraSourceFieldName) ? source.settings.jiraSourceFieldName : undefined;
+      const jiraDropdown = jira && ['dropdown', 'dropdownMultiSelect'].includes(source.type);
       const identity = openProject ? openProjectScopedFieldIdentity(source, resource)
         : jiraSourceName ? [source.name, jiraKind, jiraSourceName]
           : jiraKind ? [source.name, jiraKind] : null;
       const signature = openProject && JSON.stringify(identity);
-      const matches = existing.filter(field => field.name === source.name &&
-        (!source.type || field.type === source.type) && (!signature ||
-          JSON.stringify(openProjectScopedFieldIdentity(field, openProjectChoiceResource(field))) === signature) &&
-        (!jira || (jiraPortableFieldType(field) === jiraKind && field.settings?.jiraSourceFieldName === jiraSourceName)));
+      const matches = existing.filter(field => {
+        const fieldKind = jira ? jiraPortableFieldType(field) : undefined;
+        return field.name === source.name &&
+          (!source.type || field.type === source.type) && (!signature ||
+            JSON.stringify(openProjectScopedFieldIdentity(field, openProjectChoiceResource(field))) === signature) &&
+          (!jira || (field.settings?.jiraSourceFieldName === jiraSourceName &&
+            (fieldKind === jiraKind || (jiraDropdown && !jiraSourceName && !fieldKind &&
+              field.boardIds?.length === 1 && field.boardIds[0] === board._id))));
+      });
       const currency = source.type === 'currency';
       const accessible = matches.filter(field => (isAdmin || !(field.adminOnly || field.readOnly)) &&
         (!currency || fieldsCompatible(source, field)));
-      const jiraDropdown = jira && ['dropdown', 'dropdownMultiSelect'].includes(source.type);
       const stringTemplate = source.type === 'stringtemplate';
       let destination = (openProject || jiraDropdown || jiraDate || jiraKind || jiraSourceName || stringTemplate || currency) && accessible.length > 1 ? undefined : accessible[0];
       const exists = openProject || jiraDate || jiraKind || jiraSourceName ? matches.length : existing.some(field => field.name === source.name);

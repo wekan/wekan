@@ -151,7 +151,7 @@ for (const b of NATIVE) {
 test('arm64 rebuild uses the preflight binary even before a Docker patch tag exists', () => {
   const arm = job('build-arm64');
   assert.doesNotMatch(arm, /node:\$\{NODE_VERSION\}-slim/);
-  assert.match(arm, /debian:trixie-slim bash \/releases\/install-node-for-arch.sh --modules-only/);
+  assert.match(arm, /debian:trixie-slim bash -c '[\s\S]*?bash \/releases\/install-node-for-arch\.sh --modules-only/);
   for (const field of ['FULL', 'FROM', 'URL', 'KIND', 'MEMBER', 'SHA256']) {
     assert.ok(arm.includes('NODE_' + field + ': ${{ steps.preflight.outputs.node_' + field.toLowerCase() + ' }}'));
     assert.ok(arm.includes('-e NODE_' + field));

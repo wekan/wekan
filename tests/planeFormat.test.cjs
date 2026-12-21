@@ -345,7 +345,7 @@ async function main() {
     assert.equal(EXTERNAL_PARSERS.plane, parsePlaneExport);
     assert.equal(formatters.plane, undefined, 'Plane CE cannot import its own export, so WeKan writes none');
     const imp = read('models/import.js');
-    assert.match(imp, /importSource === 'vikunja'(?: \|\| importSource === '[a-z]+')* \|\| importSource === 'plane'(?: \|\| importSource === '[a-z]+')* \? board\s*: sanitizeImported\(board, importSource, this\)/);
+    assert.match(imp, /if \(!parseFirst\) board = sanitizeImported\(board, importSource, this\);/);
     assert.match(imp, /case 'plane':[\s\S]*?check\(board, Match\.OneOf\(Object, String\)\);[\s\S]*?if \(!Meteor\.isServer\) return undefined;[\s\S]*?readPlaneImport\(importedBoard\);\s*importedBoard = EXTERNAL_PARSERS\.plane\(importedBoard\);[\s\S]*?sanitizeImported\(importedBoard, 'plane', this\);\s*creator = new KanboardCreator\(data, 'plane'\);/);
     const page = read('client/components/import/import.js');
     assert.match(read('models/lib/importSources.js'), /\{ key: 'plane', name: 'Plane'[,}]/); // the one list of sources

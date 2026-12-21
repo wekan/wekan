@@ -323,14 +323,16 @@ function boardSyncTargetOverlaps(first, second, separator = '/') {
     (first === second || first.startsWith(second + separator) || second.startsWith(first + separator));
 }
 
+const escapeRegExp = value => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // Status, tracker and priority filters intersect. Only siblings on one axis are disjoint.
 function redmineOverlapPattern(target) {
   const [project, scope] = target.split('/');
-  if (!scope) return '^' + project + '(?:/|$)';
+  if (!scope) return '^' + escapeRegExp(project) + '(?:/|$)';
   const axis = scope.replace(/[0-9]+$/, '');
   const other = ['', 'tracker-', 'priority-'].filter(prefix => prefix !== axis)
     .map(prefix => prefix + '[0-9]+').join('|');
-  return '^' + project + '(?:/(?:' + scope + '|' + other + '))?$';
+  return '^' + escapeRegExp(project) + '(?:/(?:' + escapeRegExp(scope) + '|' + other + '))?$';
 }
 
 function notionBoardSyncOverlapPattern(projectKey) {

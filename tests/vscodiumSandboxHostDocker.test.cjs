@@ -1,6 +1,6 @@
 'use strict';
 
-// docs/Security/Sandboxes/vscodium/vscodium-sandbox.sh closes the VSCodium
+// docs/Security/Sandboxes/Linux/vscodium.sh closes the VSCodium
 // Flatpak to this checkout, with ONE deliberate exception:
 // --talk-name=org.freedesktop.Flatpak, so `flatpak-spawn --host docker ...`
 // reaches the host's Docker and build.sh can run Playwright Firefox and WebKit
@@ -15,8 +15,8 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const root = path.join(__dirname, '..');
-const scriptPath = path.join(root, 'docs/Security/Sandboxes/vscodium/vscodium-sandbox.sh');
-const readme = fs.readFileSync(path.join(root, 'docs/Security/Sandboxes/vscodium/README.md'), 'utf8');
+const scriptPath = path.join(root, 'docs/Security/Sandboxes/Linux/vscodium.sh');
+const readme = fs.readFileSync(path.join(root, 'docs/Security/Sandboxes/Linux/README.md'), 'utf8');
 const buildSh = fs.readFileSync(path.join(root, 'build.sh'), 'utf8');
 let passed = 0;
 const test = (name, fn) => { const r = fn(); if (r === 'skip') { console.log('  skip -', name); return; } passed += 1; console.log('  ok -', name); };

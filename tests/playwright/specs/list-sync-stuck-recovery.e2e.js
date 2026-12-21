@@ -69,12 +69,16 @@ test(`administrator discards a stuck List Sync operation in Recovery, once in ${
       const link = panel.locator('.js-stuck-list-sync-csv');
       await expect(link).toBeVisible();
       const url = await link.getAttribute('href');
-      const response = await page.request.get(url);
+      const response = await page.request.get(url, {
+        headers: { Authorization: `Bearer ${adminUser.token}` },
+      });
       expect(response.status()).toBe(200);
       const csv = await response.text();
       expect(csv).toContain(`${seeded.operationId},${scope.boardId},${listId},applying,1,3,scope-changed`);
       expect(csv).not.toMatch(/sourceKey|card-0|checksum|jira\.example\.org/);
-      expect((await page.request.get(url.replace(/authToken=[^&]+/, `authToken=${encodeURIComponent(user.token)}`))).status()).toBe(403);
+      expect((await page.request.get(url, {
+        headers: { Authorization: `Bearer ${user.token}` },
+      })).status()).toBe(403);
     }
     page.once('dialog', dialog => dialog.accept());
     await row.locator('.js-list-sync-stuck-discard').click();

@@ -228,6 +228,12 @@ test('the platform fetch() is used only for fixed, WeKan-chosen hosts (negative)
   const found = {};
   for (const file of sourceFiles()) {
     let text = fs.readFileSync(file, 'utf8').replace(/^\s*(\/\/|\*).*$/gm, '');
+    // This adapter is named `fetch` but reads the configured PostgreSQL
+    // snapshot; it is not the platform's outbound HTTP fetch().
+    if (path.relative(ROOT, file) === 'server/lib/jiraPostgresApiImport.js') {
+      assert.match(text, /^async function fetch\(_credentials, projectKey\)/m);
+      text = text.replace(/^async function fetch\(/m, 'async function fetchJiraPostgresSnapshot(');
+    }
     // API clients implement the provider contract as a local fetch function.
     if (path.dirname(path.relative(ROOT, file)) === path.join('models', 'lib', 'apiImport') &&
         /^export (?:async )?function fetch\(credentials, \w+, request\b/m.test(text)) {

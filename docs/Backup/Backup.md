@@ -1080,7 +1080,9 @@ Download Wekan grain with arrow down download button to .zip file. You can resto
 
 ## <a name="cloudron">Cloudron
 
-If those [Backup](Backup.md) ways are not easily found at [Cloudron](../Platforms/Propietary/SaaS/Cloudron), one way is to install [Redash](https://redash.io/) and then backup this way:
+If those [Backup](Backup.md) ways are not easily found in
+[Cloudron's backup documentation](https://docs.cloudron.io/backups/), one way is
+to install [Redash](https://redash.io/) and then backup this way:
 
 Redash works with this kind of queries:
 ```json

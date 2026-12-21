@@ -26,13 +26,16 @@ test('Offices shows recorded flag and city and wraps a long IPv6 address', async
     await expect(row).toContainText('Helsinki');
     const link = page.locator('a[href*="offices.csv"]');
     const url = new URL(await link.getAttribute('href'), page.url());
-    const csv = await page.request.get(url.href);
+    const csv = await page.request.get(url.href, {
+      headers: { Authorization: `Bearer ${adminUser.token}` },
+    });
     expect(csv.ok()).toBeTruthy();
     const body = await csv.text();
     expect(body).toContain(`${address},,${address},Helsinki,FI,1,0,2,`);
     expect(body).not.toContain('PRIVATE-OFFICE-USER');
-    url.searchParams.set('authToken', user.token);
-    expect((await page.request.get(url.href)).status()).toBe(403);
+    expect((await page.request.get(url.href, {
+      headers: { Authorization: `Bearer ${user.token}` },
+    })).status()).toBe(403);
     const headers = await page.locator('.table-page-table thead th').allTextContents();
     expect(headers.slice(1, 5).map(text => text.trim())).toEqual([
       // 'location' + " (IPv6)": translated in every language, not English text.

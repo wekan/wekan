@@ -20,8 +20,10 @@ test('batch API import creates one board per unique project and continues after 
     return { _embedded: { elements: [{ id: Number(id) }] } };
   } };
   const { API_IMPORT_SERVICES } = require('../models/lib/apiImportServices.js');
+  const { JiraImportVisibilityError, JIRA_VISIBILITY_ERROR } = require('../models/lib/jiraImportVisibility.js');
   const sandbox = {
     ...Object.fromEntries(API_IMPORT_SERVICES.map(({ key }) => [key, {}])),
+    JiraImportVisibilityError, JIRA_VISIBILITY_ERROR,
     jira, openproject, apiImportRequest() {}, check() {}, Match: { Optional() {}, OneOf() {} },
     require: () => require('../models/lib/apiImportServices.js'),
     assertImportEnabled: async () => {},

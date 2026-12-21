@@ -9,6 +9,7 @@ from functools import lru_cache
 import hashlib
 import json
 import mmap
+import posixpath
 import subprocess
 from pathlib import Path
 import sys
@@ -84,6 +85,18 @@ def scan_bundle(root):
     root = Path(root).resolve()
     if not (root / 'main.js').is_file() or not (root / 'programs/server').is_dir():
         raise ValueError('Not a complete WeKan bundle: ' + str(root))
+    state = root / 'state.json'
+    if state.is_symlink():
+        raise ValueError('FerretDB instance state must not be a symlink in the release bundle: ' + str(state))
+    if state.exists():
+        if not state.is_file():
+            raise ValueError('FerretDB instance state is not a regular file: ' + str(state))
+        try:
+            state_data = json.loads(state.read_text(encoding='utf-8'))
+        except (OSError, UnicodeError, json.JSONDecodeError) as error:
+            raise ValueError('Invalid FerretDB instance state in the release bundle: ' + str(state)) from error
+        if not isinstance(state_data, dict) or state_data.get('uuid'):
+            raise ValueError('FerretDB instance state must not be shipped in the release bundle: ' + str(state))
     count = 0
     for path in root.rglob('*'):
         if path.is_symlink():
@@ -109,6 +122,9 @@ def scan_archive(path, required_members=()):
         names = archive.namelist()
         if 'bundle/main.js' not in names or not any(n.startswith('bundle/programs/server/') for n in names):
             raise ValueError('Not a complete WeKan bundle archive: ' + str(path))
+        if any(posixpath.normpath(name.replace('\\', '/')).lstrip('/') == 'bundle/state.json'
+               for name in names):
+            raise ValueError('FerretDB instance state must not be shipped in the release archive: ' + str(path))
         for name in required_members:
             entries = [member for member in archive.infolist() if member.filename == name]
             if len(entries) != 1 or entries[0].file_size == 0:

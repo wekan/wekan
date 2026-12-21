@@ -26,7 +26,10 @@ function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
 
 const files = fs.readdirSync(DIR)
   .filter(f => f.endsWith('.yml') || f.endsWith('.yaml'))
-  .map(f => ({ name: f, lines: fs.readFileSync(path.join(DIR, f), 'utf8').split('\n') }));
+  .map(f => {
+    const text = fs.readFileSync(path.join(DIR, f), 'utf8');
+    return { name: f, text, lines: text.split('\n') };
+  });
 
 console.log('workflowExpressions:');
 
@@ -89,12 +92,20 @@ test('every ${{ }} in a workflow is closed', () => {
   // - which are full of `}}` that close nothing of GitHub's. Strip the
   // complete expressions instead and see whether an opener is left over.
   const bad = [];
-  for (const { name, lines } of files) {
-    lines.forEach((l, i) => {
-      if (/\$\{\{/.test(l.replace(/\$\{\{.*?\}\}/g, ''))) {
-        bad.push(`${name}:${i + 1}: ${l.trim().slice(0, 60)}`);
+  for (const { name, text } of files) {
+    let offset = 0;
+    while ((offset = text.indexOf('${{', offset)) !== -1) {
+      const end = text.indexOf('}}', offset + 3);
+      if (end === -1) {
+        const line = text.slice(0, offset).split('\n').length;
+        const snippet = text.slice(offset, text.indexOf('\n', offset) === -1
+          ? undefined : text.indexOf('\n', offset)).trim().slice(0, 60);
+        bad.push(`${name}:${line}: ${snippet}`);
+        offset += 3;
+      } else {
+        offset = end + 2;
       }
-    });
+    }
   }
   assert.deepStrictEqual(bad, [], 'unbalanced ${{ }}');
 });

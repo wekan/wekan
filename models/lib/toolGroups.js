@@ -34,7 +34,8 @@ const TOOL_GROUPS = [
 const MEMBERS = {
   wekan: ['wekan', 'json', 'json-no-attachments', 'json-no-archive', 'zip'],
   '37signals': ['basecamp', 'fizzy', 'fizzyapi'],
-  atlassian: ['trello', 'trello-api', 'trellozip', 'jira'],
+  atlassian: ['trello', 'trello-api', 'trellozip', 'jira', 'jirapostgres', 'jiraxml', 'jirahtml', 'jiraword',
+    'jirarss', 'jiracommentrss'],
   google: ['googletakeout', 'googletasks', 'googlekeep'],
   microsoft: ['planner', 'plannerapi', 'mstodo', 'azuredevops', 'azuredevopsapi', 'mslists', 'mslistsapi', 'msproject', 'outlook', 'teams', 'onenote', 'excel', 'github'],
   sandstorm: ['sandstormwekan', 'sandstormprioritize', 'sandstormyatl', 'sandstormmutodo', 'sandstormsandchat', 'sandstormethercalc', 'sandstormradicalecalendar', 'sandstormradicalecontacts', 'sandstormdavros', 'sandstormhackercms', 'sandstormgogs', 'sandstormwordpress'],

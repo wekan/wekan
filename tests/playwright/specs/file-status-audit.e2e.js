@@ -35,15 +35,18 @@ test('File status audit reports incomplete upload metadata and restricts checks 
     expect(JSON.parse(Buffer.concat(parts).toString()).id).toBe(report.id);
     const link = page.locator('.js-file-audit-csv');
     const url = new URL(await link.getAttribute('href'), page.url());
-    const csv = await page.request.get(url.href);
+    const csv = await page.request.get(url.href, {
+      headers: { Authorization: `Bearer ${adminUser.token}` },
+    });
     expect(csv.ok()).toBeTruthy();
     const csvBody = await csv.text();
     expect(csvBody).toContain(report.id);
     expect(csvBody).toContain(`,finding,missing-versions,${report.totals['missing-versions']}`);
     expect(csvBody).not.toContain(id);
     expect(csvBody).not.toContain('unfinished.xlsx');
-    url.searchParams.set('authToken', user.token);
-    expect((await page.request.get(url.href)).status()).toBe(403);
+    expect((await page.request.get(url.href, {
+      headers: { Authorization: `Bearer ${user.token}` },
+    })).status()).toBe(403);
     await loginWithToken(page, user.id, user.token);
     const error = await page.evaluate(async () => {
       try { await window.Meteor.callAsync('startFileStatusAudit', 'all'); return null; }

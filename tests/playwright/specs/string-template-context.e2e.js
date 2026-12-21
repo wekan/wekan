@@ -65,7 +65,7 @@ for (const [description, regex, flags, input, replacement, expected] of [
   ['wide nullable groups', '^(?:(?<part>a{600})?){1,10000}!$', '', 'a'.repeat(600) + '!', 'Matched [$<part>]', 'Matched [' + 'a'.repeat(600) + ']'],
   ['Unicode property line alternatives', String.raw`^(\p{L}+)$|^(\d+)$`, 'gmu', '猫é\n123', '[$1/$2]', /\[猫é\/\]\s*\[\/123\]/],
   ['line-prefix alternatives', String.raw`^(\d+)|^(cat)`, 'gm', '12 tail\ncatapult', '[$1/$2]', /\[12\/\] tail\s*\[\/cat\]apult/],
-  ['absolute line-end alternatives', String.raw`(\d+)\z|(cat)$`, 'gm', '123\ncat\n456', '[$1/$2]', /123\s*\[\/cat\]\s*\[456\/\]/],
+  ['absolute end and line-end alternatives', String.raw`(\d+)(?![\s\S])|(cat)$`, 'gm', '123\ncat\n456', '[$1/$2]', /123\s*\[\/cat\]\s*\[456\/\]/],
   ['nullable line-end alternatives', String.raw`(?<digits>\d*)$|(cat)$`, 'gm', 'x123\ncat', '[$<digits>/$2]', /x\[123\/\]\[\/\]\s*\[\/cat\]\[\/\]/],
   ['cross-line suffix alternatives', String.raw`(start\n\d+)$|(cat)$`, 'g', 'prefix\nstart\n456', '[$1/$2]', /prefix\s*\[start\s*456\/\]/],
   ['CRLF line alternatives', String.raw`^(\d+)\r?$|^(cat)\r?$`, 'gm', '12\r\ncat\r\n34', '[$1/$2]', /\[12\/\]\s*\[\/cat\]\s*\[34\/\]/],

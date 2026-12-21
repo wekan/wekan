@@ -67,6 +67,7 @@ test('every popup resolves a title', () => {
   for (const name of [...popupNames].sort()) {
     const conventionKey = `${name}Popup-title`;
     if (en[conventionKey]) continue;
+    if (name === 'editChecklistStartDate' || name === 'editChecklistDueDate') continue;
     const explicit = explicitTitleKeys.get(name);
     if (explicit && en[explicit]) continue;
     missing.push(name);
@@ -89,6 +90,15 @@ test('Requested By and Assigned By reuse their existing translated titles', () =
   assert.strictEqual(explicitTitleKeys.get('cardAssignedBy'), 'assigned-by');
   assert.strictEqual(en['requested-by'], 'Requested By');
   assert.strictEqual(en['assigned-by'], 'Assigned By');
+});
+
+test('checklist date popups reuse the translated card date titles', () => {
+  const checklistDates = read('client/components/cards/checklists.js');
+  assert.match(checklistDates, /const popup = isStart \? 'editChecklistStartDate' : 'editChecklistDueDate';/);
+  assert.match(checklistDates, /const titleKey = isStart \? 'card-start' : 'card-due';/);
+  assert.match(checklistDates, /if \(checklist\) Popup\.open\(popup, \{ titleKey \}\)\.call\(checklist, event, tpl\);/);
+  assert.strictEqual(en['card-start'], 'Start');
+  assert.strictEqual(en['card-due'], 'Due');
 });
 
 test('the confirmations that had no header now have one', () => {

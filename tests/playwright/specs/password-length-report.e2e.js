@@ -219,7 +219,9 @@ test('Password length exports an admin-only CSV summary', { tag: '@site-wide' },
     await openPage(page, adminUser);
     const csvLink = page.locator('a[href*="export/password-length.csv"]');
     const url = new URL(await csvLink.getAttribute('href'), page.url());
-    const response = await page.request.get(url.href);
+    const response = await page.request.get(url.href, {
+      headers: { Authorization: `Bearer ${adminUser.token}` },
+    });
     expect(response.ok()).toBeTruthy();
     const body = await response.text();
     expect(body).toContain('status,accounts,logins,first observed at,last observed at');
@@ -229,7 +231,8 @@ test('Password length exports an admin-only CSV summary', { tag: '@site-wide' },
     const fixedRow = body.split('\r\n').find(line => line.startsWith('fixed,'));
     expect(Number(fixedRow.split(',')[2])).toBeGreaterThanOrEqual(4);
     expect(body).not.toContain('PRIVATE-PASSWORD');
-    url.searchParams.set('authToken', user.token);
-    expect((await page.request.get(url.href)).status()).toBe(403);
+    expect((await page.request.get(url.href, {
+      headers: { Authorization: `Bearer ${user.token}` },
+    })).status()).toBe(403);
   } finally { db.deleteMany('shortPasswordLogins', { _id: { $in: [id, `${id}-fixed`] } }); }
 });

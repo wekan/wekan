@@ -38,14 +38,18 @@ test('Recovery groups email jobs by recipient, paginates, and denies non-admin a
     const link = panel.locator('[data-dataset="email-recovery"]');
     await expect(link).toBeVisible();
     const url = await link.getAttribute('href');
-    const exported = await page.request.get(url);
+    const exported = await page.request.get(url, {
+      headers: { Authorization: `Bearer ${adminUser.token}` },
+    });
     expect(exported.status()).toBe(200);
     const csv = await exported.text();
     expect(csv).toContain('user id,username,paused,queued,retrying,failed,attempts,failure counts');
     for (const id of ids) expect(csv).toContain(id);
     expect(csv).toContain(`${empty},,yes,0,0,0,0`);
     expect(csv).not.toMatch(/PRIVATE-QUEUE|eventId|@/);
-    expect((await page.request.get(url.replace(/authToken=[^&]+/, `authToken=${encodeURIComponent(user.token)}`))).status()).toBe(403);
+    expect((await page.request.get(url, {
+      headers: { Authorization: `Bearer ${user.token}` },
+    })).status()).toBe(403);
     await loginWithToken(page, user.id, user.token);
     const denied = await page.evaluate(async userId => {
       const results = [];
