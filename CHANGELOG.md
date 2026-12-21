@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.76 2026-12-21 WeKan ® release
 
 **Bun AOT** is available as a separate experimental build, with
 local builds and optional GitHub release assets gated by a startup check.
@@ -15,7 +15,7 @@ that include a `readConcern` option. Jira imports and List Sync now respect
 board-local fields and literal project names, while release checks reject
 bundled FerretDB instance state.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.76](CHANGELOG-big.md#v1376-2026-12-21-wekan--release)
 
 # v13.75 2026-12-20 WeKan ® release
 
@@ -63,14 +63,3 @@ tags lag. Advisory reports recover missing repository names.
 Build reports identify skipped jobs.
 
 [All changes in v13.72](CHANGELOG-big.md#v1372-2026-12-17-wekan--release)
-
-# v13.71 2026-12-17 WeKan ® release
-
-Jira JSON import and export now preserve cleared URL fields
-so an empty address stays distinct from a field missing from the issue.
-Maintainers can compare recovered packages and checksum files with the
-published GitHub release before deciding which files still need uploading.
-**Sandstorm** repairs legacy account indexes that could leave a restored
-grain stuck on “WeKan is starting”.
-
-[All changes in v13.71](CHANGELOG-big.md#v1371-2026-12-17-wekan--release)

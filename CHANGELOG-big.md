@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.76 2026-12-21 WeKan ® release
 
 **In short:** **Bun AOT** is available as a separate experimental build, with
 local builds and optional GitHub release assets gated by a startup check.
