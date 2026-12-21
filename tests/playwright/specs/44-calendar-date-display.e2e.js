@@ -278,11 +278,15 @@ for (const calendarSystem of ['gregorian', 'buddhist']) {
       expect(layout.nestedScroll).toBe(false);
     };
     await assertAllControlsFit();
-    await expect(popup.locator('.js-date-popup-resize')).toBeVisible();
+    const grip = popup.locator('.js-date-popup-resize');
+    await expect(grip).toBeVisible();
     const before = await popup.boundingBox();
-    await page.mouse.move(before.x + before.width - 3, before.y + before.height - 3);
+    const gripBox = await grip.boundingBox();
+    const x = gripBox.x + gripBox.width / 2;
+    const y = gripBox.y + gripBox.height / 2;
+    await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(before.x + before.width + 40, before.y + before.height + 30, { steps: 8 });
+    await page.mouse.move(x + 43, y + 33, { steps: 8 });
     await page.mouse.up();
     const after = await popup.boundingBox();
     expect(after.width).toBeGreaterThan(before.width + 10);
