@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.78 2026-12-21 WeKan ® release
 
 **In short:** Native ZIP imports can now place checklists and their items
 beside an existing checklist without creating extra cards or lists. Destination

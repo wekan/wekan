@@ -5,14 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.78 2026-12-21 WeKan ® release
 
 Native ZIP imports can now place checklists and their items
 beside an existing checklist without creating extra cards or lists. Destination
 validation and permissions protect the selected card. The Jira project sidebar
 no longer repeats its roles.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.78](CHANGELOG-big.md#v1378-2026-12-21-wekan--release)
 
 # v13.77 2026-12-21 WeKan ® release
 
@@ -55,14 +55,3 @@ Center snapshots, with warnings for restricted or unsupported data.
 **Nextcloud Assistant** can use WeKan with the signed-in user's permissions.
 
 [All changes in v13.74](CHANGELOG-big.md#v1374-2026-12-20-wekan--release)
-
-# v13.73 2026-12-19 WeKan ® release
-
-**OpenProject** live checks cover List Sync in Chromium and can
-require a custom-field array with typed values before reporting success. macOS
-editor sandboxes can use **Docker Desktop**, with an opt-out and documented
-security trade-offs. A shared editor entry point exposes the contributor rules.
-Documentation now reflects Undo / Redo, custom board roles and the current
-compliance and release-recovery information.
-
-[All changes in v13.73](CHANGELOG-big.md#v1373-2026-12-19-wekan--release)
