@@ -100,9 +100,10 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The **List Watch** icon now renders correctly on desktop and
-mobile. **FerretDB**'s causal readConcern fix has regression coverage for the
-driver's `afterClusterTime` timestamp across all four write commands.
+**In short:** WeKan JSON imports keep each list attached to its original
+swimlane. The **List Watch** icon now renders correctly on desktop and mobile.
+**FerretDB**'s causal readConcern fix has regression coverage for the driver's
+`afterClusterTime` timestamp across all four write commands.
 
 This release fixes the following bug:
 
@@ -113,6 +114,19 @@ Both responsive branches now apply Font Awesome's `fa` and `fa-eye` classes
 to the watch marker itself. Previously, Jade rendered the icon shorthand as
 literal text. The source regression guard checks both branches, and a browser
 test covers the rendered icon and rejects the literal text. See [#7057](https://github.com/wekan/wekan/issues/7057).
+
+</details>
+
+and fixes the following bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/efe9fdad11e7be03c1f6b6d5cb223bc42e24a71c">Keep imported lists in their original swimlanes</a>. Thanks to titver968 and xet7.</summary>
+
+WeKan JSON imports now create swimlanes before lists and map each list's source
+`swimlaneId` to the new lane ID. A missing or unknown source lane stays
+unassigned, preserving the existing shared-list behavior. Regression coverage
+checks the mapping and imports two separate swimlanes, where each lane renders
+only its own list. Fixes [#7056](https://github.com/wekan/wekan/issues/7056).
 
 </details>
 

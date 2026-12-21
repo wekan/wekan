@@ -7,9 +7,10 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The **List Watch** icon now renders correctly on desktop and
-mobile. **FerretDB**'s causal readConcern fix has regression coverage for the
-driver's `afterClusterTime` timestamp across all four write commands.
+WeKan JSON imports keep each list attached to its original
+swimlane. The **List Watch** icon now renders correctly on desktop and mobile.
+**FerretDB**'s causal readConcern fix has regression coverage for the driver's
+`afterClusterTime` timestamp across all four write commands.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
