@@ -9,6 +9,8 @@ make changes there.
 
 WeKan JSON imports keep each list attached to its original
 swimlane. The **List Watch** icon now renders correctly on desktop and mobile.
+Dependency badge colors and icons are restricted to safe allowlisted values,
+with rejected presentation values recorded in Admin Panel / Problems.
 **FerretDB**'s causal readConcern fix has regression coverage for the driver's
 `afterClusterTime` timestamp across all four write commands.
 

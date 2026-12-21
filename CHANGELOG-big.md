@@ -102,6 +102,8 @@ Which databases WeKan supports
 
 **In short:** WeKan JSON imports keep each list attached to its original
 swimlane. The **List Watch** icon now renders correctly on desktop and mobile.
+Dependency badge colors and icons are restricted to safe allowlisted values,
+with rejected presentation values recorded in Admin Panel / Problems.
 **FerretDB**'s causal readConcern fix has regression coverage for the driver's
 `afterClusterTime` timestamp across all four write commands.
 
@@ -127,6 +129,21 @@ WeKan JSON imports now create swimlanes before lists and map each list's source
 unassigned, preserving the existing shared-list behavior. Regression coverage
 checks the mapping and imports two separate swimlanes, where each lane renders
 only its own list. Fixes [#7056](https://github.com/wekan/wekan/issues/7056).
+
+</details>
+
+and fixes the following security bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/368919b051">Restrict dependency badge colors and icons</a>. Thanks to a1barad1 and xet7.</summary>
+
+Card dependencies could store arbitrary CSS colors and Font Awesome icon names
+that were rendered in dependency badges and overlays. The shared dependency
+normalizer now accepts only six-digit hex colors and the curated dependency icon
+list. DDP, REST and import paths reject or normalize invalid presentation
+values,
+and rejected attempts are summarized as DependencyBleed in Admin Panel /
+Problems. The fix covers both Board Dependencies and My Dependencies.
 
 </details>
 
