@@ -771,15 +771,19 @@ test('scoped native import preserves metadata on new Jira component labels', asy
       { target, jira, fields, options });
   expect(await importWithPeople({ preview: true }, ['people'])).toEqual([]);
   expect(await importWithPeople({ preview: true })).toContainEqual({ key: 'scoped-lead', name: 'Scoped Lead' });
-  expect(await importWithPeople({ mapping: [
+  const resultWithPeople = await importWithPeople({ mapping: [
     { source: 'scoped-lead', userId: user.id },
     { source: 'inactive-assignee', userId: 'not-a-board-member' },
-  ] })).toMatchObject({ cards: 1 });
+  ] });
+  expect(resultWithPeople).toMatchObject({ lists: 1, cards: 1 });
   const restored = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === added.name);
   expect(restored.jiraComponent).toEqual({ ...imported.jiraComponent, leadDisplayName: 'Scoped Lead', leadUserId: user.id });
   expect(jira.issues[0].key).toMatch(/^WEKAN-[1-9]\d*$/);
   const restoredCard = db.findOne('cards', { boardId: board.boardId, title: 'Restored scoped Jira labels' });
-  expect(restoredCard).toMatchObject({ listId: target.listId });
+  const lists = db.find('lists', { boardId: board.boardId }).sort((a, b) => a.sort - b.sort);
+  const targetIndex = lists.findIndex(list => list._id === target.listId);
+  expect(targetIndex).toBeGreaterThanOrEqual(0);
+  expect(lists.findIndex(list => list._id === restoredCard.listId)).toBe(targetIndex + 1);
   expect(restoredCard.labelIds)
     .toContain(restored._id);
 });
