@@ -43,7 +43,20 @@ test('ids of the board itself, or none at all, are accepted', () => {
   assert.strictEqual(importPlacementError(
     { boardId: A, listId: 'l1', swimlaneId: 's1', cardId: 'c1' },
     { list: on(A, 'l1'), swimlane: on(A, 's1'), card: on(A, 'c1') }), null);
-  assert.deepStrictEqual(PLACEMENT_KEYS, ['listId', 'swimlaneId', 'cardId']);
+  assert.deepStrictEqual(PLACEMENT_KEYS, ['listId', 'swimlaneId', 'cardId', 'checklistId']);
+});
+
+test('a checklist target must belong to the destination card and board', () => {
+  const target = { boardId: A, checklistId: 'k' };
+  const checklist = { ...on(A, 'k'), cardId: 'c' };
+  const card = on(A, 'c');
+  assert.strictEqual(importPlacementError(target, { checklist, card }), null);
+  assert.strictEqual(importPlacementError(target, { card }), 'checklistId');
+  assert.strictEqual(importPlacementError(target, { checklist }), 'checklistId');
+  assert.strictEqual(importPlacementError(target, { checklist, card: on(B, 'c') }), 'checklistId');
+  assert.strictEqual(importPlacementError(target, { checklist: { ...checklist, boardId: B }, card }), 'checklistId');
+  assert.strictEqual(importPlacementError({ ...target, cardId: 'other' },
+    { checklist, card: on(A, 'other') }), 'checklistId');
 });
 
 test('the importer checks the placement on the board before it writes anything', () => {
