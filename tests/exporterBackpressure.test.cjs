@@ -1,13 +1,8 @@
 'use strict';
 
-// Regression test for #6480: the board/CSV export writers paused on socket
-// backpressure with `res.once('drain', resolve); res.once('error', reject)`.
-// The 'drain' listener self-removes when it fires, but the paired 'error'
-// listener never does — so every backpressured write leaked one 'error' listener
-// on the ServerResponse. A large export (an 11 MB board) accumulated dozens,
-// tripping Node's "MaxListenersExceededWarning: 11 error listeners added to
-// [ServerResponse]" and holding listeners for the life of the socket.
-// writeWithBackpressure() must remove BOTH listeners once either settles.
+// Regression tests for #6480 and #7059: response compression proxies 'drain'
+// listeners to its own stream, so removing one from ServerResponse leaves it
+// attached. The shared writer must clean up from the emitter that received it.
 //
 // Run: node tests/exporterBackpressure.test.cjs
 
@@ -15,6 +10,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const { EventEmitter } = require('events');
+const { writeWithBackpressure } = require('../models/lib/writeWithBackpressure');
 
 let passed = 0;
 function test(name, fn) {
@@ -25,21 +21,6 @@ function test(name, fn) {
   return Promise.resolve();
 }
 
-// Mirrors writeWithBackpressure() in models/exporter.js.
-function writeWithBackpressure(res, str) {
-  return new Promise((resolve, reject) => {
-    if (res.write(str)) { resolve(); return; }
-    const cleanup = () => {
-      res.removeListener('drain', onDrain);
-      res.removeListener('error', onError);
-    };
-    const onDrain = () => { cleanup(); resolve(); };
-    const onError = err => { cleanup(); reject(err); };
-    res.once('drain', onDrain);
-    res.once('error', onError);
-  });
-}
-
 // A fake ServerResponse whose write() reports backpressure (returns false) until
 // a 'drain' is emitted — like a full socket buffer.
 function fakeRes() {
@@ -47,6 +28,17 @@ function fakeRes() {
   res.setMaxListeners(10); // Node's default; the leak would trip a warning past it
   res.write = () => false;  // always backpressured, forcing the drain path
   return res;
+}
+
+function fakeCompressedRes() {
+  const res = fakeRes();
+  const compressionStream = new EventEmitter();
+  const responseOn = res.on.bind(res);
+  res.on = (event, listener) => {
+    if (event === 'drain') return compressionStream.on(event, listener);
+    return responseOn(event, listener);
+  };
+  return { res, compressionStream };
 }
 
 console.log('exporterBackpressure:');
@@ -77,13 +69,39 @@ await test('listeners never accumulate across many backpressured writes', async 
   assert.strictEqual(res.listenerCount('drain'), 0);
 });
 
+await test('compressed response drain listeners are removed from the compression stream', async () => {
+  const { res, compressionStream } = fakeCompressedRes();
+  for (let i = 0; i < 100; i++) {
+    const p = writeWithBackpressure(res, 'x');
+    assert.strictEqual(res.listenerCount('drain'), 0);
+    assert.strictEqual(compressionStream.listenerCount('drain'), 1);
+    compressionStream.emit('drain');
+    await p;
+    assert.strictEqual(compressionStream.listenerCount('drain'), 0,
+      `compression drain listener leaked at write ${i}`);
+    assert.strictEqual(res.listenerCount('error'), 0);
+    assert.strictEqual(res.listenerCount('close'), 0);
+  }
+});
+
 await test('a socket error rejects and still removes both listeners', async () => {
-  const res = fakeRes();
+  const { res, compressionStream } = fakeCompressedRes();
   const p = writeWithBackpressure(res, 'x');
   res.emit('error', new Error('socket closed'));
   await assert.rejects(p, /socket closed/);
-  assert.strictEqual(res.listenerCount('drain'), 0);
+  assert.strictEqual(compressionStream.listenerCount('drain'), 0);
   assert.strictEqual(res.listenerCount('error'), 0);
+  assert.strictEqual(res.listenerCount('close'), 0);
+});
+
+await test('a closed compressed response rejects and removes its drain listener', async () => {
+  const { res, compressionStream } = fakeCompressedRes();
+  const p = writeWithBackpressure(res, 'x');
+  res.emit('close');
+  await assert.rejects(p, /Export response closed/);
+  assert.strictEqual(compressionStream.listenerCount('drain'), 0);
+  assert.strictEqual(res.listenerCount('error'), 0);
+  assert.strictEqual(res.listenerCount('close'), 0);
 });
 
 await test('a write that does NOT backpressure registers no listeners at all', async () => {
@@ -94,21 +112,26 @@ await test('a write that does NOT backpressure registers no listeners at all', a
   assert.strictEqual(res.listenerCount('error'), 0);
 });
 
-// Source guard: the real exporter must use the shared helper and must NOT carry
-// the leaky inline `once('drain', resolve); once('error', reject)` pattern.
-await test('source: exporter.js uses writeWithBackpressure and drops the leaky pattern', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'models', 'exporter.js'), 'utf8');
-  // Strip line comments so the guard matches only real code, not the doc comment that
-  // quotes the old leaky pattern to explain why the helper replaced it.
-  const code = src.replace(/\/\/[^\n]*/g, '');
-  assert.ok(/export function writeWithBackpressure/.test(code), 'helper must exist');
-  assert.ok(/removeListener\('drain'/.test(code) && /removeListener\('error'/.test(code),
-    'helper must remove both listeners on settle');
-  assert.ok(!/once\('drain',\s*resolve\)\s*;\s*res\.once\('error',\s*reject\)/.test(code),
-    'the leaky inline once(drain)/once(error) pattern must be gone');
-  // both writers delegate to the helper
-  assert.ok((src.match(/writeWithBackpressure\(res,\s*str\)/g) || []).length >= 2,
-    'both the JSON and CSV writers must delegate to the helper');
+// Every affected export path must use the production helper, not a local
+// drain wait that can attach listeners to the wrong emitter.
+await test('source: all export paths use the shared backpressure helper', () => {
+  const read = relativePath => fs.readFileSync(path.join(__dirname, '..', relativePath), 'utf8');
+  const paths = [
+    'models/exporter.js',
+    'server/routes/adminCsvExport.js',
+    'server/lib/renderExternalExport.js',
+  ];
+  for (const relativePath of paths) {
+    const code = read(relativePath).replace(/\/\/[^\n]*/g, '');
+    assert.ok(code.includes('writeWithBackpressure'), `${relativePath} must use shared helper`);
+    assert.ok(!/res\.once\(['"]drain['"]/.test(code),
+      `${relativePath} must not wait on drain inline`);
+  }
+  const helper = read('models/lib/writeWithBackpressure.js');
+  assert.ok(/const emitter = res\.on\('drain', onDrain\)/.test(helper),
+    'helper must capture the emitter that accepts the drain listener');
+  assert.ok(/drainTarget\.removeListener\('drain', onDrain\)/.test(helper),
+    'helper must remove drain listener from its actual emitter');
 });
 
 console.log(`\n${passed} passed`);

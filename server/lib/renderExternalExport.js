@@ -5,6 +5,7 @@
 // redacts admin-only custom fields - or { contentType, body } for a file of
 // its own (text, a workbook or an archive).
 const { buildExternalExport } = require('/models/lib/externalExporters');
+const { writeWithBackpressure } = require('/models/lib/writeWithBackpressure');
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 // Markdown, the Leo outline (XML), todo.txt, Taskwarrior's JSON and the other
@@ -188,9 +189,7 @@ async function streamJsonArrays(res, boardId, format, fields, paths = JSON_PAGED
     const checked = secureTransfer(value, context);
     return containsFields(checked) ? require('/server/lib/adminOnlyCustomFields').redactFields(checked, userId) : checked;
   };
-  const write = async text => {
-    if (!res.write(text)) await new Promise(resolve => res.once('drain', resolve));
-  };
+  const write = text => writeWithBackpressure(res, text);
   const at = (doc, path) => path.reduce((node, key) => (node ? node[key] : undefined), doc) || [];
   const pages = () => externalExportPages(boardId, format, fields, 500, { paged: true, cardSelector });
   // The document around the arrays, from the first page with no cards.
@@ -299,9 +298,7 @@ async function streamJsonExport(res, boardId, format, fields, cardSelector) {
     const checked = secureTransfer(value, context);
     return containsFields(checked) ? require('/server/lib/adminOnlyCustomFields').redactFields(checked, userId) : checked;
   };
-  const write = async text => {
-    if (!res.write(text)) await new Promise(resolve => res.once('drain', resolve));
-  };
+  const write = text => writeWithBackpressure(res, text);
   const place = JSON.stringify(ARRAY_PLACE);
   // A JSON text split around its placeholder.
   const around = async value => {
@@ -552,7 +549,7 @@ async function streamExternalExport(res, boardId, format, fields, cardSelector) 
   for await (const collected of externalExportPages(boardId, format, fields, 500, options)) {
     const text = parts.page(collected);
     // Wait for the socket when it is full, so the pages do not pile up in memory.
-    if (text && !res.write(text)) await new Promise(resolve => res.once('drain', resolve));
+    if (text) await writeWithBackpressure(res, text);
   }
   res.end(parts.tail);
   return true;

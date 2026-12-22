@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
 const { Readable } = require('node:stream');
+const { writeWithBackpressure } = require('../models/lib/writeWithBackpressure');
 const root = path.resolve(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const sanitizerSource = read('server/lib/inputSanitizer.js');
@@ -22,8 +23,6 @@ const secureTransfer = new Function('sanitizeTransferValue', 'sanitizeInput', 'r
 const source = read('models/exporter.js');
 const gridFsReader = source.slice(source.indexOf('function gridFsAttachmentReader('), source.indexOf('export class Exporter'));
 const method = source.slice(source.indexOf('  async buildStream(res) {'), source.indexOf('  async buildCsv('));
-const writeWithBackpressure = new Function(source.slice(source.indexOf('export function writeWithBackpressure'),
-  source.indexOf('// GHSA-4mxf')).replace('export ', '') + '\nreturn writeWithBackpressure;')();
 const bytes = Buffer.from('Attachment data: ää 日本語\n'.repeat(5000));
 const gridBytes = Buffer.from([0, 255, 64, 128, 10]);
 let gridReads = 0;
@@ -484,7 +483,7 @@ function response() {
     const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
     const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
     const render = read('server/lib/renderExternalExport.js');
-    const streamJsonExport = new Function('require', 'JSON_PAGED', 'ARRAY_PLACE',
+    const streamJsonExport = new Function('require', 'JSON_PAGED', 'ARRAY_PLACE', 'writeWithBackpressure',
       render.slice(render.indexOf('async function streamJsonExport('), render.indexOf('// The workbooks written')) +
       '\nreturn streamJsonExport;')(name => {
       if (name === '/models/lib/externalExporters') return { formatters, async *externalExportPages() {
@@ -493,7 +492,7 @@ function response() {
       if (name === '/server/lib/secureTransfer') return { secureTransfer };
       if (name === '/models/lib/adminOnlyCustomFields') return { containsFields: () => false };
       throw new Error(name);
-    }, { jira: { path: ['issues'] } }, '__wekan_paged_array__');
+    }, { jira: { path: ['issues'] } }, '__wekan_paged_array__', writeWithBackpressure);
     let body = '';
     await streamJsonExport({ setHeader() {}, write(text) { body += text; return true; },
       end(text) { body += text; } }, 'board', 'jira', []);

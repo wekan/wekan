@@ -3,6 +3,7 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import { liveAttachments } from '/models/lib/attachmentSoftDelete';
 import { STORAGE_NAME_GRIDFS } from '/models/lib/fileStoreConstants';
 const { isOpenProjectPrincipalPath } = require('./lib/openProjectVersions');
+const { writeWithBackpressure } = require('./lib/writeWithBackpressure');
 const Papa = require('papaparse');
 const { buildCsvCardRow } = require('./lib/exporterCsvRow');
 const { csvColumnMask, applyMask } = require('./lib/exportFields');
@@ -36,37 +37,7 @@ function stripOpenProjectUserReferences(field) {
 
 //const stringify = require('csv-stringify');
 
-// Write a chunk to the HTTP response, pausing on backpressure. #6480: the naive
-// `res.once('drain', resolve); res.once('error', reject)` leaks one 'error'
-// listener on the ServerResponse per backpressured write (the 'drain' listener
-// self-removes when it fires, but the paired 'error' listener never does), which
-// on a large export raised Node's "MaxListenersExceededWarning: 11 error
-// listeners added to [ServerResponse]" and left listeners accumulating for the
-// life of the socket. Always remove BOTH listeners once either settles.
-export function writeWithBackpressure(res, str) {
-  return new Promise((resolve, reject) => {
-    if (res.destroyed || res.writableEnded) {
-      reject(new Error('Export response closed'));
-      return;
-    }
-    if (res.write(str)) {
-      resolve();
-      return;
-    }
-    const cleanup = () => {
-      res.removeListener('drain', onDrain);
-      res.removeListener('error', onError);
-      res.removeListener('close', onClose);
-    };
-    const onDrain = () => { cleanup(); resolve(); };
-    const onError = err => { cleanup(); reject(err); };
-    const onClose = () => onError(new Error('Export response closed'));
-    res.once('drain', onDrain);
-    res.once('error', onError);
-    res.once('close', onClose);
-    if (res.destroyed || res.writableEnded) onClose();
-  });
-}
+export { writeWithBackpressure };
 
 // GHSA-4mxf-m8pq-xc9p: an avatar's `versions.original.path` comes out of the
 // DATABASE, and the export below reads it off disk and embeds the bytes as

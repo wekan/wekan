@@ -23,6 +23,7 @@ import { getCurrentDisks } from '/server/lib/diskMonitor';
 import { getCurrentMemory } from '/server/lib/ramMonitor';
 
 const { sendJsonResult, safeRoute } = require('/server/apiMiddleware');
+const { writeWithBackpressure } = require('/models/lib/writeWithBackpressure');
 const { resolveClientKey } = require('/server/lib/loginAttemptThrottle');
 const { REASONS, sourceFor, summarize: summarizeLoginRefusals } = require('/models/lib/loginRefusals');
 const { isSiteAdmin } = require('/models/lib/tenantAdmin');
@@ -154,7 +155,7 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
       const rows = finding.cards || [finding];
       for (const row of rows) {
         const record = finding.cards ? { ...finding, card: row } : row;
-        if (!res.write(rowLine(spec, record))) await new Promise(resolve => res.once('drain', resolve));
+        await writeWithBackpressure(res, rowLine(spec, record));
         if (--remaining === 0) break;
       }
       if (remaining === 0) break;
@@ -174,7 +175,7 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
       const result = await activityNotificationReport(report, { page });
       if (result.page !== page) break;
       for (const row of result.rows.slice(0, remaining)) {
-        if (!res.write(rowLine(spec, row))) await new Promise(resolve => res.once('drain', resolve));
+        await writeWithBackpressure(res, rowLine(spec, row));
         remaining -= 1;
       }
       if (page * pageSize >= result.total) break;
@@ -186,14 +187,14 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
     const report = { jobs: collection('notificationEmailJobs'), controls: collection('notificationEmailControls'),
       users: collection('users') };
     for await (const row of emailOutboxCsvRows(report, MAX_ROWS)) {
-      if (!res.write(rowLine(spec, row))) await new Promise(resolve => res.once('drain', resolve));
+      await writeWithBackpressure(res, rowLine(spec, row));
     }
     res.end();
     return;
   }
   if (match[1] === 'interrupted-imports') {
     for await (const row of interruptedRunCsvRows({ db: getRawDb(), limit: MAX_ROWS })) {
-      if (!res.write(rowLine(spec, row))) await new Promise(resolve => res.once('drain', resolve));
+      await writeWithBackpressure(res, rowLine(spec, row));
     }
     res.end();
     return;
@@ -202,14 +203,14 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
     const report = { operations: collection('listSyncOperations'), discards: collection('listSyncOperationDiscards'),
       inspect: inspectListSyncOperation, limit: MAX_ROWS };
     for await (const row of stuckOperationsCsvRows(report)) {
-      if (!res.write(rowLine(spec, row))) await new Promise(resolve => res.once('drain', resolve));
+      await writeWithBackpressure(res, rowLine(spec, row));
     }
     res.end();
     return;
   }
   if (match[1] === 'sync-rule-email-attempts') {
     for await (const row of syncRuleEmailCsvRows(collection('listSyncRuleEmailAttempts'), MAX_ROWS)) {
-      if (!res.write(rowLine(spec, row))) await new Promise(resolve => res.once('drain', resolve));
+      await writeWithBackpressure(res, rowLine(spec, row));
     }
     res.end();
     return;
@@ -218,7 +219,7 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
     const report = { commands: collection('listSyncRuleEmailCommands'), plans: collection('listSyncRulePlans'),
       attempts: collection('listSyncRuleEmailAttempts') };
     for await (const row of legacyRuleEmailCsvRows(report)) {
-      if (!res.write(rowLine(spec, row))) await new Promise(resolve => res.once('drain', resolve));
+      await writeWithBackpressure(res, rowLine(spec, row));
     }
     res.end();
     return;
@@ -240,7 +241,7 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
   for await (const doc of cursor) {
     const rows = spec.perMember ? memberRows(doc, usernames, memberRoleOf) : [doc];
     for (const row of rows) {
-      if (!res.write(rowLine(spec, row))) await new Promise(resolve => res.once('drain', resolve));
+      await writeWithBackpressure(res, rowLine(spec, row));
     }
   }
   res.end();
