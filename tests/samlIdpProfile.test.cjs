@@ -105,13 +105,18 @@ async function main() {
   assert.throws(() => cleanSamlOverrides({ wantAssertionsSigned: 'true' }), /SAML_WANT_ASSERTIONS_SIGNED/);
   assert.deepEqual(cleanSamlOverrides({ loginFlow: 'redirect', idpProfile: '' }), { loginFlow: 'redirect' });
 
-  // Real signatures through node-saml 5.1.0.
+  // Real signatures through the pinned node-saml version.
   await assert.rejects(samlFor(standard.config).validatePostResponseAsync(response()), /Invalid document signature/,
     'an Assertion-only signature is refused by the standard profile, as reported');
   const accepted = await samlFor(redirect).validatePostResponseAsync(response());
   assert.equal(accepted.profile.nameID, 'person@example.test');
   const both = await samlFor(standard.config).validatePostResponseAsync(response({ signResponse: true }));
   assert.equal(both.profile.nameID, 'person@example.test', 'a signed Response still works with the standard profile');
+  await assert.rejects(
+    samlFor(standard.config).validatePostResponseAsync(response({ signAssertion: false })),
+    /signature/i,
+    'the standard profile does not accept a response with no signature',
+  );
   await assert.rejects(samlFor(redirect).validatePostResponseAsync(response({ tamper: true })), /signature/i,
     'a changed Assertion is refused');
   await assert.rejects(samlFor(redirect, OTHER_CERT).validatePostResponseAsync(response()), /signature/i,

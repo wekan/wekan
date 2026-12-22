@@ -54,9 +54,12 @@ check('serve-time sanitizer removes exploits from existing files while streaming
   const s = read('models/lib/serveFileSanitizer.js');
   assert.ok(/headLooksDangerous/.test(s), 'sniffs the file start');
   assert.ok(/<!doctype\|<!entity/.test(s), 'detects start of an XML loop tag');
-  assert.ok(/MAX_SANITIZE_BYTES/.test(s), 'bounded buffering (small text only)');
+  assert.ok(/MAX_SANITIZE_BYTES/.test(s) && /Refusing to serve dangerous file over sanitization limit/.test(s),
+    'oversized dangerous files are refused, never flushed unsanitized');
   const hs = read('models/lib/httpStream.js');
   assert.ok(/createServeSanitizer/.test(hs), 'wired into the single download choke point');
+  assert.match(hs, /serveFileSanitizer unavailable[\s\S]*http\.response\.statusCode = 500;[\s\S]*http\.response\.end\(\);[\s\S]*return;/,
+    'sanitizer initialization failure refuses the download');
 });
 
 check('migrations fix + sanitize the filename, sanitize content, and number collisions', () => {

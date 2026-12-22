@@ -46,8 +46,10 @@ export const httpStreamOutput = function(readStream, name, http, downloadFlag, c
       readStream.on('error', err => sanitizer.destroy(err));
       outStream = readStream.pipe(sanitizer);
     } catch (e) {
-      console.error('serveFileSanitizer unavailable, streaming file as-is:', e);
-      outStream = readStream;
+      console.error('serveFileSanitizer unavailable, refusing to serve file:', e);
+      http.response.statusCode = 500;
+      http.response.end();
+      return;
     }
 
     outStream.on('data', data => {

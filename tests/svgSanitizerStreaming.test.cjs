@@ -204,7 +204,7 @@ async function streamThrough(chunks) {
     const mod = { exports: {} };
     const req = r => require(r === './svgSanitizer' ? path.join(root, 'models/lib/svgSanitizer.js') : r);
     vm.runInNewContext(`${src}\nmodule.exports = { sanitizeSvgFile, svgFileIsClean, isSvgFile };`, { module: mod, require: req, console, Buffer, process });
-    const { sanitizeSvgFile, svgFileIsClean } = mod.exports;
+    const { sanitizeSvgFile, svgFileIsClean, isSvgFile } = mod.exports;
 
     const evil = path.join(tmpDir, 'evil.svg');
     fs.writeFileSync(evil, EVIL);
@@ -221,6 +221,35 @@ async function streamThrough(chunks) {
     assert.strictEqual(await sanitizeSvgFile(clean), null);
     assert.strictEqual(fs.statSync(clean).mtimeMs, mtime, 'a clean file is not rewritten');
     assert.strictEqual(await svgFileIsClean(path.join(tmpDir, 'missing.svg')), false, 'negative: unreadable is not clean');
+
+    const uploadModule = { exports: {} };
+    vm.runInNewContext(read('models/lib/sanitizeUploadedFile.js'), {
+      module: uploadModule,
+      require(request) {
+        if (request === './sanitizeSvg') return { isSvgFile, sanitizeSvgFile };
+        return require(request);
+      },
+    });
+    const { sanitizeUploadedFileExploits } = uploadModule.exports;
+    const original = path.join(tmpDir, 'original.svg');
+    const thumbnail = path.join(tmpDir, 'thumbnail.svg');
+    fs.writeFileSync(original, EVIL);
+    fs.writeFileSync(thumbnail, EVIL);
+    const fileObj = {
+      type: 'image/svg+xml',
+      name: 'drawing.svg',
+      versions: {
+        original: { path: original, size: fs.statSync(original).size },
+        thumbnail: { path: thumbnail, size: fs.statSync(thumbnail).size },
+      },
+    };
+    assert.strictEqual(await sanitizeUploadedFileExploits(fileObj), true);
+    for (const version of Object.values(fileObj.versions)) {
+      assertClean(fs.readFileSync(version.path, 'latin1'), version.path);
+      assert.strictEqual(version.size, fs.statSync(version.path).size);
+    }
+    assert.strictEqual(await sanitizeUploadedFileExploits(fileObj), false,
+      'already-sanitized upload versions stay unchanged');
   });
 
   await test('negative: the whole tree sanitizes SVG through the streaming tokenizer, nowhere by a whole-file read', async () => {

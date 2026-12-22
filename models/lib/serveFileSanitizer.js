@@ -15,10 +15,9 @@
 //   2. If it does NOT look dangerous (the overwhelming common case — images, PDFs,
 //      office documents, archives, ...), pass every byte through unchanged, so the
 //      download stays a cheap streaming copy.
-//   3. If it DOES look dangerous, buffer the (small) text document up to a cap and
-//      run the shared SVG/XML sanitizer over it, emitting the cleaned bytes. Files
-//      larger than the cap are streamed unchanged (an XML bomb is tiny; a huge file
-//      whose head merely looked like markup is left alone rather than buffered).
+//   3. If it DOES look dangerous, buffer the text document up to a cap and run the
+//      shared SVG/XML sanitizer over it. If it exceeds the cap or sanitization
+//      fails, refuse to serve it rather than sending untrusted bytes.
 //
 // This module is dependency-light (only the shared sanitizeSvgContent + Node
 // streams) so it can be wired into the single download choke point httpStream.js.
@@ -46,12 +45,8 @@ function headLooksDangerous(text) {
 }
 
 function safeSanitize(text) {
-  try {
-    const { content } = sanitizeSvgContent(text);
-    return content;
-  } catch (e) {
-    return text; // never fail a download because sanitizing threw
-  }
+  const { content } = sanitizeSvgContent(text);
+  return content;
 }
 
 // Build a Transform stream that sanitizes a served file on the fly (see file docs).
@@ -60,10 +55,10 @@ function safeSanitize(text) {
 function createServeSanitizer(name, onSanitized) {
   let decided = false;
   let sanitizing = false;
-  let overflow = false;
   let notified = false;
   let head = Buffer.alloc(0);
   let buffered = Buffer.alloc(0);
+  const tooLarge = () => new Error('Refusing to serve dangerous file over sanitization limit');
 
   const notify = text => {
     if (notified || typeof onSanitized !== 'function') return;
@@ -76,27 +71,36 @@ function createServeSanitizer(name, onSanitized) {
       if (!Buffer.isBuffer(chunk)) chunk = Buffer.from(chunk);
 
       if (!decided) {
-        head = Buffer.concat([head, chunk]);
-        if (head.length < SNIFF_BYTES) { cb(); return; } // keep sniffing
+        if (head.length + chunk.length < SNIFF_BYTES) {
+          head = Buffer.concat([head, chunk]);
+          cb();
+          return;
+        }
+        const sniffLength = SNIFF_BYTES - head.length;
+        const sniffHead = Buffer.concat([head, chunk.subarray(0, sniffLength)]);
         decided = true;
-        sanitizing = headLooksDangerous(head.toString('utf8'));
+        sanitizing = headLooksDangerous(sniffHead.toString('utf8'));
         if (sanitizing) {
-          buffered = head;
+          if (head.length + chunk.length > MAX_SANITIZE_BYTES) {
+            cb(tooLarge());
+            return;
+          }
+          buffered = Buffer.concat([sniffHead, chunk.subarray(sniffLength)]);
         } else {
-          this.push(head); // release the withheld head, then stream the rest
+          this.push(sniffHead); // release the withheld head, then stream the rest
+          if (chunk.length > sniffLength) this.push(chunk.subarray(sniffLength));
           head = null;
         }
         cb();
         return;
       }
 
-      if (sanitizing && !overflow) {
+      if (sanitizing) {
         buffered = Buffer.concat([buffered, chunk]);
         if (buffered.length > MAX_SANITIZE_BYTES) {
-          // Too big to safely buffer — flush raw and pass the remainder through.
-          overflow = true;
-          this.push(buffered);
           buffered = null;
+          cb(tooLarge());
+          return;
         }
         cb();
         return;
@@ -112,17 +116,27 @@ function createServeSanitizer(name, onSanitized) {
         const text = head ? head.toString('utf8') : '';
         if (headLooksDangerous(text)) {
           notify(text);
-          this.push(Buffer.from(safeSanitize(text), 'utf8'));
+          try {
+            this.push(Buffer.from(safeSanitize(text), 'utf8'));
+          } catch (error) {
+            cb(error);
+            return;
+          }
         } else if (head) {
           this.push(head);
         }
         cb();
         return;
       }
-      if (sanitizing && !overflow && buffered) {
+      if (sanitizing && buffered) {
         const text = buffered.toString('utf8');
         notify(text);
-        this.push(Buffer.from(safeSanitize(text), 'utf8'));
+        try {
+          this.push(Buffer.from(safeSanitize(text), 'utf8'));
+        } catch (error) {
+          cb(error);
+          return;
+        }
       }
       cb();
     },
