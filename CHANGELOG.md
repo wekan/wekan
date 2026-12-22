@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.79 2026-12-22 WeKan ® release
 
 Existing-file sanitization now fails closed if dangerous stored
 XML/SVG cannot be safely processed. Export backpressure cleanup now handles
@@ -13,7 +13,7 @@ compression streams across board, admin CSV, and external exports. Regression
 coverage also exercises uploaded SVG versions and rejection of unsigned SAML
 responses.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.79](CHANGELOG-big.md#v1379-2026-12-22-wekan--release)
 
 # v13.78 2026-12-21 WeKan ® release
 
@@ -54,14 +54,3 @@ images reliably. **Card Settings** checkboxes change immediately, including on
 slower connections.
 
 [All changes in v13.75](CHANGELOG-big.md#v1375-2026-12-20-wekan--release)
-
-# v13.74 2026-12-20 WeKan ® release
-
-**Jira** issue views in XML, RSS, CSV and HTML formats can be
-imported and exported. Jira imports report batch results and missing pages;
-CSV labels retain hyphens without mistaking their suffixes for colors. An
-admin-only PostgreSQL importer now creates boards from supported Jira Data
-Center snapshots, with warnings for restricted or unsupported data.
-**Nextcloud Assistant** can use WeKan with the signed-in user's permissions.
-
-[All changes in v13.74](CHANGELOG-big.md#v1374-2026-12-20-wekan--release)

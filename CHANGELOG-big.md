@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.79 2026-12-22 WeKan ® release
 
 **In short:** Existing-file sanitization now fails closed if dangerous stored
 XML/SVG cannot be safely processed. Export backpressure cleanup now handles
