@@ -101,8 +101,10 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** Existing-file sanitization now fails closed if dangerous stored
-XML/SVG cannot be safely processed. Regression coverage also exercises uploaded
-SVG versions and rejection of unsigned SAML responses.
+XML/SVG cannot be safely processed. Export backpressure cleanup now handles
+compression streams across board, admin CSV, and external exports. Regression
+coverage also exercises uploaded SVG versions and rejection of unsigned SAML
+responses.
 
 This release fixes the following security bug:
 
@@ -180,6 +182,24 @@ links, so the exporter can verify assignments as it would against a real
 response. The test checks the additional validation requests and reports
 unconfirmed automatic-scheduling dates instead of treating them as saved.
 The card and list scenarios passed in Chromium and WebKit.
+
+</details>
+
+and fixes the following export bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/40dee274f8">Clean up drain listeners on compressed exports</a>. Thanks to titver968 and xet7.</summary>
+
+The `compression@1.8.2` middleware proxies `res.on('drain')` to its
+compression stream. Removing that listener from the response left it on the
+stream after each backpressured write, so large exports could accumulate
+listeners. A shared wait now removes the drain listener from the emitter that
+accepted it, and clears the response's error and close listeners when settled.
+Board JSON/CSV, admin CSV, and external exports all use the helper.
+
+Regression tests repeat 100 backpressured writes through a compression-style
+response proxy and verify cleanup after drain, error, and close. See
+[#7059](https://github.com/wekan/wekan/issues/7059).
 
 </details>
 

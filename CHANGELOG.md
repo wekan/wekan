@@ -8,8 +8,10 @@ make changes there.
 # Upcoming WeKan ® release
 
 Existing-file sanitization now fails closed if dangerous stored
-XML/SVG cannot be safely processed. Regression coverage also exercises uploaded
-SVG versions and rejection of unsigned SAML responses.
+XML/SVG cannot be safely processed. Export backpressure cleanup now handles
+compression streams across board, admin CSV, and external exports. Regression
+coverage also exercises uploaded SVG versions and rejection of unsigned SAML
+responses.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
