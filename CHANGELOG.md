@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Existing-file sanitization now fails closed if dangerous stored
+XML/SVG cannot be safely processed. Regression coverage also exercises uploaded
+SVG versions and rejection of unsigned SAML responses.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.78 2026-12-21 WeKan ® release
 
 Native ZIP imports can now place checklists and their items

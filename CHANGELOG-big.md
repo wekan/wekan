@@ -98,6 +98,30 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Existing-file sanitization now fails closed if dangerous stored
+XML/SVG cannot be safely processed. Regression coverage also exercises uploaded
+SVG versions and rejection of unsigned SAML responses.
+
+This release fixes the following security bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e270bbf7e7a0232505a4089e8f0ba5f0a261bdbb">Refuse existing dangerous files that cannot be sanitized</a>. Thanks to xet7.</summary>
+
+The serve-time sanitizer previously passed suspicious existing files through
+unchanged when they exceeded its 8 MiB buffer or sanitization threw. The
+download path now refuses those files instead of sending raw bytes. It also
+stops a download if the sanitizer cannot be initialized, and rejects an
+over-limit first chunk without buffering the whole chunk.
+
+Regression tests cover sanitizing existing XML/SVG files, oversized documents
+in both initial and later stream chunks, and sanitizer failures with no bytes
+emitted. The upload test checks both original and thumbnail SVG versions, and
+the SAML profile test verifies that unsigned responses are rejected.
+
+</details>
+
 # v13.78 2026-12-21 WeKan ® release
 
 **In short:** Native ZIP imports can now place checklists and their items
