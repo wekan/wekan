@@ -98,6 +98,26 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Import several **Kanboard** projects at once and keep their column mappings for Sync. **Bigboard** now lets members choose and fold boards and shows separate rows for multiple swimlanes.
+
+This release updates Kanboard imports and board views.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c81aa21ce4240e0f7b7dd33cba493c8517132d99">Import multiple Kanboard projects and retry throttled reads</a>. Thanks to xet7.</summary>
+
+Each selected project gets its own board and result. Import and Sync respect HTTP 429 responses and retry reads up to twice. Task writes are never replayed by this retry logic.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/437229fe306f9383a54df26f8974e2fa9750d117">Select and fold boards and keep shared columns scoped to each Bigboard swimlane</a>. Thanks to xet7.</summary>
+
+Bigboard starts with active memberships. Boards with several swimlanes show each card in its own row. The [Bigboard guide](docs/Features/Board-Header/Board-Views/Bigboard.md) includes an optional patch for Kanboard’s Bigboard 1.5.2 plugin to show active projects and open tasks by default.
+
+</details>
+
 # v13.81 2026-12-23 WeKan ® release
 
 **In short:** Select multiple **Planka** boards to import in one session. Import and Sync wait for rate limits to reset. A blocked Planka import now leaves the WeKan account active. The error points administrators to the setting for trusted private hosts.

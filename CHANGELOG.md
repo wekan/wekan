@@ -5,6 +5,12 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Import several **Kanboard** projects at once and keep their column mappings for Sync. **Bigboard** now lets members choose and fold boards and shows separate rows for multiple swimlanes.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.81 2026-12-23 WeKan ® release
 
 Select multiple **Planka** boards to import in one session. Import and Sync wait for rate limits to reset. A blocked Planka import now leaves the WeKan account active. The error points administrators to the setting for trusted private hosts.
