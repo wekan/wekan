@@ -32,9 +32,30 @@ name="WeKan-${version}-mac-${arch}"
 scratch="$(mktemp -d "$TMPDIR/wekan-mac-dmg.XXXXXX")"
 volume="$scratch/volume"
 mounted=false
+# Disk Arbitration can finish detaching after hdiutil reports a timeout.
+# Confirm the image is gone before converting it or deleting the scratch tree.
+detach_volume() {
+  local attempt
+  for attempt in 1 2 3; do
+    if hdiutil detach "$volume"; then
+      return 0
+    fi
+    sleep 2
+    if hdiutil info -plist | python3 -c '
+import os, plistlib, sys
+images = plistlib.loads(sys.stdin.buffer.read())["images"]
+image, volume = sys.argv[1:]
+attached = any(os.path.realpath(i["image-path"]) == os.path.realpath(image) for i in images)
+sys.exit(attached or os.path.ismount(volume))
+' "$scratch/writable.dmg" "$volume"; then
+      return 0
+    fi
+  done
+  return 1
+}
 cleanup() {
   if $mounted; then
-    hdiutil detach "$volume" || { echo "Could not detach $volume; leaving $scratch intact" >&2; return 1; }
+    detach_volume || { echo "Could not detach $volume; leaving $scratch intact" >&2; return 1; }
   fi
   rm -rf "$scratch"
 }
@@ -98,7 +119,7 @@ hdiutil create -quiet -size "${size_mib}m" -fs HFS+ -volname WeKan "$scratch/wri
 hdiutil attach -quiet -nobrowse -noautoopen -mountpoint "$volume" "$scratch/writable.dmg"
 mounted=true
 ditto "$scratch/layout" "$volume"
-hdiutil detach "$volume"
+detach_volume
 mounted=false
 hdiutil convert -quiet "$scratch/writable.dmg" -format UDZO -o "$scratch/$name.dmg"
 hdiutil verify -quiet "$scratch/$name.dmg"

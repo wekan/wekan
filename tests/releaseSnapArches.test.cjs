@@ -169,8 +169,8 @@ test('a slow Launchpad arch can neither fail the release nor cancel another arch
     `timeout-minutes: ${timeout[1]} does not fit two attempts on a slow arch`);
   assert.ok(Number(timeout[1]) <= 360,
     `timeout-minutes: ${timeout[1]} is over GitHub's per-job ceiling`);
-  assert.ok(/timeout --kill-after=30s/.test(launchpad) && /deadline=\$\(\(SECONDS \+ 18000\)\)/.test(launchpad),
-    'all architectures share a five-hour deadline across retries before the job cap');
+  assert.ok(/timeout --kill-after=30s/.test(launchpad) && /deadline=\$\(\(SECONDS \+ 17100\)\)/.test(launchpad),
+    'all architectures share a 285-minute deadline across retries before the job cap');
   assert.ok(!/timeout --foreground/.test(launchpad),
     'timeout must isolate the waiter so SIGTERM returns 124 instead of cancelling Actions');
   assert.ok(/\[ "\$rc" -eq 124 \] \|\| \[ "\$SECONDS" -ge "\$deadline" \]/.test(launchpad),

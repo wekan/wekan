@@ -3,7 +3,7 @@
 // v12.56 ppc64el snap: attempt 1's Launchpad builder lost its TLS connection
 // cloning our source, and attempts 2 and 3, a minute apart, both met
 // Launchpad's "HTTP Error 503: Service Unavailable" - the job gave up after 20
-// minutes of a five-hour budget. An attempt that failed on Launchpad
+// minutes of a 285-minute budget. An attempt that failed on Launchpad
 // infrastructure now earns another (up to max_attempts) after a growing pause.
 // This runs the workflow's own infra_failure() against logs shaped like that
 // run's, and against the failures that must stay at three attempts.
@@ -145,7 +145,7 @@ test('the loop grows only on infrastructure failures, within a cap and the deadl
   const grow = step.slice(step.indexOf('if infra_failure; then'), step.indexOf('if [ "$i" -lt "$attempts" ]; then'));
   assert.match(grow, /\[ "\$attempts" -lt "\$max_attempts" \] && \[ "\$i" -ge "\$attempts" \] && attempts=\$\(\(attempts \+ 1\)\)/);
   assert.match(grow, /pause=\$\(\(300 \* i\)\)/, 'a pause that grows');
-  assert.match(grow, /deadline - SECONDS - 600/, 'and never runs past the five-hour budget');
+  assert.match(grow, /deadline - SECONDS - 600/, 'and never runs past the 285-minute budget');
   assert.match(step, /sleep "\$pause"/);
 });
 

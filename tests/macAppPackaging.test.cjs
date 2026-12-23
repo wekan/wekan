@@ -35,41 +35,58 @@ test('Mac DMG contains the drag target and validates the mounted app before uplo
   assert.doesNotMatch(pack, /-srcfolder/);
   assert.match(pack, /hdiutil attach[^\n]*-mountpoint "\$volume"/);
   assert.match(pack, /volume="\$scratch\/volume"/);
-  assert.match(pack, /ditto "\$scratch\/layout" "\$volume"\s+hdiutil detach "\$volume"\s+mounted=false\s+hdiutil convert[^\n]*-format UDZO/);
-  assert.match(pack, /if \$mounted; then\s+hdiutil detach "\$volume" \|\| [^\n]*return 1/);
+  assert.match(pack, /ditto "\$scratch\/layout" "\$volume"\s+detach_volume\s+mounted=false\s+hdiutil convert[^\n]*-format UDZO/);
+  assert.match(pack, /if \$mounted; then\s+detach_volume \|\| [^\n]*return 1/);
   assert.match(mac, /hdiutil attach[^\n]*-readonly/);
   assert.match(mac, /codesign --verify --strict "\$app"/);
   assert.match(mac, /dist\/\*\.dmg\.sha256sum/);
   assert.doesNotMatch(mac, /dist\/[^\n]*\.app\.zip/);
 });
 
-test('a failed image copy detaches before cleanup and keeps a busy volume intact', { skip: process.platform === 'win32' }, () => {
+test('DMG cleanup handles delayed detach and preserves busy or unknown mounts', { skip: process.platform === 'win32' }, () => {
   const { spawnSync } = require('node:child_process');
   const { mkdtempSync, existsSync, rmSync } = require('node:fs');
   const pack = read('releases/mac/package-app.sh');
   const cleanup = pack.slice(pack.indexOf('volume="$scratch/volume"'), pack.indexOf('app="$scratch/layout/WeKan.app"'));
   const copy = pack.slice(pack.indexOf('size_kib='), pack.indexOf('hdiutil verify'));
-  for (const busy of [false, true]) {
+  for (const mode of ['failed-copy', 'busy', 'delayed', 'retry', 'unknown']) {
     const scratch = mkdtempSync(path.join(require('node:os').tmpdir(), 'mac-image-'));
     try {
       const result = spawnSync('bash', ['-c', `
         set -eu
         scratch="$TEST_SCRATCH"
-        busy="$TEST_BUSY"
+        name=fixture
+        mode="$TEST_MODE"
+        attempts=0
+        sleep() { :; }
         mkdir "$scratch/layout"
         hdiutil() {
+          if [ "$1" = info ]; then
+            [ "$mode" != unknown ] || return 1
+            if [ "$mode" = delayed ]; then
+              echo '<plist><dict><key>images</key><array/></dict></plist>'
+            else
+              echo "<plist><dict><key>images</key><array><dict><key>image-path</key><string>$scratch/writable.dmg</string></dict></array></dict></plist>"
+            fi
+            return
+          fi
           echo "$1"
           if [ "$1" = detach ]; then
-            test "$2" = "$scratch/volume" && test "$busy" = false
+            attempts=$((attempts + 1))
+            test "$2" = "$scratch/volume" || return 1
+            [ "$mode" = failed-copy ] || { [ "$mode" = retry ] && [ "$attempts" -gt 1 ]; }
           fi
         }
-        ditto() { return 1; }
+        ditto() { [ "$mode" != failed-copy ]; }
         ${cleanup}
         ${copy}
-      `], { encoding: 'utf8', env: { ...process.env, TEST_SCRATCH: scratch, TEST_BUSY: String(busy) } });
-      assert.notEqual(result.status, 0);
-      assert.equal(result.stdout.trim(), 'create\nattach\ndetach');
-      assert.equal(existsSync(scratch), busy);
+      `], { encoding: 'utf8', env: { ...process.env, TEST_SCRATCH: scratch, TEST_MODE: mode } });
+      const success = mode === 'delayed' || mode === 'retry';
+      assert.equal(result.status === 0, success, mode + result.stderr);
+      assert.equal(result.stdout.includes('convert'), success, mode);
+      assert.equal(result.stdout.split('detach').length - 1,
+        mode === 'retry' ? 2 : mode === 'busy' || mode === 'unknown' ? 6 : 1, mode);
+      assert.equal(existsSync(scratch), mode === 'busy' || mode === 'unknown', mode);
     } finally {
       rmSync(scratch, { recursive: true, force: true });
     }

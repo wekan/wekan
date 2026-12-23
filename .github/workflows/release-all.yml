@@ -4943,7 +4943,7 @@ jobs:
     # never cancels the others - each publishes the moment it finishes.
     continue-on-error: true
     # GitHub's hosted-job ceiling is six hours. The remote command below stops
-    # waiting after five hours across all attempts and leaves the Launchpad build
+    # waiting after 285 minutes across all attempts and leaves the Launchpad build
     # alive, giving log collection and the summary a full hour to finish cleanly
     # instead of having GitHub cancel the job at 360 minutes.
     timeout-minutes: 360
@@ -5094,10 +5094,11 @@ jobs:
           }
           echo "built=false" >> "$GITHUB_OUTPUT"
           echo "pending=false" >> "$GITHUB_OUTPUT"
-          # A shared deadline, not five hours PER retry. Every architecture can
+          # v13.79 was cancelled after 298 minutes pending on riscv64.
+          # Leave time for the recovery summary. Every architecture can
           # queue (v11.85 ppc64el/s390x), and TLS recovery must not reset the budget.
-          deadline=$((SECONDS + 18000))
-          last_remaining=18001
+          deadline=$((SECONDS + 17100))
+          last_remaining=17101
           export TMPDIR="$PWD/.tools/tmp"
           remote_wrapper="$PWD/releases/snapcraft-remote-compat.sh"
           remote_source="$PWD/.tools/tmp/snap-launchpad-source"
@@ -5135,7 +5136,7 @@ jobs:
           # curl 56 GnuTLS recv error ... early EOF"), and attempts 2 and 3, a
           # minute apart each, both met Launchpad's own "HTTP Error 503: Service
           # Unavailable" / "Error: Timeout" - the job gave up after 20 minutes
-          # of a five-hour budget. An attempt that failed on Launchpad
+          # of a 285-minute budget. An attempt that failed on Launchpad
           # infrastructure earns another one, up to this many, after a pause
           # that grows each time.
           max_attempts=6
@@ -5241,7 +5242,7 @@ jobs:
                   printf 'The waiter did not report a Launchpad build URL. Check the step log before retrying.\n' >> "$GITHUB_STEP_SUMMARY"
                 fi
               fi
-              echo "::warning::Launchpad ${MATRIX_ARCH} has not produced a snap within the five-hour wait budget. Ending the local wait cleanly; re-run this matrix job later to reconnect to the same build and publish its snap."
+              echo "::warning::Launchpad ${MATRIX_ARCH} has not produced a snap within the 285-minute wait budget. Ending the local wait cleanly; re-run this matrix job later to reconnect to the same build and publish its snap."
               exit 0
             fi
             if [ "$rc" -eq 0 ] && [ "${#snaps[@]}" -gt 0 ]; then

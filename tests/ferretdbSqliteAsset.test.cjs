@@ -91,7 +91,7 @@ function github(releases, { checksums = true, badChecksum = false } = {}) {
   if (releases.length) {
     put(`${API}/latest`, JSON.stringify({ tag_name: releases[0].tag }, null, 2));
   }
-  put(`${API}?per_page=10`, JSON.stringify(releases.map(r => ({ tag_name: r.tag, draft: false })), null, 2));
+  put(`${API}?per_page=30`, JSON.stringify(releases.slice(0, 30).map(r => ({ tag_name: r.tag, draft: false })), null, 2));
   releases.forEach((r, i) => {
     for (const [name, body] of Object.entries(r.assets)) {
       put(`${BASE}/download/${r.tag}/${name}`, body);
@@ -190,9 +190,11 @@ test('FERRETDB_VARIANT=full takes the full binary even when the SQLite-only one 
 });
 
 test('incomplete full releases use the newest available matching platform and checksum', () => {
-  for (const arch of ['armhf', 'win32', 'openbsd-amd64']) {
+  for (const arch of ['armhf', 'armv6', 'i386', 'win32', 'openbsd-amd64']) {
     const asset = 'ferretdb-' + arch + (arch === 'win32' ? '.exe' : '');
-    const gh = github([rel('v1.126.0', 'ferretdb-amd64'), rel('v1.125.0', asset), rel('v1.124.0', asset)]);
+    // The last 32-bit assets were outside the first ten releases in v13.79.
+    const newer = Array.from({ length: 13 }, (_, i) => rel('v1.' + (138 - i) + '.0', 'ferretdb-amd64'));
+    const gh = github([...newer, rel('v1.125.0', asset), rel('v1.124.0', asset)]);
     const out = path.join(gh, 'binary');
     const r = run(gh, [arch, '-o', out], { FERRETDB_VARIANT: 'full' });
     assert.strictEqual(r.status, 0, r.stderr);

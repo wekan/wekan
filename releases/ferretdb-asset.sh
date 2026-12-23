@@ -52,7 +52,7 @@
 #                      handler takes the full binary
 #   FERRETDB_TAG       use this release instead of the newest one
 #   FERRETDB_RELEASES  how many of the newest releases are looked through for
-#                      a platform binary (default 10)
+#                      a platform binary (default 30)
 #   GH_TOKEN / GITHUB_TOKEN  used for the one API call that lists the releases
 #
 # The answer is cached for the life of the job (one file per platform under
@@ -122,7 +122,7 @@ recent_tags() {
         auth=(-H "Authorization: Bearer ${GH_TOKEN:-$GITHUB_TOKEN}")
     fi
     body="$(curl -fsSL --retry 3 --retry-delay 2 ${auth[@]+"${auth[@]}"} \
-        "$API?per_page=${FERRETDB_RELEASES:-10}" 2>/dev/null || true)"
+        "$API?per_page=${FERRETDB_RELEASES:-30}" 2>/dev/null || true)"
     printf '%s\n' "$body" | grep -o '"tag_name"[[:space:]]*:[[:space:]]*"[^"]*"' \
         | sed 's/.*"\([^"]*\)"$/\1/' | while IFS= read -r t; do
             valid_tag "$t" && printf '%s\n' "$t"
