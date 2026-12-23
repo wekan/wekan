@@ -126,7 +126,7 @@ test('a client cannot forge what a board webhook sends', async () => {
 
 test('a configured webhook signs its transmitted bytes and only sends matching changes', async () => {
   const f = fixture(), data = input('outgoing');
-  data.integration.signingSecret = 'example signing secret';
+  data.integration.signingSecret = '  example signing secret  ';
   data.integration.changedFields = ['dates', 'listId'];
   await f.send(data);
   assert.equal(f.requests.length, 0);
