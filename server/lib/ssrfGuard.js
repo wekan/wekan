@@ -93,7 +93,7 @@ export function isBlockedIPv6(addr) {
  * @param {string} hostname
  * @returns {Promise<string>}  The validated IP address to dial
  */
-async function resolveAndPin(hostname, { recordBlocked = true } = {}) {
+async function resolveAndPin(hostname, { recordBlocked = true, blocksAccount = true } = {}) {
   // Raw IP literal in the URL — validate directly, no DNS. IPv6 literals arrive
   // bracketed from URL.hostname (e.g. "[::1]"), so strip brackets before the
   // net.isIP() check. For a real hostname this is a no-op.
@@ -126,7 +126,7 @@ async function resolveAndPin(hostname, { recordBlocked = true } = {}) {
       // SyncBleed), so one attempt is one row with the caller's severity.
       if (recordBlocked) try {
         require('/server/lib/securityLog').record({
-          key: 'ssrf.fetch', action: 'blocked', source: 'fetchSafe:dns',
+          key: 'ssrf.fetch', action: 'blocked', source: 'fetchSafe:dns', blocksAccount,
           detail: `${String(hostname).slice(0, 100)} resolved to blocked ${addr}`,
         });
       } catch (e) { /* logging must never break the guard */ }
@@ -521,7 +521,7 @@ async function fetchWithinDeadline(rawUrl, options, deadline) {
 
   for (let hop = 0; ; hop += 1) {
     deadline?.assertActive();
-    const resolution = validateAndResolve(currentUrl, { recordBlocked: options.recordBlocked !== false });
+    const resolution = validateAndResolve(currentUrl, { recordBlocked: options.recordBlocked !== false, blocksAccount: options.blocksAccount !== false });
     const { parsed, resolvedIp } = await (deadline ? deadline.wait(resolution) : resolution);
     deadline?.assertActive();
     if (origin === null) {

@@ -47,8 +47,16 @@ same from a script through the REST API.
 The WeKan server makes the requests, so it must be able to reach the Planka
 address. A Planka on the server's own network (a private address) is refused
 unless the WeKan administrator allows its host in
-`API_IMPORT_ALLOWED_PRIVATE_HOSTS`. A Planka login that needs a two-factor
-code or accepting terms first cannot be used.
+`API_IMPORT_ALLOWED_PRIVATE_HOSTS`. For example, if
+`https://planka.example.org` resolves to a private reverse proxy, set
+`API_IMPORT_ALLOWED_PRIVATE_HOSTS=planka.example.org` in the WeKan service
+environment and recreate the container. Use only trusted hostnames, without
+a scheme, port or path. The exception applies to all API imports on that host.
+A refused private address leaves the importing account active. If an earlier
+attempt disabled it, an administrator must reactivate it in **People**.
+
+Complete any first-login terms prompt in Planka before importing. The importer
+cannot answer a terms prompt or a two-factor challenge.
 
 ### How to import many boards at once
 

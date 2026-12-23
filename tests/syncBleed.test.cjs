@@ -293,10 +293,10 @@ test('no response text from a user-chosen server reaches an error message (negat
 // caller that records the refusal under its own name may turn that off.
 test('the guard records a name resolving inward unless the caller records it itself', () => {
   const guard = read('server/lib/ssrfGuard.js');
-  assert.match(guard, /async function resolveAndPin\(hostname, \{ recordBlocked = true \} = \{\}\)/);
+  assert.match(guard, /async function resolveAndPin\(hostname, \{ recordBlocked = true, blocksAccount = true \} = \{\}\)/);
   assert.match(guard, /if \(recordBlocked\) try \{\s*require\('\/server\/lib\/securityLog'\)\.record\(\{\s*key: 'ssrf\.fetch'/);
   // Anything but an explicit false keeps recording.
-  assert.match(guard, /validateAndResolve\(currentUrl, \{ recordBlocked: options\.recordBlocked !== false \}\)/);
+  assert.match(guard, /validateAndResolve\(currentUrl, \{ recordBlocked: options\.recordBlocked !== false, blocksAccount: options.blocksAccount !== false \}\)/);
 });
 
 test('only a caller that records its own refusal turns the guard\'s record off (negative)', () => {
