@@ -42,7 +42,7 @@ async function login(credentials, request) {
   // Planka asks for a TOTP code or accepting its terms with a pending token
   // instead; neither can be answered from the import page.
   if (!token) throw new Error('Planka did not log in (two-factor login or terms to accept are not supported)');
-  return { url, headers: { Authorization: `Bearer ${token}` } };
+  return { url, token, headers: { Authorization: `Bearer ${token}` } };
 }
 
 async function logout(session, request) {
@@ -422,9 +422,59 @@ async function fetchBoard(credentials, id, request, options) {
 export async function withBoardSession(credentials, request, run) {
   const session = await login(credentials, request);
   try {
-    return await run((id, options = { comments: true }) => readBoard(session, id, request, options));
+    return await run((id, options = { comments: true }) => readBoard(session, id, request, options), session.token);
   } finally {
     await logout(session, request);
+  }
+}
+
+// Planka authenticates /attachments via the accessToken cookie. Never send
+// it to a URL supplied by the board, including a link attachment.
+export async function downloadPlankaFile(auth, file, request) {
+  if (file.link) return { buffer: Buffer.from(file.link, 'utf8'), type: 'text/plain' };
+  const id = idOf(file.plankaId);
+  if (!id || !auth?.token) return { lost: 'fetch the board from Planka to copy this file' };
+  const url = new URL(base(auth));
+  if (url.username || url.password || url.search || url.hash) return { lost: 'invalid Planka address' };
+  const result = await readWithBackoff(() => request(
+    url.href.replace(/\/+$/, '') + '/attachments/' + id + '/download/file',
+    { binary: true, headers: { Cookie: 'accessToken=' + encodeURIComponent(auth.token) } },
+  ));
+  if (!result?.buffer?.length || (Number.isSafeInteger(file.size) && result.buffer.length !== file.size) ||
+      (result.type === 'text/html' && file.type !== 'text/html')) {
+    return { lost: 'Planka returned an incomplete file or a login page' };
+  }
+  return result;
+}
+
+// A batch already has a token. For a single board, the preview session
+// has ended and the one-use attachment sign-in opens a fresh session.
+export function withPlankaFiles(auth, request, run) {
+  if (!auth?.username) return run(auth);
+  return withBoardSession({ ...auth, password: auth.token }, request,
+    (_, token) => run({ url: auth.url, token }));
+}
+
+// Current v2 only embeds the active and closed lists' cards in a board.
+async function readArchive(session, included, request) {
+  const archive = included.lists?.find(list => list?.type === 'archive');
+  const listId = idOf(archive?.id);
+  if (!listId || included.cards.some(card => idOf(card.listId) === listId)) return;
+  let query = '';
+  for (;;) {
+    const page = await get(session, '/api/lists/' + listId + '/cards' + query, request);
+    if (!Array.isArray(page?.items)) throw new Error('Invalid Planka archive page');
+    included.cards.push(...page.items);
+    if (included.cards.length > 20000) throw new Error('Planka board has more than 20000 cards');
+    for (const key of ['users', 'cardMemberships', 'cardLabels', 'taskLists', 'tasks',
+      'customFieldGroups', 'customFields', 'customFieldValues', 'attachments']) {
+      if (Array.isArray(page.included?.[key])) (included[key] ||= []).push(...page.included[key]);
+    }
+    if (page.items.length < PAGE) return;
+    const last = page.items.at(-1);
+    const next = '?before[id]=' + idOf(last.id) + '&before[listChangedAt]=' + encodeURIComponent(last.listChangedAt);
+    if (!idOf(last.id) || !last.listChangedAt || next === query) throw new Error('Invalid Planka archive cursor');
+    query = next;
   }
 }
 
@@ -433,11 +483,15 @@ async function readBoard(session, id, request, options) {
   if (!boardId) throw new Error('Choose a Planka board');
   const raw = await get(session, `/api/boards/${encodeURIComponent(boardId)}`, request);
   if (!raw?.item || !raw.included) throw new Error('Planka returned an unexpected answer for the board');
+  if (!options.sync && Array.isArray(raw.included.cards)) await readArchive(session, raw.included, request);
   const planka = selectSyncList(raw, boardId, options.listId);
   if (!options.comments) return { planka };
   const cards = Array.isArray(planka.included.cards) ? planka.included.cards : [];
   const comments = {};
-  const state = { version: 0, users: {} };
+  // v1.26 returns the HTML app with status 200 for unknown API routes.
+  // Its board includes projects and has tasks directly on cards.
+  const legacy = Array.isArray(raw.included.projects) && !Array.isArray(raw.included.taskLists);
+  const state = { version: legacy ? 1 : 0, users: {} };
   let skipped = 0;
   let asked = 0;
   for (const card of cards) {
@@ -455,7 +509,7 @@ async function readBoard(session, id, request, options) {
       const ids = new Set(items.map(item => item.id));
       if (complete && !ids.has('') && ids.size === items.length) comments[cardId] = items;
       else skipped += 1;
-    } else if (items.length) comments[cardId] = items.map(({ text, userId, createdAt }) => ({ text, userId, createdAt }));
+    } else if (items.length) comments[cardId] = items;
   }
   const result = { planka, comments, commentUsers: state.users };
   if (skipped) result.commentsSkipped = skipped;

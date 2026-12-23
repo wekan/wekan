@@ -3235,3 +3235,72 @@ test('Tasks.org CalDAV imports tasks and syncs changes by UID without archiving 
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('Planka repeat import fills missing files and card details without duplicating local data', async ({ loggedInPage: page }) => {
+  const downloads = [];
+  let retry = false;
+  const server = http.createServer((req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    const json = data => res.end(JSON.stringify(data));
+    if (req.url === '/api/access-tokens') return json({ item: 'test-session' });
+    if (req.url === '/api/access-tokens/me') return json({});
+    if (req.url === '/api/projects') return json({ items: [], included: { boards: [{ id: 'B', name: 'Files' }] } });
+    if (req.url === '/api/boards/B') return json({ item: { id: 'B', name: 'Files' }, included: {
+      lists: [{ id: 'L', name: 'Todo' }],
+      cards: [{ id: 'C', listId: 'L', name: 'Original', description: retry ? 'New detail' : '' },
+        ...(retry ? [{ id: 'D', listId: 'L', name: 'Original', commentsTotal: 0 }] : [])],
+      taskLists: [{ id: 'T', cardId: 'C', name: 'Steps' }],
+      tasks: [{ id: 'I', taskListId: 'T', name: 'Check', isCompleted: true }],
+      attachments: ['first', 'second'].map(id => ({ id, cardId: 'C', name: 'same.txt', type: 'file',
+        data: { url: 'https://other.invalid/file.txt', size: id.length } })),
+    } });
+    if (req.url === '/api/cards/C/comments') return json({ items: [{ id: 'N', text: 'Note' }] });
+    const file = req.url.match(/^\/attachments\/(first|second)\/download\/file$/);
+    if (file && req.headers.cookie === 'accessToken=test-session') {
+      downloads.push(file[1]);
+      if (retry || file[1] === 'first') {
+        res.setHeader('Content-Type', 'text/plain');
+        return res.end(file[1]);
+      }
+    }
+    res.writeHead(404);
+    res.end();
+  });
+  const url = await listenReachable(server);
+  let boardId;
+  try {
+    await navigateInApp(page, '/import/planka');
+    await page.locator('#api-import-url').fill(url);
+    await page.locator('#api-import-username').fill('reader');
+    await page.locator('#api-import-password').fill('fixture');
+    await page.locator('.js-api-import-list').click();
+    await page.locator('.js-api-import-item').selectOption('B');
+    await page.locator('.js-api-import-fetch').click();
+    await expect(page.locator('#import-textarea')).toHaveValue(/same.txt/);
+    await expect(page.locator('#api-import-password')).toHaveValue('');
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    boardId = page.url().match(/\/b\/([^/]+)/)[1];
+    const card = db.findOne('cards', { boardId, syncExternalId: 'C' });
+    const files = () => db.find('attachments', { 'meta.cardId': card._id }).map(row => row.meta.plankaId).sort();
+    expect(files()).toEqual(['first']);
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Local edit' } });
+    db.deleteOne('checklistItems', { cardId: card._id });
+    retry = true;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const [result] = await page.evaluate(url => Meteor.callAsync('apiImportProjects', 'planka',
+        { url, username: 'reader', password: 'fixture' }, ['B'], [], 'me'), url);
+      expect(result.boardId).toBe(boardId);
+      expect(files()).toEqual(['first', 'second']);
+      expect(db.find('cards', { boardId })).toHaveLength(2);
+      expect(db.findOne('cards', { _id: card._id })).toMatchObject({ title: 'Local edit', description: 'New detail' });
+      for (const collection of ['lists', 'swimlanes', 'checklists', 'checklistItems', 'card_comments']) {
+        expect(db.find(collection, { boardId })).toHaveLength(1);
+      }
+    }
+    expect(downloads).toEqual(['first', 'second', 'second']);
+  } finally {
+    server.close();
+    if (boardId) db.cleanup({ boardIds: [boardId] });
+  }
+});

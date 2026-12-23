@@ -83,6 +83,11 @@ export async function fetchImportedAttachment(url, { headers, maxRedirects = MAX
  * @returns {Promise<{buffer: Buffer, type: string|null} | {lost: string}>}
  */
 export async function downloadImportAttachment(source, attachment, auth, { allowPrivateHost } = {}) {
+  if (source === 'planka') {
+    const { downloadPlankaFile } = require('/models/lib/apiImport/planka');
+    const { apiImportRequest } = require('/server/lib/apiImportRequest');
+    return downloadPlankaFile(auth, attachment, apiImportRequest);
+  }
   // Embedded in the export as base64: nothing to fetch.
   if (attachment && typeof attachment.file === 'string' && attachment.file) {
     if (source === 'jira' || source === 'openproject') {

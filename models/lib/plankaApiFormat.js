@@ -241,7 +241,8 @@ export function parsePlankaApi(input) {
     const key = task.taskListId != null ? `list:${id(task.taskListId)}` : `card:${id(task.cardId)}`;
     if (!tasksIn.has(key)) tasksIn.set(key, []);
     const title = text(task.name).trim();
-    if (title) tasksIn.get(key).push({ title, done: task.isCompleted === true });
+    const assignee = username(task.assigneeUserId);
+    if (title) tasksIn.get(key).push({ title, done: task.isCompleted === true, ...(assignee ? { assignee } : {}) });
   }
   const addChecklist = (cardId, title, items) => {
     if (!items || !items.length) return;
@@ -350,14 +351,45 @@ export function parsePlankaApi(input) {
   if (archivedWithoutList) columns.push('Archive');
   if (trashed) unsupported.push({ path: '/lists/trash', reason: `${trashed} card(s) in the Planka trash are not imported` });
 
-  const attachments = array(included.attachments).length;
-  if (attachments) unsupported.push({ path: '/attachments', reason: `${attachments} Planka attachment(s) are files on the Planka server and are not imported` });
+  const byCard = new Map(tasks.map(task => [task.externalId, task]));
+  const covers = new Map(cards.map(card => [id(card.id), id(card.coverAttachmentId)]));
+  const seen = new Set();
+  for (const row of array(included.attachments)) {
+    const task = byCard.get(id(row.cardId));
+    const plankaId = id(row.id);
+    if (!task || seen.has(plankaId)) continue;
+    const name = text(row.name).trim() || 'attachment';
+    const data = row.data || row;
+    const link = row.type === 'link';
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(plankaId) ||
+        (row.type && !['link', 'file'].includes(row.type)) ||
+        (link && !/^https?:\/\/[^\s]+$/i.test(text(data.url)))) {
+      unsupported.push({ path: '/attachments', reason: name + ': invalid Planka attachment' });
+      continue;
+    }
+    seen.add(plankaId);
+    // Keep the display name and the original extension, even after a rename.
+    const extension = text(data.url).match(/\.[a-z0-9]{1,12}$/i)?.[0] || '';
+    const suffix = link ? '.txt' : extension;
+    const file = { plankaId, name: name.toLowerCase().endsWith(suffix.toLowerCase()) ? name : name + suffix };
+    if (link) file.link = data.url;
+    else {
+      if (Number.isSafeInteger(data.size)) file.size = data.size;
+      if (data.mimeType) file.type = data.mimeType;
+      if (covers.get(task.externalId) === plankaId) file.cover = true;
+    }
+    (task.attachments ||= []).push(file);
+  }
   if (unnamedValues) unsupported.push({ path: '/customFieldValues', reason: `${unnamedValues} Planka custom field value(s) of a field the export does not name are not imported` });
   const skipped = Number(data.commentsSkipped) || 0;
   if (skipped) unsupported.push({ path: '/comments', reason: `the comments of ${skipped} card(s) were not fetched (too many cards)` });
 
   return {
     board: { name: text(board.name).trim() || 'Imported Planka board' },
+    boardLabels: [...labels.values()].map(label => ({
+      name: text(label.name).trim() || text(label.color).trim(),
+      color: plankaLabelColor(label.color) || 'black',
+    })).filter(label => label.name),
     columns: columns.map(title => ({ title })),
     importStatusIds: Object.fromEntries([...targets].filter(([key, title]) =>
       title && !archiveIds.has(key) && !trashIds.has(key)).map(([key, title]) => [title, key])),

@@ -488,7 +488,7 @@ Template.exportScopeBody.helpers({
     return [{ _id: service, service, scopedImport: async ({ id, credentials, fields }) => {
       if (importState.get('busy')) return;
       const peopleMode = template.find('.js-scoped-import-people-mode')?.value;
-      const { token, url = '', username = '' } = credentials;
+      const { token = service === 'planka' ? credentials.password : undefined, url = '', username = '' } = credentials;
       const attachmentAuth = token ? { token, url, username } : null;
       importState.set('error', '');
       importState.set('done', '');

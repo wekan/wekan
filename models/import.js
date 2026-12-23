@@ -945,14 +945,21 @@ Meteor.methods({
         }
       }
       const replaceId = await replaceableBoardId(this.userId, currentBoard);
-      const tracked = require('/server/importRuns').trackImport({ userId: this.userId, source: importSource, creator,
-        execute: () => createWithProfile(creator, importedBoard, replaceId) });
+      let tracked;
+      const create = () => {
+        tracked = require('/server/importRuns').trackImport({ userId: this.userId, source: importSource, creator,
+          execute: () => createWithProfile(creator, importedBoard, replaceId) });
+        return tracked.promise;
+      };
+      const importing = importSource === 'planka' && creator.importSyncSource && !Meteor.settings.public?.sandstorm
+        ? require('/server/lib/plankaReimport').importPlankaBoard(creator, this.userId, importedBoard, create)
+        : create();
       const boardId = await withDeadline(
-        tracked.promise,
+        importing,
         importDeadlineFor(importDeadlineMs(), importedBoard),
-        () => { tracked.abort(); return new Meteor.Error('import-timeout', 'Import took too long and was aborted'); },
+        () => { creator.importAborted = true; tracked?.abort(); return new Meteor.Error('import-timeout', 'Import took too long and was aborted'); },
       );
-      if (boardId && data.rememberSyncCredential && data.attachmentAuth && creator.importSyncSource) {
+      if (boardId && importSource !== 'planka' && data.rememberSyncCredential && data.attachmentAuth && creator.importSyncSource) {
         const { rememberImportSyncCredential } = require('/server/lib/importSyncCredentials');
         await rememberImportSyncCredential(boardId, this.userId, creator.importSyncSource, data.attachmentAuth);
       }

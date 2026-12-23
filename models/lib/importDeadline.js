@@ -23,6 +23,13 @@ function importRecordCount(doc) {
   if (typeof doc === 'string') return doc.split('\n').length;
   if (!doc || typeof doc !== 'object') return 0;
   let count = 0;
+  // Planka files are nested in the API response and then in normalized tasks.
+  if (Array.isArray(doc.planka?.included?.cards)) {
+    count += doc.planka.included.cards.length + (Array.isArray(doc.planka.included.attachments) ? doc.planka.included.attachments.length : 0);
+  }
+  if (Array.isArray(doc.tasks)) {
+    for (const task of doc.tasks) if (Array.isArray(task?.attachments)) count += task.attachments.length;
+  }
   for (const key of Object.keys(doc)) {
     if (Array.isArray(doc[key])) count += doc[key].length;
   }

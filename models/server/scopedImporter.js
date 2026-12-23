@@ -516,7 +516,14 @@ class ScopedImporter {
 
     await this._importCardLinks(cards, importedCardIds);
     await this._importChecklists(board);
-    const attachmentUrls = await this._importAttachments();
+    let attachmentUrls;
+    if (this._externalSource === 'planka' && this.hasField('attachments') && this._doc.attachments?.length) {
+      const { withPlankaFiles } = require('/models/lib/apiImport/planka');
+      const { apiImportRequest } = require('/server/lib/apiImportRequest');
+      attachmentUrls = await withPlankaFiles(this._attachmentAuth, apiImportRequest, auth => this._importAttachments(auth));
+    } else {
+      attachmentUrls = await this._importAttachments();
+    }
     await this._importComments(board, attachmentUrls);
   }
 
@@ -605,7 +612,7 @@ class ScopedImporter {
   // server-side Meteor-Files `writeAsync`, one attachment at a time, and a
   // failure on one attachment must never abort the rest of the import - a card
   // that arrives without one of its files is worth more than no import at all.
-  async _importAttachments() {
+  async _importAttachments(auth = this._attachmentAuth) {
     if (!this.hasField('attachments')) return;
     const rows = this._rows('attachments');
     if (!rows.length) return;
@@ -659,7 +666,7 @@ class ScopedImporter {
         let type = attachment.type;
         if (this._externalSource) {
           const { downloadImportAttachment } = require('/models/lib/importAttachmentDownload');
-          const result = await downloadImportAttachment(this._externalSource, attachment, this._attachmentAuth);
+          const result = await downloadImportAttachment(this._externalSource, attachment, auth);
           if (result.lost || !result.buffer?.length) {
             this._counts.attachmentsSkipped = (this._counts.attachmentsSkipped || 0) + 1;
             continue;

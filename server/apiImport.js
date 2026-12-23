@@ -199,7 +199,7 @@ Meteor.methods({
       throw new Meteor.Error('api-import-failed', 'Choose what to import.');
     }
 
-    const importProjects = async fetchProject => {
+    const importProjects = async (fetchProject, plankaToken) => {
       const result = [];
       for (const id of new Set(ids)) {
         try {
@@ -233,7 +233,8 @@ Meteor.methods({
           const boardId = await Meteor.callAsync('importBoard', pruneImportDocument(document, fields),
             { membersMapping: {}, membersMode, importFields: fields, apiImportProject: id,
               ...(['planka', 'kanboard'].includes(service) ? { apiImportUrl: clean.url } : { attachmentAuth: clean }),
-              ...(rememberSyncCredential ? { rememberSyncCredential } : {}) }, importSource, null);
+              ...(service === 'planka' && plankaToken ? { attachmentAuth: { url: clean.url, token: plankaToken } } : {}),
+              ...(rememberSyncCredential && service !== 'planka' ? { rememberSyncCredential } : {}) }, importSource, null);
           if (boardId && checkpointId) {
             // A cleanup error must not tell the client to retry a created board.
             await writeNotionBulkCheckpoint(checkpointId, null).catch(() => undefined);

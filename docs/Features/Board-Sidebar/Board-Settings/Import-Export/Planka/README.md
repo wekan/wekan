@@ -5,7 +5,7 @@
 WeKan imports a board from [Planka](https://github.com/plankanban/planka),
 the self-hosted kanban app, by reading it from Planka's REST API. Planka v1
 and v2 are both read. Lists become lists and cards keep their description,
-due date, labels, members, task lists and comments.
+due date, labels, members, task lists, comments and attachments.
 
 ## Read more
 
@@ -34,8 +34,9 @@ same from a script through the REST API.
 
 1. In WeKan, go to **All Boards → Add Board → Import → Import board → Planka**.
 2. Type the Planka address (for example `https://planka.example.com`), your
-   Planka username (or e-mail address) and password. They are used for this
-   fetch only and are not stored; the password field is cleared once sent.
+   Planka username (or e-mail address) and password. Fetch clears the password
+   field. When files are selected, the import page keeps the login in memory
+   for the unchanged board until you import it. WeKan does not save it.
 3. Press **List**. WeKan logs in to Planka and lists every board you can see,
    as "Project / Board".
 4. Choose a board and press **Fetch**. WeKan reads the board, every card's
@@ -58,11 +59,32 @@ attempt disabled it, an administrator must reactivate it in **People**.
 Complete any first-login terms prompt in Planka before importing. The importer
 cannot answer a terms prompt or a two-factor challenge.
 
+### Attachments and repeat imports
+
+Leave **Attachments** selected. WeKan downloads files from the Planka server
+into its configured attachment storage, keeps cover images and saves each link
+as a text file containing the URL. It never visits the link. A pasted or edited
+JSON document has no login for downloading private files.
+
+To retry a failed file or backfill an earlier API import, fetch the same board
+from the same Planka address using the original WeKan account. If you still
+administer the active board, WeKan reuses it. It matches cards and files by
+source ID, so two files with the same name stay separate. It adds missing
+lists, cards, comments, checklist items and attachments and fills empty card
+fields. It keeps local titles, existing values and card positions. It does
+not propagate deletions. If several completed imports match, WeKan stops
+to avoid choosing the wrong board.
+
+This applies to single and batch board imports with saved source IDs. Pasted
+JSON, scoped imports into a list or card, and Sandstorm board replacement
+follow their own import flows. Files exceeding the 32 MiB download limit or
+rejected by WeKan's upload settings appear in the loss report.
+
 ### How to import many boards at once
 
 Press **List**, select several boards or **Select all**, then press
-**Import many boards**. Each successful import creates a separate WeKan board.
-Only failed boards remain in the picker for another attempt.
+**Import many boards**. Each source board has its own WeKan board.
+A repeat import uses the matching board as described above.
 
 WeKan signs in once for the batch and signs out at the end. Import and Sync
 retry throttled logins and reads up to twice. They follow `Retry-After` delays
@@ -181,6 +203,8 @@ What is fetched (`models/lib/apiImport/planka.js`), with a Bearer token from
 - `GET /api/boards/:id`: the board as `item`, and as `included` its `users`,
   `labels`, `lists`, `cards`, `cardMemberships`, `cardLabels`, `taskLists`
   (v2), `tasks`, `attachments` and custom fields;
+- `GET /api/lists/:listId/cards` for v2 archive pages omitted from the board;
+- `GET /attachments/:id/download/file` with the session cookie for file bytes;
 - each card's comments: Planka v2's `GET /api/cards/:cardId/comments`, or, when
   that answers 404, Planka v1's `GET /api/cards/:cardId/actions`, where a
   comment is an action of type `commentCard` with its text in `data.text`.
@@ -189,7 +213,7 @@ What is fetched (`models/lib/apiImport/planka.js`), with a Bearer token from
   fetched for at most 5,000 cards;
 - `DELETE /api/access-tokens/me` logs out at the end.
 
-The fetched JSON is `{ planka: <board answer>, comments: { cardId: [{ text,
+The fetched JSON is `{ planka: <board answer>, comments: { cardId: [{ id, text,
 userId, createdAt }] }, commentUsers: { userId: { username, name } } }`, and
 `models/lib/plankaApiFormat.js` reads it:
 
@@ -230,7 +254,9 @@ Limit: 20,000 cards. Every card goes to the swimlane Default.
 | `creatorUserId` | Card owner (mapped member) |
 | `cardMemberships` | Card assignees (mapped members) |
 | Labels (`name`, `color`) | Labels with their color |
-| Task lists and tasks | Checklists |
+| Task lists and tasks | Checklists and mapped task assignees |
+| Files and cover images | Local attachments and card covers |
+| Link attachments | Text files containing the URLs |
 | Comments | Comments, with author and date |
 | Cards in the `archive` list | Archived cards |
 
@@ -239,16 +265,16 @@ Limit: 20,000 cards. Every card goes to the swimlane Default.
 The import reports these on the loss report:
 
 - cards in the Planka trash;
-- attachments: they are files on the Planka server;
+- files that could not be downloaded or stored;
 - a custom field value of a field the export does not name;
 - a due date that is not a date;
 - a second list with the same name (it is imported as `<name> (2)`);
 - a card whose list is not on the board;
 - the comments of cards beyond the first 5,000.
 
-Not read at all: board and card subscriptions, board backgrounds, the card
-cover image, the project itself, the activity history other than comments,
-a task's assignee or linked card, and Planka's notification settings.
+The importer skips board and card subscriptions, board backgrounds, project
+settings, activity history other than comments, empty task lists, links from
+tasks to other cards and Planka notification settings.
 
 ### How it is built and tested
 

@@ -1525,8 +1525,8 @@ Template.importGithubOrg.events({
 });
 
 // --- Fetch from a service's API (server/apiImport.js) -----------------------
-// The credentials go to the server with each call and are not kept here
-// either: secret fields are cleared once a fetch has used them.
+// Clear secret fields after fetch. A file sign-in lives only until the
+// fetched document is edited, replaced or sent to importBoard.
 const { apiImportService } = require('/models/lib/apiImportServices');
 
 Template.apiImportFetch.onCreated(function () {
@@ -1643,6 +1643,10 @@ Template.apiImportFetch.events({
         if (['youtrackapi', 'azuredevopsapi', 'ticktickapi', 'todoistapi', 'planeapi', 'mondayapi', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'wrikeapi', 'teamworkapi', 'planka', 'kanboard', 'zenkit', 'focalboardapi', 'vikunjaapi'].includes(service)) {
           // These providers only need the selected project and server for Sync.
           const syncProject = { apiImportProject: id, apiImportUrl: credentials.url || '' };
+          if (service === 'planka' && (!fields?.length || fields.includes('attachments')) &&
+              data.planka?.included?.attachments?.some(file => file.type !== 'link')) {
+            syncProject.attachmentAuth = { url: credentials.url, username: credentials.username, token: credentials.password };
+          }
           parent.fetchedAttachmentAuth = { text, service, syncProject };
         } else if ((apiImportService(service)?.batch || attachmentAuthFields(service)) && credentials.token && isAttachmentAuthShape(credentials)) {
           // This credential is for the fetched document only, through the
