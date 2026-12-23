@@ -105,6 +105,7 @@ Integrations.attachSchema(
     signingSecret: {
       type: String,
       optional: true,
+      trim: false,
       max: 1024,
     },
     changedFields: {

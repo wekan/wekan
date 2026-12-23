@@ -7,10 +7,41 @@ const { holdSharedSetting } = require('../helpers/sharedSettingLock');
 
 holdSharedSetting(test, 'webhooks-switch');
 
+test('integration REST writes preserve whitespace in webhook signing keys', async ({ request, user, board }) => {
+  const headers = { Authorization: 'Bearer ' + user.token };
+  const path = `/api/boards/${board.boardId}/integrations`;
+  const signingSecret = '  original key  ';
+  const created = await request.post(path, {
+    headers, data: { url: 'https://example.com/webhook', signingSecret },
+  });
+  expect(created.status()).toBe(200);
+  const { _id } = await created.json();
+  expect(_id).toBeTruthy();
+  const url = `${path}/${_id}`;
+  const saved = () => db.findOne('integrations', { _id });
+  try {
+    expect(saved().signingSecret).toBe(signingSecret);
+    const renamed = await request.put(url, { headers, data: { title: '  Webhook  ' } });
+    expect(renamed.status()).toBe(200);
+    expect(saved()).toMatchObject({ title: 'Webhook', signingSecret });
+
+    for (const key of ['  updated key  ', '   ']) {
+      const updated = await request.put(url, { headers, data: { signingSecret: key } });
+      expect(updated.status()).toBe(200);
+      expect(saved().signingSecret).toBe(key);
+    }
+    const cleared = await request.put(url, { headers, data: { signingSecret: null } });
+    expect(cleared.status()).toBe(200);
+    expect(saved()).not.toHaveProperty('signingSecret');
+  } finally {
+    db.deleteOne('integrations', { _id });
+  }
+});
+
 test('#6969: save and clear a write-only signing key and select changed fields', async ({ page, request, user, board }) => {
   const id = db.uid('hook');
   const selector = { _id: id };
-  const secret = 'e2e-webhook-signing-secret';
+  const secret = '  e2e-webhook-signing-secret  ';
   db.insertOne('integrations', { ...selector, boardId: board.boardId, userId: user.id,
     enabled: true, activities: ['all'], url: 'https://example.com/webhook', type: 'outgoing-webhooks', createdAt: new Date() });
   const auth = { headers: { Authorization: 'Bearer ' + user.token } };
