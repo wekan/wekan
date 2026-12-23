@@ -52,7 +52,7 @@ function journalComment(journal) {
     .map(detail => `    ${value(detail.property)} ${value(detail.name)}: ${value(detail.old_value)} → ${value(detail.new_value)}`);
   const history = changes.length ? ['Redmine journal', '', ...changes].join('\n') : '';
   const text = [note, history].filter(Boolean).join('\n\n');
-  return text ? { text, author: journal.user?.name, date: journal.created_on } : null;
+  return text ? { text, ...(validId(journal.id) ? { externalId: 'redmine:' + journal.id } : {}), author: journal.user?.name, date: journal.created_on } : null;
 }
 
 async function readComments(credentials, request, issues, projectId, forSync) {

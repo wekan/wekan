@@ -82,7 +82,7 @@ export async function fetchImportedAttachment(url, { headers, maxRedirects = MAX
  *
  * @returns {Promise<{buffer: Buffer, type: string|null} | {stream: NodeJS.ReadableStream, type?: string, declaredSize?: number} | {lost: string}>}
  */
-export async function downloadImportAttachment(source, attachment, auth, { allowPrivateHost } = {}) {
+export async function downloadImportAttachment(source, attachment, auth, { allowPrivateHost, transfer } = {}) {
   if (source === 'planka') {
     const { downloadPlankaFile } = require('/models/lib/apiImport/planka');
     const { streamPlankaFile } = require('/server/lib/plankaAttachment');
@@ -116,6 +116,23 @@ export async function downloadImportAttachment(source, attachment, auth, { allow
     /^\/api\/v3\/attachments\/[1-9]\d{0,15}\/content$/.test(attachment?.path || '');
   const request = attachmentRequest(source, attachment, auth);
   if (request.lost) return { lost: request.lost };
+  if ((source === 'deck' && attachment.deck) || source === 'vikunjaapi') {
+    const { streamPlankaFile } = require('/server/lib/plankaAttachment');
+    return streamPlankaFile(request.url, { transfer, headers: request.headers, name: attachment.name, size: attachment.size });
+  }
+  if (source === 'redmineapi' && attachment.redmineId) {
+    // Only the canonical download endpoint may use the operator's private
+    // host exception. Never follow a redirect with the Redmine API key.
+    const { attachmentSignIn } = require('./importAttachmentAuth');
+    const base = attachmentSignIn(source, auth).base;
+    const prefix = base + '/attachments/download/' + attachment.redmineId + '/';
+    if (!/^[1-9]\d{0,15}$/.test(attachment.redmineId) || !request.url.startsWith(prefix) ||
+        !/^[^/?#\\]+$/.test(request.url.slice(prefix.length)) || new URL(request.url).href !== request.url) {
+      return { lost: 'invalid Redmine download address' };
+    }
+    const { streamPlankaFile } = require('/server/lib/plankaAttachment');
+    return streamPlankaFile(request.url, { transfer, headers: request.headers, name: attachment.name, size: attachment.size });
+  }
   if (request.then === 'basecamp') {
     try {
       const file = await fetchImportedAttachment(request.url, { headers: request.headers, stripRedirectCredentials: true });

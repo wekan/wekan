@@ -408,7 +408,7 @@ template(name="plankaTransfer")
         if kanboard
           strong.js-kanboard-transfer Kanboard
         else
-          strong Planka
+          strong {{name}}
         if cancelled
           |  · {{_ 'cancelled'}}
         else if paused

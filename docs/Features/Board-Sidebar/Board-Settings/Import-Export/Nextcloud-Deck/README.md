@@ -1,5 +1,30 @@
 # Nextcloud Deck
 
+## API batch import, Sync and export
+
+Enter the Nextcloud installation URL, username and app password. In **Import
+from API**, list the projects or boards, select several entries and import them
+together.
+
+**Import** — Boards, stacks and cards retain their order within each board.
+Cards carry title, description, owner, assignees, labels and colors, creation
+and due dates, completion, archive state and available attachments. Deleted
+rows and sharing rules are skipped. The file reader can also use embedded
+comments.
+
+**[List Sync](../Sync.md)** — Map one stack per list. Sync supports title,
+description, due date, completion and mapped members. Repeat the API import to
+recover files.
+
+**Export** — Deck JSON describes the board and its stacks. The bulk ZIP
+contains one export per board. It does not upload to Nextcloud or package the
+original files.
+
+**Docker verification** — Tested Nextcloud 35.0.4 with Deck 1.19.4, including a
+Nextcloud Files attachment. The test imported two boards, downloaded a bulk
+ZIP, ran Sync twice on one list and repeated the import. See [repeat imports
+and test coverage](../Self-Hosted-Imports.md) for limits.
+
 ## Import and Sync from the API
 
 Choose **Nextcloud Deck** in the WeKan API import selector. Enter the
@@ -258,8 +283,9 @@ and dependencies.
 
 Each card's `attachments` list names its files; Deck's REST API documents
 `GET /index.php/apps/deck/api/v1.0/boards/{boardId}/stacks/{stackId}/cards/{cardId}/attachments/{attachmentId}`
-as the file itself (`v1.1` for the `file` type, the Nextcloud Files ones of
-Deck 1.3 and later). Under **Attachment files** on the import page, give the
+for legacy Deck uploads. Nextcloud Files use `v1.1` and the suffix
+`/attachments/file/{attachmentId}`. If the stack response lists fewer files
+than the card count, API import requests the v1.1 attachment list. Under **Attachment files** on the import page, give the
 Nextcloud address, the user name and an app password (Nextcloud → Personal
 settings → Security → Devices & sessions); the import downloads each file with
 them, sending `OCS-APIRequest: true` as the API requires.
@@ -268,8 +294,7 @@ The address and the sign-in go with that one import: they are sent only to the
 address typed there (an export file names any URL it likes, and one pointing
 an attachment elsewhere gets no sign-in), never stored and never logged, and
 the token field is emptied when Import is pressed. Every download goes through
-the import's SSRF guard, which checks each redirect and drops the sign-in on a
-redirect to another host, and lands in Admin Panel → Attachments → Default
+the import host checks, refuses redirects and lands in Admin Panel → Attachments → Default
 Storage like any upload. A file that cannot be fetched is on the loss report
 with the reason, and the import goes on. Leaving the fields empty imports the
 board without its files. Unticking **Attachments** under what to include

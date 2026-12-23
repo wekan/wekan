@@ -425,7 +425,7 @@ export function parseNextcloudDeck(data) {
         name: String((file.extendedData && file.extendedData.info && file.extendedData.info.basename) || file.data || 'attachment'),
         deck: { boardId: board.id, stackId: card.stackId !== undefined ? card.stackId : stack.id, cardId: card.id, id: file.id, type: file.type },
       }));
-      const counted = Array.isArray(card.attachments) ? 0 : Number(card.attachmentCount) || 0;
+      const counted = Math.max(0, (Number(card.attachmentCount) || 0) - listed.length);
       if (counted) {
         unsupported.push({ path: `${at}/attachments`, reason: `${counted} attachment(s) not listed in the export (GET .../cards/{id}/attachments lists them)` });
       }

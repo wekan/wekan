@@ -682,11 +682,11 @@ class ScopedImporter {
         let type = attachment.type;
         if (this._externalSource) {
           const { downloadImportAttachment } = require('/models/lib/importAttachmentDownload');
-          const result = await downloadImportAttachment(this._externalSource, attachment, auth);
-          if (this._externalSource === 'planka' && result.stream) {
+          const result = await downloadImportAttachment(this._externalSource, attachment, auth, { transfer: this.plankaTransfer });
+          if (result.stream) {
             const written = await require('/server/lib/plankaAttachment').storePlankaFile(result, {
               fileName: attachment.name, userId: this._userId,
-              meta: { boardId: this._target.boardId, cardId, source: 'import', plankaId: attachment.plankaId,
+              meta: { boardId: this._target.boardId, cardId, source: 'import', ...(attachment.plankaId ? { plankaId: attachment.plankaId } : {}),
                 listId: this._cardListId[cardId], swimlaneId: this._cardSwimlaneId[cardId] },
             });
             if (written.skipped) this._counts.attachmentsSkipped = (this._counts.attachmentsSkipped || 0) + 1;

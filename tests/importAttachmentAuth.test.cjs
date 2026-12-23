@@ -22,7 +22,7 @@ const basic = (u, p) => `Basic ${Buffer.from(`${u}:${p}`).toString('base64')}`;
 const JIRA = { url: 'https://acme.atlassian.net', username: 'me@acme.test', token: 'jira-token' };
 
 test('the supported services and what each asks for; Zenkit publishes no download', () => {
-  assert.deepEqual(ATTACHMENT_AUTH_SOURCES, ['jira', 'deck', 'openproject', 'asana', 'gitlab', 'linearapi', 'redmineapi', 'taiga', 'fizzyapi', 'basecamp', 'slack']);
+  assert.deepEqual(ATTACHMENT_AUTH_SOURCES, ['jira', 'deck', 'openproject', 'asana', 'gitlab', 'linearapi', 'vikunjaapi', 'redmineapi', 'taiga', 'fizzyapi', 'basecamp', 'slack']);
   assert.deepEqual(attachmentAuthFields('slack'), { url: false, username: false }, 'Slack: a token, on its fixed file host');
   assert.deepEqual(attachmentAuthFields('jira'), { url: true, username: true });
   assert.deepEqual(attachmentAuthFields('deck'), { url: true, username: true });
@@ -44,6 +44,16 @@ test('each service signs in the way its API documents', () => {
     { origin: 'https://app.asana.com', base: 'https://app.asana.com', headers: { Authorization: 'Bearer pat' } });
   assert.deepEqual(attachmentSignIn('gitlab', { url: 'https://gitlab.example.test', token: 'glpat' }).headers,
     { Authorization: 'Bearer glpat' });
+});
+
+test('Vikunja builds the file URL from numeric IDs only', () => {
+  const auth = { url: 'https://example.test/tasks', token: 'test-token' };
+  const att = { taskId: '4', vikunjaId: '8', url: 'https://elsewhere.test' };
+  assert.deepEqual(attachmentRequest('vikunjaapi', att, auth), {
+    url: 'https://example.test/tasks/api/v1/tasks/4/attachments/8',
+    headers: { Authorization: 'Bearer test-token' }, maxRedirects: 0,
+  });
+  assert.ok(attachmentRequest('vikunjaapi', { ...att, taskId: '../1' }, auth).lost);
 });
 
 test('Redmine sends its API key only to its configured origin and never follows redirects', () => {
@@ -125,7 +135,7 @@ test('Deck: v1.0 for files kept in Deck, v1.1 for Nextcloud Files', () => {
   assert.equal(attachmentRequest('deck', att('deck_file'), auth).url,
     'https://cloud.example.test/nc/index.php/apps/deck/api/v1.0/boards/1/stacks/2/cards/3/attachments/4');
   assert.equal(attachmentRequest('deck', att('file'), auth).url,
-    'https://cloud.example.test/nc/index.php/apps/deck/api/v1.1/boards/1/stacks/2/cards/3/attachments/4');
+    'https://cloud.example.test/nc/index.php/apps/deck/api/v1.1/boards/1/stacks/2/cards/3/attachments/file/4');
   assert.equal(attachmentRequest('deck', att('file'), auth).headers['OCS-APIRequest'], 'true');
   // negative: an id that is not a number never becomes part of a path
   assert.match(attachmentRequest('deck', { name: 'a', deck: { boardId: 1, stackId: '../2', cardId: 3, id: 4 } }, auth).lost, /incomplete Deck ids/);

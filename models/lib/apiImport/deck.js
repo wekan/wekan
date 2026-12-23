@@ -23,6 +23,7 @@ function client({ url, username, token }, request) {
   const root = base.href.replace(/\/+$/, '');
   const get = path => request(root + path, { method: 'GET', headers });
   return {
+    attachments: path => get('/index.php/apps/deck/api/v1.1/boards' + path),
     boards: path => get('/index.php/apps/deck/api/v1.0/boards' + path),
     user: uid => get('/ocs/v1.php/cloud/users/' + encodeURIComponent(uid) + '?format=json'),
   };
@@ -139,8 +140,31 @@ async function readMemberSnapshots(getUser, cards) {
   return assigneeEmailSnapshots(assignments, 'id', card => card.users?.map(uid => profiles.get(uid)));
 }
 
-export function fetch(credentials, id, request) {
-  return fetchBoard(credentials, id, request);
+export async function fetch(credentials, id, request, fields = []) {
+  const board = await fetchBoard(credentials, id, request);
+  if (fields.length && !fields.includes('attachments')) return board;
+  const { attachments } = client(credentials, request);
+  // Stack responses may report a positive count with an empty attachment
+  // array. Deck v1.1 lists Nextcloud Files as well as legacy Deck uploads.
+  for (const stack of board.stacks) {
+    if (Number(stack.deletedAt) > 0) continue;
+    for (const card of stack.cards) {
+      if (Number(card.deletedAt) > 0 || !(Number(card.attachmentCount) > (card.attachments?.length || 0))) continue;
+      const path = '/' + id + '/stacks/' + stack.id + '/cards/' + card.id + '/attachments';
+      let files;
+      try {
+        files = await attachments(path);
+      } catch (error) {
+        if (![403, 404].includes(error.status)) throw error;
+        continue;
+      }
+      if (!Array.isArray(files) || files.some(file => !idOf(file?.id) || idOf(file.cardId) !== idOf(card.id))) {
+        throw new Error('Invalid Nextcloud Deck attachment list.');
+      }
+      card.attachments = files;
+    }
+  }
+  return board;
 }
 
 export function fetchForSync(credentials, id, request, fields) {

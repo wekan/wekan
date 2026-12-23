@@ -17,13 +17,9 @@ const { createHash } = require('node:crypto');
 const { PlankaTransfer } = require('./plankaTransfer');
 
 async function openFile(url, headers, size, signal) {
-  const { operatorAllowedImportHost } = require('/server/lib/apiImportRequest');
-  const { fetchSafe } = require('/server/lib/ssrfGuard');
+  const { apiImportStream } = require('/server/lib/apiImportRequest');
   const options = { headers: { ...headers, 'Accept-Encoding': 'identity' } };
-  return operatorAllowedImportHost(url)
-    ? fetch(url, { ...options, redirect: 'error', signal })
-    : fetchSafe(url, { ...options, signal, stream: true, maxRedirects: 0, timeoutMs: 120000,
-      maxStreamBytes: size || Number.MAX_SAFE_INTEGER, blocksAccount: false });
+  return apiImportStream(url, options, size || Number.MAX_SAFE_INTEGER, signal);
 }
 
 // Keep one storage stream open across retries. If a reverse proxy ignores

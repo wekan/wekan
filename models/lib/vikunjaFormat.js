@@ -486,9 +486,15 @@ function parseTask(task, { at, swimlane, column, archived, api }, unsupported, s
   }
   if (dependencies.length) parsed.dependencies = dependencies;
 
-  // What has no place on a WeKan card.
+  // API files have a download endpoint. Archive references alone do not.
   list(task.attachments).filter(isObject).forEach(attachment => {
     const file = isObject(attachment.file) ? attachment.file : {};
+    if (api && /^[1-9]\d{0,14}$/.test(parsed.ref) && /^[1-9]\d{0,14}$/.test(str(attachment.id)) &&
+        typeof file.name === 'string' && file.name && Number.isSafeInteger(file.size) && file.size >= 0) {
+      (parsed.attachments ||= []).push({ name: file.name, size: file.size,
+        vikunjaId: String(attachment.id), taskId: parsed.ref });
+      return;
+    }
     unsupported.push({ path: `${at}/attachments/${attachment.id ?? ''}`,
       reason: `attachment "${str(file.name) || `file ${file.id ?? ''}`}" is not imported; its bytes are files/${file.id ?? ''} in the export` });
   });

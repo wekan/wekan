@@ -69,7 +69,7 @@ import * as redmineapi from '/models/lib/apiImport/redmineapi';
 import * as notionapi from '/models/lib/apiImport/notionapi';
 import * as taiga from '/models/lib/apiImport/taiga';
 
-const { apiImportService, boardApiImportService, cleanApiImportCredentials, DIRECT_API_EXPORT_SERVICES } = require('/models/lib/apiImportServices');
+const { resumableApiImport, apiImportService, boardApiImportService, cleanApiImportCredentials, DIRECT_API_EXPORT_SERVICES } = require('/models/lib/apiImportServices');
 
 const CLIENTS = { tasksorgcaldav, youtrackapi, focalboardapi, zenkit, azuredevopsapi, planeapi, vikunjaapi, teamworkapi, kanboard, deck, planka, mstodo, onenote, teams, kanbanflow, basecamp, plannerapi, mslistsapi, businessmapapi, fizzyapi, quireapi, meistertaskapi, googletasks, googlekeep, ticktickapi, trellolist, todoistapi, openproject, redmineapi, wrikeapi, mondayapi, asana, clickupapi, linearapi, jira, jirapostgres, taiga, notionapi };
 const MAX_ID_LENGTH = 200;
@@ -208,9 +208,9 @@ Meteor.methods({
         return await require('/server/lib/kanboardOperation').run(this, transferId, async job =>
           apiProjectChoices(await CLIENTS[service].list(clean, kanboardRequest(job))));
       }
-      const items = service === 'planka' && transferId
+      const items = resumableApiImport(service) && transferId
         ? await require('/server/lib/plankaTransfer').run(this, transferId,
-          job => planka.list(clean, job.request(apiImportRequest)))
+          job => CLIENTS[service].list(clean, job.request(apiImportRequest)))
         : await CLIENTS[service].list(clean, apiImportRequest);
       return apiProjectChoices(items);
     } catch (error) { throw failure(error); }
@@ -267,8 +267,10 @@ Meteor.methods({
           const boardId = await Meteor.callAsync('importBoard', pruneImportDocument(document, fields),
             { membersMapping: {}, membersMode, importFields: fields, apiImportProject: id,
               ...(transfer ? { plankaBatchId: transferId, plankaBatchKey: transfer.batchKey } : {}),
-              ...(['planka', 'kanboard'].includes(service) ? { apiImportUrl: clean.url } : { attachmentAuth: clean }),
+              ...(['planka', 'kanboard', 'vikunjaapi', 'focalboardapi'].includes(service) ? { apiImportUrl: clean.url } : { attachmentAuth: clean }),
               ...(job ? { kanboardOperation: transferId, kanboardBatchKey: job.batchKey } : {}),
+              ...(service === 'vikunjaapi' && document.tasks?.some(task => task.attachments?.length)
+                ? { attachmentAuth: clean } : {}),
               ...(service === 'kanboard' && document.tasks?.some(task => task.kanboardFiles?.length)
                 ? { attachmentAuth: clean } : {}),
               ...(service === 'planka' && plankaToken ? { attachmentAuth: { url: clean.url, token: plankaToken } } : {}),
@@ -304,6 +306,13 @@ Meteor.methods({
       return require('/server/lib/kanboardOperation').run(this, transferId, job => {
         job.batchKey = require('node:crypto').randomUUID();
         return importProjects(id => CLIENTS[service].fetch(clean, id, kanboardRequest(job), fields), null, job);
+      });
+    }
+    if (transferId && resumableApiImport(service)) {
+      return require('/server/lib/plankaTransfer').run(this, transferId, job => {
+        transfer = job;
+        transfer.batchKey = require('node:crypto').randomUUID();
+        return importProjects(id => CLIENTS[service].fetch(clean, id, job.request(apiImportRequest), fields));
       });
     }
     return importProjects(id => CLIENTS[service].fetch(clean, id, apiImportRequest, fields));
@@ -804,7 +813,7 @@ Meteor.methods({
     const clean = await prepare(this.userId, service, credentials);
     // A List Sync source only (a Trello list): synced, never imported from here.
     if (!boardApiImportService(service)) throw new Meteor.Error('api-import-unknown-service');
-    if (['planka', 'kanboard'].includes(service) && transferId && notionBodyAfter === null) {
+    if ((service === 'kanboard' || resumableApiImport(service)) && transferId && notionBodyAfter === null) {
       check(notionBodyAfter, null);
       notionBodyAfter = undefined;
     }
@@ -815,8 +824,8 @@ Meteor.methods({
     }
     if (!id || id.length > MAX_ID_LENGTH) throw new Meteor.Error('api-import-failed', 'Choose what to import.');
     try {
-      if (service === 'planka' && transferId) return await require('/server/lib/plankaTransfer').run(this, transferId,
-        job => planka.fetch(clean, id, job.request(apiImportRequest)));
+      if (resumableApiImport(service) && transferId) return await require('/server/lib/plankaTransfer').run(this, transferId,
+        job => CLIENTS[service].fetch(clean, id, job.request(apiImportRequest), fields));
       if (service === 'kanboard' && transferId) {
         return await require('/server/lib/kanboardOperation').run(this, transferId, job =>
           CLIENTS[service].fetch(clean, id, kanboardRequest(job), fields));

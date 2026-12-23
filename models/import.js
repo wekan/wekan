@@ -7,6 +7,7 @@ import { TrelloCreator } from './trelloCreator';
 import { WekanCreator } from './wekanCreator';
 import { CsvCreator } from './csvCreator';
 import { JiraCreator } from './jiraCreator';
+import { resumableApiImport } from './lib/apiImportServices';
 import { KanboardCreator } from './kanboardCreator';
 import { EXTERNAL_PARSERS } from './lib/externalParsers';
 import { Exporter } from './exporter';
@@ -965,24 +966,26 @@ Meteor.methods({
           execute: () => createWithProfile(creator, importedBoard, replaceId) });
         return tracked.promise;
       };
-      const begin = () => ['planka', 'kanboard'].includes(importSource) && creator.importSyncSource && !Meteor.settings.public?.sandstorm
+      const begin = () => (importSource === 'kanboard' || resumableApiImport(importSource)) && creator.importSyncSource && !Meteor.settings.public?.sandstorm
         ? require('/server/lib/apiBoardReimport').importApiBoard(creator, this.userId, importedBoard, create)
         : create();
-      if (importSource === 'planka' && (data.plankaTransferId || data.plankaBatchId)) {
+      const operation = creator.importSyncSource?.type === 'kanboard' && data.kanboardOperation;
+      let boardId;
+      if (resumableApiImport(importSource) && (data.plankaTransferId || data.plankaBatchId)) {
         const { run, lookup } = require('/server/lib/plankaTransfer');
         const execute = async job => {
           await job.checkpoint();
           creator.plankaTransfer = job;
           return begin();
         };
-        if (data.plankaTransferId) return run(this, data.plankaTransferId, execute);
-        const batch = lookup(this.userId, data.plankaBatchId);
-        if (!batch?.batchKey || batch.batchKey !== data.plankaBatchKey) throw new Meteor.Error('error-notAuthorized');
-        return execute(batch);
-      }
-      const operation = creator.importSyncSource?.type === 'kanboard' && data.kanboardOperation;
-      let boardId;
-      if (operation) {
+        if (data.plankaTransferId) {
+          boardId = await run(this, data.plankaTransferId, execute);
+        } else {
+          const batch = lookup(this.userId, data.plankaBatchId);
+          if (!batch?.batchKey || batch.batchKey !== data.plankaBatchKey) throw new Meteor.Error('error-notAuthorized');
+          boardId = await execute(batch);
+        }
+      } else if (operation) {
         const { run, lookup } = require('/server/lib/kanboardOperation');
         const execute = async job => {
           creator.kanboardJob = job;
@@ -1115,7 +1118,7 @@ Meteor.methods({
         return importer.run();
       });
     }
-    if (transferId && scopedDoc.externalSource === 'planka' && scopedDoc !== safeDoc) {
+    if (transferId && resumableApiImport(scopedDoc.externalSource) && scopedDoc !== safeDoc) {
       return require('/server/lib/plankaTransfer').run(this, transferId, job => {
         importer.plankaTransfer = job;
         return importer.run();

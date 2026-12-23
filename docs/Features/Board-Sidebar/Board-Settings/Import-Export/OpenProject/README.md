@@ -1,8 +1,35 @@
 # OpenProject
 
+## API batch import, Sync and export
+
+Enter the installation URL and an API key. Select one or more accessible
+projects. In **Import from API**, list the projects or boards, select several
+entries and import them together.
+
+**Import** — Projects become boards. Work packages become cards grouped by
+status. The table below covers the available fields, including dates,
+hierarchy, relations, labels, journals, custom fields, time and planning data.
+
+**[List Sync](../Sync.md)** — Map each list to its matching status. A
+whole-project source on one list can add copies of work packages already on
+other lists. Available fields include title, description, dates, completion,
+time, estimates, progress, relations, hierarchy, people, watchers, comments,
+files, labels and supported planning fields.
+
+**Export** — Bulk export writes OpenProject JSON files. Direct API export
+creates work packages in a selected destination. Repeating that create
+operation can add new work packages. Repeat import skips existing time logs and
+board planning records.
+
+**Docker verification** — Tested OpenProject 17 with two demo projects,
+status-filtered Sync and a separate direct API export read back from the
+server. The test imported two boards, downloaded a bulk ZIP, ran Sync twice on
+one list and repeated the import. See [repeat imports and test
+coverage](../Self-Hosted-Imports.md) for limits.
+
 ## OpenProject-to-WeKan mass-import status
 
-WeKan can import a selected project through the OpenProject API or import
+WeKan can import selected projects through the OpenProject API or import
 one or more OpenProject-format JSON files. API import fetches pages and
 available related records; JSON import reads only what the file contains.
 There is no direct OpenProject PostgreSQL import. See

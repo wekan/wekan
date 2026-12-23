@@ -10,7 +10,7 @@
 //                with no username, Bearer PERSONAL-ACCESS-TOKEN (Data Center 8.14+)
 //                - /secure/attachment/<id>/<name> there
 //   Deck         GET /index.php/apps/deck/api/v1.0|v1.1/boards/<board>/stacks/<stack>
-//                /cards/<card>/attachments/<id> (v1.1 for the `file` type, the
+//                /cards/<card>/attachments/<id> (v1.1 uses /attachments/file/<id> for the
 //                Nextcloud Files ones of Deck 1.3+); Basic USER:APP-PASSWORD,
 //                with OCS-APIRequest: true
 //   OpenProject  _links.downloadLocation.href - /api/v3/attachments/<id>/content,
@@ -20,6 +20,7 @@
 //                fetched without the token; Bearer PERSONAL-ACCESS-TOKEN
 //   GitLab       GET /api/v4/projects/<id>/uploads/<secret>/<file> (GitLab 17.4+)
 //                for an /uploads/ link of a private project; Bearer TOKEN
+//   Vikunja      GET /api/v1/tasks/<task>/attachments/<id>; Bearer TOKEN
 //   Redmine      issue attachments[].content_url; X-Redmine-API-Key
 //   Slack        a message file's url_private(_download), on files.slack.com;
 //                Bearer TOKEN with the files:read scope. Without one Slack
@@ -47,6 +48,7 @@ const SOURCES = {
   asana: { url: false, username: false, origin: 'https://app.asana.com' },
   gitlab: { url: true, username: false },
   linearapi: { url: false, username: false, origin: 'https://uploads.linear.app' },
+  vikunjaapi: { url: true, username: false },
   redmineapi: { url: true, username: false },
   taiga: { url: true, username: false },
   fizzyapi: { url: true, username: false },
@@ -127,6 +129,7 @@ function attachmentSignIn(source, auth) {
     asana: () => ({ Authorization: `Bearer ${token}` }),
     gitlab: () => ({ Authorization: `Bearer ${token}` }),
     linearapi: () => ({ Authorization: token }),
+    vikunjaapi: () => ({ Authorization: 'Bearer ' + token }),
     redmineapi: () => ({ 'X-Redmine-API-Key': token }),
     taiga: () => ({ Authorization: `Bearer ${token}` }),
     fizzyapi: () => ({ Authorization: `Bearer ${token}` }),
@@ -195,6 +198,13 @@ function attachmentRequest(source, attachment, auth) {
     if (!signIn) return { lost: 'not downloaded: give a Linear API key' };
     return { url: att.url, headers: withHeaders(att.url) };
   }
+  if (source === 'vikunjaapi') {
+    if (!signIn || ![att.taskId, att.vikunjaId].every(id => typeof id === 'string' && /^[1-9]\d{0,14}$/.test(id))) {
+      return { lost: 'not downloaded: missing Vikunja sign-in or invalid task attachment' };
+    }
+    const url = signIn.base + '/api/v1/tasks/' + att.taskId + '/attachments/' + att.vikunjaId;
+    return { url, headers: withHeaders(url), maxRedirects: 0 };
+  }
   if (source === 'redmineapi') {
     if (!signIn) return { lost: 'not downloaded: give the Redmine address and API key' };
     if (originOf(att.url) !== signIn.origin) return { lost: 'not downloaded: not on the configured Redmine origin' };
@@ -226,7 +236,7 @@ function attachmentRequest(source, attachment, auth) {
     const { boardId, stackId, cardId, id, type } = att.deck;
     if (![boardId, stackId, cardId, id].every(v => /^\d+$/.test(String(v)))) return { lost: 'not downloaded: incomplete Deck ids' };
     const version = type === 'file' ? 'v1.1' : 'v1.0';
-    const url = `${signIn.base}/index.php/apps/deck/api/${version}/boards/${boardId}/stacks/${stackId}/cards/${cardId}/attachments/${id}`;
+    const url = `${signIn.base}/index.php/apps/deck/api/${version}/boards/${boardId}/stacks/${stackId}/cards/${cardId}/attachments/${type === 'file' ? 'file/' : ''}${id}`;
     return { url, headers: withHeaders(url) };
   }
   if (!att.url) return { lost: 'not downloaded: no address' };

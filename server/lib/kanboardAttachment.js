@@ -63,8 +63,7 @@ async function* decodeKanboardFile(body, size, binary) {
 
 async function* download(credentials, file, job) {
   const { kanboardEndpoint } = require('/models/lib/apiImport/kanboard');
-  const { operatorAllowedImportHost } = require('/server/lib/apiImportRequest');
-  const { fetchSafe } = require('/server/lib/ssrfGuard');
+  const { apiImportStream } = require('/server/lib/apiImportRequest');
   const { endpoint, headers } = kanboardEndpoint(credentials);
   const body = JSON.stringify({ jsonrpc: '2.0', method: 'downloadTaskFile', id: 1,
     params: { file_id: file.kanboardFileId } });
@@ -95,10 +94,7 @@ async function* download(credentials, file, job) {
         options.headers['X-Wekan-Offset'] = String(received);
         options.headers['X-Wekan-Etag'] = etag;
       }
-      response = operatorAllowedImportHost(endpoint)
-        ? await fetch(endpoint, { ...options, redirect: 'error', signal: controller.signal })
-        : await fetchSafe(endpoint, { ...options, signal: controller.signal, stream: true, maxStreamBytes, maxRedirects: 0,
-          timeoutMs: 120000, blocksAccount: false });
+      response = await apiImportStream(endpoint, options, maxStreamBytes, controller.signal);
       if (response.status !== 200 || !response.body) {
         throw Object.assign(invalid(), { status: response.status, retryAfterMs: kanboardRetryDelay(response.headers) });
       }

@@ -1,5 +1,27 @@
 # Fizzy
 
+## API batch import, Sync and export
+
+Use the account URL including the numeric account path and an access token. In
+**Import from API**, list the projects or boards, select several entries and
+import them together.
+
+**Import** — Board columns become lists. Published cards carry titles,
+plain-text descriptions, tags, creation and activity dates, completion, steps,
+comments, assignees and supported embedded files.
+
+**[List Sync](../Sync.md)** — Map a board or column. Sync supports title,
+description, completion, labels, checklists, comments, members and attachments.
+
+**Export** — Bulk export packages the Fizzy archives for the selected boards.
+Inspect archive contents before migration. Board membership and access
+credentials stay separate.
+
+**Docker verification** — Tested Fizzy with two boards and published cards. The
+test imported two boards, downloaded a bulk ZIP, ran Sync twice on one list and
+repeated the import. See [repeat imports and test
+coverage](../Self-Hosted-Imports.md) for limits.
+
 ## What it is
 
 WeKan imports a board from [Fizzy](https://github.com/basecamp/fizzy), the

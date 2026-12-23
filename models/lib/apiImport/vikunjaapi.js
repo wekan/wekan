@@ -29,13 +29,20 @@ async function collection(get, path, limit, identify) {
     const result = await get(`${path}${separator}page=${page}&per_page=${PAGE_SIZE}`, { pagination: true });
     const items = result?.data;
     const pages = result?.totalPages;
+    // Vikunja 2.9 appends virtual projects (e.g. -2 My Open Tasks)
+    // without counting them in X-Pagination-Result-Count.
+    const extra = path === '/projects' && Array.isArray(items)
+      ? items.filter(item => Number.isSafeInteger(item?.id) && item.id < 0).length : 0;
     if (!Array.isArray(items) || !Number.isSafeInteger(pages) || pages < 0 || pages > MAX_PAGES ||
-        (totalPages !== undefined && pages !== totalPages) || result.resultCount !== items.length ||
-        (items.length ? page > pages : pages > 1 || page > 1)) {
+        (totalPages !== undefined && pages !== totalPages) || (result.resultCount !== items.length && result.resultCount !== items.length - extra) ||
+        (items.length - extra ? page > pages : pages > 1 || page > 1)) {
       throw new Error('Vikunja returned an incomplete or invalid collection.');
     }
     totalPages = pages;
     for (const item of items) {
+      // The same virtual rows appear again on every page. Only real
+      // projects count toward the limit and the duplicate-ID check.
+      if (extra && Number.isSafeInteger(item?.id) && item.id < 0) continue;
       const key = identify(item);
       if (!key || seen.has(key)) throw new Error('Vikunja returned a missing, repeated or out-of-scope item.');
       seen.add(key);
@@ -49,7 +56,7 @@ async function collection(get, path, limit, identify) {
 
 export async function list(credentials, request) {
   const projects = await collection(client(credentials, request), '/projects', 5000,
-    project => Number.isSafeInteger(project?.id) && project.id !== 0 ? String(project.id) : undefined);
+    project => idOf(project?.id));
   return projects.filter(project => idOf(project.id) && project.is_archived !== true)
     .map(project => ({ id: String(project.id), name: project.title || String(project.id) }));
 }

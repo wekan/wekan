@@ -1,5 +1,18 @@
 # Forgejo
 
+## Repository Sync and bulk files
+
+Use **List Sync** with the server URL, an access token and `owner/repository`.
+Select title and description, and enable issue details for labels, status
+and comments. Release and member mapping require the relevant data and
+permissions. A repository connection is separate from file import.
+
+For multiple repositories, import their issue JSON files together. Bulk
+export downloads a ZIP of issue files. It does not create repositories or
+copy Git history. In a private Docker repository we ran Sync twice, checked
+that one issue and its comment appeared once, and found the issue title in
+the bulk ZIP. See [test coverage](../Self-Hosted-Imports.md).
+
 ## What it is
 
 WeKan imports the issues of a [Forgejo](https://forgejo.org) repository and

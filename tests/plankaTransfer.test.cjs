@@ -60,3 +60,30 @@ test('pause during an active download resumes from bytes already written', async
   }
   assert.equal(Buffer.concat(output).toString(), 'abcdef');
 });
+
+test('pause interrupts concurrent journal reads and resume wakes every waiter', async () => {
+  const job = new PlankaTransfer(true);
+  const started = [];
+  let aborted = 0;
+  const read = job.request(async (url, { signal }) => {
+    if (started.includes(url)) return url;
+    started.push(url);
+    return new Promise((resolve, reject) => {
+      signal.addEventListener('abort', () => {
+        aborted++;
+        reject(signal.reason);
+      }, { once: true });
+    });
+  });
+  const urls = ['one', 'two', 'three'];
+  const results = Promise.all(urls.map(url => read(url)));
+  await new Promise(resolve => setImmediate(resolve));
+  job.control('pause');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(aborted, 3);
+  assert.equal(job.waiters.size, 3);
+  job.control('resume');
+  assert.deepEqual(await results, urls);
+  assert.equal(job.waiters.size, 0);
+  assert.equal(job.reads.size, 0);
+});

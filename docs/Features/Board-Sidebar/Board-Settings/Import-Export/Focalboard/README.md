@@ -1,5 +1,27 @@
 # Focalboard
 
+## API batch import, Sync and export
+
+Enter the standalone server or Boards plugin URL and session token. In **Import
+from API**, list the projects or boards, select several entries and import them
+together.
+
+**Import** — Boards become boards. Grouping options become lists. Cards retain
+titles, text blocks, checkbox items, comments, labels, supported property
+values and dates. Image and attachment blocks are reported as losses.
+
+**[List Sync](../Sync.md)** — Use a board or map options of the same grouping
+field. Sync supports title, description, start and due dates, labels,
+checklists and comments.
+
+**Export** — Focalboard exports board and block data. Bulk export packages the
+files in a ZIP. Referenced images and binary attachments need a separate copy.
+
+**Docker verification** — Tested standalone Focalboard with two boards and a
+card on each. The test imported two boards, downloaded a bulk ZIP, ran Sync
+twice on one list and repeated the import. See [repeat imports and test
+coverage](../Self-Hosted-Imports.md) for limits.
+
 ## What it is
 
 WeKan imports boards from [Focalboard](https://github.com/mattermost/focalboard)

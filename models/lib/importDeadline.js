@@ -45,6 +45,10 @@ function importDeadlineFor(baseMs, doc, source) {
       doc?.planka?.included?.attachments?.some?.(file => file?.type !== 'link') ||
       doc?.tasks?.some?.(task => task?.attachments?.some?.(file => file?.plankaId && !file.link)) ||
       doc?.attachments?.some?.(file => file?.plankaId && !file.link))) return 0;
+  if (['redmineapi', 'deck', 'vikunjaapi'].includes(source)) {
+    const streams = files => Array.isArray(files) && files.some(file => file?.redmineId || file?.deck || file?.vikunjaId);
+    if (streams(doc?.attachments) || doc?.tasks?.some?.(task => streams(task?.attachments))) return 0;
+  }
   // Kanboard streams have their own inactivity timer. Recognize the API
   // preview, the parsed board and a scoped import, including very slow links.
   if (source === 'kanboard') {

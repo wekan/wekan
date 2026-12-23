@@ -1,5 +1,27 @@
 # Taiga
 
+## API batch import, Sync and export
+
+Use the instance URL and a Taiga access token. In **Import from API**, list the
+projects or boards, select several entries and import them together.
+
+**Import** — Projects become boards. WeKan maps user stories, tasks, issues and
+epics to cards, with status lists, swimlanes, titles, descriptions, dates,
+assignees, tags, parent links, supported dependencies, history comments and
+accessible attachments.
+
+**[List Sync](../Sync.md)** — Choose a project or a resource and status. Sync
+supports title, description, parent links, comments, attachments and members.
+
+**Export** — Export produces Taiga project dump JSON. Import it through Taiga’s
+project importer. Bulk export produces a ZIP of dumps. Check the loss report
+for wiki and planning data.
+
+**Docker verification** — Tested Taiga with PostgreSQL and RabbitMQ, using two
+projects with user stories. The test imported two boards, downloaded a bulk
+ZIP, ran Sync twice on one list and repeated the import. See [repeat imports
+and test coverage](../Self-Hosted-Imports.md) for limits.
+
 ## What it is
 
 WeKan imports boards from [Taiga](https://taiga.io) and exports boards to it.

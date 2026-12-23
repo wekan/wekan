@@ -25,7 +25,6 @@ export async function importApiBoard(creator, userId, data, create) {
       const run = await ImportRuns.findOneAsync({ _id: board.importRunId, boardId: board._id,
         userId, source: source.type, state: { $in: ['finished', 'kept'] } });
       if (!run) {
-        if (source.type !== 'kanboard') continue;
         // Recovery records expire. An original import activity still identifies
         // the importer, but never bypass an unresolved recovery decision.
         const pending = await ImportRuns.findOneAsync({ _id: board.importRunId });
@@ -35,6 +34,8 @@ export async function importApiBoard(creator, userId, data, create) {
           }
           continue;
         }
+        // KanboardCreator writes this marker for every format it handles.
+        // The source type, URL and project are checked on the board above.
         const Activities = require('/models/activities').default;
         if (!await Activities.findOneAsync({ boardId: board._id, userId, activityType: 'importBoard',
           'source.system': 'Kanboard' })) continue;
@@ -55,7 +56,7 @@ export async function loadApiBoard(creator, data) {
   const key = syncSourceKey(creator.importSyncSource);
   const lists = await ReactiveCache.getLists({ boardId });
   const { type } = creator.importSyncSource;
-  if (type === 'kanboard') {
+  if (type === 'kanboard' || type === 'deck') {
     const lanes = await ReactiveCache.getSwimlanes({ boardId });
     for (const lane of data.swimlanes) {
       const match = lanes.find(row => lane.kanboardId && row.kanboardId === lane.kanboardId) ||
@@ -64,10 +65,11 @@ export async function loadApiBoard(creator, data) {
     }
     const byStatus = new Map(lists.filter(row => row.importSyncStatus?.sourceKey === key)
       .map(row => [row.importSyncStatus.statusId, row._id]));
-    creator.listIdsByColumn = data.importStatusIds.map(id => byStatus.get(id));
+    creator.listIdsByColumn = creator._columnNames(data).map((_, index) => byStatus.get(data.importStatusIds?.[index]));
   } else {
     const lanes = await ReactiveCache.getSwimlanes({ boardId, archived: false }, { sort: { sort: 1 } });
-    if (lanes.length) creator.swimlanes.Default = lanes[0]._id;
+    for (const lane of lanes) creator.swimlanes[lane.title] = lane._id;
+    if (lanes.length === 1 && !creator.swimlanes.Default && creator._swimlaneNames(data).length === 1) creator.swimlanes.Default = lanes[0]._id;
     for (const [title, statusId] of Object.entries(data.importStatusIds || {})) {
       const list = lists.find(row => row.importSyncStatus?.sourceKey === key && row.importSyncStatus.statusId === statusId);
       if (list) creator.lists[title] = list._id;
@@ -93,8 +95,8 @@ export async function loadApiBoard(creator, data) {
     const source = linkedSyncSource(card.syncSourceKey, type);
     if (!source || source.url !== creator.importSyncSource.url ||
         source.projectKey.split('/')[0] !== creator.importSyncSource.projectKey) continue;
-    if (type === 'kanboard' && creator.importedCards.has(card.syncExternalId)) {
-      throw new Meteor.Error('ambiguous-kanboard-card');
+    if (creator.importedCards.has(card.syncExternalId)) {
+      throw new Meteor.Error('ambiguous-' + type + '-card');
     }
     creator.importedCards.set(card.syncExternalId, card);
   }

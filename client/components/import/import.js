@@ -693,7 +693,7 @@ Template.import.onCreated(function () {
     // seconds a megabyte on top of the usual deadline.
     const uploadMs = this.upload ? Math.ceil((this.upload.size || 0) / (1024 * 1024)) * 2000 : 0;
     const timeoutMs = importDeadlineFor(parseInt(window.WEKAN_IMPORT_TIMEOUT_MS, 10) || 120000, importDocument, this.importSource);
-    if (['planka', 'kanboard'].includes(this.importSource) && plankaProgress.get()) return;
+    if (plankaProgress.get()) return;
     const transfer = this.importSource === 'kanboard' && !this.syncProject
       ? null : startPlankaTransfer(this.importSource);
     const watchdog = !transfer && timeoutMs && Meteor.setTimeout(() => {
@@ -1664,6 +1664,9 @@ Template.apiImportFetch.events({
         if (['youtrackapi', 'azuredevopsapi', 'ticktickapi', 'todoistapi', 'planeapi', 'mondayapi', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'wrikeapi', 'teamworkapi', 'planka', 'kanboard', 'zenkit', 'focalboardapi', 'vikunjaapi'].includes(service)) {
           // These providers only need the selected project and server for Sync.
           const syncProject = { apiImportProject: id, apiImportUrl: credentials.url || '' };
+          if (service === 'vikunjaapi' && data.tasks?.some(task => task.attachments?.length)) {
+            syncProject.attachmentAuth = { url: credentials.url, token: credentials.token };
+          }
           if (service === 'kanboard' && data.tasks?.some(task => task.kanboardFiles?.length)) {
             syncProject.attachmentAuth = { url: credentials.url, username: credentials.username, token: credentials.token };
           }

@@ -272,7 +272,7 @@ export class KanboardCreator {
     let sort = 0;
     for (const name of this._columnNames(data)) {
       if (this.resumeBoard) {
-        const existing = this.source === 'kanboard' ? this.listIdsByColumn[sort] : this.lists[name];
+        const existing = ['kanboard', 'deck'].includes(this.source) ? this.listIdsByColumn[sort] : this.lists[name];
         if (existing) {
           this.lists[name] = existing;
           sort += 1;
@@ -442,7 +442,7 @@ export class KanboardCreator {
         preserveEmptyStrings: !!cardToCreate.syncLastSource,
       });
       cardIds[index] = cardId;
-      if (Meteor.isServer && task.worklogs?.length) {
+      if (Meteor.isServer && !existing && task.worklogs?.length) {
         const TimeEntries = require('/models/timeEntries').default;
         const { jiraTimeEntries } = require('/models/lib/jiraTimeEntries');
         for (const entry of jiraTimeEntries(task.worklogs, this.members, cardToCreate.spentTime)) {
@@ -471,7 +471,7 @@ export class KanboardCreator {
       const comments = urls && Object.keys(urls).length
         ? plan.comments.map(comment => restorePortableAttachmentComment(comment, urls)) : plan.comments;
       await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user(),
-        keepSyncIds: ['kanboard', 'quireapi', 'youtrackapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'planka', 'focalboardapi', 'vikunjaapi'].includes(this.source) && !!cardToCreate.syncSourceKey });
+        keepSyncIds: ['taiga', 'openproject', 'redmineapi', 'kanboard', 'quireapi', 'youtrackapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'planka', 'focalboardapi', 'vikunjaapi'].includes(this.source) && !!cardToCreate.syncSourceKey });
       // Reactions WeKan could not keep (models/lib/importedReactions.js).
       const unknown = plan.comments.reduce((sum, c) => sum + (c.reactionsUnknown || 0), 0);
       const unmapped = plan.comments.reduce((sum, c) => sum + (c.reactionsUnmapped || 0), 0);
@@ -517,15 +517,20 @@ export class KanboardCreator {
     const downloadImportAttachment = download || require('/models/lib/importAttachmentDownload').downloadImportAttachment;
     const planka = this.source === 'planka';
     const existing = new Map();
-    const kanboard = this.source === 'kanboard' && !!syncSourceKey;
     const legacy = [];
-    if ((planka || kanboard) && this.resumeBoard) {
+    const remoteKey = {
+      deck: 'deckId', kanboard: 'kanboardFileId', redmineapi: 'redmineId',
+      openproject: 'syncUrl', taiga: 'syncUrl', fizzyapi: 'syncUrl',
+      planka: 'plankaId', vikunjaapi: 'vikunjaId',
+    }[this.source];
+    const matchLegacy = ['redmineapi', 'kanboard'].includes(this.source);
+    if (remoteKey && this.resumeBoard) {
       const { liveAttachments } = require('/models/lib/attachmentSoftDelete');
       const files = await ReactiveCache.getAttachments(liveAttachments({ 'meta.boardId': boardId, 'meta.cardId': cardId }));
       for (const file of files) {
-        const id = kanboard ? file.meta?.kanboardFileId : file.meta?.plankaId;
+        const id = file.meta?.[remoteKey];
         if (id) existing.set(id, file._id);
-        else if (kanboard && file.meta?.source === 'import') legacy.push(file);
+        else if (matchLegacy && file.meta?.source === 'import') legacy.push(file);
       }
     }
     for (const att of attachments) {
@@ -534,20 +539,28 @@ export class KanboardCreator {
       await this.kanboardJob?.checkpoint();
       const lost = reason => this.losses.push({ path: `/tasks/${index}/attachments`, reason: `${att.name || 'attachment'}: ${reason}` });
       try {
-        if (planka && existing.has(att.plankaId)) {
-          if (att.cover) await Cards.direct.updateAsync({ _id: cardId, boardId, coverId: null },
-            { $set: { coverId: existing.get(att.plankaId) } });
+        let remoteId = this.source === 'deck' && att.deck ? String(att.deck.id)
+          : remoteKey === 'syncUrl' ? att.path : remoteKey && att[remoteKey];
+        if (this.source === 'fizzyapi' && syncSourceKey && !att.file) {
+          const { planFizzyAttachments } = require('/server/lib/fizzySyncAttachments');
+          const [transfer] = planFizzyAttachments({ attachments: [att] }, [], syncSourceKey, attachmentAuth.get(this)?.url);
+          remoteId = transfer?.syncUrl;
+        }
+        if (remoteId && existing.has(remoteId)) {
+          if (planka && att.cover) await Cards.direct.updateAsync({ _id: cardId, boardId, coverId: null },
+            { $set: { coverId: existing.get(remoteId) } });
           continue;
         }
-        if (this.source === 'kanboard' && !att.file) {
-          if (existing.has(att.kanboardFileId)) continue;
-          // Earlier imports did not keep file IDs. Consume a matching imported
-          // file once so distinct same-name files are still counted separately.
-          const index = legacy.findIndex(file => file.name === att.name && file.size === att.size);
-          if (index >= 0) {
-            legacy.splice(index, 1);
+        // Earlier imports did not keep file IDs. Consume a matching imported
+        // file once so distinct same-name files are still counted separately.
+        if (matchLegacy && remoteId && !att.file) {
+          const match = legacy.findIndex(file => file.name === att.name && file.size === att.size);
+          if (match >= 0) {
+            legacy.splice(match, 1);
             continue;
           }
+        }
+        if (this.source === 'kanboard' && !att.file) {
           const { writeKanboardFile } = require('/server/lib/kanboardAttachment');
           const result = await writeKanboardFile(attachmentAuth.get(this), att, {
             userId: this._user(), meta: { boardId, cardId, source: 'import', kanboardFileId: att.kanboardFileId },
@@ -555,18 +568,16 @@ export class KanboardCreator {
           if (result.skipped) lost(result.skipped);
           continue;
         }
-        const downloaded = await downloadImportAttachment(this.source, att, attachmentAuth.get(this));
+        const downloaded = await downloadImportAttachment(this.source, att, attachmentAuth.get(this), { transfer: this.plankaTransfer });
         if (downloaded.lost) {
           lost(downloaded.lost);
           continue;
         }
         const meta = { boardId, cardId, source: 'import' };
-        if (planka) meta.plankaId = att.plankaId;
-        if (this.source === 'fizzyapi' && syncSourceKey && !att.file) {
-          const { planFizzyAttachments } = require('/server/lib/fizzySyncAttachments');
-          const [transfer] = planFizzyAttachments({ attachments: [att] }, [], syncSourceKey, attachmentAuth.get(this)?.url);
-          if (transfer) meta.syncUrl = transfer.syncUrl;
-        } else if (this.source === 'taiga' && syncSourceKey && !att.file && att.path) {
+        if (remoteId && (remoteKey !== 'syncUrl' || (this.source === 'fizzyapi' && syncSourceKey && !att.file))) {
+          meta[remoteKey] = remoteId;
+        }
+        if (this.source === 'taiga' && syncSourceKey && !att.file && att.path) {
           const { taigaAttachmentRevision } = require('/models/lib/listSyncIssueDetails');
           meta.syncUrl = att.path;
           meta.taigaSyncSourceKey = syncSourceKey;
@@ -594,10 +605,11 @@ export class KanboardCreator {
           userId: this._user(),
           meta,
         };
-        const fileRef = planka && downloaded.stream
+        const fileRef = downloaded.stream
           ? await require('/server/lib/plankaAttachment').storePlankaFile(downloaded, options)
           : await Attachments.writeAsync(downloaded.buffer, options, true);
         if (fileRef?.skipped) { lost(fileRef.skipped); continue; }
+        if (remoteId && fileRef?._id) existing.set(remoteId, fileRef._id);
         if (planka && att.cover && fileRef?._id) {
           await Cards.direct.updateAsync({ _id: cardId, boardId, coverId: null }, { $set: { coverId: fileRef._id } });
         }
@@ -606,7 +618,7 @@ export class KanboardCreator {
           urls[att.reference] = generateUniversalAttachmentUrl(fileRef._id);
         }
       } catch (error) {
-        if (this.kanboardJob?.cancelled) throw error;
+        if (this.kanboardJob?.cancelled || this.plankaTransfer?.cancelled) throw error;
         lost(`download failed (${(error && error.message) || error})`);
       }
     }
@@ -730,7 +742,7 @@ export class KanboardCreator {
       if (this.plankaTransfer?.cancelled || this.kanboardJob?.cancelled) return boardId;
       throw error;
     }
-    await this.createScrumPlanning(board, boardId);
+    if (!this.resumeBoard) await this.createScrumPlanning(board, boardId);
     await recordImportLosses({
       source: this.source,
       warnings: board.warnings,

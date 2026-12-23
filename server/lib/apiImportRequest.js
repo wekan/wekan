@@ -18,6 +18,18 @@ export function operatorAllowedImportHost(url, env = process.env) {
   return allowed.length > 0 && allowed.includes(new URL(url).hostname.toLowerCase());
 }
 
+function fetchOperatorHost(url, options, inspectRedirect = false) {
+  return fetch(url, { ...options, redirect: inspectRedirect ? 'manual' : 'error' });
+}
+
+// Shared by the streaming adapters. Credentials never follow redirects.
+export function apiImportStream(url, options, maxStreamBytes, signal) {
+  return operatorAllowedImportHost(url)
+    ? fetchOperatorHost(url, { ...options, signal })
+    : fetchSafe(url, { ...options, signal, stream: true, maxStreamBytes, maxRedirects: 0,
+      timeoutMs: 120000, blocksAccount: false });
+}
+
 export async function apiImportRequest(url, { method = 'GET', signal, headers = {}, body, emptyStatus, binary = false, pagination = false, jsonPatch = false, inspectBinaryRedirect = false, xmlReport = false, calendarCreate = false, multipartBoundary, allowPrivateHost = operatorAllowedImportHost } = {}) {
   const origin = new URL(url).origin;
   const multipart = multipartBoundary !== undefined;
@@ -39,9 +51,9 @@ export async function apiImportRequest(url, { method = 'GET', signal, headers = 
   const inspectRedirect = binary && inspectBinaryRedirect && method === 'GET' && privateHost;
   try {
     if (privateHost) {
-      response = await fetch(url, { method, redirect: inspectRedirect ? 'manual' : 'error', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]) : AbortSignal.timeout(TIMEOUT_MS),
+      response = await fetchOperatorHost(url, { method, signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]) : AbortSignal.timeout(TIMEOUT_MS),
         headers: { Accept: binary ? '*/*' : 'application/json', ...headers, ...(payload === undefined ? {} : { 'Content-Type': contentType }) },
-        ...(payload === undefined ? {} : { body: payload }) });
+        ...(payload === undefined ? {} : { body: payload }) }, inspectRedirect);
       const length = Number(response.headers.get('content-length'));
       if (Number.isFinite(length) && length > MAX_RESPONSE_BYTES) throw new Error('too large');
     } else response = await fetchSafe(url, {

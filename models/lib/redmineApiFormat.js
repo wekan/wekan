@@ -94,7 +94,9 @@ export function parseRedmineApi({ project, issues, issueStatuses, syncStatusId, 
       ...(include('comments') && Array.isArray(issue.comments) ? { comments: issue.comments } : {}),
       ...(include('attachments') && Array.isArray(issue.attachments) ? {
         attachments: issue.attachments.filter(file => typeof file?.filename === 'string')
-          .map(file => ({ name: file.filename, url: file.content_url })),
+          .map(file => ({ name: file.filename, url: file.content_url,
+            ...(Number.isSafeInteger(file.id) && file.id > 0 && Number.isSafeInteger(file.filesize) && file.filesize >= 0
+              ? { redmineId: String(file.id), size: file.filesize } : {}) })),
       } : {}),
       custom_fields: customFields,
     };

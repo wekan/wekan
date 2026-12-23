@@ -13,23 +13,38 @@ class PlankaTransfer {
     this.interactive = interactive;
     this.attempt = 0;
     this.bytes = 0;
+    this.waiters = new Set();
+    this.reads = new Set();
   }
 
   control(action) {
     if (action === 'cancel') this.cancelled = true;
     if (action === 'pause') this.paused = true;
     if (action === 'resume' || action === 'retry') this.paused = false;
-    if (action === 'pause' || action === 'cancel') this.interrupt?.();
-    if (action !== 'status') this.wake?.();
-    return { paused: !!this.paused, cancelled: !!this.cancelled, attempt: this.attempt,
-      seconds: this.until ? Math.max(0, Math.ceil((this.until - Date.now()) / 1000)) : 0,
+    if (action === 'pause' || action === 'cancel') {
+      this.interrupt?.();
+      for (const read of this.reads) read.controller?.abort();
+    }
+    if (action !== 'status') for (const wake of this.waiters) wake();
+    let attempt = this.attempt, until = this.until || 0;
+    for (const read of this.reads) {
+      attempt = Math.max(attempt, read.attempt);
+      until = Math.max(until, read.until || 0);
+    }
+    return { paused: !!this.paused, cancelled: !!this.cancelled, attempt,
+      seconds: Math.max(0, Math.ceil((until - Date.now()) / 1000)),
       bytes: this.bytes, size: this.size, card: this.card, cards: this.cards, file: this.file };
   }
 
   wait(ms) {
     return new Promise(resolve => {
-      const timer = setTimeout(() => { this.wake = null; resolve(true); }, ms);
-      this.wake = () => { clearTimeout(timer); this.wake = null; resolve(false); };
+      const wake = (expired = false) => {
+        clearTimeout(timer);
+        this.waiters.delete(wake);
+        resolve(expired);
+      };
+      const timer = setTimeout(() => wake(true), ms);
+      this.waiters.add(wake);
     });
   }
 
@@ -41,22 +56,22 @@ class PlankaTransfer {
     if (this.cancelled) throw new Meteor.Error('cancelled');
   }
 
-  async retry(error, interrupted = false) {
+  async retry(error, interrupted = false, state = this) {
     if (!interrupted && !this.cancelled) {
       if (!retryable(error)) throw error;
-      if (this.attempt >= delays.length) {
+      if (state.attempt >= delays.length) {
         if (!this.interactive) throw error;
         this.paused = true;
       } else {
-        const delay = delays[this.attempt++];
-        this.until = Date.now() + delay;
+        const delay = delays[state.attempt++];
+        state.until = Date.now() + delay;
         if (!this.paused) await this.wait(delay);
-        this.until = 0;
+        state.until = 0;
       }
     }
     const reset = this.paused;
     await this.checkpoint();
-    if (reset) this.attempt = 0;
+    if (reset) state.attempt = 0;
   }
 
   request(send) {
@@ -64,23 +79,27 @@ class PlankaTransfer {
       // Always allow session cleanup, even after cancellation.
       const login = options.method === 'POST' && url.endsWith('/api/access-tokens');
       if (options.method && options.method !== 'GET' && !login) return send(url, options);
-      this.attempt = 0;
-      for (;;) {
-        await this.checkpoint();
-        const controller = new AbortController();
-        // Let login finish so its token can be revoked in the usual finally.
-        if (!login) this.interrupt = () => controller.abort();
-        try {
-          const value = await send(url, { ...options, signal: controller.signal });
-          this.attempt = 0;
-          if (!login) await this.checkpoint();
-          return value;
-        } catch (error) {
-          this.interrupt = null;
-          await this.retry(error, controller.signal.aborted);
-        } finally {
-          this.interrupt = null;
+      // Adapters fetch journals and other details concurrently. Each read
+      // needs its own retry budget and every blocked read must wake on resume.
+      const state = { attempt: 0 };
+      this.reads.add(state);
+      try {
+        for (;;) {
+          await this.checkpoint();
+          const controller = new AbortController();
+          // Let login finish so its token can be revoked in the usual finally.
+          if (!login) state.controller = controller;
+          try {
+            const value = await send(url, { ...options, signal: controller.signal });
+            if (!login) await this.checkpoint();
+            return value;
+          } catch (error) {
+            state.controller = null;
+            await this.retry(error, controller.signal.aborted, state);
+          }
         }
+      } finally {
+        this.reads.delete(state);
       }
     };
   }

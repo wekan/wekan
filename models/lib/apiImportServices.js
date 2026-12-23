@@ -34,7 +34,7 @@ const API_IMPORT_SERVICES = [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'focalboardapi', name: 'Focalboard', fields: [
+  { key: 'focalboardapi', name: 'Focalboard', batch: true, fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
@@ -45,11 +45,11 @@ const API_IMPORT_SERVICES = [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'planeapi', name: 'Plane', fields: [
+  { key: 'planeapi', name: 'Plane', batch: true, fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'vikunjaapi', name: 'Vikunja', fields: [
+  { key: 'vikunjaapi', name: 'Vikunja', batch: true, fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
@@ -58,7 +58,7 @@ const API_IMPORT_SERVICES = [
     { name: 'username', label: 'api-import-username', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'deck', name: 'Nextcloud Deck', fields: [
+  { key: 'deck', name: 'Nextcloud Deck', batch: true, fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'username', label: 'api-import-username', required: true },
     { name: 'token', label: 'api-import-password', secret: true, required: true },
@@ -111,7 +111,7 @@ const API_IMPORT_SERVICES = [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'fizzyapi', name: 'Fizzy', fields: [
+  { key: 'fizzyapi', name: 'Fizzy', batch: true, fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
@@ -181,7 +181,7 @@ const API_IMPORT_SERVICES = [
   { key: 'notionapi', name: 'Notion (API)', batch: true, fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'taiga', name: 'Taiga', fields: [
+  { key: 'taiga', name: 'Taiga', batch: true, fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
@@ -193,6 +193,10 @@ const API_IMPORT_SERVICES = [
     { name: 'token', label: 'trello-api-token', secret: true, required: true },
   ] },
 ];
+
+// These adapters retain project and item identities through import and Sync.
+const resumableApiImport = key => ['planka', 'redmineapi', 'deck', 'vikunjaapi', 'focalboardapi',
+  'openproject', 'taiga', 'fizzyapi', 'planeapi'].includes(key);
 
 const MAX_FIELD_LENGTH = 4096;
 const apiImportService = key => API_IMPORT_SERVICES.find(service => service.key === key) || null;
@@ -231,4 +235,4 @@ function cleanApiImportCredentials(key, input) {
   return clean;
 }
 
-module.exports = { API_IMPORT_SERVICES, BOARD_API_IMPORT_SERVICES, DIRECT_API_EXPORT_SERVICES, MAX_FIELD_LENGTH, apiImportService, boardApiImportService, cleanApiImportCredentials };
+module.exports = { resumableApiImport, API_IMPORT_SERVICES, BOARD_API_IMPORT_SERVICES, DIRECT_API_EXPORT_SERVICES, MAX_FIELD_LENGTH, apiImportService, boardApiImportService, cleanApiImportCredentials };

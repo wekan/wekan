@@ -1,5 +1,30 @@
 # Vikunja
 
+## API batch import, Sync and export
+
+Enter the instance URL and a token that can read the projects, tasks and
+selected details. Each project needs an unfiltered List, Table or Gantt view.
+In **Import from API**, list the projects or boards, select several entries and
+import them together.
+
+**Import** — WeKan reads tasks, descriptions, HTML checklists, assignees,
+labels, dates, completion, supported repeats, comments, parent links and
+supported task relations. An available manual Kanban view supplies bucket
+order. Virtual projects such as My Open Tasks are excluded. API attachments
+with a numeric ID, name and size stream from the task attachment endpoint.
+
+**[List Sync](../Sync.md)** — Choose a project or a view and bucket. Sync
+supports titles, descriptions, start and due dates, completion, labels,
+parents, dependencies and comments. Repeat API import for missing files.
+
+**Export** — Vikunja ZIP export contains task data. The file importer reports
+attachment references as losses. Only API import downloads the original bytes.
+
+**Docker verification** — Tested Vikunja 2.9.1, including a virtual project, a
+comment and a text attachment. The test imported two boards, downloaded a bulk
+ZIP, ran Sync twice on one list and repeated the import. See [repeat imports
+and test coverage](../Self-Hosted-Imports.md) for limits.
+
 ## What it is
 
 WeKan imports boards from [Vikunja](https://vikunja.io) and exports boards to

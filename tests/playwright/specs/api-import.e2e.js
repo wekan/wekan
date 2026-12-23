@@ -1058,6 +1058,9 @@ for (const [service, title] of [
     await expect.poll(() => db.findOne('card_comments', { cardId: imported._id })?.text).toContain('Ready to review');
   }
   const request = [service, credentials, 'my-project', expect.any(Array)];
+  if (['redmineapi', 'planka'].includes(service)) {
+    request.push(null, expect.stringMatching(/^[a-zA-Z0-9_-]{16,64}$/));
+  }
   expect(await page.evaluate(() => window.scopedApiRequests)).toEqual(service === 'notionapi'
     ? [[...request, '00aa1234-1234-1234-1234-123456789ab2']]
     : [request]);

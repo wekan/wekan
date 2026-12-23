@@ -1,5 +1,28 @@
 # Plane
 
+## API batch import, Sync and export
+
+Enter the API server URL ending in the workspace slug and a Plane API key. In
+**Import from API**, list the projects or boards, select several entries and
+import them together.
+
+**Import** — Projects become boards and states become lists. Work items carry
+title, converted HTML description and checklists, labels, assignees, parent
+link, start and target dates, creation, completion and priority. Priority
+becomes a custom field. Comments and files are outside this API mapping.
+
+**[List Sync](../Sync.md)** — Choose the project or map individual states. Sync
+supports title, description, start and due dates, completion, labels, parent
+links and members.
+
+**Export** — Use WeKan JSON for a bulk backup. There is no Plane-format
+exporter or direct write to Plane.
+
+**Docker verification** — Tested Plane Community Edition with two projects
+using the v1 work-items API. The test imported two boards, downloaded a bulk
+ZIP, ran Sync twice on one list and repeated the import. See [repeat imports
+and test coverage](../Self-Hosted-Imports.md) for limits.
+
 ## What it is
 
 WeKan imports boards from [Plane](https://plane.so), the open source project

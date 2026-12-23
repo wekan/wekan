@@ -1,5 +1,33 @@
 # Redmine
 
+## API batch import, Sync and export
+
+Use the Redmine instance URL and an API key with access to the projects. Enable
+REST access in Redmine first. In **Import from API**, list the projects or
+boards, select several entries and import them together.
+
+**Import** — Projects become boards, statuses become lists and issues become
+cards. WeKan reads subject, description, tracker labels, assignee, author,
+creation, start, due and closing dates, completion, spent hours, parent,
+relations and public journals. Priority, category, target version, estimated
+hours, percent done and named custom fields become custom fields. Private and
+unclassified journal notes are skipped.
+
+**[List Sync](../Sync.md)** — Map the project or a status, tracker or priority.
+Sync can update titles, descriptions, start and due dates, completion, tracker
+labels, members, parent links, dependencies and public notes. Import also
+records journal changes. Sync reads note text only.
+
+**Export** — Redmine CSV carries issue fields and references. It cannot carry
+file bytes or full journals. To recover a missed file, repeat the API import.
+The importer streams authenticated downloads, checks the reported size and
+remembers the file ID.
+
+**Docker verification** — Tested Redmine 7.0.4, including a public note and a
+text attachment. The test imported two boards, downloaded a bulk ZIP, ran Sync
+twice on one list and repeated the import. See [repeat imports and test
+coverage](../Self-Hosted-Imports.md) for limits.
+
 ## What it is
 
 WeKan imports boards from [Redmine](https://www.redmine.org)'s issues CSV

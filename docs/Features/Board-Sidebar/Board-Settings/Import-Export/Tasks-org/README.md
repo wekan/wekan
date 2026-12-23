@@ -1,5 +1,12 @@
 # Tasks.org
 
+Use a CalDAV collection that accepts `VTODO`. A calendar limited to events
+can reject a task with HTTP 403. With Nextcloud in Docker we exported a
+card, read it back through API import and ran Sync twice. A second export
+of the same card returned HTTP 412 and left the first task intact. This
+checks the CalDAV connection independently of the Android app.
+
+
 ## CalDAV import and List Sync
 
 On the import page, select **Tasks.org (CalDAV)** and enter the task

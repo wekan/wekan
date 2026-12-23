@@ -784,7 +784,8 @@ require('node:test').test('repeat imports require the original importer and curr
   const candidates = [board];
   const { importApiBoard, missingImportedComments } = Function('require', 'Boards', 'ImportRuns', 'Meteor', 'CardComments',
     code + '\nreturn { importApiBoard, missingImportedComments };')(
-    () => require('../models/lib/listSyncSourceIdentity.js'),
+    name => name === '/models/activities' ? { default: { findOneAsync: async () => null } }
+      : require('../models/lib/listSyncSourceIdentity.js'),
     { find: selector => {
       assert.equal(selector['importSyncSource.url'], source.url);
       assert.equal(selector['importSyncSource.projectKey'], source.projectKey);
