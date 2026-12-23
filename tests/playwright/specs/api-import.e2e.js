@@ -729,7 +729,7 @@ test('YouTrack import saves the project used to prefill List Sync', async ({ log
 });
 
 test('API batch selection reports each project and keeps failed projects available', async ({ loggedInPage: page }) => {
-  for (const service of ['jira', 'openproject', 'notionapi', 'planka']) {
+  for (const service of ['jira', 'openproject', 'notionapi', 'planka', 'kanboard']) {
     await navigateInApp(page, `/import/${service}`);
     await page.evaluate(() => {
       const meteor = window.Meteor;
@@ -755,13 +755,13 @@ test('API batch selection reports each project and keeps failed projects availab
       };
     });
     if (service !== 'notionapi') await page.locator('#api-import-url').fill('https://example.test');
-    if (service === 'planka') await page.locator('#api-import-username').fill('test-user');
+    if (['planka', 'kanboard'].includes(service)) await page.locator('#api-import-username').fill('test-user');
     const secret = page.locator(service === 'planka' ? '#api-import-password' : '#api-import-token');
     await secret.fill('test-token');
     await page.locator('.js-api-import-list').click();
     await page.locator('.js-api-import-select-all').click();
     const remember = page.locator('.js-api-import-remember-sync');
-    if (['notionapi', 'planka'].includes(service)) await expect(remember).toHaveCount(0);
+    if (['notionapi', 'planka', 'kanboard'].includes(service)) await expect(remember).toHaveCount(0);
     else await expect(remember).not.toBeChecked();
     if (service === 'jira') await remember.check();
     await page.locator('.js-api-import-projects').click();

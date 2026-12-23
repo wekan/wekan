@@ -1,3 +1,5 @@
+import { readWithBackoff } from '../apiReadBackoff.js';
+
 // Planka (https://github.com/plankanban/planka, self-hosted) client for the
 // import page (models/lib/apiImportServices.js).
 // credentials: { url, username, password } - the Planka address and a login.
@@ -28,21 +30,6 @@ const idOf = value => {
   return /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : '';
 };
 
-// Planka 2.3 returns 409 on login throttling, without Retry-After.
-// Only repeat authentication and reads. Never replay a sync mutation.
-async function readWithBackoff(send, signingIn = false) {
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      return await send();
-    } catch (error) {
-      if (attempt >= 2 || !(error?.status === 429 || (signingIn && error?.status === 409))) throw error;
-      const delay = error.retryAfterMs ?? 61000;
-      if (delay > 120000) throw error;
-      await new Promise(resolve => setTimeout(resolve, Math.max(1000, delay)));
-    }
-  }
-}
-
 async function login(credentials, request) {
   const url = base(credentials);
   const username = credentials && typeof credentials.username === 'string' ? credentials.username.trim() : '';
@@ -50,7 +37,7 @@ async function login(credentials, request) {
   if (!username || !password) throw new Error('A Planka username and password are required');
   const answer = await readWithBackoff(() => request(`${url}/api/access-tokens`, {
     method: 'POST', headers: {}, body: { emailOrUsername: username, password },
-  }), true);
+  }), { plankaLogin: true });
   const token = answer && typeof answer.item === 'string' ? answer.item : '';
   // Planka asks for a TOTP code or accepting its terms with a pending token
   // instead; neither can be answered from the import page.

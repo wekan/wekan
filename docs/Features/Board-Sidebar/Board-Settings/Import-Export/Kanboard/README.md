@@ -43,7 +43,12 @@ same from a script through the REST API.
 Select **Kanboard** in WeKan's API import selector. Enter the Kanboard
 installation URL, a user name, and a personal API token. With an
 application API token, enter `jsonrpc` as the user name. List the
-projects and choose one to import.
+projects and choose one to fetch, or select several for a batch import.
+
+Import and Sync automatically retry rate-limited JSON-RPC reads (HTTP 429)
+up to twice. They wait for the server’s `Retry-After` delay up to two minutes,
+or 61 seconds if no delay is supplied. Longer delays stop the request.
+WeKan does not replay task updates.
 
 For incoming List Sync, choose **Kanboard** in the WeKan list's Sync
 settings and select the project. Sync matches active and closed tasks
@@ -108,6 +113,10 @@ A task may name its column, swimlane and category by `column_id`,
 
 ### How to import many boards at once
 
+- For live projects, press **List**, choose projects or **Select all**, then
+  press **Import many boards**. Each successful project becomes a board.
+  Failed projects remain available for retry. The imported columns retain
+  their project and column IDs for Sync. Enter your token again to enable Sync.
 - On the import page, under **Import many boards**, choose several Kanboard JSON
   files, or one `.zip` that holds them. Each file becomes its own board,
   imported without member mapping. Members can be mapped later. Click **Import**
@@ -129,7 +138,9 @@ A task may name its column, swimlane and category by `column_id`,
 4. Kanboard has no import for this JSON. Its CSV import is for tasks in its
    own CSV layout. To create the tasks in Kanboard, send them through its API,
    for example with [`createTask`](https://docs.kanboard.org/v1/api/task_procedures/),
-   then the links with
+   matching column names to destination IDs and converting dates to the
+   format configured in Kanboard (for example `2029-01-03 10:00`).
+   Create the links with
    [`createTaskLink`](https://docs.kanboard.org/v1/api/internal_task_link_procedures/)
    (`task_id`, `opposite_task_id`, `link_id`), using the ids `createTask`
    returned in place of the file's task ids. Kanboard creates the opposite

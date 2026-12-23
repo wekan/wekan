@@ -73,13 +73,26 @@ test('batch API import creates one board per unique project and continues after 
   assert.doesNotMatch(JSON.stringify([boards, calls]), /secret/);
   assert.equal(calls[0][2].apiImportUrl, input.url);
   assert.deepEqual(calls.map(([, doc]) => doc.planka.item.id), ['1', '2']);
+  calls.length = 0;
+  sandbox.kanboard.fetch = async (credentials, id) => {
+    if (id === '404') throw new Error(credentials.token);
+    return { board: { id } };
+  };
+  const projects = await methods.apiImportProjects.call({ userId: 'u' }, 'kanboard',
+    { ...input, username: 'admin' }, ['1', '404', '1', '2'], [], 'me');
+  assert.deepEqual(Array.from(projects, row => row.ok), [true, false, true]);
+  assert.doesNotMatch(JSON.stringify([projects, calls]), /secret/);
+  assert.deepEqual(calls.map(([, doc, options]) => [doc.board.id, options.apiImportUrl, options.apiImportProject]),
+    [['1', input.url, '1'], ['2', input.url, '2']]);
 });
 
 test('Planka waits on login and read limits, shares one batch session and logs out on failure', async () => {
   const waits = [];
   const ctx = { setTimeout(resolve, ms) { waits.push(ms); resolve(); } };
-  vm.runInNewContext(fs.readFileSync(require.resolve('../models/lib/apiImport/planka.js'), 'utf8')
-    .replace(/^export /gm, ''), ctx);
+  for (const file of ['apiReadBackoff', 'apiImport/planka']) {
+    vm.runInNewContext(fs.readFileSync(require.resolve('../models/lib/' + file + '.js'), 'utf8')
+      .replace(/^import .*;$/gm, '').replace(/^export /gm, ''), ctx);
+  }
   const credentials = { url: 'https://planka.example', username: 'test', password: 'secret' };
   const calls = [];
   const request = async (url, options) => {
@@ -107,4 +120,26 @@ test('Planka waits on login and read limits, shares one batch session and logs o
     }), error => error.status === status);
     assert.equal(count, attempts);
   }
+});
+
+test('Kanboard retries throttled JSON-RPC reads but never replays task writes', async () => {
+  const waits = [];
+  const ctx = { URL, Buffer, setTimeout(resolve, ms) { waits.push(ms); resolve(); } };
+  for (const file of ['apiReadBackoff', 'apiImport/kanboard']) {
+    vm.runInNewContext(fs.readFileSync(require.resolve('../models/lib/' + file + '.js'), 'utf8')
+      .replace(/^import .*;$/gm, '').replace(/^export /gm, ''), ctx);
+  }
+  const credentials = { url: 'https://kanboard.example', username: 'member', token: 'test' };
+  const task = { id: 2, project_id: 1, title: 'Old' };
+  const calls = [];
+  const request = async (url, { body }) => {
+    calls.push(body.method);
+    if (calls.length === 1 || body.method === 'updateTask') {
+      throw Object.assign(new Error('throttled'), { status: 429, retryAfterMs: 2000 });
+    }
+    return { jsonrpc: '2.0', id: body.id, result: task };
+  };
+  await assert.rejects(ctx.updateTask(credentials, '1', task, request, { title: 'New' }, async () => true), /throttled/);
+  assert.deepEqual(calls, ['getTask', 'getTask', 'updateTask']);
+  assert.deepEqual(waits, [2000]);
 });

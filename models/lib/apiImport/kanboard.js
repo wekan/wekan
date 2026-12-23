@@ -1,3 +1,4 @@
+import { readWithBackoff } from '../apiReadBackoff.js';
 import { assigneeEmailSnapshots } from '../notionSyncMembers.js';
 
 // Kanboard's JSON-RPC API, with every request sent by the caller's guard.
@@ -20,7 +21,9 @@ function client({ url, username, token }, request) {
   let id = 0;
   return async (method, params) => {
     const body = { jsonrpc: '2.0', method, id: ++id, ...(params ? { params } : {}) };
-    const response = await request(endpoint, { method: 'POST', headers, body });
+    // JSON-RPC uses POST for reads and writes alike. Only retry reads.
+    const send = () => request(endpoint, { method: 'POST', headers, body });
+    const response = method.startsWith('get') ? await readWithBackoff(send) : await send();
     if (response?.jsonrpc !== '2.0' || response.id !== body.id || response.error || !Object.hasOwn(response, 'result')) {
       throw new Error('Kanboard did not return a valid result for ' + method + '.');
     }

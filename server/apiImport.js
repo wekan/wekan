@@ -232,7 +232,7 @@ Meteor.methods({
           const importSource = boardApiImportService(service)?.importSource || service;
           const boardId = await Meteor.callAsync('importBoard', pruneImportDocument(document, fields),
             { membersMapping: {}, membersMode, importFields: fields, apiImportProject: id,
-              ...(service === 'planka' ? { apiImportUrl: clean.url } : { attachmentAuth: clean }),
+              ...(['planka', 'kanboard'].includes(service) ? { apiImportUrl: clean.url } : { attachmentAuth: clean }),
               ...(rememberSyncCredential ? { rememberSyncCredential } : {}) }, importSource, null);
           if (boardId && checkpointId) {
             // A cleanup error must not tell the client to retry a created board.
