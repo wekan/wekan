@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.81
+  version: v13.82
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -8632,6 +8632,11 @@ definitions:
         type: string
       description:
         type: string
+      kanboardFields:
+        type: array
+        items:
+          type: string
+          x-nullable: true
       descriptionHash:
         type: string
       estimate:
@@ -9147,6 +9152,12 @@ definitions:
     type: object
     description:  An item in a checklist
     properties:
+      kanboardSyncSourceKey:
+        type: string
+        x-nullable: true
+      kanboardSyncBaseline:
+        $ref: "#/definitions/ChecklistItemsKanboardsyncbaseline"
+        x-nullable: true
       focalboardSyncSourceKey:
         type: string
         x-nullable: true
@@ -9304,6 +9315,19 @@ definitions:
       - sort
       - isFinished
   ChecklistItemsFocalboardsyncbaseline:
+    type: object
+    properties:
+      title:
+        type: string
+      sort:
+        type: number
+      isFinished:
+        type: boolean
+    required:
+      - title
+      - sort
+      - isFinished
+  ChecklistItemsKanboardsyncbaseline:
     type: object
     properties:
       title:
@@ -10652,6 +10676,9 @@ definitions:
       scrumRevision:
         type: number
         x-nullable: true
+      kanboardId:
+        type: string
+        x-nullable: true
       title:
         description: |
            the title of the swimlane
@@ -11411,6 +11438,7 @@ definitions:
           - board-view-gantt-frappe
           - board-view-gantt-dhtmlx
           - board-view-table
+          - board-view-overview
           - board-view-stats
           - board-view-time
           - board-view-timeline
