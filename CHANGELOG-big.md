@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.83 2026-12-23 WeKan ® release
 
 **In short:** Select several projects at once from **Nextcloud Deck**,
 **Vikunja**, **Focalboard**, **Taiga**, **Fizzy** and **Plane**. Repeating

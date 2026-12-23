@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.83 2026-12-23 WeKan ® release
 
 Select several projects at once from **Nextcloud Deck**,
 **Vikunja**, **Focalboard**, **Taiga**, **Fizzy** and **Plane**. Repeating
@@ -13,7 +13,7 @@ a connected import can recover missing cards and files while preserving local
 edits. **Redmine** and **OpenProject** keep journal IDs to prevent duplicate
 comments during Sync.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.83](CHANGELOG-big.md#v1383-2026-12-23-wekan--release)
 
 # v13.82 2026-12-23 WeKan ® release
 
@@ -54,12 +54,3 @@ coverage also exercises uploaded SVG versions and rejection of unsigned SAML
 responses.
 
 [All changes in v13.79](CHANGELOG-big.md#v1379-2026-12-22-wekan--release)
-
-# v13.78 2026-12-21 WeKan ® release
-
-Native ZIP imports can now place checklists and their items
-beside an existing checklist without creating extra cards or lists. Destination
-validation and permissions protect the selected card. The Jira project sidebar
-no longer repeats its roles.
-
-[All changes in v13.78](CHANGELOG-big.md#v1378-2026-12-21-wekan--release)
