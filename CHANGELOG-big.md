@@ -100,14 +100,30 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** Import several **Kanboard** projects at once and keep their column mappings for Sync. **Bigboard** now lets members choose and fold boards and shows separate rows for multiple swimlanes.
+**In short:** **Planka** imports now copy attachments and fill gaps on repeat
+imports. Import several **Kanboard** projects at once and keep their column
+mappings for Sync. **Bigboard** now lets members choose and fold boards and
+shows separate rows for multiple swimlanes.
 
-This release updates Kanboard imports and board views.
+This release updates Planka and Kanboard imports and board views:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a88b6c5e4f7cd697a5d03984e131a0239ad11043">Copy Planka attachments and retry missing files without duplicating cards</a>. Thanks to F-Stop and xet7.</summary>
+
+[Planka imports](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Planka/README.md)
+now copy files and covers, save links as text files and read archived cards.
+Fetching the same board again adds missing records and keeps local edits.
+The browser test retries a failed download and checks that two files with the
+same name stay separate. This fixes [#7062](https://github.com/wekan/wekan/issues/7062).
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/c81aa21ce4240e0f7b7dd33cba493c8517132d99">Import multiple Kanboard projects and retry throttled reads</a>. Thanks to xet7.</summary>
 
-Each selected project gets its own board and result. Import and Sync respect HTTP 429 responses and retry reads up to twice. Task writes are never replayed by this retry logic.
+Each selected project gets its own board and result. Import and Sync respect
+HTTP 429 responses and retry reads up to twice. Task writes are never replayed
+by this retry logic.
 
 </details>
 
@@ -120,14 +136,19 @@ Bigboard starts with active memberships. Boards with several swimlanes show each
 
 # v13.81 2026-12-23 WeKan ® release
 
-**In short:** Select multiple **Planka** boards to import in one session. Import and Sync wait for rate limits to reset. A blocked Planka import now leaves the WeKan account active. The error points administrators to the setting for trusted private hosts.
+**In short:** Select multiple **Planka** boards to import in one session. Import
+and Sync wait for rate limits to reset. A blocked Planka import now leaves the
+WeKan account active. The error points administrators to the setting for trusted
+private hosts.
 
 This release updates API imports and Sync.
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/f156baf2a1ff48006da3f401519261785b4d2f10">Import multiple Planka boards and retry throttled requests</a>. Thanks to xet7.</summary>
 
-Select several Planka boards or all of them and choose **Import many boards**. Each board gets its own result. Import and Sync wait and retry throttled sign-ins and reads up to twice. Writes are never replayed by this retry logic.
+Select several Planka boards or all of them and choose **Import many boards**.
+Each board gets its own result. Import and Sync wait and retry throttled
+sign-ins and reads up to twice. Writes are never replayed by this retry logic.
 
 </details>
 

@@ -7,13 +7,19 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-Import several **Kanboard** projects at once and keep their column mappings for Sync. **Bigboard** now lets members choose and fold boards and shows separate rows for multiple swimlanes.
+**Planka** imports now copy attachments and fill gaps on repeat
+imports. Import several **Kanboard** projects at once and keep their column
+mappings for Sync. **Bigboard** now lets members choose and fold boards and
+shows separate rows for multiple swimlanes.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
 # v13.81 2026-12-23 WeKan ® release
 
-Select multiple **Planka** boards to import in one session. Import and Sync wait for rate limits to reset. A blocked Planka import now leaves the WeKan account active. The error points administrators to the setting for trusted private hosts.
+Select multiple **Planka** boards to import in one session. Import
+and Sync wait for rate limits to reset. A blocked Planka import now leaves the
+WeKan account active. The error points administrators to the setting for trusted
+private hosts.
 
 [All changes in v13.81](CHANGELOG-big.md#v1381-2026-12-23-wekan--release)
 
