@@ -5,11 +5,11 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.81 2026-12-23 WeKan ® release
 
 Select multiple **Planka** boards to import in one session. Import and Sync wait for rate limits to reset. A blocked Planka import now leaves the WeKan account active. The error points administrators to the setting for trusted private hosts.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.81](CHANGELOG-big.md#v1381-2026-12-23-wekan--release)
 
 # v13.80 2026-12-23 WeKan ® release
 
@@ -49,15 +49,3 @@ with rejected presentation values recorded in Admin Panel / Problems.
 `afterClusterTime` timestamp across all four write commands.
 
 [All changes in v13.77](CHANGELOG-big.md#v1377-2026-12-21-wekan--release)
-
-# v13.76 2026-12-21 WeKan ® release
-
-**Bun AOT** is available as a separate experimental build, with
-local builds and optional GitHub release assets gated by a startup check.
-Pending invitations are also protected from reissue by an unauthorized inviter.
-OIDC and OAuth login writes now remain compatible with FerretDB deployments
-that include a `readConcern` option. Jira imports and List Sync now respect
-board-local fields and literal project names, while release checks reject
-bundled FerretDB instance state.
-
-[All changes in v13.76](CHANGELOG-big.md#v1376-2026-12-21-wekan--release)
