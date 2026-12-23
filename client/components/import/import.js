@@ -1647,7 +1647,7 @@ Template.apiImportFetch.events({
             syncProject.attachmentAuth = { url: credentials.url, username: credentials.username, token: credentials.token };
           }
           if (service === 'planka' && (!fields?.length || fields.includes('attachments')) &&
-              data.planka?.included?.attachments?.some(file => file.type !== 'link')) {
+              (data.background || data.planka?.included?.attachments?.some(file => file.type !== 'link'))) {
             syncProject.attachmentAuth = { url: credentials.url, username: credentials.username, token: credentials.password };
           }
           parent.fetchedAttachmentAuth = { text, service, syncProject };

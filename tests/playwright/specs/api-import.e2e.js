@@ -3238,6 +3238,7 @@ test('Tasks.org CalDAV imports tasks and syncs changes by UID without archiving 
 
 test('Planka repeat import fills missing files and card details without duplicating local data', async ({ loggedInPage: page }) => {
   const downloads = [];
+  let backgrounds = 0;
   let retry = false;
   const server = http.createServer((req, res) => {
     res.setHeader('Content-Type', 'application/json');
@@ -3245,12 +3246,24 @@ test('Planka repeat import fills missing files and card details without duplicat
     if (req.url === '/api/access-tokens') return json({ item: 'test-session' });
     if (req.url === '/api/access-tokens/me') return json({});
     if (req.url === '/api/projects') return json({ items: [], included: { boards: [{ id: 'B', name: 'Files' }] } });
-    if (req.url === '/api/boards/B') return json({ item: { id: 'B', name: 'Files' }, included: {
+    if (req.url === '/api/projects/P') return json({ included: { backgroundImages: [
+      { id: 'img', url: 'https://other.invalid/background-images/bg/original.png' },
+    ] } });
+    if (req.url === '/background-images/bg/original.png' && req.headers.cookie === 'accessToken=test-session') {
+      backgrounds++;
+      res.setHeader('Content-Type', 'image/png');
+      return res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'));
+    }
+    if (req.url === '/api/boards/B/actions') return json({ items: [
+      { id: 'act', type: 'createCard', cardId: 'C', createdAt: '2025-01-02', data: { list: { id: 'L' } } },
+    ] });
+    if (req.url === '/api/boards/B') return json({ item: { id: 'B', name: 'Files', projectId: 'P' }, included: {
+      projects: [{ id: 'P', name: 'Project', backgroundType: 'image', backgroundImageId: 'img' }],
       lists: [{ id: 'L', name: 'Todo' }],
       cards: [{ id: 'C', listId: 'L', name: 'Original', description: retry ? 'New detail' : '' },
         ...(retry ? [{ id: 'D', listId: 'L', name: 'Original', commentsTotal: 0 }] : [])],
-      taskLists: [{ id: 'T', cardId: 'C', name: 'Steps' }],
-      tasks: [{ id: 'I', taskListId: 'T', name: 'Check', isCompleted: true }],
+      taskLists: [{ id: 'T', cardId: 'C', name: 'Steps' }, { id: 'E', cardId: 'C', name: 'Empty' }],
+      tasks: [{ id: 'I', taskListId: 'T', name: 'Check', isCompleted: true, linkedCardId: 'D' }],
       attachments: ['first', 'second'].map(id => ({ id, cardId: 'C', name: 'same.txt', type: 'file',
         data: { url: 'https://other.invalid/file.txt', size: id.length } })),
     } });
@@ -3294,7 +3307,20 @@ test('Planka repeat import fills missing files and card details without duplicat
       expect(files()).toEqual(['first', 'second']);
       expect(db.find('cards', { boardId })).toHaveLength(2);
       expect(db.findOne('cards', { _id: card._id })).toMatchObject({ title: 'Local edit', description: 'New detail' });
-      for (const collection of ['lists', 'swimlanes', 'checklists', 'checklistItems', 'card_comments']) {
+      expect(db.find('checklists', { boardId })).toHaveLength(2);
+      expect(db.findOne('checklistItems', { boardId }).linkedCardId).toBe(db.findOne('cards', { boardId, syncExternalId: 'D' })._id);
+      expect(db.find('activities', { boardId, activityType: 'createCard' })).toHaveLength(1);
+      const background = db.findOne('attachments', { 'meta.boardId': boardId, 'meta.source': 'board-background' });
+      const board = db.findOne('boards', { _id: boardId });
+      expect(board.backgroundImageId).toBe(background._id);
+      expect(await page.evaluate(async url => {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        return image.naturalWidth;
+      }, board.backgroundImageURL)).toBe(1);
+      expect(backgrounds).toBe(1);
+      for (const collection of ['lists', 'swimlanes', 'checklistItems', 'card_comments']) {
         expect(db.find(collection, { boardId })).toHaveLength(1);
       }
     }

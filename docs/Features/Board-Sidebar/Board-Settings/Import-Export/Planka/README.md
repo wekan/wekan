@@ -7,6 +7,30 @@ the self-hosted kanban app, by reading it from Planka's REST API. Planka v1
 and v2 are both read. Lists become lists and cards keep their description,
 due date, labels, members, task lists, comments and attachments.
 
+## Which fields transfer?
+
+Use **Import** for a first copy or to fill gaps. Use **List Sync** for ongoing
+changes to selected fields. Write-back is optional and applies to linked cards.
+The last column describes what Planka 2.3.1 reads from WeKan's **Trello JSON**
+export. WeKan has no native Planka export.
+
+| Data | Import into WeKan | Sync from Planka | Write back to Planka | Via Trello JSON into Planka |
+| --- | --- | --- | --- | --- |
+| Board and project | Board title, project name and description in board description, card counter setting when supplied | No | No | Choose the destination project and board name |
+| Project background | Selected image copied to board storage | No | No | No |
+| Lists and order | Active and closed lists in source order | Cards can move between mapped lists | No | Open lists and positions |
+| Cards | Titles, descriptions, order, creation dates, archived cards | Titles and descriptions on synced cards | Titles and descriptions on linked cards | Titles, descriptions, positions and archive state |
+| Due dates | Date and completion flag | Both | Both | Both when a due date exists |
+| People | Map creators, card members, task assignees and comment authors | Card members matched by email | No | No account or assignment mapping |
+| Subscriptions | Importing user's board and card watches on creation | No | No | No |
+| Labels | Board labels, including unused labels, colors and card assignments | Card labels | Attach or detach existing labels | Labels and assignments with approximate colors |
+| Task lists and tasks | Names, order, completion, empty lists and same-board task links | Checklists and completion | Create, edit and delete supported v2 lists and tasks | Names, positions and completion |
+| Comments | Text, mapped author and timestamp | Comments | Send comments and update or delete comments previously sent by WeKan | Text with author and date appended by Planka |
+| Activity history | Supported card creation, moves, membership and task completion events | No | No | No |
+| Stopwatch | Recorded seconds converted to hours, rounded to two decimals | Spent time | Spent time | No |
+| Custom fields | Nonempty v2 text values, prefixed with group for duplicate names | No | No | No |
+| Files, covers and links | Local files, card covers and URL text files | No | No | No |
+
 ## Read more
 
 - [Wikipedia: kanban boards](https://en.wikipedia.org/wiki/Kanban_board)
@@ -77,8 +101,26 @@ to avoid choosing the wrong board.
 
 This applies to single and batch board imports with saved source IDs. Pasted
 JSON, scoped imports into a list or card, and Sandstorm board replacement
-follow their own import flows. Files exceeding the 32 MiB download limit or
-rejected by WeKan's upload settings appear in the loss report.
+follow their own import flows.
+
+### Large files and background images
+
+WeKan streams each file directly from the configured Planka server to storage.
+The browser handles metadata. File bytes do not count toward the 32 MiB API
+response limit. There is no fixed Planka file size cap or total transfer
+deadline. The connection can time out after two minutes without progress.
+WeKan checks the downloaded length against the source size when available.
+An incomplete file can be retried by importing again.
+
+Check **Admin Panel → Attachments → Limits** or
+`ATTACHMENTS_UPLOAD_MAX_SIZE`. Zero means unlimited. Allow enough space
+for the local file and check any limits on the storage backend or proxy.
+Rejected downloads appear in the loss report.
+
+With **Attachments** selected, each imported board receives a local copy of
+its project's selected background image. WeKan keeps an existing WeKan
+background on repeat import. Gradients and unselected project images are
+skipped.
 
 ### How to import many boards at once
 
@@ -92,12 +134,26 @@ of up to two minutes and otherwise wait 61 seconds when no delay is supplied.
 Longer delays stop the request. WeKan never retries a write automatically
 because of a rate limit.
 
+### How to sync
+
+Open **Sync** on the WeKan list, choose **Planka**, enter the server address,
+username and password, and select the board or list. A board ID reads the
+board. A board ID followed by a slash and list ID limits the source to that
+list. Review the field selection before enabling write-back. Importing alone
+does not enable write-back or save the Planka password for Sync.
+
+Sync uses source IDs to match cards. It checks the source again before
+writing changes. A conflicting remote edit can prevent a write. Task links,
+task assignees and attachments are outside checklist Sync. To copy a new
+file or restore a missing cover, repeat the board import.
+
 ### How to export
 
-WeKan does not export to Planka. Planka has no import of its own format to
-read such a file with; it imports Trello boards, so a WeKan board can reach
-Planka through WeKan's **Trello** export (**Board Settings → Export → JSON →
-Trello**) and Planka's **Import from Trello**, with what that format keeps.
+Choose **Board Settings → Export → JSON → Trello** in WeKan, then
+**Import from Trello** in Planka. Include comment authors if exporting
+comments. Planka 2.3.1 expects author details for each comment. It archives
+cards whose list is closed or missing. Check the last column above before
+using this route, especially if you need attachments or custom fields.
 
 ### How to export all boards at once
 
@@ -137,7 +193,7 @@ The limits and conversions of this format, from its own code:
 
 The numbers every import has, this one included:
 
-- **How long an import may take**: `WEKAN_IMPORT_TIMEOUT_MS` (default 120,000
+- **For imports without streamed files**, the time limit is `WEKAN_IMPORT_TIMEOUT_MS` (default 120,000
   ms, two minutes; 0 turns the deadline off) plus 500 ms for each record of the
   file. A record is an item of a top-level array, a line of a text file, or the
   items of all top-level arrays of an object added together
@@ -156,7 +212,7 @@ The numbers every import has, this one included:
   levels deep, 4,000,000 values, 100,000 items in one array and 4 MB in one
   string
   ([models/lib/importExportBoundary.js](../../../../../../models/lib/importExportBoundary.js)).
-- **Reading from the service's API**: each request may take 30 seconds and
+- **Reading API metadata**: each request may take 30 seconds and
   answer at most 32 MB, with no redirects followed
   ([server/lib/apiImportRequest.js](../../../../../../server/lib/apiImportRequest.js));
   each text field read is cut to 4,096 characters
@@ -204,6 +260,7 @@ What is fetched (`models/lib/apiImport/planka.js`), with a Bearer token from
   `labels`, `lists`, `cards`, `cardMemberships`, `cardLabels`, `taskLists`
   (v2), `tasks`, `attachments` and custom fields;
 - `GET /api/lists/:listId/cards` for v2 archive pages omitted from the board;
+- `GET /api/boards/:id/actions` for v2 history and `GET /api/projects/:id` for the selected v2 image;
 - `GET /attachments/:id/download/file` with the session cookie for file bytes;
 - each card's comments: Planka v2's `GET /api/cards/:cardId/comments`, or, when
   that answers 404, Planka v1's `GET /api/cards/:cardId/actions`, where a
@@ -213,7 +270,7 @@ What is fetched (`models/lib/apiImport/planka.js`), with a Bearer token from
   fetched for at most 5,000 cards;
 - `DELETE /api/access-tokens/me` logs out at the end.
 
-The fetched JSON is `{ planka: <board answer>, comments: { cardId: [{ id, text,
+The fetched JSON can also include activities and a background path. Its core is `{ planka: <board answer>, comments: { cardId: [{ id, text,
 userId, createdAt }] }, commentUsers: { userId: { username, name } } }`, and
 `models/lib/plankaApiFormat.js` reads it:
 
@@ -240,25 +297,9 @@ Limit: 20,000 cards. Every card goes to the swimlane Default.
 
 ### What is kept
 
-| Planka | WeKan |
-| --- | --- |
-| Board `name` | Board title |
-| v2 `customFieldValues` (`content`), named by `customFields` and `customFieldGroups` | Custom fields of the field's name (`Group: Field` when two groups have a field of that name) |
-| Card `stopwatch.total` (seconds) | Spent time (hours) |
-| Lists (`active`, `closed`) | Lists, in order |
-| Card `name` | Card title |
-| `description` | Card description |
-| `dueDate` | Due date |
-| `isDueDateCompleted` / `isDueCompleted` | Due date marked done |
-| `createdAt` | Created date |
-| `creatorUserId` | Card owner (mapped member) |
-| `cardMemberships` | Card assignees (mapped members) |
-| Labels (`name`, `color`) | Labels with their color |
-| Task lists and tasks | Checklists and mapped task assignees |
-| Files and cover images | Local attachments and card covers |
-| Link attachments | Text files containing the URLs |
-| Comments | Comments, with author and date |
-| Cards in the `archive` list | Archived cards |
+See the [field comparison](#which-fields-transfer) for the differences between
+a board import, List Sync, write-back and a Trello JSON transfer. Repeat
+imports also retain existing local values and the selected board background.
 
 ### What is not kept
 
@@ -272,16 +313,18 @@ The import reports these on the loss report:
 - a card whose list is not on the board;
 - the comments of cards beyond the first 5,000.
 
-The importer skips board and card subscriptions, board backgrounds, project
-settings, activity history other than comments, empty task lists, links from
-tasks to other cards and Planka notification settings.
+WeKan skips project permissions, notification settings, other users'
+subscriptions and tasks' links to cards outside the import. The history
+reader requests up to 100 pages of v2 board actions. Actions without a
+matching WeKan event cannot be reproduced.
 
 ### How it is built and tested
 
 - `models/lib/apiImportServices.js` lists the service and the fields the page
   asks for; `models/lib/apiImport/planka.js` is the client and
   `server/lib/apiImportRequest.js` the request it is given on the server,
-  through the SSRF guard (no redirects, 30 seconds, bounded size).
+  through the SSRF guard. File and background downloads use
+  `server/lib/plankaAttachment.js` and the shared streaming storage writer.
 - `models/lib/plankaApiFormat.js` reads the fetched JSON into the normalized
   board, and `models/kanboardCreator.js` creates it, with label colors from
   `models/lib/importedTaskPlan.js`.
@@ -299,6 +342,7 @@ tasks to other cards and Planka notification settings.
 
 ## Commits
 
+ - [Copy Planka attachments and retry missing files without duplicating cards](https://github.com/wekan/wekan/commit/a88b6c5e4f7cd697a5d03984e131a0239ad11043)
  - [Import and export Azure DevOps Boards, Microsoft Lists, Project, Outlook, Teams and OneNote](https://github.com/wekan/wekan/commit/01e88410cd7440b26c5f845d98ae058f93c16a85)
  - [Planka 2: custom fields and stopwatch time come across](https://github.com/wekan/wekan/commit/0d65eec4f2f36ba6df3b0fcf2d26aa023a02fa75)
  - [Live tests: no log line carries anything from a login (CodeQL #586)](https://github.com/wekan/wekan/commit/de95789e4568ea2424a471f2e5ceac3001f2d3f9)

@@ -80,13 +80,13 @@ export async function fetchImportedAttachment(url, { headers, maxRedirects = MAX
  * import, with the import's sign-in where the service needs it
  * (models/lib/importAttachmentAuth.js decides what is asked of whom).
  *
- * @returns {Promise<{buffer: Buffer, type: string|null} | {lost: string}>}
+ * @returns {Promise<{buffer: Buffer, type: string|null} | {stream: NodeJS.ReadableStream, type?: string, declaredSize?: number} | {lost: string}>}
  */
 export async function downloadImportAttachment(source, attachment, auth, { allowPrivateHost } = {}) {
   if (source === 'planka') {
     const { downloadPlankaFile } = require('/models/lib/apiImport/planka');
-    const { apiImportRequest } = require('/server/lib/apiImportRequest');
-    return downloadPlankaFile(auth, attachment, apiImportRequest);
+    const { streamPlankaFile } = require('/server/lib/plankaAttachment');
+    return downloadPlankaFile(auth, attachment, streamPlankaFile);
   }
   // Embedded in the export as base64: nothing to fetch.
   if (attachment && typeof attachment.file === 'string' && attachment.file) {

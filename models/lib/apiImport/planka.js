@@ -99,6 +99,9 @@ async function cardComments(session, cardId, request, state) {
     users.forEach(user => { if (user && idOf(user.id)) state.users[idOf(user.id)] = { username: user.username || '', name: user.name || '' }; });
     for (const item of items) {
       if (!item) continue;
+      if (state.version === 1 && state.activities && item.type !== 'commentCard') {
+        state.activities.push(activityRecord(item, cardId));
+      }
       const text = state.version === 1
         ? (item.type === 'commentCard' && item.data && typeof item.data.text === 'string' ? item.data.text : '')
         : (typeof item.text === 'string' ? item.text : '');
@@ -436,15 +439,10 @@ export async function downloadPlankaFile(auth, file, request) {
   if (!id || !auth?.token) return { lost: 'fetch the board from Planka to copy this file' };
   const url = new URL(base(auth));
   if (url.username || url.password || url.search || url.hash) return { lost: 'invalid Planka address' };
-  const result = await readWithBackoff(() => request(
+  return readWithBackoff(() => request(
     url.href.replace(/\/+$/, '') + '/attachments/' + id + '/download/file',
-    { binary: true, headers: { Cookie: 'accessToken=' + encodeURIComponent(auth.token) } },
+    { size: file.size, expectedType: file.type, headers: { Cookie: 'accessToken=' + encodeURIComponent(auth.token) } },
   ));
-  if (!result?.buffer?.length || (Number.isSafeInteger(file.size) && result.buffer.length !== file.size) ||
-      (result.type === 'text/html' && file.type !== 'text/html')) {
-    return { lost: 'Planka returned an incomplete file or a login page' };
-  }
-  return result;
 }
 
 // A batch already has a token. For a single board, the preview session
@@ -478,6 +476,58 @@ async function readArchive(session, included, request) {
   }
 }
 
+// Only retain the selected background's relative path. Project responses
+// can also contain managers and notification endpoints.
+export function plankaBackgroundPath(url) {
+  return typeof url === 'string' && url.match(/\/(?:project-)?background-images\/[a-zA-Z0-9_-]+\/original\.(?:png|jpe?g|webp|gif)$/i)?.[0];
+}
+
+async function readBackground(session, board, request) {
+  const projectId = idOf(board.item.projectId);
+  const project = board.included.projects?.find(row => idOf(row?.id) === projectId);
+  if (project?.background?.type === 'image') {
+    const path = plankaBackgroundPath(project.backgroundImage?.url);
+    if (!path) throw new Error('Missing Planka background');
+    return path;
+  }
+  if (!projectId || project?.backgroundType !== 'image' || !idOf(project.backgroundImageId)) return;
+  const response = await get(session, '/api/projects/' + projectId, request);
+  const image = response?.included?.backgroundImages?.find(row => idOf(row?.id) === idOf(project.backgroundImageId));
+  const path = plankaBackgroundPath(image?.url);
+  if (!path) throw new Error('Missing Planka background');
+  return path;
+}
+
+// Avoid retaining snapshots of unrelated users or card contents in history.
+function activityRecord(action, cardId = action.cardId) {
+  const { id, userId, type, createdAt } = action;
+  const data = {};
+  for (const key of ['list', 'fromList', 'toList', 'user', 'task']) {
+    const ref = idOf(action.data?.[key]?.id);
+    if (ref) data[key] = { id: ref };
+  }
+  return { id, cardId, userId, type, createdAt, data };
+}
+
+async function boardActivities(session, boardId, request, state) {
+  const cursors = new Set();
+  let query = '';
+  for (let page = 0; page < MAX_COMMENT_PAGES; page += 1) {
+    const answer = await get(session, '/api/boards/' + boardId + '/actions' + query, request);
+    if (!Array.isArray(answer?.items)) return false;
+    for (const user of answer.included?.users || []) {
+      if (idOf(user?.id)) state.users[idOf(user.id)] = { username: user.username || '', name: user.name || '' };
+    }
+    for (const action of answer.items) if (action) state.activities.push(activityRecord(action));
+    if (answer.items.length < PAGE) return true;
+    const cursor = idOf(answer.items.at(-1)?.id);
+    if (!cursor || cursors.has(cursor)) return false;
+    cursors.add(cursor);
+    query = '?beforeId=' + cursor;
+  }
+  return false;
+}
+
 async function readBoard(session, id, request, options) {
   const boardId = idOf(id);
   if (!boardId) throw new Error('Choose a Planka board');
@@ -492,6 +542,7 @@ async function readBoard(session, id, request, options) {
   // Its board includes projects and has tasks directly on cards.
   const legacy = Array.isArray(raw.included.projects) && !Array.isArray(raw.included.taskLists);
   const state = { version: legacy ? 1 : 0, users: {} };
+  if (!options.sync) state.activities = [];
   let skipped = 0;
   let asked = 0;
   for (const card of cards) {
@@ -512,6 +563,18 @@ async function readBoard(session, id, request, options) {
     } else if (items.length) comments[cardId] = items;
   }
   const result = { planka, comments, commentUsers: state.users };
+  if (!options.sync) {
+    result.activities = state.activities;
+    if (state.version !== 1) {
+      try {
+        if (!await boardActivities(session, boardId, request, state)) result.activitiesIncomplete = true;
+      } catch { result.activitiesIncomplete = true; }
+    }
+    try {
+      const background = await readBackground(session, planka, request);
+      if (background) result.background = background;
+    } catch { result.backgroundMissing = true; }
+  }
   if (skipped) result.commentsSkipped = skipped;
   return result;
 }

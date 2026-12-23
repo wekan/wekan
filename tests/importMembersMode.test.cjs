@@ -75,7 +75,7 @@ async function main() {
     }
     const kanboard = read('models/kanboardCreator.js');
     assert.match(kanboard, /wantsWorklogPeople = fields.length === 0 \|\| \(fields.includes\('dates'\) && fields.includes\('people'\)\)/);
-    assert.match(kanboard, /importedPeople\(this\._tasks\(board\), \{ includeWorklogs: this\.wantsWorklogPeople \}\)/);
+    assert.match(kanboard, /importedPeople\(actors\?\.length \? \[\.\.\.tasks, \{ watchers: actors \}\] : tasks, \{ includeWorklogs: this\.wantsWorklogPeople \}\)/);
     assert.match(kanboard, /if \(Meteor\.isServer && this\.membersMode !== 'me'\) \{[\s\S]*?createImportPlaceholders\(this\.peopleForMapping\(board\), this\.members/);
     assert.match(kanboard, /for \(const userId of this\.placeholderIds \|\| \[\]\) \{\s*boardToCreate\.members\.push\(\{ userId, wekanId: userId, isActive: false, isAdmin: false,/);
     assert.match(read('models/wekanCreator.js'), /if \(boardToImport\.members && this\.membersMode !== 'me'\) \{/);

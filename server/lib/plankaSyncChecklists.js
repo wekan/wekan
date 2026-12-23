@@ -13,10 +13,10 @@ function checklistId(parts) {
   return createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 }
 
-// Import skips empty task lists. Match the remaining lists in source order
+// Match the lists, including empty ones, in source order
 // only when every title and completion flag agrees with the import plan.
 export function importedPlankaChecklists(task, sourceKey, cardId, checklists) {
-  const lists = task.plankaChecklists?.filter(list => list.items.length);
+  const lists = task.plankaChecklists;
   if (!lists || lists.length !== checklists.length) return undefined;
   return lists.map((list, sort) => {
     const plan = checklists[sort];

@@ -39,6 +39,12 @@ function importRecordCount(doc) {
 // `baseMs` is WEKAN_IMPORT_TIMEOUT_MS (or its default); zero or less still
 // means no deadline at all, as it always has.
 function importDeadlineFor(baseMs, doc, source) {
+  // Planka downloads have an idle timeout. A total wall clock deadline
+  // would abort healthy streams based on the speed of the connection.
+  if (source === 'planka' && (doc?.background || doc?.board?.background ||
+      doc?.planka?.included?.attachments?.some?.(file => file?.type !== 'link') ||
+      doc?.tasks?.some?.(task => task?.attachments?.some?.(file => file?.plankaId && !file.link)) ||
+      doc?.attachments?.some?.(file => file?.plankaId && !file.link))) return 0;
   // Kanboard streams have their own inactivity timer. Recognize the API
   // preview, the parsed board and a scoped import, including very slow links.
   if (source === 'kanboard') {

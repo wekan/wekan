@@ -105,7 +105,9 @@ export class KanboardCreator {
   }
 
   peopleForMapping(board) {
-    return importedPeople(this._tasks(board), { includeWorklogs: this.wantsWorklogPeople });
+    const tasks = this._tasks(board);
+    const actors = this.source === 'planka' && board.activities?.flatMap(action => [action.actor, action.member].filter(Boolean));
+    return importedPeople(actors?.length ? [...tasks, { watchers: actors }] : tasks, { includeWorklogs: this.wantsWorklogPeople });
   }
 
   _columnNames(data) {
@@ -140,7 +142,7 @@ export class KanboardCreator {
     const announcement = this.source === 'openproject' && data.board?.announcement;
     const boardToCreate = {
       ...plannedBoardFields(this),
-      ...(['openproject', 'businessmapapi', 'kanboard'].includes(this.source) && typeof data.board?.description === 'string' && data.board.description.trim()
+      ...(['openproject', 'businessmapapi', 'kanboard', 'planka'].includes(this.source) && typeof data.board?.description === 'string' && data.board.description.trim()
         ? { description: data.board.description } : {}),
       ...(this.source === 'kanboard' && data.columns?.some(column => column.policy) ? { allowsListPolicies: true } : {}),
       ...(this.source === 'openproject' ? {
@@ -170,6 +172,9 @@ export class KanboardCreator {
       ],
       modifiedAt: this._now(),
       permission: 'private',
+      ...(this.source === 'planka' && data.board?.subscribed ? { watchers: [{ userId: this._user(), level: 'watching' }] } : {}),
+      ...(this.source === 'planka' && typeof data.board?.showCardCounter === 'boolean'
+        ? { allowsCardCounterList: data.board.showCardCounter } : {}),
       slug: 'board',
       stars: 0,
       title,
@@ -203,6 +208,10 @@ export class KanboardCreator {
     }
     if (this.resumeBoard) {
       const board = this.resumeBoard;
+      if (!board.description && boardToCreate.description) {
+        await Boards.direct.updateAsync({ _id: board._id, description: { $in: [null, ''] } },
+          { $set: { description: boardToCreate.description } });
+      }
       const labels = boardToCreate.labels.filter(label => !board.labels?.some(row => row.name === label.name));
       const members = boardToCreate.members.filter(member => this.placeholderIds.includes(member.userId));
       if (labels.length || members.length) {
@@ -288,7 +297,7 @@ export class KanboardCreator {
 
   async createCards(board, boardId) {
     if (Meteor.isServer && this.source === 'planka' && this.wantsAttachments &&
-        board.tasks.some(task => task.attachments?.some(file => !file.link))) {
+        (board.board?.background || board.tasks.some(task => task.attachments?.some(file => !file.link)))) {
       const { withPlankaFiles } = require('/models/lib/apiImport/planka');
       const { apiImportRequest } = require('/server/lib/apiImportRequest');
       await withPlankaFiles(attachmentAuth.get(this), apiImportRequest, async auth => {
@@ -307,6 +316,8 @@ export class KanboardCreator {
     const tasks = this._tasks(data);
     const fieldIds = await this.createCustomFields(tasks, boardId, data.openProjectChoiceCatalogs, data.portableDropdownCatalogs, data.portableFieldDefinitions);
     const cardIds = this.cardIds;
+    const items = new Map();
+    const links = [];
     for (let index = 0; index < tasks.length; index += 1) {
       if (this.importAborted) throw new Meteor.Error('import-aborted');
       const task = tasks[index];
@@ -387,6 +398,7 @@ export class KanboardCreator {
         cardToCreate.syncLabelIds = [...cardToCreate.labelIds];
       }
       if (plan.memberIds.length) cardToCreate.members = plan.memberIds;
+      if (this.source === 'planka' && task.plankaSubscribed) cardToCreate.watchers = [this._user()];
       if (plan.watcherIds.length) cardToCreate.watchers = plan.watcherIds;
       if (plan.unwatchedCount) {
         this.losses.push({ path: `/tasks/${index}/watchers`,
@@ -428,7 +440,13 @@ export class KanboardCreator {
       }
       if (!existing || syncChecklist) {
         await insertImportedChecklists(plan.checklists, { boardId, cardId, now: this._now(), syncChecklist,
-          missingOnly: Boolean(existing) });
+          missingOnly: Boolean(existing),
+          onItem: this.source !== 'planka' ? undefined : (item, itemId, checklistId, sort) => {
+            const remote = task.plankaChecklists?.[sort]?.items[item.sort]?.externalId;
+            if (remote) items.set(remote, { cardId, checklistId, checklistItemId: itemId });
+            if (item.linkedCard) links.push({ cardId, itemId, target: item.linkedCard });
+          },
+        });
       }
       const urls = await this.createAttachments(task.attachments, { boardId, cardId, index, syncSourceKey: cardToCreate.syncSourceKey });
       const comments = urls && Object.keys(urls).length
@@ -458,6 +476,11 @@ export class KanboardCreator {
       }
     }
     await this.createLinks(tasks, cardIds);
+    if (Meteor.isServer && this.source === 'planka') {
+      const { finishPlankaBoard } = require('/server/lib/plankaBoardDetails');
+      const ids = new Map(tasks.map((task, i) => [task.externalId, cardIds[i]]));
+      await finishPlankaBoard(this, data, board, ids, items, links, attachmentAuth.get(this));
+    }
   }
 
   // The files of a GitHub / GitLab / Gitea / Forgejo issue
@@ -474,17 +497,21 @@ export class KanboardCreator {
     const Attachments = require('/models/attachments').default;
     const downloadImportAttachment = download || require('/models/lib/importAttachmentDownload').downloadImportAttachment;
     const planka = this.source === 'planka';
-    const existing = new Set();
+    const existing = new Map();
     if (planka && this.resumeBoard) {
       const { liveAttachments } = require('/models/lib/attachmentSoftDelete');
       const files = await ReactiveCache.getAttachments(liveAttachments({ 'meta.boardId': boardId, 'meta.cardId': cardId }));
-      for (const file of files) if (file.meta?.plankaId) existing.add(file.meta.plankaId);
+      for (const file of files) if (file.meta?.plankaId) existing.set(file.meta.plankaId, file._id);
     }
     for (const att of attachments) {
       if (this.importAborted) throw new Meteor.Error('import-aborted');
       const lost = reason => this.losses.push({ path: `/tasks/${index}/attachments`, reason: `${att.name || 'attachment'}: ${reason}` });
       try {
-        if (planka && existing.has(att.plankaId)) continue;
+        if (planka && existing.has(att.plankaId)) {
+          if (att.cover) await Cards.direct.updateAsync({ _id: cardId, boardId, coverId: null },
+            { $set: { coverId: existing.get(att.plankaId) } });
+          continue;
+        }
         if (this.source === 'kanboard' && !att.file) {
           const { writeKanboardFile } = require('/server/lib/kanboardAttachment');
           const result = await writeKanboardFile(attachmentAuth.get(this), att, {
@@ -526,12 +553,16 @@ export class KanboardCreator {
           meta.openProjectSyncSourceKey = syncSourceKey;
           meta.openProjectSyncRevision = att.revision;
         }
-        const fileRef = await Attachments.writeAsync(downloaded.buffer, {
+        const options = {
           fileName: att.name || 'attachment',
           type: downloaded.type || 'application/octet-stream',
           userId: this._user(),
           meta,
-        }, true);
+        };
+        const fileRef = planka && downloaded.stream
+          ? await require('/server/lib/plankaAttachment').storePlankaFile(downloaded, options)
+          : await Attachments.writeAsync(downloaded.buffer, options, true);
+        if (fileRef?.skipped) { lost(fileRef.skipped); continue; }
         if (planka && att.cover && fileRef?._id) {
           await Cards.direct.updateAsync({ _id: cardId, boardId, coverId: null }, { $set: { coverId: fileRef._id } });
         }

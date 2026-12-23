@@ -226,7 +226,7 @@ export function threadImportedComments(comments) {
 
 // An item may carry `due` (a date) and `assignee` (a source user key): a
 // WeKan checklist item has a due date and an assignee too.
-export function importedChecklists(checklists, members = {}) {
+export function importedChecklists(checklists, members = {}, source) {
   if (!Array.isArray(checklists)) return [];
   return checklists
     .map((checklist, index) => ({
@@ -237,12 +237,13 @@ export function importedChecklists(checklists, members = {}) {
           const due = importedDate(item && item.due);
           const assignee = item && (typeof item.assignee === 'string' || typeof item.assignee === 'number') ? members[item.assignee] : undefined;
           return { title: text(item && item.title).trim(), isFinished: Boolean(item && item.done),
+            ...(source === 'planka' && item?.linkedCard ? { linkedCard: item.linkedCard } : {}),
             ...(due ? { dueAt: due } : {}), ...(assignee ? { assigneeId: assignee } : {}) };
         })
         .filter(item => item.title)
         .map((item, sort) => ({ ...item, sort })),
     }))
-    .filter(checklist => checklist.items.length);
+    .filter(checklist => source === 'planka' || checklist.items.length);
 }
 
 // `boardMemberIds` are the new board's members. A source watcher becomes a
@@ -309,7 +310,7 @@ export function planImportedTask(task, { members = {}, allowedColors = [], board
     memberIds,
     watcherIds,
     unwatchedCount: watcherKeys.length - watcherKeys.filter(key => watcherIds.includes(members[key])).length,
-    checklists: importedChecklists(task.checklists, members),
+    checklists: importedChecklists(task.checklists, members, source),
     comments: threadImportedComments((Array.isArray(task.comments) ? task.comments : [])
       .map(comment => {
         const imported = importedComment(comment, members);

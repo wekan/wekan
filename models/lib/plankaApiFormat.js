@@ -170,7 +170,8 @@ export function plankaMemberSnapshots(raw, boardId) {
   return assigneeEmailSnapshots(cards, 'id', card => membersByCard.get(card.id) || []);
 }
 
-export function parsePlankaApi(input) {
+export function parsePlankaApi(input, selection) {
+  const selected = field => !Array.isArray(selection) || !selection.length || selection.includes(field);
   const data = readInput(input);
   if (!isObject(data) || !isObject(data.planka)) throw new Error('Planka data must be an object with the board answer as "planka"');
   const { item: board, included } = data.planka;
@@ -242,12 +243,14 @@ export function parsePlankaApi(input) {
     if (!tasksIn.has(key)) tasksIn.set(key, []);
     const title = text(task.name).trim();
     const assignee = username(task.assigneeUserId);
-    if (title) tasksIn.get(key).push({ title, done: task.isCompleted === true, ...(assignee ? { assignee } : {}) });
+    const linkedCard = id(task.linkedCardId);
+    if (title) tasksIn.get(key).push({ title, done: task.isCompleted === true,
+      ...(assignee && selected('people') ? { assignee } : {}), ...(linkedCard ? { linkedCard } : {}) });
   }
   const addChecklist = (cardId, title, items) => {
-    if (!items || !items.length) return;
+    if (!selected('checklists')) return;
     if (!checklistsOf.has(cardId)) checklistsOf.set(cardId, []);
-    checklistsOf.get(cardId).push({ title, items });
+    checklistsOf.get(cardId).push({ title, items: items || [] });
   };
   for (const taskList of [...taskLists.values()].sort(byPosition)) {
     addChecklist(id(taskList.cardId), text(taskList.name).trim() || 'Tasks', tasksIn.get(`list:${id(taskList.id)}`));
@@ -307,6 +310,7 @@ export function parsePlankaApi(input) {
     // The card's id: what List Sync matches its card by (models/lib/apiSyncSources.js).
     if (cardId) { task.ref = cardId; task.externalId = cardId; }
     if (archived) task.archived = true;
+    if (card.isSubscribed === true && selected('people')) task.plankaSubscribed = true;
     const due = isoDate(card.dueDate);
     if (due) task.date_due = due;
     else if (due === undefined) unsupported.push({ path: `${at}/dueDate`, reason: `Planka due date "${text(card.dueDate)}" is not a date` });
@@ -352,9 +356,27 @@ export function parsePlankaApi(input) {
   if (trashed) unsupported.push({ path: '/lists/trash', reason: `${trashed} card(s) in the Planka trash are not imported` });
 
   const byCard = new Map(tasks.map(task => [task.externalId, task]));
+  const activities = [];
+  if (selected('activities')) {
+    if (data.activitiesIncomplete) unsupported.push({ path: '/activities', reason: 'Incomplete Planka activity history' });
+    for (const action of array(data.activities).filter(isObject)) {
+      const task = byCard.get(id(action.cardId));
+      const date = isoDate(action.createdAt);
+      if (!task || !date || !/^[A-Za-z0-9_-]{1,64}$/.test(id(action.id))) continue;
+      const details = action.data || {};
+      const actor = selected('people') && username(action.userId);
+      const member = selected('people') && username(details.user?.id);
+      activities.push({ id: id(action.id), type: text(action.type), card: task.externalId, date,
+        actor, member, list: columnOf.get(id(details.toList?.id || details.list?.id)),
+        oldList: columnOf.get(id(details.fromList?.id)), item: id(details.task?.id) });
+    }
+  }
+  if (data.backgroundMissing && selected('attachments')) {
+    unsupported.push({ path: '/background', reason: 'Planka background image unavailable' });
+  }
   const covers = new Map(cards.map(card => [id(card.id), id(card.coverAttachmentId)]));
   const seen = new Set();
-  for (const row of array(included.attachments)) {
+  for (const row of selected('attachments') ? array(included.attachments) : []) {
     const task = byCard.get(id(row.cardId));
     const plankaId = id(row.id);
     if (!task || seen.has(plankaId)) continue;
@@ -384,8 +406,17 @@ export function parsePlankaApi(input) {
   const skipped = Number(data.commentsSkipped) || 0;
   if (skipped) unsupported.push({ path: '/comments', reason: `the comments of ${skipped} card(s) were not fetched (too many cards)` });
 
+  const project = array(included.projects).find(row => id(board.projectId) && id(row.id) === id(board.projectId));
+  const description = [text(project?.name).trim(), text(project?.description).trim()].filter(Boolean).join('\n\n');
   return {
-    board: { name: text(board.name).trim() || 'Imported Planka board' },
+    board: {
+      name: text(board.name).trim() || 'Imported Planka board',
+      ...(selected('description') && description ? { description } : {}),
+      ...(selected('people') && board.isSubscribed === true ? { subscribed: true } : {}),
+      ...(typeof board.showCardCounter === 'boolean' ? { showCardCounter: board.showCardCounter } : {}),
+      ...(selected('attachments') && typeof data.background === 'string' ? { background: data.background } : {}),
+    },
+    activities,
     boardLabels: [...labels.values()].map(label => ({
       name: text(label.name).trim() || text(label.color).trim(),
       color: plankaLabelColor(label.color) || 'black',

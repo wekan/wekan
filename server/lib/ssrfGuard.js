@@ -422,6 +422,9 @@ function readResponse(res, options = {}) {
           return done(null, chunk);
         },
       });
+      // A short response can fail before the caller starts consuming it.
+      // Keep the error on the stream for the reader, without an uncaught event.
+      body.on('error', () => {});
       res.on('error', error => body.destroy(error));
       body.on('close', () => { if (!res.complete) res.destroy(); });
       res.pipe(body);

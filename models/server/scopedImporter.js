@@ -677,6 +677,16 @@ class ScopedImporter {
         if (this._externalSource) {
           const { downloadImportAttachment } = require('/models/lib/importAttachmentDownload');
           const result = await downloadImportAttachment(this._externalSource, attachment, auth);
+          if (this._externalSource === 'planka' && result.stream) {
+            const written = await require('/server/lib/plankaAttachment').storePlankaFile(result, {
+              fileName: attachment.name, userId: this._userId,
+              meta: { boardId: this._target.boardId, cardId, source: 'import', plankaId: attachment.plankaId,
+                listId: this._cardListId[cardId], swimlaneId: this._cardSwimlaneId[cardId] },
+            });
+            if (written.skipped) this._counts.attachmentsSkipped = (this._counts.attachmentsSkipped || 0) + 1;
+            else this._counts.attachments += 1;
+            continue;
+          }
           if (result.lost || !result.buffer?.length) {
             this._counts.attachmentsSkipped = (this._counts.attachmentsSkipped || 0) + 1;
             continue;
@@ -939,6 +949,8 @@ class ScopedImporter {
         boardId: this._target.boardId,
         cardId,
         checklistId,
+        ...(this._externalSource === 'planka' && !target && item.linkedCardId && this._cardIdMap[item.linkedCardId]
+          ? { linkedCardId: this._cardIdMap[item.linkedCardId] } : {}),
         title: item.title || '',
         isFinished: Boolean(item.isFinished),
         sort: typeof item.sort === 'number' ? item.sort : 0,

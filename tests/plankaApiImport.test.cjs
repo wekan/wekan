@@ -718,16 +718,15 @@ require('node:test').test('Planka downloads use the configured origin, fixed rou
     calls.push(url);
     if (options.method === 'POST') return { item: 'session' };
     if (options.method === 'DELETE') return null;
-    assert.equal(options.binary, true);
+    assert.equal(options.size, 3);
     assert.deepEqual(options.headers, { Cookie: 'accessToken=session' });
-    return { buffer: Buffer.from([1, 0, 3]), type: 'image/png' };
+    return { stream: require('node:stream').Readable.from([Buffer.from([1, 0, 3])]), type: 'image/png' };
   };
   await withPlankaFiles({ ...credentials, token: credentials.password }, request, async auth => {
     assert.equal((await downloadPlankaFile(auth, files[2], request)).buffer.toString(), 'https://example.org/');
-    assert.deepEqual((await downloadPlankaFile(auth, files[0], request)).buffer, Buffer.from([1, 0, 3]));
+    assert.deepEqual(await require('node:stream/consumers').buffer((await downloadPlankaFile(auth, files[0], request)).stream), Buffer.from([1, 0, 3]));
     assert.ok((await downloadPlankaFile(auth, { plankaId: '../x' }, request)).lost);
     assert.ok((await downloadPlankaFile(null, files[0], request)).lost);
-    assert.ok((await downloadPlankaFile(auth, files[0], async () => ({ buffer: Buffer.alloc(2) }))).lost);
   });
   assert.deepEqual(calls, ['/api/access-tokens', '/attachments/a/download/file', '/api/access-tokens/me']
     .map(path => credentials.url + path));
@@ -807,4 +806,46 @@ require('node:test').test('repeat imports require the original importer and curr
     { text: 'Older comment', syncCommentId: 'planka:3' },
   ]);
   assert.deepEqual(added, [{ text: 'Older comment', syncCommentId: 'planka:3' }]);
+});
+
+require('node:test').test('Planka streams validate exact lengths, including chunked responses above 1 GiB', async () => {
+  const { checkedBody } = require('../server/lib/plankaAttachment');
+  const chunk = Buffer.alloc(65536);
+  async function* large() {
+    for (let i = 0; i < 16385; i++) yield chunk;
+  }
+  let count = 0;
+  for await (const part of checkedBody(large(), 16385 * chunk.length)) {
+    assert.equal(part, chunk);
+    count++;
+  }
+  assert.equal(count, 16385);
+  const read = size => Array.fromAsync(checkedBody([Buffer.from('abc')], size));
+  await assert.rejects(read(4), /Incomplete/);
+  await assert.rejects(read(2), /Oversized/);
+  assert.equal((await read(undefined))[0].toString(), 'abc');
+  const { importDeadlineFor } = await import('../models/lib/importDeadline.js');
+  const doc = { tasks: [{ attachments: [{ plankaId: 'A' }] }] };
+  assert.equal(importDeadlineFor(120000, doc, 'planka'), 0);
+  assert.ok(importDeadlineFor(120000, doc, 'kanboard') > 0);
+  assert.ok(importDeadlineFor(120000, { tasks: [] }, 'planka') > 0);
+});
+
+require('node:test').test('Planka v1 background paths stay relative and field selection excludes pictures', async () => {
+  const { fetch, plankaBackgroundPath } = await import('../models/lib/apiImport/planka.js');
+  const { parsePlankaApi } = await import('../models/lib/plankaApiFormat.js');
+  const path = '/project-background-images/ab-12/original.jpg';
+  const raw = await fetch(credentials, 'B', async (url, options) => {
+    if (options.method === 'POST') return { item: 'session' };
+    if (options.method === 'DELETE') return null;
+    return { item: { id: 'B', projectId: 'P' }, included: { lists: [], cards: [], projects: [
+      { id: 'P', background: { type: 'image' }, backgroundImage: { url: 'https://other.invalid' + path } },
+    ] } };
+  });
+  assert.equal(raw.background, path);
+  assert.equal(parsePlankaApi(raw).board.background, path);
+  assert.equal(parsePlankaApi(raw, ['description']).board.background, undefined);
+  for (const bad of [path + '?next=secret', path.replace('ab-12', '..'), '/api/access-tokens']) {
+    assert.ok(!plankaBackgroundPath(bad));
+  }
 });

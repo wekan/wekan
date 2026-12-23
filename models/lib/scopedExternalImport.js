@@ -300,6 +300,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const parents = new Map(links.parents.map(({ index, parent }) => [index, parent]));
   const dependencies = new Map(links.dependencies.map(({ index, deps }) => [index, deps]));
   const cardIdAt = index => jira ? `card-${index + 1}` : taskCardId(index);
+  const plankaIds = sourceKey === 'planka' && new Map(tasks.map((task, i) => [task.externalId, cardIdAt(i)]));
   const unsupported = [
     ...fieldLosses,
     ...links.unsupported,
@@ -400,10 +401,11 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
         ? importedReactions(comment?.reactions, checklistMembers).reactions : [];
       comments.push({ ...note, ...(reactions.length ? { reactions } : {}), cardId });
     }
-    for (const checklist of importedChecklists(task.checklists, checklistMembers)) {
+    for (const checklist of importedChecklists(task.checklists, checklistMembers, sourceKey)) {
       const checklistId = `checklist-${checklists.length + 1}`;
       checklists.push({ _id: checklistId, cardId, title: checklist.title, sort: checklist.sort });
-      checklistItems.push(...checklist.items.map(item => ({ ...item, cardId, checklistId })));
+      checklistItems.push(...checklist.items.map(({ linkedCard, ...item }) => ({ ...item, cardId, checklistId,
+        ...(linkedCard && plankaIds.get(linkedCard) ? { linkedCardId: plankaIds.get(linkedCard) } : {}) })));
     }
   }
   return { externalSource: sourceKey, cards, attachments, labels: [...labels.values()], customFields, lists: [...lists.values()], comments, checklists, checklistItems,
