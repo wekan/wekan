@@ -211,3 +211,21 @@ test('all tracked npm locks exclude vulnerable semver ranges (CVE-2026-137201)',
     checkVersions(data.packages || data.dependencies || {});
   }
 });
+
+test('all domutils copies include the linear traversal fix for Dependabot #200', () => {
+  assert.ok(semver.gte(semver.minVersion(manifest.overrides.domutils), '4.1.0'));
+  const copies = Object.entries(lock.packages).filter(([name]) => name.endsWith('/domutils'));
+  assert.ok(copies.length);
+  for (const [name, pkg] of copies) {
+    assert.ok(semver.satisfies(pkg.version, manifest.overrides.domutils), name);
+    assert.ok(semver.gte(pkg.version, '4.1.0'), name);
+  }
+});
+
+test('mailparser still converts nested HTML to text with the domutils override', async () => {
+  const { simpleParser } = require('mailparser');
+  const mail = await simpleParser(
+    'Content-Type: text/html; charset=utf-8\r\n\r\n<p>Board <b>A &amp; B</b></p>',
+  );
+  assert.equal(mail.text.trim(), 'Board A & B');
+});

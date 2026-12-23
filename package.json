@@ -163,7 +163,8 @@
     },
     "file-entry-cache": {
       "flat-cache": "4.0.1"
-    }
+    },
+    "domutils": "^4.1.2"
   },
   "optionalDependencies": {
     "@img/sharp-wasm32": "^0.35.5"
