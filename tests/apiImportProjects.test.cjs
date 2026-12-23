@@ -62,4 +62,49 @@ test('batch API import creates one board per unique project and continues after 
     ['importBoard', 1, ['dates'], '1', 'placeholder', 'openproject', null],
     ['importBoard', 2, ['dates'], '2', 'placeholder', 'openproject', null],
   ]);
+  calls.length = 0;
+  sandbox.planka.withBoardSession = async (credentials, request, run) => run(async id => {
+    if (id === '404') throw new Error(credentials.password);
+    return { planka: { item: { id }, included: {} } };
+  });
+  const boards = await methods.apiImportProjects.call({ userId: 'u' }, 'planka',
+    { url: input.url, username: 'test', password: 'secret' }, ['1', '404', '1', '2'], ['dates'], 'me');
+  assert.deepEqual(Array.from(boards, row => row.ok), [true, false, true]);
+  assert.doesNotMatch(JSON.stringify([boards, calls]), /secret/);
+  assert.equal(calls[0][2].apiImportUrl, input.url);
+  assert.deepEqual(calls.map(([, doc]) => doc.planka.item.id), ['1', '2']);
+});
+
+test('Planka waits on login and read limits, shares one batch session and logs out on failure', async () => {
+  const waits = [];
+  const ctx = { setTimeout(resolve, ms) { waits.push(ms); resolve(); } };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../models/lib/apiImport/planka.js'), 'utf8')
+    .replace(/^export /gm, ''), ctx);
+  const credentials = { url: 'https://planka.example', username: 'test', password: 'secret' };
+  const calls = [];
+  const request = async (url, options) => {
+    const path = new URL(url).pathname;
+    calls.push(path);
+    if (calls.length === 1) throw Object.assign(new Error(), { status: 409 });
+    if (path === '/api/access-tokens') return { item: 'session' };
+    assert.equal(options.headers.Authorization, 'Bearer session');
+    if (calls.length === 3) throw Object.assign(new Error(), { status: 429, retryAfterMs: 3000 });
+    return { item: { id: path.split('/').pop() }, included: { cards: [] } };
+  };
+  await assert.rejects(ctx.withBoardSession(credentials, request, async read => {
+    assert.equal((await read('1')).planka.item.id, '1');
+    assert.equal((await read('2')).planka.item.id, '2');
+    throw new Error('interrupted');
+  }), /interrupted/);
+  assert.deepEqual(waits, [61000, 3000]);
+  assert.deepEqual(calls, ['/api/access-tokens', '/api/access-tokens', '/api/boards/1',
+    '/api/boards/1', '/api/boards/2', '/api/access-tokens/me']);
+  for (const [status, attempts] of [[401, 1], [403, 1], [409, 3], [429, 3]]) {
+    let count = 0;
+    await assert.rejects(ctx.fetchForSync(credentials, '1', async () => {
+      count++;
+      throw Object.assign(new Error(), { status });
+    }), error => error.status === status);
+    assert.equal(count, attempts);
+  }
 });

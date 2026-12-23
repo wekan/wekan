@@ -28,14 +28,29 @@ const idOf = value => {
   return /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : '';
 };
 
+// Planka 2.3 returns 409 on login throttling, without Retry-After.
+// Only repeat authentication and reads. Never replay a sync mutation.
+async function readWithBackoff(send, signingIn = false) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await send();
+    } catch (error) {
+      if (attempt >= 2 || !(error?.status === 429 || (signingIn && error?.status === 409))) throw error;
+      const delay = error.retryAfterMs ?? 61000;
+      if (delay > 120000) throw error;
+      await new Promise(resolve => setTimeout(resolve, Math.max(1000, delay)));
+    }
+  }
+}
+
 async function login(credentials, request) {
   const url = base(credentials);
   const username = credentials && typeof credentials.username === 'string' ? credentials.username.trim() : '';
   const password = credentials && typeof credentials.password === 'string' ? credentials.password : '';
   if (!username || !password) throw new Error('A Planka username and password are required');
-  const answer = await request(`${url}/api/access-tokens`, {
+  const answer = await readWithBackoff(() => request(`${url}/api/access-tokens`, {
     method: 'POST', headers: {}, body: { emailOrUsername: username, password },
-  });
+  }), true);
   const token = answer && typeof answer.item === 'string' ? answer.item : '';
   // Planka asks for a TOTP code or accepting its terms with a pending token
   // instead; neither can be answered from the import page.
@@ -47,7 +62,8 @@ async function logout(session, request) {
   try { await request(`${session.url}/api/access-tokens/me`, { method: 'DELETE', headers: session.headers }); } catch (error) { /* the token expires anyway */ }
 }
 
-const get = (session, path, request) => request(`${session.url}${path}`, { method: 'GET', headers: session.headers });
+const get = (session, path, request) => readWithBackoff(() =>
+  request(`${session.url}${path}`, { method: 'GET', headers: session.headers }));
 
 export async function list(credentials, request) {
   const session = await login(credentials, request);
@@ -412,38 +428,49 @@ export function fetch(credentials, id, request) {
 async function fetchBoard(credentials, id, request, options) {
   const boardId = idOf(id);
   if (!boardId) throw new Error('Choose a Planka board');
+  return withBoardSession(credentials, request, read => read(boardId, options));
+}
+
+// Keep one token for the selected boards, scoped to this import invocation.
+export async function withBoardSession(credentials, request, run) {
   const session = await login(credentials, request);
   try {
-    const raw = await get(session, `/api/boards/${encodeURIComponent(boardId)}`, request);
-    if (!raw?.item || !raw.included) throw new Error('Planka returned an unexpected answer for the board');
-    const planka = selectSyncList(raw, boardId, options.listId);
-    if (!options.comments) return { planka };
-    const cards = Array.isArray(planka.included.cards) ? planka.included.cards : [];
-    const comments = {};
-    const state = { version: 0, users: {} };
-    let skipped = 0;
-    let asked = 0;
-    for (const card of cards) {
-      const cardId = idOf(card && card.id);
-      if (!cardId) continue;
-      // v2 counts a card's comments; a card with none needs no request.
-      if (card.commentsTotal === 0) {
-        if (options.sync) comments[cardId] = [];
-        continue;
-      }
-      if (asked >= MAX_COMMENT_CARDS) { skipped += 1; continue; }
-      asked += 1;
-      const { items, complete } = await cardComments(session, cardId, request, state);
-      if (options.sync) {
-        const ids = new Set(items.map(item => item.id));
-        if (complete && !ids.has('') && ids.size === items.length) comments[cardId] = items;
-        else skipped += 1;
-      } else if (items.length) comments[cardId] = items.map(({ text, userId, createdAt }) => ({ text, userId, createdAt }));
-    }
-    const result = { planka, comments, commentUsers: state.users };
-    if (skipped) result.commentsSkipped = skipped;
-    return result;
+    return await run((id, options = { comments: true }) => readBoard(session, id, request, options));
   } finally {
     await logout(session, request);
   }
+}
+
+async function readBoard(session, id, request, options) {
+  const boardId = idOf(id);
+  if (!boardId) throw new Error('Choose a Planka board');
+  const raw = await get(session, `/api/boards/${encodeURIComponent(boardId)}`, request);
+  if (!raw?.item || !raw.included) throw new Error('Planka returned an unexpected answer for the board');
+  const planka = selectSyncList(raw, boardId, options.listId);
+  if (!options.comments) return { planka };
+  const cards = Array.isArray(planka.included.cards) ? planka.included.cards : [];
+  const comments = {};
+  const state = { version: 0, users: {} };
+  let skipped = 0;
+  let asked = 0;
+  for (const card of cards) {
+    const cardId = idOf(card && card.id);
+    if (!cardId) continue;
+    // v2 counts a card's comments; a card with none needs no request.
+    if (card.commentsTotal === 0) {
+      if (options.sync) comments[cardId] = [];
+      continue;
+    }
+    if (asked >= MAX_COMMENT_CARDS) { skipped += 1; continue; }
+    asked += 1;
+    const { items, complete } = await cardComments(session, cardId, request, state);
+    if (options.sync) {
+      const ids = new Set(items.map(item => item.id));
+      if (complete && !ids.has('') && ids.size === items.length) comments[cardId] = items;
+      else skipped += 1;
+    } else if (items.length) comments[cardId] = items.map(({ text, userId, createdAt }) => ({ text, userId, createdAt }));
+  }
+  const result = { planka, comments, commentUsers: state.users };
+  if (skipped) result.commentsSkipped = skipped;
+  return result;
 }

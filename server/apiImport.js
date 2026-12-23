@@ -199,54 +199,63 @@ Meteor.methods({
       throw new Meteor.Error('api-import-failed', 'Choose what to import.');
     }
 
-    const result = [];
-    for (const id of new Set(ids)) {
-      try {
-        let document;
-        let checkpointId;
-        if (service === 'notionapi') {
-          checkpointId = notionBulkCheckpointId(this.userId, id, fields, clean.token);
-          const progress = await readNotionBulkCheckpoint(checkpointId);
-          let lastCursor = progress?.cursor || '';
-          let complete = false;
-          let stalled = false;
-          let saved = false;
-          document = await fetchNotionImportBatches(cursor => CLIENTS[service].fetch(clean, id, apiImportRequest, fields,
-            { importBodyAfter: cursor }), 8, {
-            progress,
-            onProgress: async checkpoint => {
-              complete = checkpoint.cursor === null;
-              stalled = !complete && checkpoint.cursor === lastCursor;
-              lastCursor = checkpoint.cursor;
-              if (!complete) saved = await writeNotionBulkCheckpoint(checkpointId, checkpoint);
-            },
-          });
-          if (!complete) {
-            result.push({ id, ok: false, error: stalled || saved ? 'history-request-retry' : 'import-too-large' });
-            continue;
+    const importProjects = async fetchProject => {
+      const result = [];
+      for (const id of new Set(ids)) {
+        try {
+          let document;
+          let checkpointId;
+          if (service === 'notionapi') {
+            checkpointId = notionBulkCheckpointId(this.userId, id, fields, clean.token);
+            const progress = await readNotionBulkCheckpoint(checkpointId);
+            let lastCursor = progress?.cursor || '';
+            let complete = false;
+            let stalled = false;
+            let saved = false;
+            document = await fetchNotionImportBatches(cursor => CLIENTS[service].fetch(clean, id, apiImportRequest, fields,
+              { importBodyAfter: cursor }), 8, {
+              progress,
+              onProgress: async checkpoint => {
+                complete = checkpoint.cursor === null;
+                stalled = !complete && checkpoint.cursor === lastCursor;
+                lastCursor = checkpoint.cursor;
+                if (!complete) saved = await writeNotionBulkCheckpoint(checkpointId, checkpoint);
+              },
+            });
+            if (!complete) {
+              result.push({ id, ok: false, error: stalled || saved ? 'history-request-retry' : 'import-too-large' });
+              continue;
+            }
+          } else {
+            document = await fetchProject(id);
           }
-        } else {
-          document = await CLIENTS[service].fetch(clean, id, apiImportRequest, fields);
+          const importSource = boardApiImportService(service)?.importSource || service;
+          const boardId = await Meteor.callAsync('importBoard', pruneImportDocument(document, fields),
+            { membersMapping: {}, membersMode, importFields: fields, apiImportProject: id,
+              ...(service === 'planka' ? { apiImportUrl: clean.url } : { attachmentAuth: clean }),
+              ...(rememberSyncCredential ? { rememberSyncCredential } : {}) }, importSource, null);
+          if (boardId && checkpointId) {
+            // A cleanup error must not tell the client to retry a created board.
+            await writeNotionBulkCheckpoint(checkpointId, null).catch(() => undefined);
+          }
+          result.push({ id, ok: Boolean(boardId), ...(boardId ? { boardId } : {}) });
+        } catch (error) {
+          // Request details can contain private data; only the fixed visibility
+          // message is safe to return alongside an error code.
+          const visibilityError = service === 'jira' && (error instanceof JiraImportVisibilityError ||
+            (error instanceof Meteor.Error && error.error === 'invalid-jira-visibility'));
+          result.push({ id, ok: false, error: error instanceof Meteor.Error ? error.error : 'api-import-failed',
+            ...(visibilityError ? { reason: JIRA_VISIBILITY_ERROR } : {}) });
         }
-        const importSource = boardApiImportService(service)?.importSource || service;
-        const boardId = await Meteor.callAsync('importBoard', pruneImportDocument(document, fields),
-          { membersMapping: {}, membersMode, importFields: fields, attachmentAuth: clean, apiImportProject: id,
-            ...(rememberSyncCredential ? { rememberSyncCredential } : {}) }, importSource, null);
-        if (boardId && checkpointId) {
-          // A cleanup error must not tell the client to retry a created board.
-          await writeNotionBulkCheckpoint(checkpointId, null).catch(() => undefined);
-        }
-        result.push({ id, ok: Boolean(boardId), ...(boardId ? { boardId } : {}) });
-      } catch (error) {
-        // Request details can contain private data; only the fixed visibility
-        // message is safe to return alongside an error code.
-        const visibilityError = service === 'jira' && (error instanceof JiraImportVisibilityError ||
-          (error instanceof Meteor.Error && error.error === 'invalid-jira-visibility'));
-        result.push({ id, ok: false, error: error instanceof Meteor.Error ? error.error : 'api-import-failed',
-          ...(visibilityError ? { reason: JIRA_VISIBILITY_ERROR } : {}) });
       }
+      return result;
+    };
+    if (service === 'planka') {
+      try {
+        return await planka.withBoardSession(clean, apiImportRequest, importProjects);
+      } catch (error) { throw failure(error); }
     }
-    return result;
+    return importProjects(id => CLIENTS[service].fetch(clean, id, apiImportRequest, fields));
   },
 
   async apiExportListTasksOrgCalDav(boardId, scope, credentials) {

@@ -63,7 +63,7 @@ const API_IMPORT_SERVICES = [
     { name: 'username', label: 'api-import-username', required: true },
     { name: 'token', label: 'api-import-password', secret: true, required: true },
   ] },
-  { key: 'planka', name: 'Planka', fields: [
+  { key: 'planka', name: 'Planka', batch: true, fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'username', label: 'api-import-username', required: true },
     { name: 'password', label: 'api-import-password', secret: true, required: true },

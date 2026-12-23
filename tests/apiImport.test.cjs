@@ -105,6 +105,8 @@ const PARSERS = { tasksorgcaldav: 'parseTasksOrgCalDav', youtrackapi: 'parseYouT
   await assert.rejects(context.apiImportRequest(target, { method: 'POST', body: 'not bytes', multipartBoundary: 'wekan-fixture' }),
     /Invalid multipart API request/);
   assert.equal(requests.length, 1);
+  context.fetchSafe = async () => ({ ok: false, status: 429, headers: new Headers({ 'Retry-After': '4' }) });
+  await assert.rejects(context.apiImportRequest(target), error => error.status === 429 && error.retryAfterMs === 4000);
   console.log('  ok - the server methods: gated, rate limited, through the SSRF guard');
 
   // The wiring of every service.

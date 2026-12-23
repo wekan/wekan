@@ -68,6 +68,13 @@ export async function apiImportRequest(url, { method = 'GET', headers = {}, body
   if (!response.ok) {
     const error = new Error(`${origin} answered HTTP ${response.status}`);
     error.status = response.status;
+    if (response.status === 429 || response.status === 409) {
+      const after = response.headers?.get?.('retry-after')?.trim();
+      if (after) {
+        const ms = /^\d+$/.test(after) ? Number(after) * 1000 : Date.parse(after) - Date.now();
+        if (Number.isFinite(ms)) error.retryAfterMs = Math.max(0, ms);
+      }
+    }
     throw error;
   }
   if (xmlReport && response.status !== 207) throw new Error(`${origin} did not return a CalDAV multi-status report`);

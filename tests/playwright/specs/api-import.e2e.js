@@ -729,7 +729,7 @@ test('YouTrack import saves the project used to prefill List Sync', async ({ log
 });
 
 test('API batch selection reports each project and keeps failed projects available', async ({ loggedInPage: page }) => {
-  for (const service of ['jira', 'openproject', 'notionapi']) {
+  for (const service of ['jira', 'openproject', 'notionapi', 'planka']) {
     await navigateInApp(page, `/import/${service}`);
     await page.evaluate(() => {
       const meteor = window.Meteor;
@@ -755,11 +755,13 @@ test('API batch selection reports each project and keeps failed projects availab
       };
     });
     if (service !== 'notionapi') await page.locator('#api-import-url').fill('https://example.test');
-    await page.locator('#api-import-token').fill('test-token');
+    if (service === 'planka') await page.locator('#api-import-username').fill('test-user');
+    const secret = page.locator(service === 'planka' ? '#api-import-password' : '#api-import-token');
+    await secret.fill('test-token');
     await page.locator('.js-api-import-list').click();
     await page.locator('.js-api-import-select-all').click();
     const remember = page.locator('.js-api-import-remember-sync');
-    if (service === 'notionapi') await expect(remember).toHaveCount(0);
+    if (['notionapi', 'planka'].includes(service)) await expect(remember).toHaveCount(0);
     else await expect(remember).not.toBeChecked();
     if (service === 'jira') await remember.check();
     await page.locator('.js-api-import-projects').click();
@@ -768,7 +770,7 @@ test('API batch selection reports each project and keeps failed projects availab
     await expect(results.locator('.is-failed')).toContainText('Second project');
     if (service === 'notionapi') await expect(results.locator('.is-failed')).toContainText('Try again');
     await expect(page.locator('.js-api-import-item option')).toHaveText(['Second project']);
-    await expect(page.locator('#api-import-token')).toHaveValue('');
+    await expect(secret).toHaveValue('');
     const [args, options] = await page.evaluate(() => window.__projectImportCalls.at(-1));
     expect(args[0]).toBe(service);
     expect(args[2]).toEqual(['A', 'B']);
