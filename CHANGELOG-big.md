@@ -100,12 +100,24 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** **Planka** imports now copy attachments and fill gaps on repeat
-imports. Import several **Kanboard** projects at once and keep their column
-mappings for Sync. **Bigboard** now lets members choose and fold boards and
-shows separate rows for multiple swimlanes.
+**In short:** **Planka** imports copy attachments and fill gaps on repeat
+imports. Import several **Kanboard** projects, sync task metadata and export
+files. **Overview** shows list counts and recent activity. **Bigboard** lets
+members choose and fold boards and shows separate rows for multiple swimlanes.
 
 This release updates Planka and Kanboard imports and board views:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/997967c2131795839fe12af47fe2264ac200b341">Keep Kanboard task details across imports and exports and add Board Overview</a>. Thanks to xet7.</summary>
+
+[Kanboard imports](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Kanboard/README.md)
+read comments, subtasks, tags, links and files. List Sync can update tracked
+task metadata, including MetaMagik values, while preserving local edits.
+Single-board JSON and bulk ZIP exports include attachment contents.
+[Overview](docs/Features/Board-Header/Board-Views/Overview.md) shows the
+board description, members, list counts, work limits and recent activity.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/a88b6c5e4f7cd697a5d03984e131a0239ad11043">Copy Planka attachments and retry missing files without duplicating cards</a>. Thanks to F-Stop and xet7.</summary>

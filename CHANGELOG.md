@@ -7,10 +7,10 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-**Planka** imports now copy attachments and fill gaps on repeat
-imports. Import several **Kanboard** projects at once and keep their column
-mappings for Sync. **Bigboard** now lets members choose and fold boards and
-shows separate rows for multiple swimlanes.
+**Planka** imports copy attachments and fill gaps on repeat
+imports. Import several **Kanboard** projects, sync task metadata and export
+files. **Overview** shows list counts and recent activity. **Bigboard** lets
+members choose and fold boards and shows separate rows for multiple swimlanes.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
