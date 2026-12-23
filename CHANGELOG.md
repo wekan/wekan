@@ -7,7 +7,7 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-A blocked **Planka** import now leaves the WeKan account active. The error points administrators to the setting for trusted private hosts.
+Select multiple **Planka** boards to import in one session. Import and Sync wait for rate limits to reset. A blocked Planka import now leaves the WeKan account active. The error points administrators to the setting for trusted private hosts.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
