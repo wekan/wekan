@@ -100,7 +100,8 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** **Planka** imports stream large files, copy project backgrounds
+**In short:** **Planka** imports retry interrupted downloads, copy project
+backgrounds
 and fill gaps on repeat imports. Import several **Kanboard** projects,
 pause and resume large downloads, retry missing files and sync task metadata.
 **Overview** shows list counts and recent activity.
@@ -108,6 +109,16 @@ pause and resume large downloads, retry missing files and sync task metadata.
 for multiple swimlanes.
 
 This release updates Planka and Kanboard imports and board views:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9f81cd34cb5c8d307c0d772c9e5dabcab3bf646a">Resume interrupted Planka imports</a>. Thanks to F-Stop and xet7.</summary>
+
+[Planka imports](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Planka/README.md)
+show file progress and a retry countdown. Pause, resume, retry immediately
+or cancel while keeping completed records. If Planka resends the whole file,
+WeKan verifies the existing bytes before appending the rest.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/c17e450b047a95414a1a928a764875c125ce2af5">Resume Kanboard imports and skip completed records</a>. Thanks to xet7.</summary>

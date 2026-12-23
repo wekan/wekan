@@ -7,7 +7,8 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-**Planka** imports stream large files, copy project backgrounds
+**Planka** imports retry interrupted downloads, copy project
+backgrounds
 and fill gaps on repeat imports. Import several **Kanboard** projects,
 pause and resume large downloads, retry missing files and sync task metadata.
 **Overview** shows list counts and recent activity.
