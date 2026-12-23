@@ -260,7 +260,8 @@ function currentCardIsInThisList(listId, swimlaneId) {
   if (
     //currentUser &&
     //currentUser.profile &&
-    Utils.boardView() === 'board-view-swimlanes'
+    Utils.boardView() === 'board-view-swimlanes' ||
+    (Utils.boardView() === 'board-view-bigboard' && swimlaneId)
   )
     return (
       currentCard &&
@@ -273,7 +274,7 @@ function currentCardIsInThisList(listId, swimlaneId) {
   else if (
     //currentUser &&
     //currentUser.profile &&
-    Utils.boardView() === 'board-view-lists'
+    Utils.boardView() === 'board-view-lists' || Utils.boardView() === 'board-view-bigboard'
   )
     return (
       currentCard &&

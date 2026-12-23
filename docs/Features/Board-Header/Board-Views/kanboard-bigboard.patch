@@ -1,0 +1,206 @@
+diff --git a/Asset/css/bigboard.css b/Asset/css/bigboard.css
+index 6477866..c8bd9ac 100644
+--- a/Asset/css/bigboard.css
++++ b/Asset/css/bigboard.css
+@@ -42,2 +42,13 @@ label.sel {
+     margin-top: -1px;
+-}
+\ No newline at end of file
++}
++
++#bigboard { padding: 16px; }
++#bigboard .bigboard-board {
++    border: 1px solid rgba(128, 128, 128, .35);
++    border-radius: 6px;
++    padding: 12px;
++    margin-bottom: 32px;
++}
++#bigboard .bigboard-board-link { color: inherit; font-size: 20px; font-weight: bold; }
++#bigboard .BBcontent { overflow-x: auto; }
++#bigboard .btnbox { margin-bottom: 12px; }
+diff --git a/Asset/js/bigboard-collapsed.js b/Asset/js/bigboard-collapsed.js
+index 565c627..3dc06f6 100644
+--- a/Asset/js/bigboard-collapsed.js
++++ b/Asset/js/bigboard-collapsed.js
+@@ -1,2 +1,3 @@
+-$('body').on('click', '.bbprojectcollapse', function () {
++$('body').on('click', '.bbprojectcollapse', function (event) {
++    if ($(event.target).closest('a').length) return;
+     var project_id = $(this).find("span.collapsible").attr('data-project-id');
+@@ -9,6 +10,6 @@ $('body').on('click', '.bbprojectcollapse', function () {
+             $('#close-' + project_id).show();
+-            $('div[data-project-id="' + project_id + '"]').hide();
++            $('.BBcontent[data-project-id="' + project_id + '"]').hide();
+         } else {
+             $('#open-' + project_id).show();
+-            $('div[data-project-id="' + project_id + '"]').show();
++            $('.BBcontent[data-project-id="' + project_id + '"]').show();
+         }
+@@ -21,3 +22,3 @@ $('body').on('click', 'li.collapse_all', function () {
+     $.ajax('?controller=BoardAjaxController&action=collapseAllProjects&plugin=Bigboard').done(function (data) {
+-        $('div[data-project-id').hide();
++        $('.BBcontent').hide();
+         $('.open').hide();
+@@ -31,3 +32,3 @@ $('body').on('click', 'li.expand_all', function () {
+     $.ajax('?controller=BoardAjaxController&action=expandAllProjects&plugin=Bigboard').done(function (data) {
+-        $('div[data-project-id').show();
++        $('.BBcontent').show();
+         $('.open').show();
+diff --git a/Asset/js/bigboard-selected.js b/Asset/js/bigboard-selected.js
+index 6e8fe57..1319fe8 100644
+--- a/Asset/js/bigboard-selected.js
++++ b/Asset/js/bigboard-selected.js
+@@ -1,19 +1,10 @@
+-$(document).ready(function() {
+-    // select : clear all
+-    $('body').on('click', '#clearAll', function() {
+-        $("input[type='checkbox']:checked").click();
+-    });
+-    // select : select all
+-    $('body').on('click', '#selectAll', function() {
+-        $("input[type='checkbox']:not(:checked)").click();
+-    });
+-    // select : add starred projects to selection
+-    $('body').on('click', '#addStar', function() {
+-        $("input[type='checkbox'][class='fav']:not(:checked)").click();
+-    });
+-    // select : elect only starred projects
+-    $('body').on('click', '#onlyStar', function() {
+-        $("input[type='checkbox']:checked").click();
+-        $("input[type='checkbox'][class='fav']:not(:checked)").click();
+-    });
+-});
+\ No newline at end of file
++document.addEventListener('click', function (event) {
++    const button = event.target.closest('#clearAll, #selectAll, #addStar, #onlyStar');
++    const form = button && button.closest('#project-creation-form');
++    if (!form) return;
++    form.querySelectorAll('input[name="selection[]"]').forEach(function (item) {
++        const favorite = item.classList.contains('fav');
++        if (button.id === 'addStar' && !favorite) return;
++        item.checked = button.id === 'selectAll' || (button.id !== 'clearAll' && favorite);
++    });
++});
+diff --git a/Controller/Bigboard.php b/Controller/Bigboard.php
+index 4e50ceb..88f481a 100644
+--- a/Controller/Bigboard.php
++++ b/Controller/Bigboard.php
+@@ -20,7 +20,2 @@ class Bigboard extends BaseController
+         $project_ids = $this->projectPermissionModel->getActiveProjectIds($this->userSession->getId());
+-        $selected_project_ids = $this->bigboardModel->selectFindAllProjectsById($this->userSession->getId());
+-
+-        $project_ids = array_unique(array_merge($project_ids, $selected_project_ids));
+-
+-        $nb_projects = count($project_ids);
+         $this->listProjects($project_ids);
+@@ -34,10 +29,9 @@ class Bigboard extends BaseController
+         $user = $this->getUser();
+-        // clear all selected
+-        $status = $this->bigboardModel->selectClear($user['id']);
+-        if (isset($_POST['selection'])) {
+-            $selection = $_POST['selection'];
+-            sort($selection);
+-            // take each project from selection
++        $available = $this->projectPermissionModel->getActiveProjectIds($user['id']);
++        $selection = array_intersect($available, (array) ($_POST['selection'] ?? []));
++        $this->bigboardModel->selectClear($user['id']);
++        // Selecting everything follows future memberships too.
++        if (count($selection) < count($available)) {
+             foreach ($selection as $selected) {
+-                $status = $this->bigboardModel->selectTake($selected, $user['id']);
++                $this->bigboardModel->selectTake($selected, $user['id']);
+             }
+@@ -56,3 +50,3 @@ class Bigboard extends BaseController
+         $user = $this->getUser();
+-        $project_ids = $this->bigboardModel->selectFindAllProjectsById($user['id']);
++        $project_ids = $this->bigboardModel->visibleProjects($this->userSession->getId());
+         $search = urldecode($this->request->getStringParam('search', $this->userSession->getBigboardSearch()) ?? '');
+@@ -145,3 +139,6 @@ class Bigboard extends BaseController
+
+-        echo $this->template->render('bigboard:board/list', ['projectList' => $ProjectList]);
++        $values = ['projectList' => $ProjectList, 'title' => t('BigBoard')];
++        $this->response->html($this->request->isAjax()
++            ? $this->template->render('bigboard:board/list', $values)
++            : $this->helper->layout->app('bigboard:board/list', $values));
+     }
+@@ -158,6 +155,5 @@ class Bigboard extends BaseController
+         echo "<div id='bigboard'>";
+-        $user = $this->getUser();
+         $nb = 0;
+         foreach ($project_ids as $project_id) {
+-            if ($this->bigboardModel->selectFind($project_id, $user['id'])) {
++            if ($this->helper->user->hasProjectAccess('BoardViewController', 'show', $project_id)) {
+                 $project = $this->projectModel->getByIdWithOwner($project_id);
+@@ -177,3 +173,3 @@ class Bigboard extends BaseController
+                     'swimlanes' => $this->taskLexer
+-                        ->build($search)
++                        ->build(trim($search) === '' ? 'status:open' : $search)
+                         ->format(BoardFormatter::getInstance($this->container)->withProjectId($project['id'])),
+@@ -196,3 +192,3 @@ class Bigboard extends BaseController
+         if ($this->request->isAjax()) {
+-            $project_ids = array_reverse($this->projectPermissionModel->getActiveProjectIds(session_get('user')['id']));
++            $project_ids = $this->bigboardModel->visibleProjects($this->userSession->getId());
+             $this->showProjects($project_ids);
+diff --git a/Controller/BoardAjaxController.php b/Controller/BoardAjaxController.php
+index 2c0c0ff..ba4895f 100644
+--- a/Controller/BoardAjaxController.php
++++ b/Controller/BoardAjaxController.php
+@@ -143,3 +143,3 @@ class BoardAjaxController extends BaseController
+         $user = $this->getUser();
+-        $projects_id = $this->bigboardModel->selectFindAllProjectsById($user['id']);
++        $projects_id = $this->bigboardModel->visibleProjects($user['id']);
+         $this->bigboardModel->collapseClear($user['id']);
+@@ -171,2 +171,6 @@ class BoardAjaxController extends BaseController
+     {
++        if (!in_array($project_id, $this->bigboardModel->visibleProjects($this->userSession->getId()))) {
++            throw new AccessForbiddenException();
++        }
++        $search = trim((string) $this->userSession->getBigboardSearch());
+         return $this->template->render('bigboard:board/table_container', [
+@@ -176,3 +180,3 @@ class BoardAjaxController extends BaseController
+             'swimlanes' => $this->taskLexer
+-                ->build($this->userSession->getFilters($project_id))
++                ->build($search === '' ? 'status:open' : $search)
+                 ->format($this->boardFormatter->withProjectId($project_id)),
+diff --git a/Model/BigboardModel.php b/Model/BigboardModel.php
+index db8a4a8..82f35b8 100644
+--- a/Model/BigboardModel.php
++++ b/Model/BigboardModel.php
+@@ -16,2 +16,9 @@ class BigboardModel extends Base
+
++    public function visibleProjects($userId)
++    {
++        $available = $this->projectPermissionModel->getActiveProjectIds($userId);
++        $selected = $this->bigboardModel->selectFindAllProjectsById($userId);
++        return $selected ? array_intersect($available, $selected) : $available;
++    }
++
+     public function selectFindAllProjects($user_id)
+diff --git a/Template/board/list.php b/Template/board/list.php
+index b80b636..fda3825 100644
+--- a/Template/board/list.php
++++ b/Template/board/list.php
+@@ -31,3 +31,3 @@ sort($projectList);
+ foreach ($projectList as $project) {
+-    if ((null != $storedList) && (in_array($project['id'], $storedList))) {
++    if (empty($storedList) || (in_array($project['id'], $storedList))) {
+         $stored = 'checked';
+@@ -56,3 +56,3 @@ foreach ($projectList as $project) {
+ <input type="checkbox" name="selection[]" class="<?php echo $class; ?>" value="<?php echo $project['id']; ?>" <?php echo $stored; ?>>
+-  <span> <small>#<?php echo $this->text->e($project['id']); ?></small> <?php echo $fav; ?> <?php echo $project['nom']; ?> <?php echo $priv; ?> </span>
++  <span> <small>#<?php echo $this->text->e($project['id']); ?></small> <?php echo $fav; ?> <?php echo $this->text->e($project['nom']); ?> <?php echo $priv; ?> </span>
+ </label>
+diff --git a/Template/board/view.php b/Template/board/view.php
+index 7d5ffdd..8d9c196 100644
+--- a/Template/board/view.php
++++ b/Template/board/view.php
+@@ -26,3 +26,3 @@ if ($this->app->bigboardModel->collapseFind($project['id'], $this->user->getId()
+
+-<section id="main">
++<section class="bigboard-board">
+    <div class='header btnbox'>
+@@ -42,3 +42,3 @@ if ($this->app->bigboardModel->collapseFind($project['id'], $this->user->getId()
+            <?= $fav ?>
+-			<?= $this->text->e($project['name']) ?>
++			<a class="bigboard-board-link" href="<?= $this->url->href('BoardViewController', 'show', ['project_id' => $project['id']]) ?>"><?= $this->text->e($project['name']) ?></a>
+            <?= $priv ?>

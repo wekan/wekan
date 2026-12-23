@@ -174,6 +174,7 @@ Template.listBody.onCreated(function () {
     }
     if (
       Utils.boardView() === 'board-view-swimlanes' ||
+      Utils.boardView() === 'board-view-bigboard' ||
       data.board().isTemplatesBoard()
     )
       return swimlaneId;
@@ -313,12 +314,14 @@ Template.listBody.onCreated(function () {
               });
               cardType = 'cardType-linkedBoard';
             }
-          } else if (Utils.boardView() === 'board-view-swimlanes') {
+          } else if (Utils.boardView() === 'board-view-swimlanes' ||
+              (Utils.boardView() === 'board-view-bigboard' && this.$('.js-minicards').closest('.js-swimlane').length)) {
             const swimlaneEl2 = this.$('.js-minicards').closest('.swimlane').get(0);
             swimlaneId = swimlaneEl2 && Blaze.getData(swimlaneEl2)?._id;
           }
           else if (
             Utils.boardView() === 'board-view-lists' ||
+            Utils.boardView() === 'board-view-bigboard' ||
             Utils.boardView() === 'board-view-cal' ||
             !Utils.boardView()
           ) {
@@ -528,7 +531,7 @@ Template.listBody.onCreated(function () {
 Template.listBody.helpers({
   containerSwimlaneId() {
     const list = Template.currentData();
-    if (!list || Utils.boardView() !== 'board-view-swimlanes') {
+    if (!list || !['board-view-swimlanes', 'board-view-bigboard'].includes(Utils.boardView())) {
       return undefined;
     }
     // #6660: do not depend on Jade's fragile `../../_id` traversal. Find the
@@ -550,10 +553,10 @@ Template.listBody.helpers({
   idOrNull(swimlaneId) {
     return Template.instance().idOrNull(swimlaneId);
   },
-  customFieldsSum() {
+  customFieldsSum(swimlaneId) {
     const list = Template.currentData();
     if (!list) return [];
-    const boardId = Session.get('currentBoard');
+    const boardId = list.boardId;
     const fields = ReactiveCache.getCustomFields({
       boardIds: { $in: [boardId] },
       showSumAtTopOfList: true,
@@ -563,6 +566,7 @@ Template.listBody.helpers({
 
     const cards = ReactiveCache.getCards({
       listId: list._id,
+      ...(swimlaneId ? { swimlaneId } : {}),
       archived: false,
     });
 
@@ -1209,9 +1213,9 @@ Template.linkCardPopup.onCreated(function () {
     '.js-swimlane',
   );
   this.swimlaneId = '';
-  if (Utils.boardView() === 'board-view-swimlanes')
+  if (Utils.boardView() === 'board-view-swimlanes' || (Utils.boardView() === 'board-view-bigboard' && swimlane.length))
     this.swimlaneId = Blaze.getData(swimlane[0])._id;
-  else if (Utils.boardView() === 'board-view-lists' || !Utils.boardView)
+  else if (['board-view-lists', 'board-view-bigboard'].includes(Utils.boardView()) || !Utils.boardView)
     this.swimlaneId = listData.swimlaneId || ReactiveCache.getSwimlane({ boardId: this.boardId })._id;
 
   // #6917: the cards offered for linking come from their own subscription. A
@@ -1492,7 +1496,7 @@ Template.searchElementPopup.onCreated(function () {
         '.js-swimlane',
       );
       const listData = Blaze.getData(this.list[0]);
-      if (Utils.boardView() === 'board-view-swimlanes')
+      if (Utils.boardView() === 'board-view-swimlanes' || (Utils.boardView() === 'board-view-bigboard' && swimlane.length))
         this.swimlaneId = Blaze.getData(swimlane[0])._id;
       else this.swimlaneId = listData.swimlaneId || ReactiveCache.getSwimlane({ boardId: this.boardId })._id;
       // List where to insert card
@@ -1758,14 +1762,10 @@ Template.spinnerList.onRendered(function () {
     return swimlaneEl && Blaze.getData(swimlaneEl)?._id;
   };
 
-  if (isSandstorm) {
-    const user = ReactiveCache.getCurrentUser();
-    if (user) {
-      if (Utils.boardView() === 'board-view-swimlanes') {
-        instance.swimlaneId = getSwimlaneId();
-      }
-    }
-  } else if (Utils.boardView() === 'board-view-swimlanes') {
+  if (Utils.boardView() === 'board-view-bigboard') {
+    const lane = listBodyEl?.closest('.js-swimlane');
+    if (lane) instance.swimlaneId = Blaze.getData(lane)._id;
+  } else if (Utils.boardView() === 'board-view-swimlanes' && (!isSandstorm || ReactiveCache.getCurrentUser())) {
     instance.swimlaneId = getSwimlaneId();
   }
 

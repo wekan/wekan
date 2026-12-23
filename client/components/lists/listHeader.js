@@ -83,7 +83,7 @@ function listCardsForSummary(list, containerSwimlaneId) {
   // card body / card count already use), so a shared list does not report
   // the whole-list figure under every swimlane row.
   const selector = { listId: list._id, archived: false };
-  if (Utils.boardView() === 'board-view-swimlanes') {
+  if (Utils.boardView() === 'board-view-swimlanes' || Utils.boardView() === 'board-view-bigboard') {
     const swimlaneId =
       typeof containerSwimlaneId === 'string' && containerSwimlaneId
         ? containerSwimlaneId
@@ -96,7 +96,7 @@ function listCardsForSummary(list, containerSwimlaneId) {
 }
 
 function resolveContainerSwimlaneId(list) {
-  if (!list || Utils.boardView() !== 'board-view-swimlanes') {
+  if (!list || !['board-view-swimlanes', 'board-view-bigboard'].includes(Utils.boardView())) {
     return undefined;
   }
   for (let depth = 1; depth <= 5; depth += 1) {
@@ -174,7 +174,7 @@ Template.listHeader.helpers({
   cardsCount(containerSwimlaneId) {
     const list = Template.currentData();
     let swimlaneId = '';
-    if (Utils.boardView() === 'board-view-swimlanes') {
+    if (Utils.boardView() === 'board-view-swimlanes' || Utils.boardView() === 'board-view-bigboard') {
       // Scope the count to the swimlane this header is rendered IN — the SAME id
       // the card body uses — resolved explicitly from the parent swimlane data
       // instead of fragile Jade `../../_id` traversal. A SHARED list renders

@@ -48,12 +48,18 @@ member of.
    of the menu.
 3. Every board you belong to is stacked in one page, each with its normal
    lists and cards. *Loading* is shown until every board's cards have arrived.
-4. Drag cards between lists, open cards, or edit lists exactly as on a
+4. Use **Select Board** to narrow the view. **Select all** also includes new
+   memberships. **Unselect all** clears the page. These choices last while
+   this view is open.
+5. Click the disclosure triangle beside a board to fold its section. The
+   buttons at the top fold or reopen all sections. On boards with multiple
+   swimlanes each lane has its own row, including when lists are shared.
+6. Drag cards between lists, open cards, or edit lists exactly as on a
    single board - each board section behaves like its own board page.
-5. A card can also be dragged into a list of **another** board on the page; it
+7. A card can also be dragged into a list of **another** board on the page; it
    moves to that board. Lists themselves are dragged only within their own
    board.
-6. Click a board's title to open that board on its own page.
+8. Click a board's title to open that board on its own page.
 
 **Prerequisites.** You must be a member of at least one board; boards you are
 not a member of never appear. With none, the page says *You did not select any
@@ -66,7 +72,7 @@ Bigboard has no numbers of its own. Which boards are shown, and in what order,
 is `bigboardQuery()` in
 [client/components/boards/bigboardView.js](../../../../client/components/boards/bigboardView.js):
 boards that are not archived, of type `board` (no templates), whose
-`members.userId` includes you, and whose title is not an internal helper
+active members include you, and whose title is not an internal helper
 board's (`^Subtasks^` and the like, `notHelperBoardTitle()` in
 [models/lib/helperBoards.js](../../../../models/lib/helperBoards.js)), sorted by
 the boards' `sort` field. There is no limit on the number of boards.
@@ -77,10 +83,10 @@ the boards' `sort` field. There is no limit on the number of boards.
   [client/components/boards/bigboardView.jade](../../../../client/components/boards/bigboardView.jade),
   with [bigboardView.css](../../../../client/components/boards/bigboardView.css).
   Each board is a `.bigboard-board` section with a title link and the ordinary
-  `listsGroup` template, so the existing list and card templates and their
+  `listsGroup` or `swimlane` templates, so the existing list and card templates and their
   drag-and-drop work unmodified.
 - **Data**: the board list comes from the app-wide `boards` subscription; for
-  each board shown the view also subscribes to that board's own `board`
+  each selected board the view also subscribes to that board's own `board`
   composite publication, the one a single board page uses, and shows *Loading*
   until all are ready.
 - **Cross-board drag**: the card drop handler in
@@ -97,6 +103,24 @@ the boards' `sort` field. There is no limit on the number of boards.
   (a card dropped onto another board's list moves to that board) and
   [tests/boardViewTitleViewer.test.cjs](../../../../tests/boardViewTitleViewer.test.cjs)
   (board titles use the shared viewer).
+
+## Comparing with Kanboard
+
+The optional [Bigboard 1.5.2 patch](kanboard-bigboard.patch) targets
+[the MIT-licensed plugin at 72e0154](https://github.com/TimoStahl/kanboard_plugin_bigboard/tree/72e0154a6d22e293e751e27b65762d3e825bc697).
+From the WeKan root, apply it to a clean copy of that revision before
+installing the plugin in Kanboard. Replace the path with the plugin directory.
+
+```sh
+patch -d /path/to/Bigboard -p1 -l < docs/Features/Board-Header/Board-Views/kanboard-bigboard.patch
+```
+
+Open **BigBoard** from Kanboard's dashboard. The patched view defaults to
+active projects and open tasks. A saved subset is restricted to current
+memberships. Clearing the saved selection restores automatic membership.
+Kanboard keeps its own search syntax, task badges, date formatting and
+project order. Import or sync the same projects before comparing the two
+views. Changing the view alone does not transfer data.
 
 ## Commits
 

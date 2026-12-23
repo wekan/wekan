@@ -5,7 +5,7 @@ template(name="listBody")
       +inlinedForm(autoclose=false position="top")
         +addCardForm(listId=_id swimlaneId=containerSwimlaneId position="top")
       ul.sidebar-list
-        each customFieldsSum
+        each (customFieldsSum containerSwimlaneId)
           li
             +viewer
               = name

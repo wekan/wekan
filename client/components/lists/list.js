@@ -413,9 +413,11 @@ Template.listBody.onRendered(function () {
       const defaultSwimlaneId = targetBoard.getDefaultSwimline()._id;
       let targetSwimlaneId = null;
 
-      // only set a new swimelane ID if the swimlanes view is active
+      // Use the destination row for swimlanes, including a multi-lane Bigboard section.
       if (
         Utils.boardView() === 'board-view-swimlanes' ||
+        (Utils.boardView() === 'board-view-bigboard' &&
+          $(headerDropList || ui.item).closest('.js-swimlane').length) ||
         currentBoard.isTemplatesBoard()
       ) {
         const swimlaneSourceEl = headerDropList || ui.item.parents('.list').get(0);
@@ -683,7 +685,7 @@ Template.listBody.onDestroyed(function () {
 // listHeader.js's resolveContainerSwimlaneId exactly (#6660's fix for card
 // visibility, extended here to the collapse toggle).
 function resolveContainerSwimlaneId(list) {
-  if (!list || Utils.boardView() !== 'board-view-swimlanes') {
+  if (!list || !['board-view-swimlanes', 'board-view-bigboard'].includes(Utils.boardView())) {
     return undefined;
   }
   for (let depth = 1; depth <= 5; depth += 1) {
@@ -709,7 +711,7 @@ function resolveContainerSwimlaneId(list) {
 // snapshot, so it stays walkable at any time - the same idiom used by
 // client/components/gantt/ganttCard.js and cards/checklists.js.
 function resolveContainerSwimlaneIdFromView(view, list) {
-  if (!list || Utils.boardView() !== 'board-view-swimlanes') {
+  if (!list || !['board-view-swimlanes', 'board-view-bigboard'].includes(Utils.boardView())) {
     return undefined;
   }
   let current = view;

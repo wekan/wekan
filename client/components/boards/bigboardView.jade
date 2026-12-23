@@ -6,16 +6,32 @@
 //- list editing work exactly as on a regular board page.
 template(name="bigboardView")
   .bigboard-view
+    .bigboard-controls
+      details.bigboard-picker
+        summary {{_ 'select-board'}}
+        .bigboard-choices
+          button.js-bigboard-all(type="button") {{_ 'select-all'}}
+          button.js-bigboard-none(type="button") {{_ 'unselect-all'}}
+          each availableBoards
+            label
+              input.js-bigboard-select(type="checkbox" value=_id checked=boardSelected)
+              span= title
+      button.js-bigboard-fold(type="button" data-open="false") {{_ 'collapse'}}
+      button.js-bigboard-fold(type="button" data-open="true") {{_ 'uncollapse'}}
     if isLoading
       p.quiet {{_ 'loading'}}
     else if hasBoards
       each bigboardBoards
-        .bigboard-board(data-board-id="{{_id}}")
-          h2.bigboard-board-title
+        details.bigboard-board(open data-board-id="{{_id}}")
+          summary.bigboard-board-title
             a.bigboard-board-link(href="{{pathFor 'board' id=_id slug=slug}}")
               +viewer
                 = title
           .bigboard-board-lists
-            +listsGroup(this)
+            if multipleSwimlanes
+              each swimlanes
+                +swimlane(this)
+            else
+              +listsGroup(this)
     else
       p.quiet {{_ 'no-boards-selected'}}

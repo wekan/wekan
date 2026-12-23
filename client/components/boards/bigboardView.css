@@ -35,7 +35,41 @@
   overflow-x: auto;
 }
 
-.bigboard-board-lists .swimlane.list-group.js-lists {
+.bigboard-board-lists .swimlane.js-lists {
   height: auto;
   min-height: 120px;
+}
+
+.bigboard-controls {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.bigboard-view summary {
+  display: list-item;
+  cursor: pointer;
+}
+
+.bigboard-picker summary {
+  padding: 6px;
+}
+
+.bigboard-choices {
+  max-height: 35vh;
+  overflow: auto;
+  padding: 4px;
+}
+
+.bigboard-choices label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.bigboard-board:not([open]) .bigboard-board-title {
+  margin-bottom: 0;
 }
