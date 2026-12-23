@@ -5,6 +5,16 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Select several projects at once from **Nextcloud Deck**,
+**Vikunja**, **Focalboard**, **Taiga**, **Fizzy** and **Plane**. Repeating
+a connected import can recover missing cards and files while preserving local
+edits. **Redmine** and **OpenProject** keep journal IDs to prevent duplicate
+comments during Sync.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.82 2026-12-23 WeKan ® release
 
 **Planka** imports retry interrupted downloads, copy project

@@ -98,6 +98,33 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Select several projects at once from **Nextcloud Deck**,
+**Vikunja**, **Focalboard**, **Taiga**, **Fizzy** and **Plane**. Repeating
+a connected import can recover missing cards and files while preserving local
+edits. **Redmine** and **OpenProject** keep journal IDs to prevent duplicate
+comments during Sync.
+
+This release improves bulk imports, exports and Sync:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6bc6a97ec49a1e1309704e52e3a488655a49cccf">Recover missing project data on repeat API imports</a>. Thanks to xet7.</summary>
+
+WeKan checks the original import and current board administrator before
+reusing a board. Deck now retrieves missing attachment listings and uses
+the Nextcloud Files download path. Deck, Redmine and Vikunja stream files
+and retry interrupted reads. Vikunja project selection ignores virtual rows
+repeated across pages. Pause and resume now reach concurrent API reads.
+
+The [self-hosted import guide](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Self-Hosted-Imports.md)
+links to field mappings and Docker checks. Playwright also checks that
+every bulk export format includes both selected boards. The
+[transfer tests](https://github.com/wekan/wekan/commit/5ed3d804e27e2642716363250230aabc4ede1661)
+also check scoped cancellation and archived Kanboard exports.
+
+</details>
+
 # v13.82 2026-12-23 WeKan ® release
 
 **In short:** **Planka** imports retry interrupted downloads, copy project
