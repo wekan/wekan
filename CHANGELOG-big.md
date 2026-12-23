@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.82 2026-12-23 WeKan ® release
 
 **In short:** **Planka** imports retry interrupted downloads, copy project
 backgrounds

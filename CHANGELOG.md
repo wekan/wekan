@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.82 2026-12-23 WeKan ® release
 
 **Planka** imports retry interrupted downloads, copy project
 backgrounds
@@ -15,7 +15,7 @@ pause and resume large downloads, retry missing files and sync task metadata.
 **Bigboard** lets members choose and fold boards and shows separate rows
 for multiple swimlanes.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.82](CHANGELOG-big.md#v1382-2026-12-23-wekan--release)
 
 # v13.81 2026-12-23 WeKan ® release
 
@@ -53,14 +53,3 @@ validation and permissions protect the selected card. The Jira project sidebar
 no longer repeats its roles.
 
 [All changes in v13.78](CHANGELOG-big.md#v1378-2026-12-21-wekan--release)
-
-# v13.77 2026-12-21 WeKan ® release
-
-WeKan JSON imports keep each list attached to its original
-swimlane. The **List Watch** icon now renders correctly on desktop and mobile.
-Dependency badge colors and icons are restricted to safe allowlisted values,
-with rejected presentation values recorded in Admin Panel / Problems.
-**FerretDB**'s causal readConcern fix has regression coverage for the driver's
-`afterClusterTime` timestamp across all four write commands.
-
-[All changes in v13.77](CHANGELOG-big.md#v1377-2026-12-21-wekan--release)
