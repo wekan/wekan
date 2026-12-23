@@ -100,13 +100,25 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** **Planka** imports copy attachments and fill gaps on repeat
-imports. Import several **Kanboard** projects, stream large files and sync
+**In short:** **Planka** imports stream large files, copy project backgrounds
+and fill gaps on repeat imports. Import several **Kanboard** projects, stream
+large files and sync
 task metadata. **Overview** shows list counts and recent activity.
 **Bigboard** lets members choose and fold boards and shows separate rows
 for multiple swimlanes.
 
 This release updates Planka and Kanboard imports and board views:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/cb8eaec1b385fea126917656fc803448a329e991">Stream Planka files and import project background images</a>. Thanks to F-Stop and xet7.</summary>
+
+WeKan streams attachments within the configured upload limit and keeps
+existing board backgrounds on repeat imports. It also brings over empty
+checklists, linked tasks, subscriptions and supported activity history.
+The [Planka guide](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Planka/README.md)
+compares the fields available through import, Sync, write-back and export.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/ec61fe57399e85a8f58dde902b3094124bf4dbea">Stream Kanboard attachments using the WeKan upload limit</a>. Thanks to xet7.</summary>
