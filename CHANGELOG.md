@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+WeKan now uses **domutils 4.1.2** throughout its HTML and email
+parsers. Searches through deeply nested documents no longer take quadratic time.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.79 2026-12-22 WeKan ® release
 
 Existing-file sanitization now fails closed if dangerous stored

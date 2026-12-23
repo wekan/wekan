@@ -98,6 +98,22 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** WeKan now uses **domutils 4.1.2** throughout its HTML and email
+parsers. Searches through deeply nested documents no longer take quadratic time.
+
+This release fixes the following security bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ebbeeb9a4e0b8d93bf00d86c61af5fdc470284ae">Use patched domutils across HTML and email parsers</a>. Thanks to xet7.</summary>
+
+An npm override removes three nested copies of domutils 3.2.2 flagged by
+Dependabot alert #200 while keeping mailparser at 3.15.4. Tests check every
+locked copy and verify that nested HTML email still converts to plain text.
+
+</details>
+
 # v13.79 2026-12-22 WeKan ® release
 
 **In short:** Existing-file sanitization now fails closed if dangerous stored
