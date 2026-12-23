@@ -21,58 +21,7 @@ details; WeKan's are below.
 | Repository | In progress, or not verified yet | Needs a person |
 | --- | --- | --- |
 | WeKan | [OpenProject backlog](docs/Features/Board-Sidebar/Board-Settings/Import-Export/OpenProject/README.md#outstanding-openproject-work); [Jira backlog](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Jira/README.md#outstanding-jira-work) | Verify hosted security scans and restore Dependabot access where reports are unavailable |
-| [gitea-patches](https://github.com/wekan/gitea-patches/blob/main/TODO.md) | 90 new upstream Gitea strings not yet in Finnish | Run "Migrate all Gitea to backups" with `--dry-run` first |
-| [omi](https://github.com/wekan/omi/blob/main/TODO.md) | Delete and import not yet run on a real Gitea folder or against the real GitHub; the import has no reactions, review comments, LFS, Actions or fork branches | Stop and back up Gitea before the first real write |
-| [welite](https://github.com/wekan/welite/blob/main/TODO.md) | WeKan data folders: no zip archives, GridFS or object-storage downloads, avatars or cross-target builds yet; retro-browser acceptance | - |
-| [weddy](https://github.com/wekan/weddy/blob/main/TODO.md) | 20 of WeKan's 174 templates in Go; attachments' Office preview and WebP thumbnails; more of WeKan's specs; Firefox and WebKit; netbsd/arm64 | Its "For the maintainer (on GitHub)" items |
-| [caddy-ferretdb-plugin](https://github.com/wekan/caddy-ferretdb-plugin/blob/main/TODO.md) | - | - |
-| [caddy-wekan-plugin](https://github.com/wekan/caddy-wekan-plugin/blob/main/TODO.md) | - | Verify the history selector CodeQL alerts |
-| [wekango](https://github.com/wekan/wekango/blob/main/TODO.md) | - | Confirm the mongo-tools notice review |
-| [weror](https://github.com/wekan/weror/blob/main/TODO.md) | - | Decide on the demo account that takes any password |
 | [wekan.fi](https://github.com/wekan/wekan.fi/blob/main/TODO.md) | - | - |
-| [wekan-meteor3-html4](https://github.com/wekan/wekan-meteor3-html4/blob/main/TODO.md) | Left out for now | - |
-| wena | Hosted verification of AROS i386 and Haiku amd64 artifacts | Run Release All Missing |
-| wepica | - | Enable the dependency graph and rerun Dependency Review on PR #30 |
-
-## For the maintainer: needs a person, not code
-
-- Verify hosted CodeQL results for Caddy WeKan after the typed history
-  selector fix. The December 16 hosted report still lists history alerts
-  176–177, 189–190 and 192–198 on the previous source. The local
-  `go/sql-injection` query reports zero findings after the fix.
-- Dependabot reports returned HTTP 403 in 15 repositories: migratemongo,
-  minio-express, waxe, we, webhook, wedos, wekan-aws,
-  wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
-  wekan-sandstorm-meteor3, wekan-test-alpha, wekanstudio and wodello.
-- WePica's [Docker metadata update](https://github.com/wekan/wepica/pull/30)
-  is still open. GitHub's [job annotation](https://github.com/wekan/wepica/actions/runs/28718811508/job/85164793426)
-  says Dependency Review is unsupported for the repository and points to
-  the dependency graph setting. Enable the graph in the repository's
-  security settings, then rerun the check on that pull request.
-- wena: attach the native-tested v0.09 AROS i386 and Haiku amd64
-  recoveries staged in `.tools/recovery/wena-v0.09-desktop/` and verify
-  the two published checksums. The [original release run](https://github.com/wekan/wena/actions/runs/37212647032)
-  failed during SDL compilation on AROS and workspace creation on Haiku.
-- weror: decide whether the demo account `user@demo.test` may sign in with any
-  password, as its tests ask; restored as tested, and a risk if weror is
-  public.
-- Verify Wekango's native and browser jobs after publishing the FerretDB
-  provenance fix. The [last hosted matrix](https://github.com/wekan/wekango/actions/runs/49346483259)
-  stopped before compilation because the imported module did not match
-  its manifest. The local fix passes provenance verification from clean
-  checkouts with Git line-ending conversion enabled and disabled. A local
-  Linux ARM64 build also passed the database tools, API, Chromium, Firefox
-  and restart checks. The hosted matrix still needs to run on the fix.
-- wekango: confirm the mongo-tools license notice review. The byte comparison,
-  changed notice inventory and packaging checks are recorded in the changelog.
-
-## Repositories left out, and why
-
-- wekan-meteor3-html4: left out for now (decided 2026-11-22). Its failing
-  Dependency Review needs the dependency graph turned on in its settings; its
-  own TODO.md says so.
-- sandstorm-io/sandstorm under `.tools/sandstorm`: somebody else's project,
-  cloned for reference only.
 
 ## Feature requests: Import, Export and Sync with other programs
 
