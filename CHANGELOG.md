@@ -5,6 +5,12 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+A blocked **Planka** import now leaves the WeKan account active. The error points administrators to the setting for trusted private hosts.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.80 2026-12-23 WeKan ® release
 
 WeKan now uses **domutils 4.1.2** throughout its HTML and email
