@@ -9,6 +9,8 @@ make changes there.
 
 WeKan now uses **domutils 4.1.2** throughout its HTML and email
 parsers. Searches through deeply nested documents no longer take quadratic time.
+Release builds recover missing 32-bit binaries and delayed Mac disk image
+detaches, and leave time to report queued Launchpad builds.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

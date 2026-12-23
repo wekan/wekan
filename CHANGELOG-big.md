@@ -102,6 +102,8 @@ Which databases WeKan supports
 
 **In short:** WeKan now uses **domutils 4.1.2** throughout its HTML and email
 parsers. Searches through deeply nested documents no longer take quadratic time.
+Release builds recover missing 32-bit binaries and delayed Mac disk image
+detaches, and leave time to report queued Launchpad builds.
 
 This release fixes the following security bug:
 
@@ -111,6 +113,20 @@ This release fixes the following security bug:
 An npm override removes three nested copies of domutils 3.2.2 flagged by
 Dependabot alert #200 while keeping mailparser at 3.15.4. Tests check every
 locked copy and verify that nested HTML email still converts to plain text.
+
+</details>
+
+This release fixes the following build problems:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/56410c82ee2cebc1b69f50ec60c3844d662e8ec5">Recover missing 32-bit bundle assets, delayed DMG detach and queued snap builds</a>. Thanks to xet7.</summary>
+
+The FerretDB resolver checks up to 30 releases because the last published
+Win32, i386, armhf and armv6 binaries had fallen outside the ten-release
+window. Explicit pins still apply. Mac packaging retries a busy detach and
+checks whether Disk Arbitration already removed the image after a timeout.
+The Launchpad waiter stops after 285 minutes so that a queued build can
+report its recovery link before the cancellation seen with v13.79.
 
 </details>
 
