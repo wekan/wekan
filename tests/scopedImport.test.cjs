@@ -214,8 +214,12 @@ test('an attachment lands where its card landed, not where it came from', () => 
 test('one unreadable attachment does not lose the rest (negative)', () => {
   assert.ok(/One unreadable attachment is not a reason to lose the rest/.test(importer),
     'the loop says so');
-  assert.ok(/catch \(error\) \{[\s\S]{0,200}console\.warn/.test(importer),
-    'and carries on after warning');
+  const handler = importer.slice(importer.lastIndexOf('} catch (error) {', importer.indexOf('// One unreadable attachment')),
+    importer.indexOf("if (this.hasField('description') && attachmentUrls?.size)"));
+  assert.match(handler, /if \(this\.plankaTransfer\?\.cancelled \|\| this\.kanboardJob\?\.cancelled\) throw error;/,
+    'cancellation stops the import');
+  assert.match(handler, /if \(!this\._externalSource\) \{\s*console\.warn[\s\S]*?\} else \{\s*this\._counts\.attachmentsSkipped =/,
+    'warn for native imports and count skipped external files without logging credentials');
   assert.ok(/if \(!buffer \|\| !buffer\.length\) continue;/.test(importer),
     'an empty file is skipped rather than written as a zero-byte attachment');
 });
