@@ -322,6 +322,10 @@ export function parseKanboard(data) {
       color: KANBOARD_COLORS[task.color_id] || undefined,
       ...(task.wekanAttachments?.length ? {
         attachments: importedPortableAttachments(task.wekanAttachments, at + '/wekanAttachments', unsupported),
+      } : Array.isArray(task.kanboardFiles) && task.kanboardFiles.length ? {
+        attachments: task.kanboardFiles.map(file => ({
+          kanboardFileId: file?.kanboardFileId, name: file?.name, size: file?.size,
+        })),
       } : {}),
       spent_hours: task.time_spent,
       ...(task.time_spent != null && task.time_spent !== '' && Number.isFinite(Number(task.time_spent)) && Number(task.time_spent) >= 0

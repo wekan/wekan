@@ -57,7 +57,17 @@ test('Kanboard Docker JSON-RPC batch, selected sync and export round trip', {
     assert.equal(parsed.tasks.length, 2);
     assert.ok(parsed.tasks.find(row => row.title === 'Closed').archived);
     assert.ok(task.dependencies?.length);
-    assert.equal(Buffer.from(task.attachments[0].file, 'base64').toString(), name);
+    const file = task.attachments[0];
+    assert.equal(file.name, 'proof.txt');
+    assert.equal(file.size, name.length);
+    assert.ok(!file.file);
+    const { decodeKanboardFile } = require('../server/lib/kanboardAttachment');
+    const response = await fetch(url + '/jsonrpc.php', { method: 'POST',
+      headers: { Authorization: 'Basic ' + Buffer.from('admin:admin').toString('base64') },
+      body: JSON.stringify({ jsonrpc: '2.0', method: 'downloadTaskFile', id: 1, params: { file_id: file.kanboardFileId } }) });
+    const chunks = [];
+    for await (const chunk of decodeKanboardFile(response.body, file.size, false)) chunks.push(chunk);
+    assert.equal(Buffer.concat(chunks).toString(), name);
     assert.deepEqual(task.tags, ['urgent', 'Maintenance', 'priority:2']);
     const plan = planImportedTask(task, { source: 'kanboard' });
     assert.ok(plan.checklists[0].items[0].isFinished);

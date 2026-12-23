@@ -691,12 +691,12 @@ Template.import.onCreated(function () {
     // An uploaded file is not in the document: its size gives it time, two
     // seconds a megabyte on top of the usual deadline.
     const uploadMs = this.upload ? Math.ceil((this.upload.size || 0) / (1024 * 1024)) * 2000 : 0;
-    const timeoutMs = importDeadlineFor(parseInt(window.WEKAN_IMPORT_TIMEOUT_MS, 10) || 120000, importDocument) + uploadMs;
-    const watchdog = Meteor.setTimeout(() => {
+    const timeoutMs = importDeadlineFor(parseInt(window.WEKAN_IMPORT_TIMEOUT_MS, 10) || 120000, importDocument, this.importSource);
+    const watchdog = timeoutMs && Meteor.setTimeout(() => {
       if (settled) return;
       settled = true;
       this.setError('import-timeout');
-    }, timeoutMs);
+    }, timeoutMs + uploadMs);
     // #1173: the parts the page's checkboxes did not tick are taken OUT of the
     // document here, before any creator sees it. A creator that never sees a
     // comment cannot import one, which is how one selection works for five
@@ -1643,6 +1643,9 @@ Template.apiImportFetch.events({
         if (['youtrackapi', 'azuredevopsapi', 'ticktickapi', 'todoistapi', 'planeapi', 'mondayapi', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'wrikeapi', 'teamworkapi', 'planka', 'kanboard', 'zenkit', 'focalboardapi', 'vikunjaapi'].includes(service)) {
           // These providers only need the selected project and server for Sync.
           const syncProject = { apiImportProject: id, apiImportUrl: credentials.url || '' };
+          if (service === 'kanboard' && data.tasks?.some(task => task.kanboardFiles?.length)) {
+            syncProject.attachmentAuth = { url: credentials.url, username: credentials.username, token: credentials.token };
+          }
           if (service === 'planka' && (!fields?.length || fields.includes('attachments')) &&
               data.planka?.included?.attachments?.some(file => file.type !== 'link')) {
             syncProject.attachmentAuth = { url: credentials.url, username: credentials.username, token: credentials.password };

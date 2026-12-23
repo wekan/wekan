@@ -233,6 +233,8 @@ Meteor.methods({
           const boardId = await Meteor.callAsync('importBoard', pruneImportDocument(document, fields),
             { membersMapping: {}, membersMode, importFields: fields, apiImportProject: id,
               ...(['planka', 'kanboard'].includes(service) ? { apiImportUrl: clean.url } : { attachmentAuth: clean }),
+              ...(service === 'kanboard' && document.tasks?.some(task => task.kanboardFiles?.length)
+                ? { attachmentAuth: clean } : {}),
               ...(service === 'planka' && plankaToken ? { attachmentAuth: { url: clean.url, token: plankaToken } } : {}),
               ...(rememberSyncCredential && service !== 'planka' ? { rememberSyncCredential } : {}) }, importSource, null);
           if (boardId && checkpointId) {

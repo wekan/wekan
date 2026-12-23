@@ -956,7 +956,7 @@ Meteor.methods({
         : create();
       const boardId = await withDeadline(
         importing,
-        importDeadlineFor(importDeadlineMs(), importedBoard),
+        importDeadlineFor(importDeadlineMs(), importedBoard, importSource),
         () => { creator.importAborted = true; tracked?.abort(); return new Meteor.Error('import-timeout', 'Import took too long and was aborted'); },
       );
       if (boardId && importSource !== 'planka' && data.rememberSyncCredential && data.attachmentAuth && creator.importSyncSource) {
@@ -1068,7 +1068,7 @@ Meteor.methods({
     });
     return withDeadline(
       importer.run(),
-      importDeadlineFor(importDeadlineMs(), safeDoc),
+      importDeadlineFor(importDeadlineMs(), scopedDoc, scopedDoc.externalSource),
       () => new Meteor.Error('import-timeout', 'Import took too long and was aborted'),
     );
   },

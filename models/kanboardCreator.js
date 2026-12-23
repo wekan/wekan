@@ -485,6 +485,14 @@ export class KanboardCreator {
       const lost = reason => this.losses.push({ path: `/tasks/${index}/attachments`, reason: `${att.name || 'attachment'}: ${reason}` });
       try {
         if (planka && existing.has(att.plankaId)) continue;
+        if (this.source === 'kanboard' && !att.file) {
+          const { writeKanboardFile } = require('/server/lib/kanboardAttachment');
+          const result = await writeKanboardFile(attachmentAuth.get(this), att, {
+            userId: this._user(), meta: { boardId, cardId, source: 'import' },
+          });
+          if (result.skipped) lost(result.skipped);
+          continue;
+        }
         const downloaded = await downloadImportAttachment(this.source, att, attachmentAuth.get(this));
         if (downloaded.lost) {
           lost(downloaded.lost);

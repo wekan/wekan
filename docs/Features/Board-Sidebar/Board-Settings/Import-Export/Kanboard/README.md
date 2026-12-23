@@ -3,7 +3,8 @@
 ## What it is
 
 WeKan imports boards from [Kanboard](https://kanboard.org/) and exports a board
-in the same Kanboard JSON shape, so a board round-trips through it.
+in a Kanboard JSON shape. See [field coverage](#what-is-kept) and
+[large attachments](#large-attachments-on-live-api-imports) before migrating.
 
 Kanboard has no single-file export of a project. The import reads an object that
 is assembled from Kanboard's JSON-RPC API, or written by hand:
@@ -62,10 +63,55 @@ fields and fields newly introduced after import.
 
 The live importer reads tags, comments, subtasks, internal and external
 links, task metadata and attachment contents separately from the task list.
-It processes up to six tasks concurrently. The attachment budget is 16 MiB
-per project on live import. Review the loss report for skipped files.
+It fetches details for up to six tasks concurrently.
 Use a trusted source and review plugin metadata before sharing the board.
 A plugin may store private information under an ordinary field name.
+
+### Large attachments on live API imports
+
+Choose **Attachments** when importing one or several live projects. WeKan
+fetches file IDs, names and sizes with the task data. During import the
+server transfers one file at a time directly into the configured attachment
+storage. The browser preview contains only file references. Review skipped
+files in **Admin Panel → Problems**.
+
+- **WeKan** uses **Admin Panel → Attachments → Limits**. The default upload
+  limit is **0** (unlimited). A saved limit takes precedence over
+  `ATTACHMENTS_UPLOAD_MAX_SIZE` in bytes. WeKan checks the declared size
+  before downloading, checks the bytes received and rejects incomplete
+  transfers. There is no shared per-project byte budget. Allow space for
+  temporary files and the destination storage.
+- **Stock Kanboard** returns base64 through
+  [downloadTaskFile](https://docs.kanboard.org/v1/api/task_file_procedures/).
+  WeKan decodes it incrementally. Kanboard itself reads the file into PHP
+  memory, so a large file can still fail at the source. Increasing the
+  web upload limit alone does not change this API behavior.
+- **Streaming Docker image** for Kanboard 1.2.60 uses the existing API
+  authentication and file permission check. When WeKan requests a binary
+  stream, the local filesystem backend reads in 64 KiB chunks. Ordinary
+  clients still receive JSON-RPC. Other storage plugins must support
+  streaming through their own output method.
+
+Build the optional [streaming image](streaming/Dockerfile) from the WeKan
+repository root.
+
+```sh
+docker build -t wekan-kanboard-stream:test docs/Features/Board-Sidebar/Board-Settings/Import-Export/Kanboard/streaming
+```
+
+Use that image for a migration instance with a consistent copy of the
+Kanboard database, files, configuration and plugins. Keep it private.
+The image disables the bundled nginx and PHP upload size caps. Check the
+outer proxy's limits and available disk space before allowing uploads.
+Keep PHP's memory limit in place. WeKan requests streaming automatically
+with the same Kanboard URL and credentials. A proxy must forward the
+`X-Wekan-Stream` request and response headers.
+
+**JSON and ZIP transfers have separate limits.** Embedded attachments use
+base64. The portable exporter reads at most 32 MiB per file and can emit
+only a name and type for a larger or unreadable file. Document and request
+limits can restrict reimport further. Use the live API path to migrate
+large attachments and keep the original files until verified.
 
 ### How to import
 
@@ -183,7 +229,10 @@ only the boards listed.
 
 ## How the numbers are calculated
 
-The numbers every import has, this one included:
+Live API imports list up to 5,000 projects and accept up to 1,000 project
+IDs per batch. A project can contain up to 20,000 active and closed tasks
+combined. Live attachment streams use an inactivity timeout instead of
+the ordinary board deadline. File imports have the following limits.
 
 - **How long an import may take**: `WEKAN_IMPORT_TIMEOUT_MS` (default 120,000
   ms, two minutes; 0 turns the deadline off) plus 500 ms for each record of the
@@ -312,48 +361,46 @@ What the current code does (`parseKanboard` in
 
 ### What is kept
 
-| Kanboard | WeKan |
-| --- | --- |
-| `board.name` (or `name`) | Board title |
-| `board.description` | Board description |
-| Column (`title`, `task_limit`, `description`) | List, WIP limit and list policy (first 2,000 characters) |
-| Task metadata | Named text custom fields |
-| Task files with embedded contents | Card attachments |
-| Swimlane | Swimlane |
-| Task `title`, `description` | Card title, description |
-| `column_name` / `column_id` | The card's list |
-| `swimlane_name` / `swimlane_id` | The card's swimlane |
-| `date_due`, `date_started`, `date_completed`, `date_creation` | Due, start, end and creation dates |
-| `owner_username` (or `assignee_username`, `owner_id`, `owner_name`) | Card member, when mapped |
-| `creator_username` (or `creator_name`) | Requested by |
-| `tags`, category, `priority` | Board labels |
-| `color_id` | Card color, written back on export |
-| `time_spent` | Spent time (hours) |
-| `time_estimated` | Custom field **Time estimate (hours)** |
-| `score`, `reference` | Custom fields **Score** and **Reference** |
-| `recurrence_status`, `recurrence_factor`, `recurrence_timeframe`: every 1 day, 7 days or 1 month | The card repeats daily, weekly or monthly |
-| `external_links` (`url`, `title`) | A line each at the end of the description |
-| `is_active` `0` | Archived card |
-| `subtasks` (`title`, `status`) | Checklist **Subtasks** |
-| `links` "is a child of" / "is a parent of" | The card's parent card |
-| `links` blocks, duplicates, fixes, relates to, milestone | Card dependencies |
-| `comments` (`comment`, `username`, `date_creation`) | Comments |
-| Task order in the file | Card order |
+**Import** creates a snapshot. **Incoming Sync** updates selected fields on
+cards matched by source ID. **Write-back** sends only the card title and
+description to Kanboard when enabled. **Export** produces Kanboard-shaped
+JSON for one board or a ZIP of JSON files for several boards. To transfer
+those files back into Kanboard itself, see [How to export](#how-to-export).
 
-The export writes `board.name`, the lists as `columns`, the swimlanes, and for
-each card: an `id` (1, 2, 3 ... in card order), `title`, `description`,
-`column_name`, `swimlane_name`, `date_due`, `date_started`, `date_completed`,
-`date_creation`, `owner_username`, `creator_username`, the labels as `tags`,
-every checklist item as a `subtasks` entry (status `2` when finished, `0`
-otherwise), the comments, `time_spent`, a repeating open card's
-`recurrence_status`, `recurrence_factor` and `recurrence_timeframe`, the
-custom fields **Time estimate (hours)**, **Score** and **Reference** as
-`time_estimated`, `score` and `reference`, and the card's parent and dependencies as `links`
-in the `getAllTaskLinks` shape (`{ "id", "task_id", "label" }`, `task_id`
-being the other task). Like Kanboard, each link is written from both tasks,
-the second time with the opposite label, and the import folds the two back
-into one. The parent is written when **Subtasks** is selected, dependencies
-when **Dependencies** is.
+| Kanboard data | WeKan import | Incoming Sync | JSON and ZIP export |
+| --- | --- | --- | --- |
+| Project name and description | Board title and description | No | `board.name`, `board.description` |
+| Column title, description, `task_limit` | List, policy (first 2,000 characters), positive WIP limit | Column IDs identify list sources | Title, policy, hard WIP limit |
+| Swimlanes | Swimlanes, task placed by name or ID | No swimlane setup | Active swimlane names |
+| Task ID, column and position | Source identity, list and card order | Matches by ID within the selected project or column | New sequential IDs, column and swimlane names, card order |
+| Title and description | Card title and description | Yes, also available for write-back | Title and description |
+| `date_started`, `date_due` | Start and due dates | Yes | Both dates |
+| `date_creation`, `date_completed` | Creation and end dates | No | Both dates when present |
+| `is_active` | Closed tasks become archived cards | Completion status | Archived or completed cards have `is_active: 0` |
+| Owner | Card member when mapped | Matches verified board members by email | One `owner_username` |
+| Creator | Requested by, when named | No | `creator_username` when available |
+| Tags, category and positive priority | Labels, including `priority:N`, plus a **Kanboard category** field | Labels and tracked category field | Tags, `category_name`, numeric priority |
+| `color_id` | Matching card color | No | Supported colors |
+| `time_spent` | Spent hours | Yes | Positive hours |
+| `time_estimated`, `score`, `reference` | **Time estimate (hours)**, **Score**, **Reference** | Tracked custom fields | Positive estimate and score, reference text |
+| Recurrence | Daily, weekly or monthly | No | Supported repeats on open cards |
+| Task URL and external links | Text appended to description | As part of description | Description text |
+| Parent and dependency links | Parent cards and dependencies using the link table above | No | Links between exported cards |
+| Subtasks | **Subtasks** checklist, status 2 means finished | Checklist titles and completion | One list of subtask titles with status 0 or 2 |
+| Comments | Text, mapped author or attribution, creation date | Comments | Comment text, author and date |
+| Task metadata, including MetaMagik | **Kanboard metadata: key** text fields | Tracked custom fields | `metadata` object |
+| Task files | Live download or embedded file | No | `wekanAttachments` within portable file limits |
+
+A tracked field is one imported from the API whose name and value still
+match the previous import or sync. Sync preserves local edits and skips
+protected fields. For example, a MetaMagik field called **Room** becomes
+**Kanboard metadata: Room**. Changing its value in Kanboard from **A-7** to
+**B-9** updates the imported field on the next custom field sync. The JSON
+export then contains `"metadata": {"Room": "B-9"}`.
+
+Export writes both directions of each task link using the other task's new
+ID. Select **Subtasks** for parent links and **Dependencies** for other
+links. Import combines each pair again.
 
 ### What is not kept
 
@@ -378,7 +425,7 @@ read: labels are created black.
 
 Single-board and bulk downloads include closed tasks, hard WIP limits,
 card colors, category names, priority labels, mapped custom fields and
-task metadata. Selected attachments are embedded as `wekanAttachments`.
+task metadata. See [attachment limits](#large-attachments-on-live-api-imports).
 Archived swimlanes, additional assignees and links to cards outside the
 export are omitted. Multiple checklists become one subtask list.
 Kanboard Board and List correspond to WeKan Swimlanes and Table.
@@ -395,6 +442,16 @@ plugin directory to exercise its form model inside the temporary container.
 ```sh
 KANBOARD_DOCKER_TEST=1 node --test tests/kanboardDocker.test.cjs
 KANBOARD_DOCKER_TEST=1 bash build.sh --playwright-spec kanboard-docker chromium
+```
+
+To verify streaming, build the image above and use a disposable WeKan
+server with local filesystem storage, default limits and an empty settings
+collection. The test temporarily sets a 3-byte upload limit, checks the
+boundary, restores the default and compares the SHA-256 digest of a
+1 GiB + 17 byte file after import and page reload.
+
+```sh
+KANBOARD_DOCKER_TEST=1 KANBOARD_STREAM_TEST=1 bash build.sh --playwright-spec kanboard-docker chromium
 ```
 
 - `models/lib/externalParsers.js` (`parseKanboard`) reads the file.

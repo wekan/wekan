@@ -9,7 +9,8 @@ test('Kanboard batch import persists across reload, repeated sync and REST expor
   test.skip(process.env.KANBOARD_DOCKER_TEST !== '1', 'Requires local Docker and loopback import and sync access');
   test.setTimeout(180000);
   const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim();
-  const container = docker('run', '-d', '--rm', '-p', '127.0.0.1::80', 'kanboard/kanboard:v1.2.60');
+  const streaming = process.env.KANBOARD_STREAM_TEST === '1';
+  const container = docker('run', '-d', '--rm', '-p', '127.0.0.1::80', streaming ? 'wekan-kanboard-stream:test' : 'kanboard/kanboard:v1.2.60');
   const boardIds = [];
   try {
     const url = 'http://' + docker('port', container, '80/tcp');
@@ -47,11 +48,25 @@ test('Kanboard batch import persists across reload, repeated sync and REST expor
     const call = (name, ...args) => page.evaluate(({ name, args }) => Meteor.callAsync(name, ...args), { name, args });
     const projects = await call('apiImportList', 'kanboard', sign);
     expect(projects).toHaveLength(2);
-    const results = await call('apiImportProjects', 'kanboard', sign, [String(project_id), String(other)], [], 'me', false);
+    const settings = 'attachmentStorageSettings';
+    const limitId = 'kanboard-' + container;
+    let results;
+    if (streaming) {
+      // Opt-in only on a fresh isolated database.
+      expect(db.findOne(settings, {})).toBeFalsy();
+      expect(await rpc('createTaskFile', { project_id, task_id, filename: 'over.txt', blob: 'QUJDRA==' })).toBeTruthy();
+      db.insertOne(settings, { _id: limitId, limitSettings: { attachmentsUploadMaxBytes: 3 } });
+    }
+    try {
+      results = await call('apiImportProjects', 'kanboard', sign, [String(project_id), String(other)], [], 'me', false);
+    } finally {
+      if (streaming) db.deleteOne(settings, { _id: limitId });
+    }
     boardIds.push(...results.filter(row => row.ok).map(row => row.boardId));
     expect(results.map(row => row.ok), JSON.stringify(results)).toEqual([true, true]);
     const [boardId, second] = boardIds;
     expect(db.findOne('cards', { boardId: second, title: 'Finished' }).archived).toBe(true);
+    if (streaming) expect(db.find('attachments', { 'meta.boardId': boardId }).map(row => row.name)).toEqual(['proof.txt']);
     const board = db.getBoard(boardId);
     expect(board.description).toBe('Inspection notes');
     await openBoard(page, boardId, board.slug);
@@ -104,6 +119,37 @@ test('Kanboard batch import persists across reload, repeated sync and REST expor
     const again = await exported(copy);
     expect(again.tasks.some(task => task.metadata?.Room === 'B-9')).toBe(true);
     expect(again.tasks.find(task => task.title === 'Recheck').wekanAttachments[0].file).toBe('QUJD');
+    if (streaming) {
+      // Larger than PHP memory, the API response guard and the former project budget.
+      const size = 1024 ** 3 + 17;
+      const project = await rpc('createProject', { name: 'Large files' });
+      const task = await rpc('createTask', { project_id: project, title: 'Large file' });
+      const digest = docker('exec', '-u', 'nginx', '-w', '/var/www/app', container, 'php', '-r',
+        `require "app/common.php";
+        $model = $container["taskFileModel"];
+        $path = $model->generatePath((int)$argv[1], "large.bin");
+        $tmp = tempnam(DATA_DIR, "stream");
+        $f = fopen($tmp, "wb");
+        fwrite($f, "first");
+        fseek($f, (int)$argv[2] - 4);
+        fwrite($f, "last");
+        fclose($f);
+        echo hash_file("sha256", $tmp);
+        $container["objectStorage"]->moveFile($tmp, $path);
+        $model->create((int)$argv[1], "large.bin", $path, (int)$argv[2], 1);`, String(task), String(size));
+      expect(await rpc('getAllTaskFiles', { task_id: task })).toMatchObject([{ size }]);
+      const [imported] = await call('apiImportProjects', 'kanboard', sign, [String(project)], [], 'me', false);
+      expect(imported.ok).toBe(true);
+      boardIds.push(imported.boardId);
+      await page.reload();
+      const file = db.findOne('attachments', { 'meta.boardId': imported.boardId, name: 'large.bin' });
+      expect(file?.size, JSON.stringify(db.find('recoveryEvents', { boardIds: imported.boardId }, { detail: 1 }))).toBe(size);
+      const hash = require('node:crypto').createHash('sha256');
+      const fs = require('node:fs');
+      for await (const chunk of fs.createReadStream(file.versions.original.path)) hash.update(chunk);
+      expect(hash.digest('hex')).toBe(digest);
+      fs.rmSync(file.versions.original.path, { force: true });
+    }
   } finally {
     docker('stop', '-t', '2', container);
     db.cleanup({ boardIds });

@@ -10,7 +10,7 @@ function idOf(value) {
   return Number.isSafeInteger(id) && id > 0 ? id : undefined;
 }
 
-function client({ url, username, token }, request) {
+export function kanboardEndpoint({ url, username, token }) {
   const base = new URL(url);
   if (!['https:', 'http:'].includes(base.protocol) || base.username || base.password || base.search || base.hash ||
       typeof username !== 'string' || !username.trim() || username.includes(':') || typeof token !== 'string' || !token) {
@@ -18,6 +18,11 @@ function client({ url, username, token }, request) {
   }
   const endpoint = base.href.replace(/\/+$/, '').replace(/\/jsonrpc\.php$/, '') + '/jsonrpc.php';
   const headers = { Authorization: 'Basic ' + Buffer.from(username + ':' + token).toString('base64') };
+  return { endpoint, headers };
+}
+
+function client(credentials, request) {
+  const { endpoint, headers } = kanboardEndpoint(credentials);
   let id = 0;
   return async (method, params) => {
     const body = { jsonrpc: '2.0', method, id: ++id, ...(params ? { params } : {}) };
@@ -180,7 +185,6 @@ async function fetchProject(credentials, project_id, request, { people, columnId
     ] : []),
     ['custom-fields', 'metadata', 'getTaskMetadata'],
   ].filter(([field]) => selected(field) || (field === 'subtasks' && selected('dependencies')));
-  let attachmentBudget = 16 * 1024 * 1024;
   for (let offset = 0; offset < tasks.length && reads.length; offset += 6) {
     await Promise.all(tasks.slice(offset, offset + 6).map(async task => {
       const task_id = idOf(task.id);
@@ -204,21 +208,17 @@ async function fetchProject(credentials, project_id, request, { people, columnId
           }
         }
         if (key === 'files') {
-          task.wekanAttachments = [];
+          // Only references cross the preview, DDP and batch import boundaries.
+          // The server downloads each file directly into storage during creation.
+          task.kanboardFiles = [];
           task.files = [];
           for (const file of rows) {
             const size = idOf(file.size);
-            if (size && size <= attachmentBudget && idOf(file.task_id) === task_id &&
-                typeof file.name === 'string' && file.name.trim()) {
-              attachmentBudget -= size;
-              const blob = await rpc('downloadTaskFile', { file_id: idOf(file.id) });
-              if (typeof blob === 'string' && blob.length === 4 * Math.ceil(size / 3) &&
-                  Buffer.from(blob, 'base64').length === size && Buffer.from(blob, 'base64').toString('base64') === blob) {
-                task.wekanAttachments.push({ name: file.name, file: blob });
-                continue;
-              }
+            if (size && idOf(file.task_id) === task_id && typeof file.name === 'string' && file.name.trim()) {
+              task.kanboardFiles.push({ kanboardFileId: idOf(file.id), name: file.name, size });
+            } else {
+              task.files.push({ name: file.name, size: file.size });
             }
-            task.files.push({ name: file.name, size: file.size });
           }
         } else {
           task[key] = rows;

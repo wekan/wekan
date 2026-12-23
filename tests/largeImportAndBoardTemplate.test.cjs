@@ -80,10 +80,10 @@ test('every deadline in models/import.js scales with its document, and the page 
   const src = read('models/import.js');
   const calls = src.match(/withDeadline\(\s*[^,]+,\s*[^\n]+/g) || [];
   assert.ok(calls.length >= 4, 'importBoard (three paths) and importScoped');
-  for (const call of calls) assert.match(call, /,\s*importDeadlineFor\(importDeadlineMs\(\), [\w.]+\),$/, call);
+  for (const call of calls) assert.match(call, /,\s*importDeadlineFor\(importDeadlineMs\(\), [\w.]+(?:, [\w.]+)?\),$/, call);
   const page = read('client/components/import/import.js');
   // An uploaded file is not in the document; its size adds time (uploadMs).
-  assert.match(page, /const timeoutMs = importDeadlineFor\(parseInt\(window\.WEKAN_IMPORT_TIMEOUT_MS, 10\) \|\| 120000, importDocument\) \+ uploadMs;/);
+  assert.match(page, /const timeoutMs = importDeadlineFor\(parseInt\(window\.WEKAN_IMPORT_TIMEOUT_MS, 10\) \|\| 120000, importDocument, this.importSource\);/);
   // The watchdog measures the document the server is sent.
   assert.match(page, /'importBoard',\s*importDocument,/);
 });

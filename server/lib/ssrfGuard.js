@@ -410,11 +410,15 @@ function readResponse(res, options = {}) {
     // timeout still applies while it is read.
     if (options.stream) {
       const { Transform } = require('stream');
+      // A file streamed to storage can exceed the buffered response ceiling.
+      // Keep a finite wire limit derived from the declared file length.
+      const streamLimit = Number.isSafeInteger(options.maxStreamBytes) && options.maxStreamBytes > 0
+        ? options.maxStreamBytes : maxBytes;
       let streamed = 0;
       const body = new Transform({
         transform(chunk, encoding, done) {
           streamed += chunk.length;
-          if (streamed > maxBytes) return done(new Error(`outbound response exceeds ${maxBytes} bytes`));
+          if (streamed > streamLimit) return done(new Error(`outbound response exceeds ${streamLimit} bytes`));
           return done(null, chunk);
         },
       });

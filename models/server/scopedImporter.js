@@ -662,6 +662,16 @@ class ScopedImporter {
           }
         }
 
+        if (this._externalSource === 'kanboard' && !attachment.file) {
+          const { writeKanboardFile } = require('/server/lib/kanboardAttachment');
+          const result = await writeKanboardFile(auth, attachment, {
+            userId: this._userId, meta: { boardId: this._target.boardId, cardId, source: 'import',
+              listId: this._cardListId[cardId], swimlaneId: this._cardSwimlaneId[cardId] },
+          });
+          if (result.skipped) this._counts.attachmentsSkipped = (this._counts.attachmentsSkipped || 0) + 1;
+          else this._counts.attachments += 1;
+          continue;
+        }
         let buffer = null;
         let type = attachment.type;
         if (this._externalSource) {

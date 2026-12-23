@@ -38,7 +38,15 @@ function importRecordCount(doc) {
 
 // `baseMs` is WEKAN_IMPORT_TIMEOUT_MS (or its default); zero or less still
 // means no deadline at all, as it always has.
-function importDeadlineFor(baseMs, doc) {
+function importDeadlineFor(baseMs, doc, source) {
+  // Kanboard streams have their own inactivity timer. Recognize the API
+  // preview, the parsed board and a scoped import, including very slow links.
+  if (source === 'kanboard') {
+    const hasFiles = files => Array.isArray(files) && files.some(file =>
+      Number.isSafeInteger(file?.kanboardFileId) && file.kanboardFileId > 0);
+    if (hasFiles(doc?.attachments) || (Array.isArray(doc?.tasks) &&
+        doc.tasks.some(task => hasFiles(task?.kanboardFiles) || hasFiles(task?.attachments)))) return 0;
+  }
   if (!(baseMs > 0)) return baseMs;
   return baseMs + importRecordCount(doc) * IMPORT_MS_PER_RECORD;
 }
