@@ -90,7 +90,7 @@ export async function downloadImportAttachment(source, attachment, auth, { allow
   }
   // Embedded in the export as base64: nothing to fetch.
   if (attachment && typeof attachment.file === 'string' && attachment.file) {
-    if (source === 'jira' || source === 'openproject') {
+    if (source === 'jira' || source === 'openproject' || source === 'kanboard') {
       if (attachment.file.length > Math.ceil(MAX_PORTABLE_ATTACHMENT_BYTES / 3) * 4) {
         return { lost: 'embedded attachment exceeds the export size limit' };
       }

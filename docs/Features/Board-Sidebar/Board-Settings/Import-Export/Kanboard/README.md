@@ -53,9 +53,19 @@ WeKan does not replay task updates.
 For incoming List Sync, choose **Kanboard** in the WeKan list's Sync
 settings and select the project. Sync matches active and closed tasks
 by ID and can update titles, descriptions, start dates, due dates, and
-completion. Enable write-back to send title and description edits to
-Kanboard. The JSON file import below also accepts per-task details
-such as comments, subtasks, links, and tags.
+completion. You can also select members, labels, comments, checklists,
+spent time and custom fields. Enable write-back to send title and
+description edits to Kanboard. Custom field sync updates existing values
+on API-imported cards when their local field name and value still match
+the last import or sync. It skips local edits, missing values, protected
+fields and fields newly introduced after import.
+
+The live importer reads tags, comments, subtasks, internal and external
+links, task metadata and attachment contents separately from the task list.
+It processes up to six tasks concurrently. The attachment budget is 16 MiB
+per project on live import. Review the loss report for skipped files.
+Use a trusted source and review plugin metadata before sharing the board.
+A plugin may store private information under an ordinary field name.
 
 ### How to import
 
@@ -256,7 +266,7 @@ From the [format coverage](../Format-Coverage.md) audit:
   creation dates, archive state, colors and source order are kept. Creation
   dates survive the schema's `createdAt` autoValue through
   `writeImportedEntity`. What has no equivalent is listed in the loss report:
-  file contents (the JSON carries attachment metadata only), a repeat other
+  files without embedded contents, a repeat other
   than every 1 day, 7 days or 1 month, and task links WeKan cannot keep (see
   below).
 
@@ -292,17 +302,23 @@ What the current code does (`parseKanboard` in
   | relates to (1) | Dependency **related to** |
   | targets milestone (8) / is a milestone of (9) | Dependency **related to**, and reported |
 
-- Kanboard has no custom fields of its own, and the parser does not read task
-  metadata (`getTaskMetadata`), so a Kanboard import creates no custom fields.
-  The shared creator's typed custom fields (number, checkbox, text) apply only
-  to sources that send custom field values.
+- Plugin values exposed by `getTaskMetadata` become text fields named
+  `Kanboard metadata: <key>`. This includes MetaMagik task values. The
+  shared planner allows 50 fields, names up to 100 characters and text up
+  to 10,000 characters. Empty values, names suggesting credentials and
+  oversized metadata are reported as losses. Plugin configuration, custom
+  tables, project and user metadata and private plugin procedures are
+  outside this mapping.
 
 ### What is kept
 
 | Kanboard | WeKan |
 | --- | --- |
 | `board.name` (or `name`) | Board title |
-| Column (`title`, `task_limit`) | List, with its WIP limit |
+| `board.description` | Board description |
+| Column (`title`, `task_limit`, `description`) | List, WIP limit and list policy (first 2,000 characters) |
+| Task metadata | Named text custom fields |
+| Task files with embedded contents | Card attachments |
 | Swimlane | Swimlane |
 | Task `title`, `description` | Card title, description |
 | `column_name` / `column_id` | The card's list |
@@ -343,7 +359,7 @@ when **Dependencies** is.
 
 The import reports these on the loss report:
 
-- `files` (the API export carries metadata, not file contents);
+- `files` entries without embedded contents, including skipped downloads;
 - a repeat other than every 1 day, 7 days or 1 month (the task is imported
   once);
 - task links to a task that is not in the file;
@@ -360,13 +376,26 @@ The import reports these on the loss report:
 Owners who are not mapped do not become card members. Tag colors are not
 read: labels are created black.
 
-The export leaves out archived cards, lists and swimlanes, the column WIP
-limits, card colors, further assignees after the first, attachments and custom
-fields. A parent or dependency pointing at a card that is not exported
-(archived, or on another board) is left out. Several checklists are flattened
-into one subtask list.
+Single-board and bulk downloads include closed tasks, hard WIP limits,
+card colors, category names, priority labels, mapped custom fields and
+task metadata. Selected attachments are embedded as `wekanAttachments`.
+Archived swimlanes, additional assignees and links to cards outside the
+export are omitted. Multiple checklists become one subtask list.
+Kanboard Board and List correspond to WeKan Swimlanes and Table.
+See also [Overview](../../../../Board-Header/Board-Views/Overview.md).
 
 ### How it is built and tested
+
+Run the following with Docker available. For the browser test, use a
+local test server with `API_IMPORT_ALLOWED_PRIVATE_HOSTS=127.0.0.1` and
+`LIST_SYNC_ALLOWED_PRIVATE_HOSTS=127.0.0.1`. Optionally set
+`KANBOARD_METAMAGIK_DIR` to an absolute path to the unpacked MetaMagik
+plugin directory to exercise its form model inside the temporary container.
+
+```sh
+KANBOARD_DOCKER_TEST=1 node --test tests/kanboardDocker.test.cjs
+KANBOARD_DOCKER_TEST=1 bash build.sh --playwright-spec kanboard-docker chromium
+```
 
 - `models/lib/externalParsers.js` (`parseKanboard`) reads the file.
   `models/kanboardCreator.js` creates the board; it is the shared creator of

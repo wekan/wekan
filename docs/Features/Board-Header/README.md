@@ -120,6 +120,7 @@ draws it. Role permissions apply in every view; see
 | Multi Board Calendar | `board-view-multiboard-cal` | `multiboardCalendarView` in `client/components/boards/multiboardCalendarView.jade` | [Multi-Board-Calendar](Board-Views/Multi-Board-Calendar.md) |
 | Time | `board-view-time` | `timeView` in `client/components/boards/timeView.jade` | [Time-View](Board-Views/Time-View.md) |
 | Timeline | `board-view-timeline` | `timelineView` in `client/components/boards/timelineView.jade` | [Timeline-View](Board-Views/Timeline-View.md) |
+| Overview | `board-view-overview` | `boardOverviewView` in `client/components/boards/statsView.jade` | [Overview](Board-Views/Overview.md) |
 | Statistics | `board-view-stats` | `statsView` in `client/components/boards/statsView.jade` | [Status](Board-Views/Status.md) |
 | Group by Assignee | `board-view-group-by-assignee` | `groupByAssigneeView` in `client/components/boards/groupByAssigneeView.jade` | [Group-By-Assignee](Board-Views/Group-By-Assignee.md) |
 | Gantt | `board-view-gantt` | `ganttView` in `client/components/gantt/gantt.jade` | [Gantt](Board-Views/Gantt.md) |

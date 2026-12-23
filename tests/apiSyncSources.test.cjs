@@ -406,6 +406,8 @@ test('Kanboard API imports active and closed tasks and checks JSON-RPC responses
     getAllProjects: [{ id: '7', name: 'Board' }],
     getProjectById: { id: '7', name: 'Board' },
     getColumns: [{ id: 1, title: 'Doing' }],
+    getAllCategories: [], getTaskTags: {}, getTaskMetadata: {}, getAllTaskFiles: [],
+    getAllSubtasks: [], getAllComments: [], getAllTaskLinks: [], getAllExternalTaskLinks: [],
     getAllSwimlanes: [],
   };
   const calls = [];
@@ -414,7 +416,8 @@ test('Kanboard API imports active and closed tasks and checks JSON-RPC responses
     assert.equal(options.method, 'POST');
     assert.equal(options.headers.Authorization, 'Basic ' + Buffer.from('jsonrpc:fixture').toString('base64'));
     const { id, method, params } = options.body;
-    if (method !== 'getAllProjects') assert.equal(params.project_id, 7);
+    if (params?.task_id) assert.ok([101, 102].includes(params.task_id));
+    else if (method !== 'getAllProjects') assert.equal(params.project_id, 7);
     calls.push([method, id]);
     return { jsonrpc: '2.0', id, result: method === 'getAllTasks'
       ? [{ ...documents.kanboard.tasks[1 - params.status_id], project_id: '7' }] : response[method] };
@@ -428,7 +431,7 @@ test('Kanboard API imports active and closed tasks and checks JSON-RPC responses
   assert.deepEqual(tasks.map(t => [t.externalId, t.archived, t.dueDate]),
     [['101', false, new Date(1796112000000).toISOString()], ['102', true, '']]);
   assert.equal(tasks[1].startDate, '');
-  assert.equal(new Set(calls.slice(1).map(([, id]) => id)).size, 5);
+  assert.equal(new Set(calls.slice(1).map(([, id]) => id)).size, 20);
   await assert.rejects(fetch(sign, '7', async (_target, { body }) =>
     ({ jsonrpc: '2.0', id: body.id + 1, result: { id: 7 } })), /valid result/);
   response.getColumns = [];

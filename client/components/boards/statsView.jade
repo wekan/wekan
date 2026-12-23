@@ -30,3 +30,38 @@ template(name="statsView")
             tr
               td.stats-view-label {{_ 'custom-fields'}}
               td.stats-view-value {{ customFieldCount }}
+
+template(name="boardOverviewView")
+  .stats-view.board-overview
+    .stats-view-content
+      with overviewBoard
+        h1.stats-view-title= title
+        if description
+          p.overview-description= description
+        .stats-view-section
+          h2.stats-view-heading {{_ 'lists'}}
+          if overviewError
+            p(role="alert") {{_ 'error'}}
+          else if overviewLists
+            .overview-lists
+              each overviewLists
+                .overview-list
+                  strong= title
+                  span {{_ 'cards'}} {{count}}
+                    if limit
+                      |  / {{limit}}
+                  if limit
+                    progress(value=count max=limit)
+          else
+            | {{_ 'loading'}}
+        .stats-view-section
+          h2.stats-view-heading {{_ 'members'}}
+          .overview-members
+            each membersForSidebar
+              +userAvatar(userId=this.userId showStatus=true)
+        if showActivities
+          .stats-view-section
+            h2.stats-view-heading {{_ 'activities'}}
+            .activities
+              each event in recentActivities
+                +activity(activity=event mode="board")

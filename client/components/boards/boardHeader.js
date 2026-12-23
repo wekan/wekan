@@ -353,6 +353,10 @@ Template.boardChangeViewPopup.events({
     Utils.setBoardView('board-view-table');
     Popup.back();
   },
+  'click .js-open-overview-view'() {
+    Utils.setBoardView('board-view-overview');
+    Popup.back();
+  },
   'click .js-open-stats-view'() {
     Utils.setBoardView('board-view-stats');
     Popup.back();
@@ -969,6 +973,7 @@ Template.boardViewMenu.helpers({
       'board-view-gantt-frappe': 'board-view-gantt-frappe',
       'board-view-gantt-dhtmlx': 'board-view-gantt-dhtmlx',
       'board-view-table': 'board-view-table',
+      'board-view-overview': 'board-view-group-overview',
       'board-view-stats': 'board-view-stats',
       'board-view-time': 'board-view-time',
       'board-view-timeline': 'board-view-timeline',

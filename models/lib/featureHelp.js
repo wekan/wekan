@@ -222,6 +222,7 @@ const BOARD_VIEW_HELP = {
   'board-view-multiboard-cal': 'board-view-multiboard-cal',
   'board-view-time': 'board-view-time',
   'board-view-timeline': 'board-view-timeline',
+  'board-view-overview': 'board-view-dashboard',
   'board-view-stats': 'board-view-stats',
   'board-view-group-by-assignee': 'board-view-group-by-assignee',
   'board-view-gantt': 'board-view-gantt',

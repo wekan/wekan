@@ -1047,6 +1047,7 @@ Users.attachSchema(
         'board-view-gantt-frappe',
         'board-view-gantt-dhtmlx',
         'board-view-table',
+        'board-view-overview',
         'board-view-stats',
         'board-view-time',
         'board-view-timeline',

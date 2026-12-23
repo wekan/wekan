@@ -165,3 +165,49 @@ require('node:test').test('Kanboard member Sync verifies the owner profile and o
     ['14', { emails: ['member@example.test'], complete: true }],
   ]));
 });
+
+require('node:test').test('Kanboard field sync preserves local edits and never writes an unrelated or protected field', () => {
+  const { kanboardFieldBaselines, kanboardFieldChanges } = require('../models/lib/kanboardFieldSync');
+  const name = 'Kanboard metadata: Room';
+  const fields = new Map([['room', { name, type: 'text' }]]);
+  const baseline = kanboardFieldBaselines([{ name, value: 'A' }], { [name]: 'room' });
+  const card = { customFields: [{ _id: 'room', value: 'A' }], syncLastSource: { kanboardFields: baseline } };
+  const task = { custom_fields: { [name]: 'B' } };
+  const changes = kanboardFieldChanges(card, task, fields);
+  assert.equal(changes.customFields[0].value, 'B');
+  assert.equal(kanboardFieldChanges(card, {}, fields), undefined);
+  assert.equal(kanboardFieldChanges({ ...card, customFields: [{ _id: 'room', value: 'local' }] }, task, fields), undefined);
+  assert.equal(kanboardFieldChanges({ ...card, syncLastSource: {} }, task, fields), undefined);
+  for (const key of ['adminOnly', 'readOnly']) {
+    assert.equal(kanboardFieldChanges(card, task, new Map([['room', { name, type: 'text', [key]: true }]])), undefined);
+  }
+  assert.equal(kanboardFieldChanges({ customFields: changes.customFields,
+    syncLastSource: { kanboardFields: changes['syncLastSource.kanboardFields'] } }, task, fields), undefined);
+});
+
+require('node:test').test('Kanboard Sync rejects partial detail snapshots before reconciling', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/kanboard.js');
+  const sign = { url: 'https://kanboard.example', username: 'operator', token: 'fixture' };
+  const test = (field, values) => fetchForSync(sign, '7', async (_url, { body }) => {
+    const results = {
+      getProjectById: { id: 7 }, getColumns: [{ id: 1, title: 'Ready' }], getAllSwimlanes: [],
+      getAllTasks: body.params.status_id ? [{ id: 1, project_id: 7, title: 'Task' }] : [],
+      getAllCategories: [], ...values,
+    };
+    return { jsonrpc: '2.0', id: body.id, result: results[body.method] };
+  }, [field]);
+  await assert.rejects(test('comments', { getAllComments: [{ id: 1, task_id: 9, comment: 'Other' }] }), /Invalid Kanboard comments/);
+  const step = { id: 1, task_id: 1, title: 'Step', status: 0 };
+  await assert.rejects(test('checklists', { getAllSubtasks: [step, step] }), /Invalid Kanboard subtasks/);
+  await assert.rejects(test('labels', { getTaskTags: false }), /Invalid Kanboard tags/);
+  await assert.rejects(test('custom-fields', { getTaskMetadata: { room: {} } }), /Invalid Kanboard metadata/);
+});
+
+require('node:test').test('Kanboard pages keep cross-page task IDs and links', async () => {
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const all = [{ cardId: 'root', title: 'Parent' }, { cardId: 'child', title: 'Child', parentCardId: 'root' }];
+  const output = formatters.kanboard({ board: { title: 'Workshop' }, lists: [], swimlanes: [],
+    items: all.slice(1), page: { all, offset: 1 } });
+  assert.equal(output.tasks[0].id, 2);
+  assert.equal(output.tasks[0].links[0].task_id, 1);
+});

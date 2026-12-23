@@ -146,6 +146,7 @@ const JSON_PAGED = {
   // Trello: the cards, their checklists and their comments (commentCard
   // actions), each array a pass of its own.
   trello: { paths: [['cards'], ['checklists'], ['actions']] },
+  kanboard: { path: ['tasks'] },
   jira: { path: ['issues'] },
   asana: { path: ['data'] },
   zenkit: { path: ['items'] },
@@ -252,7 +253,10 @@ async function writePortableAttachmentRecord(write, safe, boardId, record, attac
   const { MAX_PORTABLE_ATTACHMENT_BYTES, portableAttachmentType, portableAttachmentLinkExporter } = require('/models/lib/portableAttachments');
   const { Meteor } = require('meteor/meteor');
   const rewrite = portableAttachmentLinkExporter(attachments, Meteor.absoluteUrl());
-  if (record.fields) {
+  if (typeof record.description === 'string') {
+    record.description = rewrite(record.description);
+    for (const comment of record.comments || []) comment.comment = rewrite(comment.comment);
+  } else if (record.fields) {
     if (typeof record.fields.description === 'string') record.fields.description = rewrite(record.fields.description);
     for (const comment of record.fields.comment?.comments || []) comment.body = rewrite(comment.body);
   } else {
@@ -320,7 +324,7 @@ async function streamJsonExport(res, boardId, format, fields, cardSelector) {
       count = 0;
     }
   };
-  const portableAttachments = ['jira', 'openproject'].includes(format);
+  const portableAttachments = ['jira', 'openproject', 'kanboard'].includes(format);
   for await (const collected of externalExportPages(boardId, format, fields, 500,
     { paged: true, ...(byList ? { byList } : {}), cardSelector, portableAttachments })) {
     const doc = formatted(collected);

@@ -25,7 +25,7 @@ import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
 import { jiraWikiBaseUrl, jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
 import { mstodoBodyText } from './mstodoApiFormat.js';
-import { kanboardRecurrence, KANBOARD_ESTIMATE_FIELD, KANBOARD_COLORS } from './kanboardFields.js';
+import { kanboardMetadataFields, kanboardRecurrence, KANBOARD_ESTIMATE_FIELD, KANBOARD_COLORS } from './kanboardFields.js';
 import { parseTodoTxt } from './todoTxtFormat.js';
 import { parseTaskwarrior } from './taskwarriorFormat.js';
 import { parseFocalboard, parseFocalboardApi } from './focalboardFormat.js';
@@ -286,7 +286,8 @@ export function parseKanboard(data) {
     const subtasks = Array.isArray(task.subtasks) ? task.subtasks : [];
     // The estimate, the complexity score and the external reference, as
     // custom fields - the way the GitLab import keeps its estimate.
-    const custom = {};
+    const custom = kanboardMetadataFields(task.metadata, unsupported, at + '/metadata');
+    if (category) custom['Kanboard category'] = category;
     const estimated = Number(task.time_estimated);
     if (Number.isFinite(estimated) && estimated > 0) custom[KANBOARD_ESTIMATE_FIELD] = estimated;
     if (Number(task.score) > 0) custom.Score = Number(task.score);
@@ -319,30 +320,44 @@ export function parseKanboard(data) {
       date_creation: task.date_creation,
       archived: task.is_active === '0' || task.is_active === 0 || task.is_active === false,
       color: KANBOARD_COLORS[task.color_id] || undefined,
+      ...(task.wekanAttachments?.length ? {
+        attachments: importedPortableAttachments(task.wekanAttachments, at + '/wekanAttachments', unsupported),
+      } : {}),
       spent_hours: task.time_spent,
+      ...(task.time_spent != null && task.time_spent !== '' && Number.isFinite(Number(task.time_spent)) && Number(task.time_spent) >= 0
+        ? { spentTime: Number(task.time_spent) } : {}),
+      ...(Array.isArray(task.subtasks) && subtasks.every(sub => sub?.id && sub.title)
+        ? { kanboardSubtasks: subtasks.map((sub, sort) => ({
+          externalId: String(sub.id), title: sub.title, sort, isFinished: String(sub.status) === '2',
+        })) } : {}),
       ...(Object.keys(custom).length ? { custom_fields: custom } : {}),
       ...(recurrence ? { recurrence } : {}),
-      owner_id: task.owner_id,
+      owner_id: Number(task.owner_id) > 0 ? task.owner_id : undefined,
       owner_username: task.owner_username || task.assignee_username,
       owner_name: task.owner_name || task.assignee_name,
       requested_by: task.creator_username || task.creator_name || undefined,
       tags: uniq(tags),
       checklists: subtasks.length ? [{
         title: 'Subtasks',
-        items: subtasks.map(sub => ({ title: sub && sub.title, done: String(sub && sub.status) === '2' })),
+        items: subtasks.map(sub => ({ title: sub && sub.title, done: String(sub && sub.status) === '2',
+          ...(Number(sub?.user_id) > 0 ? { assignee: sub.user_id, assigneeName: sub.name || sub.username } : {}) })),
       }] : [],
       comments: (Array.isArray(task.comments) ? task.comments : []).map(comment => ({
+        ...(comment?.id ? { externalId: 'kanboard:' + comment.id } : {}),
         text: comment && comment.comment,
         author: comment && (comment.username || comment.name),
-        date: comment && comment.date_creation,
+        date: comment && kanboardSyncDate(comment.date_creation),
       })),
     };
   });
   return {
-    board: { name: (data.board && (data.board.name || data.board.title)) || data.name || 'Imported Kanboard project' },
+    board: { name: (data.board && (data.board.name || data.board.title)) || data.name || 'Imported Kanboard project',
+      ...(typeof data.board?.description === 'string' ? { description: data.board.description } : {}) },
     columns: Array.isArray(data.columns) && data.columns.length
       // Kanboard's task_limit is the column's WIP limit (KanboardCreator).
-      ? data.columns.map(c => ({ title: c.title || c.name, ...(Number(c.task_limit) > 0 ? { task_limit: Number(c.task_limit) } : {}) })).filter(c => c.title)
+      ? data.columns.map(c => ({ title: c.title || c.name,
+        ...(typeof c.description === 'string' && c.description.trim() ? { policy: c.description.slice(0, 2000) } : {}),
+        ...(Number(c.task_limit) > 0 ? { task_limit: Number(c.task_limit) } : {}) })).filter(c => c.title)
       : uniq(tasks.map(t => t.column_name)).map(title => ({ title })),
     swimlanes: Array.isArray(data.swimlanes) && data.swimlanes.length
       ? data.swimlanes.map(s => ({ name: s.name || s.title })).filter(s => s.name)

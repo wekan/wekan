@@ -362,6 +362,8 @@ template(name="boardViewMenu")
           i.fa.fa-bar-chart
         if $eq boardView 'board-view-table'
           i.fa.fa-table
+        if $eq boardView 'board-view-overview'
+          i.fa.fa-eye
         if $eq boardView 'board-view-stats'
           i.fa.fa-pie-chart
         span.board-header-btn-label= boardViewName

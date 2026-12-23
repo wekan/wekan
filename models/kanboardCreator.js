@@ -140,8 +140,9 @@ export class KanboardCreator {
     const announcement = this.source === 'openproject' && data.board?.announcement;
     const boardToCreate = {
       ...plannedBoardFields(this),
-      ...(['openproject', 'businessmapapi'].includes(this.source) && typeof data.board?.description === 'string' && data.board.description.trim()
+      ...(['openproject', 'businessmapapi', 'kanboard'].includes(this.source) && typeof data.board?.description === 'string' && data.board.description.trim()
         ? { description: data.board.description } : {}),
+      ...(this.source === 'kanboard' && data.columns?.some(column => column.policy) ? { allowsListPolicies: true } : {}),
       ...(this.source === 'openproject' ? {
         ...(typeof data.board?.allowsListPolicies === 'boolean' ? { allowsListPolicies: data.board.allowsListPolicies } : {}),
         ...(typeof data.board?.allowsSplitLists === 'boolean' ? { allowsSplitLists: data.board.allowsSplitLists } : {}),
@@ -264,7 +265,7 @@ export class KanboardCreator {
       const column = (columns[sort]?.title || columns[sort]?.name) === name
         ? columns[sort] : columns.find(c => (c.title || c.name) === name);
       const wipLimit = this._columnLimit(column);
-      const { color, cardsUseListColor, policy, split } = this.source === 'openproject' ? column || {} : {};
+      const { color, cardsUseListColor, policy, split } = ['openproject', 'kanboard'].includes(this.source) ? column || {} : {};
       const listId = await Lists.direct.insertAsync({
         archived: false,
         boardId,
@@ -336,13 +337,13 @@ export class KanboardCreator {
       // so the normal three-way merge can distinguish a rename from a local edit.
       if ([
         'asana', 'azuredevopsapi', 'basecamp', 'businessmapapi', 'clickupapi', 'fizzyapi',
-        'kanbanflow', 'linearapi', 'meistertaskapi', 'mondayapi',
+        'kanboard', 'kanbanflow', 'linearapi', 'meistertaskapi', 'mondayapi',
         'mslistsapi', 'notionapi', 'onenote', 'openproject', 'planeapi',
         'plannerapi', 'quireapi', 'redmineapi', 'taiga', 'teamworkapi', 'ticktickapi', 'todoistapi', 'wrikeapi', 'youtrackapi', 'zenkit',
       ].includes(cardToCreate.syncSourceType)) {
         cardToCreate.syncLastSource = {
           title: plan.card.title,
-          ...(cardToCreate.syncSourceType === 'azuredevopsapi' && Number.isFinite(task.spentTime)
+          ...(['azuredevopsapi', 'kanboard'].includes(cardToCreate.syncSourceType) && Number.isFinite(task.spentTime)
             ? { spentTime: task.spentTime } : {}),
           // Keep explicit clears ('') distinct from missing or invalid dates.
           ...(typeof task.startDate === 'string'
@@ -380,7 +381,7 @@ export class KanboardCreator {
         if (label) cardToCreate.labelIds.push(label._id);
       }
       if (cardToCreate.labelIds.length && [
-        'azuredevopsapi', 'businessmapapi', 'fizzyapi', 'linearapi', 'meistertaskapi', 'notionapi', 'planeapi', 'plannerapi',
+        'azuredevopsapi', 'businessmapapi', 'fizzyapi', 'kanboard', 'linearapi', 'meistertaskapi', 'notionapi', 'planeapi', 'plannerapi',
         'quireapi', 'redmineapi', 'teamworkapi', 'youtrackapi', 'zenkit',
       ].includes(cardToCreate.syncSourceType)) {
         cardToCreate.syncLabelIds = [...cardToCreate.labelIds];
@@ -391,8 +392,12 @@ export class KanboardCreator {
         this.losses.push({ path: `/tasks/${index}/watchers`,
           reason: `${plan.unwatchedCount} watcher(s) are not members of this board and do not watch the card` });
       }
-      const values = importedCustomFieldValues(task, this.customFieldPlan)
-        .map(({ name, value }) => ({ _id: fieldIds[name], value }));
+      const importedValues = importedCustomFieldValues(task, this.customFieldPlan);
+      if (Meteor.isServer && cardToCreate.syncSourceType === 'kanboard' && importedValues.length) {
+        const { kanboardFieldBaselines } = require('/models/lib/kanboardFieldSync');
+        cardToCreate.syncLastSource.kanboardFields = kanboardFieldBaselines(importedValues, fieldIds);
+      }
+      const values = importedValues.map(({ name, value }) => ({ _id: fieldIds[name], value }));
       if (values.length) cardToCreate.customFields = values;
       const existing = this.plankaCards?.get(task.externalId);
       if (existing) {
@@ -429,7 +434,7 @@ export class KanboardCreator {
       const comments = urls && Object.keys(urls).length
         ? plan.comments.map(comment => restorePortableAttachmentComment(comment, urls)) : plan.comments;
       await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user(),
-        keepSyncIds: ['quireapi', 'youtrackapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'planka', 'focalboardapi', 'vikunjaapi'].includes(this.source) && !!cardToCreate.syncSourceKey });
+        keepSyncIds: ['kanboard', 'quireapi', 'youtrackapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'planka', 'focalboardapi', 'vikunjaapi'].includes(this.source) && !!cardToCreate.syncSourceKey });
       // Reactions WeKan could not keep (models/lib/importedReactions.js).
       const unknown = plan.comments.reduce((sum, c) => sum + (c.reactionsUnknown || 0), 0);
       const unmapped = plan.comments.reduce((sum, c) => sum + (c.reactionsUnmapped || 0), 0);

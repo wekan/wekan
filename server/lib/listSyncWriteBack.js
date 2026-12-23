@@ -810,7 +810,7 @@ export async function writeBackToKanboard({ list, source, sourceKey, credential,
   const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'description'].includes(field));
   if (!fields.length) return;
   const sign = apiSyncCredentials(source.type, source, credential);
-  const raw = await fetchKanboardProject(sign, source.projectKey, request);
+  const raw = await fetchKanboardProject(sign, source.projectKey, request, fields);
   const remote = new Map(raw.tasks.map(task => [String(task.id), task]));
   const tasks = parseKanboard(raw).tasks;
   const scope = { boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey, deletedAt: null, ...cardScope };

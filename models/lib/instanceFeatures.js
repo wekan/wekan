@@ -38,7 +38,7 @@ const FEATURES = [
   { key: 'views-time', labelKey: 'feature-views-time', descKey: 'feature-views-time-desc',
     views: ['board-view-time', 'board-view-timeline'] },
   { key: 'views-overview', labelKey: 'feature-views-overview', descKey: 'feature-views-overview-desc',
-    views: ['board-view-stats', 'board-view-group-by-assignee', 'board-view-roadmap', 'board-view-dashboard',
+    views: ['board-view-overview', 'board-view-stats', 'board-view-group-by-assignee', 'board-view-roadmap', 'board-view-dashboard',
       'board-view-bigboard'] },
   { key: 'views-gantt', labelKey: 'feature-views-gantt', descKey: 'feature-views-gantt-desc',
     views: ['board-view-gantt', 'board-view-gantt-frappe', 'board-view-gantt-dhtmlx'] },

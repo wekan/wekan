@@ -81,8 +81,8 @@ async function main() {
     assert.match(route, /redactFields\(data, user\._id, board\._id\)/, 'admin-only fields are redacted as in the JSON route');
     assert.match(route, /await exporter\.build\(res, \{ workbook, sheetName: names\[i\], activities: false \}\);/);
     assert.match(route, /if \(skipped\.length\) add\('skipped\.txt'/);
-    // WeKan JSON and the three delimited formats share the ZIP entry sink.
-    assert.match(route, /if \(format === 'wekan' \|\| delimiter\) await streamBoard\(names\[i\], boards\[i\]\);/);
+    // WeKan JSON, Kanboard attachments and the three delimited formats share the ZIP entry sink.
+    assert.match(route, /if \(format === 'wekan' \|\| format === 'kanboard' \|\| delimiter\) await streamBoard\(names\[i\], boards\[i\]\);/);
     assert.match(route, /if \(delimiter\) await exporter\.buildCsvStream\(sink, delimiter, exporterOptions\.userLanguage\);/);
     assert.match(route, /else await exporter\.buildStream\(sink\);/);
     assert.match(route, /return !res\.writableNeedDrain;/);

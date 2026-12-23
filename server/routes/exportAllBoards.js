@@ -149,11 +149,17 @@ WebApp.handlers.get('/api/export-all-boards/:format', safeRoute(async function (
           entry.push(typeof text === 'string' ? strToU8(text) : new Uint8Array(text));
           return !res.writableNeedDrain;
         },
+        on: (event, fn) => res.on(event, fn),
         once: (event, fn) => res.once(event, fn),
         removeListener: (event, fn) => res.removeListener(event, fn),
       };
       try {
-        if (delimiter) await exporter.buildCsvStream(sink, delimiter, exporterOptions.userLanguage);
+        if (format === 'kanboard') {
+          // Send the same portable attachment records as a single-board download.
+          await require('/server/lib/renderExternalExport').streamExternalExport({
+            ...sink, req: { userId: user._id }, setHeader() {}, end: text => sink.write(text),
+          }, board._id, format, exporterOptions.fields);
+        } else if (delimiter) await exporter.buildCsvStream(sink, delimiter, exporterOptions.userLanguage);
         else await exporter.buildStream(sink);
       } finally {
         entry.push(new Uint8Array(0), true);
@@ -163,7 +169,7 @@ WebApp.handlers.get('/api/export-all-boards/:format', safeRoute(async function (
       const names = uniqueFileNames(boards.map(board => board.title), extensionOf(format));
       for (let i = 0; i < boards.length; i += 1) {
         try {
-          if (format === 'wekan' || delimiter) await streamBoard(names[i], boards[i]);
+          if (format === 'wekan' || format === 'kanboard' || delimiter) await streamBoard(names[i], boards[i]);
           else add(names[i], await boardFile(boards[i], format, user, req));
         } catch (error) {
           skipped.push(`${boards[i].title} (${boards[i]._id}): ${(error && (error.reason || error.message)) || error}`);

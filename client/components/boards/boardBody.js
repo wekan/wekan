@@ -897,6 +897,10 @@ Template.boardBody.helpers({
     return Utils.boardView() === 'board-view-table';
   },
 
+  isViewOverview() {
+    return Utils.boardView() === 'board-view-overview';
+  },
+
   isViewStats() {
     return Utils.boardView() === 'board-view-stats';
   },

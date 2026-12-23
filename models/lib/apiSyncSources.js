@@ -176,8 +176,8 @@ function apiSyncItemCount(type, raw) {
 
 const DEPENDENCY_SYNC_SOURCES = ['zenkit', 'vikunjaapi', 'linearapi', 'redmineapi', 'openproject', 'jira', 'notionapi', 'quireapi', 'businessmapapi'];
 
-const LABEL_SYNC_SOURCES = ['linearapi', 'youtrackapi', 'focalboardapi', 'zenkit', 'azuredevopsapi', 'planeapi', 'vikunjaapi', 'jira', 'openproject', 'mstodo', 'planka', 'notionapi', 'teamworkapi', 'redmineapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'];
-const COMMENT_SYNC_SOURCES = ['youtrackapi', 'focalboardapi', 'basecamp', 'fizzyapi', 'businessmapapi', 'quireapi', 'meistertaskapi', 'teams', 'vikunjaapi', 'planka', 'taiga', 'todoistapi', 'openproject', 'redmineapi', 'jira'];
+const LABEL_SYNC_SOURCES = ['kanboard', 'linearapi', 'youtrackapi', 'focalboardapi', 'zenkit', 'azuredevopsapi', 'planeapi', 'vikunjaapi', 'jira', 'openproject', 'mstodo', 'planka', 'notionapi', 'teamworkapi', 'redmineapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'];
+const COMMENT_SYNC_SOURCES = ['kanboard', 'youtrackapi', 'focalboardapi', 'basecamp', 'fizzyapi', 'businessmapapi', 'quireapi', 'meistertaskapi', 'teams', 'vikunjaapi', 'planka', 'taiga', 'todoistapi', 'openproject', 'redmineapi', 'jira'];
 const SUBTASK_SYNC_SOURCES = ['tasksorgcaldav', 'zenkit', 'azuredevopsapi', 'onenote', 'planeapi', 'vikunjaapi', 'taiga', 'asana', 'openproject', 'jira', 'clickupapi', 'linearapi', 'redmineapi', 'todoistapi', 'googletasks', 'wrikeapi', 'mondayapi', 'teamworkapi', 'quireapi', 'meistertaskapi', 'businessmapapi'];
 
 const SOURCE_PLANNING = {
@@ -200,7 +200,7 @@ function listSyncFields(type) {
   if (type === 'teamworkapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'subtasks', 'estimate', 'labels', 'teamworkPeople'];
   if (type === 'azuredevopsapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'spentTime', 'labels', 'subtasks'];
   if (type === 'ticktickapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete'];
-  if (type === 'kanboard') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'kanboardPeople'];
+  if (type === 'kanboard') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'spentTime', 'labels', 'comments', 'checklists', 'custom-fields', 'kanboardPeople'];
   if (type === 'deck') return ['title', 'description', 'dueDate', 'dueComplete', 'deckPeople'];
   if (type === 'planeapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'labels', 'subtasks', 'planePeople'];
   if (type === 'vikunjaapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'labels', 'subtasks', 'dependencies', 'comments'];

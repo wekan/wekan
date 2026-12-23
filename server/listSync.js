@@ -1091,6 +1091,35 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const dependencies = DEPENDENCY_SYNC_SOURCES.includes(source.type) && source.fields?.includes('dependencies');
     const subtasks = syncSourceSubtasks;
     const steps = [];
+    if (source.type === 'kanboard' && source.fields?.includes('custom-fields')) {
+      steps.push(['kanboardFieldsUpdated', async () => {
+        const { kanboardFieldChanges } = require('/models/lib/kanboardFieldSync');
+        const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
+        const definitions = new Map((await CustomFields.find({ boardIds: list.boardId }).fetchAsync())
+          .map(field => [field._id, field]));
+        const tasks = new Map(parsed.tasks.map(task => [String(task.externalId), task]));
+        const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
+          syncSourceType: 'kanboard', archived: false, deletedAt: null, ...scopedCards };
+        const cards = await Cards.find(scope, { transform: null, fields: { syncExternalId: 1, 'syncLastSource.kanboardFields': 1, customFields: 1 } }).fetchAsync();
+        let updated = 0;
+        for (const card of cards) {
+          const changes = kanboardFieldChanges(card, tasks.get(card.syncExternalId), definitions);
+          if (!changes) continue;
+          await assertCurrent();
+          const selector = { ...scope, _id: card._id, syncExternalId: card.syncExternalId,
+            ...exactFieldSelector(card, ['customFields']),
+            'syncLastSource.kanboardFields': { $eq: card.syncLastSource.kanboardFields } };
+          // As in the text merge, compare the exact server snapshot. The
+          // normal driver still checks the actor's field write permissions.
+          const updateCount = await fieldReadContext.exit(() =>
+            Cards.updateAsync(selector, { $set: changes }, SYNC_TEXT_WRITE_OPTIONS));
+          if (!updateCount) throw new Error('The synced card changed.');
+          updated++;
+          scopedUpdates?.add(card._id);
+        }
+        return updated;
+      }, 'Kanboard custom fields did not finish. Retry Sync.']);
+    }
     if (hierarchySelected) {
       steps.push(['hierarchyFieldsRefreshed', async () => {
         await assertHierarchyAccess();

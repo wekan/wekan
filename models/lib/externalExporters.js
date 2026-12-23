@@ -19,7 +19,7 @@ const { isImportedPersonField, rewriteMentionsInText } = require('./importExport
 const { buildCustomFieldsWD } = require('./customFieldsWD');
 const { notDeleted } = require('./softDelete');
 // Formats that export the archived cards and lists as well (collect below).
-const ARCHIVED_FORMATS = new Set(['trello', 'trellozip']);
+const ARCHIVED_FORMATS = new Set(['trello', 'trellozip', 'kanboard']);
 // Formats that list each card's attachments (the Trello .zip carries the files).
 const ATTACHMENT_FORMATS = new Set(['trellozip']);
 
@@ -656,7 +656,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       ? { jiraProjectCategory: board.jiraProjectCategory } : {}),
     ...(jiraArchivedSnapshotLists.length ? { jiraArchivedSnapshotLists } : {}),
     ...(jiraLocalSprintIds.length ? { jiraLocalSprintIds } : {}),
-    ...(['jira', 'openproject'].includes(format) && !cardSelector && want('description') && typeof board.description === 'string'
+    ...(['jira', 'openproject', 'kanboard'].includes(format) && !cardSelector && want('description') && typeof board.description === 'string'
       ? { projectDescription: anonymized ? rewriteMentionsInText(board.description, anonymized.byUsername) : board.description } : {}),
     ...(openProjectChoiceCatalogs.length ? { openProjectChoiceCatalogs } : {}),
     ...(portableDropdownCatalogs.length ? { portableDropdownCatalogs } : {}),
@@ -707,17 +707,24 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
   let jiraProjectComponents;
   let openProjectChoiceCatalogs;
   let ids;
-  let scopedOutlineLists;
+  let scopedOutlineLists, scopedLanes;
   // The board's, lists' and swimlanes' titles pass the boundary as the cards
   // do, on every page as in buildExternalExport below.
   const safeTitle = doc => (doc && typeof doc.title === 'string'
     ? Object.assign(Object.create(Object.getPrototypeOf(doc)), doc, { title: secureTransfer(doc.title, context) }) : doc);
   const safeParts = collected => ({ board: safeTitle(collected.board),
     lists: (collected.lists || []).filter(list => !scopedOutlineLists || scopedOutlineLists.has(list._id)).map(safeTitle),
-    swimlanes: (collected.swimlanes || []).map(safeTitle) });
+    swimlanes: (collected.swimlanes || []).filter(lane => !scopedLanes || scopedLanes.has(lane._id)).map(safeTitle) });
   if (options.paged) {
     const light = await collect(boardId, fields, format, null, true, options.cardSelector);
     all = secureTransfer(light.items, context);
+    if (options.cardSelector && format === 'kanboard') {
+      scopedOutlineLists = new Set(all.map(item => item.listId));
+      if (options.cardSelector.listId) scopedOutlineLists.add(options.cardSelector.listId);
+      const lanes = new Set(all.map(item => item.swimlaneId));
+      if (options.cardSelector.swimlaneId) lanes.add(options.cardSelector.swimlaneId);
+      scopedLanes = lanes;
+    }
     if (options.cardSelector && options.byList === 'lists') {
       scopedOutlineLists = new Set(all.map(item => item.listId));
       if (options.cardSelector.listId) scopedOutlineLists.add(options.cardSelector.listId);
@@ -744,7 +751,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
     else if (options.byList) all = paging.byFirstListOrder(all, item => item.listTitle || '');
     ids = all.map(item => item.cardId);
   } else {
-    const query = { boardId, archived: false };
+    const query = format === 'kanboard' ? notDeleted({ boardId }) : { boardId, archived: false };
     const selector = options.cardSelector ? { $and: [query, options.cardSelector] } : query;
     ids = (await ReactiveCache.getCards(selector, { sort: { sort: 1 }, fields: { _id: 1 } })).map(c => c._id);
   }

@@ -401,6 +401,7 @@ const PRE_FEATURE_MENU = [
   'board-view-time',
   'board-view-timeline',
   'hr',
+  'board-view-overview',
   'board-view-stats',
   'hr',
   'board-view-group-by-assignee',
@@ -485,7 +486,7 @@ test('the default order is the pre-feature menu order (525bcab1b), literally', (
   // (#3194), 36 before Email (#794) and Chat, 38 before Version Control,
   // 39 before Column sets (#211), 40 before the twelve reports of 2026-11-20,
   // 52 before Website, 53 before Shop.
-  assert.strictEqual(PRE_FEATURE_ORDER.length, 54);
+  assert.strictEqual(PRE_FEATURE_ORDER.length, 55);
   // The literal in the model is a list of its own, not a slice of the table
   // (negative: re-sorting BOARD_VIEWS must not be able to change the default).
   assert.match(bvsSrc, /const DEFAULT_BOARD_VIEW_ORDER = \[\n\s*'board-view-swimlanes',/);

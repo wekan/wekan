@@ -22,7 +22,7 @@ import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraWorklogStarted } from './jiraTimeEntries.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectCustomActionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
-import { kanboardRecurrenceOf, KANBOARD_ESTIMATE_FIELD, kanboardColorId } from './kanboardFields.js';
+import { kanboardExtraFields, kanboardRecurrenceOf, KANBOARD_ESTIMATE_FIELD, kanboardColorId } from './kanboardFields.js';
 import { formatMarkdownKanban } from './markdownKanbanFormat.js';
 import { formatLeo } from './leoOutlineFormat.js';
 import { formatTodoTxt } from './todoTxtFormat.js';
@@ -495,17 +495,22 @@ export const formatters = {
   }),
   // Kanboard: columns, swimlanes and tasks, the shape the Kanboard importer reads.
   // Tasks are numbered 1..n; parent cards and dependencies become task links.
-  kanboard: ({ board, lists, swimlanes, items }) => {
-    const links = kanboardTaskLinks(items);
+  kanboard: collected => {
+    const { board, lists, swimlanes, projectDescription } = collected;
+    const { items, all, offset } = pagingOf(collected);
+    const links = kanboardTaskLinks(all);
     return {
-      board: { name: board.title },
+      board: { name: board.title, ...(projectDescription ? { description: projectDescription } : {}) },
       columns: lists.map(l => ({ title: l.title,
+        ...(l.policy ? { description: l.policy } : {}),
         ...(l.wipLimit?.enabled && !l.wipLimit.soft && Number.isSafeInteger(l.wipLimit.value) && l.wipLimit.value > 0
           ? { task_limit: l.wipLimit.value } : {}),
       })),
       swimlanes: swimlanes.map(s => ({ name: s.title })),
       tasks: items.map((i, index) => ({
-        id: index + 1,
+        id: offset + index + 1,
+        ...kanboardExtraFields(i),
+        ...(i.attachmentRefs?.length ? { wekanAttachments: i.attachmentRefs } : {}),
         title: i.title,
         description: i.description,
         column_name: i.listTitle,
@@ -520,7 +525,7 @@ export const formatters = {
         ...(checklistItems(i).length ? { subtasks: checklistItems(i).map(x => ({ title: x.title, status: x.done ? 2 : 0 })) } : {}),
         ...(list(i.comments).length ? { comments: i.comments.map(c => ({
           comment: c.text, username: c.author, date_creation: c.date })) } : {}),
-        ...(links[index].length ? { links: links[index] } : {}),
+        ...(links[offset + index].length ? { links: links[offset + index] } : {}),
         // What parseKanboard reads back: spent time, recurrence, and the
         // estimate, score and reference custom fields.
         ...(Number(i.spentTime) > 0 ? { time_spent: Number(i.spentTime) } : {}),

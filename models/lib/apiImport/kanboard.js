@@ -120,16 +120,16 @@ export async function listSyncKanboardColumns(credentials, project, request) {
 
 export async function fetchForSync(credentials, target, request, fields) {
   const { projectId, columnId } = syncTarget(target);
-  return fetchProject(credentials, projectId, request, fields?.includes('kanboardPeople'), columnId);
+  return fetchProject(credentials, projectId, request, { people: fields?.includes('kanboardPeople'), columnId, syncFields: fields || [] });
 }
 
-export async function fetch(credentials, id, request, { people = false } = {}) {
+export async function fetch(credentials, id, request, options = {}) {
   const projectId = idOf(id);
   if (!projectId) throw new Error('Choose a Kanboard project.');
-  return fetchProject(credentials, projectId, request, people);
+  return fetchProject(credentials, projectId, request, { people: options.people, importFields: options });
 }
 
-async function fetchProject(credentials, project_id, request, people, columnId) {
+async function fetchProject(credentials, project_id, request, { people, columnId, syncFields, importFields }) {
   const rpc = client(credentials, request);
   const scope = { project_id };
   const board = await confirmProject(rpc, project_id);
@@ -155,7 +155,81 @@ async function fetchProject(credentials, project_id, request, people, columnId) 
     ids.add(taskId);
   }
   const tasks = columnId ? projectTasks.filter(task => idOf(task.column_id) === columnId) : projectTasks;
-  return { board: { id: project_id, name: board.name }, columns, swimlanes, tasks,
+  const selected = field => syncFields ? syncFields.includes(field)
+    : !Array.isArray(importFields) || !importFields.length || importFields.includes(field);
+  const users = !syncFields && selected('people') && tasks.some(task => idOf(task.creator_id) || idOf(task.owner_id))
+    ? await rpc('getProjectUsers', scope) : {};
+  for (const task of tasks) {
+    if (typeof users?.[task.owner_id] === 'string') task.owner_name = users[task.owner_id];
+    if (typeof users?.[task.creator_id] === 'string') task.creator_name = users[task.creator_id];
+  }
+  const categories = selected('labels') || selected('custom-fields') ? await rpc('getAllCategories', scope) : [];
+  if (!Array.isArray(categories) || categories.some(row => !idOf(row?.id) || typeof row.name !== 'string' ||
+      (row.project_id !== undefined && idOf(row.project_id) !== project_id))) {
+    throw new Error('Invalid Kanboard categories.');
+  }
+  // Limit concurrent requests even when importing many thousands of tasks.
+  const reads = [
+    ['labels', 'tags', 'getTaskTags'],
+    ['checklists', 'subtasks', 'getAllSubtasks'],
+    ['comments', 'comments', 'getAllComments'],
+    ['description', 'external_links', 'getAllExternalTaskLinks'],
+    ...(!syncFields ? [
+      ['subtasks', 'links', 'getAllTaskLinks'],
+      ['attachments', 'files', 'getAllTaskFiles'],
+    ] : []),
+    ['custom-fields', 'metadata', 'getTaskMetadata'],
+  ].filter(([field]) => selected(field) || (field === 'subtasks' && selected('dependencies')));
+  let attachmentBudget = 16 * 1024 * 1024;
+  for (let offset = 0; offset < tasks.length && reads.length; offset += 6) {
+    await Promise.all(tasks.slice(offset, offset + 6).map(async task => {
+      const task_id = idOf(task.id);
+      for (const [, key, method] of reads) {
+        const rows = await rpc(method, { task_id });
+        if (key === 'tags' || key === 'metadata') {
+          if (!rows || typeof rows !== 'object' || Object.values(rows).some(value => typeof value !== 'string')) {
+            throw new Error('Invalid Kanboard ' + key + '.');
+          }
+        } else {
+          const seen = new Set();
+          for (const row of Array.isArray(rows) ? rows : [null]) {
+            const id = idOf(row?.id);
+            // Internal links point at the other task.
+            if (!id || seen.has(id) || (key !== 'links' && row.task_id !== undefined && idOf(row.task_id) !== task_id) ||
+                (key === 'subtasks' && (typeof row.title !== 'string' || !row.title.trim() || !['0', '1', '2'].includes(String(row.status)))) ||
+                (key === 'comments' && typeof row.comment !== 'string')) {
+              throw new Error('Invalid Kanboard ' + key + '.');
+            }
+            seen.add(id);
+          }
+        }
+        if (key === 'files') {
+          task.wekanAttachments = [];
+          task.files = [];
+          for (const file of rows) {
+            const size = idOf(file.size);
+            if (size && size <= attachmentBudget && idOf(file.task_id) === task_id &&
+                typeof file.name === 'string' && file.name.trim()) {
+              attachmentBudget -= size;
+              const blob = await rpc('downloadTaskFile', { file_id: idOf(file.id) });
+              if (typeof blob === 'string' && blob.length === 4 * Math.ceil(size / 3) &&
+                  Buffer.from(blob, 'base64').length === size && Buffer.from(blob, 'base64').toString('base64') === blob) {
+                task.wekanAttachments.push({ name: file.name, file: blob });
+                continue;
+              }
+            }
+            task.files.push({ name: file.name, size: file.size });
+          }
+        } else {
+          task[key] = rows;
+        }
+      }
+    }));
+  }
+  if (!syncFields) tasks.sort((a, b) => Number(a.position) - Number(b.position));
+  return { board: { id: project_id, name: board.name,
+    ...(selected('description') && typeof board.description === 'string' ? { description: board.description } : {}) },
+    columns, swimlanes, categories, tasks,
     ...(people ? { memberSnapshots: await readKanboardMemberSnapshots(rpc, tasks) } : {}) };
 }
 

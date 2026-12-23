@@ -1509,6 +1509,23 @@ Meteor.methods({
     return { boardId: templateId, slug: template.slug, cardId };
   },
 
+  async boardOverviewLists(boardId) {
+    check(boardId, String);
+    const board = await ReactiveCache.getBoard(boardId);
+    if (!board || !board.isVisibleBy({ _id: this.userId })) throw new Meteor.Error('not-authorized');
+    const { notDeleted } = require('/models/lib/softDelete');
+    const lists = await ReactiveCache.getLists(notDeleted({ boardId, archived: false }), { sort: { sort: 1 } });
+    const counts = await Cards.rawCollection().aggregate([
+      { $match: notDeleted({ boardId, archived: false, ...assignedOnlyCardScope(board, this.userId) }) },
+      { $group: { _id: '$listId', count: { $sum: 1 } } },
+    ]).toArray();
+    const byList = new Map(counts.map(row => [row._id, row.count]));
+    return lists.map(list => ({
+      title: list.title, count: byList.get(list._id) || 0,
+      limit: list.wipLimit?.enabled ? list.wipLimit.value : null,
+    }));
+  },
+
   // Board status for the sidebar Status popup: accurate counts computed on the
   // server (so they are correct even in lazy mode, where the client's minimongo
   // only holds the visible card window), plus this board's effective card-loading

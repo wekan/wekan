@@ -185,7 +185,9 @@ test.beforeAll(async () => {
         }
         const results = {
           getAllProjects: [project], getProjectById: project,
-          getColumns: [{ id: '1', title: 'Doing' }], getAllSwimlanes: [],
+          getColumns: [{ id: '1', title: 'Doing' }], getAllCategories: [], getTaskTags: {}, getTaskMetadata: {}, getAllTaskFiles: [],
+          getAllSubtasks: [], getAllComments: [], getAllTaskLinks: [], getAllExternalTaskLinks: [],
+          getAllSwimlanes: [],
           getTask: kanboardTask, updateTask: true,
           getUser: params?.user_id === 20 ? kanboardMemberProfile ?? null : null,
           getAllTasks: Number(kanboardTask.is_active) === params?.status_id ? [kanboardTask] : [],

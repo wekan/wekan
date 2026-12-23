@@ -40,6 +40,7 @@ const VIEWS = [
   { view: 'board-view-multiboard-cal', jsClass: 'js-open-multiboard-cal-view', icon: 'fa-calendar-plus-o', template: 'multiboardCalendarView', helper: 'isViewMultiboardCalendar' },
   { view: 'board-view-time', jsClass: 'js-open-time-view', icon: 'fa-clock-o', template: 'timeView', helper: 'isViewTime' },
   { view: 'board-view-timeline', jsClass: 'js-open-timeline-view', icon: 'fa-history', template: 'timelineView', helper: 'isViewTimeline' },
+  { view: 'board-view-overview', jsClass: 'js-open-overview-view', icon: 'fa-eye' },
   { view: 'board-view-stats', jsClass: 'js-open-stats-view', icon: 'fa-pie-chart' },
   { view: 'board-view-group-by-assignee', jsClass: 'js-open-group-by-assignee-view', icon: 'fa-users', template: 'groupByAssigneeView', helper: 'isViewGroupByAssignee' },
   { view: 'board-view-gantt', jsClass: 'js-open-gantt-view', icon: 'fa-bar-chart' },
@@ -205,7 +206,8 @@ test('the anonymous-user fallback (no logged-in profile) accepts every view', ()
 
 test('every view has an English menu label', () => {
   VIEWS.forEach(v => {
-    assert.ok(typeof en[v.view] === 'string' && en[v.view].length > 0, `${v.view} has an en.i18n.json label`);
+    const { labelKey } = bvs.BOARD_VIEWS.find(entry => entry.view === v.view);
+    assert.ok(typeof en[labelKey] === 'string' && en[labelKey].length > 0, `${v.view} has an en.i18n.json label`);
   });
 });
 

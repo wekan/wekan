@@ -24,11 +24,13 @@ async function kanboardSyncFixture() {
       getMyProjects: [project],
       getProjectById: project,
       getColumns: columns,
+      getAllCategories: [], getTaskTags: {}, getTaskMetadata: {}, getAllTaskFiles: [],
+      getAllSubtasks: [], getAllComments: [], getAllTaskLinks: [], getAllExternalTaskLinks: [],
       getAllSwimlanes: [{ id: '1', name: 'Default' }, { id: '2', name: 'Operations' }],
       getAllTasks: params?.status_id === 1 ? tasks : [],
     };
     if (!Object.hasOwn(results, method) ||
-        (method !== 'getMyProjects' && params?.project_id !== 8)) return response.writeHead(400).end();
+        (method !== 'getMyProjects' && params?.project_id !== 8 && !tasks.some(task => Number(task.id) === params?.task_id))) return response.writeHead(400).end();
     response.writeHead(200, { 'Content-Type': 'application/json' });
     response.end(JSON.stringify({ jsonrpc: '2.0', id, result: results[method] }));
   });

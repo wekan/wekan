@@ -29,6 +29,7 @@ const BOARD_VIEWS = [
   { view: 'board-view-multiboard-cal', labelKey: 'board-view-multiboard-cal', icon: 'fa-calendar-plus-o', group: 'calendar' },
   { view: 'board-view-time', labelKey: 'board-view-time', icon: 'fa-clock-o', group: 'calendar' },
   { view: 'board-view-timeline', labelKey: 'board-view-timeline', icon: 'fa-history', group: 'calendar' },
+  { view: 'board-view-overview', labelKey: 'board-view-group-overview', icon: 'fa-eye', group: 'overview' },
   { view: 'board-view-stats', labelKey: 'board-view-stats', icon: 'fa-pie-chart', group: 'overview' },
   { view: 'board-view-group-by-assignee', labelKey: 'board-view-group-by-assignee', icon: 'fa-users', group: 'board' },
   { view: 'board-view-gantt', labelKey: 'board-view-gantt', icon: 'fa-bar-chart', group: 'calendar' },
@@ -128,6 +129,7 @@ const DEFAULT_BOARD_VIEW_ORDER = [
   'board-view-multiboard-cal',
   'board-view-time',
   'board-view-timeline',
+  'board-view-overview',
   'board-view-stats',
   'board-view-group-by-assignee',
   'board-view-gantt',
@@ -180,6 +182,7 @@ const DEFAULT_BOARD_VIEW_ORDER = [
 // own (Board Settings / Board View). A saved order that lacks only these is
 // the default order of its time, not a custom one (normalizeBoardViewOrder).
 const VIEWS_ADDED_LATER = ['board-view-calendar-mode', 'board-view-email', 'board-view-chat', 'board-view-version-control',
+  'board-view-overview',
   'board-view-column-sets',
   'board-view-created-resolved',
   'board-view-net-flow',

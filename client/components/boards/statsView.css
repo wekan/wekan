@@ -101,3 +101,29 @@
 .group-by-assignee-card-overtime {
   color: #d9534f;
 }
+
+.board-overview .overview-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.board-overview .overview-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 12px;
+}
+.board-overview .overview-list {
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 12px;
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.board-overview progress {
+  width: 100%;
+}
+.board-overview .overview-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

@@ -62,3 +62,32 @@ Template.statsView.helpers({
   memberCount() { return statsNum('members'); },
   customFieldCount() { return statsNum('customFields'); },
 });
+
+Template.boardOverviewView.onCreated(function() {
+  this.rows = new ReactiveVar(null);
+  this.failed = new ReactiveVar(false);
+  this.autorun(() => {
+    const boardId = Session.get('currentBoard');
+    this.rows.set(null);
+    this.failed.set(false);
+    if (!boardId) return;
+    Meteor.call('boardOverviewLists', boardId, (error, rows) => {
+      if (this.view.isDestroyed || Session.get('currentBoard') !== boardId) return;
+      this.failed.set(!!error);
+      if (!error) this.rows.set(rows);
+    });
+  });
+  this.autorun(() => {
+    const board = Utils.getCurrentBoard();
+    if (board?.showActivities) this.subscribe('activities', 'board', board._id, 10, true);
+  });
+});
+
+Template.boardOverviewView.helpers({
+  overviewBoard: () => Utils.getCurrentBoard(),
+  overviewLists: () => Template.instance().rows.get(),
+  overviewError: () => Template.instance().failed.get(),
+  recentActivities() {
+    return ReactiveCache.getActivities({ boardId: this._id }, { sort: { createdAt: -1 }, limit: 10 });
+  },
+});

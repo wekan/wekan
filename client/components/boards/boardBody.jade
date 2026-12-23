@@ -66,6 +66,8 @@ template(name="boardBody")
           +dhtmlxGanttView
         else if isViewTable
           +tableView
+        else if isViewOverview
+          +boardOverviewView
         else if isViewStats
           +statsView
         else if isViewTime
