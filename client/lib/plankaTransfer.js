@@ -6,7 +6,7 @@ export const plankaProgress = new ReactiveVar(null);
 let current;
 
 export function startPlankaTransfer(service) {
-  if (service !== 'kanboard') return;
+  if (!['planka', 'kanboard'].includes(service)) return;
   if (current) throw new Meteor.Error('import-in-progress');
   const id = Random.id();
   let pending = false;

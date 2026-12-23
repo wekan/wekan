@@ -403,6 +403,7 @@ class ScopedImporter {
 
     for (const [index, card] of cards.entries()) {
       await this.kanboardJob?.checkpoint();
+      await this.plankaTransfer?.checkpoint();
       const listId = this._listIdMap[card.listId] || fallbackListId;
       const swimlaneId = this._swimlaneIdMap[card.swimlaneId] || fallbackSwimlaneId;
       if (!listId || !swimlaneId) continue;
@@ -521,7 +522,10 @@ class ScopedImporter {
     if (this._externalSource === 'planka' && this.hasField('attachments') && this._doc.attachments?.length) {
       const { withPlankaFiles } = require('/models/lib/apiImport/planka');
       const { apiImportRequest } = require('/server/lib/apiImportRequest');
-      attachmentUrls = await withPlankaFiles(this._attachmentAuth, apiImportRequest, auth => this._importAttachments(auth));
+      const transfer = this.plankaTransfer;
+      const request = transfer ? transfer.request(apiImportRequest) : apiImportRequest;
+      attachmentUrls = await withPlankaFiles(this._attachmentAuth, request, auth => this._importAttachments({ ...auth, transfer }));
+      await transfer?.checkpoint();
     } else {
       attachmentUrls = await this._importAttachments();
     }
@@ -632,6 +636,7 @@ class ScopedImporter {
       }
     }
     for (const attachment of rows) {
+      await this.plankaTransfer?.checkpoint();
       const cardId = this._cardIdMap[attachment.cardId];
       if (!cardId) continue;
       try {
@@ -737,7 +742,7 @@ class ScopedImporter {
           if (uniqueName) urls[attachment.name] = url;
         }
       } catch (error) {
-        if (this.kanboardJob?.cancelled) throw error;
+        if (this.plankaTransfer?.cancelled || this.kanboardJob?.cancelled) throw error;
         // One unreadable attachment is not a reason to lose the rest.
         if (!this._externalSource) {
           console.warn('scoped import: could not import attachment',

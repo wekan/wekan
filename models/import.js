@@ -111,6 +111,9 @@ Meteor.methods({
     // List Sync setup. Credentials are never logged.
     check(data.attachmentAuth, Match.Maybe(Match.Where(isAttachmentAuthShape)));
     check(data.apiImportProject, Match.Optional(String));
+    check(data.plankaTransferId, Match.Optional(String));
+    check(data.plankaBatchId, Match.Optional(String));
+    check(data.plankaBatchKey, Match.Optional(String));
     check(data.kanboardOperation, Match.Optional(String));
     check(data.kanboardBatchKey, Match.Optional(String));
     check(data.apiImportUrl, Match.Optional(String));
@@ -965,6 +968,18 @@ Meteor.methods({
       const begin = () => ['planka', 'kanboard'].includes(importSource) && creator.importSyncSource && !Meteor.settings.public?.sandstorm
         ? require('/server/lib/apiBoardReimport').importApiBoard(creator, this.userId, importedBoard, create)
         : create();
+      if (importSource === 'planka' && (data.plankaTransferId || data.plankaBatchId)) {
+        const { run, lookup } = require('/server/lib/plankaTransfer');
+        const execute = async job => {
+          await job.checkpoint();
+          creator.plankaTransfer = job;
+          return begin();
+        };
+        if (data.plankaTransferId) return run(this, data.plankaTransferId, execute);
+        const batch = lookup(this.userId, data.plankaBatchId);
+        if (!batch?.batchKey || batch.batchKey !== data.plankaBatchKey) throw new Meteor.Error('error-notAuthorized');
+        return execute(batch);
+      }
       const operation = creator.importSyncSource?.type === 'kanboard' && data.kanboardOperation;
       let boardId;
       if (operation) {
@@ -1097,6 +1112,12 @@ Meteor.methods({
     if (transferId && scopedDoc.externalSource === 'kanboard' && scopedDoc !== safeDoc) {
       return require('/server/lib/kanboardOperation').run(this, transferId, job => {
         importer.kanboardJob = job;
+        return importer.run();
+      });
+    }
+    if (transferId && scopedDoc.externalSource === 'planka' && scopedDoc !== safeDoc) {
+      return require('/server/lib/plankaTransfer').run(this, transferId, job => {
+        importer.plankaTransfer = job;
         return importer.run();
       });
     }

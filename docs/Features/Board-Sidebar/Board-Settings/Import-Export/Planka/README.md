@@ -103,6 +103,34 @@ This applies to single and batch board imports with saved source IDs. Pasted
 JSON, scoped imports into a list or card, and Sandstorm board replacement
 follow their own import flows.
 
+### Pause, retry or cancel an import
+
+Keep the import page open. During a Planka API import the progress panel
+shows the current card, file and byte count when available. If a connection
+times out or drops, WeKan retries the interrupted request after 2, 5 and 10
+seconds. The panel shows the attempt and a countdown. After three unsuccessful
+retries, the import pauses for your decision.
+
+- **Pause** stops the transfer and keeps the partial file. A database write
+  already in progress may finish.
+- **Resume** continues with the remaining records and bytes.
+- **Try again** skips the countdown or restarts retries after a pause.
+- **Cancel** stops the import and discards the unfinished file. Completed
+  records stay in WeKan. To finish a cancelled board import, fetch and
+  import the same Planka board again with the same WeKan account.
+
+WeKan requests the remaining bytes with an HTTP range. If the server sends
+the whole file again, WeKan checks the prefix against the bytes already
+written before appending the rest. A changed prefix or invalid range fails
+that file. Completed files are left alone. In a Docker test Planka 2.3.1
+returned the entire file with HTTP 200 after an interruption. This can
+repeat network traffic even though WeKan only appends missing bytes.
+
+Pause and byte-level resume apply to a live import. A pause expires after
+30 minutes. A server restart loses the live transfer. Repeating an import
+into an individual list or card can create duplicates, so use **Resume**
+for a paused scoped import.
+
 ### Large files and background images
 
 WeKan streams each file directly from the configured Planka server to storage.
@@ -193,7 +221,7 @@ The limits and conversions of this format, from its own code:
 
 The numbers every import has, this one included:
 
-- **For imports without streamed files**, the time limit is `WEKAN_IMPORT_TIMEOUT_MS` (default 120,000
+- **For noninteractive imports without streamed files**, the time limit is `WEKAN_IMPORT_TIMEOUT_MS` (default 120,000
   ms, two minutes; 0 turns the deadline off) plus 500 ms for each record of the
   file. A record is an item of a top-level array, a line of a text file, or the
   items of all top-level arrays of an object added together

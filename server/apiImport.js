@@ -191,6 +191,13 @@ Meteor.methods({
     return require('/server/lib/kanboardOperation').lookup(this.userId, id)?.control(action) || null;
   },
 
+  plankaTransferControl(id, action) {
+    check(id, String);
+    check(action, Match.OneOf('status', 'pause', 'resume', 'retry', 'cancel'));
+    const job = require('/server/lib/plankaTransfer').lookup(this.userId, id);
+    return job?.control(action) || null;
+  },
+
   async apiImportList(service, credentials, transferId) {
     check(transferId, Match.Optional(String));
     check(service, String);
@@ -201,7 +208,10 @@ Meteor.methods({
         return await require('/server/lib/kanboardOperation').run(this, transferId, async job =>
           apiProjectChoices(await CLIENTS[service].list(clean, kanboardRequest(job))));
       }
-      const items = await CLIENTS[service].list(clean, apiImportRequest);
+      const items = service === 'planka' && transferId
+        ? await require('/server/lib/plankaTransfer').run(this, transferId,
+          job => planka.list(clean, job.request(apiImportRequest)))
+        : await CLIENTS[service].list(clean, apiImportRequest);
       return apiProjectChoices(items);
     } catch (error) { throw failure(error); }
   },
@@ -220,10 +230,12 @@ Meteor.methods({
       throw new Meteor.Error('api-import-failed', 'Choose what to import.');
     }
 
+    let transfer;
     const importProjects = async (fetchProject, plankaToken, job) => {
       const result = [];
       for (const id of new Set(ids)) {
         await job?.checkpoint();
+        await transfer?.checkpoint();
         try {
           let document;
           let checkpointId;
@@ -254,6 +266,7 @@ Meteor.methods({
           const importSource = boardApiImportService(service)?.importSource || service;
           const boardId = await Meteor.callAsync('importBoard', pruneImportDocument(document, fields),
             { membersMapping: {}, membersMode, importFields: fields, apiImportProject: id,
+              ...(transfer ? { plankaBatchId: transferId, plankaBatchKey: transfer.batchKey } : {}),
               ...(['planka', 'kanboard'].includes(service) ? { apiImportUrl: clean.url } : { attachmentAuth: clean }),
               ...(job ? { kanboardOperation: transferId, kanboardBatchKey: job.batchKey } : {}),
               ...(service === 'kanboard' && document.tasks?.some(task => task.kanboardFiles?.length)
@@ -279,6 +292,11 @@ Meteor.methods({
     };
     if (service === 'planka') {
       try {
+        if (transferId) return await require('/server/lib/plankaTransfer').run(this, transferId, job => {
+          transfer = job;
+          transfer.batchKey = require('node:crypto').randomUUID();
+          return planka.withBoardSession(clean, job.request(apiImportRequest), importProjects);
+        });
         return await planka.withBoardSession(clean, apiImportRequest, importProjects);
       } catch (error) { throw failure(error); }
     }
@@ -797,6 +815,8 @@ Meteor.methods({
     }
     if (!id || id.length > MAX_ID_LENGTH) throw new Meteor.Error('api-import-failed', 'Choose what to import.');
     try {
+      if (service === 'planka' && transferId) return await require('/server/lib/plankaTransfer').run(this, transferId,
+        job => planka.fetch(clean, id, job.request(apiImportRequest)));
       if (service === 'kanboard' && transferId) {
         return await require('/server/lib/kanboardOperation').run(this, transferId, job =>
           CLIENTS[service].fetch(clean, id, kanboardRequest(job), fields));
@@ -806,6 +826,7 @@ Meteor.methods({
   },
 });
 
+DDPRateLimiter.addRule({ type: 'method', name: 'plankaTransferControl', connectionId: () => true }, 120, 60000);
 DDPRateLimiter.addRule({ type: 'method', name: 'kanboardImportControl', connectionId: () => true }, 120, 60000);
 
 // Each call makes requests to another site with the member's credentials.

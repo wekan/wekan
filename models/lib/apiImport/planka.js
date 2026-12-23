@@ -441,7 +441,7 @@ export async function downloadPlankaFile(auth, file, request) {
   if (url.username || url.password || url.search || url.hash) return { lost: 'invalid Planka address' };
   return readWithBackoff(() => request(
     url.href.replace(/\/+$/, '') + '/attachments/' + id + '/download/file',
-    { size: file.size, expectedType: file.type, headers: { Cookie: 'accessToken=' + encodeURIComponent(auth.token) } },
+    { transfer: auth.transfer, name: file.name, size: file.size, expectedType: file.type, headers: { Cookie: 'accessToken=' + encodeURIComponent(auth.token) } },
   ));
 }
 

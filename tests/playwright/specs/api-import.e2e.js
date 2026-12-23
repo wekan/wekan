@@ -3330,3 +3330,77 @@ test('Planka repeat import fills missing files and card details without duplicat
     if (boardId) db.cleanup({ boardIds: [boardId] });
   }
 });
+
+test('Planka interrupted downloads resume at the next byte and cancellation keeps completed records', async ({ loggedInPage: page }) => {
+  test.setTimeout(120000);
+  const requests = [];
+  let lists = 0;
+  let finish = false;
+  const server = http.createServer((req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    const json = data => res.end(JSON.stringify(data));
+    if (req.url === '/api/access-tokens') return json({ item: 'test-session' });
+    if (req.url === '/api/access-tokens/me') return json({});
+    if (req.url === '/api/projects') {
+      if (!lists++) { res.writeHead(504); return res.end(); }
+      return json({ items: [], included: { boards: [{ id: 'B', name: 'Interrupted' }] } });
+    }
+    if (req.url === '/api/boards/B/actions') return json({ items: [] });
+    if (req.url === '/api/boards/B') return json({ item: { id: 'B', name: 'Interrupted' }, included: {
+      lists: [{ id: 'L', name: 'Todo' }], taskLists: [], tasks: [],
+      cards: [{ id: 'C', listId: 'L', name: 'Transfer', commentsTotal: 0 }],
+      attachments: ['first', 'second'].map(id => ({ id, cardId: 'C', name: id + '.txt', type: 'file', data: { size: 6 } })),
+    } });
+    const file = req.url.match(/^\/attachments\/(first|second)\/download\/file$/);
+    if (!file) { res.writeHead(404); return res.end(); }
+    requests.push([file[1], req.headers.range]);
+    res.setHeader('Content-Type', 'text/plain');
+    if (finish) return res.end('abcdef');
+    if (req.headers.range === 'bytes=3-') {
+      res.writeHead(206, { 'Content-Range': 'bytes 3-5/6' });
+      if (file[1] === 'second') return res.write('d');
+      return res.end('def');
+    }
+    res.writeHead(200, { 'Content-Length': 6 });
+    res.write('abc');
+    if (requests.length === 1) setTimeout(() => res.destroy(), 400);
+    // Otherwise stall until Pause or Cancel aborts the request.
+  });
+  const url = await listenReachable(server);
+  let boardId;
+  try {
+    await navigateInApp(page, '/import/planka');
+    await page.locator('#api-import-url').fill(url);
+    await page.locator('#api-import-username').fill('reader');
+    await page.locator('#api-import-password').fill('fixture');
+    await page.locator('.js-api-import-list').click();
+    await expect(page.locator('.js-planka-retry')).toBeVisible();
+    await page.locator('.js-api-import-item').selectOption('B');
+    expect(lists).toBe(2);
+    await page.locator('.js-api-import-projects').click();
+    await page.locator('.js-planka-retry').click();
+    await expect(page.locator('.js-planka-transfer')).toContainText('second.txt');
+    await page.locator('.js-planka-pause').click();
+    await expect(page.locator('.js-planka-resume')).toBeVisible();
+    expect(requests).toEqual([['first', undefined], ['first', 'bytes=3-'], ['second', undefined]]);
+    const file = db.findOne('attachments', { 'meta.plankaId': 'first', name: 'first.txt' });
+    boardId = file.meta.boardId;
+    expect(file.size).toBe(6);
+    await page.locator('.js-planka-resume').click();
+    await expect.poll(() => requests.at(-1)).toEqual(['second', 'bytes=3-']);
+    await page.locator('.js-planka-cancel').click();
+    await expect(page.locator('.js-planka-transfer')).toHaveCount(0);
+    finish = true;
+    await page.locator('#api-import-password').fill('fixture');
+    await page.locator('.js-api-import-projects').click();
+    await expect(page.locator('.js-import-many-open-board')).toBeVisible();
+    expect(requests.at(-1)).toEqual(['second', undefined]);
+    expect(requests).toHaveLength(5);
+    expect(db.find('cards', { boardId })).toHaveLength(1);
+    expect(db.find('attachments', { 'meta.boardId': boardId })).toHaveLength(2);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+    if (boardId) db.cleanup({ boardIds: [boardId] });
+  }
+});

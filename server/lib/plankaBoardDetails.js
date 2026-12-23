@@ -43,6 +43,7 @@ export async function finishPlankaBoard(creator, data, board, ids, items, links,
   }
   let skipped = 0;
   for (const action of data.activities || []) {
+    await creator.plankaTransfer?.checkpoint();
     const cardId = ids.get(action.card);
     const fields = activityFields(action, creator.lists, creator.members, items, cardId);
     if (!fields || !cardId) { skipped++; continue; }
@@ -60,6 +61,7 @@ export async function finishPlankaBoard(creator, data, board, ids, items, links,
     const url = new URL(auth.url);
     if (url.username || url.password || url.search || url.hash || !/^https?:$/.test(url.protocol)) throw new Error();
     const download = await streamPlankaFile(url.href.replace(/\/+$/, '') + path, {
+      transfer: auth.transfer, name: path.split('/').pop(),
       headers: { Cookie: 'accessToken=' + encodeURIComponent(auth.token) },
     });
     if (!/^image\/(png|jpeg|webp|gif)$/i.test(download.type)) {

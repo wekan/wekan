@@ -309,8 +309,10 @@ export class KanboardCreator {
         (board.board?.background || board.tasks.some(task => task.attachments?.some(file => !file.link)))) {
       const { withPlankaFiles } = require('/models/lib/apiImport/planka');
       const { apiImportRequest } = require('/server/lib/apiImportRequest');
-      await withPlankaFiles(attachmentAuth.get(this), apiImportRequest, async auth => {
-        attachmentAuth.set(this, auth);
+      const transfer = this.plankaTransfer;
+      const request = transfer ? transfer.request(apiImportRequest) : apiImportRequest;
+      await withPlankaFiles(attachmentAuth.get(this), request, async auth => {
+        attachmentAuth.set(this, { ...auth, transfer });
         try { await this.writeCards(board, boardId); }
         finally { attachmentAuth.delete(this); }
       });
@@ -332,6 +334,10 @@ export class KanboardCreator {
       if (this.kanboardJob) {
         Object.assign(this.kanboardJob, { card: index + 1, cards: tasks.length });
         await this.kanboardJob.checkpoint();
+      }
+      if (this.plankaTransfer) {
+        Object.assign(this.plankaTransfer, { card: index + 1, cards: tasks.length, file: null, bytes: 0, attempt: 0 });
+        await this.plankaTransfer.checkpoint();
       }
       const task = tasks[index];
       const columnName = task.column_name || task.column || this._columnNames(data)[0];
@@ -523,6 +529,7 @@ export class KanboardCreator {
       }
     }
     for (const att of attachments) {
+      await this.plankaTransfer?.checkpoint();
       if (this.importAborted) throw new Meteor.Error('import-aborted');
       await this.kanboardJob?.checkpoint();
       const lost = reason => this.losses.push({ path: `/tasks/${index}/attachments`, reason: `${att.name || 'attachment'}: ${reason}` });
@@ -717,9 +724,10 @@ export class KanboardCreator {
     }
     try {
       await this.createCards(board, boardId);
+      await this.plankaTransfer?.checkpoint();
     } catch (error) {
       // Keep completed data eligible for the normal missing-only reimport.
-      if (this.kanboardJob?.cancelled) return boardId;
+      if (this.plankaTransfer?.cancelled || this.kanboardJob?.cancelled) return boardId;
       throw error;
     }
     await this.createScrumPlanning(board, boardId);

@@ -116,3 +116,18 @@ test('all four menus open the shared transfer forms and their applicable Sync se
     if (scope !== 'Board') assert.ok(exportBody.includes(scope.toLowerCase() + 'Id=_id'));
   }
 });
+
+test('scoped Planka people preview has no transfer to finish', async () => {
+  const calls = [];
+  const load = new Function('Meteor', 'startPlankaTransfer',
+    section('function importJsonDocument(', '// POST the archive') + '\nreturn importJsonDocument;');
+  const send = load({
+    call(...args) {
+      const done = args.pop();
+      calls.push(args);
+      done(null, []);
+    },
+  }, () => assert.fail('preview must not start a transfer'));
+  await send({ scopedApiSource: 'planka' }, {}, null, { preview: true }, []);
+  assert.equal(calls[0].length, 6);
+});
