@@ -18,7 +18,7 @@ export function operatorAllowedImportHost(url, env = process.env) {
   return allowed.length > 0 && allowed.includes(new URL(url).hostname.toLowerCase());
 }
 
-export async function apiImportRequest(url, { method = 'GET', headers = {}, body, emptyStatus, binary = false, pagination = false, jsonPatch = false, inspectBinaryRedirect = false, xmlReport = false, calendarCreate = false, multipartBoundary, allowPrivateHost = operatorAllowedImportHost } = {}) {
+export async function apiImportRequest(url, { method = 'GET', signal, headers = {}, body, emptyStatus, binary = false, pagination = false, jsonPatch = false, inspectBinaryRedirect = false, xmlReport = false, calendarCreate = false, multipartBoundary, allowPrivateHost = operatorAllowedImportHost } = {}) {
   const origin = new URL(url).origin;
   const multipart = multipartBoundary !== undefined;
   if (multipart && (typeof multipartBoundary !== 'string' || !/^[a-zA-Z0-9-]{1,70}$/.test(multipartBoundary) ||
@@ -39,7 +39,7 @@ export async function apiImportRequest(url, { method = 'GET', headers = {}, body
   const inspectRedirect = binary && inspectBinaryRedirect && method === 'GET' && privateHost;
   try {
     if (privateHost) {
-      response = await fetch(url, { method, redirect: inspectRedirect ? 'manual' : 'error', signal: AbortSignal.timeout(TIMEOUT_MS),
+      response = await fetch(url, { method, redirect: inspectRedirect ? 'manual' : 'error', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]) : AbortSignal.timeout(TIMEOUT_MS),
         headers: { Accept: binary ? '*/*' : 'application/json', ...headers, ...(payload === undefined ? {} : { 'Content-Type': contentType }) },
         ...(payload === undefined ? {} : { body: payload }) });
       const length = Number(response.headers.get('content-length'));
@@ -48,6 +48,7 @@ export async function apiImportRequest(url, { method = 'GET', headers = {}, body
       // A self-hosted import can resolve privately by design. Keep the
       // refusal and audit event without disabling the importer (#7061).
       blocksAccount: false,
+      ...(signal ? { signal } : {}),
       method,
       headers: { Accept: binary ? '*/*' : 'application/json', ...headers,
         ...(payload === undefined ? {} : { 'Content-Type': contentType, 'Content-Length': String(Buffer.byteLength(payload)) }) },
@@ -58,6 +59,10 @@ export async function apiImportRequest(url, { method = 'GET', headers = {}, body
     const failed = new Error(/^SSRF_GUARD: Blocked IP/.test(error?.message)
       ? `${origin} is blocked. Ask the administrator to check API_IMPORT_ALLOWED_PRIVATE_HOSTS for this trusted service.`
       : /^SSRF_GUARD:/.test(error && error.message) ? `${origin} is not an address WeKan may reach` : `${origin} could not be reached`);
+    if (/timed out|exceeded total deadline/i.test(error?.message) || error?.name === 'TimeoutError' ||
+        ['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EAI_AGAIN', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_SOCKET'].includes(error?.code || error?.cause?.code)) {
+      failed.transient = true;
+    }
     failed.status = 0;
     throw failed;
   }
@@ -68,7 +73,7 @@ export async function apiImportRequest(url, { method = 'GET', headers = {}, body
   if (!response.ok) {
     const error = new Error(`${origin} answered HTTP ${response.status}`);
     error.status = response.status;
-    if (response.status === 429 || response.status === 409) {
+    if ([429, 409, 503].includes(response.status)) {
       const after = response.headers?.get?.('retry-after')?.trim();
       if (after) {
         const ms = /^\d+$/.test(after) ? Number(after) * 1000 : Date.parse(after) - Date.now();
@@ -110,7 +115,12 @@ export async function apiImportRequest(url, { method = 'GET', headers = {}, body
     };
     return { data, totalPages: numberHeader('x-pagination-total-pages'),
       resultCount: numberHeader('x-pagination-result-count') };
-  } catch { throw new Error(`${origin} did not answer with JSON`); }
+  } catch (error) {
+    if (error?.name === 'TimeoutError' || error?.cause?.code === 'UND_ERR_SOCKET') {
+      throw Object.assign(new Error('API response interrupted'), { transient: true });
+    }
+    throw new Error(`${origin} did not answer with JSON`);
+  }
 }
 
 export default apiImportRequest;

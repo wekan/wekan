@@ -1,3 +1,4 @@
+import { startPlankaTransfer, plankaProgress, controlPlankaTransfer } from '/client/lib/plankaTransfer';
 import { restoreNotionImportProgress, saveNotionImportProgress } from '/client/lib/notionImportRecovery';
 import { mergeNotionImportBatch, nextNotionImportCursor } from '/models/lib/notionImportBatches';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -692,7 +693,10 @@ Template.import.onCreated(function () {
     // seconds a megabyte on top of the usual deadline.
     const uploadMs = this.upload ? Math.ceil((this.upload.size || 0) / (1024 * 1024)) * 2000 : 0;
     const timeoutMs = importDeadlineFor(parseInt(window.WEKAN_IMPORT_TIMEOUT_MS, 10) || 120000, importDocument, this.importSource);
-    const watchdog = timeoutMs && Meteor.setTimeout(() => {
+    if (['planka', 'kanboard'].includes(this.importSource) && plankaProgress.get()) return;
+    const transfer = this.importSource === 'kanboard' && !this.syncProject
+      ? null : startPlankaTransfer(this.importSource);
+    const watchdog = !transfer && timeoutMs && Meteor.setTimeout(() => {
       if (settled) return;
       settled = true;
       this.setError('import-timeout');
@@ -708,10 +712,13 @@ Template.import.onCreated(function () {
       // the Scrum planning external parsers find (models/kanboardCreator.js).
       { membersMapping: mappingById, importFields: selectedFields(), membersMode: this.membersMode || 'map', ...csvMappingData(this),
         ...attachmentAuthData(this), ...uploadData(this),
+        ...(transfer?.service === 'kanboard' ? { kanboardOperation: transfer.id }
+          : transfer ? { plankaTransferId: transfer.id } : {}),
         ...(splitByProject(this.importSource) ? { splitBy: 'swimlane' } : {}) },
       this.importSource,
       Session.get('fromBoard'),
       (err, res) => {
+        transfer?.finish();
         if (settled) return; // already timed out
         settled = true;
         Meteor.clearTimeout(watchdog);
@@ -1529,6 +1536,16 @@ Template.importGithubOrg.events({
 // fetched document is edited, replaced or sent to importBoard.
 const { apiImportService } = require('/models/lib/apiImportServices');
 
+Template.plankaTransfer.helpers({
+  transfer() { return plankaProgress.get(); },
+});
+Template.plankaTransfer.events({
+  'click .js-planka-pause'() { controlPlankaTransfer('pause'); },
+  'click .js-planka-resume'() { controlPlankaTransfer('resume'); },
+  'click .js-planka-retry'() { controlPlankaTransfer('retry'); },
+  'click .js-planka-cancel'() { controlPlankaTransfer('cancel'); },
+});
+
 Template.apiImportFetch.onCreated(function () {
   this.items = new ReactiveVar([]);
   this.busy = new ReactiveVar(false);
@@ -1563,7 +1580,9 @@ Template.apiImportFetch.events({
     event.preventDefault();
     tpl.busy.set(true);
     tpl.message.set('');
-    Meteor.call('apiImportList', Template.currentData().service, apiImportCredentials(tpl), (error, items) => {
+    const transfer = startPlankaTransfer(Template.currentData().service);
+    Meteor.call('apiImportList', Template.currentData().service, apiImportCredentials(tpl), ...(transfer ? [transfer.id] : []), (error, items) => {
+      transfer?.finish();
       if (tpl.view.isDestroyed) return;
       if (error) return apiImportFailed(tpl, error);
       tpl.busy.set(false);
@@ -1587,10 +1606,11 @@ Template.apiImportFetch.events({
     parent.manyResults.set(null);
     parent.manyProgress.set(TAPi18n.__('import-many-boards'));
     tpl.$('.js-api-import-field[type="password"]').val('');
+    const transfer = startPlankaTransfer(service);
     try {
       const result = await Meteor.applyAsync('apiImportProjects',
         [service, credentials, selected.map(option => option.value), selectedFields(), chosenMembersMode(true),
-          !!tpl.find('.js-api-import-remember-sync')?.checked],
+          !!tpl.find('.js-api-import-remember-sync')?.checked, ...(transfer ? [transfer.id] : [])],
         { noRetry: true, returnServerResultPromise: true });
       const names = new Map(selected.map(option => [option.value, option.text]));
       const completed = new Set(result.filter(row => row.ok).map(row => row.id));
@@ -1601,6 +1621,7 @@ Template.apiImportFetch.events({
     } catch (error) {
       apiImportFailed(tpl, error);
     } finally {
+      transfer?.finish();
       parent.manyProgress.set('');
       tpl.busy.set(false);
     }
@@ -1661,7 +1682,11 @@ Template.apiImportFetch.events({
       return undefined;
     };
     if (service !== 'notionapi') {
-      Meteor.call('apiImportFetch', service, credentials, id, fields, applyFetchedDocument);
+      const transfer = startPlankaTransfer(service);
+      Meteor.call('apiImportFetch', service, credentials, id, fields, ...(transfer ? [null, transfer.id] : []), (error, data) => {
+        transfer?.finish();
+        applyFetchedDocument(error, data);
+      });
       return;
     }
     const key = JSON.stringify([Meteor.userId(), id, fields]);

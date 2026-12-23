@@ -111,7 +111,7 @@ test('Planka waits on login and read limits, shares one batch session and logs o
   }), /interrupted/);
   assert.deepEqual(waits, [61000, 3000]);
   assert.deepEqual(calls, ['/api/access-tokens', '/api/access-tokens', '/api/boards/1',
-    '/api/boards/1', '/api/boards/2', '/api/access-tokens/me']);
+    '/api/boards/1', '/api/boards/1/actions', '/api/boards/2', '/api/boards/2/actions', '/api/access-tokens/me']);
   for (const [status, attempts] of [[401, 1], [403, 1], [409, 3], [429, 3]]) {
     let count = 0;
     await assert.rejects(ctx.fetchForSync(credentials, '1', async () => {

@@ -777,13 +777,13 @@ require('node:test').test('Planka keeps unused labels and task assignees and bud
 });
 
 require('node:test').test('repeat imports require the original importer and current board admin, and refuse ambiguity', async () => {
-  const code = require('node:fs').readFileSync(require.resolve('../server/lib/plankaReimport.js'), 'utf8')
+  const code = require('node:fs').readFileSync(require.resolve('../server/lib/apiBoardReimport.js'), 'utf8')
     .replace(/^import .*;$/gm, '').replace(/^export /gm, '');
   const source = { type: 'planka', url: credentials.url, projectKey: 'B' };
   const board = { _id: 'local', importRunId: 'run', hasAdmin: user => user !== 'former' };
   const candidates = [board];
-  const { importPlankaBoard, missingPlankaComments } = Function('require', 'Boards', 'ImportRuns', 'Meteor', 'CardComments',
-    code + '\nreturn { importPlankaBoard, missingPlankaComments };')(
+  const { importApiBoard, missingImportedComments } = Function('require', 'Boards', 'ImportRuns', 'Meteor', 'CardComments',
+    code + '\nreturn { importApiBoard, missingImportedComments };')(
     () => require('../models/lib/listSyncSourceIdentity.js'),
     { find: selector => {
       assert.equal(selector['importSyncSource.url'], source.url);
@@ -794,14 +794,14 @@ require('node:test').test('repeat imports require the original importer and curr
     { Error },
     { find: () => ({ fetchAsync: async () => [{ text: 'Older comment' }, { syncCommentId: 'planka:1', text: 'Local' }] }) },
   );
-  const run = user => importPlankaBoard({ importSyncSource: source, create() { return this.resumeBoard._id; } },
+  const run = user => importApiBoard({ importSyncSource: source, create() { return this.resumeBoard._id; } },
     user, {}, () => 'new');
   assert.equal(await run('former'), 'new');
   assert.equal(await run('other'), 'new');
   assert.equal(await run('owner'), 'local');
   candidates.push({ ...board, _id: 'second' });
   await assert.rejects(run('owner'), /ambiguous-planka-import/);
-  const added = await missingPlankaComments('local', 'card', [
+  const added = await missingImportedComments('local', 'card', [
     { text: 'Older comment', syncCommentId: 'planka:2' }, { text: 'Remote', syncCommentId: 'planka:1' },
     { text: 'Older comment', syncCommentId: 'planka:3' },
   ]);

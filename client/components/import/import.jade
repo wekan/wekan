@@ -1,4 +1,5 @@
 template(name="import")
+  +plankaTransfer
   .wrapper.import-page(class="{{#if importReport}}has-import-report{{/if}}")
     if error.get
       .warning {{_ error.get}}
@@ -399,3 +400,38 @@ template(name="apiImportFetch")
           button.primary.js-api-import-projects(type="button" disabled=busy) {{_ 'import-many-boards'}}
     if message
       p.quiet.js-api-import-message= message
+
+template(name="plankaTransfer")
+  with transfer
+    .planka-transfer.js-planka-transfer
+      div(role="status" aria-live="polite")
+        if kanboard
+          strong.js-kanboard-transfer Kanboard
+        else
+          strong Planka
+        if cancelled
+          |  · {{_ 'cancelled'}}
+        else if paused
+          |  · {{_ 'paused'}}
+        else if attempt
+          |  · {{_ 'app-try-reconnect'}} {{_ 'event-attempts'}} {{attempt}}
+        else
+          |  · {{_ 'loading'}}
+        if seconds
+          |  · {{seconds}} {{_ 'seconds'}}
+        if cards
+          |  · {{_ 'card'}} {{card}} / {{cards}}
+      if file
+        div {{file}} · {{bytes}} / {{size}}
+        if size
+          progress(value=bytes max=size)
+      unless cancelled
+        if paused
+          button.primary.js-planka-resume(type="button") {{_ 'move-progress-resume'}}
+        else
+          button.js-planka-pause(type="button") {{_ 'pause'}}
+        if manual
+          button.js-planka-retry(type="button") {{_ 'history-request-retry'}}
+        else if attempt
+          button.js-planka-retry(type="button") {{_ 'history-request-retry'}}
+        button.js-planka-cancel(type="button") {{_ 'cancel'}}

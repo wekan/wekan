@@ -43,6 +43,7 @@ template(name="exportScopeSelect")
   (EXPORT_FORMAT_GROUPS, exportScope.js); each entry says which scopes it
   applies to and whether it is a link or an action, and this lays them out.
 template(name="exportScopeBody")
+  +plankaTransfer
   .export-board-panes
     unless importedPeople.length
       .export-board-pane.export-board-pane-select

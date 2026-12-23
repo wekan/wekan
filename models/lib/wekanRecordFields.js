@@ -35,7 +35,7 @@ export const RECORDS = {
       importSyncStatus: SYNC, syncSource: SYNC, syncWriteBackError: SYNC,
     },
   },
-  swimlanes: { copied: ['height'], notCopied: { scrum: SCRUM, scrumRevision: SCRUM } },
+  swimlanes: { copied: ['height'], notCopied: { kanboardId: 'Kanboard import identity belongs to the source board', scrum: SCRUM, scrumRevision: SCRUM } },
   checklists: {
     copied: ['hideAllChecklistItems', 'hideCheckedChecklistItems', 'showChecklistAtMinicard', 'resetInterval'],
     notCopied: { plankaRemoteId: SYNC, plankaCreateStartedAt: SYNC, plankaSyncSourceKey: SYNC, plankaSyncSort: SYNC, plankaSyncTitle: SYNC },

@@ -53,7 +53,7 @@ async function main() {
   const kanboard = read('models/kanboardCreator.js');
   // The Scrum planning stage (GitLab, OpenProject, Asana) runs between, so
   // the report also carries what it could not keep.
-  assert.match(kanboard, /await this\.createCards\(board, boardId\);\s*await this\.createScrumPlanning\(board, boardId\);\s*await recordImportLosses\(\{/);
+  assert.match(kanboard, /await this\.createCards\(board, boardId\);[\s\S]*?await this\.createScrumPlanning\(board, boardId\);\s*await recordImportLosses\(\{/);
   assert.match(kanboard, /this\.losses\.push\(\.\.\.customFieldPlan\.unsupported\)/);
   assert.match(kanboard, /this\.losses\.push\(\.\.\.unsupported\)/);
   const jira = read('models/jiraCreator.js');

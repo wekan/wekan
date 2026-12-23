@@ -53,7 +53,7 @@ async function* decodeKanboardFile(body, size, binary) {
         (encoded.includes('=') && (!ended || total !== size))) throw invalid();
     yield bytes;
   }
-  if (total !== size) throw invalid();
+  if (total !== size) throw Object.assign(invalid(), { transient: binary || !ended });
   if (!binary) {
     if (!ended || pending) throw invalid();
     const envelope = JSON.parse(prefix + suffix);
@@ -61,7 +61,7 @@ async function* decodeKanboardFile(body, size, binary) {
   }
 }
 
-async function* download(credentials, file) {
+async function* download(credentials, file, job) {
   const { kanboardEndpoint } = require('/models/lib/apiImport/kanboard');
   const { operatorAllowedImportHost } = require('/server/lib/apiImportRequest');
   const { fetchSafe } = require('/server/lib/ssrfGuard');
@@ -73,38 +73,84 @@ async function* download(credentials, file) {
   // Allow for JSON escaping every slash. The decoder enforces the exact
   // decoded size even on administrator-approved private hosts.
   const maxStreamBytes = Math.min(Number.MAX_SAFE_INTEGER, 8 * Math.ceil(file.size / 3) + 2048);
-  const controller = new AbortController();
-  const idle = setTimeout(() => controller.abort(), 120000);
-  let response;
-  try {
-    response = operatorAllowedImportHost(endpoint)
-      ? await fetch(endpoint, { ...options, redirect: 'error', signal: controller.signal })
-      : await fetchSafe(endpoint, { ...options, stream: true, maxStreamBytes, maxRedirects: 0,
-        timeoutMs: 120000, blocksAccount: false });
-    if (response.status !== 200 || !response.body) throw invalid();
-    const binary = response.headers.get('x-wekan-stream') === STREAM_VERSION;
-    for await (const chunk of decodeKanboardFile(response.body, file.size, binary)) {
-      idle.refresh();
-      yield chunk;
+  const { kanboardAttempts, kanboardRetryDelay } = require('/models/lib/apiReadBackoff');
+  const { createHash } = require('node:crypto');
+  const attempts = kanboardAttempts(endpoint, job);
+  const digest = createHash('sha256');
+  let received = 0;
+  let etag;
+  if (job) Object.assign(job, { bytes: 0, size: file.size, file: file.name });
+  for (;;) {
+    await attempts.before();
+    const controller = new AbortController();
+    const idle = setTimeout(() => controller.abort(), 120000);
+    let response, interrupted, failure;
+    if (job) job.interrupt = () => {
+      interrupted = true;
+      controller.abort();
+      response?.body?.destroy?.(new Error('interrupted'));
+    };
+    try {
+      if (received && etag) {
+        options.headers['X-Wekan-Offset'] = String(received);
+        options.headers['X-Wekan-Etag'] = etag;
+      }
+      response = operatorAllowedImportHost(endpoint)
+        ? await fetch(endpoint, { ...options, redirect: 'error', signal: controller.signal })
+        : await fetchSafe(endpoint, { ...options, signal: controller.signal, stream: true, maxStreamBytes, maxRedirects: 0,
+          timeoutMs: 120000, blocksAccount: false });
+      if (response.status !== 200 || !response.body) {
+        throw Object.assign(invalid(), { status: response.status, retryAfterMs: kanboardRetryDelay(response.headers) });
+      }
+      const binary = response.headers.get('x-wekan-stream') === STREAM_VERSION;
+      const tag = response.headers.get('x-wekan-etag');
+      const offset = Number(response.headers.get('x-wekan-offset') || 0);
+      if (offset && (!binary || !etag || etag !== tag || offset !== received)) throw invalid();
+      if (!received && binary && /^[a-f0-9]{32}$/.test(tag)) etag = tag;
+      // Stock servers resend the prefix. Verify it before appending anything.
+      let skip = received - offset;
+      const prefix = skip ? createHash('sha256') : null;
+      for await (let chunk of decodeKanboardFile(response.body, file.size - offset, binary)) {
+        idle.refresh();
+        if (interrupted) throw new Error('interrupted');
+        if (skip) {
+          const n = Math.min(skip, chunk.length);
+          prefix.update(chunk.subarray(0, n));
+          chunk = chunk.subarray(n);
+          skip -= n;
+          if (!skip && !prefix.digest().equals(digest.copy().digest())) throw invalid();
+          if (!chunk.length) continue;
+        }
+        digest.update(chunk);
+        received += chunk.length;
+        if (job) job.bytes = received;
+        yield chunk;
+      }
+      return;
+    } catch (error) {
+      failure = error;
+    } finally {
+      clearTimeout(idle);
+      if (job) delete job.interrupt;
+      response?.body?.destroy?.();
+      await response?.body?.cancel?.().catch(() => {});
     }
-  } finally {
-    clearTimeout(idle);
-    response?.body?.destroy?.();
-    await response?.body?.cancel?.().catch(() => {});
+    if (!interrupted) await attempts.failed(failure);
   }
 }
 
-async function writeKanboardFile(credentials, file, options) {
+async function writeKanboardFile(credentials, file, options, job) {
   const { writeImportedAttachment } = require('/server/lib/importAttachmentStream');
   if (!credentials || !Number.isSafeInteger(file.kanboardFileId) || file.kanboardFileId <= 0 ||
       !Number.isSafeInteger(file.size) || file.size <= 0 || typeof file.name !== 'string' || !file.name.trim()) {
     return { skipped: 'missing Kanboard credentials or invalid file metadata' };
   }
-  const stream = Readable.from(download(credentials, file), { objectMode: false });
+  const stream = Readable.from(download(credentials, file, job), { objectMode: false });
   try {
     return await writeImportedAttachment(stream, { ...options, fileName: file.name, declaredSize: file.size });
   } finally {
     stream.destroy();
+    if (job) Object.assign(job, { bytes: 0, size: 0, file: null });
   }
 }
 

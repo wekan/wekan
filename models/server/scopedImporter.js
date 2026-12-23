@@ -402,6 +402,7 @@ class ScopedImporter {
     const labelBySource = await this._labelMap(board, cards);
 
     for (const [index, card] of cards.entries()) {
+      await this.kanboardJob?.checkpoint();
       const listId = this._listIdMap[card.listId] || fallbackListId;
       const swimlaneId = this._swimlaneIdMap[card.swimlaneId] || fallbackSwimlaneId;
       if (!listId || !swimlaneId) continue;
@@ -667,7 +668,7 @@ class ScopedImporter {
           const result = await writeKanboardFile(auth, attachment, {
             userId: this._userId, meta: { boardId: this._target.boardId, cardId, source: 'import',
               listId: this._cardListId[cardId], swimlaneId: this._cardSwimlaneId[cardId] },
-          });
+          }, this.kanboardJob);
           if (result.skipped) this._counts.attachmentsSkipped = (this._counts.attachmentsSkipped || 0) + 1;
           else this._counts.attachments += 1;
           continue;
@@ -736,6 +737,7 @@ class ScopedImporter {
           if (uniqueName) urls[attachment.name] = url;
         }
       } catch (error) {
+        if (this.kanboardJob?.cancelled) throw error;
         // One unreadable attachment is not a reason to lose the rest.
         if (!this._externalSource) {
           console.warn('scoped import: could not import attachment',

@@ -36,6 +36,7 @@ function menus() {
   const bind = new Function('Template', 'Meteor', 'Session', 'services', 'applyScopedDocument', `
     const { BOARD_API_IMPORT_SERVICES, DIRECT_API_EXPORT_SERVICES } = services;
     const selectedFields = () => [];
+    const startPlankaTransfer = () => undefined;
     const importState = { get() {}, set() {} };
     ${section('function currentScope(', '// ONE url builder')}
     ${section('function scopedImportTarget(', 'async function applyScopedDocument')}

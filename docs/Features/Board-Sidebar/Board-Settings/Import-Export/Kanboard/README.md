@@ -46,10 +46,42 @@ installation URL, a user name, and a personal API token. With an
 application API token, enter `jsonrpc` as the user name. List the
 projects and choose one to fetch, or select several for a batch import.
 
-Import and Sync automatically retry rate-limited JSON-RPC reads (HTTP 429)
-up to twice. They wait for the server’s `Retry-After` delay up to two minutes,
-or 61 seconds if no delay is supplied. Longer delays stop the request.
-WeKan does not replay task updates.
+### Repeat an API import
+
+Fetch the same project again, individually or in a batch, as the original
+importer while you still administer the active WeKan board. WeKan matches
+the Kanboard server URL and project ID. It adds missing tasks, comments,
+subtasks, links, metadata and files and keeps local edits to existing values.
+It reads the project again to discover changes, skipping downloads for
+completed file IDs. For older imports without file IDs it matches imported
+files once each by name and size. Different files of the same name and size
+can be indistinguishable on those older boards.
+
+Keep an interrupted board in import recovery before retrying. Multiple
+matching boards require resolving the ambiguity first. A copied JSON file,
+a scoped import into an existing list or a different importer does not
+identify a previous project import. Use List Sync to update existing values.
+
+### Retry, pause and cancel
+
+WeKan retries timed-out reads and interrupted downloads twice, normally after
+2 and 4 seconds. The browser shows the retry attempt and remaining wait.
+Use **Pause** and **Resume import** to continue a live transfer or **Try again**
+after repeated failures. **Cancel** retains completed work. Run the same
+project import again to fill gaps. A cancelled file, server restart or a
+pause longer than ten minutes requires restarting that unfinished file.
+
+During a live retry the optional streaming image can seek to the next byte
+of a file with the same storage identifier. Stock Kanboard sends the file
+again. WeKan verifies the already received prefix before appending new bytes.
+
+Import, file downloads and List Sync share rate-limit waits per Kanboard
+origin on each WeKan server process. HTTP 429 uses the server's
+`Retry-After` delay or 61 seconds by default. **Try again** cannot bypass
+this delay. Delays over two minutes stop the request. WeKan never
+automatically replays task updates.
+
+### List Sync
 
 For incoming List Sync, choose **Kanboard** in the WeKan list's Sync
 settings and select the project. Sync matches active and closed tasks

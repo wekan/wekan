@@ -328,6 +328,7 @@ function requestViaProxy(parsed, resolvedIp, proxy, options, deadline) {
     deadline?.assertActive();
     const connect = proxyTransport.request({
       method: 'CONNECT',
+      ...(options.signal ? { signal: options.signal } : {}),
       hostname: proxy.hostname,
       port: proxyPort,
       path: authority,
@@ -359,6 +360,7 @@ function requestViaProxy(parsed, resolvedIp, proxy, options, deadline) {
 function sendRequest(transport, reqOptions, options, deadline, resolve, reject) {
   {
     deadline?.assertActive();
+    if (options.signal) reqOptions.signal = options.signal;
     const req = transport.request(reqOptions, (res) => {
       // The caller reads the body a microtask later (or destroys the response
       // and follows a redirect). Hold onto an error that arrives in between so

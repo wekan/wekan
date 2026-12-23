@@ -19,6 +19,7 @@ import { isJiraCsv, parseJiraCsv } from '/models/lib/jiraCsvImport';
 // import costs nothing.
 import './exportScope.jade';
 import { ReactiveDict } from 'meteor/reactive-dict';
+import { startPlankaTransfer } from '/client/lib/plankaTransfer';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { Template } from 'meteor/templating';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
@@ -132,9 +133,14 @@ async function readExportFile(file) {
 // A .json is small enough to travel as a document: it is parsed here and sent
 // over DDP, which is the path the per-menu import has always used.
 function importJsonDocument(doc, target, attachmentAuth, peopleOptions, fields) {
+  const transfer = peopleOptions?.preview ? null : startPlankaTransfer(doc?.scopedApiSource);
   return new Promise((resolve, reject) => {
     Meteor.call('importScoped', target, doc, fields, attachmentAuth, peopleOptions,
-      (err, res) => (err ? reject(err) : resolve(res)));
+      ...(transfer ? [transfer.id] : []), (err, res) => {
+        transfer?.finish();
+        if (err) reject(err);
+        else resolve(res);
+      });
   });
 }
 
@@ -513,7 +519,10 @@ Template.exportScopeBody.helpers({
           });
           if (!complete) throw new Error(TAPi18n.__('history-request-retry'));
         } else {
-          doc = await Meteor.callAsync('apiImportFetch', service, credentials, id, fields);
+          const transfer = startPlankaTransfer(service);
+          try {
+            doc = await Meteor.callAsync('apiImportFetch', service, credentials, id, fields, ...(transfer ? [null, transfer.id] : []));
+          } finally { transfer?.finish(); }
         }
         if (!template.view.isDestroyed) {
           await applyScopedDocument(template, { scopedApiSource: service, scopedApiDocument: doc }, target, attachmentAuth, peopleMode, fields);

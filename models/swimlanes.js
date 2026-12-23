@@ -22,6 +22,7 @@ Swimlanes.attachSchema(
     // Scrum metadata is optional and hidden by default; only validated methods write it.
     scrum: { type: Object, optional: true, blackbox: true },
     scrumRevision: { type: Number, optional: true, min: 0 },
+    kanboardId: { type: String, optional: true },
     title: {
       /**
        * the title of the swimlane

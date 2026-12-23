@@ -238,9 +238,11 @@ export class KanboardCreator {
     const laneColors = this.source === 'openproject'
       ? new Map((data.swimlanes || []).map(lane => [lane.name, lane.color])) : new Map();
     for (const name of this._swimlaneNames(data)) {
-      if (this.resumeBoard && this.swimlanes[name]) continue;
+      if (this.resumeBoard && this.swimlanes[name]) { sort += 1; continue; }
+      const kanboardId = this.importSyncSource?.type === 'kanboard' && data.swimlanes?.[sort]?.kanboardId;
       const color = laneColors.get(name);
       const swimlaneId = await Swimlanes.direct.insertAsync({
+        ...(kanboardId ? { kanboardId } : {}),
         archived: false,
         boardId,
         createdAt: this._now(),
@@ -269,7 +271,14 @@ export class KanboardCreator {
   async createLists(data, boardId) {
     let sort = 0;
     for (const name of this._columnNames(data)) {
-      if (this.resumeBoard && this.lists[name]) { sort += 1; continue; }
+      if (this.resumeBoard) {
+        const existing = this.source === 'kanboard' ? this.listIdsByColumn[sort] : this.lists[name];
+        if (existing) {
+          this.lists[name] = existing;
+          sort += 1;
+          continue;
+        }
+      }
       const columns = Array.isArray(data.columns) ? data.columns : [];
       const column = (columns[sort]?.title || columns[sort]?.name) === name
         ? columns[sort] : columns.find(c => (c.title || c.name) === name);
@@ -290,7 +299,7 @@ export class KanboardCreator {
         ...(typeof split === 'boolean' ? { split } : {}),
       });
       this.lists[name] = listId;
-      this.listIdsByColumn.push(listId);
+      this.listIdsByColumn[sort] = listId;
       sort += 1;
     }
   }
@@ -320,6 +329,10 @@ export class KanboardCreator {
     const links = [];
     for (let index = 0; index < tasks.length; index += 1) {
       if (this.importAborted) throw new Meteor.Error('import-aborted');
+      if (this.kanboardJob) {
+        Object.assign(this.kanboardJob, { card: index + 1, cards: tasks.length });
+        await this.kanboardJob.checkpoint();
+      }
       const task = tasks[index];
       const columnName = task.column_name || task.column || this._columnNames(data)[0];
       const sourceListId = ['deck', 'kanboard'].includes(this.source) && Number.isSafeInteger(task.column_index)
@@ -411,11 +424,11 @@ export class KanboardCreator {
       }
       const values = importedValues.map(({ name, value }) => ({ _id: fieldIds[name], value }));
       if (values.length) cardToCreate.customFields = values;
-      const existing = this.plankaCards?.get(task.externalId);
+      const existing = this.importedCards?.get(task.externalId);
       if (existing) {
-        const { fillPlankaCard, missingPlankaComments } = require('/server/lib/plankaReimport');
-        await fillPlankaCard(existing, cardToCreate);
-        if (plan.comments.length) plan.comments = await missingPlankaComments(boardId, existing._id, plan.comments);
+        const { fillImportedCard, missingImportedComments } = require('/server/lib/apiBoardReimport');
+        await fillImportedCard(existing, cardToCreate);
+        if (plan.comments.length) plan.comments = await missingImportedComments(boardId, existing._id, plan.comments);
         cardToCreate.syncSourceKey = existing.syncSourceKey;
       }
       const cardId = existing?._id || await writeImportedEntity(Cards, cardToCreate, {
@@ -498,13 +511,20 @@ export class KanboardCreator {
     const downloadImportAttachment = download || require('/models/lib/importAttachmentDownload').downloadImportAttachment;
     const planka = this.source === 'planka';
     const existing = new Map();
-    if (planka && this.resumeBoard) {
+    const kanboard = this.source === 'kanboard' && !!syncSourceKey;
+    const legacy = [];
+    if ((planka || kanboard) && this.resumeBoard) {
       const { liveAttachments } = require('/models/lib/attachmentSoftDelete');
       const files = await ReactiveCache.getAttachments(liveAttachments({ 'meta.boardId': boardId, 'meta.cardId': cardId }));
-      for (const file of files) if (file.meta?.plankaId) existing.set(file.meta.plankaId, file._id);
+      for (const file of files) {
+        const id = kanboard ? file.meta?.kanboardFileId : file.meta?.plankaId;
+        if (id) existing.set(id, file._id);
+        else if (kanboard && file.meta?.source === 'import') legacy.push(file);
+      }
     }
     for (const att of attachments) {
       if (this.importAborted) throw new Meteor.Error('import-aborted');
+      await this.kanboardJob?.checkpoint();
       const lost = reason => this.losses.push({ path: `/tasks/${index}/attachments`, reason: `${att.name || 'attachment'}: ${reason}` });
       try {
         if (planka && existing.has(att.plankaId)) {
@@ -513,10 +533,18 @@ export class KanboardCreator {
           continue;
         }
         if (this.source === 'kanboard' && !att.file) {
+          if (existing.has(att.kanboardFileId)) continue;
+          // Earlier imports did not keep file IDs. Consume a matching imported
+          // file once so distinct same-name files are still counted separately.
+          const index = legacy.findIndex(file => file.name === att.name && file.size === att.size);
+          if (index >= 0) {
+            legacy.splice(index, 1);
+            continue;
+          }
           const { writeKanboardFile } = require('/server/lib/kanboardAttachment');
           const result = await writeKanboardFile(attachmentAuth.get(this), att, {
-            userId: this._user(), meta: { boardId, cardId, source: 'import' },
-          });
+            userId: this._user(), meta: { boardId, cardId, source: 'import', kanboardFileId: att.kanboardFileId },
+          }, this.kanboardJob);
           if (result.skipped) lost(result.skipped);
           continue;
         }
@@ -571,6 +599,7 @@ export class KanboardCreator {
           urls[att.reference] = generateUniversalAttachmentUrl(fileRef._id);
         }
       } catch (error) {
+        if (this.kanboardJob?.cancelled) throw error;
         lost(`download failed (${(error && error.message) || error})`);
       }
     }
@@ -601,10 +630,21 @@ export class KanboardCreator {
     const { parents, dependencies, unsupported } = planImportedLinks(tasks);
     this.losses.push(...unsupported);
     for (const { index, parent } of parents) {
-      await Cards.direct.updateAsync(cardIds[index], { $set: { parentId: cardIds[parent] } },
+      const selector = this.resumeBoard ? { _id: cardIds[index], parentId: { $in: [null, ''] } } : cardIds[index];
+      await Cards.direct.updateAsync(selector, { $set: { parentId: cardIds[parent] } },
         { getAutoValues: !importedDate(tasks[index].date_modified) });
     }
     for (const { index, deps } of dependencies) {
+      if (this.resumeBoard) {
+        for (const dep of deps) {
+          const cardId = cardIds[dep.target];
+          await Cards.direct.updateAsync({ _id: cardIds[index], 'cardDependencies.cardId': { $ne: cardId },
+            cardDependencies: { $ne: cardId } }, {
+            $push: { cardDependencies: normalizeDependency({ cardId, type: dep.type }) },
+          });
+        }
+        continue;
+      }
       await Cards.direct.updateAsync(cardIds[index], { $set: {
         cardDependencies: deps.map(dep => normalizeDependency({ cardId: cardIds[dep.target], type: dep.type })),
       } }, { getAutoValues: !importedDate(tasks[index].date_modified) });
@@ -662,7 +702,7 @@ export class KanboardCreator {
     }
     // The people of the file nobody chose a user for become placeholders,
     // unless everyone is the person importing (models/lib/importMembersMode.js).
-    if (this.resumeBoard) await require('/server/lib/plankaReimport').loadPlankaBoard(this, board);
+    if (this.resumeBoard) await require('/server/lib/apiBoardReimport').loadApiBoard(this, board);
     this.placeholderIds = [];
     if (Meteor.isServer && this.membersMode !== 'me') {
       const { createImportPlaceholders } = require('/server/lib/importPlaceholderUsers');
@@ -675,7 +715,13 @@ export class KanboardCreator {
       const commitmentListId = this.lists[board.board.commitmentList];
       if (commitmentListId) await Boards.updateAsync(boardId, { $set: { commitmentListId } });
     }
-    await this.createCards(board, boardId);
+    try {
+      await this.createCards(board, boardId);
+    } catch (error) {
+      // Keep completed data eligible for the normal missing-only reimport.
+      if (this.kanboardJob?.cancelled) return boardId;
+      throw error;
+    }
     await this.createScrumPlanning(board, boardId);
     await recordImportLosses({
       source: this.source,

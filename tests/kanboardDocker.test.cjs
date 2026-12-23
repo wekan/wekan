@@ -13,7 +13,8 @@ test('Kanboard Docker JSON-RPC batch, selected sync and export round trip', {
   const { planImportedTask, planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
   const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim();
-  const id = docker('run', '-d', '--rm', '-p', '127.0.0.1::80', 'kanboard/kanboard:v1.2.60');
+  const streaming = process.env.KANBOARD_STREAM_TEST === '1';
+  const id = docker('run', '-d', '--rm', '-p', '127.0.0.1::80', streaming ? 'wekan-kanboard-stream:test' : 'kanboard/kanboard:v1.2.60');
   t.after(() => docker('stop', '-t', '2', id));
   const url = 'http://' + docker('port', id, '80/tcp');
   const sign = { url, username: 'admin', token: 'admin' };
@@ -68,6 +69,20 @@ test('Kanboard Docker JSON-RPC batch, selected sync and export round trip', {
     const chunks = [];
     for await (const chunk of decodeKanboardFile(response.body, file.size, false)) chunks.push(chunk);
     assert.equal(Buffer.concat(chunks).toString(), name);
+    if (streaming) {
+      const download = extra => fetch(url + '/jsonrpc.php', { method: 'POST',
+        headers: { Authorization: 'Basic ' + Buffer.from('admin:admin').toString('base64'),
+          'X-Wekan-Stream': 'task-file-v1', ...extra },
+        body: JSON.stringify({ jsonrpc: '2.0', method: 'downloadTaskFile', id: 1, params: { file_id: file.kanboardFileId } }) });
+      const first = await download({});
+      assert.equal(await first.text(), name);
+      const tag = first.headers.get('x-wekan-etag');
+      assert.match(tag, /^[a-f0-9]{32}$/);
+      const rest = await download({ 'X-Wekan-Etag': tag, 'X-Wekan-Offset': '2' });
+      assert.equal(rest.headers.get('x-wekan-offset'), '2');
+      assert.equal(await rest.text(), name.slice(2));
+      assert.equal((await download({ 'X-Wekan-Etag': 'stale' })).status, 412);
+    }
     assert.deepEqual(task.tags, ['urgent', 'Maintenance', 'priority:2']);
     const plan = planImportedTask(task, { source: 'kanboard' });
     assert.ok(plan.checklists[0].items[0].isFinished);

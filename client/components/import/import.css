@@ -295,3 +295,20 @@ a.show-mapping {
 .import-source-list .import-source-group:first-child {
   margin-top: 0;
 }
+
+.planka-transfer {
+  position: fixed;
+  inset-inline: 1rem;
+  bottom: 1rem;
+  z-index: 10000;
+  max-width: 32rem;
+  margin: auto;
+  padding: 1rem;
+  border-radius: 6px;
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 2px 14px #0004;
+  overflow-wrap: anywhere;
+}
+.planka-transfer progress { width: 100%; }
+.planka-transfer button { margin: .5rem .5rem 0 0; }
