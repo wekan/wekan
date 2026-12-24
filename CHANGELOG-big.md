@@ -142,10 +142,19 @@ and improves the following builds:
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/afa48144797c80bf09c8daf2149ed010fb7f6a06">Keep macOS zsh on the Node.js version selected by setup</a>. Thanks to xet7.</summary>
 
-Run `source ./build.sh` in zsh and choose Setup → Install dependencies
-to activate Node in that shell. Setup adds one PATH entry to `.zshrc`.
-The entry follows nvm's current link, so later upgrades through
-`./build.sh` also reach open shells using that entry.
+Setup → Install dependencies adds one PATH entry to `.zshrc`. The entry
+follows nvm's current link, so later upgrades reach open shells using it.
+Run `source ./build.sh` to activate Node in the original zsh process.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a608ce9f7e9073e561f57790c2265fd6a532d178">Use the selected Node.js at the next macOS terminal prompt</a>. Thanks to xet7.</summary>
+
+When you run `./build.sh` interactively from zsh and install dependencies,
+setup opens a zsh prompt with the selected Node if the current shell still
+uses another path. Type `exit` to return to the original shell. Repeating
+setup from the configured prompt leaves that shell in place.
 
 </details>
 
