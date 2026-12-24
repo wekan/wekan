@@ -57,12 +57,19 @@ against its assets: new or removed OS/CPU targets fail planning visibly.
 ## Optional AOT experiment
 
 The separate, manually dispatched `.github/workflows/bunaot.yml` builds the
-latest published release's Bun bundles with `bun build --compile --aot` on the
+selected release's Bun bundles with `bun build --compile --aot` on the
 documented Linux, musl Linux, macOS and Windows targets. It keeps the regular
 JIT archives unchanged and attaches only successful AOT smoke-tested archives
 named `wekan-<version>-bunaot-<target>.zip` with matching SHA-256 files.
 Android and FreeBSD are excluded because Bun does not document AOT executables
 for those targets.
+
+The workflow defaults to the latest published release. Set `tag` to select
+a release with all eight Bun archives and checksums while newer builds are
+still running. The [AOT build notes](README-bunaot.md) describe the compiled
+MongoDB driver and Linux subscription test. To run the live check locally,
+set `BUN_SMOKE_MONGO_URL` to an isolated empty test database. WeKan writes
+startup data to it.
 
 To build the matching AOT archive locally, run `./build.sh bun-aot` on Unix or
 `build.bat bun-aot` on Windows. The command downloads and verifies the latest

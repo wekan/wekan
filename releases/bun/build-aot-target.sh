@@ -14,19 +14,14 @@ else
   bun="$bundle_dir/bun"
 fi
 test -s "$bun"
+driver=$(node releases/bun/aot-entry.mjs "$bundle_dir")
 
-cat > "$bundle_dir/bunaot-entry.mjs" <<'ENTRY'
-import { boot } from './programs/server/esm-loader.mjs';
-import path from 'node:path';
-
-await boot(path.join(process.cwd(), 'programs', 'server'));
-ENTRY
 (
   cd "$bundle_dir"
+  trap 'rm -f programs/server/bunaot-entry.mjs' EXIT
   "./$(basename "$bun")" build --compile --aot --aot-allow-code-from-disk \
-    ./bunaot-entry.mjs --outfile ./bunaot
+    ./programs/server/bunaot-entry.mjs --outfile ./bunaot
 )
-rm "$bundle_dir/bunaot-entry.mjs"
 
 if [[ "$TARGET" != windows-* ]]; then
   chmod +x "$bundle_dir/bunaot"
@@ -37,5 +32,18 @@ cp releases/bun/start-wekan-bunaot.cmd "$bundle_dir/"
 cp releases/bun/README-bunaot.md "$bundle_dir/"
 chmod +x "$bundle_dir/start-wekan-bunaot.sh"
 
-node releases/bun/aot-smoke.mjs "$bundle_dir"
+# Prove the compiled executable can boot without the driver's disk entry.
+# Restore it for the ordinary Bun launcher before packaging, even on failure.
+(
+  driver="$bundle_dir/$driver"
+  test ! -e "$driver.hidden"
+  mv "$driver" "$driver.hidden"
+  trap 'mv "$driver.hidden" "$driver"' EXIT
+  if [[ -n "${BUN_SMOKE_MONGO_URL:-}" ]]; then
+    node releases/bun/wait-mongo.mjs "$BUN_SMOKE_MONGO_URL" 60
+    node releases/bun/live-smoke.mjs "$bundle_dir" --aot
+  else
+    node releases/bun/aot-smoke.mjs "$bundle_dir"
+  fi
+)
 python3 releases/bun/assets.py aot-package "$RELEASE_TAG" "$TARGET" "$bundle_dir" "$output_dir"

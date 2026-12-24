@@ -2,6 +2,11 @@ name: Bun AOT
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release with all Bun archives and checksums (empty = latest)'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -28,6 +33,7 @@ jobs:
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: python3 releases/bun/assets.py aot-plan
 
@@ -67,21 +73,29 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
-      - name: Fetch and verify the latest release's Bun bundle
+      - name: Fetch and verify the selected release's Bun bundle
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 releases/bun/assets.py aot-fetch "$TARGET" bundle "$RELEASE_TAG" "$GITHUB_REPOSITORY"
+      - name: Start isolated MongoDB for Linux AOT subscription tests
+        if: matrix.platform == 'linux'
+        run: |
+          docker run -d --name bun-aot-mongo -p 127.0.0.1:27019:27017 mongo:9.0.4
+          echo "BUN_SMOKE_MONGO_URL=mongodb://127.0.0.1:27019/bun_aot_smoke" >> "$GITHUB_ENV"
       - name: Build and smoke-test the AOT executable
         if: matrix.kind != 'musl'
         run: bash releases/bun/build-aot-target.sh
       - name: Build and smoke-test the musl AOT executable
         if: matrix.kind == 'musl'
         run: |
-          docker run --rm -v "$PWD:/work" -w /work \
+          docker run --rm --network host -e BUN_SMOKE_MONGO_URL -v "$PWD:/work" -w /work \
             -e TARGET -e RELEASE_TAG \
             alpine:3.23 sh -ec '
               apk add --no-cache bash coreutils nodejs python3
               bash releases/bun/build-aot-target.sh'
+      - name: Show MongoDB log on failure
+        if: failure() && matrix.platform == 'linux'
+        run: docker logs bun-aot-mongo 2>&1 | tail -80
       - name: Check packaged AOT release files
         id: ready
         run: |
@@ -91,7 +105,7 @@ jobs:
           [ "${#checksums[@]}" -eq 1 ]
           test -s "${archives[0]}"
           test -s "${checksums[0]}"
-      - name: Attach the tested AOT files to the latest release
+      - name: Attach the tested AOT files to the selected release
         if: ${{ always() && steps.ready.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}

@@ -11,12 +11,14 @@ the public WeKan URL, then run `start-wekan-bunaot.sh` or
 and `start-wekan.cmd` launchers remain available to compare against Bun's JIT
 runtime.
 
-These are optional experimental release assets, separate from WeKan's regular
-Bun bundles. The build compiles an entrypoint that passes the bundle's on-disk
-server directory to Meteor's ESM loader, with `--aot-allow-code-from-disk` for
-Meteor's dynamic module imports, and packages the complete matching Bun bundle
-alongside the executable. Each target is attached to a GitHub Release only
-after the executable starts WeKan far enough to reach the expected database
-connection. This startup check does not replace database, browser, or
-production-load testing, and does not guarantee every dynamically loaded
-Meteor module is AOT-compiled.
+The AOT build compiles Meteor's npm-mongo driver and its static dependencies
+into the executable. It keeps `--aot-allow-code-from-disk` for Meteor's dynamic
+imports. The [Meteor forum experiment](https://forums.meteor.com/t/64775/19)
+uses `--compile-in-place`, which ties the executable to its build machine.
+WeKan release archives must also run after extraction on another machine.
+
+The build temporarily hides the MongoDB driver's entry file during testing
+and restores it for the JIT launcher before packaging. Linux CI checks HTTP
+and a DDP subscription to `accountSettings` against an isolated MongoDB.
+Other targets check startup up to database selection. These checks do not
+measure throughput or cover authenticated sessions.

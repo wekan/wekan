@@ -72,7 +72,7 @@ class BunReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'missing the Bun input bundle or checksum'):
             assets.plan_aot(self.release)
         self.release['prerelease'] = True
-        with self.assertRaisesRegex(ValueError, 'latest published'):
+        with self.assertRaisesRegex(ValueError, 'published WeKan release'):
             assets.plan_aot(self.release)
 
     def test_aot_archive_contains_executable_and_matching_checksum(self):

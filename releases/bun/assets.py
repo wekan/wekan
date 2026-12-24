@@ -138,13 +138,13 @@ def aot_asset_name(tag, target):
 def plan_aot(release):
     tag = validate_tag(release['tag_name'])
     if release.get('draft') or release.get('prerelease'):
-        raise ValueError('Bun AOT assets require the latest published WeKan release')
+        raise ValueError('Bun AOT assets require a published WeKan release')
     published = {item['name'] for item in release['assets']}
     rows = []
     for item in aot_targets():
         archive = asset_name(tag, item['target'])
         if not {archive, archive + '.sha256sum'} <= published:
-            raise ValueError(f'Latest release is missing the Bun input bundle or checksum: {archive}')
+            raise ValueError(f'Release {tag} is missing the Bun input bundle or checksum: {archive}')
         rows.append(item)
     return {'tag': tag, 'version': tag[1:], 'matrix': {'include': rows}, 'count': len(rows)}
 
@@ -197,7 +197,7 @@ def fetch_aot_bundle(target, bundle_path, tag='', repository='wekan/wekan'):
     published = {item['name']: item for item in release['assets']}
     checksum_name = name + '.sha256sum'
     if name not in published or checksum_name not in published:
-        raise ValueError(f'Latest release is missing the Bun input bundle or checksum: {name}')
+        raise ValueError(f'Release {tag} is missing the Bun input bundle or checksum: {name}')
     scratch = Path('.tools/tmp')
     scratch.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='bunaot-input-', dir=scratch) as work:

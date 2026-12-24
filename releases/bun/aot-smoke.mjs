@@ -8,6 +8,7 @@ const child = spawn(executable, [], {
   cwd: bundle,
   env: {
     ...process.env,
+    WEKAN_AOT_SMOKE: '1',
     MONGO_URL: 'mongodb://127.0.0.1:1/bun_aot_smoke?serverSelectionTimeoutMS=3000',
     MONGO_OPLOG_URL: '',
     ROOT_URL: 'http://127.0.0.1:3000',
@@ -45,7 +46,8 @@ child.on('close', () => {
   if (finished) return;
   finished = true;
   clearTimeout(timer);
-  if (!/MongoServerSelectionError|ECONNREFUSED.*127\.0\.0\.1:1/.test(output) ||
+  if (!output.includes('AOT MongoDB driver loaded') ||
+      !/MongoServerSelectionError|ECONNREFUSED.*127\.0\.0\.1:1/.test(output) ||
       /Cannot find module|ERR_MODULE_NOT_FOUND|SyntaxError|ReferenceError|TypeError|ERR_DLOPEN_FAILED|internal AOT error/.test(output) ||
       timedOut) {
     for (const line of output.split(/\r?\n/)) console.error(`[bunaot smoke] ${line}`);
