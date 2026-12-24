@@ -9,7 +9,7 @@ import { WebApp } from 'meteor/webapp';
 import { Accounts } from 'meteor/accounts-base';
 import { Email } from 'meteor/email';
 import { check, Match } from 'meteor/check';
-import { safeSelector } from '/server/lib/selectorGuard';
+import { safePeopleSelector } from '/server/lib/selectorGuard';
 import { authEnv } from '/server/lib/authConfig';
 import { assertNewPassword, currentPasswordPolicy } from '/server/lib/passwordPolicy';
 const { isTooShort } = require('/models/lib/passwordPolicy');
@@ -3352,7 +3352,7 @@ Meteor.methods({
     }
 
     const cursor = await ReactiveCache.getUsers(
-      tenantAdmin.peopleScopeSelector(currentUser, safeSelector(query || {}, 'getUsersCollectionCount')), {}, true);
+      tenantAdmin.peopleScopeSelector(currentUser, safePeopleSelector(query || {}, 'getUsersCollectionCount', this.userId)), {}, true);
     return typeof cursor.countAsync === 'function' ? await cursor.countAsync() : cursor.count();
   },
 
@@ -3391,7 +3391,7 @@ Meteor.methods({
     // The same selector, the same sort and the same window as the publication -
     // anything else would name a different page than the one that was sent.
     const cursor = await ReactiveCache.getUsers(
-      tenantAdmin.peopleScopeSelector(currentUser, safeSelector(query || {}, 'getPeoplePageIds')),
+      tenantAdmin.peopleScopeSelector(currentUser, safePeopleSelector(query || {}, 'getPeoplePageIds', this.userId)),
       {
         limit,
         skip: skip || 0,

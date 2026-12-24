@@ -1,5 +1,5 @@
 import { ReactiveCache } from '/imports/reactiveCache';
-import { safeSelector } from '/server/lib/selectorGuard';
+import { safePeopleSelector } from '/server/lib/selectorGuard';
 
 // Multitenancy option D (docs/Design/Multitenancy/Multitenancy.md, D.7): the site
 // admin still sees every user, and a PER-TENANT Global Admin sees the members of
@@ -17,12 +17,9 @@ Meteor.publish('people', async function(query, limit, skip = 0) {
   let ret = [];
   const user = await ReactiveCache.getCurrentUser();
 
-  // GHSA-phm4-4v26-j2vq: the check above validates the TYPE of the selector and
-  // nothing else, and a selector is executable data - `$where` makes the database
-  // run the caller's JavaScript per document scanned. Refuse one that carries an
-  // execution operator, with the same "match nothing" the card window uses.
-  const safeQuery = safeSelector(query, 'people');
   if (tenantAdmin.canOpenAdminPanel(user)) {
+    // Restrict searchable fields as well as the projection below.
+    const safeQuery = safePeopleSelector(query, 'people', this.userId);
     // #6919: never the current user - see server/lib/notCurrentUser.js. Their
     // own row reads createdAt, loginDisabled and the rest from user-admin.
     ret = await ReactiveCache.getUsers(notCurrentUser(tenantAdmin.peopleScopeSelector(user, safeQuery), this.userId), {

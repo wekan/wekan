@@ -110,15 +110,15 @@ test('the people publication and its count use the SAME scope function', () => {
   // selector that might carry $where, because merging never stripped that out.
   assert.ok(/tenantAdmin\.peopleScopeSelector\(user, safeQuery\)/.test(pub),
     'and scopes with the shared rule, applied to the guarded query');
-  assert.ok(/safeSelector\(query, 'people'\)/.test(pub),
+  assert.ok(/safePeopleSelector\(query, 'people', this\.userId\)/.test(pub),
     'which means the guard has to run first');
   assert.ok(!/user\.isAdmin/.test(live(pub)), 'no second opinion left in the publication');
   // Same rule, same guard: the count and the page ids both scope the selector the
   // publication scopes, and both hand it over only after the injection guard
   // (GHSA-phm4-4v26-j2vq) has had it.
-  assert.ok(/tenantAdmin\.peopleScopeSelector\(currentUser, safeSelector\(query \|\| \{\}, 'getUsersCollectionCount'\)\)/.test(count),
+  assert.ok(/tenantAdmin\.peopleScopeSelector\(currentUser, safePeopleSelector\(query \|\| \{\}, 'getUsersCollectionCount', this\.userId\)\)/.test(count),
     'getUsersCollectionCount is scoped the same way, or the pager counts the wrong set');
-  assert.ok(/tenantAdmin\.peopleScopeSelector\(currentUser, safeSelector\(query \|\| \{\}, 'getPeoplePageIds'\)\)/.test(count),
+  assert.ok(/tenantAdmin\.peopleScopeSelector\(currentUser, safePeopleSelector\(query \|\| \{\}, 'getPeoplePageIds', this\.userId\)\)/.test(count),
     'and so is getPeoplePageIds, which reads the page back');
 });
 

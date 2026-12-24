@@ -49,3 +49,38 @@ assert.match(jade, /each myGroups\s*\n\s*li\(class="menu-item \{\{#if isSelected
 assert.match(jade, /if canManageGroup\s*\n\s*form\.js-add-group-member/);
 console.log('  ok - only managers change members; the tabs and panel');
 console.log('\ngroupMembers: all tests passed');
+
+require('node:test')('group managers cannot change site administrator memberships', async () => {
+  let methods, actor, target, updated;
+  const Meteor = {
+    Error, methods(value) { methods = value; },
+    users: {
+      async findOneAsync(query, options) {
+        assert.equal(options.fields.isAdmin, 1);
+        return query === 'actor' ? actor : target;
+      },
+      async updateAsync(selector) { updated = selector; return 1; },
+    },
+  };
+  const group = { findOneAsync: async id => ({ _id: id }) };
+  new Function('Meteor', 'check', 'DDPRateLimiter', 'Org', 'Team', 'require',
+    server.replace(/^import .*;$/gm, ''))(Meteor, () => {}, { addRule() {} }, group, group, () => g);
+  for (const kind of ['org', 'team']) {
+    const { list, idKey } = g.KINDS[kind];
+    const membership = { [idKey]: 'group', isAdmin: true };
+    for (const method of ['addGroupMember', 'removeGroupMember']) {
+      const run = () => methods[method].call({ userId: 'actor' }, kind, 'group', 'target');
+      actor = { [list]: [membership] };
+      target = { _id: 'target', isAdmin: true, [list]: method === 'addGroupMember' ? [] : [membership] };
+      updated = null;
+      await assert.rejects(run(), /not-authorized/);
+      assert.equal(updated, null);
+      target.isAdmin = false;
+      await run();
+      assert.deepEqual(updated, { _id: 'target', isAdmin: { $ne: true } });
+      actor.isAdmin = target.isAdmin = true;
+      await run();
+      assert.deepEqual(updated, { _id: 'target' });
+    }
+  }
+});

@@ -32,6 +32,17 @@ test.describe('Admin – user management', () => {
     await expect(page.locator('table tbody td.username').first()).toBeVisible({ timeout: 10_000 });
   });
 
+  test('People search narrows the visible page to the requested user', async ({ page, adminUser, user }) => {
+    await loginWithToken(page, adminUser.id, adminUser.token);
+    const ap = new AdminPage(page);
+    await ap.navigateToPeople();
+    const search = page.locator('.js-table-page-search:visible');
+    await search.fill(user.username);
+    await search.press('Enter');
+    await expect(ap.userRowByUsername(user.username)).toBeVisible();
+    await expect(ap.userRowByUsername(adminUser.username)).toHaveCount(0);
+  });
+
   test('admin user list action buttons are fully visible at default zoom (no zoom-out required)', async ({ page, adminUser }) => {
     await loginWithToken(page, adminUser.id, adminUser.token);
     const ap = new AdminPage(page);

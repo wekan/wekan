@@ -9,6 +9,7 @@
 // so both the server ESM code and the tests/*.test.cjs guards can load it.
 
 const CATALOG = {
+  'authz.people-filter': { category: 'authz', bleed: 'PeopleBleed', severity: 'medium', cwe: 'CWE-943', blocksAccount: false },
   'authz.template-pointer': { category: 'authz', bleed: 'TemplatePointerBleed', severity: 'medium', cwe: 'CWE-863' },
   // Meteor 3.5.3's security fixes, carried by WeKan's forks of Meteor's own
   // packages (packages/) until a Meteor 3.6 release has them. None of them is

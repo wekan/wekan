@@ -110,6 +110,54 @@ test('everything the Admin Panel really sends is untouched', () => {
 
 const guard = read('server/lib/selectorGuard.js');
 
+test('People permits only the UI filters and never records query values', () => {
+  const events = [];
+  const api = {};
+  const code = require('@swc/core').transformSync(guard, { module: { type: 'commonjs' } }).code;
+  new Function('exports', 'require', code)(api, name => {
+    if (name === '/server/lib/canary') return { tripCanary: key => events.push({ key }) };
+    if (name === '/server/lib/securityLog') return { record: event => events.push(event) };
+    return require(path.join(repoRoot, name));
+  });
+  const safe = query => api.safePeopleSelector(query, 'people', 'actor');
+  const search = { $or: [{ username: /alex/i }, { 'profile.fullname': /alex/i }, { 'emails.address': /alex/i }] };
+  for (const query of [{}, search, { ...search, loginDisabled: { $ne: true }, 'teams.teamId': 'one' },
+    { loginDisabled: true }, { isAdmin: true }, { 'services.accounts-lockout.lockedUntil': { $gt: Date.now() } }]) {
+    assert.deepStrictEqual(safe(query), query);
+  }
+  assert.deepStrictEqual(safe(null), {});
+  // Exercise the real client query builder so a new UI filter cannot silently
+  // become a rejected request or trigger a security event.
+  const body = read('client/components/settings/peopleBody.js');
+  const start = body.indexOf('this.filterPeople = () => {');
+  const end = body.indexOf('\n  };', start);
+  assert.ok(start >= 0 && end > start);
+  const build = new Function(body.slice(start, end + 5) + '\nthis.filterPeople();');
+  for (const mode of ['all', 'active', 'inactive', 'locked', 'admin']) {
+    let result;
+    build.call({
+      peopleSearchTerm: { get: () => 'Alex' }, teamFilterId: { get: () => 'one' },
+      userFilterType: { get: () => mode }, peoplePage: { set() {} },
+      findUsersOptions: { set(query) { result = query; } },
+    });
+    assert.ok(result);
+    assert.deepStrictEqual(safe(result), result);
+  }
+  assert.strictEqual(events.length, 0);
+  const privateField = { 'services.password.reset.token': 'never-log-this' };
+  for (const query of [privateField, { $or: [{ username: /a/ }, privateField] },
+    { $and: [privateField] }, { $nor: [privateField] }, { $expr: true }, { $jsonSchema: {} },
+    { 'services.password': {} }, { 'profile.private': true }, { username: { $exists: true } },
+    { loginDisabled: { $ne: true, extra: true } }, { 'teams.teamId': { $in: [] } },
+    { 'services.accounts-lockout.lockedUntil': { $gt: {} } }, { $or: [null] }]) {
+    assert.strictEqual(safe(query), api.MATCH_NOTHING);
+    assert.deepStrictEqual(events.pop(), { key: 'authz.people-filter', action: 'blocked',
+      source: 'people', userId: 'actor', detail: 'Unsupported People filter' });
+  }
+  assert.strictEqual(safe({ $where: 'false' }), api.MATCH_NOTHING);
+  assert.strictEqual(events.pop().key, 'injection.nosql-selector');
+});
+
 test('the refusal is a selector that matches nothing, not an exception', () => {
   assert.ok(/_id: Object\.freeze\(\{ \$in: Object\.freeze\(\[\]\) \}\)/.test(guard),
     'MATCH_NOTHING must be { _id: { $in: [] } } - the same refusal cardsWindow.js ' +
@@ -128,12 +176,12 @@ test('a refusal is recorded, not silently swallowed', () => {
 // ── every handler the advisory names ────────────────────────────────────────
 
 const HANDLERS = [
-  ['server/publications/people.js', "safeSelector(query, 'people')", 'peopleScopeSelector(user, safeQuery)'],
+  ['server/publications/people.js', "safePeopleSelector(query, 'people', this.userId)", 'peopleScopeSelector(user, safeQuery)'],
   ['server/publications/org.js', "safeSelector(query, 'org')", 'orgScopeSelector(user, safeQuery)'],
   ['server/publications/team.js', "safeSelector(query, 'team')", 'getTeams(safeQuery'],
   ['server/publications/translation.js', "safeSelector(query, 'translation')", 'getTranslations(safeQuery'],
-  ['server/models/users.js', "safeSelector(query || {}, 'getUsersCollectionCount')", null],
-  ['server/models/users.js', "safeSelector(query || {}, 'getPeoplePageIds')", null],
+  ['server/models/users.js', "safePeopleSelector(query || {}, 'getUsersCollectionCount', this.userId)", null],
+  ['server/models/users.js', "safePeopleSelector(query || {}, 'getPeoplePageIds', this.userId)", null],
   ['server/models/org.js', "safeSelector(query || {}, 'getOrgsCollectionCount')", null],
   ['server/models/team.js', "safeSelector(query || {}, 'getTeamsCollectionCount')", null],
   ['server/models/translation.js', "safeSelector(query || {}, 'getTranslationsCollectionCount')", null],
@@ -144,7 +192,7 @@ test('all nine call sites route their selector through the guard', () => {
     const src = read(file);
     assert.ok(src.includes(call),
       `${file}: the advisory names this handler; it must call ${call}`);
-    assert.ok(/import \{ safeSelector \} from '\/server\/lib\/selectorGuard'/.test(src),
+    assert.ok(src.includes(`import { ${call.split('(')[0]} } from '/server/lib/selectorGuard'`),
       `${file}: must import the shared guard`);
     if (usage) {
       assert.ok(src.includes(usage),

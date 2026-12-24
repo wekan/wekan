@@ -64,4 +64,52 @@ export function safeSelector(selector, where) {
   return selectorIsInjection(selector, where) ? MATCH_NOTHING : selector;
 }
 
-export default { MATCH_NOTHING, selectorIsInjection, safeSelector };
+// A projection only controls the returned columns. Even a count must
+// restrict which fields can affect the result. Match the People UI's
+// filter grammar, including the three text searches inside its $or.
+const textFields = new Set(['username', 'profile.fullname', 'emails.address']);
+function filterObject(value) {
+  return value !== null && typeof value === 'object' &&
+    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
+}
+
+function textFilter(field, value) {
+  return textFields.has(field) && (typeof value === 'string' || value instanceof RegExp);
+}
+
+function peopleFilter(field, value) {
+  switch (field) {
+    case '$or':
+      return Array.isArray(value) && value.length > 0 && value.length <= textFields.size &&
+        value.every(term => filterObject(term) && Object.keys(term).length === 1 &&
+          textFilter(...Object.entries(term)[0]));
+    case 'loginDisabled':
+      return typeof value === 'boolean' || (filterObject(value) &&
+        Object.keys(value).length === 1 && Object.hasOwn(value, '$ne') && value.$ne === true);
+    case 'isAdmin':
+      return typeof value === 'boolean';
+    case 'teams.teamId':
+      return typeof value === 'string';
+    case 'services.accounts-lockout.lockedUntil':
+      return filterObject(value) && Object.keys(value).length === 1 &&
+        Object.hasOwn(value, '$gt') && Number.isFinite(value.$gt);
+    default:
+      return textFilter(field, value);
+  }
+}
+
+export function safePeopleSelector(query, where, userId) {
+  if (query == null) return {};
+  if (selectorIsInjection(query, where)) return MATCH_NOTHING;
+  if (filterObject(query) && Object.entries(query).every(([field, value]) => peopleFilter(field, value))) {
+    return query;
+  }
+  try {
+    require('/server/lib/securityLog').record({
+      key: 'authz.people-filter', action: 'blocked', source: where, userId, detail: 'Unsupported People filter',
+    });
+  } catch (e) { /* logging must never break the guard */ }
+  return MATCH_NOTHING;
+}
+
+export default { MATCH_NOTHING, selectorIsInjection, safeSelector, safePeopleSelector };

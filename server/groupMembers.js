@@ -15,6 +15,19 @@ async function load(userId, kind, id) {
   return { group, user, access: groupAccess(user, kind, group) };
 }
 
+// Recheck the target's site role in the write selector in case it changed
+// since the membership lookup. A group manager cannot manage site admins.
+async function updateMember(actor, target, modifier) {
+  const selector = { _id: target._id };
+  if (actor.isAdmin !== true) {
+    if (target.isAdmin === true) throw new Meteor.Error('not-authorized');
+    selector.isAdmin = { $ne: true };
+  }
+  if (modifier && !await Meteor.users.updateAsync(selector, modifier)) {
+    throw new Meteor.Error('not-authorized');
+  }
+}
+
 Meteor.methods({
   async groupMembers(kind, id) {
     check(kind, String);
@@ -32,12 +45,12 @@ Meteor.methods({
     check(kind, String);
     check(id, String);
     check(username, String);
-    const { group, access } = await load(this.userId, kind, id);
+    const { group, user, access } = await load(this.userId, kind, id);
     if (access !== 'manage') throw new Meteor.Error('not-authorized');
-    const target = await Meteor.users.findOneAsync({ username: username.trim() }, { fields: { orgs: 1, teams: 1 } });
+    const target = await Meteor.users.findOneAsync({ username: username.trim() }, { fields: { orgs: 1, teams: 1, isAdmin: 1 } });
     if (!target) throw new Meteor.Error('user-not-found');
     const modifier = addModifier(target, kind, group);
-    if (modifier) await Meteor.users.updateAsync(target._id, modifier);
+    await updateMember(user, target, modifier);
     return true;
   },
 
@@ -45,11 +58,11 @@ Meteor.methods({
     check(kind, String);
     check(id, String);
     check(userId, String);
-    const { group, access } = await load(this.userId, kind, id);
+    const { group, user, access } = await load(this.userId, kind, id);
     if (access !== 'manage') throw new Meteor.Error('not-authorized');
-    const target = await Meteor.users.findOneAsync(userId, { fields: { orgs: 1, teams: 1 } });
+    const target = await Meteor.users.findOneAsync(userId, { fields: { orgs: 1, teams: 1, isAdmin: 1 } });
     const modifier = target && removeModifier(target, kind, group);
-    if (modifier) await Meteor.users.updateAsync(target._id, modifier);
+    if (target) await updateMember(user, target, modifier);
     return true;
   },
 });

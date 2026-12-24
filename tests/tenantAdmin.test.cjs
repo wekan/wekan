@@ -139,9 +139,9 @@ test('the site admin sees every user; the query is passed through', () => {
 
 test('a per-tenant admin only ever sees members of the orgs they administer', () => {
   assert.deepStrictEqual(t.peopleScopeSelector(ADMIN_A, {}),
-    { 'orgs.orgId': { $in: ['orgA'] } });
+    { 'orgs.orgId': { $in: ['orgA'] }, isAdmin: { $ne: true } });
   assert.deepStrictEqual(t.peopleScopeSelector(ADMIN_AB, null),
-    { 'orgs.orgId': { $in: ['orgA', 'orgB'] } });
+    { 'orgs.orgId': { $in: ['orgA', 'orgB'] }, isAdmin: { $ne: true } });
 });
 
 test('a crafted query cannot argue the restriction away — both must hold', () => {
@@ -149,7 +149,7 @@ test('a crafted query cannot argue the restriction away — both must hold', () 
   // merge overwrites the restriction. $and keeps both.
   const crafted = { 'orgs.orgId': { $in: ['orgB'] } };
   assert.deepStrictEqual(t.peopleScopeSelector(ADMIN_A, crafted),
-    { $and: [crafted, { 'orgs.orgId': { $in: ['orgA'] } }] });
+    { $and: [crafted, { 'orgs.orgId': { $in: ['orgA'] }, isAdmin: { $ne: true } }] });
 });
 
 test('someone with no rights gets a selector that matches nothing', () => {
