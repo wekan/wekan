@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.85 2026-12-24 WeKan ® release
 
 Choose individual **Planka** boards to retry an attachment
 import. WeKan now extracts **PDF** search text in a separate process with
 its own memory and time limits.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.85](CHANGELOG-big.md#v1385-2026-12-24-wekan--release)
 
 # v13.84 2026-12-24 WeKan ® release
 
@@ -51,12 +51,3 @@ WeKan account active. The error points administrators to the setting for trusted
 private hosts.
 
 [All changes in v13.81](CHANGELOG-big.md#v1381-2026-12-23-wekan--release)
-
-# v13.80 2026-12-23 WeKan ® release
-
-WeKan now uses **domutils 4.1.2** throughout its HTML and email
-parsers. Searches through deeply nested documents no longer take quadratic time.
-Release builds recover missing 32-bit binaries and delayed Mac disk image
-detaches, and leave time to report queued Launchpad builds.
-
-[All changes in v13.80](CHANGELOG-big.md#v1380-2026-12-23-wekan--release)

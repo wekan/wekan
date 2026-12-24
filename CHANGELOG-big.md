@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.85 2026-12-24 WeKan ® release
 
 **In short:** Choose individual **Planka** boards to retry an attachment
 import. WeKan now extracts **PDF** search text in a separate process with
