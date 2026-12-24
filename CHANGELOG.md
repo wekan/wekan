@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+**Snap** upgrades can start **FerretDB** when older account
+indexes have lost their sparse setting. Failed starts preserve both SQLite
+backup generations until the bundled database answers a ping.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.83 2026-12-23 WeKan ® release
 
 Select several projects at once from **Nextcloud Deck**,

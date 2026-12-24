@@ -98,6 +98,26 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** **Snap** upgrades can start **FerretDB** when older account
+indexes have lost their sparse setting. Failed starts preserve both SQLite
+backup generations until the bundled database answers a ping.
+
+This release fixes Snap database upgrades:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f7f63a16358107663f70661aa03b7be68843415f">Restore sparse account indexes before FerretDB starts accepting connections</a>. <a href="https://github.com/wekan/wekan/issues/7063">#7063</a>. Thanks to SylcoDev and xet7 !</summary>
+
+Older SQLite catalogs could make users without verification tokens look
+like duplicates during startup. The Snap supplies the known account fields
+to the [FerretDB index upgrade](https://github.com/wekan/FerretDB/commit/370aa971782097b318287f49f83955ce8bc9d99b).
+Missing tokens and empty token arrays no longer block startup. Duplicate
+tokens still fail the uniqueness check. Tests cover reopening the database
+and retaining both backup copies across repeated startup failures.
+
+</details>
+
 # v13.83 2026-12-23 WeKan ® release
 
 **In short:** Select several projects at once from **Nextcloud Deck**,
