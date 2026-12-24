@@ -2,7 +2,7 @@
 // catalog. Meteor creates these indexes before application migrations run.
 // Only repair default ascending indexes created by the bundled accounts packages.
 const uniqueFields = new Set([
-  'username', 'emails.address',
+  'username', 'emails.address', 'sqrl.idk',
   'services.resume.loginTokens.hashedToken', 'services.resume.loginTokens.token',
   'services.email.verificationTokens.token',
   'services.password.reset.token', 'services.password.enroll.token',
@@ -13,6 +13,12 @@ const uniqueFields = new Set([
   'services.meetup.id', 'services.meteor-developer.id', 'services.twitter.id',
   'services.weibo.id', 'services.oidc.id', 'services.sandstorm.id',
 ]);
+
+// #7063: the SQLite catalog upgrade runs before the first wire connection.
+if (import.meta.main) {
+  console.log(JSON.stringify({ 'wekan.users': [...uniqueFields] }));
+}
+
 const ordinaryFields = new Set([
   'services.resume.haveLoginTokensToDelete', 'services.resume.loginTokens.when',
   'services.password.reset.when', 'services.password.enroll.when',

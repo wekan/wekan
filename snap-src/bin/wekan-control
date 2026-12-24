@@ -617,6 +617,8 @@ if [ "ferretdb" = "${DATABASE}" ]; then
     echo "FerretDB is ready."
     # Meteor Accounts builds its indexes before any application code runs.
     if [ "$bundled_db_url" = true ]; then
+        # #7063: the bundled database has completed its startup upgrade.
+        rm -f "$FERRETDB_SQLITE_DIR/.ferretdb-starting"
         "$DB_EVAL" repair-account-indexes "$DB_URL" || exit 1
     fi
     # #6473: SELF-HEALING attachments. Older MongoDB -> FerretDB migrations silently

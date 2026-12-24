@@ -83,3 +83,62 @@ test('skip missing collection and never drop after an unrelated error', async ()
   await repairAccountIndexes(users);
   assert.deepEqual(users.drops, []);
 });
+
+test('#7063 snap supplies legacy sparse keys and retains both backups until readiness', {
+  skip: process.platform === 'win32',
+}, t => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { spawnSync } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'snap-index-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const bin = path.resolve(__dirname, '../snap-src/bin');
+  const db = path.join(dir, 'files/db');
+  fs.mkdirSync(path.join(dir, 'bin'));
+  fs.mkdirSync(path.join(db, 'backup'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'bin/wekan-read-settings'), '');
+  fs.writeFileSync(path.join(dir, 'bin/database-role'), 'echo ferretdb');
+  fs.symlinkSync(process.execPath, path.join(dir, 'bin/node'));
+  fs.copyFileSync(path.join(bin, 'repair-account-indexes.mjs'), path.join(dir, 'bin/repair-account-indexes.mjs'));
+  fs.writeFileSync(path.join(dir, 'ferretdb'), `#!/bin/bash
+echo "$FERRETDB_SQLITE_LEGACY_SPARSE_UNIQUE" > "$SNAP/config"
+exit 42
+`, { mode: 0o755 });
+  const start = () => {
+    const result = spawnSync('bash', [path.join(bin, 'ferretdb-control')], {
+      env: { PATH: process.env.PATH, SNAP: dir, SNAP_COMMON: dir, SNAP_INSTANCE_NAME: 'wekan', GOMEMLIMIT: '256MiB' },
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 42, result.stderr);
+  };
+  const write = (subdir, data) => fs.writeFileSync(path.join(db, subdir, 'wekan.sqlite'), data);
+  const read = subdir => fs.readFileSync(path.join(db, subdir, 'wekan.sqlite'), 'utf8');
+  write('backup', 'previous');
+  write('.', 'original');
+  start();
+  const config = JSON.parse(fs.readFileSync(path.join(dir, 'config'), 'utf8'));
+  assert.deepEqual(Object.keys(config), ['wekan.users']);
+  const fields = config['wekan.users'];
+  for (const field of [token, 'username', 'emails.address', 'sqrl.idk', 'services.github.id']) {
+    assert.ok(fields.includes(field), field);
+  }
+  assert.ok(!fields.includes('services.password.reset.when'));
+  write('.', 'changed');
+  start();
+  start();
+  assert.equal(read('backup'), 'original');
+  assert.equal(read('backup/prev'), 'previous');
+
+  const control = fs.readFileSync(path.join(bin, 'wekan-control'), 'utf8');
+  const ready = control.slice(control.indexOf('echo "FerretDB is ready."'), control.indexOf('# #6473: SELF-HEALING'));
+  for (const bundled of ['false', 'true']) {
+    const result = spawnSync('bash', ['-c', ready], {
+      env: { PATH: process.env.PATH, FERRETDB_SQLITE_DIR: db, bundled_db_url: bundled, DB_EVAL: 'true' },
+    });
+    assert.equal(result.status, 0);
+    assert.equal(fs.existsSync(path.join(db, '.ferretdb-starting')), bundled === 'false');
+  }
+  start();
+  assert.equal(read('backup'), 'changed');
+  assert.equal(read('backup/prev'), 'original');
+});

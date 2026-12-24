@@ -119,6 +119,14 @@ mkdir -p "$SQLITE_DIR"
 # let it be re-enabled). DO_NOT_TRACK/FERRETDB_TELEMETRY are belt-and-suspenders.
 export DO_NOT_TRACK=1 FERRETDB_TELEMETRY=disable
 
+# #7063: preserve the last pre-start backups until the local server answers
+# a ping. Still run integrity checks and recovery on every attempt.
+_pending="$SQLITE_DIR/.ferretdb-starting"
+if [ -f "$_pending" ]; then
+    echo "Previous FerretDB startup unconfirmed. Keeping existing SQLite backups."
+    export WEKAN_SQLITE_BACKUP=false
+fi
+
 # Verify the live database and automatically restore the newest usable local
 # snapshot before FerretDB opens SQLite. If no SQLite generation survives but
 # raw MongoDB migration data is retained, hand the next service start back to
@@ -246,6 +254,14 @@ if [ ! -f "$SNAP/sqlite-recovery.mjs" ] && [ "${WEKAN_SQLITE_BACKUP:-true}" = "t
             "$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo '')" >> "${SQLITE_DIR}/recovery-events.jsonl" 2>/dev/null || true
         echo "Recovery: text-data backup failed; previous backup retained." >&2
     fi
+fi
+
+# Supply the same sparse unique fields used by the post-start repair.
+# Only legacy indexes need this, so skip the helper on a fresh install.
+if [ -f "$SQLITE_DIR/wekan.sqlite" ]; then
+    touch "$_pending" || exit 1
+    FERRETDB_SQLITE_LEGACY_SPARSE_UNIQUE="$(${CPU_EXEC:+bash "$CPU_EXEC"} "$SNAP/bin/node" "$SNAP/bin/repair-account-indexes.mjs")" || exit 1
+    export FERRETDB_SQLITE_LEGACY_SPARSE_UNIQUE
 fi
 
 # #6492: reset the FerretDB simulated OpLog on start. FerretDB v1's SQLite OpLog
