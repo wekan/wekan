@@ -85,14 +85,15 @@ matches the local host, for example
 Meteor's Bun/ESM support is still proposed in
 [meteor/meteor#14751](https://github.com/meteor/meteor/pull/14751).
 The workflow clones the app's exact Meteor release into `.tools/meteor-bun`.
-For Meteor 3.6 through 3.6.3 it applies `meteor-3.6.patch`, ported from
+For Meteor 3.6 through 3.6.4 it applies `meteor-3.6.patch`, ported from
 `dupontbertrand/meteor` commit `c0ab9318822f36f902da6124c1356ede58b71a4e` onto
 Meteor 3.6-rc.0 (`cc8cf7d21d24da5f4a4fd456527225bc5ce0e721`); it applies
 unchanged to 3.6-rc.1 (`311f5cd2d26f74ce187dc2e639bd57aab81929e4`), to 3.6
 (`e730097ce42a0dbc4c134aeb1706147b02112844`), to 3.6.1
 (`eaf134973529396b660078b705b9fa50a4747fd5`), to 3.6.2
-(`c1e0b2237244a248f85f45b939b543bd98bccdda`), and to 3.6.3
-(`d130dc4f43c1ce922ab0c452226f93d750b6d461`).
+(`c1e0b2237244a248f85f45b939b543bd98bccdda`), to 3.6.3
+(`d130dc4f43c1ce922ab0c452226f93d750b6d461`), and to 3.6.4
+(`e10e3147b37900c0961d9c700ff279e8ded18777`).
 
 The release build also applies the transport portion of the patch to WeKan's
 local DDP fork, which takes precedence over the Meteor checkout's package.
