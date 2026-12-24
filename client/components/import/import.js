@@ -1554,6 +1554,7 @@ Template.apiImportFetch.onCreated(function () {
 
 Template.apiImportFetch.helpers({
   fields() { return (apiImportService(Template.currentData().service) || { fields: [] }).fields; },
+  plankaBoards() { return !Template.currentData().scopedImport && Template.currentData().service === 'planka'; },
   batch() { return !Template.currentData().scopedImport && apiImportService(Template.currentData().service)?.batch; },
   notice() { return apiImportService(Template.currentData().service)?.notice || ''; },
   rememberSyncAvailable() { return !Template.currentData().scopedImport && ['jira', 'openproject'].includes(Template.currentData().service); },
@@ -1575,6 +1576,14 @@ function apiImportFailed(tpl, error) {
   tpl.message.set(`${TAPi18n.__('api-import-failed')}: ${(error && (error.reason || error.error)) || error}`);
 }
 
+function selectedApiProjects(tpl) {
+  const select = tpl.find('.js-api-import-item');
+  if (select) return [...select.selectedOptions];
+  return tpl.findAll('.js-planka-board:checked').map(input => ({
+    value: input.value, text: input.parentElement.textContent.trim(),
+  }));
+}
+
 Template.apiImportFetch.events({
   'click .js-api-import-list'(event, tpl) {
     event.preventDefault();
@@ -1592,10 +1601,11 @@ Template.apiImportFetch.events({
     });
   },
   'click .js-api-import-select-all'(event, tpl) {
-    for (const option of tpl.find('.js-api-import-item').options) option.selected = true;
+    for (const option of tpl.findAll('.js-api-import-item option')) option.selected = true;
+    for (const input of tpl.findAll('.js-planka-board')) input.checked = true;
   },
   async 'click .js-api-import-projects'(event, tpl) {
-    const selected = [...tpl.find('.js-api-import-item').selectedOptions];
+    const selected = selectedApiProjects(tpl);
     if (!selected.length || tpl.busy.get()) return;
     const parent = findParentTemplateInstance(tpl, 'import');
     if (!parent) return;
@@ -1628,7 +1638,7 @@ Template.apiImportFetch.events({
   },
   async 'click .js-api-import-fetch'(event, tpl) {
     event.preventDefault();
-    const selected = tpl.find('.js-api-import-item').selectedOptions;
+    const selected = selectedApiProjects(tpl);
     if (selected.length !== 1 || tpl.busy.get()) return;
     const id = selected[0].value;
     tpl.busy.set(true);

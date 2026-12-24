@@ -104,9 +104,9 @@ test('#6685: pdfjs text extraction is pointed at the real on-disk worker file in
   // indexing threw before this fix.
   const source = read('server/lib/documentGif.js');
   assert.match(source, /function runtimeResolve\(name\)/);
-  assert.match(source, /function configurePdfWorker\(pdfjs\)/);
-  assert.match(source, /pdfjs\.GlobalWorkerOptions\.workerSrc = runtimeResolve\('pdfjs-dist\/legacy\/build\/pdf\.worker\.mjs'\)/);
-  assert.match(source, /configurePdfWorker\(pdfjs\);/);
+  assert.match(source, /pdfjs\.GlobalWorkerOptions\.workerSrc = pathToFileURL\(worker\)\.href/);
+  assert.match(source, /runtimeResolve\('pdfjs-dist\/legacy\/build\/pdf\.worker\.mjs'\)/);
+  assert.match(source, /runtimeResolve\('pdfjs-dist\/legacy\/build\/pdf\.mjs'\)/);
   const resolved = require('module').createRequire(path.join(root, 'package.json'))
     .resolve('pdfjs-dist/legacy/build/pdf.worker.mjs');
   assert.ok(fs.existsSync(resolved), 'the worker file this resolves to must actually exist on disk');
@@ -129,8 +129,8 @@ test('PDF text extraction destroys the loading task, not the resolved document p
 test('PDF text extraction resolves pdfjs-dist\'s own font/cmap assets instead of warning and falling back', () => {
   const source = read('server/lib/documentGif.js');
   assert.match(source, /function pdfjsAssetPath\(sub\)/);
-  assert.match(source, /standardFontDataUrl: pdfjsAssetPath\('standard_fonts'\)/);
-  assert.match(source, /cMapUrl: pdfjsAssetPath\('cmaps'\)/);
+  assert.match(source, /pdfjsAssetPath\('standard_fonts'\)/);
+  assert.match(source, /pdfjsAssetPath\('cmaps'\)/);
   const require_ = require('module').createRequire(path.join(root, 'package.json'));
   const pkgPath = require_.resolve('pdfjs-dist/package.json');
   const pathMod = require('path');

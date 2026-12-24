@@ -532,7 +532,8 @@ for (const { type, url, id, externalId, columnId, data } of syncFormFixtures) {
       const secret = page.locator(type === 'planka' ? '#api-import-password' : '#api-import-token');
       await secret.fill('fixture-token');
       await page.locator('.js-api-import-list').click();
-      await page.locator('.js-api-import-item').selectOption(project.id);
+      if (type === 'planka') await page.locator('.js-planka-board').check();
+      else await page.locator('.js-api-import-item').selectOption(project.id);
       await page.locator('.js-api-import-fetch').click();
       await expect(secret).toHaveValue('');
       const textarea = page.locator('#import-textarea');
@@ -759,6 +760,10 @@ test('API batch selection reports each project and keeps failed projects availab
     const secret = page.locator(service === 'planka' ? '#api-import-password' : '#api-import-token');
     await secret.fill('test-token');
     await page.locator('.js-api-import-list').click();
+    if (service === 'planka') {
+      await page.getByText('Second project', { exact: true }).click();
+      await expect(page.locator('.js-planka-board:checked')).toHaveValue('B');
+    }
     await page.locator('.js-api-import-select-all').click();
     const remember = page.locator('.js-api-import-remember-sync');
     if (['notionapi', 'planka', 'kanboard'].includes(service)) await expect(remember).toHaveCount(0);
@@ -769,7 +774,8 @@ test('API batch selection reports each project and keeps failed projects availab
     await expect(results.locator('.is-imported')).toContainText('First project');
     await expect(results.locator('.is-failed')).toContainText('Second project');
     if (service === 'notionapi') await expect(results.locator('.is-failed')).toContainText('Try again');
-    await expect(page.locator('.js-api-import-item option')).toHaveText(['Second project']);
+    const remaining = service === 'planka' ? '.planka-board-picker label' : '.js-api-import-item option';
+    await expect(page.locator(remaining)).toHaveText(['Second project']);
     await expect(secret).toHaveValue('');
     const [args, options] = await page.evaluate(() => window.__projectImportCalls.at(-1));
     expect(args[0]).toBe(service);

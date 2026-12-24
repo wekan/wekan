@@ -63,7 +63,7 @@ same from a script through the REST API.
    for the unchanged board until you import it. WeKan does not save it.
 3. Press **List**. WeKan logs in to Planka and lists every board you can see,
    as "Project / Board".
-4. Choose a board and press **Fetch**. WeKan reads the board, every card's
+4. Check one board and press **Fetch**. WeKan reads the board, every card's
    comments, and logs out of Planka again.
 5. Continue the import as usual: map the members, then **Import**.
 6. Read the loss report on the import page. It is also kept in **Admin Panel →
@@ -152,9 +152,14 @@ skipped.
 
 ### How to import many boards at once
 
-Press **List**, select several boards or **Select all**, then press
+Press **List**, check the boards you want or use **Select all**, then press
 **Import many boards**. Each source board has its own WeKan board.
+To retry one board, check only that board and press **Import many boards**.
 A repeat import uses the matching board as described above.
+
+WeKan indexes PDF text separately, one file at a time. If a PDF exceeds
+the indexing time or memory limit, its text may be missing from search.
+The original file remains available on the card.
 
 WeKan signs in once for the batch and signs out at the end. Import and Sync
 retry throttled logins and reads up to twice. They follow `Retry-After` delays

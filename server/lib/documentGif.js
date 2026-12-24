@@ -1,4 +1,4 @@
-import crypto from 'crypto';
+import { execFile } from 'node:child_process';
 import path from 'path';
 import { createRequire } from 'module';
 import { Mongo } from 'meteor/mongo';
@@ -24,26 +24,6 @@ function runtimeRequire(name) {
 
 function runtimeResolve(name) {
   return createRequire(path.join(process.cwd(), 'npm', 'package.json')).resolve(name);
-}
-
-// pdfjs-dist's Node "fake worker" fallback locates pdf.worker.mjs relative to
-// import.meta.url of the module that imported it. Under the bundled server
-// (_build/main-dev, _build/main-prod) that URL points into the bundle, not
-// into node_modules, so the fallback looks for the worker beside the bundled
-// server.cjs and fails: "Cannot find module
-// '.../_build/main-dev/pdf.worker.mjs'" - which used to surface as a bare 415
-// on every PDF text-index attempt. Point GlobalWorkerOptions at the real
-// on-disk file via Node's own module resolution (the same runtimeRequire
-// trick already used for fflate) so pdfjs never falls back to guessing.
-let pdfWorkerConfigured = false;
-function configurePdfWorker(pdfjs) {
-  if (pdfWorkerConfigured) return;
-  pdfWorkerConfigured = true;
-  try {
-    pdfjs.GlobalWorkerOptions.workerSrc = runtimeResolve('pdfjs-dist/legacy/build/pdf.worker.mjs');
-  } catch (error) {
-    console.error('Could not resolve pdf.worker.mjs, PDF search indexing will fail:', error);
-  }
 }
 
 function decodeXml(value) {
@@ -152,32 +132,76 @@ function pdfjsAssetPath(sub) {
   return path.join(path.dirname(pkgPath), sub) + path.sep;
 }
 
-async function pdfSearchText(input) {
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  configurePdfWorker(pdfjs);
-  // getDocument() returns a PDFDocumentLoadingTask, not the document itself -
-  // destroy() lives on the LOADING TASK; the PDFDocumentProxy its .promise
-  // resolves to has no destroy() of its own ("textDocument.destroy is not a
-  // function" when the two were conflated).
+// #7062: a small compressed PDF can expand far beyond the server heap.
+// Use a separate Node process because a parent --max-old-space-size can
+// override worker thread limits. Only fixed code and local paths go on the
+// command line. The file arrives on stdin and only bounded text comes back.
+const pdfExtractor = String.raw`
+const { pathToFileURL } = require('node:url');
+const [, library, worker, fonts, cmaps, pages, maxText] = process.argv;
+const limit = Number(maxText);
+async function extract() {
+  const pdfjs = await import(pathToFileURL(library).href);
+  pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(worker).href;
+  const input = require('node:fs').readFileSync(0);
   const loadingTask = pdfjs.getDocument({
-    data: new Uint8Array(input),
-    isEvalSupported: false,
-    standardFontDataUrl: pdfjsAssetPath('standard_fonts'),
-    cMapUrl: pdfjsAssetPath('cmaps'),
-    cMapPacked: true,
+    data: new Uint8Array(input.buffer, input.byteOffset, input.byteLength),
+    isEvalSupported: false, verbosity: 0,
+    standardFontDataUrl: fonts, cMapUrl: cmaps, cMapPacked: true,
   });
-  const textDocument = await loadingTask.promise;
-  if (textDocument.numPages > DOCUMENT_MAX_PAGES) { await loadingTask.destroy(); throw new Error('PDF has too many pages'); }
-  const parts = [];
+  let text = '';
   try {
-    for (let page = 1; page <= textDocument.numPages; page += 1) {
+    const textDocument = await loadingTask.promise;
+    if (textDocument.numPages > Number(pages)) throw new Error('PDF has too many pages');
+    for (let page = 1; page <= textDocument.numPages; page++) {
       const textPage = await textDocument.getPage(page);
-      const content = await textPage.getTextContent();
-      parts.push(content.items.map(item => item.str || '').join(' '));
-      if (parts.join(' ').length >= DOCUMENT_MAX_TEXT) break;
+      try {
+        for await (const chunk of textPage.streamTextContent()) {
+          for (const item of chunk.items) {
+            if (!item.str) continue;
+            if (text.length) text += ' ';
+            text += item.str.slice(0, limit - text.length);
+            if (text.length >= limit) return text;
+          }
+        }
+      } finally {
+        textPage.cleanup();
+      }
     }
+    return text;
   } finally { await loadingTask.destroy(); }
-  return parts.join(' ');
+}
+console.log = console.warn = console.error;
+extract().then(text => process.stdout.write(text)).catch(() => { process.exitCode = 1; });
+`;
+
+function pdfSearchText(input) {
+  return new Promise((resolve, reject) => {
+    const child = execFile(process.execPath, [
+      '--max-old-space-size=96', '--input-type=commonjs', '-e', pdfExtractor,
+      runtimeResolve('pdfjs-dist/legacy/build/pdf.mjs'),
+      runtimeResolve('pdfjs-dist/legacy/build/pdf.worker.mjs'),
+      pdfjsAssetPath('standard_fonts'), pdfjsAssetPath('cmaps'),
+      String(DOCUMENT_MAX_PAGES), String(DOCUMENT_MAX_TEXT),
+    ], {
+      timeout: 30000, killSignal: 'SIGKILL', maxBuffer: DOCUMENT_MAX_TEXT * 4,
+      windowsHide: true, env: { SystemRoot: process.env.SystemRoot, LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH },
+    }, (error, text) => {
+      if (error) reject(new Error('PDF search text extraction failed or exceeded its limits'));
+      else resolve(text);
+    });
+    // The parser can exit before the parent finishes writing the input.
+    child.stdin.on('error', () => child.kill('SIGKILL'));
+    child.stdin.end(input);
+  });
+}
+
+// Serialize PDF reads as well as parsing so queued uploads hold no file buffers.
+let pdfQueue = Promise.resolve();
+function queuePdf(read) {
+  const work = pdfQueue.then(async () => pdfSearchText(await read()));
+  pdfQueue = work.catch(() => {});
+  return work;
 }
 
 // Indexes an attachment's text content for search only. Does not rasterize
@@ -194,8 +218,8 @@ export async function indexDocumentText(fileObj, options) {
   if (inProgress.has(key)) return inProgress.get(key);
   const work = (async () => {
     const strategy = options.factory.getFileStrategy(fileObj, 'original');
-    const input = await boundedStreamBuffer(strategy.getReadStream(), DOCUMENT_MAX_BYTES);
-    const rawText = extension === 'pdf' ? await pdfSearchText(input) : await officeSearchText(input, extension);
+    const read = () => boundedStreamBuffer(strategy.getReadStream(), DOCUMENT_MAX_BYTES);
+    const rawText = extension === 'pdf' ? await queuePdf(read) : await officeSearchText(await read(), extension);
     // Deliberately separate from presentation: this contains plain text only,
     // with no XML, HTML, style, formula or image data.
     const searchText = plainSearchText(rawText);

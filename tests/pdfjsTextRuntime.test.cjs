@@ -1,17 +1,13 @@
 'use strict';
 
-// The installed pdfjs-dist, called the way server/lib/documentGif.js's
-// pdfSearchText() calls it - the legacy build, the real worker file, the
-// package's own standard fonts and CMaps, getDocument/getPage/getTextContent
-// and destroy() on the LOADING TASK - on a PDF with known text. A pdfjs-dist
-// update that moves any of those fails here instead of in attachment search.
-// pdfjs-dist went 6.2.108 -> 6.4.299.
+// Run the actual PDF search process against the installed pdfjs-dist.
 // Run: node tests/pdfjsTextRuntime.test.cjs
 
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { pathToFileURL } = require('url');
+const { transformSync } = require('@swc/core');
+const vm = require('node:vm');
 
 const ROOT = path.join(__dirname, '..');
 const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -38,45 +34,47 @@ function tinyPdf(text) {
 }
 
 (async () => {
-  const src = read('server/lib/documentGif.js');
-  // The calls this test makes are the calls documentGif.js makes.
-  for (const shape of [
-    "import('pdfjs-dist/legacy/build/pdf.mjs')",
-    "runtimeResolve('pdfjs-dist/legacy/build/pdf.worker.mjs')",
-    "pdfjsAssetPath('standard_fonts')", "pdfjsAssetPath('cmaps')",
-    'await textPage.getTextContent()', 'await loadingTask.destroy()',
-  ]) assert.ok(src.includes(shape), `documentGif.js no longer uses ${shape}; update this test with it`);
-
-  const pkg = path.dirname(require.resolve('pdfjs-dist/package.json'));
-  const pdfjs = await import(pathToFileURL(path.join(pkg, 'legacy/build/pdf.mjs')).href);
-  pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(path.join(pkg, 'legacy/build/pdf.worker.mjs')).href;
-  for (const dir of ['standard_fonts', 'cmaps']) assert.ok(fs.statSync(path.join(pkg, dir)).isDirectory(), `${dir}/ ships with pdfjs-dist`);
-
-  const loadingTask = pdfjs.getDocument({
-    data: new Uint8Array(tinyPdf('WeKan attachment search')),
-    isEvalSupported: false,
-    standardFontDataUrl: path.join(pkg, 'standard_fonts') + path.sep,
-    cMapUrl: path.join(pkg, 'cmaps') + path.sep,
-    cMapPacked: true,
-    verbosity: 0,
+  const src = read('server/lib/documentGif.js') + '\nexports.queuePdf = queuePdf;';
+  const api = {};
+  let interrupt = false;
+  vm.runInNewContext(transformSync(src, { module: { type: 'commonjs' } }).code, {
+    exports: api, process, Buffer, console,
+    require(name) {
+      if (name === 'meteor/mongo') return { Mongo: { Collection: class {} } };
+      if (name === './imageGif') return {};
+      if (name === 'node:child_process') return {
+        execFile(binary, args, options, done) {
+          assert.ok(args.includes('--max-old-space-size=96'));
+          assert.ok(options.timeout > 0);
+          if (interrupt) {
+            interrupt = false;
+            args[args.indexOf('-e') + 1] = 'process.exit(9)';
+          }
+          return require(name).execFile(binary, args, options, done);
+        },
+      };
+      return require(name);
+    },
   });
-  const doc = await loadingTask.promise;
-  try {
-    assert.strictEqual(doc.numPages, 1);
-    const page = await doc.getPage(1);
-    const content = await page.getTextContent();
-    assert.match(content.items.map(item => item.str || '').join(' '), /WeKan attachment search/);
-  } finally {
-    await loadingTask.destroy();
-  }
-  console.log('  ok - pdfjs-dist extracts the text of a PDF the way documentGif.js asks');
-
-  // Negative: a file that is not a PDF is refused, not read as empty text.
-  const bad = pdfjs.getDocument({ data: new Uint8Array(Buffer.from('not a pdf at all')), verbosity: 0 });
-  await assert.rejects(bad.promise);
-  await bad.destroy();
-  console.log('  ok - a file that is not a PDF is refused (negative)');
-  console.log('\n2 passed');
+  const pdf = tinyPdf('WeKan attachment search');
+  const first = api.queuePdf(() => pdf);
+  let nextRead = false;
+  const bad = api.queuePdf(() => {
+    nextRead = true;
+    return Buffer.from('not a pdf at all');
+  });
+  const interrupted = api.queuePdf(() => {
+    interrupt = true;
+    return Buffer.alloc(1600000);
+  });
+  const retry = api.queuePdf(() => Buffer.concat([pdf, Buffer.alloc(1600000, 32)]));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(nextRead, false, 'queued PDFs must wait before reading their bytes');
+  assert.match(await first, /WeKan attachment search/);
+  await assert.rejects(bad, /PDF search text extraction failed/);
+  await assert.rejects(interrupted, /PDF search text extraction failed/);
+  assert.match(await retry, /WeKan attachment search/);
+  console.log('PDF extraction passed, including recovery after invalid input');
 })().catch((error) => {
   console.error(error);
   process.exit(1);

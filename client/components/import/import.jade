@@ -382,11 +382,19 @@ template(name="apiImportFetch")
     p
       button.js-api-import-list(type="button" disabled=busy) {{_ 'api-import-list'}}
     if items.length
-      p
-        label(for="api-import-item") {{_ 'api-import-choose'}}
-        select.js-api-import-item(id="api-import-item" multiple=batch disabled=busy)
+      if plankaBoards
+        fieldset.planka-board-picker
+          legend {{_ 'api-import-choose'}}
           each items
-            option(value=id) {{name}}
+            label
+              input.js-planka-board(type="checkbox" value=id disabled=busy)
+              span= name
+      else
+        p
+          label(for="api-import-item") {{_ 'api-import-choose'}}
+          select.js-api-import-item(id="api-import-item" multiple=batch disabled=busy)
+            each items
+              option(value=id) {{name}}
       if rememberSyncAvailable
         p
           label
