@@ -7,9 +7,9 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-Experimental **Bun AOT** builds now compile Meteor's MongoDB
-driver into the executable. Linux builds also test an HTTP request and
-a database-backed subscription before packaging.
+This release fixes four **board security** issues and upgrades
+to **Meteor 3.6.4** with **Node.js 26.15.1**. Experimental **Bun AOT** builds
+now include Meteor's MongoDB driver and test database subscriptions on Linux.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

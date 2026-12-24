@@ -100,11 +100,43 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** Experimental **Bun AOT** builds now compile Meteor's MongoDB
-driver into the executable. Linux builds also test an HTTP request and
-a database-backed subscription before packaging.
+**In short:** This release fixes four **board security** issues and upgrades
+to **Meteor 3.6.4** with **Node.js 26.15.1**. Experimental **Bun AOT** builds
+now include Meteor's MongoDB driver and test database subscriptions on Linux.
 
-This release improves the following builds:
+This release fixes the following CRITICAL SECURITY ISSUES:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/114f2583960c9b0a7db1a0178858bc9795e43a64">Protect board access and background styles</a>. Thanks to Morro888 and xet7 !</summary>
+
+- [GroupGrantBleed](https://wekan.fi/hall-of-fame/groupgrantbleed/)
+  Removing a team or organization member revokes access granted by that
+  group. The upgrade also repairs stale grants while preserving direct
+  memberships, board admins and access through other groups.
+- [AssignedDeleteBleed](https://wekan.fi/hall-of-fame/assigneddeletebleed/)
+  Assigned-only members cannot delete cards or change swimlanes through
+  direct client writes.
+- [ListDestinationBleed](https://wekan.fi/hall-of-fame/listdestinationbleed/)
+  REST card moves now respect destination list restrictions on the same board.
+- [BoardStyleBleed](https://wekan.fi/hall-of-fame/boardstylebleed/)
+  Stored image URLs cannot add CSS declarations to board list or public
+  board tiles.
+
+Admin Panel → Problems summarizes denied writes and moves. Rendering a
+stored background and repairing old memberships have no attempt to attribute.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/46679cb9b57b174fb58fcd1f34450935d814d68a">Upgrade WeKan to Meteor 3.6.4</a>. Thanks to the Meteor team and xet7.</summary>
+
+The [Meteor security release](https://forums.meteor.com/t/meteor-3-6-4-security-release-for-node-js-26-15-1/64965)
+includes the Node.js 26.15.1 fix for a critical `JSON.parse()` vulnerability.
+The application, Docker configuration and Bun build use the same release.
+
+</details>
+
+and improves the following builds:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/cc2e181e4f362c9fa91ddac808b0eec2cfd02a15">Compile the MongoDB driver into portable Bun AOT executables</a>. Thanks to hexsprite and xet7 !</summary>
