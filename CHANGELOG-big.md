@@ -98,6 +98,26 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** **Admin Panel → People** now limits searches to supported
+directory fields. Organization administrators can no longer include site
+administrators in their People results or change their group memberships.
+
+This release fixes the following CRITICAL SECURITY ISSUE of [PeopleBleed](https://wekan.fi/hall-of-fame/peoplebleed/):
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5a1b6d8165defef8e5cab6f51566fea8194d736c">Protect private account fields in People searches</a>. Thanks to cybervuln2077 and xet7 !</summary>
+
+The directory, user count and page IDs now accept the same filters.
+Unsupported filters return no matches. Admin Panel → Problems records
+blocked filters without storing search terms. Only site administrators
+can change site administrator memberships in organizations and teams.
+Regression tests cover the People search controls, restricted fields
+and group membership permissions.
+
+</details>
+
 # v13.85 2026-12-24 WeKan ® release
 
 **In short:** Choose individual **Planka** boards to retry an attachment

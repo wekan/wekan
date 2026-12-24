@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+**Admin Panel → People** now limits searches to supported
+directory fields. Organization administrators can no longer include site
+administrators in their People results or change their group memberships.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.85 2026-12-24 WeKan ® release
 
 Choose individual **Planka** boards to retry an attachment
