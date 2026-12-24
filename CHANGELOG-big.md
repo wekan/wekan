@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.87 2026-12-24 WeKan ® release
 
 **In short:** **SAML** sign-in now requires the browser that started
 the login to receive the validated response as well. This applies to

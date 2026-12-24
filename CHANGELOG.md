@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.87 2026-12-24 WeKan ® release
 
 **SAML** sign-in now requires the browser that started
 the login to receive the validated response as well. This applies to
 both redirect and popup sign-in.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.87](CHANGELOG-big.md#v1387-2026-12-24-wekan--release)
 
 # v13.86 2026-12-24 WeKan ® release
 
@@ -46,15 +46,3 @@ edits. **Redmine** and **OpenProject** keep journal IDs to prevent duplicate
 comments during Sync.
 
 [All changes in v13.83](CHANGELOG-big.md#v1383-2026-12-23-wekan--release)
-
-# v13.82 2026-12-23 WeKan ® release
-
-**Planka** imports retry interrupted downloads, copy project
-backgrounds
-and fill gaps on repeat imports. Import several **Kanboard** projects,
-pause and resume large downloads, retry missing files and sync task metadata.
-**Overview** shows list counts and recent activity.
-**Bigboard** lets members choose and fold boards and shows separate rows
-for multiple swimlanes.
-
-[All changes in v13.82](CHANGELOG-big.md#v1382-2026-12-23-wekan--release)
