@@ -35,20 +35,33 @@ mounted=false
 # Disk Arbitration can finish detaching after hdiutil reports a timeout.
 # Confirm the image is gone before converting it or deleting the scratch tree.
 detach_volume() {
-  local attempt
+  local attempt target="$volume" device
   for attempt in 1 2 3; do
-    if hdiutil detach "$volume"; then
+    if hdiutil detach "$target"; then
       return 0
     fi
     sleep 2
-    if hdiutil info -plist | python3 -c '
-import os, plistlib, sys
+    # A timeout can unmount HFS+ but leave the backing disk attached.
+    # Resolve the current whole device from this image before retrying.
+    if device="$(hdiutil info -plist | python3 -c '
+import os, plistlib, re, sys
 images = plistlib.loads(sys.stdin.buffer.read())["images"]
 image, volume = sys.argv[1:]
-attached = any(os.path.realpath(i["image-path"]) == os.path.realpath(image) for i in images)
-sys.exit(attached or os.path.ismount(volume))
-' "$scratch/writable.dmg" "$volume"; then
-      return 0
+for entry in images:
+    if os.path.realpath(entry["image-path"]) != os.path.realpath(image):
+        continue
+    for entity in entry.get("system-entities", []):
+        device = entity.get("dev-entry", "")
+        if re.fullmatch(r"/dev/disk[0-9]+", device):
+            print(device)
+            sys.exit(0)
+    sys.exit(1)
+sys.exit(os.path.ismount(volume))
+' "$scratch/writable.dmg" "$volume")"; then
+      [ -n "$device" ] || return 0
+      target="$device"
+    else
+      target="$volume"
     fi
   done
   return 1
