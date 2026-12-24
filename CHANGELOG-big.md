@@ -98,6 +98,45 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Each **Bun** target now publishes its tested files as soon as
+they are ready. Full releases and missing-build recovery include **Bun AOT**.
+Mac disk image packaging and Windows Bun startup checks also have fixes.
+
+This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/604ed28c9e40c288bccc409c743fb36bea1e9493">Finish detaching Mac disk images after a timeout</a>. Thanks to xet7.</summary>
+
+When the mount point disappears first, packaging looks up the backing
+device for that image and retries the detach before converting the DMG.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ac80c3bf970492451461c9a228118e09307c645b">Check Windows Bun startup through the MongoDB handshake</a>. Thanks to xet7.</summary>
+
+The Windows runtime and AOT checks watch for a MongoDB greeting on a
+private loopback port. This lets a silent process prove it reached the
+database driver. A TCP connection alone still fails the check.
+
+</details>
+
+This release improves the following build workflows:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e7e61670af9b096e617646a1e9fada22a97eb7b4">Publish Bun builds independently for each target</a>. Thanks to xet7.</summary>
+
+Each target uploads its tested runtime ZIP and checksum to GitHub Releases.
+Its single-file and AOT builds can then run in parallel while other targets
+are still building. Recovery checks all eight AOT targets and regenerates
+incomplete archive and checksum pairs.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v13.88 2026-12-24 WeKan ® release
 
 **In short:** This release fixes four **board security** issues and upgrades

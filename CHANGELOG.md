@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Each **Bun** target now publishes its tested files as soon as
+they are ready. Full releases and missing-build recovery include **Bun AOT**.
+Mac disk image packaging and Windows Bun startup checks also have fixes.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.88 2026-12-24 WeKan ® release
 
 This release fixes four **board security** issues and upgrades
