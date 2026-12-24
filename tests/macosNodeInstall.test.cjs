@@ -139,6 +139,44 @@ if (require('child_process').spawnSync('zsh', ['--version']).status === 0) {
       assert.notEqual(spawnSync('/bin/bash', [helper], { cwd: dir, env }).status, 0);
       assert.equal(fs.readFileSync(rc, 'utf8'), once, 'wrong Node must leave the profile alone');
       assert.ok(!fs.existsSync(path.join(dir, '.zshrc')), 'respect ZDOTDIR');
+
+      if (process.platform === 'darwin') {
+        // Exercise the executed (not sourced) launcher with a real terminal.
+        // The profile records the first prompt and exits without user input.
+        const finish = code.slice(code.indexOf('/bin/bash "$WEKAN_DIR/releases/configure-node-zsh.sh"'));
+        assert.ok(finish.includes('exit 0'));
+        fs.writeFileSync(path.join(dir, 'build.sh'), header + [
+          'WEKAN_DIR="$PWD"',
+          'NVM_DIR="$PWD/.tools/nvm"',
+          '_wekan_initial_node="$(command -v node || true)"',
+          'export PATH="$NVM_DIR/next/bin:$PATH" NODE_OPTIONS=build-only',
+          finish,
+        ].join('\n'));
+        fs.appendFileSync(rc, '\nprecmd() { echo "$(node -v) ${NODE_OPTIONS-unset}" > "$HOME/prompt"; exit 0; }\n');
+        const shellEnv = { ...env, SHELL: '/bin/zsh', TERM: 'dumb' };
+        delete shellEnv.NODE_OPTIONS;
+        const prompt = path.join(dir, 'prompt');
+        const execute = environment => execFileSync('python3', ['-c', `
+import os, pty, sys
+pid, terminal = pty.fork()
+if pid == 0:
+    os.execv('/bin/bash', ['/bin/bash', './build.sh'])
+while True:
+    data = os.read(terminal, 4096)
+    if not data:
+        break
+    sys.stdout.buffer.write(data)
+sys.exit(os.waitpid(pid, 0)[1] != 0)
+`], { cwd: dir, env: environment, encoding: 'utf8', timeout: 10000 });
+        assert.match(execute(shellEnv), /Opening zsh/);
+        assert.equal(fs.readFileSync(prompt, 'utf8').trim(), 'next unset');
+        fs.unlinkSync(prompt);
+        const active = { ...shellEnv, PATH: path.join(nvm, 'current/bin') + ':' + env.PATH };
+        assert.doesNotMatch(execute(active), /Opening zsh/);
+        assert.ok(!fs.existsSync(prompt), 'repeated setup must not nest another shell');
+        assert.match(execFileSync('/bin/bash', ['./build.sh'], { cwd: dir, env: shellEnv, encoding: 'utf8' }),
+          /Activate Node.js in an existing zsh/, 'redirected setup must return');
+      }
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

@@ -21,8 +21,3 @@ if [ ! -f "$rc" ] || ! grep -Fxq -- "$line" "$rc"; then
   printf '\n%s\n' "$line" >> "$rc"
   echo "Configured WeKan Node.js in $rc"
 fi
-if [ "${WEKAN_FROM_ZSH:-}" != 1 ] && [ "${1:-}" != "$bin" ]; then
-  echo "Activate this version in your current zsh once with:"
-  echo "  export PATH=$quoted:\$PATH"
-  echo "Future upgrades take effect automatically. You can also run: source ./build.sh"
-fi
