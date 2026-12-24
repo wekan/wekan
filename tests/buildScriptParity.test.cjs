@@ -421,7 +421,7 @@ test('every script in releases/ is reachable from BOTH menus', () => {
   for (const helper of ['aot-entry.mjs', 'aot-smoke.mjs', 'build-aot-target.sh', 'build-target.sh',
     'check-native.mjs', 'live-smoke.mjs',
     'native-check-verdict.mjs', 'prepare-meteor.sh', 'rebuild.mjs', 'run-native-check.mjs',
-    'smoke.mjs', 'wait-mongo.mjs']) {
+    'smoke.mjs', 'wait-mongo.mjs', 'windows-mongo-probe.mjs']) {
     SKIP[`bun/${helper}`] = 'Bun target-build internal run by the Bun workflow on the target runner';
   }
   SKIP['bun/start-wekan.sh'] = 'runs INSIDE the built Bun bundle, to start it';
