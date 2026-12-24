@@ -4,19 +4,67 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing release with all Bun archives and checksums (empty = latest)'
+        description: 'Existing release with Bun archives and checksums (empty = latest)'
         type: string
         required: false
+      missing_only:
+        description: Build only incomplete AOT archive and checksum pairs
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        default: ''
+      prepared_bun_tag:
+        type: string
+        default: ''
+      compile:
+        type: boolean
+        default: true
+      tag:
+        type: string
+        required: true
+      missing_only:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: wekan-bunaot-latest
+  group: wekan-bunaot-${{ inputs.tag || github.ref }}-${{ inputs.target || 'all' }}
   cancel-in-progress: false
 
 jobs:
+  # Each release matrix leg owns one runtime. Its consumers can start as
+  # soon as that ZIP is published, even while the other platforms build.
+  runtime:
+    if: inputs.prepared_bun_tag != ''
+    uses: ./.github/workflows/bun.yml
+    permissions:
+      contents: write
+      actions: read
+    with:
+      tag: ${{ inputs.tag }}
+      prepared_bun_tag: ${{ inputs.prepared_bun_tag }}
+      only: ${{ format('["{0}"]', inputs.target) }}
+      missing_only: ${{ inputs.missing_only }}
+
+  single-file:
+    needs: runtime
+    if: ${{ !cancelled() && inputs.target && inputs.compile }}
+    uses: ./.github/workflows/bun-single-file.yml
+    permissions:
+      contents: write
+    with:
+      tag: ${{ inputs.tag }}
+      only: ${{ format('["{0}"]', inputs.target) }}
+      missing_only: true
+
   plan:
+    needs: runtime
+    if: ${{ !cancelled() && (!inputs.target || inputs.compile) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -33,13 +81,15 @@ jobs:
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
+          ONLY: ${{ inputs.target && format('["{0}"]', inputs.target) || '' }}
+          MISSING_ONLY: ${{ inputs.missing_only }}
           RELEASE_TAG: ${{ inputs.tag }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: python3 releases/bun/assets.py aot-plan
 
   build:
     needs: plan
-    if: needs.plan.outputs.count != '0'
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.count != '0' }}
     permissions:
       contents: write
     name: Bun AOT ${{ matrix.target }}

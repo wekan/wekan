@@ -185,8 +185,11 @@ test('the workflow builds each target on its own platform, with the bundle\'s ow
   assert.match(wf, /runs-on: \$\{\{ matrix\.runner \}\}/);
   assert.match(wf, /python3 releases\/bun\/assets\.py single-file-plan/);
   assert.match(wf, /if: needs\.plan\.outputs\.count != '0'/);
-  const recovery = read('.github/workflows/release-all-missing.yml');
-  assert.match(recovery, /^  bun-single-file:[\s\S]*?needs: \[plan, bun\][\s\S]*?uses: \.\/\.github\/workflows\/bun-single-file\.yml[\s\S]*?missing_only: true/m);
+  const chain = read('.github/workflows/bunaot.yml').split('  single-file:\n')[1].split('  plan:\n')[0];
+  assert.match(chain, /needs: runtime/);
+  assert.match(chain, /uses: \.\/\.github\/workflows\/bun-single-file\.yml/);
+  assert.match(chain, /only: .*inputs.target/);
+  assert.match(chain, /missing_only: true/);
   assert.match(wf, /alpine:3\.23/, 'musl in Alpine, as bun.yml builds it');
   assert.match(wf, /if download_release_asset_pair "\$GITHUB_REPOSITORY" "\$TAG" "\$zip"; then/);
   assert.match(wf, /elif \[ "\$\?" -eq 3 \]; then[\s\S]*?skip=true[\s\S]*?else\s+echo "::error::[^"]+"\s+exit 1/);
@@ -196,10 +199,7 @@ test('the workflow builds each target on its own platform, with the bundle\'s ow
   const check = read('releases/single-file/bun/build-and-check.sh');
   assert.match(check, /env -u MONGO_URL -u ROOT_URL WEKAN_SINGLE_FILE_CACHE="\$cache_for_exe" "\$exe"/);
   assert.match(check, /grep -Fq 'Set MONGO_URL:' <<< "\$refusal"/);
-  const full = read('.github/workflows/release-all.yml').split('  bun-single-file:\n')[1].split('\n  mac-app:')[0];
-  assert.match(full, /needs: \[prepare, release, bun\]/);
-  assert.match(full, /uses: \.\/\.github\/workflows\/bun-single-file\.yml/);
-  assert.match(full, /missing_only: true/);
+  assert(wf.indexOf('github-release-upload.sh') < wf.indexOf('actions/upload-artifact@'));
 });
 
 test('each Bun single-file build attaches only its own tested executable and checksum', () => {
@@ -209,7 +209,7 @@ test('each Bun single-file build attaches only its own tested executable and che
   assert.doesNotMatch(wf, /actions\/download-artifact/);
   const marker = '      - name: Attach the tested Bun single file and checksum';
   assert.ok(wf.includes(marker));
-  const step = wf.split(marker)[1];
+  const step = wf.split(marker)[1].split('      - uses:')[0];
   assert.match(step, /always\(\) && inputs.publish && \(steps.native.outcome == 'success' \|\| steps.musl.outcome == 'success'\)/);
   const script = step.split('        run: |\n')[1].replace(/^ {10}/gm, '');
   const dir = fs.mkdtempSync(path.join(ROOT, '.tools', 'tmp', 'bun-publish-'));

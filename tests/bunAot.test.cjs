@@ -22,6 +22,23 @@ assert.match(workflow, /contents: write/);
 assert.doesNotMatch(workflow, /git push|release create/);
 assert.match(workflow, /matrix\.kind == 'musl'/);
 
+for (const missing of [false, true]) {
+  const parent = read(missing ? '.github/workflows/release-all-missing.yml' : '.github/workflows/release-all.yml');
+  const job = parent.split('  bunaot:\n')[1].split(/\n  [\w-]+:\n/)[0];
+  assert.match(parent, /prepare_only: true/);
+  assert.match(job, /matrix: .*fromJSON\(needs.bun.outputs.chains\)/);
+  assert.match(job, /fail-fast: false/);
+  assert.match(job, /uses: \.\/\.github\/workflows\/bunaot.yml/);
+  assert.match(job, /target: .*matrix.target/);
+  assert(job.includes('missing_only: ' + missing));
+}
+assert.match(workflow, /workflow_call:/);
+assert.match(workflow, /plan:\n    needs: runtime/);
+assert.match(workflow, /ONLY: .*inputs.target/);
+assert.match(workflow, /MISSING_ONLY: .*inputs.missing_only/);
+assert.match(workflow, /group: .*inputs.target/);
+assert.match(workflow, /always\(\) && steps.ready.outcome == 'success'/);
+
 const compile = builder.indexOf('build --compile --aot --aot-allow-code-from-disk');
 const smoke = builder.indexOf('aot-smoke.mjs');
 const packageAsset = builder.indexOf('assets.py aot-package');

@@ -137,6 +137,7 @@ for item in json.load(open(sys.argv[2])):
     target = item['target']
     print(f'bun {target} wekan-{sys.argv[1]}-bun-{target}.zip sums')
 PYBUN
+python3 "$(dirname "$0")/bun/assets.py" aot-expected "v$v"
 # These releases have an exact Node.js build staged for FreeBSD ARM64.
 # Their hosted jobs skipped this target before that runtime was available.
 staged_freebsd_arm64=false

@@ -21,6 +21,25 @@ class BunReleaseTests(unittest.TestCase):
     def test_all_runtime_targets_are_planned(self):
         self.assertEqual(assets.plan(self.release, self.bun)['count'], 12)
 
+    def test_release_chains_and_checksum_only_recovery(self):
+        full = assets.plan(self.release, self.bun)['chains']['include']
+        self.assertEqual(len(full), 12)
+        self.assertTrue(all(row['runtime'] for row in full))
+        self.assertEqual(sum(row['compile'] for row in full), 8)
+        files = [assets.asset_name('v12.34', item['target']) for item in assets.TARGETS]
+        files += [name for _, name in assets.single_file_assets('v12.34')]
+        files += [assets.aot_asset_name('v12.34', item['target']) for item in assets.aot_targets()]
+        self.release['assets'] = [{'name': name + suffix} for name in files
+                                  for suffix in ('', '.sha256sum')]
+        self.assertEqual(assets.plan(self.release, self.bun, missing=True)['chains']['include'], [])
+        self.release['assets'].remove({'name': 'wekan-12.34-bunaot-linux-x64.zip.sha256sum'})
+        repair = assets.plan(self.release, self.bun, missing=True)
+        self.assertEqual(repair['count'], 0)
+        self.assertEqual(repair['chains']['include'], [
+            {'target': 'linux-x64', 'runtime': False, 'compile': True}])
+        self.assertEqual(assets.plan_aot(self.release, True, '["linux-x64"]')['count'], 1)
+        self.assertEqual(assets.plan_aot(self.release, True, '["windows-x64"]')['count'], 0)
+
     def test_installer_version_is_separate_from_download_tag(self):
         for version in ['1.4.3', '12.34.56']:
             self.bun['tag_name'] = 'bun-v' + version
@@ -69,8 +88,18 @@ class BunReleaseTests(unittest.TestCase):
         self.assertFalse(any(row['platform'] in ('android', 'freebsd')
                              for row in result['matrix']['include']))
         self.release['assets'].pop()
-        with self.assertRaisesRegex(ValueError, 'missing the Bun input bundle or checksum'):
-            assets.plan_aot(self.release)
+        self.assertEqual(assets.plan_aot(self.release)['count'], 7)
+        for item in assets.aot_targets():
+            name = assets.aot_asset_name('v12.34', item['target'])
+            self.release['assets'].extend([{'name': name}, {'name': name + '.sha256sum'}])
+        self.assertEqual(assets.plan_aot(self.release, True)['count'], 0)
+        self.assertEqual(assets.plan_aot(self.release)['count'], 7)
+        for suffix in ('', '.sha256sum'):
+            name = assets.aot_asset_name('v12.34', 'windows-x64') + suffix
+            self.release['assets'].remove({'name': name})
+            rows = assets.plan_aot(self.release, True)['matrix']['include']
+            self.assertEqual([row['target'] for row in rows], ['windows-x64'])
+            self.release['assets'].append({'name': name})
         self.release['prerelease'] = True
         with self.assertRaisesRegex(ValueError, 'published WeKan release'):
             assets.plan_aot(self.release)

@@ -23,7 +23,18 @@ on:
         type: boolean
         default: false
   workflow_call:
+    outputs:
+      chains:
+        value: ${{ jobs.plan.outputs.chain_count != '0' && jobs.plan.outputs.chains || '' }}
+      bun_tag:
+        value: ${{ jobs.plan.outputs.bun_tag }}
     inputs:
+      prepare_only:
+        type: boolean
+        default: false
+      prepared_bun_tag:
+        type: string
+        default: ''
       tag:
         type: string
         required: true
@@ -41,7 +52,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: wekan-bun-${{ inputs.tag || github.ref }}
+  group: wekan-bun-${{ inputs.tag || github.ref }}-${{ inputs.prepared_bun_tag && inputs.only || 'shared' }}
   cancel-in-progress: false
 
 jobs:
@@ -54,6 +65,8 @@ jobs:
       bun_version: ${{ steps.plan.outputs.bun_version }}
       matrix: ${{ steps.plan.outputs.matrix }}
       count: ${{ steps.plan.outputs.count }}
+      chains: ${{ steps.plan.outputs.chains }}
+      chain_count: ${{ steps.plan.outputs.chain_count }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,13 +75,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
+          PREPARED_BUN_TAG: ${{ inputs.prepared_bun_tag }}
           ONLY: ${{ inputs.only }}
           MISSING_ONLY: ${{ inputs.missing_only }}
         run: python3 releases/bun/assets.py plan
 
   esm:
     needs: plan
-    if: needs.plan.outputs.count != '0'
+    if: needs.plan.outputs.count != '0' && !inputs.prepared_bun_tag
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -129,6 +143,9 @@ jobs:
 
   build:
     needs: [plan, esm]
+    if: >-
+      ${{ !cancelled() && !inputs.prepare_only && needs.plan.result == 'success' &&
+          needs.plan.outputs.count != '0' && (inputs.prepared_bun_tag || needs.esm.result == 'success') }}
     permissions:
       contents: write
       actions: read
@@ -267,6 +284,14 @@ jobs:
           [ "${#files[@]}" -eq 1 ]
           test -s "${files[0]}"
           test -s "${files[0]}.sha256sum"
+      - name: Attach this target immediately after validation
+        if: ${{ always() && steps.ready.outcome == 'success' && inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=(dist/*.zip dist/*.sha256sum)
+          bash releases/github-release-upload.sh "$GITHUB_REPOSITORY" "$RELEASE_TAG" "${files[@]}"
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.ready.outcome == 'success'
         with:
@@ -275,10 +300,3 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
-      - name: Attach this target immediately after validation
-        if: ${{ always() && steps.ready.outcome == 'success' && inputs.publish }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          files=(dist/*.zip dist/*.sha256sum)
-          bash releases/github-release-upload.sh "$GITHUB_REPOSITORY" "$RELEASE_TAG" "${files[@]}"

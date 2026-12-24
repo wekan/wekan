@@ -1356,6 +1356,7 @@ jobs:
       contents: write
       actions: read
     with:
+      prepare_only: true
       tag: v${{ needs.prepare.outputs.version }}
       publish: true
 
@@ -1438,20 +1439,23 @@ jobs:
       tag: v${{ needs.prepare.outputs.version }}
       publish: true
 
-  # One Bun executable per Bun platform, from that platform's Bun bundle
-  # (docs/Platforms/Single-File.md, "Bun single files"), so it waits for them.
-  bun-single-file:
-    name: Bun single-file WeKan
+  bunaot:
+    name: Bun runtime, single file and AOT (${{ matrix.target }})
     needs: [prepare, release, bun]
-    if: ${{ !cancelled() && needs.release.result == 'success' }}
-    uses: ./.github/workflows/bun-single-file.yml
+    if: ${{ !cancelled() && needs.bun.outputs.chains != '' && needs.release.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.bun.outputs.chains) }}
+    uses: ./.github/workflows/bunaot.yml
     permissions:
       contents: write
+      actions: read
     with:
+      target: ${{ matrix.target }}
+      compile: ${{ matrix.compile }}
+      prepared_bun_tag: ${{ matrix.runtime && needs.bun.outputs.bun_tag || '' }}
       tag: v${{ needs.prepare.outputs.version }}
-      publish: true
-      # Plan only targets with a published ZIP and its checksum.
-      missing_only: true
+      missing_only: false
 
   mac-app:
     name: Mac apps

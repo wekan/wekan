@@ -465,27 +465,33 @@ jobs:
   bun:
     name: Missing Bun runtime bundles
     needs: plan
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.bun != '[]' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
     uses: ./.github/workflows/bun.yml
     permissions:
       contents: write
       actions: read
     with:
+      prepare_only: true
       tag: v${{ needs.plan.outputs.version }}
       publish: true
-      only: ${{ needs.plan.outputs.bun }}
       missing_only: true
 
-  bun-single-file:
-    name: Missing Bun single files
+  bunaot:
+    name: Missing Bun runtime, single file and AOT (${{ matrix.target }})
     needs: [plan, bun]
-    if: ${{ !cancelled() && needs.plan.result == 'success' }}
-    uses: ./.github/workflows/bun-single-file.yml
+    if: ${{ !cancelled() && needs.bun.outputs.chains != '' && needs.plan.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.bun.outputs.chains) }}
+    uses: ./.github/workflows/bunaot.yml
     permissions:
       contents: write
+      actions: read
     with:
+      target: ${{ matrix.target }}
+      compile: ${{ matrix.compile }}
+      prepared_bun_tag: ${{ matrix.runtime && needs.bun.outputs.bun_tag || '' }}
       tag: v${{ needs.plan.outputs.version }}
-      publish: true
       missing_only: true
 
   musl:
@@ -778,7 +784,7 @@ jobs:
   done:
     timeout-minutes: 15
     name: what is still missing
-    needs: [plan, sbom, extra-arches, appimage, android, bsd, musl, mac, flatpak, windows-exe, charts, single-file, bun, bun-single-file, variants, snap-store]
+    needs: [plan, sbom, extra-arches, appimage, android, bsd, musl, mac, flatpak, windows-exe, charts, single-file, bun, bunaot, variants, snap-store]
     if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     steps:

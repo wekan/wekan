@@ -91,10 +91,23 @@ def plan(release, bun_release, only='', missing=False):
         name = asset_name(tag, item['target'])
         if item['target'] in selectors and not (missing and {name, name + '.sha256sum'} <= existing):
             rows.append(item)
+    # Release callers run one independent chain per platform. Recovery must
+    # include downstream-only repairs even when no ESM build is needed.
+    chains = []
+    downstream = {item['target']: (name, aot_asset_name(tag, item['target']))
+                  for item, name in single_file_assets(tag) if item in aot_targets()}
+    for item in TARGETS:
+        runtime = item in rows
+        outputs = downstream.get(item['target'], ())
+        if item['target'] in selectors and (runtime or any(
+                not {name, name + '.sha256sum'} <= existing for name in outputs)):
+            chains.append({'target': item['target'], 'runtime': runtime,
+                           'compile': bool(outputs)})
     # setup-bun expects semver; GitHub runtime download URLs need the full tag.
     return {'tag': tag, 'bun_tag': bun_release['tag_name'],
             'bun_version': bun_release['tag_name'].removeprefix('bun-v'),
-            'matrix': {'include': rows}, 'count': len(rows)}
+            'matrix': {'include': rows}, 'count': len(rows),
+            'chains': {'include': chains}, 'chain_count': len(chains)}
 
 
 def single_file_assets(tag, published=None):
@@ -135,16 +148,23 @@ def aot_asset_name(tag, target):
     return f'wekan-{tag[1:]}-bunaot-{target}.zip'
 
 
-def plan_aot(release):
+def plan_aot(release, missing=False, only=''):
     tag = validate_tag(release['tag_name'])
     if release.get('draft') or release.get('prerelease'):
         raise ValueError('Bun AOT assets require a published WeKan release')
     published = {item['name'] for item in release['assets']}
     rows = []
+    selected = selected_targets(only, {item['target'] for item in aot_targets()})
     for item in aot_targets():
+        if item['target'] not in selected:
+            continue
+        output = aot_asset_name(tag, item['target'])
+        if missing and {output, output + '.sha256sum'} <= published:
+            continue
         archive = asset_name(tag, item['target'])
         if not {archive, archive + '.sha256sum'} <= published:
-            raise ValueError(f'Release {tag} is missing the Bun input bundle or checksum: {archive}')
+            print(f'::warning::Skipping AOT for {archive} until both ZIP and checksum are available')
+            continue
         rows.append(item)
     return {'tag': tag, 'version': tag[1:], 'matrix': {'include': rows}, 'count': len(rows)}
 
@@ -357,14 +377,20 @@ if __name__ == '__main__':
         only = os.environ.get('ONLY', '')
         missing = os.environ.get('MISSING_ONLY') == 'true'
         if command == 'plan':
-            result = plan(release, api('repos/oven-sh/bun/releases/latest'), only, missing)
+            bun_tag = os.environ.get('PREPARED_BUN_TAG', '')
+            endpoint = 'tags/' + bun_tag if bun_tag else 'latest'
+            result = plan(release, api('repos/oven-sh/bun/releases/' + endpoint), only, missing)
         elif command == 'single-file-plan':
             result = plan_single_files(release, only, missing)
         else:
-            result = plan_aot(release)
+            result = plan_aot(release, missing, only)
         with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
             for key, value in result.items():
                 out.write(f'{key}={json.dumps(value, separators=(",", ":")) if isinstance(value, dict) else value}\n')
+    elif command == 'aot-expected':
+        tag, = args
+        for item in aot_targets():
+            print(f"bunaot {item['target']} {aot_asset_name(tag, item['target'])} sums")
     elif command == 'single-file-expected':
         tag, = args
         published = set(sys.stdin.read().splitlines())

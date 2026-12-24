@@ -47,7 +47,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: wekan-bun-single-file-${{ inputs.tag || github.ref }}
+  group: wekan-bun-single-file-${{ inputs.tag || github.ref }}-${{ inputs.only || 'all' }}
   cancel-in-progress: false
 
 jobs:
@@ -173,17 +173,6 @@ jobs:
           docker run --rm -v "$PWD:/work" -w /work -e ZIP -e BUN -e OUT -e VERSION -e TARGET \
             alpine:3.23 sh -ec 'apk add --no-cache bash coreutils libstdc++ libgcc && bash releases/single-file/bun/build-and-check.sh'
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.fetch.outputs.skip != 'true'
-        with:
-          name: bun-single-file-${{ matrix.target }}
-          path: |
-            ${{ steps.fetch.outputs.out }}
-            ${{ steps.fetch.outputs.out }}.sha256sum
-          if-no-files-found: error
-          retention-days: 3
-          compression-level: 0
-
       - name: Attach the tested Bun single file and checksum
         if: ${{ always() && inputs.publish && (steps.native.outcome == 'success' || steps.musl.outcome == 'success') }}
         env:
@@ -196,3 +185,14 @@ jobs:
             exit 1
           fi
           bash releases/github-release-upload.sh "$GITHUB_REPOSITORY" "$TAG" "$OUT" "$OUT.sha256sum"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && (steps.native.outcome == 'success' || steps.musl.outcome == 'success')
+        with:
+          name: bun-single-file-${{ matrix.target }}
+          path: |
+            ${{ steps.fetch.outputs.out }}
+            ${{ steps.fetch.outputs.out }}.sha256sum
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0

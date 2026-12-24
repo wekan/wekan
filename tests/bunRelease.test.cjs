@@ -70,7 +70,8 @@ assert(!workflow.includes('git push'));
 for (const name of ['release-all.yml', 'release-all-missing.yml']) {
   assert(read(`.github/workflows/${name}`).includes('uses: ./.github/workflows/bun.yml'));
 }
-assert(read('.github/workflows/release-all-missing.yml').includes('only: ${{ needs.plan.outputs.bun }}'));
+assert(workflow.indexOf('github-release-upload.sh') < workflow.lastIndexOf('actions/upload-artifact@'));
+assert.match(workflow, /if: needs.plan.outputs.count != '0' && !inputs.prepared_bun_tag/);
 const expected = spawnSync('bash', ['releases/expected-assets.sh', '12.34'], { cwd: root, encoding: 'utf8' });
 assert.equal(expected.status, 0, expected.stderr);
 for (const { target } of targets) assert(expected.stdout.includes(`bun ${target} wekan-12.34-bun-${target}.zip sums`));

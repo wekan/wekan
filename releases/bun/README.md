@@ -54,19 +54,25 @@ checked against that release's SHA256 manifest. The target catalog is checked
 against its assets: new or removed OS/CPU targets fail planning visibly.
 `-baseline` aliases and profiling executables are not separate OS/CPU targets.
 
-## Optional AOT experiment
+## Experimental AOT builds
 
-The separate, manually dispatched `.github/workflows/bunaot.yml` builds the
-selected release's Bun bundles with `bun build --compile --aot` on the
+Full releases and missing-build recovery prepare one shared ESM bundle,
+then call `.github/workflows/bunaot.yml` independently for each target.
+Each runtime job attaches its tested ZIP and checksum immediately. Its
+single-file and AOT jobs can then run in parallel and attach their own
+files as soon as they pass. The AOT job uses `bun build --compile --aot` on the
 documented Linux, musl Linux, macOS and Windows targets. It keeps the regular
 JIT archives unchanged and attaches only successful AOT smoke-tested archives
 named `wekan-<version>-bunaot-<target>.zip` with matching SHA-256 files.
 Android and FreeBSD are excluded because Bun does not document AOT executables
 for those targets.
 
-The workflow defaults to the latest published release. Set `tag` to select
-a release with all eight Bun archives and checksums while newer builds are
-still running. The [AOT build notes](README-bunaot.md) describe the compiled
+Manual runs default to the latest published release unless you set `tag`.
+Each target needs its own Bun ZIP and checksum. Missing inputs skip only
+that target. Recovery and manual runs with `missing_only` skip complete
+AOT pairs and rebuild either missing file by regenerating the pair.
+
+The [AOT build notes](README-bunaot.md) describe the compiled
 MongoDB driver and Linux subscription test. To run the live check locally,
 set `BUN_SMOKE_MONGO_URL` to an isolated empty test database. WeKan writes
 startup data to it.
