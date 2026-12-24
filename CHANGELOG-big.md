@@ -98,6 +98,24 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** **SAML** sign-in now requires the browser that started
+the login to receive the validated response as well. This applies to
+both redirect and popup sign-in.
+
+This release fixes the following CRITICAL SECURITY ISSUE of [SamlReturnBleed](https://wekan.fi/hall-of-fame/samlreturnbleed/):
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0acea2e0839726f401f0b922b98c910ba9c36416">Bind SAML sign-in to the returning browser</a>. Thanks to kinetics-security and xet7 !</summary>
+
+WeKan checks a one-time return secret alongside the initiating tab's
+verifier before issuing a session. Admin Panel → Problems summarizes
+rejected exchanges without storing credentials. Tests cover missing,
+mismatched, expired and reused proofs across separate sign-in attempts.
+
+</details>
+
 # v13.86 2026-12-24 WeKan ® release
 
 **In short:** **Admin Panel → People** now limits searches to supported

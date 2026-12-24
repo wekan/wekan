@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+**SAML** sign-in now requires the browser that started
+the login to receive the validated response as well. This applies to
+both redirect and popup sign-in.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.86 2026-12-24 WeKan ® release
 
 **Admin Panel → People** now limits searches to supported
