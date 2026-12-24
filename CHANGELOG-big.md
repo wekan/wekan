@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.88 2026-12-24 WeKan ® release
 
 **In short:** This release fixes four **board security** issues and upgrades
 to **Meteor 3.6.4** with **Node.js 26.15.1**. On macOS, zsh can follow the

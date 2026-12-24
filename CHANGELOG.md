@@ -5,14 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.88 2026-12-24 WeKan ® release
 
 This release fixes four **board security** issues and upgrades
 to **Meteor 3.6.4** with **Node.js 26.15.1**. On macOS, zsh can follow the
 Node version selected by setup. Experimental **Bun AOT** builds now include
 Meteor's MongoDB driver and test database subscriptions on Linux.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.88](CHANGELOG-big.md#v1388-2026-12-24-wekan--release)
 
 # v13.87 2026-12-24 WeKan ® release
 
@@ -45,13 +45,3 @@ indexes have lost their sparse setting. Failed starts preserve both SQLite
 backup generations until the bundled database answers a ping.
 
 [All changes in v13.84](CHANGELOG-big.md#v1384-2026-12-24-wekan--release)
-
-# v13.83 2026-12-23 WeKan ® release
-
-Select several projects at once from **Nextcloud Deck**,
-**Vikunja**, **Focalboard**, **Taiga**, **Fizzy** and **Plane**. Repeating
-a connected import can recover missing cards and files while preserving local
-edits. **Redmine** and **OpenProject** keep journal IDs to prevent duplicate
-comments during Sync.
-
-[All changes in v13.83](CHANGELOG-big.md#v1383-2026-12-23-wekan--release)
