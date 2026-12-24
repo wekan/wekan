@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.86 2026-12-24 WeKan ® release
 
 **In short:** **Admin Panel → People** now limits searches to supported
 directory fields. Organization administrators can no longer include site

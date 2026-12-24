@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.86 2026-12-24 WeKan ® release
 
 **Admin Panel → People** now limits searches to supported
 directory fields. Organization administrators can no longer include site
 administrators in their People results or change their group memberships.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.86](CHANGELOG-big.md#v1386-2026-12-24-wekan--release)
 
 # v13.85 2026-12-24 WeKan ® release
 
@@ -50,12 +50,3 @@ pause and resume large downloads, retry missing files and sync task metadata.
 for multiple swimlanes.
 
 [All changes in v13.82](CHANGELOG-big.md#v1382-2026-12-23-wekan--release)
-
-# v13.81 2026-12-23 WeKan ® release
-
-Select multiple **Planka** boards to import in one session. Import
-and Sync wait for rate limits to reset. A blocked Planka import now leaves the
-WeKan account active. The error points administrators to the setting for trusted
-private hosts.
-
-[All changes in v13.81](CHANGELOG-big.md#v1381-2026-12-23-wekan--release)
