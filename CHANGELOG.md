@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.84 2026-12-24 WeKan ® release
 
 **Snap** upgrades can start **FerretDB** when older account
 indexes have lost their sparse setting. Failed starts preserve both SQLite
 backup generations until the bundled database answers a ping.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.84](CHANGELOG-big.md#v1384-2026-12-24-wekan--release)
 
 # v13.83 2026-12-23 WeKan ® release
 
@@ -52,13 +52,3 @@ Release builds recover missing 32-bit binaries and delayed Mac disk image
 detaches, and leave time to report queued Launchpad builds.
 
 [All changes in v13.80](CHANGELOG-big.md#v1380-2026-12-23-wekan--release)
-
-# v13.79 2026-12-22 WeKan ® release
-
-Existing-file sanitization now fails closed if dangerous stored
-XML/SVG cannot be safely processed. Export backpressure cleanup now handles
-compression streams across board, admin CSV, and external exports. Regression
-coverage also exercises uploaded SVG versions and rejection of unsigned SAML
-responses.
-
-[All changes in v13.79](CHANGELOG-big.md#v1379-2026-12-22-wekan--release)

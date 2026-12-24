@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.84 2026-12-24 WeKan ® release
 
 **In short:** **Snap** upgrades can start **FerretDB** when older account
 indexes have lost their sparse setting. Failed starts preserve both SQLite
