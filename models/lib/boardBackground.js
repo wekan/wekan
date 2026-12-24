@@ -38,4 +38,20 @@ function computeBoardBackground(board) {
   return { type: 'none' };
 }
 
+// Stored and imported URLs are untrusted even on public board tiles.
+// Keep the URL inside a single quoted CSS string, including on legacy boards.
+export function boardBackgroundStyle(url) {
+  if (typeof url !== 'string' || !url || /['"\\\x00-\x1f\x7f]/.test(url)) return '';
+  // Root-relative attachment paths also work without a browser base URL.
+  if (!url.startsWith('/') || url.startsWith('//')) {
+    try {
+      const parsed = new URL(url, globalThis.location?.href);
+      if (!['http:', 'https:'].includes(parsed.protocol)) return '';
+    } catch {
+      return '';
+    }
+  }
+  return `background-image:url('${url}');`;
+}
+
 export { computeBoardBackground };

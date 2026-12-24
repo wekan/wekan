@@ -817,6 +817,54 @@ const steps = [
   },
 
   {
+    // Older group removals could leave active board grants behind. Compare
+    // only recorded grants, never infer the origin of a direct membership.
+    name: 'stale-group-grants',
+    async check(db) {
+      return !!await db.collection('boards').findOne(
+        { members: { $elemMatch: { 'grantedBy.0': { $exists: true } } } },
+        { projection: { _id: 1 } },
+      );
+    },
+    async run(db) {
+      const boards = db.collection('boards');
+      let fixed = 0, unresolved = 0;
+      const cursor = boards.find(
+        { members: { $elemMatch: { 'grantedBy.0': { $exists: true } } } },
+        { projection: { members: 1 } },
+      );
+      for await (const board of cursor) {
+        const derived = board.members.filter(m => m && Array.isArray(m.grantedBy) && m.grantedBy.length);
+        const users = await db.collection('users').find(
+          { _id: { $in: derived.map(m => m.userId) } },
+          { projection: { teams: 1, orgs: 1 } },
+        ).toArray();
+        const current = new Map(users.map(user => [user._id, new Set([
+          ...(user.teams || []).filter(Boolean).map(t => 'team:' + t.teamId),
+          ...(user.orgs || []).filter(Boolean).map(o => 'org:' + o.orgId),
+        ])]));
+        const changes = {};
+        board.members.forEach((member, index) => {
+          if (!Array.isArray(member?.grantedBy) || !current.has(member.userId)) return;
+          const keep = member.grantedBy.filter(grant =>
+            !/^(team|org):/.test(grant) || current.get(member.userId).has(grant));
+          if (keep.length === member.grantedBy.length) return;
+          const next = { ...member, grantedBy: keep };
+          if (!keep.length && member.isAdmin) delete next.grantedBy;
+          else if (!keep.length) next.isActive = false;
+          changes['members.' + index] = next;
+        });
+        if (!Object.keys(changes).length) continue;
+        // A concurrent membership edit invalidates the indexes above.
+        const result = await boards.updateOne({ _id: board._id, members: board.members }, { $set: changes });
+        if (result.matchedCount) fixed++;
+        else unresolved++;
+      }
+      return { fixed, unresolved };
+    },
+  },
+
+  {
     // lowercase-board-permission: LibreBoard-era 'PUBLIC'/'PRIVATE' values —
     // current code compares permission === 'public', so an uppercase public
     // board silently became member-only.

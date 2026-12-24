@@ -1,3 +1,4 @@
+import { boardBackgroundStyle } from '/models/lib/boardBackground';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 import Boards from '/models/boards';
@@ -81,9 +82,7 @@ Template.publicBoards.helpers({
         colorClass: board.colorClass ? board.colorClass() : '',
         // #5157: the board's own background image, the same one the All Boards
         // tile uses, so a board is recognised here the way it is there.
-        backgroundStyle: board.backgroundImageURL
-          ? `background-image:url('${board.backgroundImageURL}');`
-          : '',
+        backgroundStyle: boardBackgroundStyle(board.backgroundImageURL),
       };
     });
 

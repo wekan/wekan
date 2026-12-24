@@ -1997,7 +1997,15 @@ async function updateRestCard(req, reply, { customFieldUpdates, bulk = false } =
   const board = await ReactiveCache.getBoard(paramBoardId);
   await assertListNotRefused(req.userId, board, paramListId); // #4527
   // #4527: a move INTO a list that refuses this role is refused too.
-  if (typeof newListId === 'string' && newListId && newListId !== paramListId) {
+  const destination = moveParams.isBoardMove ? newListId : moveParams.listId;
+  if (destination && typeof destination !== 'string') {
+    return reply({ code: 400, data: { error: 'Invalid destination list' } });
+  }
+  if (!moveParams.isBoardMove && destination && destination !== paramListId) {
+    await assertListNotRefused(req.userId, board, destination, 'moveCard',
+      'rest:card-list', 'authz.list-destination');
+  }
+  if (moveParams.isBoardMove && newListId !== paramListId) {
     await assertListNotRefused(req.userId, await ReactiveCache.getBoard(newBoardId || paramBoardId), newListId, 'moveCard');
   }
   const beforeEdit = await Cards.findOneAsync(scope, { transform: null });

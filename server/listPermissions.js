@@ -16,6 +16,29 @@ import { listException, swimlaneRefusingListIds } from '/server/lib/listPermissi
 // a list refuses, and the board's own rules stay as they were for the rest.
 const { cleanExceptions } = require('/models/lib/listPermissions');
 
+const { isAssignedOnlyMember } = require('/models/lib/boardCardScope');
+
+// Deny takes precedence over both board write access and list-specific grants.
+// Swimlane changes can cascade to cards outside the user's assignment.
+async function denyAssignedChange(userId, doc) {
+  if (!isAssignedOnlyMember(await boardOf(doc.boardId), userId)) return false;
+  try {
+    require('/server/lib/securityLog').record({
+      key: 'authz.assigned-delete', action: 'blocked', source: 'ddp:card-or-swimlane', userId,
+      detail: 'Assigned-only role attempted card removal or a swimlane change.',
+    });
+  } catch (e) { /* logging must never break the guard */ }
+  return true;
+}
+
+Cards.deny({ remove: denyAssignedChange, fetch: ['boardId'] });
+Swimlanes.deny({
+  insert: denyAssignedChange,
+  update: denyAssignedChange,
+  remove: denyAssignedChange,
+  fetch: ['boardId'],
+});
+
 async function boardOf(boardId) {
   return typeof boardId === 'string' ? await Boards.findOneAsync(boardId) : null;
 }

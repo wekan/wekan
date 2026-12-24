@@ -1,3 +1,4 @@
+import { boardBackgroundStyle } from '/models/lib/boardBackground';
 import { formatDateForDisplay } from '/client/lib/dateDisplay';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { Session } from 'meteor/session';
@@ -371,6 +372,9 @@ function menuItemCountOf(type) {
 }
 
 Template.boardList.helpers({
+  tileBackgroundStyle() {
+    return boardBackgroundStyle(this.backgroundImageURL);
+  },
   BoardMultiSelection() {
     return BoardMultiSelection;
   },

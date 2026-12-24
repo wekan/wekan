@@ -3,6 +3,7 @@
 import { Meteor } from 'meteor/meteor';
 import { check } from 'meteor/check';
 import { DDPRateLimiter } from 'meteor/ddp-rate-limiter';
+import { syncUserGroupBoards } from '/server/models/users';
 import Org from '/models/org';
 import Team from '/models/team';
 
@@ -62,7 +63,12 @@ Meteor.methods({
     if (access !== 'manage') throw new Meteor.Error('not-authorized');
     const target = await Meteor.users.findOneAsync(userId, { fields: { orgs: 1, teams: 1, isAdmin: 1 } });
     const modifier = target && removeModifier(target, kind, group);
-    if (target) await updateMember(user, target, modifier);
+    if (target) {
+      await updateMember(user, target, modifier);
+      // Replay the loss even on retry after a partial board update. Only this
+      // group's grants are affected, including grants left by older versions.
+      await syncUserGroupBoards(userId, kind, [{ [KINDS[kind].idKey]: id }], [], { strict: true });
+    }
     return true;
   },
 });

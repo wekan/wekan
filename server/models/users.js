@@ -178,13 +178,13 @@ const { grantOf, planGain, planLoss, updateFor, groupChanges } = require('/model
 // models/lib/groupBoardMembership.js): a direct membership (an invitation, a
 // board admin's choice, every entry from before) is never touched, a board
 // admin is kept, and the user's last group leaving deactivates the entry the
-// way removing a member does. Template boards are skipped (#5850). Failures
-// are logged, never fatal to the user update that triggered the sync.
+// way removing a member does. Template boards are skipped (#5850). Login sync logs failures.
+// Explicit removals propagate errors so the administrator can retry.
 //
 // Teams give memberships on every board they are assigned to (#4593); an
 // organization only where it propagates its members to boards
 // (orgPropagateMembersToBoards, server/propagateOrgTeamMembers.js).
-const syncUserGroupBoards = async (userId, kind, oldList, newList) => {
+const syncUserGroupBoards = async (userId, kind, oldList, newList, { strict = false } = {}) => {
   const idField = kind === 'org' ? 'orgId' : 'teamId';
   const field = kind === 'org' ? 'orgs' : 'teams';
   try {
@@ -217,10 +217,15 @@ const syncUserGroupBoards = async (userId, kind, oldList, newList) => {
       ).fetchAsync();
       for (const board of boards) {
         const update = updateFor(planLoss(board.members, userId, grant), grant);
-        if (update) await Boards.updateAsync({ _id: board._id }, update);
+        if (!update) continue;
+        // The plan uses a member index. A concurrent change can invalidate
+        // both that index and the decision to remove the last grant.
+        const matched = await Boards.updateAsync({ _id: board._id, members: board.members }, update);
+        if (!matched) throw new Meteor.Error('board-members-changed');
       }
     }
   } catch (error) {
+    if (strict) throw error;
     console.error(`syncUserGroupBoards(${kind}) failed:`, error);
   }
 };

@@ -63,8 +63,9 @@ require('node:test')('group managers cannot change site administrator membership
     },
   };
   const group = { findOneAsync: async id => ({ _id: id }) };
-  new Function('Meteor', 'check', 'DDPRateLimiter', 'Org', 'Team', 'require',
-    server.replace(/^import .*;$/gm, ''))(Meteor, () => {}, { addRule() {} }, group, group, () => g);
+  const losses = [];
+  new Function('syncUserGroupBoards', 'Meteor', 'check', 'DDPRateLimiter', 'Org', 'Team', 'require',
+    server.replace(/^import .*;$/gm, ''))(async (...args) => losses.push(args), Meteor, () => {}, { addRule() {} }, group, group, () => g);
   for (const kind of ['org', 'team']) {
     const { list, idKey } = g.KINDS[kind];
     const membership = { [idKey]: 'group', isAdmin: true };
@@ -72,12 +73,24 @@ require('node:test')('group managers cannot change site administrator membership
       const run = () => methods[method].call({ userId: 'actor' }, kind, 'group', 'target');
       actor = { [list]: [membership] };
       target = { _id: 'target', isAdmin: true, [list]: method === 'addGroupMember' ? [] : [membership] };
+      losses.length = 0;
       updated = null;
       await assert.rejects(run(), /not-authorized/);
       assert.equal(updated, null);
+      assert.deepEqual(losses, []);
       target.isAdmin = false;
       await run();
       assert.deepEqual(updated, { _id: 'target', isAdmin: { $ne: true } });
+      assert.deepEqual(losses, method === 'removeGroupMember'
+        ? [['target', kind, [{ [idKey]: 'group' }], [], { strict: true }]] : []);
+      if (method === 'removeGroupMember') {
+        target[list] = [];
+        updated = null;
+        await run();
+        assert.equal(updated, null);
+        assert.deepEqual(losses[1], losses[0], 'retry revokes a remaining grant after the user update');
+        target[list] = [membership];
+      }
       actor.isAdmin = target.isAdmin = true;
       await run();
       assert.deepEqual(updated, { _id: 'target' });
