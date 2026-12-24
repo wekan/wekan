@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.89 2026-12-25 WeKan ® release
 
 Each **Bun** target now publishes its tested files as soon as
 they are ready. Full releases and missing-build recovery include **Bun AOT**.
 Mac disk image packaging and Windows Bun startup checks also have fixes.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.89](CHANGELOG-big.md#v1389-2026-12-25-wekan--release)
 
 # v13.88 2026-12-24 WeKan ® release
 
@@ -45,11 +45,3 @@ import. WeKan now extracts **PDF** search text in a separate process with
 its own memory and time limits.
 
 [All changes in v13.85](CHANGELOG-big.md#v1385-2026-12-24-wekan--release)
-
-# v13.84 2026-12-24 WeKan ® release
-
-**Snap** upgrades can start **FerretDB** when older account
-indexes have lost their sparse setting. Failed starts preserve both SQLite
-backup generations until the bundled database answers a ping.
-
-[All changes in v13.84](CHANGELOG-big.md#v1384-2026-12-24-wekan--release)

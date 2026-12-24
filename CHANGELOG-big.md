@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.89 2026-12-25 WeKan ® release
 
 **In short:** Each **Bun** target now publishes its tested files as soon as
 they are ready. Full releases and missing-build recovery include **Bun AOT**.
