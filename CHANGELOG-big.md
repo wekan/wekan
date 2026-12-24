@@ -98,6 +98,24 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Experimental **Bun AOT** builds now compile Meteor's MongoDB
+driver into the executable. Linux builds also test an HTTP request and
+a database-backed subscription before packaging.
+
+This release improves the following builds:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/cc2e181e4f362c9fa91ddac808b0eec2cfd02a15">Compile the MongoDB driver into portable Bun AOT executables</a>. Thanks to hexsprite and xet7 !</summary>
+
+The build hides the driver's entry file during startup tests and restores
+it for the regular Bun launcher. Linux tests subscribe to account settings,
+wait for the data and unsubscribe. The workflow can target a release with
+all eight Bun archives while newer builds are still running.
+
+</details>
+
 # v13.87 2026-12-24 WeKan ® release
 
 **In short:** **SAML** sign-in now requires the browser that started

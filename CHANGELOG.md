@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Experimental **Bun AOT** builds now compile Meteor's MongoDB
+driver into the executable. Linux builds also test an HTTP request and
+a database-backed subscription before packaging.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.87 2026-12-24 WeKan ® release
 
 **SAML** sign-in now requires the browser that started
