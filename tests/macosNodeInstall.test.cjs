@@ -89,15 +89,61 @@ test('the Homebrew node@24 keg and its hand-exported flags are gone', () => {
   }
 });
 
-test('a new shell finds nvm\'s Node.js without any rc file being edited', () => {
-  // It used to append NVM_DIR to ~/.zshrc and ~/.bashrc. Every file WeKan
-  // writes stays in .tools/ now (2026-10-27): the installer is told to edit no
-  // profile, and build.sh and the releases/ scripts put the newest Node.js in
-  // .tools/nvm on PATH themselves (releases/tools-env.sh).
-  assert.ok(/install\.sh \| PROFILE=\/dev\/null bash/.test(code), 'the nvm installer edits no rc file');
-  assert.ok(!/>>\s*"\$rc"|\.zshrc|\.bashrc/.test(code.replace(/^\s*#.*$/gm, '')), 'nor does build.sh');
-  assert.ok(/\$NVM_DIR"\/versions\/node\/v\*\/bin/.test(read('releases/tools-env.sh')), 'tools-env.sh puts it on PATH');
+test('only macOS dependency setup configures zsh, after switching Node', () => {
+  assert.match(code, /install\.sh \| PROFILE=\/dev\/null bash/);
+  assert.match(code, /NVM_SYMLINK_CURRENT=true nvm use "\$_wekan_node_version" \|\| exit 1/);
+  assert.ok(code.indexOf('configure-node-zsh.sh') > code.indexOf('nvm use'));
+  assert.equal(sh.split('configure-node-zsh.sh').length, 2);
+  assert.doesNotMatch(read('releases/configure-node-zsh.sh'), /\.bashrc/);
 });
+
+if (require('child_process').spawnSync('zsh', ['--version']).status === 0) {
+  test('sourced setup, fresh zsh and later upgrades use the selected Node', () => {
+    const { execFileSync, spawnSync } = require('child_process');
+    const tmp = path.join(__dirname, '../.tools/tmp');
+    fs.mkdirSync(tmp, { recursive: true });
+    const dir = fs.mkdtempSync(path.join(tmp, "Node $test 'space' "));
+    try {
+      const nvm = path.join(dir, '.tools/nvm');
+      const profile = path.join(dir, 'profile');
+      const rc = path.join(profile, '.zshrc');
+      fs.mkdirSync(profile);
+      fs.writeFileSync(rc, 'export KEEP_ME=yes');
+      for (const version of ['old', 'selected', 'next']) {
+        const bin = path.join(nvm, version, 'bin');
+        fs.mkdirSync(bin, { recursive: true });
+        fs.writeFileSync(path.join(bin, 'node'), '#!/bin/sh\necho ' + version + '\n', { mode: 0o755 });
+      }
+      fs.mkdirSync(path.join(dir, 'releases'));
+      const helper = 'releases/configure-node-zsh.sh';
+      fs.writeFileSync(path.join(dir, helper), read(helper));
+      // Run the real zsh handoff with the network and menu replaced by
+      // nvm's current-link switch and the actual profile writer.
+      const header = sh.slice(0, sh.indexOf('echo "Recommended'));
+      fs.writeFileSync(path.join(dir, 'build.sh'), header + [
+        'set -e',
+        'cd "$(dirname "$0")"',
+        'ln -s "$PWD/.tools/nvm/selected" .tools/nvm/current',
+        'PATH="$PWD/.tools/nvm/selected/bin:$PATH" /bin/bash ' + helper,
+      ].join('\n'));
+      const env = { ...process.env, HOME: dir, ZDOTDIR: profile, TMPDIR: dir,
+        PATH: path.join(nvm, 'old/bin') + ':/usr/bin:/bin' };
+      const run = script => execFileSync('zsh', ['-fc', script], { cwd: dir, env, encoding: 'utf8' }).trim();
+      assert.equal(run('node -v; source ./build.sh >/dev/null; node -v'), 'old\nselected');
+      assert.ok(fs.readFileSync(rc, 'utf8').startsWith('export KEEP_ME=yes\n'));
+      const once = fs.readFileSync(rc, 'utf8');
+      assert.equal(run('source "$ZDOTDIR/.zshrc"; echo "$KEEP_ME"; node -v'), 'yes\nselected');
+      assert.equal(run('source "$ZDOTDIR/.zshrc"; /bin/bash ' + helper + ' >/dev/null; node -v'), 'selected');
+      assert.equal(fs.readFileSync(rc, 'utf8'), once);
+      assert.equal(run('source "$ZDOTDIR/.zshrc"; node -v; unlink .tools/nvm/current; ln -s next .tools/nvm/current; node -v'), 'selected\nnext');
+      assert.notEqual(spawnSync('/bin/bash', [helper], { cwd: dir, env }).status, 0);
+      assert.equal(fs.readFileSync(rc, 'utf8'), once, 'wrong Node must leave the profile alone');
+      assert.ok(!fs.existsSync(path.join(dir, '.zshrc')), 'respect ZDOTDIR');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+}
 
 test('Meteor is still installed with npx, into .tools/.meteor', () => {
   // `npx meteor` installs into $HOME/.meteor, so HOME is .tools for the

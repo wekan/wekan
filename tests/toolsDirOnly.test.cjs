@@ -1,13 +1,13 @@
 'use strict';
 
-// Every file WeKan's scripts write stays in .tools/, which git and Meteor
+// Every downloaded or generated tool stays in .tools/, which git and Meteor
 // ignore: temporary files, downloads and release zips in .tools/tmp, Meteor in
 // .tools/.meteor, Node.js in .tools/n (Linux) or .tools/nvm (macOS), the npm
 // cache, Volta and the Sandstorm toolchain beside them - on Linux, macOS and
 // Windows alike (releases/tools-env.sh). They used to write to /tmp, macOS's
 // /var/folders, ~/Downloads, ~/Lataukset, ~/.meteor, ~/.nvm, ~/.npm, ~/.volta,
-// ~/projects, and PATH lines into ~/.zshrc and ~/.bashrc - which is also what
-// a sandboxed editor (Flatpak on Linux, sandbox-exec on macOS) cannot allow.
+// ~/projects and shell profiles. Only macOS dependency setup now adds a
+// PATH entry to the user's zsh profile.
 // Run: node tests/toolsDirOnly.test.cjs
 
 const assert = require('assert');
@@ -115,11 +115,13 @@ test('every script that makes temporary files names .tools/tmp, sourcing tools-e
   assert.deepStrictEqual(bad, []);
 });
 
-test('no script writes to a folder in the home directory or edits a shell rc file', () => {
+test('tool downloads stay local and only macOS Node setup manages a shell profile', () => {
   const HOME_WRITE = /(~|\$HOME|\$\{HOME\})\/(\.meteor|\.npm|\.nvm|\.volta|projects|Downloads|Lataukset|Julkinen|rel\$)|>>\s*(~|\$HOME)\/\.(bash|zsh)rc/;
   const bad = scripts().filter(r => !ELSEWHERE.test(r))
     .filter(rel => HOME_WRITE.test(code(read(rel)).replace(/METEOR_BIN="\$HOME\/\.meteor\/meteor"/g, '')));
   assert.deepStrictEqual(bad, []);
+  const profiles = scripts().filter(r => /\.(?:bash|zsh)rc\b/.test(code(read(r))));
+  assert.deepStrictEqual(profiles, ['releases/configure-node-zsh.sh']);
 });
 
 test('workflows look for the Sandstorm toolchain where the scripts put it, in .tools', () => {

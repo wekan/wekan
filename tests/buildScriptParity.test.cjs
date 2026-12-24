@@ -418,7 +418,7 @@ test('every script in releases/ is reachable from BOTH menus', () => {
   // (Android/Termux, FreeBSD VM, musl container, Windows/macOS runners): these
   // take the target from the job's environment and have nothing to build on a
   // developer's machine. start-wekan.sh ships inside the finished bundle.
-  for (const helper of ['aot-smoke.mjs', 'build-aot-target.sh', 'build-target.sh',
+  for (const helper of ['aot-entry.mjs', 'aot-smoke.mjs', 'build-aot-target.sh', 'build-target.sh',
     'check-native.mjs', 'live-smoke.mjs',
     'native-check-verdict.mjs', 'prepare-meteor.sh', 'rebuild.mjs', 'run-native-check.mjs',
     'smoke.mjs', 'wait-mongo.mjs']) {
@@ -490,7 +490,8 @@ test('every script in releases/ is reachable from BOTH menus', () => {
   for (const f of files) {
     if (SKIP[f]) continue;
     if (!sh.includes(`releases/${f}`)) missing.sh.push(f);
-    if (!bat.includes(`releases/${f}`)) missing.bat.push(f);
+    // macOS dependency setup is the only caller that manages zsh.
+    if (f !== 'configure-node-zsh.sh' && !bat.includes(`releases/${f}`)) missing.bat.push(f);
   }
   assert.deepStrictEqual(missing.sh, [], 'scripts build.sh cannot run');
   assert.deepStrictEqual(missing.bat, [], 'scripts build.bat cannot run');

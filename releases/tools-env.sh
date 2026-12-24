@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# tools-env.sh - keep every file WeKan's scripts write inside .tools/.
+# tools-env.sh - keep installed tools and caches inside .tools/.
 #
 #   Usage (source it):  . "$(dirname "${BASH_SOURCE[0]}")/tools-env.sh"
 #
@@ -9,8 +9,8 @@
 # all over the machine instead: downloads and release zips to ~/Downloads or
 # ~/Lataukset, temporary files to /tmp (or macOS's /var/folders), Meteor to
 # ~/.meteor, nvm and Node.js to ~/.nvm, the npm cache to ~/.npm, Volta to
-# ~/.volta, the Sandstorm toolchain to ~/projects, and PATH lines into
-# ~/.zshrc and ~/.bashrc. Each now lives under .tools/, on Linux, macOS and
+# ~/.volta and the Sandstorm toolchain to ~/projects. Only the macOS setup
+# menu adds Node to the zsh profile. Tools live under .tools/ on Linux, macOS and
 # Windows (Git Bash, WSL) alike:
 #
 #   .tools/tmp         TMPDIR, TMP, TEMP - temporary files, downloads, release zips
