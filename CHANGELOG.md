@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Choose individual **Planka** boards to retry an attachment
+import. WeKan now extracts **PDF** search text in a separate process with
+its own memory and time limits.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.84 2026-12-24 WeKan ® release
 
 **Snap** upgrades can start **FerretDB** when older account

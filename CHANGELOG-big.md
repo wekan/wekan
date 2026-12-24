@@ -98,6 +98,25 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Choose individual **Planka** boards to retry an attachment
+import. WeKan now extracts **PDF** search text in a separate process with
+its own memory and time limits.
+
+This release improves attachment imports:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a3b290e3b7325c1dc17def1ddef607843d20ab23">Select Planka boards with checkboxes and isolate PDF indexing</a>. <a href="https://github.com/wekan/wekan/issues/7062">#7062</a>. Thanks to F-Stop and xet7 !</summary>
+
+Check one board to retry it, or select several boards for a batch.
+WeKan processes one PDF at a time and reads text in chunks. If the
+parser exits early, the attachment stays on the card and the next PDF
+can still be indexed. Tests cover board selection and recovery after
+invalid input or an interrupted PDF process.
+
+</details>
+
 # v13.84 2026-12-24 WeKan ® release
 
 **In short:** **Snap** upgrades can start **FerretDB** when older account
