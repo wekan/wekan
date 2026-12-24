@@ -101,8 +101,9 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** This release fixes four **board security** issues and upgrades
-to **Meteor 3.6.4** with **Node.js 26.15.1**. Experimental **Bun AOT** builds
-now include Meteor's MongoDB driver and test database subscriptions on Linux.
+to **Meteor 3.6.4** with **Node.js 26.15.1**. On macOS, zsh can follow the
+Node version selected by setup. Experimental **Bun AOT** builds now include
+Meteor's MongoDB driver and test database subscriptions on Linux.
 
 This release fixes the following CRITICAL SECURITY ISSUES:
 
@@ -137,6 +138,16 @@ The application, Docker configuration and Bun build use the same release.
 </details>
 
 and improves the following builds:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/afa48144797c80bf09c8daf2149ed010fb7f6a06">Keep macOS zsh on the Node.js version selected by setup</a>. Thanks to xet7.</summary>
+
+Run `source ./build.sh` in zsh and choose Setup → Install dependencies
+to activate Node in that shell. Setup adds one PATH entry to `.zshrc`.
+The entry follows nvm's current link, so later upgrades through
+`./build.sh` also reach open shells using that entry.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/cc2e181e4f362c9fa91ddac808b0eec2cfd02a15">Compile the MongoDB driver into portable Bun AOT executables</a>. Thanks to hexsprite and xet7 !</summary>

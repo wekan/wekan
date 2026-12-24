@@ -8,8 +8,9 @@ make changes there.
 # Upcoming WeKan ® release
 
 This release fixes four **board security** issues and upgrades
-to **Meteor 3.6.4** with **Node.js 26.15.1**. Experimental **Bun AOT** builds
-now include Meteor's MongoDB driver and test database subscriptions on Linux.
+to **Meteor 3.6.4** with **Node.js 26.15.1**. On macOS, zsh can follow the
+Node version selected by setup. Experimental **Bun AOT** builds now include
+Meteor's MongoDB driver and test database subscriptions on Linux.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
