@@ -77,7 +77,7 @@ test('the ACS (assertion consumer) endpoint validates the response through node-
 });
 
 test('a login attempt without a stored, validated credential is rejected', () => {
-  assert.match(samlServer, /const profile = credentials\.redeem\(credentialToken, verifier\);\s*if \(!profile\)/);
+  assert.match(samlServer, /const profile = credentials\.redeem\(credentialToken, verifier, credentialSecret\);\s*if \(!profile\)/);
   assert.match(samlServer, /no matching SAML login attempt found/);
 });
 
@@ -96,7 +96,7 @@ test('SAML still refuses silent takeover of a non-SAML username', () => {
 test('Meteor.loginWithSaml opens the authorize popup and exchanges a credential token', () => {
   assert.match(samlClient, /Meteor\.loginWithSaml = function/);
   assert.match(samlClient, /\/_saml\/authorize\?provider=/);
-  assert.match(samlClient, /Accounts\.callLoginMethod\(\{\s*\n\s*methodArguments: \[\{ saml: \{ credentialToken: credentialToken, verifier: verifier \} \}\]/);
+  assert.match(samlClient, /Accounts\.callLoginMethod\(\{\s*\n\s*methodArguments: \[\{ saml: \{ credentialToken: credentialToken, verifier: verifier, credentialSecret: credentialSecret \} \}\]/);
 });
 
 test('the login button only renders visibly when SAML is enabled (same conditional-render pattern as OAuth2)', () => {

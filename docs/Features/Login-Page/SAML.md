@@ -140,12 +140,13 @@ Symptoms that point here:
   and END lines.
 
 With `SAML_LOGIN_FLOW=redirect` the browser leaves WeKan for the identity
-provider and returns in the same window: the ACS stores the validated profile
-under the random credential token and redirects to
-`/sign-in?samlToken=<token>`, which the page exchanges for a login and then
-opens `/`. The assertion is never put in the address. The token is remembered
-in the browser tab that started the login, and a `samlToken` that tab did not
-start is not exchanged, so a link cannot sign someone into another account.
+provider and returns in the same tab. Keep that tab open. The tab holds a
+verifier from the start of sign-in. After validating the response, WeKan
+sends the returning browser a separate one-time secret in the URL fragment.
+The sign-in page removes the token and fragment before requesting a session.
+In popup mode the original tab reads the secret from the same-origin
+completion page. Both flows require both values and allow one exchange
+within five minutes. If a sign-in was interrupted, start again in WeKan.
 Errors return as `/sign-in?samlError=<message>` and are shown on the sign-in
 page.
 

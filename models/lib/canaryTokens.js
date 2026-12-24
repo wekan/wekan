@@ -155,6 +155,10 @@ const CANARIES = {
     key: 'authn.saml-replay',
     what: 'tried to reuse a SAML login response',
   },
+  'saml.return-secret-mismatch': {
+    key: 'authn.saml-return',
+    what: 'submitted a completed SAML login without its matching return secret',
+  },
   'saml.browser-verifier-mismatch': {
     key: 'authn.saml-browser',
     what: 'submitted a mismatched browser verifier for a completed SAML login',

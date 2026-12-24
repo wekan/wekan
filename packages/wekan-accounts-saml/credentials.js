@@ -1,13 +1,13 @@
 'use strict';
 
-const { createHash, randomBytes } = require('node:crypto');
+const { createHash, randomBytes, timingSafeEqual } = require('node:crypto');
 
 const challengePattern = /^[a-f0-9]{64}$/;
 const verifierPattern = /^[A-Za-z0-9_-]{32,128}$/;
 const requestLifetime = 8 * 60 * 60 * 1000;
 const credentialLifetime = 5 * 60 * 1000;
 
-function createSamlCredentials(now = Date.now, onVerifierMismatch) {
+function createSamlCredentials(now = Date.now, onVerifierMismatch, onReturnMismatch) {
   const attempts = new Map();
 
   function get(challenge) {
@@ -35,16 +35,27 @@ function createSamlCredentials(now = Date.now, onVerifierMismatch) {
     complete(challenge, profile) {
       const attempt = get(challenge);
       if (!attempt || attempt.profile || profile?.inResponseTo !== attempt.requestId) return false;
+      // The initiator chooses the verifier. Require an independent proof
+      // issued only to the browser returning the validated assertion.
+      const credentialSecret = randomBytes(32);
+      attempt.credentialSecret = credentialSecret;
       attempt.profile = profile;
       attempt.expiresAt = now() + credentialLifetime;
-      return true;
+      return credentialSecret.toString('hex');
     },
-    redeem(challenge, verifier) {
+    redeem(challenge, verifier, credentialSecret) {
       const attempt = get(challenge);
       if (!attempt?.profile || typeof verifier !== 'string' || !verifierPattern.test(verifier)) return;
       if (createHash('sha256').update(verifier).digest('hex') !== challenge) {
         try {
           onVerifierMismatch?.();
+        } catch (error) { /* reporting must never break the denial */ }
+        return;
+      }
+      if (typeof credentialSecret !== 'string' || !challengePattern.test(credentialSecret) ||
+          !timingSafeEqual(attempt.credentialSecret, Buffer.from(credentialSecret, 'hex'))) {
+        try {
+          onReturnMismatch?.();
         } catch (error) { /* reporting must never break the denial */ }
         return;
       }

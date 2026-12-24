@@ -129,7 +129,7 @@ async function main() {
   const server = read('packages/wekan-accounts-saml/saml_server.js');
   assert.match(server, /wantAuthnResponseSigned: config\.wantResponseSigned !== false/);
   assert.match(server, /wantAssertionsSigned: config\.wantAssertionsSigned === true/);
-  assert.match(server, /if \(isRedirectFlow\(config\)\) finishLogin\(res, credentialToken\);\s*else closePopup\(res\);/);
+  assert.match(server, /if \(isRedirectFlow\(config\)\) finishLogin\(res, credentialToken, credentialSecret\);\s*else closePopup\(res, credentialSecret\);/);
   assert.match(server, /sign-in\?samlToken=\$\{encodeURIComponent\(credentialToken\)\}/);
   assert.match(server, /slice\(0, 200\)/, 'error text in the redirect is bounded');
   const client = read('packages/wekan-accounts-saml/saml_client.js');
@@ -137,7 +137,7 @@ async function main() {
   // before 2026-10-08), so a configuration not loaded yet still redirects.
   assert.match(client, /config && config\.loginFlow === 'popup' \? 'popup' : 'redirect'/);
   assert.match(client, /setItem\(SAML_PENDING_TOKEN, verifier\)/);
-  assert.match(client, /if \(!verifier \|\| SHA256\(verifier\) !== credentialToken\)/, 'a token this tab did not start is not exchanged');
+  assert.match(client, /if \(!credentialSecret \|\| !verifier \|\| SHA256\(verifier\) !== credentialToken\)/, 'a token this tab did not start is not exchanged');
   assert.match(client, /window\.history\.replaceState/);
   assert.match(read('packages/wekan-accounts-saml/package.js'), /api\.use\('service-configuration', \['client', 'server'\]\)/);
   assert.match(read('client/components/settings/authProviderSettings.jade'), /else if choiceField/);

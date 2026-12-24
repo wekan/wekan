@@ -1,6 +1,6 @@
 "use strict";
 
-// Client side of SP-initiated SAML login. Popup flow (the default): open a popup at our own
+// Client side of SP-initiated SAML login. Popup flow: open a popup at our own
 // /_saml/authorize endpoint (which redirects to the identity provider),
 // wait for it to close (the IdP posts back to our /_saml/validate ACS
 // endpoint, which closes the popup - see saml_server.js), then exchange the
@@ -77,16 +77,19 @@ Meteor.loginWithSaml = function (options, callback) {
 
   var checkPopupOpen = setInterval(function () {
     var popupClosed;
+    var marker;
     var failureMessage;
+    var credentialSecret;
     try {
       if (popup && popup.document) {
-        var marker = popup.document.getElementById('popupCanBeClosed');
+        marker = popup.document.getElementById('popupCanBeClosed');
         if (marker) {
           failureMessage = marker.getAttribute('data-error');
+          credentialSecret = marker.getAttribute('data-secret');
           popup.close();
         }
       }
-      popupClosed = !popup || popup.closed || popup.closed === undefined;
+      popupClosed = !!marker || !popup || popup.closed || popup.closed === undefined;
     } catch (e) {
       // Some browsers throw while the popup is navigating cross-origin to
       // the identity provider; treat that as "still open".
@@ -99,8 +102,12 @@ Meteor.loginWithSaml = function (options, callback) {
         if (callback) callback(new Meteor.Error('saml-login-failed', failureMessage));
         return;
       }
+      if (!credentialSecret) {
+        if (callback) callback(new Meteor.Error('saml-login-not-started'));
+        return;
+      }
       Accounts.callLoginMethod({
-        methodArguments: [{ saml: { credentialToken: credentialToken, verifier: verifier } }],
+        methodArguments: [{ saml: { credentialToken: credentialToken, verifier: verifier, credentialSecret: credentialSecret } }],
         userCallback: function (err) {
           if (callback) callback(err);
         },
@@ -117,6 +124,7 @@ Meteor.startup(function () {
   var credentialToken = params.get('samlToken');
   var samlError = params.get('samlError');
   if (!credentialToken && !samlError) return;
+  var credentialSecret = new URLSearchParams((window.location.hash || '').slice(1)).get('samlSecret');
   params.delete('samlToken');
   params.delete('samlError');
   var query = params.toString();
@@ -128,12 +136,12 @@ Meteor.startup(function () {
     reportSamlResult({ reason: samlError });
     return;
   }
-  if (!verifier || SHA256(verifier) !== credentialToken) {
+  if (!credentialSecret || !verifier || SHA256(verifier) !== credentialToken) {
     reportSamlResult({ error: 'saml-login-not-started' });
     return;
   }
   Accounts.callLoginMethod({
-    methodArguments: [{ saml: { credentialToken: credentialToken, verifier: verifier } }],
+    methodArguments: [{ saml: { credentialToken: credentialToken, verifier: verifier, credentialSecret: credentialSecret } }],
     userCallback: function (err) {
       if (err) {
         reportSamlResult(err);

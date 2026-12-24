@@ -110,7 +110,7 @@ test('everything the Admin Panel really sends is untouched', () => {
 
 const guard = read('server/lib/selectorGuard.js');
 
-test('People permits only the UI filters and never records query values', () => {
+test('PeopleBleed: People permits only the UI filters and never records query values', () => {
   const events = [];
   const api = {};
   const code = require('@swc/core').transformSync(guard, { module: { type: 'commonjs' } }).code;

@@ -87,6 +87,7 @@ const WIRED = [
   // through the global.__wekanTripCanary bridge that canary.js installs - the
   // same bridge cas.account-conflict already uses.
   ['saml.response-replay',             'packages/wekan-accounts-saml/saml_server.js', 'SamlReplayBleed'],
+  ['saml.return-secret-mismatch',      'packages/wekan-accounts-saml/saml_server.js', 'SamlReturnBleed'],
   ['saml.browser-verifier-mismatch',   'packages/wekan-accounts-saml/saml_server.js', 'SamlBrowserBleed'],
   ['saml.subject-conflict',            'packages/wekan-accounts-saml/saml_server.js', 'SamlSubjectBleed'],
   ['saml.account-conflict',            'packages/wekan-accounts-saml/saml_server.js', 'SamlAccountMergeBleed'],

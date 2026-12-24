@@ -63,8 +63,8 @@ function harness(initial = [], config = {}) {
     const credentialToken = createHash('sha256').update(verifier).digest('hex');
     context.testProfile = profile;
     context.testChallenge = credentialToken;
-    vm.runInContext('credentials.complete(testChallenge, { ...testProfile, inResponseTo: credentials.begin(testChallenge) })', context);
-    return login({ saml: { credentialToken, verifier } });
+    const credentialSecret = vm.runInContext('credentials.complete(testChallenge, { ...testProfile, inResponseTo: credentials.begin(testChallenge) })', context);
+    return login({ saml: { credentialToken, verifier, credentialSecret } });
   } };
 }
 function victim() { return { _id: 'victim', username: subject.email, authenticationMethod: 'saml', services: { saml: identity.samlIdentity(subject) } }; }

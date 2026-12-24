@@ -36,6 +36,7 @@ const CATALOG = {
   'authz.board-copy-overrides': { category: 'authz', bleed: 'CopyIdentityBleed', severity: 'high', cwe: 'CWE-915' },
   'authz.admin-only-field': { category: 'authz', bleed: 'AdminFieldBleed', severity: 'high', cwe: 'CWE-863' },
   'authn.saml-replay': { category: 'authn', bleed: 'SamlReplayBleed', severity: 'high', cwe: 'CWE-294' },
+  'authn.saml-return': { category: 'authn', bleed: 'SamlReturnBleed', severity: 'high', cwe: 'CWE-384', blocksAccount: false },
   'authn.saml-browser': { category: 'authn', bleed: 'SamlBrowserBleed', severity: 'high', blocksAccount: false },
   // ProxyBleed hardening: header login settings are environment-only, so a
   // site administrator's session alone cannot make a proxy sign in as anyone.

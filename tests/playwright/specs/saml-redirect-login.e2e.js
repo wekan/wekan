@@ -143,6 +143,10 @@ test('a samlToken link opened in another browser does not log it in', async ({ p
       await startPage.route(/\/_saml\/validate\//, async route => {
         const response = await route.fetch({ maxRedirects: 0 });
         tokenUrl = response.headers().location;
+        const returned = new URL(tokenUrl);
+        expect(returned.hash).toMatch(/^#samlSecret=[a-f0-9]{64}$/);
+        expect(returned.searchParams.has('samlSecret')).toBe(false);
+        expect(response.headers()['cache-control']).toContain('no-store');
         await route.fulfill({ status: 200, contentType: 'text/html', body: '<p>stopped</p>' });
       });
       await startLogin(startPage, page.url());
@@ -153,6 +157,7 @@ test('a samlToken link opened in another browser does not log it in', async ({ p
       await expect(victimPage.locator('#login-error-message')).toContainText('not started in this browser tab');
       expect(await victimPage.evaluate(() => Meteor.userId())).toBeNull();
       expect(victimPage.url()).not.toContain('samlToken');
+      expect(victimPage.url()).not.toContain('samlSecret');
     } finally { await starter.close(); await victim.close(); }
   });
 });

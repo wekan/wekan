@@ -72,6 +72,8 @@ const GUARDED = {
   exportscopebleed: ['tests/exportAccess.test.cjs'],
   historyscopebleed: ['tests/historyReadScope.test.cjs'],
   ldapbindbleed: ['tests/ldapAuthenticationBoundary.test.cjs'],
+  peoplebleed: ['tests/selectorGuard.test.cjs'],
+  samlreturnbleed: ['tests/samlCredentials.test.cjs'],
   samlbrowserbleed: ['tests/samlCredentials.test.cjs'],
   samlreplaybleed: ['tests/samlReplayBoundary.test.cjs'],
 
@@ -407,7 +409,8 @@ test('the whole published list is accounted for', () => {
   // 162 -> 163: ListDeleteBleed (GHSA-jw3p-pffx-r44m).
   // 163 -> 165: DomainProofBleed and TemplatePointerBleed.
   // 165 -> 166: DependencyBleed (GHSA awaited), guarded.
-  assert.strictEqual(total, 166, 'the Hall of Fame and this list disagree on how many there are');
+  // 166 -> 168: PeopleBleed and SamlReturnBleed.
+  assert.strictEqual(total, 168, 'the Hall of Fame and this list disagree on how many there are');
 });
 
 test('the companion Hall of Fame names match the inventory when available', () => {

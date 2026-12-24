@@ -13,7 +13,7 @@ function setup() {
     // This suite is about the popup flow: redirect is the default since
     // 2026-10-08, so the configuration asks for the popup.
     ServiceConfiguration: { configurations: { findOne: () => ({ service: 'saml', loginFlow: 'popup' }) } }, URLSearchParams,
-    Accounts: { callLoginMethod({ methodArguments, userCallback }) { calls++; assert.equal(methodArguments[0].saml.credentialToken, SHA256('token')); assert.equal(methodArguments[0].saml.verifier, 'token'); userCallback(); } },
+    Accounts: { callLoginMethod({ methodArguments, userCallback }) { calls++; assert.equal(methodArguments[0].saml.credentialToken, SHA256('token')); assert.equal(methodArguments[0].saml.verifier, 'token'); assert.equal(methodArguments[0].saml.credentialSecret, 'returned'); userCallback(); } },
     setInterval(fn) { tick = fn; return 1; }, clearInterval() { cleared++; } });
   Meteor.loginWithSaml({}, error => { result = error || 'success'; });
   return { popup, tick: () => tick(), result: () => result, calls: () => calls, cleared: () => cleared };
@@ -26,7 +26,7 @@ test('ACS error is surfaced without attempting a credential exchange', () => {
 test('successful marker exchanges credentials; cross-origin navigation waits', () => {
   const f = setup(); Object.defineProperty(f.popup, 'document', { configurable: true, get() { throw Error('cross origin'); } });
   f.tick(); assert.equal(f.calls(), 0); assert.equal(f.cleared(), 0);
-  Object.defineProperty(f.popup, 'document', { value: { getElementById: () => ({ getAttribute: () => null }) } });
+  Object.defineProperty(f.popup, 'document', { value: { getElementById: () => ({ getAttribute: name => name === 'data-secret' ? 'returned' : null }) } });
   f.tick(); assert.equal(f.calls(), 1); assert.equal(f.result(), 'success'); assert.equal(f.cleared(), 1);
 });
 test('sign-in handler clears previous errors and displays failure without redirecting', () => {
@@ -41,7 +41,7 @@ test('sign-in handler clears previous errors and displays failure without redire
 });
 
 // SAML_LOGIN_FLOW=redirect: the page leaves, and the return is handled at startup.
-function redirectSetup({ search = '', stored = null } = {}) {
+function redirectSetup({ search = '', hash = '', stored = null } = {}) {
   const events = [], assigned = [], replaced = [], logins = [];
   const store = new Map(stored ? [['wekan-saml-pending-token', stored]] : []);
   const sessionStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) };
@@ -49,7 +49,7 @@ function redirectSetup({ search = '', stored = null } = {}) {
   const Meteor = { Error: class extends Error {}, startup(fn) { startup = fn; } };
   const window = {
     sessionStorage,
-    location: { search, pathname: '/sign-in', assign: url => assigned.push(url) },
+    location: { search, hash, pathname: '/sign-in', assign: url => assigned.push(url) },
     history: { replaceState: (_s, _t, url) => replaced.push(url) },
     dispatchEvent: event => events.push(event.detail.error),
   };
@@ -57,7 +57,7 @@ function redirectSetup({ search = '', stored = null } = {}) {
     Meteor, SHA256, Random: { secret: () => 'fresh-token' }, window, document: { title: 't' }, URLSearchParams,
     CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } },
     ServiceConfiguration: { configurations: { findOne: () => ({ service: 'saml', loginFlow: 'redirect' }) } },
-    Accounts: { callLoginMethod({ methodArguments, userCallback }) { logins.push(methodArguments[0].saml.verifier); userCallback(); } },
+    Accounts: { callLoginMethod({ methodArguments, userCallback }) { logins.push([methodArguments[0].saml.verifier, methodArguments[0].saml.credentialSecret]); userCallback(); } },
     setInterval() { throw new Error('no popup polling in redirect mode'); }, clearInterval() {},
   });
   return { Meteor, startup: () => startup(), events, assigned, replaced, logins, store };
@@ -69,21 +69,32 @@ test('redirect flow leaves the page and remembers the token in this tab', () => 
   assert.equal(f.store.get('wekan-saml-pending-token'), 'fresh-token');
 });
 test('the returning token this tab started is exchanged, then the page opens /', () => {
-  const f = redirectSetup({ search: '?samlToken=' + SHA256('abc') + '&x=1', stored: 'abc' });
+  const f = redirectSetup({ search: '?samlToken=' + SHA256('abc') + '&x=1', hash: '#samlSecret=returned', stored: 'abc' });
   f.startup();
   assert.deepEqual(f.replaced, ['/sign-in?x=1'], 'the token leaves the address bar first');
-  assert.deepEqual(f.logins, ['abc']);
+  assert.deepEqual(f.logins, [['abc', 'returned']]);
   assert.deepEqual(f.assigned, ['/']);
   assert.equal(f.store.has('wekan-saml-pending-token'), false);
 });
 test('a token this tab did not start is not exchanged (negative)', () => {
   for (const stored of [null, 'other']) {
-    const f = redirectSetup({ search: '?samlToken=' + SHA256('abc'), stored });
+    const f = redirectSetup({ search: '?samlToken=' + SHA256('abc'), hash: '#samlSecret=returned', stored });
     f.startup();
     assert.deepEqual(f.logins, []);
     assert.deepEqual(f.events.map(e => e.error), ['saml-login-not-started']);
     assert.deepEqual(f.assigned, []);
   }
+});
+test('no login after a closed popup or redirect without the return secret', () => {
+  const popup = setup();
+  popup.popup.close();
+  popup.tick();
+  assert.equal(popup.calls(), 0);
+  assert.equal(popup.result().error, 'saml-login-not-started');
+  const redirect = redirectSetup({ search: '?samlToken=' + SHA256('abc'), stored: 'abc' });
+  redirect.startup();
+  assert.deepEqual(redirect.logins, []);
+  assert.equal(redirect.events[0].error, 'saml-login-not-started');
 });
 test('an identity-provider error returns as text and logs nobody in', () => {
   const f = redirectSetup({ search: '?samlError=Invalid%20document%20signature', stored: 'abc' });

@@ -24,6 +24,10 @@ const credentials = createSamlCredentials(Date.now, () => {
   if (typeof global.__wekanTripCanary === 'function') {
     global.__wekanTripCanary('saml.browser-verifier-mismatch');
   }
+}, () => {
+  if (typeof global.__wekanTripCanary === 'function') {
+    global.__wekanTripCanary('saml.return-secret-mismatch');
+  }
 });
 const authorizationRequest = new AsyncLocalStorage();
 let _samlInstanceCacheKey = null;
@@ -95,24 +99,22 @@ async function getSaml() {
   return { saml: _samlInstance, config };
 }
 
-// With SAML_LOGIN_FLOW=redirect the whole page went to the identity provider,
-// so the ACS sends it back to the sign-in page with the credential token - a
-// random id, never the assertion - which the client exchanges for a login.
+// Keep the one-time return secret out of the sign-in request and referrers.
 const redirectTo = (res, pathAndQuery) => {
-  res.writeHead(302, { Location: Meteor.absoluteUrl(pathAndQuery) });
+  res.writeHead(302, { Location: Meteor.absoluteUrl(pathAndQuery), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
   res.end();
 };
-const finishLogin = (res, credentialToken) => {
-  redirectTo(res, `sign-in?samlToken=${encodeURIComponent(credentialToken)}`);
+const finishLogin = (res, credentialToken, credentialSecret) => {
+  redirectTo(res, `sign-in?samlToken=${encodeURIComponent(credentialToken)}#samlSecret=${credentialSecret}`);
 };
 const redirectError = (res, message) => {
   redirectTo(res, `sign-in?samlError=${encodeURIComponent(String(message).slice(0, 200))}`);
 };
 const isRedirectFlow = config => Boolean(config && config.loginFlow === 'redirect');
 
-const closePopup = (res) => {
-  res.writeHead(200, { 'Content-Type': 'text/html' });
-  res.end('<html><body><div id="popupCanBeClosed"></div></body></html>', 'utf-8');
+const closePopup = (res, credentialSecret) => {
+  res.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' });
+  res.end(`<html><body><div id="popupCanBeClosed" data-secret="${credentialSecret}"></div></body></html>`, 'utf-8');
 };
 
 const sendError = (res, message) => {
@@ -202,11 +204,12 @@ WebApp.connectHandlers.use('/_saml/validate', (req, res) => {
           } catch (e) { /* logging must never break the guard */ }
           throw new Error('SAML login response has already been consumed or is unavailable');
         }
-        if (!credentials.complete(credentialToken, profile)) {
+        const credentialSecret = credentials.complete(credentialToken, profile);
+        if (!credentialSecret) {
           throw new Error('No matching SAML login attempt found');
         }
-        if (isRedirectFlow(config)) finishLogin(res, credentialToken);
-        else closePopup(res);
+        if (isRedirectFlow(config)) finishLogin(res, credentialToken, credentialSecret);
+        else closePopup(res, credentialSecret);
       } catch (err) {
         console.log(`wekan-accounts-saml: validate error: ${err.message}`);
         fail(res, err.message);
@@ -218,14 +221,13 @@ WebApp.connectHandlers.use('/_saml/validate', (req, res) => {
 /*
  * Register a server-side login handler. It is called after
  * Accounts.callLoginMethod() is called from the client with a
- * `saml.credentialToken` and its browser-held verifier, once the popup flow above has validated the
- * assertion for that token.
+ * challenge, initiating verifier and one-time return secret.
  */
 Accounts.registerLoginHandler(async (options) => {
   if (!options.saml) return undefined;
 
-  const { credentialToken, verifier } = options.saml;
-  const profile = credentials.redeem(credentialToken, verifier);
+  const { credentialToken, verifier, credentialSecret } = options.saml;
+  const profile = credentials.redeem(credentialToken, verifier, credentialSecret);
   if (!profile) {
     throw new Meteor.Error(
       Accounts.LoginCancelledError.numericError,
