@@ -6475,7 +6475,7 @@
   "wekan-fi-imported-members-are-mapped-to-real-accounts": "os membros importados son mapeados a contas reais",
   "wekan-fi-in-admin-panel-settings-privacy-and-security": "no Panel de administración / Configuración / Privacidade e seguridade: os enderezos IPv4 e IPv6 e os rangos CIDR desde os que se pode usar o Panel de administración e a API REST de administración. Desde calquera outro enderezo un administrador do sitio é membro como calquera outro, os seus foros aínda funcionan, e o intento está no Panel de administración / Problemas. Unha lista sen o seu enderezo non se garda, e o servidor non pode localizalo",
   "wekan-fi-in-finland": "en Finlandia.",
-  "wekan-fi-in-no-event-shall-the-authors-copyright": "EN NINGÚN CASO OS AUTORES, TITULARES DOS DIREITOS DE AUTOR OU OS MANTENDARES DE WeKan SERÁN RESPONSABLES DE NINGÚN REIVINDICACIÓN, DANO OU OUTRA RESPONSABILIDADE, QUER POR CONTRATO, OUTRO, QUE SURXA DE, OU EN CONEXIÓN CO SOFTWARE OU O USO OU OUTRAS TRATACIÓNS NO SOFTWARE OU SERVIZOS.",
+  "wekan-fi-in-no-event-shall-the-authors-copyright": "IN NO EVENT SHALL THE AUTHORS, COPYRIGHT HOLDERS, OR WeKan MAINTAINERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE OR SERVICES.",
   "wekan-fi-in-practice-clear-language-is-the-goal": "Na práctica, o obxectivo é unha linguaxe clara, pero isto non está documentado explicitamente. Isto podería ser unha liña engadida ao ficheiro CONTRIBUTING.",
   "wekan-fi-in-progress-investigating-what-is-root-cause": "En progreso: Investigando a causa raíz e mellorando a recuperación automática.",
   "wekan-fi-in-tagline-and": "En título e",

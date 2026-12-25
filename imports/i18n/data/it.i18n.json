@@ -6475,7 +6475,7 @@
   "wekan-fi-imported-members-are-mapped-to-real-accounts": "I membri importati vengono mappati agli account reali",
   "wekan-fi-in-admin-panel-settings-privacy-and-security": "In Pannello Amministrazione / Impostazioni / Privacy e sicurezza: gli indirizzi IPv4 e IPv6 e gli intervalli CIDR dal quale il Pannello Amministrazione e l'API REST dell'amministratore possono essere utilizzati. Da qualsiasi altro indirizzo un amministratore del sito è un membro come qualsiasi altro, le loro bacheche funzionano ancora, e il tentativo è in Pannello Amministrazione / Problemi",
   "wekan-fi-in-finland": "In Finlandia.",
-  "wekan-fi-in-no-event-shall-the-authors-copyright": "IN NESSUN CASO GLI AUTORI, I DETENTORI DEL COPYRIGHT O I RESPONSABILI DEL MANUTENZIONE DI WeKan SARANNO RESPONSABILI DI QUALSIASI RICHIESTA, DANNO O ALTRA RESPONSABILITÀ, SIA IN UN'AZIONE DI CONTRATTO, DELITO O ALTRO, DERIVANTE DA, FUORI DA O IN CONNESSIONE CON IL SOFTWARE O L'USO O ALTRE INTERVENTI NEL SOFTWARE O SERVIZI.",
+  "wekan-fi-in-no-event-shall-the-authors-copyright": "IN NO EVENT SHALL THE AUTHORS, COPYRIGHT HOLDERS, OR WeKan MAINTAINERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE OR SERVICES.",
   "wekan-fi-in-practice-clear-language-is-the-goal": "In pratica, l'obiettivo è un linguaggio chiaro, tuttavia questo non è esplicitamente documentato, potrebbe essere un'aggiunta di una riga al file CONTRIBUTING.",
   "wekan-fi-in-progress-investigating-what-is-root-cause": "In corso: indagare sulla causa principale e migliorare il recupero automatico.",
   "wekan-fi-in-tagline-and": "In tagline e",

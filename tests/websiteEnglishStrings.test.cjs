@@ -30,6 +30,9 @@ test('all catalogs carry the website keys in English order with matching tokens'
   const dir = path.join(__dirname, '../imports/i18n/data');
   const keys = catalog => Object.keys(catalog).filter(key => key.startsWith('wekan-fi-'));
   const expected = keys(english);
+  // A translation must not change download instructions or introduce a domain.
+  const literals = text => (text.match(/https?:\/\/[^\s]+|\/(?:var|data|etc|usr|home)\/[a-zA-Z0-9_/-]+|WRITABLE_PATH|[a-zA-Z0-9.-]+\.(?:com|org|io|net|team|fi)(?![a-zA-Z0-9-])/g) || []).sort();
+  const sources = new Map(expected.map(key => [key, literals(english[key])]));
   for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.i18n.json'))) {
     const locale = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
     assert.deepEqual(keys(locale), expected, file);
@@ -37,6 +40,7 @@ test('all catalogs carry the website keys in English order with matching tokens'
       const value = locale[key];
       assert.ok(typeof value === 'string' && value.trim(), file + ':' + key);
       assert.deepEqual(translationTokens(value), translationTokens(english[key]), file + ':' + key);
+      assert.deepEqual(literals(value), sources.get(key), file + ':' + key);
     }
     if (!/^en(?:[._-])/.test(file)) {
       assert.notEqual(locale['wekan-fi-install'], 'Install', file);

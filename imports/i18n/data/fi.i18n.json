@@ -5901,7 +5901,7 @@
   "wekan-fi-admin-panel-allowed-addresses": "Admin Panel Sallitut osoitteet",
   "wekan-fi-admin-panel-attachments-default-storage-filesystem": "Hallintapaneeli/Liitteet/Oletusarvoinen tallennus: Tiedostojärjestelmä",
   "wekan-fi-admin-panel-attachments-mongodb-gridfs-storage-compact": "Admin Panel/Attachments/MongoDB GridFS Storage/Compact MongoDB tietokanta, jotta se käyttää vähemmän levytilaa.",
-  "wekan-fi-admin-panel-attachments-move-attachments-from-mongodb": "Admin Panel/Attachments/Move Attachments from MongoDB CollectionFS to Filesystem",
+  "wekan-fi-admin-panel-attachments-move-attachments-from-mongodb": "Hallintapaneeli / Liitetiedostot / MongoDB CollectionFS → Tallennustila",
   "wekan-fi-admin-panel-attachments-move-attachments-from-mongodb-fe34be765b": "Admin Panel/Attachments/Siirrä liitteet MongoDB Meteor-tiedostoista tiedostojärjestelmään",
   "wekan-fi-admin-panel-cloud-for-its-cloud-admins": ", Admin Panel / Cloud Cloud Adminsille (sivuston ylläpitäjille), pitää jokaisen verkkotunnuksen omilla WeKan ja MongoDB: llä tai jakaa yhden WeKanin ja yhdistää useita WeKaneja yhdeksi; se kirjoittaa CloudFlare DNS -tietueet ja Caddy-reitit, pitää kunkin asiakkaan laskut, tukipyynnöt ja chat-keskustelut tukipalstalla verkkotunnusta kohti ja rajoittaa osoitteita, joista Cloud Admin voi kirjautua sisään. Asiakas kirjautuu sisään omaan WeKaniin salasanalla, joka on tarkistettu sen tietokantaan. Ei REST API: ta kyseisessä osoitteessa.",
   "wekan-fi-admin-panel-people-login": "Admin Panel / Ihmiset / Kirjautuminen",

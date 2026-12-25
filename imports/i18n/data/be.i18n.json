@@ -5902,7 +5902,7 @@
   "wekan-fi-admin-panel-attachments-default-storage-filesystem": "Адміністрацыйная панель/Далучэння/Храняемы па змаўчанні: Файловая сістэма",
   "wekan-fi-admin-panel-attachments-mongodb-gridfs-storage-compact": "Адміністрацыйная панэль/Далучэння/MongoDB GridFS Storage/Compact MongoDB база дадзеных, каб зрабіць яго менш дыскавай прасторы.",
   "wekan-fi-admin-panel-attachments-move-attachments-from-mongodb": "Адміністрацыйная панель/Далучэння/Перамясціць далучэння з MongoDB CollectionFS у файлавую сістэму",
-  "wekan-fi-admin-panel-attachments-move-attachments-from-mongodb-fe34be765b": "Admin Panel/Attachments/Move Attachments from MongoDB Meteor-Files to Filesystem",
+  "wekan-fi-admin-panel-attachments-move-attachments-from-mongodb-fe34be765b": "Панэль адміністратара / Укладанні / MongoDB Meteor-Files → Сховішча",
   "wekan-fi-admin-panel-cloud-for-its-cloud-admins": ", Адміністрацыйная панэль / Cloud для Cloud Admins (адміністратараў сайта), захоўвае кожны дамен з уласным WeKan і MongoDB, або падзяляе адзін WeKan, і злучае шмат WeKans у адзін; ён піша CloudFlare DNS запісы і Caddy маршруты, захоўвае рахункі кожнага кліента, падтрымку білетаў і чат на дошку падтрымкі на дамен, і абмяжоўвае адрасы Cloud Admin можа ўваходзіць з. кліент уваходзіць туды з паролем свайго WeKan, правераны супраць яго базы дадзеных. Няма REST API на гэтым адрасе.",
   "wekan-fi-admin-panel-people-login": "Панель адміністравання / Людзі / Уваход",
   "wekan-fi-admin-panel-people-organizations": "Панель адміністравання / Людзі / Арганізацыі",
