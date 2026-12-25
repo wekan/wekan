@@ -144,6 +144,15 @@ This release updates the following translations:
 **Languages updated:** 234 languages.
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d1c954b1bbf6dba465d2a3263667461719b18f7c">Translate the Finnish feature index and sidebar and membership labels</a>. Thanks to xet7.</summary>
+
+The Finnish feature index now explains each menu and its links. Shared
+documentation catalogs include labels for the right sidebar, board
+members, card members and permissions.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/a2c1ec0a7deaea7bf465783987b2842c7beebd83">Translate recurring documentation headings and refine Finnish Kanban terminology</a>. Thanks to xet7.</summary>
 
 Six shared headings now have translations in all non-English catalogs.
