@@ -31,19 +31,34 @@ def gh_pages(text):
     return pages
 
 
-def failed_jobs(run_id, attempt, repo):
-    """The names of the jobs that did not succeed in that attempt, or [] when
-    GitHub cannot say. "ended failure" alone sent the reader to the web page to
-    find out which of ~130 jobs it was (v12.68: four Launchpad snaps that got
-    503s, and OpenBSD, whose start-wekan.sh fault is in the tagged code)."""
+def attempt_jobs(run_id, attempt, repo):
+    """Read the specific attempt, including the step where a job stopped."""
     try:
         pages = gh_pages(gh('api', '--paginate',
                             f'repos/{repo}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=30'))
     except (subprocess.CalledProcessError, ValueError, OSError):
         return []
-    return [job.get('name', '?') for page in pages if isinstance(page, dict)
-            for job in page.get('jobs', [])
+    return [job for page in pages if isinstance(page, dict) for job in page.get('jobs', [])]
+
+
+def failed_jobs(run_id, attempt, repo):
+    return [job.get('name', '?') for job in attempt_jobs(run_id, attempt, repo)
             if job.get('conclusion') not in (None, 'success', 'skipped')]
+
+
+def cancelled_snap_waiter(run_id, attempt, repo):
+    # v13.91 was cancelled while only the riscv64 waiter was still running.
+    # Never restart a broader cancellation or interrupt a Store upload.
+    cancelled = [job for job in attempt_jobs(run_id, attempt, repo)
+                 if job.get('conclusion') == 'cancelled']
+    if len(cancelled) != 1:
+        return None
+    job = cancelled[0]
+    match = re.fullmatch(r'snap-launchpad \((armhf|ppc64el|s390x|riscv64)\)', job.get('name', ''))
+    if match and any(step.get('name') == f'Build the {match[1]} snap on Launchpad'
+                     and step.get('conclusion') == 'cancelled' for step in job.get('steps', [])):
+        return job.get('id')
+    return None
 
 
 def warn_cancelled_release(run_id, repo):
@@ -121,7 +136,14 @@ def recover(version, repo):
         wait_for_rerun(run['id'], run.get('run_attempt', 1) - 1, repo)
         return
     if run['conclusion'] == 'cancelled':
-        warn_cancelled_release(run['id'], repo)
+        attempt = run.get('run_attempt', 1)
+        job_id = cancelled_snap_waiter(run['id'], attempt, repo)
+        if not job_id:
+            warn_cancelled_release(run['id'], repo)
+            return
+        print(f'Retrying cancelled Launchpad waiter {job_id} for v{version}.')
+        subprocess.run(['gh', 'run', 'rerun', '--job', str(job_id), '--repo', repo], check=True)
+        wait_for_rerun(run['id'], attempt, repo)
         return
     if run['conclusion'] == 'success':
         print('Original release jobs succeeded; checking for missing published assets.')

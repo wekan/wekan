@@ -29,6 +29,32 @@ class Recovery(unittest.TestCase):
             self.assertIn('inspect the original build jobs: https://github.com/wekan/wekan/actions/runs/1',
                           summary.getvalue())
 
+    def test_recover_only_a_single_cancelled_launchpad_waiter(self):
+        run = {'id': 5, 'display_title': 'Release v13.91', 'status': 'completed',
+               'run_attempt': 2, 'conclusion': 'cancelled'}
+        snap = {'id': 42, 'name': 'snap-launchpad (riscv64)', 'conclusion': 'cancelled',
+                'steps': [{'name': 'Build the riscv64 snap on Launchpad', 'conclusion': 'cancelled'}]}
+        mac = {'name': 'Mac apps / Mac app amd64', 'conclusion': 'failure'}
+        for jobs, retry in [
+            ([mac, snap], True),
+            ([snap, dict(mac, conclusion='cancelled')], False),
+            ([dict(snap, steps=[{'name': 'Upload', 'conclusion': 'cancelled'}])], False),
+            ([dict(snap, name='snap-launchpad (s390x)')], False),
+            ([dict(snap, steps=[])], False),
+        ]:
+            answers = [json.dumps({'workflow_runs': [run]}), json.dumps({'jobs': jobs})]
+            with self.subTest(jobs=jobs), patch.object(r, 'gh', side_effect=answers) as gh, \
+                 patch.object(r.subprocess, 'run') as command, patch.object(r, 'wait_for_rerun') as wait:
+                r.recover('13.91', 'wekan/wekan')
+                self.assertIn('runs/5/attempts/2/jobs?per_page=30', gh.call_args.args[-1])
+                if retry:
+                    command.assert_called_once_with(
+                        ['gh', 'run', 'rerun', '--job', '42', '--repo', 'wekan/wekan'], check=True)
+                    wait.assert_called_once_with(5, 2, 'wekan/wekan')
+                else:
+                    command.assert_not_called()
+                    wait.assert_not_called()
+
     def test_active_full_release_can_end_cancelled_without_failing_recovery(self):
         rows = [{'id': 5, 'display_title': 'Release v13.51', 'status': 'in_progress', 'run_attempt': 2}]
         cancelled = {'attempt': 2, 'status': 'completed', 'conclusion': 'cancelled'}
