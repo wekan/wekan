@@ -1,0 +1,17 @@
+{
+  "*": {
+    "How to import": "가져오는 방법",
+    "How to import many boards at once": "여러 보드를 한 번에 가져오기",
+    "How to export": "내보내는 방법",
+    "How to export all boards at once": "모든 보드를 한 번에 내보내기",
+    "Format details": "형식 세부 정보",
+    "What is kept": "유지되는 데이터",
+    "How it is built and tested": "개발 및 테스트",
+    "What is not kept": "유지되지 않는 데이터",
+    "See also": "참고 항목",
+    "Related files": "관련 파일",
+    "Who sees it": "볼 수 있는 사용자",
+    "WIP Limits": "진행 중인 작업 수 제한(WIP)",
+    "Cards and minicards": "카드 및 미니 카드"
+  }
+}

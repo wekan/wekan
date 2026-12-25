@@ -1,0 +1,17 @@
+{
+  "*": {
+    "How to import": "Come importare",
+    "How to import many boards at once": "Importare più bacheche insieme",
+    "How to export": "Come esportare",
+    "How to export all boards at once": "Esportare tutte le bacheche insieme",
+    "Format details": "Dettagli del formato",
+    "What is kept": "Cosa viene mantenuto",
+    "How it is built and tested": "Sviluppo e test",
+    "What is not kept": "Cosa viene perso",
+    "See also": "Vedi anche",
+    "Related files": "File correlati",
+    "Who sees it": "Chi può vederlo",
+    "WIP Limits": "Limiti del lavoro in corso (WIP)",
+    "Cards and minicards": "Schede e minischede"
+  }
+}

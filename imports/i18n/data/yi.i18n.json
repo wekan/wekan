@@ -7406,5 +7406,11 @@
   "wekan-fi-yugabytedb-ysql-2025-2-6-0-b111": "YugabyteDB YSQL: 2025.2.6.0-b111, 2026.1.3.2-b1.",
   "wekan-fi-zenkit": "ZenKit",
   "wekan-fi-zitadel": "Zitadel",
-  "wekan-fi-zos": "zOS"
+  "wekan-fi-zos": "zOS",
+  "wekan-fi-what-it-is": "וואָס איז דאָס",
+  "wekan-fi-how-to-use-it": "ווי אַזוי צו ניצן",
+  "wekan-fi-how-it-works-in-wekan": "ווי עס אַרבעט אין WeKan",
+  "wekan-fi-read-more": "לייענען מער",
+  "wekan-fi-how-the-numbers-are-calculated": "ווי די ציפֿערן ווערן גערעכנט",
+  "wekan-fi-commits": "ענדערונגען אינעם קאָד"
 }

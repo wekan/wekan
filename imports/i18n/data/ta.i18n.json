@@ -7406,5 +7406,11 @@
   "wekan-fi-yugabytedb-ysql-2025-2-6-0-b111": "YugabyteDB YSQL: 2025.2.6.0-b111, 2026.1.3.2-b1.",
   "wekan-fi-zenkit": "ZenKit",
   "wekan-fi-zitadel": "Zitadel",
-  "wekan-fi-zos": "zOS"
+  "wekan-fi-zos": "zOS",
+  "wekan-fi-what-it-is": "இது என்ன",
+  "wekan-fi-how-to-use-it": "பயன்படுத்தும் முறை",
+  "wekan-fi-how-it-works-in-wekan": "WeKan இல் இது செயல்படும் விதம்",
+  "wekan-fi-read-more": "மேலும் படிக்க",
+  "wekan-fi-how-the-numbers-are-calculated": "மதிப்புகள் கணக்கிடப்படும் விதம்",
+  "wekan-fi-commits": "நிரல் மாற்றங்கள்"
 }

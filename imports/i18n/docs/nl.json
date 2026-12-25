@@ -1,0 +1,17 @@
+{
+  "*": {
+    "How to import": "Importeren",
+    "How to import many boards at once": "Meerdere borden tegelijk importeren",
+    "How to export": "Exporteren",
+    "How to export all boards at once": "Alle borden tegelijk exporteren",
+    "Format details": "Bestandsindeling",
+    "What is kept": "Wat behouden blijft",
+    "How it is built and tested": "Ontwikkeling en tests",
+    "What is not kept": "Wat verloren gaat",
+    "See also": "Zie ook",
+    "Related files": "Gerelateerde bestanden",
+    "Who sees it": "Wie kan dit zien?",
+    "WIP Limits": "Limieten voor werk in uitvoering (WIP)",
+    "Cards and minicards": "Kaarten en minikaarten"
+  }
+}

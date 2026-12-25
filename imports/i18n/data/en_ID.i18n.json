@@ -7406,5 +7406,11 @@
   "wekan-fi-yugabytedb-ysql-2025-2-6-0-b111": "YugabyteDB YSQL: 2025.2.6.0-b111, 2026.1.3.2-b1.",
   "wekan-fi-zenkit": "ZenKit",
   "wekan-fi-zitadel": "Zitadel",
-  "wekan-fi-zos": "zOS"
+  "wekan-fi-zos": "zOS",
+  "wekan-fi-what-it-is": "What it is",
+  "wekan-fi-how-to-use-it": "How to use it",
+  "wekan-fi-how-it-works-in-wekan": "How it works in WeKan",
+  "wekan-fi-read-more": "Read more",
+  "wekan-fi-how-the-numbers-are-calculated": "How the numbers are calculated",
+  "wekan-fi-commits": "Commits"
 }

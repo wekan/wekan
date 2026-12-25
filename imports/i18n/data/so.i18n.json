@@ -7406,5 +7406,11 @@
   "wekan-fi-yugabytedb-ysql-2025-2-6-0-b111": "YugabyteDB YSQL: 2025.2.6.0-b111, 2026.1.3.2-b1.",
   "wekan-fi-zenkit": "ZenKit",
   "wekan-fi-zitadel": "Zitadel",
-  "wekan-fi-zos": "zOS"
+  "wekan-fi-zos": "zOS",
+  "wekan-fi-what-it-is": "Waa maxay",
+  "wekan-fi-how-to-use-it": "Sida loo isticmaalo",
+  "wekan-fi-how-it-works-in-wekan": "Sida uu uga shaqeeyo WeKan",
+  "wekan-fi-read-more": "Akhri wax dheeraad ah",
+  "wekan-fi-how-the-numbers-are-calculated": "Sida loo xisaabiyo tirooyinka",
+  "wekan-fi-commits": "Isbeddellada koodka"
 }

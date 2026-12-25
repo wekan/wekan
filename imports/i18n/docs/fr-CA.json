@@ -1,0 +1,17 @@
+{
+  "*": {
+    "How to import": "Importation",
+    "How to import many boards at once": "Importer plusieurs tableaux à la fois",
+    "How to export": "Exportation",
+    "How to export all boards at once": "Exporter tous les tableaux à la fois",
+    "Format details": "Détails du format",
+    "What is kept": "Données conservées",
+    "How it is built and tested": "Développement et tests",
+    "What is not kept": "Données perdues",
+    "See also": "Voir aussi",
+    "Related files": "Fichiers associés",
+    "Who sees it": "Qui peut voir cet élément ?",
+    "WIP Limits": "Limites du travail en cours (WIP)",
+    "Cards and minicards": "Cartes et mini-cartes"
+  }
+}

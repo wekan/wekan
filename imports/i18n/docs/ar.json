@@ -1,0 +1,17 @@
+{
+  "*": {
+    "How to import": "كيفية الاستيراد",
+    "How to import many boards at once": "استيراد عدة لوحات دفعة واحدة",
+    "How to export": "كيفية التصدير",
+    "How to export all boards at once": "تصدير كل اللوحات دفعة واحدة",
+    "Format details": "تفاصيل التنسيق",
+    "What is kept": "البيانات التي تُحفظ",
+    "How it is built and tested": "التطوير والاختبار",
+    "What is not kept": "البيانات التي تُفقد",
+    "See also": "انظر أيضًا",
+    "Related files": "الملفات ذات الصلة",
+    "Who sees it": "من يمكنه رؤيته",
+    "WIP Limits": "حدود العمل الجاري (WIP)",
+    "Cards and minicards": "البطاقات والبطاقات المصغرة"
+  }
+}

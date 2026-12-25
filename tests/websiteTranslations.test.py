@@ -25,6 +25,8 @@ class WebsiteTranslations(unittest.TestCase):
             self.assertEqual([p.name for p in files], sorted(p.name for p in target.glob('*.i18n.json')))
             for path in files:
                 self.assertEqual(path.read_bytes(), (target / path.name).read_bytes(), path.name)
+            for path in (source / 'docs').glob('*.json'):
+                self.assertEqual(path.read_bytes(), (website / 'i18n/docs' / path.name).read_bytes())
             aliases = json.loads((website / 'i18n/locales.json').read_text())
             self.assertEqual(aliases['ar'], ['ar', True])
             self.assertEqual(aliases['zh-sg'], ['zh_SG', False])

@@ -1,0 +1,17 @@
+{
+  "*": {
+    "How to import": "Як імпортувати",
+    "How to import many boards at once": "Імпорт кількох дощок одночасно",
+    "How to export": "Як експортувати",
+    "How to export all boards at once": "Експорт усіх дощок одночасно",
+    "Format details": "Відомості про формат",
+    "What is kept": "Що зберігається",
+    "How it is built and tested": "Розробка й тестування",
+    "What is not kept": "Що втрачається",
+    "See also": "Див. також",
+    "Related files": "Пов’язані файли",
+    "Who sees it": "Хто це бачить",
+    "WIP Limits": "Обмеження незавершеної роботи (WIP)",
+    "Cards and minicards": "Картки й мінікартки"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "*": {
+    "How to import": "Como importar",
+    "How to import many boards at once": "Importar vários quadros de uma vez",
+    "How to export": "Como exportar",
+    "How to export all boards at once": "Exportar todos os quadros de uma vez",
+    "Format details": "Detalhes do formato",
+    "What is kept": "O que é preservado",
+    "How it is built and tested": "Desenvolvimento e testes",
+    "What is not kept": "O que se perde",
+    "See also": "Ver também",
+    "Related files": "Arquivos relacionados",
+    "Who sees it": "Quem pode ver",
+    "WIP Limits": "Limites de trabalho em andamento (WIP)",
+    "Cards and minicards": "Cartões e minicartões"
+  }
+}

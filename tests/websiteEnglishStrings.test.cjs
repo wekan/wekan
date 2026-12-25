@@ -43,6 +43,11 @@ test('all catalogs carry the website keys in English order with matching tokens'
       assert.deepEqual(literals(value), sources.get(key), file + ':' + key);
     }
     if (!/^en(?:[._-])/.test(file)) {
+      for (const heading of ['what-it-is', 'how-to-use-it', 'how-it-works-in-wekan',
+        'read-more', 'how-the-numbers-are-calculated', 'commits']) {
+        const key = 'wekan-fi-' + heading;
+        assert.notEqual(locale[key], english[key], file + ':' + key);
+      }
       assert.notEqual(locale['wekan-fi-install'], 'Install', file);
       assert.notEqual(locale['wekan-fi-on-this-page'], 'On this page', file);
     }
@@ -76,5 +81,18 @@ test('translated cloud and upgrade guides keep their closing warnings', () => {
     const catalog = require('../imports/i18n/data/' + locale + '.i18n.json');
     assert.match(catalog[cloud], noApi, locale);
     assert.match(catalog[migration], originalsPreserved, locale);
+  }
+});
+
+test('documentation translations preserve formatting tokens in each scope', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const dir = path.join(__dirname, '../imports/i18n/docs');
+  for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.json'))) {
+    for (const entries of Object.values(require(path.join(dir, file)))) {
+      for (const [source, translated] of Object.entries(entries)) {
+        assert.deepEqual(translationTokens(translated), translationTokens(source), file + ':' + source);
+      }
+    }
   }
 });

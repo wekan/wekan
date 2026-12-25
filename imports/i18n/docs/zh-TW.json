@@ -1,0 +1,17 @@
+{
+  "*": {
+    "How to import": "如何匯入",
+    "How to import many boards at once": "一次匯入多個看板",
+    "How to export": "如何匯出",
+    "How to export all boards at once": "一次匯出所有看板",
+    "Format details": "格式詳細資料",
+    "What is kept": "保留的資料",
+    "How it is built and tested": "開發與測試",
+    "What is not kept": "遺失的資料",
+    "See also": "另請參閱",
+    "Related files": "相關檔案",
+    "Who sees it": "誰可以查看",
+    "WIP Limits": "進行中工作數量限制（WIP）",
+    "Cards and minicards": "卡片和迷你卡片"
+  }
+}

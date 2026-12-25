@@ -1,0 +1,17 @@
+{
+  "*": {
+    "How to import": "如何导入",
+    "How to import many boards at once": "一次导入多个看板",
+    "How to export": "如何导出",
+    "How to export all boards at once": "一次导出所有看板",
+    "Format details": "格式详情",
+    "What is kept": "保留的数据",
+    "How it is built and tested": "开发与测试",
+    "What is not kept": "丢失的数据",
+    "See also": "另请参阅",
+    "Related files": "相关文件",
+    "Who sees it": "谁可以查看",
+    "WIP Limits": "在制品数量限制（WIP）",
+    "Cards and minicards": "卡片和迷你卡片"
+  }
+}

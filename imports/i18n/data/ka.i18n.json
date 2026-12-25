@@ -7406,5 +7406,11 @@
   "wekan-fi-yugabytedb-ysql-2025-2-6-0-b111": "YugabyteDB YSQL: 2025.2.6.0-b111, 2026.1.3.2-b1.",
   "wekan-fi-zenkit": "ZenKit",
   "wekan-fi-zitadel": "Zitadel",
-  "wekan-fi-zos": "zOS"
+  "wekan-fi-zos": "zOS",
+  "wekan-fi-what-it-is": "რა არის ეს",
+  "wekan-fi-how-to-use-it": "როგორ გამოვიყენოთ",
+  "wekan-fi-how-it-works-in-wekan": "როგორ მუშაობს WeKan-ში",
+  "wekan-fi-read-more": "დაწვრილებით",
+  "wekan-fi-how-the-numbers-are-calculated": "როგორ გამოითვლება მონაცემები",
+  "wekan-fi-commits": "კოდის ცვლილებები"
 }

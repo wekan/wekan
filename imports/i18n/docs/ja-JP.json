@@ -1,0 +1,17 @@
+{
+  "*": {
+    "How to import": "インポート方法",
+    "How to import many boards at once": "複数のボードを一括でインポートする方法",
+    "How to export": "エクスポート方法",
+    "How to export all boards at once": "すべてのボードを一括でエクスポートする方法",
+    "Format details": "形式の詳細",
+    "What is kept": "保持されるデータ",
+    "How it is built and tested": "開発とテスト",
+    "What is not kept": "保持されないデータ",
+    "See also": "関連項目",
+    "Related files": "関連ファイル",
+    "Who sees it": "閲覧できるユーザー",
+    "WIP Limits": "仕掛かり作業の上限（WIP制限）",
+    "Cards and minicards": "カードとミニカード"
+  }
+}
