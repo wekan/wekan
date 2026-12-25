@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.90 2026-12-25 WeKan ® release
 
 **In short:** **Planka imports** restore card covers. Batch imports can
 match active usernames or keep people separate. Site admins can review
