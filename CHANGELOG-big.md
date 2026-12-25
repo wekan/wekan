@@ -98,6 +98,25 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** **WeKan documentation** now lives on wekan.fi. Release
+builds update the Windows offline installation guide there alongside
+the main installation page.
+
+This release fixes the following documentation links and release steps:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c8dd065ec8340b1e65c81af40875631c8f28ef83">Update the Windows guide in the website release job and point readers to wekan.fi</a>. Thanks to xet7.</summary>
+
+The version bump no longer needs a local copy of the Windows guide.
+The website job checks out wekan.fi under `.tools/w/` and updates the
+download URL and archive filenames together. Documentation tests and
+report generators use the same companion checkout. Release tests verify
+that a stale link is updated and that a missing link fails the job.
+
+</details>
+
 # v13.90 2026-12-25 WeKan ® release
 
 **In short:** **Planka imports** restore card covers. Batch imports can

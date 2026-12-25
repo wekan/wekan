@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+**WeKan documentation** now lives on wekan.fi. Release
+builds update the Windows offline installation guide there alongside
+the main installation page.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.90 2026-12-25 WeKan ® release
 
 **Planka imports** restore card covers. Batch imports can
