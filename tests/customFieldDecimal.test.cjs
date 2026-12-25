@@ -75,13 +75,25 @@ test('Trello exports preserve precise amounts and leave numeric-looking text alo
   assert.deepEqual(board.cards[0].customFieldItems.map(item => item.value), [{ number: precise }, { text: '001' }]);
 });
 
-test('the Currency method validates decimal strings and writes their exact value', async () => {
+test('the Currency method saves amounts with the bundled BigNumber module namespace', async () => {
+  // Reproduce #7064 with the ES module exports instead of Node's CommonJS constructor.
+  const bigNumberModule = await import('bignumber.js');
+  const decimalSource = require('node:fs').readFileSync(require.resolve('../models/lib/customFieldDecimal'), 'utf8');
+  const decimalModule = { exports: {} };
+  require('node:vm').runInNewContext(decimalSource, {
+    module: decimalModule,
+    require(name) {
+      assert.equal(name, 'bignumber.js');
+      return bigNumberModule;
+    },
+  });
+
   const source = require('node:fs').readFileSync(require.resolve('../server/models/cards'), 'utf8');
   const start = source.indexOf('async setCardCustomFieldCurrency(');
   const method = source.slice(start, source.indexOf('\n  },', start) + 4);
   const writes = [];
   const save = require('node:vm').runInNewContext(`({${method}}).setCardCustomFieldCurrency`, {
-    parseFieldValue, check() {}, Match: { OneOf() {} }, Meteor: { Error },
+    parseFieldValue: decimalModule.exports.parseFieldValue, check() {}, Match: { OneOf() {} }, Meteor: { Error },
     Cards: {
       findOneAsync: () => ({ boardId: 'board', customFields: [{ _id: 'price' }] }),
       updateAsync: (id, changes) => writes.push(changes.$set['customFields.0.value']),
@@ -89,7 +101,7 @@ test('the Currency method validates decimal strings and writes their exact value
     Boards: { findOneAsync: () => ({}) }, CustomFields: { findOneAsync: () => ({}) },
     canEditCardOrLinkedCard: () => true,
   }).bind({ userId: 'editor' }, 'card', 'price');
-  for (const value of [precise, '1,25', 0, '']) await save(value);
+  for (const value of [42, '3.75', precise, '1,25', 0, '']) await save(value);
   for (const value of ['2USD', '1e999999', Infinity]) await assert.rejects(save(value), /invalid-custom-field-value/);
-  assert.deepEqual(writes, [precise, 1.25, 0, '']);
+  assert.deepEqual(writes, [42, 3.75, precise, 1.25, 0, '']);
 });

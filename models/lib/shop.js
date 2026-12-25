@@ -28,7 +28,7 @@
 // server (server/shop.js) and tests/shop.test.cjs all load this one module, so
 // what the shop shows and what an order is charged can not drift apart.
 
-const BigNumber = require('bignumber.js');
+const { BigNumber } = require('bignumber.js');
 const { minorUnits } = require('./currencies');
 const { fieldDecimal } = require('./customFieldDecimal');
 const { normalizePaymentMethod, paymentInstructions } = require('./paymentCodes');

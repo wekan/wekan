@@ -1,6 +1,6 @@
 'use strict';
 
-const BigNumber = require('bignumber.js');
+const { BigNumber } = require('bignumber.js');
 
 // Also used as the HTML pattern so invalid edits stay open for correction.
 const decimalPattern = /(?:[+]|-)?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE]((?:[+]|-)?\d+))?/.source;
