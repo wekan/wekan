@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.91 2026-12-25 WeKan ® release
 
 **In short:** OIDC profile updates now require provider confirmation
 before marking an email address as verified. Number and Currency custom

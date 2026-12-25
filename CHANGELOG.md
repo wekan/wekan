@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.91 2026-12-25 WeKan ® release
 
 OIDC profile updates now require provider confirmation
 before marking an email address as verified. Number and Currency custom
@@ -17,7 +17,7 @@ the main installation page. The API overview and archive link to the
 same current reference. The website and app now share translation
 catalogs maintained in WeKan.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.91](CHANGELOG-big.md#v1391-2026-12-25-wekan--release)
 
 # v13.90 2026-12-25 WeKan ® release
 
@@ -55,11 +55,3 @@ the login to receive the validated response as well. This applies to
 both redirect and popup sign-in.
 
 [All changes in v13.87](CHANGELOG-big.md#v1387-2026-12-24-wekan--release)
-
-# v13.86 2026-12-24 WeKan ® release
-
-**Admin Panel → People** now limits searches to supported
-directory fields. Organization administrators can no longer include site
-administrators in their People results or change their group memberships.
-
-[All changes in v13.86](CHANGELOG-big.md#v1386-2026-12-24-wekan--release)
