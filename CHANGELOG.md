@@ -7,8 +7,11 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The **WeKan website** uses existing translations for
-visitors who enable JavaScript. Untranslated text stays in English.
+**Planka imports** restore card covers. Batch imports can
+match active usernames or keep people separate. Site admins can review
+and combine numbered imported accounts. The **WeKan website** uses
+existing translations for visitors who enable JavaScript. Untranslated
+text stays in English.
 Release updates keep the Markdown installation guide and version
 manifest in sync.
 

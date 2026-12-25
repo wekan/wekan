@@ -100,10 +100,31 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The **WeKan website** uses existing translations for
-visitors who enable JavaScript. Untranslated text stays in English.
+**In short:** **Planka imports** restore card covers. Batch imports can
+match active usernames or keep people separate. Site admins can review
+and combine numbered imported accounts. The **WeKan website** uses
+existing translations for visitors who enable JavaScript. Untranslated
+text stays in English.
 Release updates keep the Markdown installation guide and version
 manifest in sync.
+
+This release improves board imports:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/bfc923ff079688be7fb2c19684bdf9e2ed441880">Restore Planka covers and choose how batch imports match users</a>. Thanks to F-Stop and xet7.</summary>
+
+[Issue #7062](https://github.com/wekan/wekan/issues/7062#issuecomment-8049341555)
+reported missing covers and numbered users after importing several boards.
+Repeat the Planka import with Attachments selected to fill empty covers.
+WeKan uses the source attachment ID and keeps any local cover.
+
+Under People, choose an exact active username match or separate numbered
+inactive accounts. Unmatched people stay disabled. In Admin Panel → People
+→ People, site admins can review and combine numbered imported accounts
+without granting board access. Browser tests cover duplicate filenames,
+repeat imports, account collisions and administrator permissions.
+
+</details>
 
 This release updates the website and release tools:
 
