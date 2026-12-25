@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.89
+  version: v13.90
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -10930,6 +10930,9 @@ definitions:
         description: |
            profile settings
         $ref: "#/definitions/UsersSessiondata"
+        x-nullable: true
+      importedFrom:
+        type: string
         x-nullable: true
       importUsernames:
         description: |
