@@ -16,9 +16,33 @@
     "Right sidebar": "右サイドバー",
     "Board members": "ボードのメンバー",
     "Card members": "カードのメンバー",
-    "Members and permissions": "メンバーと権限"
+    "Members and permissions": "メンバーと権限",
+    "Rules (Automation)": "ルール（自動化）",
+    "Rules REST API": "ルールの REST API",
+    "Pictures": "画像",
+    "Features / Rules": "機能 / ルール",
+    "Blocks view": "ブロック表示",
+    "Method": "メソッド",
+    "Purpose": "目的",
+    "list rules": "ルール一覧を取得",
+    "get one rule": "ルールを1件取得",
+    "add a rule": "ルールを追加",
+    "edit a rule (title / trigger / action)": "ルールを編集（タイトル、トリガー、アクション）",
+    "remove a rule (and its trigger + action)": "トリガーとアクションを含めてルールを削除",
+    "IFTTT / Rules (Automation)": "IFTTT / ルール（自動化）"
   },
   "/docs/Features/Features/": {
     "and": "および"
+  },
+  "/docs/Features/Rules/IFTTT/": {
+    "1) Click: Menu item for the rules": "1) メニューからルールを開く",
+    "2) Rule Menu: Overview, deleting and adding new rules": "2) ルールの一覧、削除、追加",
+    "2a) Add new rule : Triggers": "2a) 新しいルールのトリガー",
+    "2b) Add new rule : Actions": "2b) 新しいルールのアクション",
+    "Example: how the rules work": "ルールの動作例",
+    "What's new beyond the basics above": "新機能",
+    "create card": "カードの作成",
+    "move card to list": "カードをリストに移動",
+    "archive/unarchive": "アーカイブまたは復元"
   }
 }

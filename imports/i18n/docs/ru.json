@@ -16,6 +16,30 @@
     "Right sidebar": "Правая боковая панель",
     "Board members": "Участники доски",
     "Card members": "Участники карточки",
-    "Members and permissions": "Участники и права доступа"
+    "Members and permissions": "Участники и права доступа",
+    "Rules (Automation)": "Правила (автоматизация)",
+    "Rules REST API": "REST API для правил",
+    "Pictures": "Изображения",
+    "Features / Rules": "Возможности / Правила",
+    "Blocks view": "Режим блоков",
+    "Method": "Метод",
+    "Purpose": "Назначение",
+    "list rules": "Показать правила",
+    "get one rule": "Получить одно правило",
+    "add a rule": "Добавить правило",
+    "edit a rule (title / trigger / action)": "Изменить правило (название, триггер или действие)",
+    "remove a rule (and its trigger + action)": "Удалить правило вместе с триггером и действием",
+    "IFTTT / Rules (Automation)": "IFTTT / Правила (автоматизация)"
+  },
+  "/docs/Features/Rules/IFTTT/": {
+    "1) Click: Menu item for the rules": "1) Откройте правила в меню",
+    "2) Rule Menu: Overview, deleting and adding new rules": "2) Просмотр, удаление и добавление правил",
+    "2a) Add new rule : Triggers": "2a) Новое правило – триггеры",
+    "2b) Add new rule : Actions": "2b) Новое правило – действия",
+    "Example: how the rules work": "Примеры правил",
+    "What's new beyond the basics above": "Новые возможности",
+    "create card": "Создание карточки",
+    "move card to list": "Переместить карточку в список",
+    "archive/unarchive": "Архивировать или восстановить"
   }
 }

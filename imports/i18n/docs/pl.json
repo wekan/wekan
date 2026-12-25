@@ -16,6 +16,30 @@
     "Right sidebar": "Prawy panel boczny",
     "Board members": "Członkowie tablicy",
     "Card members": "Członkowie karty",
-    "Members and permissions": "Członkowie i uprawnienia"
+    "Members and permissions": "Członkowie i uprawnienia",
+    "Rules (Automation)": "Reguły (automatyzacja)",
+    "Rules REST API": "Interfejs REST API reguł",
+    "Pictures": "Obrazy",
+    "Features / Rules": "Funkcje / Reguły",
+    "Blocks view": "Widok bloków",
+    "Method": "Metoda",
+    "Purpose": "Cel",
+    "list rules": "Wyświetl reguły",
+    "get one rule": "Pobierz regułę",
+    "add a rule": "Dodaj regułę",
+    "edit a rule (title / trigger / action)": "Edytuj regułę (tytuł, wyzwalacz lub działanie)",
+    "remove a rule (and its trigger + action)": "Usuń regułę wraz z wyzwalaczem i działaniem",
+    "IFTTT / Rules (Automation)": "IFTTT / Reguły (automatyzacja)"
+  },
+  "/docs/Features/Rules/IFTTT/": {
+    "1) Click: Menu item for the rules": "1) Otwórz reguły w menu",
+    "2) Rule Menu: Overview, deleting and adding new rules": "2) Przeglądanie, usuwanie i dodawanie reguł",
+    "2a) Add new rule : Triggers": "2a) Nowa reguła – wyzwalacze",
+    "2b) Add new rule : Actions": "2b) Nowa reguła – działania",
+    "Example: how the rules work": "Przykłady reguł",
+    "What's new beyond the basics above": "Nowe funkcje",
+    "create card": "Utworzenie karty",
+    "move card to list": "Przenieś kartę na listę",
+    "archive/unarchive": "Archiwizuj lub przywróć"
   }
 }

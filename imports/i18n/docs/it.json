@@ -16,6 +16,30 @@
     "Right sidebar": "Barra laterale destra",
     "Board members": "Membri della bacheca",
     "Card members": "Membri della scheda",
-    "Members and permissions": "Membri e autorizzazioni"
+    "Members and permissions": "Membri e autorizzazioni",
+    "Rules (Automation)": "Regole (automazione)",
+    "Rules REST API": "API REST delle regole",
+    "Pictures": "Immagini",
+    "Features / Rules": "Funzionalità / Regole",
+    "Blocks view": "Vista a blocchi",
+    "Method": "Metodo",
+    "Purpose": "Scopo",
+    "list rules": "Elenca le regole",
+    "get one rule": "Ottieni una regola",
+    "add a rule": "Aggiungi una regola",
+    "edit a rule (title / trigger / action)": "Modifica una regola (titolo, evento o azione)",
+    "remove a rule (and its trigger + action)": "Elimina la regola con il relativo evento e la relativa azione",
+    "IFTTT / Rules (Automation)": "IFTTT / Regole (automazione)"
+  },
+  "/docs/Features/Rules/IFTTT/": {
+    "1) Click: Menu item for the rules": "1) Apri le regole dal menu",
+    "2) Rule Menu: Overview, deleting and adding new rules": "2) Gestire, eliminare e aggiungere regole",
+    "2a) Add new rule : Triggers": "2a) Nuova regola – eventi di attivazione",
+    "2b) Add new rule : Actions": "2b) Nuova regola – azioni",
+    "Example: how the rules work": "Esempi di regole",
+    "What's new beyond the basics above": "Nuove funzionalità",
+    "create card": "Crea una scheda",
+    "move card to list": "Sposta la scheda in una lista",
+    "archive/unarchive": "Archivia o ripristina"
   }
 }

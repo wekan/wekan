@@ -16,9 +16,33 @@
     "Right sidebar": "右側欄",
     "Board members": "看板成員",
     "Card members": "卡片成員",
-    "Members and permissions": "成員與權限"
+    "Members and permissions": "成員與權限",
+    "Rules (Automation)": "規則（自動化）",
+    "Rules REST API": "規則 REST API",
+    "Pictures": "圖片",
+    "Features / Rules": "功能 / 規則",
+    "Blocks view": "積木檢視",
+    "Method": "方法",
+    "Purpose": "用途",
+    "list rules": "列出規則",
+    "get one rule": "取得一條規則",
+    "add a rule": "新增規則",
+    "edit a rule (title / trigger / action)": "編輯規則（標題、觸發條件、動作）",
+    "remove a rule (and its trigger + action)": "刪除規則及其觸發條件和動作",
+    "IFTTT / Rules (Automation)": "IFTTT / 規則（自動化）"
   },
   "/docs/Features/Features/": {
     "and": "和"
+  },
+  "/docs/Features/Rules/IFTTT/": {
+    "1) Click: Menu item for the rules": "1) 從選單開啟規則",
+    "2) Rule Menu: Overview, deleting and adding new rules": "2) 檢視、刪除及新增規則",
+    "2a) Add new rule : Triggers": "2a) 新規則的觸發條件",
+    "2b) Add new rule : Actions": "2b) 新規則的動作",
+    "Example: how the rules work": "規則範例",
+    "What's new beyond the basics above": "新增功能",
+    "create card": "建立卡片",
+    "move card to list": "將卡片移至清單",
+    "archive/unarchive": "封存或還原"
   }
 }

@@ -16,6 +16,30 @@
     "Right sidebar": "Barra lateral direita",
     "Board members": "Membros do quadro",
     "Card members": "Membros do cartão",
-    "Members and permissions": "Membros e permissões"
+    "Members and permissions": "Membros e permissões",
+    "Rules (Automation)": "Regras (automação)",
+    "Rules REST API": "API REST de regras",
+    "Pictures": "Imagens",
+    "Features / Rules": "Funcionalidades / Regras",
+    "Blocks view": "Vista de blocos",
+    "Method": "Método",
+    "Purpose": "Finalidade",
+    "list rules": "Listar regras",
+    "get one rule": "Obter uma regra",
+    "add a rule": "Adicionar uma regra",
+    "edit a rule (title / trigger / action)": "Editar uma regra (título, gatilho ou ação)",
+    "remove a rule (and its trigger + action)": "Remover uma regra com o gatilho e a ação",
+    "IFTTT / Rules (Automation)": "IFTTT / Regras (automação)"
+  },
+  "/docs/Features/Rules/IFTTT/": {
+    "1) Click: Menu item for the rules": "1) Abrir as regras pelo menu",
+    "2) Rule Menu: Overview, deleting and adding new rules": "2) Ver, remover e adicionar regras",
+    "2a) Add new rule : Triggers": "2a) Nova regra – gatilhos",
+    "2b) Add new rule : Actions": "2b) Nova regra – ações",
+    "Example: how the rules work": "Exemplos de regras",
+    "What's new beyond the basics above": "Novas funcionalidades",
+    "create card": "Criar cartão",
+    "move card to list": "Mover cartão para uma lista",
+    "archive/unarchive": "Arquivar ou restaurar"
   }
 }

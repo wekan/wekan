@@ -16,6 +16,30 @@
     "Right sidebar": "Rechterzijbalk",
     "Board members": "Bordleden",
     "Card members": "Kaartleden",
-    "Members and permissions": "Leden en rechten"
+    "Members and permissions": "Leden en rechten",
+    "Rules (Automation)": "Regels (automatisering)",
+    "Rules REST API": "REST-API voor regels",
+    "Pictures": "Afbeeldingen",
+    "Features / Rules": "Functies / Regels",
+    "Blocks view": "Blokweergave",
+    "Method": "Methode",
+    "Purpose": "Doel",
+    "list rules": "Regels weergeven",
+    "get one rule": "Eén regel ophalen",
+    "add a rule": "Een regel toevoegen",
+    "edit a rule (title / trigger / action)": "Een regel bewerken (titel, trigger of actie)",
+    "remove a rule (and its trigger + action)": "Een regel met trigger en actie verwijderen",
+    "IFTTT / Rules (Automation)": "IFTTT / Regels (automatisering)"
+  },
+  "/docs/Features/Rules/IFTTT/": {
+    "1) Click: Menu item for the rules": "1) Open de regels via het menu",
+    "2) Rule Menu: Overview, deleting and adding new rules": "2) Regels bekijken, verwijderen en toevoegen",
+    "2a) Add new rule : Triggers": "2a) Nieuwe regel – triggers",
+    "2b) Add new rule : Actions": "2b) Nieuwe regel – acties",
+    "Example: how the rules work": "Voorbeelden van regels",
+    "What's new beyond the basics above": "Nieuwe functies",
+    "create card": "Kaart aanmaken",
+    "move card to list": "Kaart naar een lijst verplaatsen",
+    "archive/unarchive": "Archiveren of terugzetten"
   }
 }

@@ -16,6 +16,30 @@
     "Right sidebar": "Права бічна панель",
     "Board members": "Учасники дошки",
     "Card members": "Учасники картки",
-    "Members and permissions": "Учасники та дозволи"
+    "Members and permissions": "Учасники та дозволи",
+    "Rules (Automation)": "Правила (автоматизація)",
+    "Rules REST API": "REST API для правил",
+    "Pictures": "Зображення",
+    "Features / Rules": "Можливості / Правила",
+    "Blocks view": "Подання блоків",
+    "Method": "Метод",
+    "Purpose": "Призначення",
+    "list rules": "Показати правила",
+    "get one rule": "Отримати одне правило",
+    "add a rule": "Додати правило",
+    "edit a rule (title / trigger / action)": "Змінити правило (назву, тригер або дію)",
+    "remove a rule (and its trigger + action)": "Видалити правило разом із тригером і дією",
+    "IFTTT / Rules (Automation)": "IFTTT / Правила (автоматизація)"
+  },
+  "/docs/Features/Rules/IFTTT/": {
+    "1) Click: Menu item for the rules": "1) Відкрийте правила в меню",
+    "2) Rule Menu: Overview, deleting and adding new rules": "2) Перегляд, видалення та додавання правил",
+    "2a) Add new rule : Triggers": "2a) Нове правило – тригери",
+    "2b) Add new rule : Actions": "2b) Нове правило – дії",
+    "Example: how the rules work": "Приклади правил",
+    "What's new beyond the basics above": "Нові можливості",
+    "create card": "Створення картки",
+    "move card to list": "Перемістити картку до списку",
+    "archive/unarchive": "Архівувати або відновити"
   }
 }

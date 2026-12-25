@@ -16,6 +16,30 @@
     "Right sidebar": "الشريط الجانبي الأيمن",
     "Board members": "أعضاء اللوحة",
     "Card members": "أعضاء البطاقة",
-    "Members and permissions": "الأعضاء والأذونات"
+    "Members and permissions": "الأعضاء والأذونات",
+    "Rules (Automation)": "القواعد (الأتمتة)",
+    "Rules REST API": "واجهة REST API للقواعد",
+    "Pictures": "الصور",
+    "Features / Rules": "الميزات / القواعد",
+    "Blocks view": "عرض الكتل",
+    "Method": "الطريقة",
+    "Purpose": "الغرض",
+    "list rules": "عرض القواعد",
+    "get one rule": "جلب قاعدة واحدة",
+    "add a rule": "إضافة قاعدة",
+    "edit a rule (title / trigger / action)": "تعديل القاعدة (العنوان أو المشغّل أو الإجراء)",
+    "remove a rule (and its trigger + action)": "حذف القاعدة مع المشغّل والإجراء",
+    "IFTTT / Rules (Automation)": "IFTTT / القواعد (الأتمتة)"
+  },
+  "/docs/Features/Rules/IFTTT/": {
+    "1) Click: Menu item for the rules": "1) افتح القواعد من القائمة",
+    "2) Rule Menu: Overview, deleting and adding new rules": "2) عرض القواعد وحذفها وإضافتها",
+    "2a) Add new rule : Triggers": "2a) قاعدة جديدة – المشغّلات",
+    "2b) Add new rule : Actions": "2b) قاعدة جديدة – الإجراءات",
+    "Example: how the rules work": "أمثلة على القواعد",
+    "What's new beyond the basics above": "الميزات الجديدة",
+    "create card": "إنشاء بطاقة",
+    "move card to list": "نقل البطاقة إلى قائمة",
+    "archive/unarchive": "الأرشفة أو الاستعادة"
   }
 }

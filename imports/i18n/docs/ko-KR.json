@@ -16,9 +16,33 @@
     "Right sidebar": "오른쪽 사이드바",
     "Board members": "보드 구성원",
     "Card members": "카드 구성원",
-    "Members and permissions": "구성원 및 권한"
+    "Members and permissions": "구성원 및 권한",
+    "Rules (Automation)": "규칙(자동화)",
+    "Rules REST API": "규칙 REST API",
+    "Pictures": "이미지",
+    "Features / Rules": "기능 / 규칙",
+    "Blocks view": "블록 보기",
+    "Method": "메서드",
+    "Purpose": "목적",
+    "list rules": "규칙 목록 가져오기",
+    "get one rule": "규칙 하나 가져오기",
+    "add a rule": "규칙 추가",
+    "edit a rule (title / trigger / action)": "규칙 편집(제목, 트리거, 작업)",
+    "remove a rule (and its trigger + action)": "트리거와 작업을 포함한 규칙 삭제",
+    "IFTTT / Rules (Automation)": "IFTTT / 규칙(자동화)"
   },
   "/docs/Features/Features/": {
     "and": "및"
+  },
+  "/docs/Features/Rules/IFTTT/": {
+    "1) Click: Menu item for the rules": "1) 메뉴에서 규칙 열기",
+    "2) Rule Menu: Overview, deleting and adding new rules": "2) 규칙 보기, 삭제 및 추가",
+    "2a) Add new rule : Triggers": "2a) 새 규칙 – 트리거",
+    "2b) Add new rule : Actions": "2b) 새 규칙 – 작업",
+    "Example: how the rules work": "규칙 작동 예시",
+    "What's new beyond the basics above": "새로운 기능",
+    "create card": "카드 생성",
+    "move card to list": "카드를 목록으로 이동",
+    "archive/unarchive": "보관 또는 복원"
   }
 }
