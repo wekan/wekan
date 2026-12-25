@@ -70,7 +70,9 @@ jobs:
       contents: write
     name: Mac app ${{ matrix.arch }}
     needs: release
-    runs-on: ${{ matrix.runner }}
+    # Intel runners repeatedly time out ejecting writable DMGs. Wrap both
+    # native bundles on Apple Silicon and run the Intel app under Rosetta.
+    runs-on: macos-15
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -78,10 +80,8 @@ jobs:
         include:
           - arch: arm64
             bundle_arch: mac-arm64
-            runner: macos-15
           - arch: amd64
             bundle_arch: mac-x64
-            runner: macos-15-intel
     env:
       BUILD_THIS: ${{ inputs.only == '' || contains(fromJSON(inputs.only), matrix.arch) }}
     steps:
@@ -140,6 +140,12 @@ jobs:
           trap 'rm -rf "$dependencies"' EXIT
           python3 -m pip install --no-cache-dir --target "$dependencies" ds-store==1.3.4
           export PYTHONPATH="$dependencies${PYTHONPATH:+:$PYTHONPATH}"
+          if [ "$MAC_ARCH" = amd64 ]; then
+            test "$(payload/bundle/node -p process.arch)" = x64 || {
+              echo "::error::Intel packaging requires the x64 Node binary to run under Rosetta."
+              exit 1
+            }
+          fi
           bash releases/mac/package-app.sh payload/bundle "$VERSION" "$MAC_ARCH" dist
 
       - name: Smoke test Node.js, FerretDB and Meteor

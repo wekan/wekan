@@ -16,8 +16,10 @@ test('both Mac app architectures are released and can be rebuilt if missing', ()
     encoding: 'utf8',
   });
 
-  assert.match(mac, /arch: arm64\s+bundle_arch: mac-arm64\s+runner: macos-15/);
-  assert.match(mac, /arch: amd64\s+bundle_arch: mac-x64\s+runner: macos-15-intel/);
+  assert.match(mac, /runs-on: macos-15\s/);
+  assert.match(mac, /arch: arm64\s+bundle_arch: mac-arm64/);
+  assert.match(mac, /arch: amd64\s+bundle_arch: mac-x64/);
+  assert.match(mac, /if \[ "\$MAC_ARCH" = amd64 \]; then\s+test "\$\(payload\/bundle\/node -p process.arch\)" = x64 \|\| \{[^}]+exit 1/);
   assert.match(mac, /shasum -a 256 -c "\$zip\.sha256sum"/);
   assert.match(mac, /for file in main\.js node ferretdb start-wekan\.sh/);
   assert.match(mac, /Smoke test Node\.js, FerretDB and Meteor/);
