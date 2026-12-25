@@ -1,1 +1,0 @@
-[OpenSuse](../../OS/OpenSuse.md)

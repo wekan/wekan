@@ -23,3 +23,34 @@ test('website navigation uses existing labels and adds English sources for new o
     seen.add(label);
   }
 });
+
+test('all catalogs carry the website keys in English order with matching tokens', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const dir = path.join(__dirname, '../imports/i18n/data');
+  const keys = catalog => Object.keys(catalog).filter(key => key.startsWith('wekan-fi-'));
+  const expected = keys(english);
+  for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.i18n.json'))) {
+    const locale = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+    assert.deepEqual(keys(locale), expected, file);
+    for (const key of expected) {
+      const value = locale[key];
+      assert.ok(typeof value === 'string' && value.trim(), file + ':' + key);
+      assert.deepEqual(translationTokens(value), translationTokens(english[key]), file + ':' + key);
+    }
+    if (!/^en(?:[._-])/.test(file)) {
+      assert.notEqual(locale['wekan-fi-install'], 'Install', file);
+      assert.notEqual(locale['wekan-fi-on-this-page'], 'On this page', file);
+    }
+  }
+});
+
+test('website navigation includes European, American, Asian and African translations', () => {
+  const labels = {
+    fi: 'Asenna', 'pt-BR': 'Instalar', ja: 'インストール', sw: 'Sakinisha',
+  };
+  for (const [locale, install] of Object.entries(labels)) {
+    const catalog = require('../imports/i18n/data/' + locale + '.i18n.json');
+    assert.equal(catalog['wekan-fi-install'], install, locale);
+  }
+});
