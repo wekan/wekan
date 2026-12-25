@@ -55,13 +55,13 @@ test('real version bump selects supported pairs and updates website manifest', (
     assert.ok(refs.includes('node-v26.99.0-linux-${NODE_ARCH}.tar.xz'));
     assert.ok(refs.includes('mongodb-linux-${MONGO_ARCH}-ubuntu2204-7.0.99.tgz'));
     const web=path.join(dir,'website'); fs.mkdirSync(path.join(web,'install'),{recursive:true});
-    fs.writeFileSync(path.join(web,'install/index.html'),'<h2><span class="version-number">v0.0</span></h2>');
+    fs.writeFileSync(path.join(web,'install/index.md'),'<h2><span class="version-number">v0.0</span></h2>');
     const manifest=spawnSync('bash',['releases/update-website-version-info.sh',web,dir,'11.99'],{
       cwd:dir,encoding:'utf8',env:{...process.env,FERRETDB_VERSION:'v1.83.0'}});
     assert.equal(manifest.status,0,manifest.stderr);
     const content=fs.readFileSync(path.join(web,'version.txt'),'utf8');
     assert.match(content,/WeKan 11\.99/); assert.match(content,/Node 26\.99\.0/); assert.match(content,/NPM 12\.99\.0/);
-    assert.ok(fs.readFileSync(path.join(web,'install/index.html'),'utf8').includes(content.trim()));
+    assert.ok(fs.readFileSync(path.join(web,'install/index.md'),'utf8').includes(content.trim()));
     fs.writeFileSync(path.join(dir,'releases/npm-retry.sh'),'printf "%s\\n" "$@"\n');
     const npm=spawnSync('bash',['releases/use-release-npm.sh'],{cwd:dir,encoding:'utf8'});
     assert.equal(npm.status,0,npm.stderr); assert.match(npm.stdout,/npm@12\.99\.0/);

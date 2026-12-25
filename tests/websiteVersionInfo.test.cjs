@@ -32,8 +32,8 @@ fs.writeFileSync(path.join(fixtureRepo, 'Dockerfile'), dockerfile.replace(
   'METEOR_RELEASE=METEOR@3.5.2-beta.0'));
 fs.copyFileSync(path.join(root, '.meteor/release'),
   path.join(fixtureRepo, '.meteor/release'));
-fs.writeFileSync(path.join(temp, 'install/index.html'),
-  '<main><h2>Install <span class="version-number">v11.29</span></h2></main>\n');
+fs.writeFileSync(path.join(temp, 'install/index.md'),
+  '---\ntitle: Install\n---\n\n<h2>Install <span class="version-number">v11.29</span></h2>\n');
 
 const run = version => spawnSync('bash', [helper, temp, fixtureRepo, wekanVersion], {
   cwd: root,
@@ -57,7 +57,9 @@ assert.equal(fs.readFileSync(path.join(temp, 'version.txt'), 'utf8'), `${expecte
 // A current Meteor prerelease is valid; reject the specific stale fixture version.
 assert.ok(!fs.readFileSync(path.join(temp, 'version.txt'), 'utf8').includes('Meteor 3.5.2-beta.0\n'),
   'stale Docker metadata cannot override the canonical .meteor/release pin');
-const installPage = fs.readFileSync(path.join(temp, 'install/index.html'), 'utf8');
+const installPage = fs.readFileSync(path.join(temp, 'install/index.md'), 'utf8');
+assert.ok(installPage.startsWith('---\ntitle: Install\n---\n'));
+assert.ok(!fs.existsSync(path.join(temp, 'install/index.html')));
 assert.ok(installPage.includes(`<pre id="version-info">${expected}</pre>`),
   'the install page contains the exact version manifest as literal text');
 

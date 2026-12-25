@@ -436,7 +436,7 @@ version_bump_logic() {
   # wekan.fi and charts repos in dedicated parallel GitHub Actions jobs). These
   # blocks no-op in CI because the sibling repos are not checked out there.
   if [ -d ".tools/w/wekan.fi" ]; then
-    INSTALL_PAGE=".tools/w/wekan.fi/install/index.html"
+    INSTALL_PAGE=".tools/w/wekan.fi/install/index.md"
     METEOR_VER=$(grep -o 'METEOR@[^ "\\]*' .meteor/release | head -1 | sed 's/.*@//')
     NPM_VER=$(grep -o 'NPM_VERSION=[^ "\\]*' Dockerfile | head -1 | cut -d= -f2 | tr -d '"')
     NODE_VER=$(grep -o 'NODE_VERSION=[^ "\\]*' Dockerfile | head -1 | cut -d= -f2 | tr -d '"')

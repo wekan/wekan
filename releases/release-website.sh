@@ -38,13 +38,13 @@ else
   fi
 fi
 #git pull
-# Update MongoDB version string in $WEBDIR/install/index.html.
+# Update MongoDB version string in $WEBDIR/install/index.md.
 # Show the supported major versions ("MongoDB 7.x or 6.x"), not the snapcraft.yaml
 # patch version and Ubuntu build (e.g. not "MongoDB 7.0.34 Ubuntu 2204 (or 6.x)").
 # Pattern is self-healing: it re-normalizes whatever "MongoDB 7..." string is there.
-sedi "s|MongoDB 7[^,]*,|MongoDB 7.x or 6.x,|g" $WEBDIR/install/index.html
+sedi "s|MongoDB 7[^,]*,|MongoDB 7.x or 6.x,|g" $WEBDIR/install/index.md
 
-# Update Meteor, Node.js, and NPM versions in $WEBDIR/install/index.html
+# Update Meteor, Node.js, and NPM versions in $WEBDIR/install/index.md
 # Strip the "METEOR@" prefix so the website shows e.g. "Meteor 3.5-rc.2", not "Meteor METEOR@3.5-rc.2".
 METEOR_VERSION=$(grep -o 'METEOR@[^ "\\]*' $WEKANREPODIR/.meteor/release | head -1 | sed 's|^METEOR@||')
 NODE_VERSION=$(grep -o 'NODE_VERSION=[^ \\]*' $WEKANREPODIR/Dockerfile | head -1 | cut -d= -f2 | tr -d '"')
@@ -55,11 +55,11 @@ NPM_VERSION=$(grep -o 'NPM_VERSION=[^ \\]*' $WEKANREPODIR/Dockerfile | head -1 |
 bash "$WEKANREPODIR/releases/update-website-version-info.sh" \
   "$WEBDIR" "$WEKANREPODIR" "$NEW"
 
-sedi "s|<span id=\"meteor-version\">[^<]*</span>|<span id=\"meteor-version\">$METEOR_VERSION</span>|g" $WEBDIR/install/index.html
-sedi "s|<span id=\"node-version\">[^<]*</span>|<span id=\"node-version\">$NODE_VERSION</span>|g" $WEBDIR/install/index.html
-sedi "s|<span id=\"npm-version\">[^<]*</span>|<span id=\"npm-version\">$NPM_VERSION</span>|g" $WEBDIR/install/index.html
+sedi "s|<span id=\"meteor-version\">[^<]*</span>|<span id=\"meteor-version\">$METEOR_VERSION</span>|g" $WEBDIR/install/index.md
+sedi "s|<span id=\"node-version\">[^<]*</span>|<span id=\"node-version\">$NODE_VERSION</span>|g" $WEBDIR/install/index.md
+sedi "s|<span id=\"npm-version\">[^<]*</span>|<span id=\"npm-version\">$NPM_VERSION</span>|g" $WEBDIR/install/index.md
 
-# $WEBDIR/install/index.html
+# $WEBDIR/install/index.md
 #   The WeKan version lives in <span class="version-number">v<x></span>.
 #   Anchor on the class (the stable identifier), NOT on the old version number,
 #   so this re-normalizes whatever version is currently there to v$NEW. The old
@@ -67,15 +67,15 @@ sedi "s|<span id=\"npm-version\">[^<]*</span>|<span id=\"npm-version\">$NPM_VERS
 #   (possibly already stale) value on the page, which is how the published page
 #   got stuck at an old version while every release passed a newer $OLD that no
 #   longer matched. This self-healing form recovers from any stale value.
-sedi -E "s#(<span class=\"version-number\">)v[0-9][^<]*(</span>)#\1v${NEW}\2#g" $WEBDIR/install/index.html
-if ! grep -qF "<span class=\"version-number\">v${NEW}</span>" $WEBDIR/install/index.html; then
-  echo "Error: failed to set version-number span to v${NEW} in $WEBDIR/install/index.html." >&2
+sedi -E "s#(<span class=\"version-number\">)v[0-9][^<]*(</span>)#\1v${NEW}\2#g" $WEBDIR/install/index.md
+if ! grep -qF "<span class=\"version-number\">v${NEW}</span>" $WEBDIR/install/index.md; then
+  echo "Error: failed to set version-number span to v${NEW} in $WEBDIR/install/index.md." >&2
   exit 1
 fi
 
 # Also update Meteor and Node.js versions in the <h2 class="fw-bold"> line
-sedi "s|\(Meteor \)[^,]*,|\1${METEOR_VERSION},|g" $WEBDIR/install/index.html
-sedi "s|\(Node\.js \)[0-9][0-9]*\.[x0-9a-zA-Z.-]*|\1${NODE_VERSION}|g" $WEBDIR/install/index.html
+sedi "s|\(Meteor \)[^,]*,|\1${METEOR_VERSION},|g" $WEBDIR/install/index.md
+sedi "s|\(Node\.js \)[0-9][0-9]*\.[x0-9a-zA-Z.-]*|\1${NODE_VERSION}|g" $WEBDIR/install/index.md
 
 # Update the Node.js DOWNLOAD URL paths so the install page's links stay valid
 # after a Node.js version bump. The version appears both in the path (…/vX.Y.Z/)
@@ -85,9 +85,9 @@ sedi "s|\(Node\.js \)[0-9][0-9]*\.[x0-9a-zA-Z.-]*|\1${NODE_VERSION}|g" $WEBDIR/i
 # NODE_VERSION already includes the leading 'v' (e.g. v26.9.0). Patterns are
 # anchored to Node URLs/filenames, so no other version numbers are touched, and
 # they no-op if the page has no such links.
-sedi -E "s#(nodejs\.org/dist/)v[0-9]+\.[0-9]+\.[0-9]+#\1${NODE_VERSION}#g" $WEBDIR/install/index.html
-sedi -E "s#(unofficial-builds\.nodejs\.org/download/release/)v[0-9]+\.[0-9]+\.[0-9]+#\1${NODE_VERSION}#g" $WEBDIR/install/index.html
-sedi -E "s#node-v[0-9]+\.[0-9]+\.[0-9]+-linux-#node-${NODE_VERSION}-linux-#g" $WEBDIR/install/index.html
+sedi -E "s#(nodejs\.org/dist/)v[0-9]+\.[0-9]+\.[0-9]+#\1${NODE_VERSION}#g" $WEBDIR/install/index.md
+sedi -E "s#(unofficial-builds\.nodejs\.org/download/release/)v[0-9]+\.[0-9]+\.[0-9]+#\1${NODE_VERSION}#g" $WEBDIR/install/index.md
+sedi -E "s#node-v[0-9]+\.[0-9]+\.[0-9]+-linux-#node-${NODE_VERSION}-linux-#g" $WEBDIR/install/index.md
 
 # api/index.html
 #   The version appears in href attributes and as link text, e.g.:

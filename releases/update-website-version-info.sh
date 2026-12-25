@@ -48,7 +48,7 @@ Node $NODE_VERSION
 NPM $NPM_VERSION"
 printf '%s\n' "$manifest" > "$WEBDIR/version.txt"
 
-VERSION_MANIFEST="$manifest" python3 - "$WEBDIR/install/index.html" <<'PY'
+VERSION_MANIFEST="$manifest" python3 - "$WEBDIR/install/index.md" <<'PY'
 import os
 import pathlib
 import re
@@ -70,5 +70,5 @@ page.write_text(updated)
 PY
 
 grep -qxF "WeKan $WEKAN_VERSION" "$WEBDIR/version.txt"
-grep -qF '<pre id="version-info">WeKan ' "$WEBDIR/install/index.html"
-echo "Updated $WEBDIR/version.txt and install/index.html version information."
+grep -qF '<pre id="version-info">WeKan ' "$WEBDIR/install/index.md"
+echo "Updated $WEBDIR/version.txt and install/index.md version information."
