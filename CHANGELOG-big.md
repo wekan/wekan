@@ -103,7 +103,8 @@ Which databases WeKan supports
 **In short:** **WeKan documentation** now lives on wekan.fi. Release
 builds update the Windows offline installation guide there alongside
 the main installation page. The API overview and archive link to the
-same current reference.
+same current reference. The website and app now share translation
+catalogs maintained in WeKan.
 
 This release fixes the following documentation links and release steps:
 
@@ -125,6 +126,39 @@ Release All checks that the new API archive contains HTML and YAML before
 updating the link. It replaces stale versions even after skipped releases.
 The [API documentation](https://wekan.fi/docs/API/) uses that same link
 directly below the heading.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/57a1ed8e6c307b308f06e5f7889d71b445293a14">Keep development sandboxes with the WeKan checkout</a>. Thanks to xet7.</summary>
+
+The [sandbox guides and launchers](releases/Sandboxes/README.md) for
+Linux, macOS, Windows and KVM live under `releases/Sandboxes/`.
+The desktop scripts resolve their checkout from that directory.
+Website guides link to the same files.
+
+</details>
+
+This release updates the following translations:
+
+**Languages updated:** 234 languages.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d53df335636475ed5055ec2e499e8d6c2ebdd520">Refresh website translations from WeKan during Release All</a>. Thanks to xet7.</summary>
+
+WeKan maintains the application and website strings in
+`imports/i18n/data/`. Release All exports the complete catalogs and
+the browser language mapping to wekan.fi. The website keeps English
+content visible when JavaScript is disabled or a translation is missing.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b7a5677f03fa6208e2fe02e5e980d2bc5802ca39">Add website translations and check examples across locales</a>. Thanks to xet7.</summary>
+
+The website uses the browser language when a translation is available.
+Some passages still use English. Tests check that placeholders, domains,
+download URLs and example file paths match the English source.
 
 </details>
 

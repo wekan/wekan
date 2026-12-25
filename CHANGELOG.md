@@ -10,7 +10,8 @@ make changes there.
 **WeKan documentation** now lives on wekan.fi. Release
 builds update the Windows offline installation guide there alongside
 the main installation page. The API overview and archive link to the
-same current reference.
+same current reference. The website and app now share translation
+catalogs maintained in WeKan.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
