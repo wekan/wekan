@@ -445,7 +445,7 @@ cd /home/wekan/repos/wekan          # your repo path
 mkdir -p .tools && cd .tools
 A=arm64                              # or x64 for Node / amd64 for Go on x86_64
 # Node — EXACT Dockerfile NODE_VERSION:
-curl -fsSL -o node.tar.xz "https://nodejs.org/dist/v26.9.0/node-v26.9.0-linux-$A.tar.xz"
+curl -fsSL -o node.tar.xz "https://nodejs.org/dist/v26.15.1/node-v26.9.0-linux-$A.tar.xz"
 tar xf node.tar.xz && rm node.tar.xz
 # Go — NEWEST release, for building FerretDB:
 curl -fsSL -o go.tar.gz "https://go.dev/dl/$(curl -fsSL https://go.dev/VERSION?m=text|head -1).linux-$A.tar.gz"
