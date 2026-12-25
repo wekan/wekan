@@ -1,3 +1,4 @@
+import { parseFieldValue } from '/models/lib/customFieldDecimal';
 import { sendRevision, checkRevision, writeRevision, revisionError, revisionSelector } from '/server/lib/restRevision';
 import { restAssigneeEffort, restCardWithAssigneeEffort } from '/server/lib/assigneeEffort';
 import { parseModifiedSince, removedBoardCardIds } from '/server/lib/restBoardCardChanges';
@@ -412,11 +413,10 @@ Meteor.methods({
   async setCardCustomFieldCurrency(cardId, customFieldId, value) {
     check(cardId, String);
     check(customFieldId, String);
-    check(value, Number);
+    check(value, Match.OneOf(Number, String));
     if (!this.userId) throw new Meteor.Error('not-authorized');
-    if (!Number.isFinite(value)) {
-      throw new Meteor.Error('invalid-custom-field-value');
-    }
+    const amount = value === '' ? '' : parseFieldValue(value);
+    if (amount === null) throw new Meteor.Error('invalid-custom-field-value');
 
     const card = await Cards.findOneAsync(cardId);
     if (!card) throw new Meteor.Error('not-found');
@@ -439,9 +439,9 @@ Meteor.methods({
       field && field._id === customFieldId);
     if (index < 0) throw new Meteor.Error('custom-field-not-on-card');
     await Cards.updateAsync(cardId, {
-      $set: { [`customFields.${index}.value`]: value },
+      $set: { [`customFields.${index}.value`]: amount },
     });
-    return value;
+    return amount;
   },
 
   // Server-authoritative subtask creation. Fixes:

@@ -91,7 +91,10 @@ test('custom fields: one Trello field per name, typed by its values, each card\'
   assert.deepStrictEqual(byName(doc.cards[1]), { Estimate: { number: '5' }, Note: { text: 'There' } }, 'a card without a value has no item');
   // Negative: no custom fields, none written; and the import reads a number back as a number.
   assert.deepStrictEqual(fmt.trello({ board, lists, items }).customFields, []);
-  assert.match(read('models/trelloCreator.js'), /const number = Number\(item\.value\.number\);\n\s+custom\.value = Number\.isFinite\(number\) \? number : item\.value\.number;/);
+  assert.match(read('models/trelloCreator.js'), /custom\.value = parseFieldValue\(item\.value\.number\) \?\? item\.value\.number;/);
+  const { parseFieldValue } = require('../models/lib/customFieldDecimal');
+  assert.equal(parseFieldValue(byName(doc.cards[0]).Estimate.number), 3);
+  assert.equal(parseFieldValue('3.00000000000000000001'), '3.00000000000000000001');
 });
 
 test('archived cards and lists are Trello\'s closed ones; Trello and Kanboard collect archived records', () => {

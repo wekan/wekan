@@ -1,3 +1,4 @@
+import { parseFieldValue } from '/models/lib/customFieldDecimal';
 import { membersMode, membersMappingFor } from '/models/lib/importMembersMode';
 const { trelloCardShortLink, resolveTrelloCardAttachments } = require('/models/lib/attachedCards');
 import { Meteor } from 'meteor/meteor';
@@ -537,8 +538,7 @@ export class TrelloCreator {
           } else if (item.value.hasOwnProperty('number')) {
             // Trello writes a number field's value as text ("3"); a WeKan
             // number field holds a number.
-            const number = Number(item.value.number);
-            custom.value = Number.isFinite(number) ? number : item.value.number;
+            custom.value = parseFieldValue(item.value.number) ?? item.value.number;
           }
           cardToCreate.customFields.push(custom);
         });

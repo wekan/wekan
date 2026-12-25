@@ -9,10 +9,10 @@ template(name="listBody")
           li
             +viewer
               = name
-            if $eq customFieldsSum.type "number"
+            if $eq type "number"
               +viewer
                 = value
-            if $eq customFieldsSum.type "currency"
+            if $eq type "currency"
               +viewer
                 = formattedCurrencyCustomFieldValue(value)
       each (cardsWithLimit (idOrNull containerSwimlaneId))

@@ -70,6 +70,9 @@ test('a product is a card with a price, in a list on sale, in board order', () =
 test('prices are integers of the currency\'s minor unit, never floats', () => {
   assert.equal(shop.priceMinorOf(0.1 + 0.2, 'EUR'), 30);
   assert.equal(shop.priceMinorOf('12.345', 'KWD'), 12345);
+  assert.equal(shop.priceMinorOf(1.005, 'EUR'), 101);
+  assert.equal(shop.priceMinorOf('1.0049999999999999999999', 'EUR'), 100);
+  assert.equal(shop.priceMinorOf('1,0050000000000000000001', 'EUR'), 101);
   assert.equal(shop.priceMinorOf(1000, 'JPY'), 1000);
   assert.equal(shop.priceMinorOf('1e3', 'EUR'), null, 'only plain decimals are read from text');
   assert.equal(shop.priceMinorOf(Infinity, 'EUR'), null);

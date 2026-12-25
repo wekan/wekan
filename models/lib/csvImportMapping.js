@@ -1,3 +1,4 @@
+import { parseFieldValue } from './customFieldDecimal.js';
 // Which column of a CSV/TSV text or an Excel sheet holds which card field, and
 // what the rows become. The import page asks the person to confirm the
 // columns (client/components/import/csvMapping.js), the server checks what it
@@ -546,7 +547,9 @@ function scopedTableTasks(rows, translations, prefix = '') {
     const customValues = card.customValues.map(({ fieldIndex, value }) => {
       const field = plan.customFields[fieldIndex];
       if (field.type === 'dropdownMultiSelect') return [field, csvMultiSelectNames(value, field.jsonValues)];
-      if (field.type === 'number' && value !== '' && Number.isFinite(Number(value))) return [field, Number(value)];
+      if (field.type === 'number' || field.type === 'currency') {
+        return [field, parseFieldValue(value) ?? value];
+      }
       if (field.type === 'checkbox') return [field, truthy(value)];
       return [field, value];
     });

@@ -1,54 +1,9 @@
-// #3319: sum a numeric custom field's values across a set of cards (a list,
-// optionally scoped to one swimlane row). Pulled out as a pure function so it
-// can be unit-tested without Meteor/Minimongo - it only reads plain card
-// objects and a list of numeric-custom-field ids, both already resolved by
-// the caller (see numberFieldsSum() in client/components/lists/listHeader.js).
-//
-// - a card missing the field, or whose value is null/undefined, contributes 0
-// - a non-numeric (and non-numeric-string) value is ignored, not treated as 0
-//   in a way that would hide a bad value - it simply does not add to the sum
-// - an empty card list (or no matching fields) returns 0
+import { fieldDecimal, decimalValue } from './customFieldDecimal.js';
+
+// Keep the combined header badge and each individual field total in sync.
 function sumCustomFieldValues(cards, fieldIds) {
-  const ids = Array.isArray(fieldIds) ? fieldIds.filter(Boolean) : [];
-  if (!Array.isArray(cards) || !cards.length || !ids.length) {
-    return 0;
-  }
-
-  let total = 0;
-  cards.forEach(card => {
-    const cfs = (card && card.customFields) || [];
-    ids.forEach(fieldId => {
-      const cf = cfs.find(f => f && f._id === fieldId);
-      if (!cf || cf.value === null || cf.value === undefined) return;
-      let v = cf.value;
-      if (typeof v === 'string') {
-        const parsed = parseFloat(v.replace(',', '.'));
-        if (isNaN(parsed)) return;
-        v = parsed;
-      }
-      if (typeof v === 'number' && isFinite(v)) {
-        total += v;
-      }
-    });
-  });
-  return total;
+  return numberFieldStats(cards, fieldIds).sum;
 }
-
-// #2075: broader summary than #3319's sum-only badge, built on the SAME
-// mechanism (the board's custom field(s) flagged showSumAtTopOfList=true,
-// resolved against a list's - optionally swimlane-scoped - cards). Two more
-// pure, unit-testable aggregations sit alongside sumCustomFieldValues():
-//
-// - numberFieldStats(): for number-type fields, also returns min/max and how
-//   many of the cards have ANY of the flagged fields set at all (`count` out
-//   of `total`), reusing the exact same numeric-parsing rules as the sum so
-//   the two can never disagree about what counts as a value.
-// - dateFieldRange(): for a date-type field, the earliest/latest value among
-//   the cards, plus the same count/total "how many have it set" figures.
-//
-// Neither replaces sumCustomFieldValues() - the existing "∑ N" badge and its
-// test coverage are untouched - they add detail the caller (listHeader.js)
-// can show alongside it (min/max) or use for a different field type (date).
 
 function numberFieldStats(cards, fieldIds) {
   const ids = Array.isArray(fieldIds) ? fieldIds.filter(Boolean) : [];
@@ -58,27 +13,26 @@ function numberFieldStats(cards, fieldIds) {
     return stats;
   }
 
+  let sum = fieldDecimal(0);
+  let min = null;
+  let max = null;
   cards.forEach(card => {
-    const cfs = (card && card.customFields) || [];
+    const fields = card?.customFields || [];
     let cardHasValue = false;
     ids.forEach(fieldId => {
-      const cf = cfs.find(f => f && f._id === fieldId);
-      if (!cf || cf.value === null || cf.value === undefined) return;
-      let v = cf.value;
-      if (typeof v === 'string') {
-        const parsed = parseFloat(v.replace(',', '.'));
-        if (isNaN(parsed)) return;
-        v = parsed;
-      }
-      if (typeof v === 'number' && isFinite(v)) {
-        stats.sum += v;
-        stats.min = stats.min === null ? v : Math.min(stats.min, v);
-        stats.max = stats.max === null ? v : Math.max(stats.max, v);
-        cardHasValue = true;
-      }
+      const field = fields.find(f => f && f._id === fieldId);
+      const value = fieldDecimal(field?.value);
+      if (!value) return;
+      sum = sum.plus(value);
+      if (!min || value.lt(min)) min = value;
+      if (!max || value.gt(max)) max = value;
+      cardHasValue = true;
     });
     if (cardHasValue) stats.count += 1;
   });
+  stats.sum = decimalValue(sum);
+  stats.min = min && decimalValue(min);
+  stats.max = max && decimalValue(max);
   return stats;
 }
 

@@ -1,3 +1,4 @@
+import { formatCurrencyValue } from '/imports/lib/customNumberFormat';
 import { riskOf } from '/client/lib/cardRiskOf';
 import { commentBadgeTitle } from '/models/lib/commentBadgeTitle';
 import { newLineLayer } from '/client/lib/dependencyLayers';
@@ -224,19 +225,7 @@ Template.minicard.helpers({
     const customFieldTrueValue = field.trueValue;
     if (customFieldTrueValue === '' || customFieldTrueValue == null) return '';
     const currencyCode = fieldDefinition.settings?.currencyCode || 'USD';
-    const locale = TAPi18n.getLanguage();
-    try {
-      const number = typeof customFieldTrueValue === 'number'
-        ? customFieldTrueValue
-        : Number(customFieldTrueValue);
-      if (!Number.isFinite(number)) return String(customFieldTrueValue);
-      return new Intl.NumberFormat(locale, {
-        style: 'currency',
-        currency: currencyCode,
-      }).format(number);
-    } catch (error) {
-      return `${currencyCode} ${customFieldTrueValue}`;
-    }
+    return formatCurrencyValue(customFieldTrueValue, currencyCode, TAPi18n.getLanguage());
   },
 
   formattedStringtemplateCustomFieldValue(definition) {

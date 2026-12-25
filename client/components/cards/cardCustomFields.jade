@@ -123,7 +123,7 @@ template(name="cardCustomField-number")
     if canModifyCard
         +inlinedForm(classNames="js-card-customfield-number")
             +customFieldCopyButton(value=editValue)
-            input(type="number" step="any" value=editValue)
+            input(type="text" inputmode="decimal" pattern=decimalPattern value=editValue)
             .edit-controls.clearfix
                 button.primary(type="submit") {{_ 'save'}}
                 a.fa.fa-times-thin.js-close-inlined-form(title="{{_ 'close'}}")
@@ -165,7 +165,7 @@ template(name="cardCustomField-currency")
     if canModifyCard
         +inlinedForm(classNames="js-card-customfield-currency")
             +customFieldCopyButton(value=editValue)
-            input(type="text" value=editValue autofocus)
+            input(type="text" inputmode="decimal" pattern=decimalPattern value=editValue autofocus)
             .edit-controls.clearfix
                 button.primary(type="submit") {{_ 'save'}}
                 a.fa.fa-times-thin.js-close-inlined-form(title="{{_ 'close'}}")

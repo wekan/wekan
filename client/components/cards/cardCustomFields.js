@@ -1,3 +1,4 @@
+import { decimalPattern, parseFieldValue } from '/models/lib/customFieldDecimal';
 import { dropdownPickerItems } from '/models/lib/customFieldsWD';
 import { formatDateForDisplay } from '/client/lib/dateDisplay';
 import { TAPi18n } from '/imports/i18n';
@@ -30,7 +31,7 @@ import {
 } from '/imports/lib/dateUtils';
 import { CustomFieldStringTemplate, stringTemplateContext } from '/client/lib/customFields'
 import { getCurrentCardFromContext } from '/client/lib/currentCard';
-import { formatNumberValue } from '/imports/lib/customNumberFormat';
+import { formatCurrencyValue, formatNumberValue } from '/imports/lib/customNumberFormat';
 import { Utils } from '/client/lib/utils';
 import { subscribeDateNowTicker } from '/client/lib/dateNowTicker';
 
@@ -324,6 +325,7 @@ Template['cardCustomField-number'].onCreated(function () {
 });
 
 Template['cardCustomField-number'].helpers({
+  decimalPattern: () => decimalPattern,
   editValue: persistedEditValue,
   // Render blank / cleared / non-numeric values as empty instead of "NaN" (#2091).
   formattedValue() {
@@ -334,10 +336,9 @@ Template['cardCustomField-number'].helpers({
 Template['cardCustomField-number'].events({
   'submit .js-card-customfield-number'(event, tpl) {
     event.preventDefault();
-    const input = tpl.find('input');
-    if (!input.validity.valid) return;
-    // A cleared number input has valueAsNumber NaN (#2091).
-    const value = input.value === '' ? '' : input.valueAsNumber;
+    const raw = tpl.find('input').value.trim();
+    const value = raw === '' ? '' : parseFieldValue(raw);
+    if (value === null) return;
     tpl.card.setCustomField(tpl.customFieldId, value);
   },
 });
@@ -398,23 +399,19 @@ Template['cardCustomField-currency'].onCreated(function () {
 });
 
 Template['cardCustomField-currency'].helpers({
+  decimalPattern: () => decimalPattern,
   editValue: persistedEditValue,
   formattedValue() {
-    const locale = TAPi18n.getLanguage();
-    const tpl = Template.instance();
-    return new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency: tpl.currencyCode,
-    }).format(this.value);
+    return formatCurrencyValue(this.value, Template.instance().currencyCode, TAPi18n.getLanguage());
   },
 });
 
 Template['cardCustomField-currency'].events({
   async 'submit .js-card-customfield-currency'(event, tpl) {
     event.preventDefault();
-    // To allow input separated by comma, the comma is replaced by a period.
-    const value = Number(tpl.find('input').value.trim().replace(/,/g, '.'));
-    if (!Number.isFinite(value)) return;
+    const raw = tpl.find('input').value.trim();
+    const value = raw === '' ? '' : parseFieldValue(raw);
+    if (value === null) return;
     try {
       await Meteor.callAsync(
         'setCardCustomFieldCurrency',

@@ -1,3 +1,4 @@
+import { fieldDecimal } from './customFieldDecimal.js';
 // Export to other tools: one formatter per format, each emitting the shape that
 // WeKan's own importer for that tool reads (externalParsers.js, jiraCreator.js,
 // jiraIssueExtras.js), so a board round-trips. Pure - the collection from the
@@ -389,14 +390,20 @@ function trelloDocument(collected, { withAttachments = false } = {}) {
   const typeOf = name => {
     const values = all.map(i => (i.customFields || {})[name]).filter(has);
     if (values.length && values.every(v => typeof v === 'boolean')) return 'checkbox';
-    if (values.length && values.every(v => typeof v === 'number' && Number.isFinite(v))) return 'number';
+    // Exact decimal amounts can be stored as text. Only interpret strings
+    // as numbers when the field definition identifies them as numeric.
+    if (values.length && all.every(item => {
+      const value = item.customFields?.[name];
+      return !has(value) || Number.isFinite(value) ||
+        (item.customFieldTypes?.[name] === 'number' && fieldDecimal(value) !== null);
+    })) return 'number';
     if (values.length && values.every(v => typeof v === 'string' && ISO_DAY.test(v) && !Number.isNaN(Date.parse(v)))) return 'date';
     return 'text';
   };
   const fields = fieldNames.map((name, n) => ({ id: `${board._id || 'board'}-field-${n + 1}`, name, type: typeOf(name) }));
   const valueOf = (field, raw) => {
     if (field.type === 'checkbox') return { checked: raw ? 'true' : 'false' };
-    if (field.type === 'number') return { number: String(raw) };
+    if (field.type === 'number') return { number: fieldDecimal(raw).toFixed() };
     if (field.type === 'date') return { date: new Date(raw).toISOString() };
     return { text: Array.isArray(raw) ? raw.join(', ') : String(raw) };
   };

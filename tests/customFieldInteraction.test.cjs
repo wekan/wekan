@@ -3,6 +3,7 @@
 // #6611: card custom-field selection and checkbox changes must be acknowledged
 // server writes, and deleted definitions must not leak ids into PDF/Excel.
 
+const { parseFieldValue } = require('../models/lib/customFieldDecimal');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -50,14 +51,14 @@ test('opened-card checkbox renders the persisted value in its own context', () =
 test('Number saves decimals without truncation and still clears to blank (#7064)', () => {
   const start = template.indexOf('template(name="cardCustomField-number")');
   const form = template.slice(start, template.indexOf('template(', start + 1));
-  assert.match(form, /input\(type="number" step="any" value=editValue\)/);
+  assert.match(form, /input\(type="text" inputmode="decimal" pattern=decimalPattern value=editValue\)/);
 
   const at = client.indexOf("Template['cardCustomField-number'].events");
   const source = client.slice(at, client.indexOf('\n});', at) + 4);
   const Template = { 'cardCustomField-number': { events: handlers => handlers } };
-  const handlers = require('node:vm').runInNewContext(source, { Template });
+  const handlers = require('node:vm').runInNewContext(source, { Template, parseFieldValue });
   const saved = [];
-  const input = { validity: { valid: true } };
+  const input = {};
   const tpl = {
     find: () => input,
     customFieldId: 'weight',
@@ -66,11 +67,13 @@ test('Number saves decimals without truncation and still clears to blank (#7064)
   const submit = handlers['submit .js-card-customfield-number'];
   for (const value of ['12.75', '-0.123456789012', '1e-8', '0', '42', '']) {
     input.value = value;
-    input.valueAsNumber = value === '' ? NaN : Number(value);
     submit({ preventDefault() {} }, tpl);
     assert.deepStrictEqual(saved.pop(), ['weight', value === '' ? '' : Number(value)]);
   }
-  input.validity.valid = false;
+  input.value = '0.12345678901234567890123456789';
+  submit({ preventDefault() {} }, tpl);
+  assert.deepStrictEqual(saved.pop(), ['weight', input.value]);
+  input.value = '12x';
   submit({ preventDefault() {} }, tpl);
   assert.strictEqual(saved.length, 0);
 });
@@ -80,7 +83,7 @@ test('currency save is acknowledged and has an X beside Save', () => {
   const clientBody = client.slice(clientAt, client.indexOf('\n  },', clientAt));
   assert.match(clientBody,
     /await Meteor\.callAsync\(\s*'setCardCustomFieldCurrency'/);
-  assert.match(clientBody, /Number\.isFinite\(value\)/);
+  assert.match(clientBody, /parseFieldValue\(raw\)/);
   assert.doesNotMatch(clientBody, /tpl\.card\.setCustomField/);
 
   const templateAt = template.indexOf('template(name="cardCustomField-currency")');
@@ -88,7 +91,7 @@ test('currency save is acknowledged and has an X beside Save', () => {
     'template(name="cardCustomField-date")', templateAt));
   assert.match(templateBody,
     /button\.primary\(type="submit"\)[\s\S]*a\.fa\.fa-times-thin\.js-close-inlined-form/);
-  assert.match(templateBody, /input\(type="text" value=editValue autofocus\)/);
+  assert.match(templateBody, /input\(type="text" inputmode="decimal" pattern=decimalPattern value=editValue autofocus\)/);
 });
 
 test('dropdown has the standard X immediately beside Save', () => {
@@ -310,7 +313,7 @@ test('minicard Currency and String Template format their row without throwing', 
   assert.doesNotMatch(currency, /this\s*\.customFieldsWD\(\)/,
     'the custom-field row is not mistaken for a Card');
   assert.match(currency, /const customFieldTrueValue = field\.trueValue/);
-  assert.match(currency, /Number\.isFinite\(number\)/);
+  assert.match(currency, /formatCurrencyValue\(customFieldTrueValue/);
   assert.match(currency, /customFieldTrueValue === '' \|\| customFieldTrueValue == null/,
     'empty values stay empty while numeric zero remains valid');
 
@@ -342,7 +345,9 @@ test('server validates actor, board field definition and value type', () => {
   assert.match(checkbox, /if \(index < 0\) throw new Meteor\.Error\('custom-field-not-on-card'\)/);
   const currency = server.slice(server.indexOf('async setCardCustomFieldCurrency'));
   assert.match(currency, /type: 'currency'/);
-  assert.match(currency, /Number\.isFinite\(value\)/);
+  assert.match(currency, /parseFieldValue\(value\)/);
+  assert.match(currency, /if \(amount === null\) throw/);
+  assert.match(currency, /value`\]: amount/);
 });
 
 test('unassign uses a document condition that preserves unrelated fields', () => {

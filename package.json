@@ -86,6 +86,7 @@
     "@wekanteam/meteor-reactive-cache": "file:npm-packages/meteor-reactive-cache",
     "archiver": "^8.0.0",
     "autosize": "^6.0.1",
+    "bignumber.js": "9.3.1",
     "blockly": "13.4.0",
     "bson": "^7.3.1",
     "chart.js": "^4.6.2",

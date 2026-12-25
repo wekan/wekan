@@ -28,7 +28,9 @@
 // server (server/shop.js) and tests/shop.test.cjs all load this one module, so
 // what the shop shows and what an order is charged can not drift apart.
 
-const { toMinorUnits } = require('./currencies');
+const BigNumber = require('bignumber.js');
+const { minorUnits } = require('./currencies');
+const { fieldDecimal } = require('./customFieldDecimal');
 const { normalizePaymentMethod, paymentInstructions } = require('./paymentCodes');
 const { paymentReference, invoiceTotals } = require('./billing');
 const { defaultBoardView, defaultBoardViewModifier, DEFAULT_BOARD_VIEW } = require('./boardViewSettings');
@@ -253,11 +255,11 @@ function fieldValue(card, fieldId) {
 // null when it holds no price: empty, not a number, negative, too large.
 // "12,50" is 12.50 as a Currency field's own input reads it.
 function priceMinorOf(value, currency) {
-  let n = NaN;
-  if (typeof value === 'number') n = value;
-  else if (typeof value === 'string' && /^\s*\d{1,10}([.,]\d{1,8})?\s*$/.test(value)) n = Number(value.trim().replace(',', '.'));
-  if (!Number.isFinite(n) || n < 0 || n > LIMITS.price) return null;
-  const minor = toMinorUnits(n, currency);
+  if (typeof value === 'string' && !/^\s*\d{1,10}([.,]\d+)?\s*$/.test(value)) return null;
+  const price = fieldDecimal(value);
+  if (!price || price.lt(0) || price.gt(LIMITS.price)) return null;
+  // Round once at checkout, after shifting to the currency's minor unit.
+  const minor = price.shiftedBy(minorUnits(currency)).integerValue(BigNumber.ROUND_HALF_UP).toNumber();
   return Number.isSafeInteger(minor) ? minor : null;
 }
 

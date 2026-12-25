@@ -1,3 +1,4 @@
+import { parseFieldValue } from './customFieldDecimal.js';
 import { JIRA_PORTABLE_FIELD_TYPES, jiraChoiceSchema, jiraPortableFieldType, validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
 import cardKinds from './cardKinds.js';
 import { ALLOWED_BOARD_COLORS } from '../../config/const.js';
@@ -516,6 +517,10 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
       return { name, type: 'text', settings: { openProjectLink: true } };
     }
     const type = hints[0].hint;
+    if (['number', 'currency'].includes(type) && hints.every(({ hint, rawValue }) =>
+      hint === type && (rawValue === null || parseFieldValue(rawValue) !== null))) {
+      return { name, type: 'number' };
+    }
     const scalar = openProjectScalarTypes.get(type);
     if (scalar && hints.every(({ hint, rawValue }) =>
       hint === type && (typeof rawValue === scalar.valueType || rawValue === null))) {
@@ -690,7 +695,11 @@ export function importedCustomFieldValues(task, fields) {
       }
       continue;
     }
-    if (value === undefined || (field.type === 'currency' && !Number.isFinite(value))) continue;
+    if (field.type === 'currency' || field.type === 'number') {
+      value = parseFieldValue(rawValue);
+      if (value === null) continue;
+    }
+    if (value === undefined) continue;
     if (field.type === 'text') value = String(value);
     if (field.type === 'date') value = importedDate(rawValue);
     if (field.type === 'dropdown' || field.type === 'dropdownMultiSelect') {

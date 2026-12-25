@@ -1,3 +1,5 @@
+import { formatCurrencyValue } from '/imports/lib/customNumberFormat';
+import { sumCustomFieldValues } from '/models/lib/customFieldsSum';
 import { isSubmitKey } from '/models/lib/editorSubmitKey';
 import { titleSortIndexes } from '/models/lib/multilineTitles';
 import { titleTagText } from '/models/lib/titleTags';
@@ -570,35 +572,13 @@ Template.listBody.helpers({
       archived: false,
     });
 
-    const result = fields.map(field => {
-      let sum = 0;
-      if (cards && cards.length) {
-        cards.forEach(card => {
-          const cfs = (card.customFields || []);
-          const cf = cfs.find(f => f && f._id === field._id);
-          if (!cf || cf.value === null || cf.value === undefined) return;
-          let v = cf.value;
-          if (typeof v === 'string') {
-            // try to parse string numbers, accept comma decimal
-            const parsed = parseFloat(v.replace(',', '.'));
-            if (isNaN(parsed)) return;
-            v = parsed;
-          }
-          if (typeof v === 'number' && isFinite(v)) {
-            sum += v;
-          }
-        });
-      }
-      return {
-        _id: field._id,
-        name: field.name,
-        type: field.type,
-        settings: field.settings || {},
-        value: sum,
-      };
-    });
-
-    return result;
+    return fields.map(field => ({
+      _id: field._id,
+      name: field.name,
+      type: field.type,
+      settings: field.settings || {},
+      value: sumCustomFieldValues(cards, [field._id]),
+    }));
   },
 
   cardsWithLimit(swimlaneId) {
@@ -782,13 +762,7 @@ Template.listBody.helpers({
     // `this` is the custom field sum object from customFieldsSum each-iteration
     const field = this || {};
     const code = (field.settings && field.settings.currencyCode) || 'USD';
-    try {
-      const n = typeof val === 'number' ? val : parseFloat(val);
-      if (!isFinite(n)) return val;
-      return new Intl.NumberFormat(undefined, { style: 'currency', currency: code }).format(n);
-    } catch (e) {
-      return `${code} ${val}`;
-    }
+    return formatCurrencyValue(val, code, TAPi18n.getLanguage());
   },
 });
 

@@ -511,6 +511,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         }
         continue;
       }
+      if (['trello', 'trellozip'].includes(format) && ['number', 'currency'].includes(type)) {
+        customFieldTypes[name] = 'number';
+      }
       if (format === 'openproject') {
         if (scalarType) customFieldTypes[name] = scalarType;
         else if (type === 'currency') customFieldTypes[name] = type;

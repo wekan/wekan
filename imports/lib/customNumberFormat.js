@@ -1,24 +1,32 @@
-// Pure, dependency-free helper for rendering custom-field number values (#2091).
-//
-// A "number" type Custom Field can be given a value and then cleared (set to
-// blank). Clearing the input parses to NaN, and naive rendering then displays
-// the literal string "NaN" instead of an empty value. This helper normalizes
-// any empty / null / undefined / non-numeric value (including NaN) to an empty
-// string, and otherwise returns the numeric value as a string.
-//
-// Lives under /imports/lib so it is isomorphic (shared by the client card
-// detail / minicard renderers) and free of any Meteor/Mongo runtime
-// dependency, so it can also be unit tested directly.
+import { fieldDecimal } from '../../models/lib/customFieldDecimal.js';
+
 export function formatNumberValue(value) {
-  // Reject blank/empty-ish values up front so '' / null / undefined render empty.
-  if (value === '' || value === null || value === undefined) {
-    return '';
+  return fieldDecimal(value)?.toFixed() ?? '';
+}
+
+// Let Intl place the currency, sign and grouping separators. Supply the
+// fraction separately so neither a binary conversion nor the currency's
+// standard number of decimal places can round the field or a list total.
+export function formatCurrencyValue(value, currency, locale) {
+  const decimal = fieldDecimal(value);
+  if (!decimal) return value == null ? '' : String(value);
+  const text = decimal.toFixed();
+  try {
+    const [whole, fraction = ''] = text.split('.');
+    const format = new Intl.NumberFormat(locale, { style: 'currency', currency });
+    const { minimumFractionDigits } = format.resolvedOptions();
+    const digits = fraction.padEnd(minimumFractionDigits, '0');
+    // Request a separator even for a fractional amount in a zero-digit currency.
+    const parts = digits && !minimumFractionDigits
+      ? new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: 1 })
+      : format;
+    const numerals = new Intl.NumberFormat(locale, { useGrouping: false });
+    const localized = numerals.format(0) === '0' ? digits
+      : digits.replace(/\d/g, digit => numerals.format(Number(digit)));
+    return parts.formatToParts(whole === '-0' ? -0 : BigInt(whole))
+      .map(part => part.type === 'fraction' ? localized : part.value)
+      .join('');
+  } catch (error) {
+    return `${currency} ${text}`;
   }
-  const num = Number(value);
-  // Number('') is 0, but we've already excluded ''. Anything that is not a
-  // finite number (NaN, Infinity, 'abc', ...) renders as empty.
-  if (!Number.isFinite(num)) {
-    return '';
-  }
-  return String(num);
 }
