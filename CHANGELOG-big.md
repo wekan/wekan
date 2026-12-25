@@ -102,7 +102,8 @@ Which databases WeKan supports
 
 **In short:** WeKan now packages **Intel Mac installers** on Apple Silicon
 to avoid disk eject timeouts. Release recovery can also reconnect to a
-single cancelled **Launchpad** snap build.
+single cancelled **Launchpad** snap build. Finnish documentation now
+covers browser compatibility, account security and accessibility.
 
 This release fixes the following release builds:
 
@@ -124,6 +125,25 @@ Release All Missing can now retry that job for the newest release when
 only one job was cancelled and it stopped during the Launchpad build step.
 Tests cover multiple cancellations and interrupted uploads, which remain
 excluded from automatic retries.
+
+</details>
+
+This release adds the following documentation translations:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/720f5503d488d9188147c477f5dedc413b1c1fd4">Translate the browser compatibility guide into Finnish</a>. Thanks to xet7.</summary>
+
+The Finnish guide includes browser families, device support and installation
+notes.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3b2d1952525704099d64148f0e6a743022c75d6f">Translate the documentation menu and current guides into Finnish</a>. Thanks to xet7.</summary>
+
+The Finnish menu distinguishes old status reports from current instructions.
+The guides explain sign-in settings, keyboard navigation and the accessibility
+statement.
 
 </details>
 

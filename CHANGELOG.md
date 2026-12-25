@@ -9,7 +9,8 @@ make changes there.
 
 WeKan now packages **Intel Mac installers** on Apple Silicon
 to avoid disk eject timeouts. Release recovery can also reconnect to a
-single cancelled **Launchpad** snap build.
+single cancelled **Launchpad** snap build. Finnish documentation now
+covers browser compatibility, account security and accessibility.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
