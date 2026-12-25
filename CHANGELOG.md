@@ -7,7 +7,10 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-**WeKan documentation** now lives on wekan.fi. Release
+OIDC profile updates now require provider confirmation
+before marking an email address as verified. Mac installer builds
+recover from stalled ejects, and release recovery can retry pending
+Launchpad snaps. **WeKan documentation** now lives on wekan.fi. Release
 builds update the Windows offline installation guide there alongside
 the main installation page. The API overview and archive link to the
 same current reference. The website and app now share translation

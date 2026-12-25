@@ -100,13 +100,51 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** **WeKan documentation** now lives on wekan.fi. Release
+**In short:** OIDC profile updates now require provider confirmation
+before marking an email address as verified. Mac installer builds
+recover from stalled ejects, and release recovery can retry pending
+Launchpad snaps. **WeKan documentation** now lives on wekan.fi. Release
 builds update the Windows offline installation guide there alongside
 the main installation page. The API overview and archive link to the
 same current reference. The website and app now share translation
 catalogs maintained in WeKan.
 
-This release fixes the following documentation links and release steps:
+This release fixes the following CRITICAL SECURITY ISSUE of [OidcEmailBleed](https://wekan.fi/hall-of-fame/oidcemailbleed/):
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c53c30293925064f36bc1c457bff475e18685afb">Preserve email verification during OIDC profile updates</a>. Thanks to inanna-malick and xet7 !</summary>
+
+With `PROPAGATE_OIDC_DATA` enabled, changing the order or capitalization
+of an address could mark it as verified. WeKan now matches addresses
+regardless of case and requires provider confirmation to grant verification.
+Existing verification stays intact. Administrators who used this option
+should review previously synchronized addresses.
+
+A provider can legitimately omit the verification claim, so this creates
+no alert in Admin Panel → Problems.
+
+</details>
+
+and the following documentation links and release steps:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ec3b07c12f9305a76043190fdf38fa18e5501a02">Retry pending Launchpad snaps and report failed release jobs</a>. Thanks to xet7.</summary>
+
+When the local wait ends before Launchpad produces a snap, the job now
+fails so Release All Missing can reconnect to the build. Release recovery
+and security reports fetch 30 jobs per page to avoid the HTTP 502 seen
+with 100 jobs on v13.90.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5a8452114dc3c76e1b6e33dc118d121688b8bbb3">Recover when ordinary Mac disk ejects keep timing out</a>. Thanks to xet7.</summary>
+
+After two failed attempts, packaging flushes writes and can force an
+eject only for the disk identified from its own temporary image. An
+unresolved mount still blocks conversion and cleanup.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/ce39945cfec738ed9b82c2bdc24fe755f5c6ba67">Finish building the Mac disk image after a delayed eject</a>. Thanks to xet7.</summary>
