@@ -162,6 +162,25 @@ download URLs and example file paths match the English source.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2cbf7cf9ba1a8fd594c49347959cb28f53a60f84">Complete personal API token labels in 97 more catalogs</a>. Thanks to xet7.</summary>
+
+All 234 non-English locales now include the token permissions, expiry,
+board restrictions, copy warning and revocation action. Tests check for
+empty labels, English fallbacks and changed placeholders.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/706caef40e626201a828fc19032305187855b0f1">Translate more website labels and guide text</a>. Thanks to xet7.</summary>
+
+The website uses the updated catalogs for navigation, documentation
+and installation instructions. Tests check that translated guides
+keep the notices about REST API availability and retention of the
+original MongoDB data. Some passages still use English.
+
+</details>
+
 # v13.90 2026-12-25 WeKan ® release
 
 **In short:** **Planka imports** restore card covers. Batch imports can
