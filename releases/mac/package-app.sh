@@ -41,11 +41,19 @@ detach_volume() {
   local target="$volume" device
   while [ "$detach_attempts" -lt 6 ]; do
     detach_attempts=$((detach_attempts + 1))
-    if hdiutil detach "$target"; then
+    # Intel runners can time out on every ordinary eject. After two
+    # attempts, force only the whole disk matched to our scratch image
+    # by the preceding plist check. Never force an unknown mount point.
+    if [ "$detach_attempts" -gt 2 ] && [ "$target" != "$volume" ]; then
+      if hdiutil detach -force "$target"; then
+        return 0
+      fi
+    elif hdiutil detach "$target"; then
       return 0
     fi
     echo "DMG detach attempt $detach_attempts/6 failed for $target; checking image state" >&2
     sleep 2
+    if [ "$detach_attempts" -eq 2 ]; then sync; fi
     # A timeout can unmount HFS+ but leave the backing disk attached.
     # Resolve the current whole device from this image before retrying.
     if device="$(hdiutil info -plist | python3 -c '
