@@ -144,6 +144,17 @@ This release updates the following translations:
 **Languages updated:** 234 languages.
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/a2c1ec0a7deaea7bf465783987b2842c7beebd83">Translate recurring documentation headings and refine Finnish Kanban terminology</a>. Thanks to xet7.</summary>
+
+Six shared headings now have translations in all non-English catalogs.
+Release All also copies documentation translations from
+`imports/i18n/docs/` so a label can have a different meaning on a
+specific page. Finnish updates cover the documentation index, cards,
+permissions and flow metrics.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/d53df335636475ed5055ec2e499e8d6c2ebdd520">Refresh website translations from WeKan during Release All</a>. Thanks to xet7.</summary>
 
 WeKan maintains the application and website strings in
