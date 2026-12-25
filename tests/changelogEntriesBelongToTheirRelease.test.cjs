@@ -137,7 +137,7 @@ test('release-all.sh no longer auto-opens an empty Upcoming section', () => {
     'release-all.sh must not call the removed changelog-open-next.mjs');
   assert.ok(!fs.existsSync(path.join(ROOT, 'releases', 'changelog-open-next.mjs')),
     'changelog-open-next.mjs should be deleted, not left unused');
-  assert.ok(fs.existsSync(path.join(ROOT, 'docs', 'DeveloperDocs', 'Changelog-Upcoming-Template.md')),
+  assert.ok(fs.existsSync(path.join(ROOT, '.tools/w/wekan.fi/docs', 'DeveloperDocs', 'Changelog-Upcoming-Template.md')),
     'the skeleton it used to write must live on as a docs template instead');
 });
 

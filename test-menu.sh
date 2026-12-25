@@ -37,7 +37,7 @@
 set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-FEATURES_DIR="$ROOT_DIR/docs/Features"
+FEATURES_DIR="$ROOT_DIR/.tools/w/wekan.fi/docs/Features"
 SESSION_TS="$(date '+%Y-%m-%d_%H-%M-%S')"
 SESSION_DIR="$ROOT_DIR/.tools/test-menu/$SESSION_TS"
 STATE_DIR="$SESSION_DIR/.state"

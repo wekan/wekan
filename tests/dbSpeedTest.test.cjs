@@ -19,7 +19,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
-const DIR = path.join(ROOT, 'docs/Databases/FerretDB/1/SpeedTest');
+const DIR = path.join(ROOT, '.tools/w/wekan.fi/docs/Databases/FerretDB/1/SpeedTest');
 const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 const data = require(path.join(DIR, 'data.cjs'));
@@ -112,22 +112,22 @@ test('negative: a database that answered differently, or stored different writes
   const failed = fakeRun('pg', 'PostgreSQL', 1);
   failed.queries.login.answers = [{ error: 'not implemented' }];
   assert.strictEqual(compare([runs[0], failed], 'mongodb8').pg[0].query, 'login');
-  const src = read('docs/Databases/FerretDB/1/SpeedTest/report.cjs');
+  const src = read('.tools/w/wekan.fi/docs/Databases/FerretDB/1/SpeedTest/report.cjs');
   assert.match(src, /process\.exit\(failed \? 1 : 0\)/, 'and the run fails');
 });
 
 test('it is db-conformance.sh\'s databases, started the same way, and both menus offer it', () => {
   const sh = read('releases/db-conformance.sh');
   assert.ok(sh.includes('SUITE="${WEKAN_DB_SUITE:-conformance}"'));
-  assert.match(sh, /node docs\/Databases\/FerretDB\/1\/SpeedTest\/run\.cjs --uri "\$uri" --label "\$label"/);
-  assert.match(sh, /node docs\/Databases\/FerretDB\/1\/SpeedTest\/report\.cjs --dir "\$LOGDIR"/);
+  assert.match(sh, /node \.tools\/w\/wekan\.fi\/docs\/Databases\/FerretDB\/1\/SpeedTest\/run\.cjs --uri "\$uri" --label "\$label"/);
+  assert.match(sh, /node \.tools\/w\/wekan\.fi\/docs\/Databases\/FerretDB\/1\/SpeedTest\/report\.cjs --dir "\$LOGDIR"/);
   // remove_container empties the container's /tmp (.tools/tmp, mounted) first.
   assert.match(sh, /remove_container\(\) \{[\s\S]*?docker_exec rm -fv "\$1"/, 'containers go with their volumes - the speed test writes gigabytes');
   assert.match(sh, /remove_container "\$CONTAINER"/);
   assert.match(sh, /SQLITE_DATA="\$\(mktemp -d "\$WEKAN_DIR\/\.tools\/tmp\//, 'SQLite data on disk under .tools/tmp, not /tmp');
-  assert.ok(read('docs/Databases/FerretDB/1/SpeedTest/speedtest.sh').includes('export WEKAN_DB_SUITE=speedtest'));
-  assert.ok(read('build.sh').includes('./docs/Databases/FerretDB/1/SpeedTest/speedtest.sh'));
-  assert.ok(read('build.bat').includes('bash ./docs/Databases/FerretDB/1/SpeedTest/speedtest.sh'));
+  assert.ok(read('.tools/w/wekan.fi/docs/Databases/FerretDB/1/SpeedTest/speedtest.sh').includes('export WEKAN_DB_SUITE=speedtest'));
+  assert.ok(read('build.sh').includes('./.tools/w/wekan.fi/docs/Databases/FerretDB/1/SpeedTest/speedtest.sh'));
+  assert.ok(read('build.bat').includes('bash ./.tools/w/wekan.fi/docs/Databases/FerretDB/1/SpeedTest/speedtest.sh'));
 });
 
 test('Due Cards reads only what it uses, and keeps assigned-only boards narrowed', () => {
@@ -223,7 +223,7 @@ test('pgrust and TiDB are speed test rows, and opt-in in the conformance run (ne
 });
 
 test('the README records the databases that were tried and why the others cannot be', () => {
-  const md = read('docs/Databases/FerretDB/1/SpeedTest/README.md');
+  const md = read('.tools/w/wekan.fi/docs/Databases/FerretDB/1/SpeedTest/README.md');
   const section = md.slice(md.indexOf('## Other databases tried'), md.indexOf('## FerretDB 2'));
   for (const name of ['pgrust', 'TiDB', 'Dolt', 'Noria', 'YugabyteDB', 'CockroachDB']) assert.ok(section.includes(name), name);
   assert.match(section, /Dolt\]\(https:\/\/github\.com\/dolthub\/dolt\) 2\.6\.2[\s\S]{0,200}no new handler/);

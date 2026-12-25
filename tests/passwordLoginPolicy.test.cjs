@@ -177,7 +177,7 @@ test('the catalog keys exist and never disable the account', () => {
 });
 
 test('the docs no longer call it a display setting', () => {
-  const doc = read('docs/Features/Login-Page/Disable-Password-Login.md');
+  const doc = read('.tools/w/wekan.fi/docs/Features/Login-Page/Disable-Password-Login.md');
   assert.doesNotMatch(doc, /It is a display setting/);
   assert.match(doc, /Settings-Enforced-On-Server\.md/);
 });

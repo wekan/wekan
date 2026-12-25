@@ -12,7 +12,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { mdCell } = require('../docs/Databases/FerretDB/1/SpeedTest/report.cjs');
+const { mdCell } = require('../.tools/w/wekan.fi/docs/Databases/FerretDB/1/SpeedTest/report.cjs');
 
 let passed = 0;
 function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }

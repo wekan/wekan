@@ -172,7 +172,7 @@ test('the gap between what undo handles and what is recorded is known', () => {
 // The doc is the only place a reader learns what is undoable. It said card
 // moves were recorded while they were not, which is how the gap survived.
 test('the doc does not claim more than the code does', () => {
-  const doc = read('docs/Features/Undo/README.md');
+  const doc = read('.tools/w/wekan.fi/docs/Features/Undo/README.md');
   assert.match(doc, /Undo\.md|position/i);
   assert.doesNotMatch(doc, /already present \(now actually runs\)/,
     'that line claimed card moves were being recorded while the call site had ' +

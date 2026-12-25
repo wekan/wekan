@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { parse } = require('@babel/parser');
-const inventory = require('../docs/DeveloperDocs/Card-Email-Field-Inventory.json');
+const inventory = require('../.tools/w/wekan.fi/docs/DeveloperDocs/Card-Email-Field-Inventory.json');
 test('every top-level card schema field has an explicit email audit disposition', () => {
   const ast = parse(fs.readFileSync(require.resolve('../models/cards.js'), 'utf8'), { sourceType: 'module' });
   const statement = ast.program.body.find(node => node.type === 'ExpressionStatement' &&

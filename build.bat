@@ -2222,10 +2222,10 @@ REM WeKan queries. See docs\Databases\FerretDB\1\SpeedTest\README.md.
 where bash >nul 2>&1
 if errorlevel 1 (
   echo ERROR: bash was not found. It comes with Git for Windows ^(Git Bash^) and with WSL.
-  echo        Install either, or run this from WSL: ./docs/Databases/FerretDB/1/SpeedTest/speedtest.sh
+  echo        Install either, or run this from WSL: ./.tools/w/wekan.fi/docs/Databases/FerretDB/1/SpeedTest/speedtest.sh
   goto end
 )
-bash ./docs/Databases/FerretDB/1/SpeedTest/speedtest.sh
+bash ./.tools/w/wekan.fi/docs/Databases/FerretDB/1/SpeedTest/speedtest.sh
 goto end
 
 REM ===========================================================================

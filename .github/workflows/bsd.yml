@@ -1,6 +1,6 @@
 name: BSD bundles
 
-# WeKan Node.js bundles for the BSDs (docs/Platforms/FOSS/OS/BSD.md): the
+# WeKan Node.js bundles for the BSDs (https://wekan.fi/docs/Platforms/FOSS/OS/BSD/): the
 # release's amd64 bundle, with this BSD's Node.js (wekan/node-patches) and
 # FerretDB (wekan/FerretDB), its native modules compiled inside a VM of that
 # BSD, started there with its own start-wekan.sh, and attached to the release.

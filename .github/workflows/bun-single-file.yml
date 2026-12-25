@@ -1,6 +1,6 @@
 name: Bun single-file WeKan
 
-# One executable per Bun platform (docs/Platforms/Single-File.md, "Bun single
+# One executable per Bun platform (https://wekan.fi/docs/Platforms/Single-File/, "Bun single
 # files"): that platform's published Bun bundle ZIP, unchanged, inside its own
 # Bun, made by releases/single-file/bun/build.mjs. Each one is built ON its
 # platform with the bundle's own bun - Alpine for musl, as bun.yml does - so

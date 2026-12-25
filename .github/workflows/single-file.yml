@@ -1,6 +1,6 @@
 name: Single-file WeKan
 
-# One executable per platform (docs/Platforms/Single-File.md): that
+# One executable per platform (https://wekan.fi/docs/Platforms/Single-File/): that
 # platform's published WeKan bundle - its Node.js, FerretDB and native
 # addons, all built where they run - repackaged by releases/single-file/
 # build.mjs as a Node.js single executable application whose ZIP Node mounts

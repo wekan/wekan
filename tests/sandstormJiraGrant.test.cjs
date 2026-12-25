@@ -41,7 +41,7 @@ assert.match(read('client/components/lists/listHeader.jade'), /if isCurrentSyncT
 const en = JSON.parse(read('imports/i18n/data/en.i18n.json'));
 assert.match(en['sandstorm-sync-jira-hint'], /https:\/\/EMAIL:API-TOKEN@your-site\.atlassian\.net/);
 assert.match(en['sandstorm-sync-jira-hint'], /%40/);
-assert.match(read('docs/Platforms/FOSS/Container/Sandstorm/Powerbox-External-APIs.md'), /\| Jira \| Cloud and Server: the grant keeps the sign-in/);
+assert.match(read('.tools/w/wekan.fi/docs/Platforms/FOSS/Container/Sandstorm/Powerbox-External-APIs.md'), /\| Jira \| Cloud and Server: the grant keeps the sign-in/);
 console.log('  ok - the List Sync popup and the docs say how');
 
 console.log('\nsandstormJiraGrant: all tests passed');

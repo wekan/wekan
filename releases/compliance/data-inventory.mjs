@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// data-inventory.mjs - write docs/Compliance/Data-Inventory.md from
+// data-inventory.mjs - write .tools/w/wekan.fi/docs/Compliance/Data-Inventory.md from
 // models/lib/personalDataInventory.js (docs/Compliance/README.md).
 //
 // The module is the inventory; the Markdown is only a view of it, so it is
@@ -15,7 +15,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const DOC = 'docs/Compliance/Data-Inventory.md';
+export const DOC = '.tools/w/wekan.fi/docs/Compliance/Data-Inventory.md';
 const require = createRequire(import.meta.url);
 const inventory = require(path.join(ROOT, 'models/lib/personalDataInventory.js'));
 

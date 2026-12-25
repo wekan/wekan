@@ -56,10 +56,10 @@ test('the queries the log showed scanning are the ones now indexed (negative: no
 });
 
 test('the storage-requirements page exists and the MongoDB docs index links it', () => {
-  const page = read('docs/Databases/MongoDB/Storage-Requirements.md');
+  const page = read('.tools/w/wekan.fi/docs/Databases/MongoDB/Storage-Requirements.md');
   assert.ok(/fsync/.test(page) && /SMB/.test(page) && /No space left on device/.test(page));
-  assert.ok(read('docs/Databases/MongoDB/README.md').includes('[Storage-Requirements.md](Storage-Requirements.md)'));
-  assert.ok(fs.existsSync(path.join(ROOT, 'docs/Backup/Repair-MongoDB.md')), 'the repair page it links to');
+  assert.ok(read('.tools/w/wekan.fi/docs/Databases/MongoDB/README.md').includes('[Storage-Requirements.md](Storage-Requirements.md)'));
+  assert.ok(fs.existsSync(path.join(ROOT, '.tools/w/wekan.fi/docs/Backup/Repair-MongoDB.md')), 'the repair page it links to');
 });
 
 console.log(`\ncardCommentReactionsIndexes: ${passed} tests passed`);

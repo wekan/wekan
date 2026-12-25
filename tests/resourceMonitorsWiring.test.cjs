@@ -85,7 +85,7 @@ test('the labels are keys every language already translates', () => {
 
 test('the docs say the monitors are implemented', () => {
   for (const page of ['RAM-usage.md', 'Disk-usage.md']) {
-    const doc = read(`docs/Features/Admin-Panel/Problems/${page}`);
+    const doc = read(`.tools/w/wekan.fi/docs/Features/Admin-Panel/Problems/${page}`);
     assert.match(doc, /Status: \*\*Implemented\*\*/, `${page} is not a design any more`);
     assert.ok(!/Design \(proposed\)/.test(doc));
   }

@@ -15,7 +15,7 @@ fi
 headings="$(awk '/^# Upcoming WeKan ® release[[:space:]]*$/ { n++ } END { print n + 0 }' "$changelog")"
 if [ "$headings" -ne 1 ]; then
   echo "Error: CHANGELOG-big.md must contain exactly one '# Upcoming WeKan ® release' heading (found $headings)." >&2
-  echo "Add it from docs/DeveloperDocs/Changelog-Upcoming-Template.md before running releases/release-all.sh." >&2
+  echo "Add it from .tools/w/wekan.fi/docs/DeveloperDocs/Changelog-Upcoming-Template.md before running releases/release-all.sh." >&2
   exit 1
 fi
 

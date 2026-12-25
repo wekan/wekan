@@ -14,7 +14,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const SCRIPT = path.join(__dirname, '..', 'docs/Platforms/FOSS/Container/Snap/migrate-wekan-ondra-to-wekan.sh');
+const SCRIPT = path.join(__dirname, '..', '.tools/w/wekan.fi/docs/Platforms/FOSS/Container/Snap/migrate-wekan-ondra-to-wekan.sh');
 const tmpBase = process.env.TMPDIR || os.tmpdir();
 
 // A fake snap: `list` answers from snaps.json, `get -d` from settings.json,

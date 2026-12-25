@@ -1,4 +1,4 @@
-We recommend moving to the official wekan snap: the same WeKan, under the name that WeKan's documentation and installs use. wekan-ondra is still published. One script moves your settings and data, and keeps wekan-ondra installed so the move can be undone: https://github.com/wekan/wekan/blob/main/docs/Platforms/FOSS/Container/Snap/Snap-Ondra-Gantt.md#moving-from-wekan-ondra-to-wekan
+We recommend moving to the official wekan snap: the same WeKan, under the name that WeKan's documentation and installs use. wekan-ondra is still published. One script moves your settings and data, and keeps wekan-ondra installed so the move can be undone: https://wekan.fi/docs/Platforms/FOSS/Container/Snap/Snap-Ondra-Gantt/#moving-from-wekan-ondra-to-wekan
 
 WeKan ® is an Open Source and collaborative kanban board application.
 

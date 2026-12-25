@@ -18,7 +18,7 @@
       #export ipaddress=$(ifdata -pa eth0)
       export ROOT_URL='http://localhost:2000'
       #---------------------------------------------
-      # https://github.com/wekan/wekan/wiki/Troubleshooting-Mail
+      # https://wekan.fi/docs/Features/Email/Troubleshooting-Mail/
       # https://github.com/wekan/wekan-mongodb/blob/master/docker-compose.yml
       # In Admin Panel / People / Email, enable "Enable below email settings"
       # to reveal additional email sending options below the checkbox.
@@ -150,7 +150,7 @@
       export WEBHOOKS_ATTRIBUTES=''
       #---------------------------------------------
       # ==== OAUTH2 AZURE ====
-      # https://github.com/wekan/wekan/wiki/Azure
+      # https://wekan.fi/docs/Features/Login-Page/Azure/
       # 1) Register the application with Azure. Make sure you capture
       #    the application ID as well as generate a secret key.
       # 2) Configure the environment variables. This differs slightly
@@ -160,7 +160,7 @@
       #export OAUTH2_ADFS_ENABLED=false
       # Azure AD B2C. https://github.com/wekan/wekan/issues/5242
       #- OAUTH2_B2C_ENABLED=false
-      # OAuth2 docs: https://github.com/wekan/wekan/wiki/OAuth2
+      # OAuth2 docs: https://wekan.fi/docs/Features/Login-Page/OAuth2/
       # OAuth2 login style: redirect (default) or popup.
       #export OAUTH2_LOGIN_STYLE=redirect
       # Application GUID captured during app registration:
@@ -181,7 +181,7 @@
       #export OAUTH2_EMAIL_MAP=email
       #-----------------------------------------------------------------
       # ==== OAUTH2 KEYCLOAK ====
-      # https://github.com/wekan/wekan/wiki/Keycloak  <== MAPPING INFO, REQUIRED
+      # https://wekan.fi/docs/Features/Login-Page/Keycloak/  <== MAPPING INFO, REQUIRED
       #export OAUTH2_ENABLED=true
       # OAuth2 login style: redirect (default) or popup.
       #export OAUTH2_LOGIN_STYLE=redirect
@@ -193,9 +193,9 @@
       #export OAUTH2_SECRET=<keycloak client secret>
       #-----------------------------------------------------------------
       # ==== OAUTH2 DOORKEEPER ====
-      # OAuth2 docs: https://github.com/wekan/wekan/wiki/OAuth2
+      # OAuth2 docs: https://wekan.fi/docs/Features/Login-Page/OAuth2/
       # https://github.com/wekan/wekan/issues/1874
-      # https://github.com/wekan/wekan/wiki/OAuth2
+      # https://wekan.fi/docs/Features/Login-Page/OAuth2/
       # Enable the OAuth2 connection
       #export OAUTH2_ENABLED=true
       # OAuth2 login style: redirect (default) or popup.

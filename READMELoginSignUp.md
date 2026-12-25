@@ -104,7 +104,7 @@ Sign-up logic in the **WeKan Studio** version:
 
 - 🔧 Main Repo: [github.com/wekan/wekan](https://github.com/wekan/wekan)
 - 🌐 Website: [wekan.github.io](https://wekan.github.io)
-- 📚 Documentation: [Wekan Wiki](https://github.com/wekan/wekan/wiki)
+- 📚 Documentation: [WeKan documentation](https://wekan.fi/docs/)
 
 ---
 

@@ -3,7 +3,7 @@
 # vi:ts=4:et
 
 # Wekan API Python CLI, originally from here, where is more details:
-# https://github.com/wekan/wekan/wiki/New-card-with-Python3-and-REST-API
+# https://wekan.fi/docs/API/New-card-with-Python3-and-REST-API/
 
 # TODO:
 #   addcustomfieldtoboard: There is error: Settings must be object. So adding does not work yet.

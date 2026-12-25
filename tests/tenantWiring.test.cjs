@@ -397,7 +397,7 @@ test('an empty custom-colour list does not override the instance one', () => {
 });
 
 test('the design of the shared picker is written down', () => {
-  const doc = read('docs/Features/Theme/Change-Color.md');
+  const doc = read('.tools/w/wekan.fi/docs/Features/Theme/Change-Color.md');
   assert.ok(/scope="admin"/.test(doc) && /scope="board"/.test(doc) && /scope="global"/.test(doc));
   assert.ok(/Default theme/.test(doc) && /Site theme/i.test(doc) && /User's own/.test(doc),
     'including the order of themes');
@@ -417,7 +417,7 @@ test('every new i18n key the panes use exists in English', () => {
 // ── the design document is the contract ──────────────────────────────────────
 
 test('the design document says option D ships, and how it is turned on', () => {
-  const doc = read('docs/Design/Multitenancy/Multitenancy.md');
+  const doc = read('.tools/w/wekan.fi/docs/Design/Multitenancy/Multitenancy.md');
   assert.ok(/Option D is implemented/.test(doc));
   assert.ok(/MULTITENANCY_TRUST_PROXY_HOST/.test(doc), 'the proxy-trust switch is documented');
   assert.ok(/models\/lib\/tenantBackup\.js/.test(doc), 'and the files it lives in');

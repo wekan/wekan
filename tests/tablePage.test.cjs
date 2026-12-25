@@ -45,7 +45,7 @@ const jade = read('client/components/settings/tablePage.jade');
 const css = read('client/components/settings/tablePage.css');
 const reportsJade = read('client/components/settings/adminProblems.jade');
 const reportsJs = read('client/components/settings/adminProblems.js');
-const doc = read('docs/Features/Table.md');
+const doc = read('.tools/w/wekan.fi/docs/Features/Table.md');
 
 // Load the ES module helpers without a bundler: strip the export keywords.
 const lib = {};
@@ -352,9 +352,9 @@ test('the design doc lists the pages and they exist in code', () => {
 });
 
 test('pages that use the design link back to it', () => {
-  for (const p of ['docs/Features/History/README.md',
-    'docs/Features/Admin-Panel/Problems/CPU-usage.md',
-    'docs/Features/Admin-Panel/Problems/Recovery.md']) {
+  for (const p of ['.tools/w/wekan.fi/docs/Features/History/README.md',
+    '.tools/w/wekan.fi/docs/Features/Admin-Panel/Problems/CPU-usage.md',
+    '.tools/w/wekan.fi/docs/Features/Admin-Panel/Problems/Recovery.md']) {
     const src = read(p);
     assert.ok(/\[Table Page\]\((\.\.\/)+(General\/)?Table\.md\)/.test(src),
       `${p} must link to the shared design with a relative path`);

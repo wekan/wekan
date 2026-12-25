@@ -15,7 +15,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
-const dir = path.join(root, 'docs/Platforms/FOSS/Container/Docker/Meteor3');
+const dir = path.join(root, '.tools/w/wekan.fi/docs/Platforms/FOSS/Container/Docker/Meteor3');
 const script = path.join(dir, 'build.sh');
 const tmpRoot = process.env.TMPDIR || path.join(root, '.tools/tmp');
 fs.mkdirSync(tmpRoot, { recursive: true });

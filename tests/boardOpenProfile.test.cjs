@@ -10,9 +10,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
-const { categorise, analyse } = require('../docs/Databases/FerretDB/1/SpeedTest/app/profileAnalysis.cjs');
+const { categorise, analyse } = require('../.tools/w/wekan.fi/docs/Databases/FerretDB/1/SpeedTest/app/profileAnalysis.cjs');
 
-const DIR = path.join(__dirname, '..', 'docs/Databases/FerretDB/1/SpeedTest/app');
+const DIR = path.join(__dirname, '..', '.tools/w/wekan.fi/docs/Databases/FerretDB/1/SpeedTest/app');
 const node = (id, functionName, url = '') => ({ id, callFrame: { functionName, url } });
 
 test('time is split by who spends it', () => {

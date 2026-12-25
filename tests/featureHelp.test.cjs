@@ -67,7 +67,7 @@ test('every help has both texts in English, and its docs page exists', () => {
       assert.ok(en[key].length <= 600, `${key} is short enough for a popup`);
     }
     assert.ok(/^docs\/Features\/.+\.md$/.test(h.docs), `${id} names a docs page`);
-    assert.ok(fs.existsSync(path.join(ROOT, h.docs)), `${id}: ${h.docs} exists`);
+    assert.ok(fs.existsSync(path.join(ROOT, '.tools/w/wekan.fi', h.docs)), `${id}: ${h.docs} exists`);
   }
 });
 

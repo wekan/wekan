@@ -44,7 +44,7 @@ Do not format unrelated code. Do not use code formatting or linting like eslist 
 
 Send your code ASAP, because there are daily releases of WeKan with major features and fixes added.
 
-[Building WeKan and sending PR](https://github.com/wekan/wekan/blob/main/docs/DeveloperDocs/Build-and-Create-Pull-Request.md).
+[Building WeKan and sending PR](https://wekan.fi/docs/DeveloperDocs/Build-and-Create-Pull-Request/).
 
 WeKan code contributors Hall of Fame is at ChangeLog, where
 GitHub usernames are mentioned with changes added:
@@ -57,7 +57,7 @@ Closed issues are already fixed or implemented.
 
 Also see other docs:
 
-https://github.com/wekan/wekan/tree/main/docs/DeveloperDocs
+https://wekan.fi/docs/DeveloperDocs/
 
 WeKan code has MIT license.
 

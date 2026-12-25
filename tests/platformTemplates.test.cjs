@@ -20,7 +20,7 @@ const path = require('path');
 const yaml = require('js-yaml');
 
 const ROOT = path.join(__dirname, '..');
-const D = 'docs/Platforms/FOSS/Container/Docker';
+const D = '.tools/w/wekan.fi/docs/Platforms/FOSS/Container/Docker';
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 // CasaOS's app id: labels joined by `.`, at least two of them, with `_` and `-`
 // only inside a label. The earlier pattern also allowed `.` inside a label, so
@@ -122,13 +122,13 @@ test('the reverse-domain id pattern is linear on CodeQL\'s attack string (#562)'
 });
 
 test('the AUR package checks every source and keeps data in /var/lib/wekan', () => {
-  const pkg = read('docs/Platforms/FOSS/Package/AUR/wekan-bin/PKGBUILD');
+  const pkg = read('.tools/w/wekan.fi/docs/Platforms/FOSS/Package/AUR/wekan-bin/PKGBUILD');
   const count = (re) => (pkg.match(re) || []).length;
   assert.strictEqual(count(/'[0-9a-f]{64}'/g), 7, 'five sources + two zips, all with a sha256');
   assert.doesNotMatch(pkg, /SKIP/, 'no unchecked source (negative)');
   assert.match(pkg, /options=\('!strip' '!debug'\)/);
-  assert.match(read('docs/Platforms/FOSS/Package/AUR/wekan-bin/wekan.env'), /^WRITABLE_PATH=\/var\/lib\/wekan$/m);
-  const unit = read('docs/Platforms/FOSS/Package/AUR/wekan-bin/wekan.service');
+  assert.match(read('.tools/w/wekan.fi/docs/Platforms/FOSS/Package/AUR/wekan-bin/wekan.env'), /^WRITABLE_PATH=\/var\/lib\/wekan$/m);
+  const unit = read('.tools/w/wekan.fi/docs/Platforms/FOSS/Package/AUR/wekan-bin/wekan.service');
   assert.match(unit, /^WorkingDirectory=\/var\/lib\/wekan$/m, 'FerretDB writes state.json there');
   assert.match(unit, /^Restart=always$/m, 'the launcher exits 0, so on-failure never fires');
   assert.match(unit, /^ReadWritePaths=\/var\/lib\/wekan$/m);

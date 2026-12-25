@@ -1,6 +1,6 @@
 # Governance
 
-Anyone can send pull request to https://github.com/wekan/wekan/wiki/pulls ,
+Anyone can send pull request to https://github.com/wekan/wekan.fi/pulls ,
 if there is permission to add code to WeKan with MIT license.
 
 As maintainer, xet7 checks all pull requests and merges them.

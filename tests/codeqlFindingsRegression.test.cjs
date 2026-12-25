@@ -39,7 +39,7 @@ test('Unhandled error in stream pipeline: a file that cannot be read unlinks its
 });
 
 test('Use of exit(): api.py leaves with sys.exit, which exists when the site module is not loaded', () => {
-  for (const file of ['api.py', 'docs/Features/Board-Sidebar/Board-Settings/Import-Export/Trello/trello/api.py']) {
+  for (const file of ['api.py', '.tools/w/wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/Trello/trello/api.py']) {
     const src = read(file);
     assert.doesNotMatch(src, /^\s*exit\(/m, `${file}: a bare exit() call`);
     assert.doesNotMatch(src, /^\s*exit\s*$/m, `${file}: a bare exit statement does nothing`);

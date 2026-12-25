@@ -69,7 +69,7 @@ test('SECURITY.md states the support period, and the operator guide exists', () 
   const sec = read('SECURITY.md');
   assert.match(sec, /## Support period/);
   assert.match(sec, /newest WeKan release, and only there/);
-  const guide = read('docs/Compliance/README.md');
+  const guide = read('.tools/w/wekan.fi/docs/Compliance/README.md');
   for (const part of ['encryption options', 'administrator audit logging', 'Business Associate Agreements',
     'GDPR', 'HIPAA', 'NIS2', 'ISO/IEC 27001', 'SOC 2', '/.well-known/security.txt']) {
     assert.ok(guide.includes(part), part);

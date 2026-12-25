@@ -88,8 +88,8 @@ function goModFiles(dir = '', out = []) {
   return out;
 }
 
-const files = goModFiles();
-assert.ok(files.includes(path.join('docs', 'Databases', 'FerretDB', '1', 'SpeedTest', 'embedded', 'go.mod')), 'the reported module is found');
+const files = goModFiles('.tools/w/wekan.fi/docs', goModFiles());
+assert.ok(files.includes(path.join('.tools/w/wekan.fi/docs', 'Databases', 'FerretDB', '1', 'SpeedTest', 'embedded', 'go.mod')), 'the reported module is found');
 
 // 1. Every go.mod of the repository is at or above every floor.
 for (const file of files) {
@@ -97,7 +97,7 @@ for (const file of files) {
 }
 
 // 2. The reported module requires the patched modules, not merely does not name old ones.
-const reported = requires(fs.readFileSync(path.join(ROOT, 'docs/Databases/FerretDB/1/SpeedTest/embedded/go.mod'), 'utf8'));
+const reported = requires(fs.readFileSync(path.join(ROOT, '.tools/w/wekan.fi/docs/Databases/FerretDB/1/SpeedTest/embedded/go.mod'), 'utf8'));
 for (const module of ['github.com/klauspost/compress', 'golang.org/x/net', 'github.com/golang/glog',
   'go.opentelemetry.io/otel', 'go.opentelemetry.io/otel/trace']) {
   const r = reported.find(x => x.module === module);

@@ -35,6 +35,10 @@ fs.copyFileSync(path.join(root, '.meteor/release'),
 fs.writeFileSync(path.join(temp, 'install/index.md'),
   '---\ntitle: Install\n---\n\n<h2>Install <span class="version-number">v11.29</span></h2>\n');
 
+const guide = path.join(temp, 'docs/Platforms/Propietary/OS/Windows/Offline.md');
+fs.mkdirSync(path.dirname(guide), { recursive: true });
+fs.writeFileSync(guide, '[wekan-11.12-win64.zip](https://github.com/wekan/wekan/releases/download/v10.1/wekan-10.1-win64.zip)');
+
 const run = version => spawnSync('bash', [helper, temp, fixtureRepo, wekanVersion], {
   cwd: root,
   encoding: 'utf8',
@@ -54,6 +58,10 @@ const expected = [
 const result = run('v1.64.0');
 assert.equal(result.status, 0, result.stderr);
 assert.equal(fs.readFileSync(path.join(temp, 'version.txt'), 'utf8'), `${expected}\n`);
+assert.equal(fs.readFileSync(guide, 'utf8'),
+  `[wekan-${wekanVersion}-win64.zip](https://github.com/wekan/wekan/releases/download/v${wekanVersion}/wekan-${wekanVersion}-win64.zip)`);
+fs.writeFileSync(guide, 'No link');
+assert.notEqual(run('v1.64.0').status, 0, 'a missing download link must fail the website job');
 // A current Meteor prerelease is valid; reject the specific stale fixture version.
 assert.ok(!fs.readFileSync(path.join(temp, 'version.txt'), 'utf8').includes('Meteor 3.5.2-beta.0\n'),
   'stale Docker metadata cannot override the canonical .meteor/release pin');
@@ -84,6 +92,8 @@ assert.match(localRelease, /METEOR_RELEASE=\$\{METEOR_RELEASE\}/,
 assert.ok(fs.readFileSync(path.join(root, 'Dockerfile'), 'utf8')
   .includes(`METEOR_RELEASE=METEOR@${meteorVersion}`),
   'Docker metadata currently matches .meteor/release');
+assert.ok(workflow.includes('path: wekan/.tools/w/wekan.fi'));
+assert.ok(!localRelease.includes('Offline.md'));
 assert.match(workflow, /INPUT_OLD_VERSION: \$\{\{ inputs\.old_version \}\}[\s\S]*?release-website\.sh "\$\{INPUT_OLD_VERSION\}" "\$\{INPUT_NEW_VERSION\}"/,
   'release-all website job runs the script that generates both destinations');
 

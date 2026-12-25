@@ -36,8 +36,8 @@ const read = rel => fs.readFileSync(path.join(repoRoot, rel), 'utf8');
 const rulesApiSrc = read('server/models/rules.js');
 const rulesHelperSrc = read('server/rulesHelper.js');
 const apiPySrc = read('api.py');
-const rulesDocSrc = read('docs/API/Rules.md');
-const restApiDocSrc = read('docs/API/REST-API.md');
+const rulesDocSrc = read('.tools/w/wekan.fi/docs/API/Rules.md');
+const restApiDocSrc = read('.tools/w/wekan.fi/docs/API/REST-API.md');
 
 // --- extract the REAL implementation pieces ----------------------------------
 
@@ -338,7 +338,7 @@ test('api.py implements the rule commands it documents', () => {
   }
 });
 
-test('docs/API/Rules.md documents all five endpoints and the #2674 workflow', () => {
+test('.tools/w/wekan.fi/docs/API/Rules.md documents all five endpoints and the #2674 workflow', () => {
   assert.ok(rulesDocSrc.includes('`GET` | `/api/boards/:boardId/rules`'));
   assert.ok(rulesDocSrc.includes('`GET` | `/api/boards/:boardId/rules/:ruleId`'));
   assert.ok(rulesDocSrc.includes('`POST` | `/api/boards/:boardId/rules`'));
@@ -349,7 +349,7 @@ test('docs/API/Rules.md documents all five endpoints and the #2674 workflow', ()
   assert.ok(/issues\/2674/.test(rulesDocSrc));
 });
 
-test('docs/API/REST-API.md summary links to the Rules API page', () => {
+test('.tools/w/wekan.fi/docs/API/REST-API.md summary links to the Rules API page', () => {
   assert.ok(restApiDocSrc.includes('### Rules (Board Automation / IFTTT)'));
   assert.ok(restApiDocSrc.includes('Rules.md#add-a-rule'));
 });

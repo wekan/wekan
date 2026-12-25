@@ -15,8 +15,8 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const root = path.join(__dirname, '..');
-const scriptPath = path.join(root, 'docs/Security/Sandboxes/Linux/vscodium.sh');
-const readme = fs.readFileSync(path.join(root, 'docs/Security/Sandboxes/Linux/README.md'), 'utf8');
+const scriptPath = path.join(root, '.tools/w/wekan.fi/docs/Security/Sandboxes/Linux/vscodium.sh');
+const readme = fs.readFileSync(path.join(root, '.tools/w/wekan.fi/docs/Security/Sandboxes/Linux/README.md'), 'utf8');
 const buildSh = fs.readFileSync(path.join(root, 'build.sh'), 'utf8');
 let passed = 0;
 const test = (name, fn) => { const r = fn(); if (r === 'skip') { console.log('  skip -', name); return; } passed += 1; console.log('  ok -', name); };

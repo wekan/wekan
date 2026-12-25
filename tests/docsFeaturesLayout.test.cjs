@@ -21,7 +21,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
-const FEATURES = path.join(ROOT, 'docs', 'Features');
+const FEATURES = path.join(ROOT, '.tools/w/wekan.fi/docs', 'Features');
 
 // Generated output, downloads and the changelog records are not sources.
 // CHANGELOG-big.md, CHANGELOG.md and old-CHANGELOG/ keep the paths their
@@ -73,7 +73,7 @@ function isRelative(url) {
   return url !== '' && !/^[a-z][a-z0-9+.-]*:/i.test(url) && !url.startsWith('#') && !url.startsWith('/');
 }
 
-test('docs/Features/General does not exist', () => {
+test('.tools/w/wekan.fi/docs/Features/General does not exist', () => {
   assert.strictEqual(fs.existsSync(path.join(FEATURES, 'General')), false,
     'the General/ level was removed: its topics are folders at the docs/Features level');
 });
@@ -94,14 +94,14 @@ test('no folder under docs/Features keeps a main page named after itself', () =>
 });
 
 test('no page under docs/ is a "# Moved" forwarding stub', () => {
-  const stubs = mdFiles(path.join(ROOT, 'docs'))
+  const stubs = mdFiles(path.join(ROOT, '.tools/w/wekan.fi/docs'))
     .filter(file => /^# Moved\b/.test(fs.readFileSync(file, 'utf8')))
     .map(file => path.relative(ROOT, file));
   assert.deepStrictEqual(stubs, []);
 });
 
 test('every relative Markdown link in docs/ and README.md resolves', () => {
-  const files = [...mdFiles(path.join(ROOT, 'docs')), path.join(ROOT, 'README.md')];
+  const files = [...mdFiles(path.join(ROOT, '.tools/w/wekan.fi/docs')), path.join(ROOT, 'README.md')];
   const broken = [];
   for (const file of files) {
     for (const url of markdownLinks(fs.readFileSync(file, 'utf8'))) {

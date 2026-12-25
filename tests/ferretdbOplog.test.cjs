@@ -65,9 +65,9 @@ test('MongoDB v7 initializes and waits for replica set rs0', () => {
 });
 
 test('Meteor 3 multitenancy initializes rs0 and grants scoped OpLog read access', () => {
-  const init = read('docs/Platforms/FOSS/Container/Docker/Meteor3/mongo/init-replica-set.sh');
-  const create = read('docs/Platforms/FOSS/Container/Docker/Meteor3/1createdb.sh');
-  const config = read('docs/Platforms/FOSS/Container/Docker/Meteor3/mongo/mongod.conf');
+  const init = read('.tools/w/wekan.fi/docs/Platforms/FOSS/Container/Docker/Meteor3/mongo/init-replica-set.sh');
+  const create = read('.tools/w/wekan.fi/docs/Platforms/FOSS/Container/Docker/Meteor3/1createdb.sh');
+  const config = read('.tools/w/wekan.fi/docs/Platforms/FOSS/Container/Docker/Meteor3/mongo/mongod.conf');
   assert.match(config, /replSetName: rs0/);
   assert.match(init, /rs\.initiate\(/);
   assert.match(init, /isWritablePrimary/);

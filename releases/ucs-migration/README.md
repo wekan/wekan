@@ -30,4 +30,4 @@ at commit `97df5395193aca74b7481e149f6d8051577d3b28`, with UCS checks for missin
 CollectionFS records, truncated chunks and unmatched Meteor-Files records.
 `IMPORTER-LICENSE` preserves its license. Keep these checks when refreshing it.
 
-See [UCS upgrade and test instructions](../../docs/Platforms/FOSS/Container/Docker/UCS/UCS-upgrades.md).
+See [UCS upgrade and test instructions](https://wekan.fi/docs/Platforms/FOSS/Container/Docker/UCS/UCS-upgrades/).

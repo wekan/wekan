@@ -76,7 +76,7 @@ jobs:
         # FerretDB is the PREBUILT SQLite-only ferretdb-sqlite-amd64 from the newest
         # wekan/FerretDB release that has it (the full ferretdb-amd64 of the newest
         # release until one does), picked by releases/ferretdb-asset.sh - nothing
-        # is compiled here (docs/Platforms/FOSS/Container/Sandstorm/Smaller-wekan-spk.md).
+        # is compiled here (https://wekan.fi/docs/Platforms/FOSS/Container/Sandstorm/Smaller-wekan-spk/).
         env:
           FERRETDB_SOURCE: download
           GH_TOKEN: ${{ github.token }}

@@ -574,7 +574,7 @@ test('the client resolves and draws the menu for the person looking', () => {
 // its English label. It once stopped at 25 while BOARD_VIEWS had grown to 40,
 // so the list is compared with the code rather than trusted.
 test('Board-View.md lists exactly the views of BOARD_VIEWS, in order', () => {
-  const doc = read('docs/Features/Board-Sidebar/Board-Settings/Board-View.md');
+  const doc = read('.tools/w/wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Board-View.md');
   const listed = [...doc.matchAll(/^(\d+)\. (.+) \(`([\w-]+)`\)$/gm)];
   assert.deepStrictEqual(listed.map(m => m[3]), bvs.BOARD_VIEWS.map(v => v.labelKey));
   listed.forEach((m, i) => {
@@ -587,7 +587,7 @@ test('Board-View.md lists exactly the views of BOARD_VIEWS, in order', () => {
 // that draws it; a view added to BOARD_VIEWS without a row, or a row naming a
 // template that is gone, fails here.
 test('Board-Header/README.md has one row per view, naming a template that exists', () => {
-  const doc = read('docs/Features/Board-Header/README.md');
+  const doc = read('.tools/w/wekan.fi/docs/Features/Board-Header/README.md');
   const rows = [...doc.matchAll(/^\| [^|]+ \| `(board-view-[\w-]+)` \| `(\w+)` in `([^`]+)` \|/gm)];
   assert.deepStrictEqual(rows.map(m => m[1]), bvs.BOARD_VIEWS.map(v => v.view));
   for (const [, view, template, file] of rows) {
@@ -600,13 +600,13 @@ test('Board-Header/README.md has one row per view, naming a template that exists
 // Every Board View entry has a guide of its own. Table, Calendar Mode, Time,
 // Timeline and Map were described only in Board-View.md until 2026-10-17.
 test('every Board View entry links a guide that exists', () => {
-  const doc = read('docs/Features/Board-Header/README.md');
+  const doc = read('.tools/w/wekan.fi/docs/Features/Board-Header/README.md');
   const rows = [...doc.matchAll(/^\| [^|]+ \| `(board-view-[\w-]+)` \| [^|]+ \| (.+) \|$/gm)];
   assert.strictEqual(rows.length, bvs.BOARD_VIEWS.length);
   for (const [, view, guide] of rows) {
     const link = /\]\(([^)]+\.md)\)/.exec(guide);
     assert.ok(link && !guide.startsWith('only in'), `${view} has a guide of its own`);
-    assert.ok(fs.existsSync(path.join(ROOT, 'docs/Features/Board-Header', link[1])), `${view}: ${link[1]} exists`);
+    assert.ok(fs.existsSync(path.join(ROOT, '.tools/w/wekan.fi/docs/Features/Board-Header', link[1])), `${view}: ${link[1]} exists`);
   }
 });
 

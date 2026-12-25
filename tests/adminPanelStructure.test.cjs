@@ -72,10 +72,10 @@ test('People, Teams and Organizations show the feature profile that applies', ()
 
 test('the docs mirror it, and explain the layers in one place', () => {
   for (const page of ['Appearance', 'Features', 'Feature-Profiles', 'Security', 'Activities-and-Notifications', 'Delete']) {
-    assert.ok(fs.existsSync(path.join(__dirname, '..', `docs/Features/Admin-Panel/Settings/${page}.md`)), page);
+    assert.ok(fs.existsSync(path.join(__dirname, '..', `.tools/w/wekan.fi/docs/Features/Admin-Panel/Settings/${page}.md`)), page);
   }
-  assert.ok(!fs.existsSync(path.join(__dirname, '..', 'docs/Features/Admin-Panel/Settings/Visibility.md')), 'Visibility.md became Appearance.md');
-  const map = read('docs/Features/Admin-Panel/Who-Sees-What.md');
+  assert.ok(!fs.existsSync(path.join(__dirname, '..', '.tools/w/wekan.fi/docs/Features/Admin-Panel/Settings/Visibility.md')), 'Visibility.md became Appearance.md');
+  const map = read('.tools/w/wekan.fi/docs/Features/Admin-Panel/Who-Sees-What.md');
   for (const link of ['Settings/Features.md', 'Settings/Feature-Profiles.md', '../Board-Sidebar/Members/README.md', '../Lists/List-Permissions.md']) {
     assert.ok(map.includes(link), link);
   }

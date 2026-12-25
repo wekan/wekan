@@ -49,7 +49,7 @@ test('Accounts.config receives it, Admin Panel first, then the environment', () 
 test('the browser test server raises it, and documentation names it', () => {
   const build = fs.readFileSync(path.join(root, 'build.sh'), 'utf8');
   assert.match(build, /export ACCOUNTS_COOKIE_REFRESH_RATE_LIMIT="\$\{ACCOUNTS_COOKIE_REFRESH_RATE_LIMIT:-100000\}"/);
-  const docs = fs.readFileSync(path.join(root, 'docs/Features/Admin-Panel/People/Login.md'), 'utf8');
+  const docs = fs.readFileSync(path.join(root, '.tools/w/wekan.fi/docs/Features/Admin-Panel/People/Login.md'), 'utf8');
   assert.match(docs, /ACCOUNTS_COOKIE_REFRESH_RATE_LIMIT/);
 });
 

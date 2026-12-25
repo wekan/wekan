@@ -26,7 +26,7 @@ const js = read('client/components/boards/publicBoards.js');
 const css = read('client/components/boards/publicBoards.css');
 const router = read('config/router.js');
 const publications = read('server/publications/boards.js');
-const design = read('docs/Features/All-Boards/Public.md');
+const design = read('.tools/w/wekan.fi/docs/Features/All-Boards/Public.md');
 
 let passed = 0;
 function test(name, fn) {
@@ -266,7 +266,7 @@ test('the design doc says what is different, and links to the shared one', () =>
   assert.ok(/## Read-only/.test(design) && /## Columns/.test(design),
     'and describe what is particular to this page');
   // Table.md lists the pages that use the design; this one has to be in it.
-  const table = read('docs/Features/Table.md');
+  const table = read('.tools/w/wekan.fi/docs/Features/Table.md');
   assert.ok(/Public Boards/.test(table) && /Public\.md/.test(table),
     'Table.md must list Public Boards among the pages that use it');
   // Every file the design doc names must exist.

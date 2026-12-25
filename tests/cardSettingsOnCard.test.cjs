@@ -335,13 +335,13 @@ test('"Show" is translated in every language, its placeholders none', () => {
 });
 
 test('the design is documented, and Card Fields points to it', () => {
-  const doc = read('docs/Features/Cards/Card-Settings.md');
+  const doc = read('.tools/w/wekan.fi/docs/Features/Cards/Card-Settings.md');
   for (const words of ['Show on Minicard', 'Show on Card', 'hamburger', 'collapse', 'drag', 'section\'s checkbox', 'one line', 'Custom Fields']) {
     assert.ok(doc.includes(words), words);
   }
-  assert.ok(read('docs/Features/Cards/Card-Fields.md').includes('Card-Settings.md'));
+  assert.ok(read('.tools/w/wekan.fi/docs/Features/Cards/Card-Fields.md').includes('Card-Settings.md'));
   // Negative: the old page and every link to it are gone.
-  assert.ok(!fs.existsSync(path.join(root, 'docs/Features/Cards/Card-Settings-On-Card.md')));
+  assert.ok(!fs.existsSync(path.join(root, '.tools/w/wekan.fi/docs/Features/Cards/Card-Settings-On-Card.md')));
 });
 
 // A space's width between a checkbox and its label - on the rows and in the

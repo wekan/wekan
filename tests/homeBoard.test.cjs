@@ -299,7 +299,7 @@ test('Multi-Selection still toggles, and both write the same one field', () => {
 });
 
 test('the design doc is there and says what the drags do', () => {
-  const doc = read('docs/Features/All-Boards/Home.md');
+  const doc = read('.tools/w/wekan.fi/docs/Features/All-Boards/Home.md');
   for (const phrase of ['/allboards/home', 'replaces', 'star', 'setDefaultBoard',
     'clearDefaultBoard', 'application/x-board-from-home', 'launcher',
     'preventDefault']) {

@@ -20,7 +20,7 @@ details; WeKan's are below.
 
 | Repository | In progress, or not verified yet | Needs a person |
 | --- | --- | --- |
-| WeKan | [OpenProject backlog](docs/Features/Board-Sidebar/Board-Settings/Import-Export/OpenProject/README.md#outstanding-openproject-work); [Jira backlog](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Jira/README.md#outstanding-jira-work) | Verify hosted security scans and restore Dependabot access where reports are unavailable |
+| WeKan | [OpenProject backlog](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/OpenProject/#outstanding-openproject-work); [Jira backlog](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/Jira/#outstanding-jira-work) | Verify hosted security scans and restore Dependabot access where reports are unavailable |
 | [wekan.fi](https://github.com/wekan/wekan.fi/blob/main/TODO.md) | - | - |
 
 ## Feature requests: Import, Export and Sync with other programs
@@ -46,7 +46,7 @@ Completed import, export and sync changes are recorded in the
     categories and explicitly empty values. Verify that changing the
     category moves the same card between mappings for that field. Check dates, labels,
     and links between cards in separate stage mappings in a
-    [live synced list](docs/Features/Board-Sidebar/Board-Settings/Import-Export/ZenKit/README.md#sync-a-collection-with-a-wekan-list).
+    [live synced list](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/ZenKit/#sync-a-collection-with-a-wekan-list).
   - **YouTrack** needs live verification of project discovery, issue
     pagination, label updates, resolved and reopened issues, issue renames,
     comment import and updates, and card moves between same-name states and
@@ -75,7 +75,7 @@ Completed import, export and sync changes are recorded in the
     list, including the item IDs and skipped-field counts. Verify title,
     description and date write-back, including date clears, a read-only
     column and an edit that makes the item ETag stale. See the
-    [Microsoft Lists guide](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Microsoft-Lists/README.md#api-import-and-list-sync).
+    [Microsoft Lists guide](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/Microsoft-Lists/#api-import-and-list-sync).
   - **KanbanFlow** needs live verification of moves between mapped columns.
     Check a board with multiple swimlanes and a paginated destination
     column. Use the [read-only destination check](releases/live-tests/README.md#kanbanflow-mapped-columns),
@@ -92,7 +92,7 @@ Completed import, export and sync changes are recorded in the
     shared collection permissions.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
-    [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
+    [the API package review](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync/#api-packages-on-npm-checked-2026-11-28).
 - **Sync more than a list**: extend card and swimlane write-back to
   remaining operations and support more custom field types.
 

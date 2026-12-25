@@ -194,7 +194,7 @@ test('the audit log has its own URL and title, and its table follows the text di
   assert.strictEqual(ADMIN_PAGES.people.panes['audit-log'], 'audit-log-setting');
   assert.strictEqual(adminPath('people', 'audit-log-setting'), '/admin/people/audit-log');
   assert.deepStrictEqual(adminPaneTitle('people', 'audit-log'), { titleKey: 'admin-audit-log' });
-  assert.match(read('docs/Features/Admin-Panel/Admin-Panel-URLs.md'),
+  assert.match(read('.tools/w/wekan.fi/docs/Features/Admin-Panel/Admin-Panel-URLs.md'),
     /`\/admin\/people\/audit-log` \| Audit log \| `audit-log-setting`/);
   const css = read('client/components/settings/adminAuditLog.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const cell = /\.admin-audit-log-table th, \.admin-audit-log-table td \{([^}]*)\}/.exec(css);

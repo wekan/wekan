@@ -32,7 +32,10 @@ function test(name, fn) {
 const S_LINE = /^S=\/snap; \[ -d \/snap\/([a-z-]+) \] \|\| S=\/var\/lib\/snapd\/snap$/;
 
 function markdownFiles() {
-  const out = execFileSync('git', ['ls-files', '*.md'], { cwd: repoRoot, encoding: 'utf8' });
+  const site = '.tools/w/wekan.fi';
+  const guides = execFileSync('git', ['ls-files', 'docs/*.md'], { cwd: path.join(repoRoot, site), encoding: 'utf8' });
+  const out = execFileSync('git', ['ls-files', '*.md', ':!docs'], { cwd: repoRoot, encoding: 'utf8' }) +
+    guides.split('\n').filter(Boolean).map(file => site + '/' + file).join('\n');
   return out.split('\n').filter(f => f && !f.startsWith('old-CHANGELOG/') && !/^CHANGELOG/.test(f));
 }
 
@@ -66,7 +69,7 @@ test('every $S/<snap>/current export has its S= line earlier in the same code bl
 });
 
 test('the snap restore instructions find mongorestore on either layout, for either CPU', () => {
-  const backup = read('docs/Backup/Backup.md');
+  const backup = read('.tools/w/wekan.fi/docs/Backup/Backup.md');
   const restore = backup.slice(backup.indexOf('# Restore Wekan Snap'), backup.indexOf('# Upgrade WeKan Snap Stable'));
   assert.match(restore, /S=\/snap; \[ -d \/snap\/wekan \] \|\| S=\/var\/lib\/snapd\/snap/);
   assert.match(restore, /\$S\/wekan\/current\/lib\/\$\(uname -m\)-linux-gnu/);

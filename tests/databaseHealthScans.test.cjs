@@ -142,7 +142,7 @@ test('the probe reads the log and the counter, and a refused getLog is skipped',
 });
 
 test('both rows are documented', () => {
-  const doc = fs.readFileSync(path.join(__dirname, '..', 'docs/Databases/MongoDB/Storage-Requirements.md'), 'utf8');
+  const doc = fs.readFileSync(path.join(__dirname, '..', '.tools/w/wekan.fi/docs/Databases/MongoDB/Storage-Requirements.md'), 'utf8');
   assert.match(doc, /^\| `db\.collection-scan` \|/m);
   assert.match(doc, /^\| `db\.scan-rate` \|/m);
 });

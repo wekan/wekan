@@ -106,7 +106,7 @@ DESCRIPTION_MAIL_FROM="wekan's admin mail from name email address"
 DEFAULT_MAIL_FROM=""
 KEY_MAIL_FROM="mail-from"
 
-DESCRIPTION_MAIL_SERVICE="wekan's mail-service, see https://github.com/wekan/wekan/wiki/Troubleshooting-Mail"
+DESCRIPTION_MAIL_SERVICE="wekan's mail-service, see https://wekan.fi/docs/Features/Email/Troubleshooting-Mail/"
 DEFAULT_MAIL_SERVICE=""
 KEY_MAIL_SERVICE="mail-service"
 
@@ -499,11 +499,11 @@ DESCRIPTION_MATOMO_WITH_USERNAME="The option that allows matomo to retrieve the 
 DEFAULT_MATOMO_WITH_USERNAME="false"
 KEY_MATOMO_WITH_USERNAME="matomo-with-username"
 
-DESCRIPTION_METRICS_ALLOWED_IP_ADDRESSES="Metrics allowed IP addresses, separated by ',' . https://github.com/wekan/wekan/wiki/Metrics"
+DESCRIPTION_METRICS_ALLOWED_IP_ADDRESSES="Metrics allowed IP addresses, separated by ',' . https://wekan.fi/docs/Features/Metrics/"
 DEFAULT_METRICS_ALLOWED_IP_ADDRESSES=""
 KEY_METRICS_ALLOWED_IP_ADDRESSES="metrics-allowed-ip-addresses"
 
-DESCRIPTION_ADMIN_PANEL_ALLOWED_IP_ADDRESSES="Admin Panel allowed IPv4 and IPv6 addresses and CIDR ranges, separated by ','. Wins over the Admin Panel list; any = no restriction. https://github.com/wekan/wekan/blob/main/docs/Features/Admin-Panel/Admin-Panel-Allowed-Addresses.md"
+DESCRIPTION_ADMIN_PANEL_ALLOWED_IP_ADDRESSES="Admin Panel allowed IPv4 and IPv6 addresses and CIDR ranges, separated by ','. Wins over the Admin Panel list; any = no restriction. https://wekan.fi/docs/Features/Admin-Panel/Admin-Panel-Allowed-Addresses/"
 DEFAULT_ADMIN_PANEL_ALLOWED_IP_ADDRESSES=""
 KEY_ADMIN_PANEL_ALLOWED_IP_ADDRESSES="admin-panel-allowed-ip-addresses"
 
@@ -529,7 +529,7 @@ DESCRIPTION_OAUTH2_ENABLED="Enable the OAuth2 connection. Default: false"
 DEFAULT_OAUTH2_ENABLED="false"
 KEY_OAUTH2_ENABLED="oauth2-enabled"
 
-DESCRIPTION_OIDC_REDIRECTION_ENABLED="Enable the OIDC/OAuth2 autologin. See https://github.com/wekan/wekan/wiki/autologin . Default: false"
+DESCRIPTION_OIDC_REDIRECTION_ENABLED="Enable the OIDC/OAuth2 autologin. See https://wekan.fi/docs/Features/Login-Page/autologin/ . Default: false"
 DEFAULT_OIDC_REDIRECTION_ENABLED="false"
 KEY_OIDC_REDIRECTION_ENABLED="oidc-redirection-enabled"
 

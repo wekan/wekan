@@ -41,7 +41,7 @@ test('negative: write access is checked before the list is read, and errors are 
     assert.match(body, /sendJsonResult\(res, \{ code: 404, data: \{ error: 'List not found' \} \}\);/);
     assert.match(body, /\} catch \(error\) \{\s*sendJsonResult\(res, publicErrorData\(error\)\);/);
   }
-  assert.match(read('docs/API/Lists.md'), /lists\/:listId\/unarchive/);
+  assert.match(read('.tools/w/wekan.fi/docs/API/Lists.md'), /lists\/:listId\/unarchive/);
 });
 
 console.log(`\nrestListArchive: ${passed} tests passed`);

@@ -10,7 +10,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 
-const dir = path.join(__dirname, '..', 'docs/Security/Sandboxes/Windows');
+const dir = path.join(__dirname, '..', '.tools/w/wekan.fi/docs/Security/Sandboxes/Windows');
 const host = fs.readFileSync(path.join(dir, 'sandbox.ps1'), 'utf8');
 const logon = fs.readFileSync(path.join(dir, 'sandbox-logon.ps1'), 'utf8');
 const bat = fs.readFileSync(path.join(dir, 'sandbox.bat'), 'utf8');

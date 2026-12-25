@@ -31,7 +31,7 @@ const path = require('path');
 
 const repoRoot = path.resolve(__dirname, '..');
 const read = rel => fs.readFileSync(path.join(repoRoot, rel), 'utf8');
-const backupDoc = read('docs/Backup/Backup.md');
+const backupDoc = read('.tools/w/wekan.fi/docs/Backup/Backup.md');
 const mongodbControl = read('snap-src/bin/mongodb-control');
 
 let passed = 0;

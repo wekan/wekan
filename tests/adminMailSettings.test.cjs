@@ -42,7 +42,7 @@ assert.ok(/this\.subscribe\('mailServer'\)/.test(emailOwner),
 
 const deploymentExamples = [
   'docker-compose.yml',
-  'docs/Databases/ToroDB/PostgreSQL/docker-compose.yml',
+  '.tools/w/wekan.fi/docs/Databases/ToroDB/PostgreSQL/docker-compose.yml',
   'start-wekan.sh',
   'start-wekan.bat',
   'releases/virtualbox/start-wekan.sh',

@@ -32,7 +32,7 @@ function test(name, fn) {
 }
 
 const root = path.join(__dirname, '..');
-const scriptPath = path.join(root, 'docs/Security/gh/pull-security-reports.sh');
+const scriptPath = path.join(root, '.tools/w/wekan.fi/docs/Security/gh/pull-security-reports.sh');
 const sh = fs.readFileSync(scriptPath, 'utf8');
 
 // The flatten filter exactly as the script runs it, so the test breaks if the

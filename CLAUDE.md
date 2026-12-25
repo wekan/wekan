@@ -551,7 +551,7 @@ directly after the merge.
   2. Check whether a release was cut since the last update (`release-all.sh`
      renames Upcoming to `# v<NEW> …` and opens no new one). If there is no
      `# Upcoming WeKan ® release` heading, add it from
-     [docs/DeveloperDocs/Changelog-Upcoming-Template.md](docs/DeveloperDocs/Changelog-Upcoming-Template.md)
+     [docs/DeveloperDocs/Changelog-Upcoming-Template.md](https://wekan.fi/docs/DeveloperDocs/Changelog-Upcoming-Template/)
      above the newest release - never add an entry to a released section.
   3. Write the entries into that Upcoming section of `CHANGELOG-big.md`, in the
      format described below (subsections, topic groups, `<details>` entries
@@ -872,7 +872,7 @@ have cost a released section its accuracy:
   release was cut until the first real entry replaced it. Instead: **add `#
   Upcoming WeKan ® release` yourself, by hand, the moment you have a real
   entry for it** — not before — using the skeleton at
-  [docs/DeveloperDocs/Changelog-Upcoming-Template.md](docs/DeveloperDocs/Changelog-Upcoming-Template.md).
+  [docs/DeveloperDocs/Changelog-Upcoming-Template.md](https://wekan.fi/docs/DeveloperDocs/Changelog-Upcoming-Template/).
   An entry appended above the closing `Thanks to above GitHub users …` line
   with no Upcoming section yet lands INSIDE the release just published — the
   same mistake the auto-created section used to prevent — but it is caught

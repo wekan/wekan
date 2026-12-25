@@ -31,7 +31,7 @@ const repoRoot = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(repoRoot, f), 'utf8');
 const problems = read('snap-src/bin/wekan-problems');
 const help = read('snap-src/bin/wekan-help');
-const doc = read('docs/Platforms/FOSS/Container/Snap/Migration-to-FerretDB.md');
+const doc = read('.tools/w/wekan.fi/docs/Platforms/FOSS/Container/Snap/Migration-to-FerretDB.md');
 
 let passed = 0;
 function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }

@@ -227,9 +227,9 @@ test('the MongoDB image the chart used to install is still named', () => {
 });
 
 test('production deployment notes are linked where they are needed', () => {
-  const link = 'docs/Platforms/FOSS/Container/Docker/Meteor3';
+  const link = '.tools/w/wekan.fi/docs/Platforms/FOSS/Container/Docker/Meteor3';
   for (const file of ['values.yaml', 'README.md', 'templates/_helpers.tpl']) {
-    assert.ok(read(file).includes(link),
+    assert.ok(read(file).includes(link.replace('.tools/w/wekan.fi/', 'https://wekan.fi/') + '/'),
       `${file} does not point at the production notes`);
   }
   // The link has to be to something that exists.

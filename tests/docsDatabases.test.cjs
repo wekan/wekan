@@ -21,7 +21,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const DB = path.join(ROOT, 'docs', 'Databases');
+const DB = path.join(ROOT, '.tools/w/wekan.fi/docs', 'Databases');
 
 let passed = 0;
 function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
@@ -42,12 +42,12 @@ test('one directory per database, and the expected files in them', () => {
     'ToroDB', 'ToroDB/PostgreSQL'];
   for (const d of dirs) {
     assert.ok(fs.existsSync(path.join(DB, d)) && fs.statSync(path.join(DB, d)).isDirectory(),
-      `docs/Databases/${d} must be a directory`);
+      `.tools/w/wekan.fi/docs/Databases/${d} must be a directory`);
   }
   // The MongoDB files, by their names WITHOUT the redundant prefix.
   for (const f of ['Driver-System.md', 'Oplog-Configuration.md', 'OpLog-Enablement.md',
     'Compatibility-Guide.md', 'Version-Management.md', 'avx-qemu.md', 'raspi4-qemu.md']) {
-    assert.ok(fs.existsSync(path.join(DB, 'MongoDB', f)), `docs/Databases/MongoDB/${f}`);
+    assert.ok(fs.existsSync(path.join(DB, 'MongoDB', f)), `.tools/w/wekan.fi/docs/Databases/MongoDB/${f}`);
   }
   assert.ok(fs.existsSync(path.join(DB, 'FerretDB', '2', 'PostgreSQL.md')));
   assert.ok(fs.existsSync(path.join(DB, 'ToroDB', 'PostgreSQL', 'docker-compose.yml')));
@@ -65,9 +65,9 @@ test('every directory has a README.md, which is what a reader opens first', () =
     'ToroDB', 'ToroDB/PostgreSQL'];
   for (const d of dirs) {
     const readme = path.join(DB, d, 'README.md');
-    assert.ok(fs.existsSync(readme), `docs/Databases/${d}/README.md must exist`);
+    assert.ok(fs.existsSync(readme), `.tools/w/wekan.fi/docs/Databases/${d}/README.md must exist`);
     const src = fs.readFileSync(readme, 'utf8');
-    assert.ok(src.length > 200, `docs/Databases/${d}/README.md must describe the directory`);
+    assert.ok(src.length > 200, `.tools/w/wekan.fi/docs/Databases/${d}/README.md must describe the directory`);
   }
 });
 
@@ -107,7 +107,7 @@ test('nothing else in the repo still links to the old flat paths', () => {
     'Databases/MongoDB_OpLog_Enablement', 'Databases/MongoDB-Compatibility-Guide',
     'Databases/MongoDB-Version-Management', 'Databases/mongodb-avx-qemu',
     'Databases/mongodb-raspi4-qemu', 'Databases/PostgreSQL.md'];
-  const files = [...walk(path.join(ROOT, 'docs')),
+  const files = [...walk(path.join(ROOT, '.tools/w/wekan.fi/docs')),
     ...fs.readdirSync(ROOT).filter(n => /\.(md|yml|sh|bat)$/.test(n)).map(n => path.join(ROOT, n))];
   const offenders = [];
   for (const f of files) {

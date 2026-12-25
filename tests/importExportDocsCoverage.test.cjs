@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 
-const doc = read('docs/Features/Board-Sidebar/Board-Settings/Import-Export/External-Tools.md');
+const doc = read('.tools/w/wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/External-Tools.md');
 // The import page's sources are the one list it reads (models/lib/importSources.js).
 const importPage = read('models/lib/importSources.js');
 const exportMenu = read('client/components/boards/exportScope.js');
@@ -42,8 +42,8 @@ test('every export format is on the page', () => {
 
 test('the README links the page from its import and export lists', () => {
   const readme = read('README.md');
-  assert.match(readme, /Add Board \/ Import \(\[all import and export formats\]\(docs\/Features\/Board-Sidebar\/Board-Settings\/Import-Export\/External-Tools\.md\)\):/);
-  assert.match(readme, /Export to \(\[all formats\]\(docs\/Features\/Board-Sidebar\/Board-Settings\/Import-Export\/External-Tools\.md\)\):/);
+  assert.match(readme, /Add Board \/ Import \(\[all import and export formats\]\(https:\/\/wekan\.fi\/docs\/Features\/Board-Sidebar\/Board-Settings\/Import-Export\/External-Tools\/\)\):/);
+  assert.match(readme, /Export to \(\[all formats\]\(https:\/\/wekan\.fi\/docs\/Features\/Board-Sidebar\/Board-Settings\/Import-Export\/External-Tools\/\)\):/);
 });
 
 // Each import source and export format has a directory of its own under
@@ -97,9 +97,9 @@ test('every import source and export format has its own page, with the steps and
   ];
   const unmapped = [...new Set(keys)].filter(key => !DIRECTORY[key] && !['files', 'calendar', 'dependencies', 'json', 'tools', 'other'].includes(key));
   assert.deepEqual(unmapped, [], 'a format with no directory page');
-  const index = read('docs/Features/Board-Sidebar/Board-Settings/Import-Export/Format-Coverage.md');
+  const index = read('.tools/w/wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/Format-Coverage.md');
   for (const dir of new Set(Object.values(DIRECTORY))) {
-    const page = read(`docs/Features/Board-Sidebar/Board-Settings/Import-Export/${dir}/README.md`);
+    const page = read(`.tools/w/wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/${dir}/README.md`);
     // A heading is matched as text: its characters are escaped, not read as
     // regular-expression syntax.
     const at = HEADINGS.map(h => page.search(new RegExp(`^${h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm')));
@@ -114,7 +114,7 @@ test('every import source and export format has its own page, with the steps and
 });
 
 test('the coverage index holds no format\'s details any more, only the index and the shared contract', () => {
-  const index = read('docs/Features/Board-Sidebar/Board-Settings/Import-Export/Format-Coverage.md');
+  const index = read('.tools/w/wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/Format-Coverage.md');
   assert.doesNotMatch(index, /^\| Format \| Current authoritative shape/m);
   assert.doesNotMatch(index, /^## Current external adapter checkpoint/m);
   assert.match(index, /^## Formats$/m);

@@ -48,7 +48,7 @@ Node $NODE_VERSION
 NPM $NPM_VERSION"
 printf '%s\n' "$manifest" > "$WEBDIR/version.txt"
 
-VERSION_MANIFEST="$manifest" python3 - "$WEBDIR/install/index.md" <<'PY'
+VERSION_MANIFEST="$manifest" python3 - "$WEBDIR/install/index.md" "$WEKAN_VERSION" <<'PY'
 import os
 import pathlib
 import re
@@ -66,6 +66,17 @@ if count == 0:
         r'\1\n     ' + replacement, text, count=1, flags=re.DOTALL)
 if count != 1:
     raise SystemExit(f'Error: {page} has no unique version heading or block')
+# Maintain the offline guide in the same checkout as the install page.
+guide = page.parents[1] / 'docs/Platforms/Propietary/OS/Windows/Offline.md'
+version = sys.argv[2]
+text = guide.read_text()
+bundle, filenames = re.subn(r'wekan-\d+\.\d+(?:\.\d+)?-win64\.zip',
+                             f'wekan-{version}-win64.zip', text)
+bundle, links = re.subn(r'(wekan/wekan/releases/download/)v\d+\.\d+(?:\.\d+)?/(?=wekan-)',
+                        rf'\g<1>v{version}/', bundle)
+if not filenames or not links:
+    raise SystemExit(f'Error: missing Windows release link in {guide}')
+guide.write_text(bundle)
 page.write_text(updated)
 PY
 

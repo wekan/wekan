@@ -166,7 +166,7 @@ A:
 - You should not include any data user is not allowed to see. Not to webpage text, not to websockets/PubSub, etc.
 - Minimongo should not have password hashes PubSub https://wekan.fi/hall-of-fame/userbleed/
 - PubSub uses WebSockets, so you need those to be enabled on the webserver like Caddy/Nginx/Apache etc, examples of settings
-  at right menu of https://github.com/wekan/wekan/wiki
+  at right menu of https://wekan.fi/docs/
 - Clientside https://github.com/wekan/wekan/tree/main/client/components subscribes to
   PubSub https://github.com/wekan/wekan/tree/main/server/publications or calls meteor methods
   at https://github.com/wekan/wekan/tree/main/models
@@ -195,7 +195,7 @@ A:
 - For any user permissions, it's best to use Meteor package https://github.com/Meteor-Community-Packages/meteor-roles .
 - Currently, WeKan has custom hardcoded permissions and does not yet use the meteor-roles package.
   - Using permissions at WeKan sidebar https://github.com/wekan/wekan/blob/main/client/components/sidebar/sidebar.js#L1854-L1875
-  - List of roles: https://github.com/wekan/wekan/wiki/REST-API-Role . Change at board or Admin Panel. Also Organizations/Teams.
+  - List of roles: https://wekan.fi/docs/API/Role/ . Change at board or Admin Panel. Also Organizations/Teams.
   - Worker role: https://github.com/wekan/wekan/issues/2788
   - Custom board roles are implemented in Admin Panel / People / Roles and on
     board members. The broader umbrella request for every possible role

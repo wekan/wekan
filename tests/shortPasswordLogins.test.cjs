@@ -94,14 +94,14 @@ test('the page: menu entry, URL, columns, filter and the two settings', () => {
 });
 
 test('documented: the page, the URL list, the table list and both settings', () => {
-  const doc = read('docs/Features/Admin-Panel/Problems/Password-length.md');
+  const doc = read('.tools/w/wekan.fi/docs/Features/Admin-Panel/Problems/Password-length.md');
   for (const word of ['PASSWORD_MIN_LENGTH_ENFORCE', 'Too short password', 'Fixed to long enough password', '/admin/problems/password-length']) {
     assert.ok(doc.includes(word), word);
   }
-  assert.match(read('docs/Features/Admin-Panel/Admin-Panel-URLs.md'), /`\/admin\/problems\/password-length` \| Password length \| `report-password-length`/);
-  assert.match(read('docs/Features/Admin-Panel/Problems/README.md'), /\| Problems \/ Password length \| `password-length` \| \[Password-length\.md\]/);
-  assert.match(read('docs/Features/Table.md'), /\| Password length \| Admin Panel \/ Problems \/ Password length \|/);
-  for (const file of ['Dockerfile', 'docker-compose.yml', 'snap-src/bin/config', 'start-wekan.sh', 'start-wekan.bat', 'docs/Security/Security-Settings.md']) {
+  assert.match(read('.tools/w/wekan.fi/docs/Features/Admin-Panel/Admin-Panel-URLs.md'), /`\/admin\/problems\/password-length` \| Password length \| `report-password-length`/);
+  assert.match(read('.tools/w/wekan.fi/docs/Features/Admin-Panel/Problems/README.md'), /\| Problems \/ Password length \| `password-length` \| \[Password-length\.md\]/);
+  assert.match(read('.tools/w/wekan.fi/docs/Features/Table.md'), /\| Password length \| Admin Panel \/ Problems \/ Password length \|/);
+  for (const file of ['Dockerfile', 'docker-compose.yml', 'snap-src/bin/config', 'start-wekan.sh', 'start-wekan.bat', '.tools/w/wekan.fi/docs/Security/Security-Settings.md']) {
     assert.ok(read(file).includes('PASSWORD_MIN_LENGTH_ENFORCE'), file);
   }
 });

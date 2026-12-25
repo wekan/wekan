@@ -21,7 +21,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const DOCS = path.join(ROOT, 'docs/Features/Admin-Panel');
+const DOCS = path.join(ROOT, '.tools/w/wekan.fi/docs/Features/Admin-Panel');
 const src = fs.readFileSync(path.join(ROOT, 'models/lib/adminUrls.js'), 'utf8');
 
 let passed = 0;
@@ -47,7 +47,7 @@ const PAGES = [
 test('every tab in the menu has a directory of its own', () => {
   for (const [, folder] of PAGES) {
     assert.ok(fs.existsSync(path.join(DOCS, folder)),
-      `docs/Features/Admin-Panel/${folder} is missing - the menu has that tab`);
+      `.tools/w/wekan.fi/docs/Features/Admin-Panel/${folder} is missing - the menu has that tab`);
     assert.ok(fs.existsSync(path.join(DOCS, folder, 'README.md')),
       `${folder} needs a README indexing its panes`);
   }

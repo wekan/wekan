@@ -4,7 +4,7 @@
 
 This change is limited to only Import/Export/Sync issues, while those are In Progress of being fixed.
 
-2023-11-21 xet7 closed 261 issues that are linked at https://github.com/wekan/wekan/wiki/Sync ,
+2023-11-21 xet7 closed 261 issues that are linked at https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync/ ,
 that is Roadmap of Import/Export/Sync in WeKan. It means, that those issues progress will be
 updated at that wiki page, when xet7 and other WeKan contributors fix those.
 Many of those issues are In Progress of being fixed and added.
@@ -33,7 +33,7 @@ Upcoming platform upgrades:
 
 Most Meteor WeKan features are listed here:
 
-https://github.com/wekan/wekan/wiki/Deep-Dive-Into-WeKan
+https://wekan.fi/docs/Design/Deep-Dive-Into-WeKan/
 
 Remaining features and all changes are listed here:
 

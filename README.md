@@ -26,7 +26,7 @@ that by providing one-click installation on various platforms.
 - WeKan ® has been [translated](https://app.transifex.com/wekan/) into 234 locale catalogs;
   234 have non-English text for over 90% of source keys. This measures text coverage,
   not translation quality; language review and remaining translations are ongoing.
-- [Databases](https://github.com/wekan/wekan/blob/main/docs/Databases/Supported.md):
+- [Databases](https://wekan.fi/docs/Databases/Supported/):
   - FerretDB v1 with SQLite, the default on every platform - bundle, Docker,
     Snap and Kubernetes - so no database server is needed.
   - FerretDB v1 versions that passed the WeKan database checks on December 9, 2026:
@@ -46,20 +46,20 @@ that by providing one-click installation on various platforms.
     - Turso Database: Go bindings `v0.8.4`, local database file.
     - DuckDB: Go driver `v2.20001.0`, local database file.
     - libSQL Server: `sqld 0.24.33`, official Docker image.
-  - [Amazon DocumentDB 8.0 via FerretDB v1](docs/Databases/Supported.md#amazon-documentdb-80)
+  - [Amazon DocumentDB 8.0 via FerretDB v1](https://wekan.fi/docs/Databases/Supported/#amazon-documentdb-80)
     is an external proxy option. Live WeKan validation remains open.
-  - [Azure Cosmos DB for MongoDB (RU)](docs/Databases/Supported.md#azure-cosmos-db-for-mongodb-ru)
+  - [Azure Cosmos DB for MongoDB (RU)](https://wekan.fi/docs/Databases/Supported/#azure-cosmos-db-for-mongodb-ru)
     has a direct connection example with polling. Live WeKan validation is pending.
   - Direct MongoDB 6, 7, 8 and 9 pass database checks. MongoDB refuses to start
-    on some Linux kernels from 6.19 to 7.0.13. See the [database matrix](docs/Databases/Supported.md).
-- [Features](https://github.com/wekan/wekan/tree/main/docs/Features):
+    on some Linux kernels from 6.19 to 7.0.13. See the [database matrix](https://wekan.fi/docs/Databases/Supported/).
+- [Features](https://wekan.fi/docs/Features/):
   - Real-time user interface
-  - [Help button](docs/Features/Help-Button.md): a ? at every feature place - board views, sidebar, Board and Member Settings,
+  - [Help button](https://wekan.fi/docs/Features/Help-Button/): a ? at every feature place - board views, sidebar, Board and Member Settings,
     card sections, Admin Panel panes - shows What is it? and How it works? in your own language
   - All Boards page, Drag drop reorder with one or Multi-Selection:
     - Board icons at Remaining, (Sub)Workspaces, Archive
     - Shared Templates: Boards, Lists, Cards
-    - Add Board / Import ([all import and export formats](docs/Features/Board-Sidebar/Board-Settings/Import-Export/External-Tools.md)):
+    - Add Board / Import ([all import and export formats](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/External-Tools/)):
       the tools are under the same headings as on the import page, a company's or a platform's products under its name
       - WeKan JSON and .zip
       - 37signals: Fizzy, Basecamp
@@ -76,7 +76,7 @@ that by providing one-click installation on various platforms.
       - Text and outlines: Markdown, Leo, OPML, Org mode
       - Mail, calendars, chats and notes, each into the view it fits: Mail (mbox, .eml), iCalendar, Slack, Mattermost,
         Telegram, WhatsApp, Discord, Rocket.Chat, Evernote
-      - [Website](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Website/README.md): WordPress (.xml, and Squarespace, Wix and others that write it),
+      - [Website](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/Website/): WordPress (.xml, and Squarespace, Wix and others that write it),
         WordPress REST API, Ghost, Blogger, Hugo / Jekyll / Eleventy / Astro (.zip of Markdown), HTML website and Medium (.zip), Substack
       - Fetched from the service's API with your credentials: Planka, KanbanFlow, Basecamp, Microsoft To Do, OneNote and Teams,
         Google Tasks and Keep
@@ -86,9 +86,9 @@ that by providing one-click installation on various platforms.
   - Change Color: Board theme and background image, Swimlane, List, Card
     - Overrides: 1 Admin Panel, 2 Board Settings, 3 Member Settings
   - Professional services (PSA), from the user menu:
-    - [Workload and capacity](docs/Features/Workload/README.md): each person's hours against their working time across boards,
+    - [Workload and capacity](https://wekan.fi/docs/Features/Workload/): each person's hours against their working time across boards,
       absences, public holidays, allocations, placeholders for roles, billable utilization against a target, skills and who could do the work
-    - [Budget and billing](docs/Features/Billing/README.md): rates and cost rates, budget against cost and forecast, margin and unbilled work,
+    - [Budget and billing](https://wekan.fi/docs/Features/Billing/): rates and cost rates, budget against cost and forecast, margin and unbilled work,
       time by day and its approval, expenses, fixed fees and monthly retainers, quotes, invoices of a period
       with VAT, payments and credit notes, as PDF, SVG, Excel, CSV and Peppol e-invoice, with the payment QR codes and
       bank barcodes of many countries, in each currency's own decimals
@@ -114,10 +114,10 @@ that by providing one-click installation on various platforms.
       - Card: Opened card popup of minicard
         - Attachments viewer for PDF and Office documents, and a slideshow that reads only what is on the screen -
           also of text, CSV, code, ZIP and tar listings, calendars, Outlook .msg and OpenDocument
-        - [Search inside attachments](docs/Features/Cards/Attachments/Attachment-Search-And-Integrity.md) with Filter,
+        - [Search inside attachments](https://wekan.fi/docs/Features/Cards/Attachments/Attachment-Search-And-Integrity/) with Filter,
           Search and Search All Boards; every attachment's SHA-256 is checked when it is read, with a warning in
           Admin Panel / Problems when a file changed behind WeKan's back
-        - The [card details width](docs/Features/Cards/Card-Details-Width.md) is remembered per user, and an admin
+        - The [card details width](https://wekan.fi/docs/Features/Cards/Card-Details-Width/) is remembered per user, and an admin
           sets the default as a percentage of the browser window
         - Kanban and Scrum flow fields: Blocked, Class of service, MoSCoW priority, WSJF score
       - List policies, Definition of Ready, commitment point, WIP limit per person,
@@ -135,8 +135,8 @@ that by providing one-click installation on various platforms.
         Throughput Run Chart, Due Date Performance
       - Overview: Statistics, Dashboard, Pulse, Workload, Distribution, Dependency Map, Activity Heatmap
       - Communication and code: Email, Chat, Version Control,
-        [Website](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Website/README.md): the board as a website, which a public board can show at its own address instead of the kanban,
-        [Shop](docs/Features/Board-Header/Board-Views/Shop.md): the products on the cards as a web shop - cart, checkout, orders as cards, Budget and billing's payment methods - which a public board can show instead of the kanban
+        [Website](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/Website/): the board as a website, which a public board can show at its own address instead of the kanban,
+        [Shop](https://wekan.fi/docs/Features/Board-Header/Board-Views/Shop/): the products on the cards as a web shop - cart, checkout, orders as cards, Budget and billing's payment methods - which a public board can show instead of the kanban
       - The charts and reports each have PDF and Excel export
    - Right Sidebar / Board Settings:
     - Rules: like IFTTT like Trello Butler
@@ -146,7 +146,7 @@ that by providing one-click installation on various platforms.
       - Import / Export IFTTT Rules; import n8n, Node-RED and Trello Butler; import / export Wrike workflows
      - Export board :
        - Select what to include: Card details, Board, Activities, Labels, People (Creator, Owner, Members, Assignees), Board Info (Board, List, Swimlane), Dates (Created, Received, Start, Due, End), Description, Custom Fields, Checklists, Subtasks, Comments, Attachments, Voting, Planning Poker, Stickers, Location (link to map based on coordinates), Dependencies, Sort, Scrum Settings
-      - Export to ([all formats](docs/Features/Board-Sidebar/Board-Settings/Import-Export/External-Tools.md)):
+      - Export to ([all formats](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/External-Tools/)):
         under the same headings as Import
        - WeKan: JSON with or without attachments, .zip with attachments; PDF, Excel, HTML, Calendar feed (iCal),
          Dependencies JSON/SVG, CSV , ; TSV
@@ -176,7 +176,7 @@ that by providing one-click installation on various platforms.
     - Settings
       - Version
       - Features: which features this WeKan offers, Card fields, Feature profiles,
-        [Turn off all webhooks](docs/Features/Admin-Panel/Settings/Turn-Off-All-Webhooks.md) at once: every webhook screen hidden,
+        [Turn off all webhooks](https://wekan.fi/docs/Features/Admin-Panel/Settings/Turn-Off-All-Webhooks/) at once: every webhook screen hidden,
         nothing sent and no webhook added or changed on the server, the saved ones kept
       - Appearance: What is shown/hidden, Whitelabeling
       - Announcement
@@ -184,14 +184,14 @@ that by providing one-click installation on various platforms.
       - Translation: Add custom translation strings
       - PWA
       - Global Webhooks
-      - Privacy and security: [Allowed addresses](docs/Features/Admin-Panel/Admin-Panel-Allowed-Addresses.md), the IPv4 and IPv6
+      - Privacy and security: [Allowed addresses](https://wekan.fi/docs/Features/Admin-Panel/Admin-Panel-Allowed-Addresses/), the IPv4 and IPv6
         addresses and ranges the Admin Panel and the admin REST API can be used from
   - People
     - Email, Notifications, Domains, Organizations, Teams, People
     - Locked Users, Roles, Shared Templates
     - Login, SAML, LDAP, OAuth2 login providers, Passwordless login
   - Cloud, only in a container started with the environment variable `CLOUD=<its domain>`: the
-    [Cloud Panel](docs/Features/Admin-Panel/Cloud-Panel.md). Its site administrators are the Cloud Admins - the first
+    [Cloud Panel](https://wekan.fi/docs/Features/Admin-Panel/Cloud-Panel/). Its site administrators are the Cloud Admins - the first
     registered user is one - and keep the customer domains, each with its own WeKan and MongoDB or sharing this WeKan,
     merge many WeKans into one, with CloudFlare DNS, Caddy routes, invoices, support tickets and chat on a support board per
     domain, and the addresses a Cloud Admin may sign in from. A customer signs in there with the password of their own
@@ -210,7 +210,7 @@ that by providing one-click installation on various platforms.
       - Security: shows any attempted attacks based on names from https://wekan.fi/hall-of-fame/ like built-in SIEM with country flag and city based of location of IP address based on location headers like CloudFlare etc
       - Impersonation
       - Performance, Speed, Tests, CPU usage, Instrumentation, Broken Cards, Files, Rules, Boards, Recovery, Offices, API, Database problems, Filesystem integrity
-      - [Webhooks](docs/Features/Admin-Panel/Problems/Webhooks.md): every webhook, its board or Global, the user who added it and what it sends, tokens hidden
+      - [Webhooks](https://wekan.fi/docs/Features/Admin-Panel/Problems/Webhooks/): every webhook, its board or Global, the user who added it and what it sends, tokens hidden
 - [Platforms](https://wekan.fi/install/):
   - Windows/Mac/Linux bundle .zip
   - Linux [Snap](https://snapcraft.io/wekan): Automatic updates
@@ -261,14 +261,14 @@ It's better than at chat where details get lost when chat scrolls up.
 
 ## Discussions
 
-[IRC](https://github.com/wekan/wekan/blob/main/docs/FAQ/IRC-FAQ.md)
+[IRC](https://wekan.fi/docs/FAQ/IRC-FAQ/)
 
 ## FAQ
 
 **NOTE**:
 
-- Please read the [FAQ](https://github.com/wekan/wekan/blob/main/docs/FAQ/FAQ.md) first
-- Please don't feed the [trolls](https://github.com/wekan/wekan/blob/main/docs/FAQ/FAQ.md#why-am-i-called-a-troll) and [spammers](https://github.com/wekan/wekan/blob/main/docs/FAQ/FAQ.md#why-am-i-called-a-spammer) that are mentioned in the FAQ :)
+- Please read the [FAQ](https://wekan.fi/docs/FAQ/FAQ/) first
+- Please don't feed the [trolls](https://wekan.fi/docs/FAQ/FAQ/#why-am-i-called-a-troll) and [spammers](https://wekan.fi/docs/FAQ/FAQ/#why-am-i-called-a-spammer) that are mentioned in the FAQ :)
 
 ## Requirements
 
@@ -281,15 +281,15 @@ It's better than at chat where details get lost when chat scrolls up.
   WeKan ® on Sandstorm is not usually affected by any Standalone WeKan ® (Snap/Docker/Source) security issues.
 - [Reporting all new bugs immediately](https://github.com/wekan/wekan/issues).
   New features and fixes are added to WeKan ® [many times a day](https://github.com/wekan/wekan/blob/main/CHANGELOG.md).
-- [Backups](https://github.com/wekan/wekan/blob/main/docs/Backup/Backup.md) of WeKan ® database once a day minimum.
-  Bugs, updates, users deleting list or card, harddrive full, harddrive crash etc can eat your data. Use the [Undo / Redo](docs/Features/Undo/README.md) controls for changes that have a history record.
+- [Backups](https://wekan.fi/docs/Backup/Backup/) of WeKan ® database once a day minimum.
+  Bugs, updates, users deleting list or card, harddrive full, harddrive crash etc can eat your data. Use the [Undo / Redo](https://wekan.fi/docs/Features/Undo/) controls for changes that have a history record.
   Some bugs can cause WeKan ® board to not load at all, requiring manual fixing of database content.
 
 ## Roadmap and Demo
 
 [Roadmap](https://boards.wekan.team/b/D2SzJKZDS4Z48yeQH/wekan-r-open-source-kanban-board-with-mit-license) - Public read-only board at WeKan ® demo.
 
-[Developer Documentation](https://github.com/wekan/wekan/blob/main/docs/DeveloperDocs/Developer-Documentation.md)
+[Developer Documentation](https://wekan.fi/docs/DeveloperDocs/Developer-Documentation/)
 
 - There are many companies and individuals contributing code to WeKan ®, to add features and bugfixes
   [many times a day](https://github.com/wekan/wekan/blob/main/CHANGELOG.md).
@@ -304,9 +304,9 @@ By working directly with WeKan ® you get the benefit of active maintenance and 
 The main branch uses Meteor 3.x with Node.js 26.x.
 See [CHANGELOG.md](https://github.com/wekan/wekan/blob/main/CHANGELOG.md) for the latest runtime updates.
 
-To contribute, [create a fork](https://github.com/wekan/wekan/blob/main/docs/DeveloperDocs/Build-and-Create-Pull-Request.md#2-create-fork-of-httpsgithubcomwekanwekan-at-github-web-page) and run `./build.sh` (or `./build.bat` on Windows) as detailed [here](https://github.com/wekan/wekan/blob/main/docs/DeveloperDocs/Build-and-Create-Pull-Request.md#3-install-dependencies-build-wekan-and-run-the-dev-server). Once you're ready, please test your code and [submit a pull request (PR)](https://github.com/wekan/wekan/blob/main/docs/DeveloperDocs/Build-and-Create-Pull-Request.md#7-test).
+To contribute, [create a fork](https://wekan.fi/docs/DeveloperDocs/Build-and-Create-Pull-Request/#2-click-create-fork-at-httpsgithubcomwekanwekan-webpage) and run `./build.sh` (or `./build.bat` on Windows) as detailed [here](https://wekan.fi/docs/DeveloperDocs/Build-and-Create-Pull-Request/#3-install-dependencies-build-wekan-and-run-the-dev-server). Once you're ready, please test your code and [submit a pull request (PR)](https://wekan.fi/docs/DeveloperDocs/Build-and-Create-Pull-Request/#5-if-it-works-create-pull-request).
 
-Please refer to the [developer documentation](https://github.com/wekan/wekan/blob/main/docs/DeveloperDocs/Developer-Documentation.md) for more information.
+Please refer to the [developer documentation](https://wekan.fi/docs/DeveloperDocs/Developer-Documentation/) for more information.
 
 ## First-Time Setup for Development
 

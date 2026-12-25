@@ -205,7 +205,7 @@ ENV \
 
 #---------------------------------------------
 # == at docker-compose.yml: AUTOLOGIN WITH OIDC/OAUTH2 ====
-# https://github.com/wekan/wekan/wiki/autologin
+# https://wekan.fi/docs/Features/Login-Page/autologin/
 #- OIDC_REDIRECTION_ENABLED=true
 #---------------------------------------------------------------------
 

@@ -1020,7 +1020,7 @@ test('single-file staging retries a published bundle download and reports failur
 });
 
 test('the docs say what is extracted, where wekan-files is, and what each menu entry does', () => {
-  const doc = read('docs/Platforms/Single-File.md');
+  const doc = read('.tools/w/wekan.fi/docs/Platforms/Single-File.md');
   for (const want of ['wekan-files/attachments', 'wekan-files/db', 'wekan-files/bin', 'wekan-files/backup', 'WRITABLE_PATH',
     'libatomic', 'Update to the newest version', 'Run automatically at boot', 'codesign']) {
     assert.ok(doc.includes(want), want);

@@ -578,7 +578,7 @@ jobs:
       only: ${{ needs.plan.outputs.bsd }}
 
   # A single file per platform, for every platform whose bundle the release
-  # has and whose single file it does not (docs/Platforms/Single-File.md).
+  # has and whose single file it does not (https://wekan.fi/docs/Platforms/Single-File/).
   # The inventory requires both halves of a published single file or checksum.
   # Wait for the bundle recovery jobs to publish their ZIPs.
   single-file:

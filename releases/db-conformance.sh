@@ -49,9 +49,9 @@
 # writes.
 #
 # WEKAN_DB_SUITE=speedtest runs the SPEED TEST instead of the query catalogue -
-# docs/Databases/FerretDB/1/SpeedTest/README.md - through these same databases,
+# .tools/w/wekan.fi/docs/Databases/FerretDB/1/SpeedTest/README.md - through these same databases,
 # started the same way, and writes its Results.md. ./build.sh -> Tests -> Database
-# speed test, and docs/Databases/FerretDB/1/SpeedTest/speedtest.sh, set it.
+# speed test, and .tools/w/wekan.fi/docs/Databases/FerretDB/1/SpeedTest/speedtest.sh, set it.
 
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/tools-env.sh"   # temporary files and downloads go to .tools/tmp
@@ -500,7 +500,7 @@ run_suite() {
   if [[ "$SUITE" == quick-* ]]; then
     node tests/dbConformance/quick.cjs "$SUITE" "$LOGDIR" "$uri" "$label" "$engine"
   elif [ "$SUITE" = speedtest ]; then
-    node docs/Databases/FerretDB/1/SpeedTest/run.cjs --uri "$uri" --label "$label" \
+    node .tools/w/wekan.fi/docs/Databases/FerretDB/1/SpeedTest/run.cjs --uri "$uri" --label "$label" \
       --engine "$engine" --out "$LOGDIR"
   else
     node tests/dbConformance/run.cjs --uri "$uri" --label "$label" --out "$LOGDIR"
@@ -512,8 +512,8 @@ compare_suite() {
     quick-check) return 0 ;;
   esac
   if [ "$SUITE" = speedtest ]; then
-    node docs/Databases/FerretDB/1/SpeedTest/report.cjs --dir "$LOGDIR" \
-      --results "${WEKAN_SPEEDTEST_RESULTS:-docs/Databases/FerretDB/1/SpeedTest/Results.md}"
+    node .tools/w/wekan.fi/docs/Databases/FerretDB/1/SpeedTest/report.cjs --dir "$LOGDIR" \
+      --results "${WEKAN_SPEEDTEST_RESULTS:-.tools/w/wekan.fi/docs/Databases/FerretDB/1/SpeedTest/Results.md}"
   else
     node tests/dbConformance/compare.cjs --dir "$LOGDIR" --reference sqlite
   fi
@@ -1154,7 +1154,7 @@ if [[ "$SUITE" == quick-* ]]; then
 elif [ "$SUITE" = speedtest ]; then
   echo "  speedtest-<backend>.json      each backend's timings and answer fingerprints"
   echo "  $PREFIX-<backend>.log    that backend's database + FerretDB output"
-  echo "  ${WEKAN_SPEEDTEST_RESULTS:-docs/Databases/FerretDB/1/SpeedTest/Results.md}"
+  echo "  ${WEKAN_SPEEDTEST_RESULTS:-.tools/w/wekan.fi/docs/Databases/FerretDB/1/SpeedTest/Results.md}"
 else
   echo "  db-conformance-<backend>.json   what each backend answered"
   echo "  db-conformance-<backend>.log    that backend's database + FerretDB output"

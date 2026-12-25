@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 
 const source = fs.readFileSync(
-  path.join(__dirname, '..', 'docs/Platforms/Webserver/Apache.md'),
+  path.join(__dirname, '..', '.tools/w/wekan.fi/docs/Platforms/Webserver/Apache.md'),
   'utf8',
 );
 

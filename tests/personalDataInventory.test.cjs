@@ -220,7 +220,7 @@ const KNOWN_WP4_GAPS = [];
     ]), ['a']);
   });
 
-  test('docs/Compliance/Data-Inventory.md is exactly what data-inventory.mjs writes', async () => {
+  test('.tools/w/wekan.fi/docs/Compliance/Data-Inventory.md is exactly what data-inventory.mjs writes', async () => {
     const gen = await import(path.join(ROOT, 'releases/compliance/data-inventory.mjs'));
     const have = fs.readFileSync(path.join(ROOT, gen.DOC), 'utf8');
     assert.strictEqual(have, gen.dataInventoryMarkdown(), 'run node releases/compliance/data-inventory.mjs');

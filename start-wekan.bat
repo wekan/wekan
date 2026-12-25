@@ -15,7 +15,7 @@ REM # wget -c https://fastdl.mongodb.org/tools/db/mongodb-database-tools-windows
 REM #7z x mongodb-database-tools-windows-x86_64-100.17.0.zip
 REM # move mongodb-database-tools-windows-x86_64-100.17.0\bin\mongosh.exe .
 REM # ------------------- HOWTO ---------------------
-REM # https://github.com/wekan/wekan/wiki/Offline
+REM # https://wekan.fi/docs/Platforms/Propietary/OS/Windows/Offline/
 REM # ------------------- LOCAL MONGODB SETTINGS (RUN SEPARATELY) -------------------
 REM # This script starts only Wekan app. Start local mongod with these settings:
 REM # mongod --storageEngine wiredTiger --wiredTigerCacheSizeGB 32 ^
@@ -105,7 +105,7 @@ REM #------------------- REQUIRED SETTINGS END ----------------------
 
 REM #-------------------- OPTIONAL SETTINGS START -------------------
 REM # If at public Internet, required different settings:
-REM # - For ROOT_URL: https://github.com/wekan/wekan/wiki/Settings
+REM # - For ROOT_URL: https://wekan.fi/docs/Platforms/Webserver/Settings/
 REM # - For SSL/TLS, also at above wiki right menu: config for Caddy/Nginx/Apache
 
 REM ------------------------------------------------------------
@@ -126,7 +126,7 @@ REM # S3_SECRET_KEY_FILE : a file holding S3_SECRET_KEY, the S3 secret access ke
 REM # example : SET S3_SECRET_KEY_FILE=C:\secrets\s3_secret_key.txt
 REM SET S3_SECRET_KEY_FILE=
 
-REM # https://github.com/wekan/wekan/wiki/Troubleshooting-Mail
+REM # https://wekan.fi/docs/Features/Email/Troubleshooting-Mail/
 REM # In Admin Panel / People / Email, enable "Enable below email settings"
 REM # to reveal additional email sending options below the checkbox.
 REM SET MAIL_URL=smtps://username:password@email-smtp.eu-west-1.amazonaws.com:587/
@@ -238,11 +238,11 @@ REM # example: - MATOMO_ADDRESS=https://example.com/matomo
 REM SET MATOMO_ADDRESS=
 
 REM # ==== METRICS ALLOWED IP ADDRESSES ====
-REM # https://github.com/wekan/wekan/wiki/Metrics
+REM # https://wekan.fi/docs/Features/Metrics/
 REM SET METRICS_ALLOWED_IP_ADDRESSES=192.168.0.100,192.168.0.200
 
 REM # ==== ADMIN PANEL ALLOWED IP ADDRESSES ====
-REM # https://github.com/wekan/wekan/blob/main/docs/Features/Admin-Panel/Admin-Panel-Allowed-Addresses.md
+REM # https://wekan.fi/docs/Features/Admin-Panel/Admin-Panel-Allowed-Addresses/
 REM # The IPv4 and IPv6 addresses and CIDR ranges the Admin Panel and the admin
 REM # REST API can be used from. Set here, it wins over the Admin Panel list.
 REM # any = no restriction, the way back in after a list that locked you out.
@@ -275,7 +275,7 @@ REM SET WEBHOOKS_ATTRIBUTES=
 REM ------------------------------------------------------------
 
 REM ## ==== AUTOLOGIN WITH OIDC/OAUTH2 ====
-REM ## https://github.com/wekan/wekan/wiki/autologin
+REM ## https://wekan.fi/docs/Features/Login-Page/autologin/
 REM # SET OIDC_REDIRECTION_ENABLED=true
 REM ## OIDC RP-initiated logout endpoint (end_session_endpoint). When set, "Log Out"
 REM ## ends the identity provider session and returns the user to Wekan (ROOT_URL)
@@ -292,7 +292,7 @@ REM SET ORACLE_OIM_ENABLED=true
 REM ------------------------------------------------------------
 
 REM ## ==== OAUTH2 AZURE ====
-REM ## https://github.com/wekan/wekan/wiki/Azure
+REM ## https://wekan.fi/docs/Features/Login-Page/Azure/
 REM ## 1) Register the application with Azure. Make sure you capture
 REM ##    the application ID as well as generate a secret key.
 REM ## 2) Configure the environment variables. This differs slightly
@@ -364,7 +364,7 @@ REM SET OAUTH2_EMAIL_MAP=email
 REM ------------------------------------------------------------
 
 REM ## ==== OAUTH2 KEYCLOAK ====
-REM ## https://github.com/wekan/wekan/wiki/Keycloak  <== MAPPING INFO, REQUIRED
+REM ## https://wekan.fi/docs/Features/Login-Page/Keycloak/  <== MAPPING INFO, REQUIRED
 REM SET OAUTH2_ENABLED=true
 REM ## OAuth2 login style: redirect (default) or popup.
 REM SET OAUTH2_LOGIN_STYLE=redirect
@@ -383,10 +383,10 @@ REM ------------------------------------------------------------
 
 REM ## ==== OAUTH2 DOORKEEPER ====
 REM ## https://github.com/wekan/wekan/issues/1874
-REM ## https://github.com/wekan/wekan/wiki/OAuth2
+REM ## https://wekan.fi/docs/Features/Login-Page/OAuth2/
 REM ## Enable the OAuth2 connection
 REM SET OAUTH2_ENABLED=true
-REM ## OAuth2 docs: https://github.com/wekan/wekan/wiki/OAuth2
+REM ## OAuth2 docs: https://wekan.fi/docs/Features/Login-Page/OAuth2/
 REM ## OAuth2 login style: redirect (default) or popup.
 REM SET OAUTH2_LOGIN_STYLE=redirect
 REM ## OAuth2 Client ID.
@@ -417,7 +417,7 @@ REM # SET OAUTH2_EMAIL_MAP=
 REM ------------------------------------------------------------
 
 REM # Enable the OAuth2 connection
-REM # OAuth2 docs: https://github.com/wekan/wekan/wiki/OAuth2
+REM # OAuth2 docs: https://wekan.fi/docs/Features/Login-Page/OAuth2/
 REM # example: OAUTH2_ENABLED=true
 REM SET OAUTH2_ENABLED=false
 
@@ -492,7 +492,7 @@ REM SET OAUTH2_EMAIL_MAP=
 REM ------------------------------------------------------------
 
 REM ## ==== LDAP: UNCOMMENT ALL TO ENABLE LDAP ====
-REM ## https://github.com/wekan/wekan/wiki/LDAP
+REM ## https://wekan.fi/docs/Features/Login-Page/LDAP/
 REM ## Note: Do not add single quotes '' to variables. Having spaces still works without quotes where required.
 
 REM # The default authentication method used if a user does not exist to create and authenticate. Can be set as ldap.
@@ -947,13 +947,13 @@ REM SET ATTACHMENTS_PURGE_DELETED_AFTER_DAYS=30
 REM SET ATTACHMENTS_RETENTION_DRY_RUN=true
 REM SET ATTACHMENTS_RETENTION_MAX_PER_RUN=1000
 
-REM ## https://github.com/wekan/wekan/wiki/CAS
+REM ## https://wekan.fi/docs/Features/Login-Page/CAS/
 REM SET CAS_ENABLED=true
 REM SET CAS_BASE_URL=https://cas.example.com/cas
 REM SET CAS_LOGIN_URL=https://cas.example.com/login
 REM SET CAS_VALIDATE_URL=https://cas.example.com/cas/p3/serviceValidate
 
-REM ## https://github.com/wekan/wekan/wiki/SAML
+REM ## https://wekan.fi/docs/Features/Login-Page/SAML/
 REM SET SAML_ENABLED=true
 REM SET SAML_PROVIDER=
 REM SET SAML_ENTRYPOINT=
@@ -1039,7 +1039,7 @@ REM # PASSWORDLESS_ENABLED : email a one-time sign-in code instead of asking a
 REM # password. Needs MAIL_URL. Also switchable in Admin Panel / People / Login.
 REM SET PASSWORDLESS_ENABLED=true
 
-REM # Wait spinner to use https://github.com/wekan/wekan/wiki/Wait-Spinners
+REM # Wait spinner to use https://wekan.fi/docs/Features/Troubleshooting/Wait-Spinners/
 REM SET WAIT_SPINNER=Bounce
 
 REM # https://github.com/wekan/wekan/issues/3585#issuecomment-1021522132

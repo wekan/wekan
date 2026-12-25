@@ -26,7 +26,12 @@ const test = (name, fn) => { fn(); passed += 1; console.log(`ok - ${name}`); };
 
 // ---- where the Caddyfiles are ----------------------------------------------
 
-const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT }).toString().split('\0').filter(Boolean);
+const website = '.tools/w/wekan.fi';
+const tracked = [
+  ...execFileSync('git', ['ls-files', '-z', '--', '.', ':!docs'], { cwd: ROOT }).toString().split('\0').filter(Boolean),
+  ...execFileSync('git', ['ls-files', '-z', 'docs'], { cwd: path.join(ROOT, website) })
+    .toString().split('\0').filter(Boolean).map(file => website + '/' + file),
+];
 
 // A directive only Caddy configures, so a block with one of these and a site
 // block is a Caddyfile (and not nginx, Apache or a shell script).
@@ -97,8 +102,8 @@ const V1 = [
 
 test('the scan finds the Caddyfiles it is meant to guard', () => {
   const where = examples.map(e => e.where);
-  for (const expected of ['docs/Platforms/FOSS/Container/Snap/Install.md', 'docs/Platforms/Webserver/Caddy.md',
-    'docs/Platforms/Webserver/Local-self-signed-TLS.md', 'docs/Platforms/FOSS/Container/Docker/Meteor3/caddy/Caddyfile',
+  for (const expected of ['.tools/w/wekan.fi/docs/Platforms/FOSS/Container/Snap/Install.md', '.tools/w/wekan.fi/docs/Platforms/Webserver/Caddy.md',
+    '.tools/w/wekan.fi/docs/Platforms/Webserver/Local-self-signed-TLS.md', '.tools/w/wekan.fi/docs/Platforms/FOSS/Container/Docker/Meteor3/caddy/Caddyfile',
     'snap-src/Caddyfile:1']) {
     assert.ok(where.some(w => w.startsWith(expected)), `${expected} has a Caddyfile`);
   }
@@ -115,7 +120,7 @@ test('negative: no Caddyfile example uses Caddy v1 syntax', () => {
 
 test('negative: no Caddy 1 command line or installer is documented', () => {
   const offenders = [];
-  for (const rel of tracked.filter(f => /^docs\/.*\.md$/.test(f))) {
+  for (const rel of tracked.filter(f => /^\.tools\/w\/wekan\.fi\/docs\/.*\.md$/.test(f))) {
     const text = fs.readFileSync(path.join(ROOT, rel), 'utf8');
     if (/caddy\S*\s+-conf=|getcaddy\.com/.test(text)) offenders.push(rel);
   }
@@ -138,7 +143,7 @@ test('the snap templates proxy to where WeKan listens, from the snap settings', 
 
 test('WeKan proxy templates bound retries and limit replay to reads', () => {
   for (const text of [templateUncommented(), snapcraftTemplate(),
-    fs.readFileSync(path.join(ROOT, 'docs/Platforms/FOSS/Container/Docker/Meteor3/caddy/Caddyfile'), 'utf8')]) {
+    fs.readFileSync(path.join(ROOT, '.tools/w/wekan.fi/docs/Platforms/FOSS/Container/Docker/Meteor3/caddy/Caddyfile'), 'utf8')]) {
     const proxies = text.split(/reverse_proxy (?:localhost:|127\.0\.0\.1:)(?!81 )/).slice(1);
     assert.ok(proxies.length);
     for (const proxy of proxies) {

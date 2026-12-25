@@ -127,7 +127,7 @@
       # If ROOT_URL is not correct, these do not work: translations, uploading attachments.
       export ROOT_URL=${ROOT_URL:-http://localhost:2000}
       # If at public Internet, required different SSL/TLS settings:
-      # - https://github.com/wekan/wekan/wiki/Settings
+      # - https://wekan.fi/docs/Platforms/Webserver/Settings/
       # - Also at wiki: SSL/TLS config for Caddy/Nginx/Apache
       #-----------------------------------------------------------------
       # Must change to YOUR-PORT-NUMBER:
@@ -136,7 +136,7 @@
       #
       #-------------------- OPTIONAL SETTINGS START --------------------
       # If at public Internet, required different settings:
-      # - For ROOT_URL: https://github.com/wekan/wekan/wiki/Settings
+      # - For ROOT_URL: https://wekan.fi/docs/Platforms/Webserver/Settings/
       # - For SSL/TLS, also at above wiki right menu: config for Caddy/Nginx/Apache
       #-----------------------------------------------------------------
       # Debug OIDC OAuth2 etc.
@@ -153,7 +153,7 @@
       # example : export S3_SECRET_KEY_FILE=/run/secrets/s3_secret_key
       #export S3_SECRET_KEY_FILE=
       #-----------------------------------------------------------------
-      # https://github.com/wekan/wekan/wiki/Troubleshooting-Mail
+      # https://wekan.fi/docs/Features/Email/Troubleshooting-Mail/
       # https://github.com/wekan/wekan-mongodb/blob/master/docker-compose.yml
       # In Admin Panel / People / Email, enable "Enable below email settings"
       # to reveal additional email sending options below the checkbox.
@@ -367,11 +367,11 @@
       #export MATOMO_WITH_USERNAME='false'
       #---------------------------------------------
       # ==== METRICS ALLOWED IP ADDRESSES ====
-      # https://github.com/wekan/wekan/wiki/Metrics
+      # https://wekan.fi/docs/Features/Metrics/
       #export METRICS_ALLOWED_IP_ADDRESSES=192.168.0.100,192.168.0.200
       #---------------------------------------------
       # ==== ADMIN PANEL ALLOWED IP ADDRESSES ====
-      # https://github.com/wekan/wekan/blob/main/docs/Features/Admin-Panel/Admin-Panel-Allowed-Addresses.md
+      # https://wekan.fi/docs/Features/Admin-Panel/Admin-Panel-Allowed-Addresses/
       # The IPv4 and IPv6 addresses and CIDR ranges the Admin Panel and the admin
       # REST API can be used from. Set here, it wins over the Admin Panel list.
       # any = no restriction, the way back in after a list that locked you out.
@@ -390,7 +390,7 @@
       export WEBHOOKS_ATTRIBUTES=''
       #---------------------------------------------
       # ==== AUTOLOGIN WITH OIDC/OAUTH2 ====
-      # https://github.com/wekan/wekan/wiki/autologin
+      # https://wekan.fi/docs/Features/Login-Page/autologin/
       #export OIDC_REDIRECTION_ENABLED=true
       # OIDC RP-initiated logout endpoint (end_session_endpoint). When set, "Log Out"
       # ends the identity provider session and returns the user to Wekan (ROOT_URL)
@@ -403,7 +403,7 @@
       #export ORACLE_OIM_ENABLED=true
       #---------------------------------------------
       # ==== OAUTH2 AZURE ====
-      # https://github.com/wekan/wekan/wiki/Azure
+      # https://wekan.fi/docs/Features/Login-Page/Azure/
       # 1) Register the application with Azure. Make sure you capture
       #    the application ID as well as generate a secret key.
       # 2) Configure the environment variables. This differs slightly
@@ -436,7 +436,7 @@
       # admins. Empty = off.
       #export OAUTH2_ADMIN_GROUPS=
       #
-      # OAuth2 docs: https://github.com/wekan/wekan/wiki/OAuth2
+      # OAuth2 docs: https://wekan.fi/docs/Features/Login-Page/OAuth2/
       # OAuth2 login style: redirect (default) or popup.
       #export OAUTH2_LOGIN_STYLE=redirect
       #
@@ -466,7 +466,7 @@
       #export OAUTH2_EMAIL_MAP=email
       #-----------------------------------------------------------------
       # ==== OAUTH2 KEYCLOAK ====
-      # https://github.com/wekan/wekan/wiki/Keycloak  <== MAPPING INFO, REQUIRED
+      # https://wekan.fi/docs/Features/Login-Page/Keycloak/  <== MAPPING INFO, REQUIRED
       #export OAUTH2_ENABLED=true
       # OAuth2 login style: redirect (default) or popup.
       #export OAUTH2_LOGIN_STYLE=redirect
@@ -482,9 +482,9 @@
       #export OAUTH2_FULLNAME_MAP=name
       #-----------------------------------------------------------------
       # ==== OAUTH2 DOORKEEPER ====
-      # OAuth2 docs: https://github.com/wekan/wekan/wiki/OAuth2
+      # OAuth2 docs: https://wekan.fi/docs/Features/Login-Page/OAuth2/
       # https://github.com/wekan/wekan/issues/1874
-      # https://github.com/wekan/wekan/wiki/OAuth2
+      # https://wekan.fi/docs/Features/Login-Page/OAuth2/
       # Enable the OAuth2 connection
       #export OAUTH2_ENABLED=true
       #

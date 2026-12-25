@@ -381,7 +381,7 @@ function test(name, fn) { tests.push([name, fn]); }
   });
 
   test('the design doc names every excluded package and the size result', () => {
-    const doc = read('docs/Platforms/FOSS/Container/Sandstorm/Smaller-wekan-spk.md');
+    const doc = read('.tools/w/wekan.fi/docs/Platforms/FOSS/Container/Sandstorm/Smaller-wekan-spk.md');
     for (const name of EXCLUDED) assert.ok(doc.includes(`\`${name}\``), `${name} missing from the doc`);
     assert.match(doc, /ferretdb_no_mysql/);
     assert.match(doc, /wekan-12\.63-sandstorm\.spk/);

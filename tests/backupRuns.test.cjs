@@ -205,7 +205,7 @@ test('a failed or overdue backup is a problem on Problems / Summary', () => {
 test('BACKUP_KEEP_DAYS is documented in the compose files, start scripts and snap config', () => {
   const files = fs.readdirSync(path.join(__dirname, '..'))
     .filter(f => /^docker-compose.*\.yml$/.test(f) && read(f).includes('USERS_DISABLE_INACTIVE_AFTER_DAYS'));
-  for (const f of [...files, 'start-wekan.sh', 'start-wekan.bat', 'snap-src/bin/config', 'docs/Backup/Backup.md']) {
+  for (const f of [...files, 'start-wekan.sh', 'start-wekan.bat', 'snap-src/bin/config', '.tools/w/wekan.fi/docs/Backup/Backup.md']) {
     assert.ok(read(f).includes('BACKUP_KEEP_DAYS'), `${f} lacks BACKUP_KEEP_DAYS`);
   }
 });

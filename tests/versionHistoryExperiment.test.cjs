@@ -12,7 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const DIR = path.join(__dirname, '..', 'docs/Databases/FerretDB/1/VersionHistory');
+const DIR = path.join(__dirname, '..', '.tools/w/wekan.fi/docs/Databases/FerretDB/1/VersionHistory');
 const read = f => fs.readFileSync(path.join(DIR, f), 'utf8');
 let passed = 0;
 function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
