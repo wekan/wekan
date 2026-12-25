@@ -12,6 +12,13 @@
     "Related files": "関連ファイル",
     "Who sees it": "閲覧できるユーザー",
     "WIP Limits": "仕掛かり作業の上限（WIP制限）",
-    "Cards and minicards": "カードとミニカード"
+    "Cards and minicards": "カードとミニカード",
+    "Right sidebar": "右サイドバー",
+    "Board members": "ボードのメンバー",
+    "Card members": "カードのメンバー",
+    "Members and permissions": "メンバーと権限"
+  },
+  "/docs/Features/Features/": {
+    "and": "および"
   }
 }

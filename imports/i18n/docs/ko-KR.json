@@ -12,6 +12,13 @@
     "Related files": "관련 파일",
     "Who sees it": "볼 수 있는 사용자",
     "WIP Limits": "진행 중인 작업 수 제한(WIP)",
-    "Cards and minicards": "카드 및 미니 카드"
+    "Cards and minicards": "카드 및 미니 카드",
+    "Right sidebar": "오른쪽 사이드바",
+    "Board members": "보드 구성원",
+    "Card members": "카드 구성원",
+    "Members and permissions": "구성원 및 권한"
+  },
+  "/docs/Features/Features/": {
+    "and": "및"
   }
 }

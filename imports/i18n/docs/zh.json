@@ -12,6 +12,13 @@
     "Related files": "相关文件",
     "Who sees it": "谁可以查看",
     "WIP Limits": "在制品数量限制（WIP）",
-    "Cards and minicards": "卡片和迷你卡片"
+    "Cards and minicards": "卡片和迷你卡片",
+    "Right sidebar": "右侧栏",
+    "Board members": "看板成员",
+    "Card members": "卡片成员",
+    "Members and permissions": "成员与权限"
+  },
+  "/docs/Features/Features/": {
+    "and": "和"
   }
 }
