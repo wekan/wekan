@@ -98,6 +98,24 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The **WeKan website** now builds its installation guide
+from Markdown. Release updates keep the guide and the version manifest
+in sync.
+
+This release updates the following release tools:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d5fc0ed0365e25437d7c7cd82fc6324c307086a9">Update the Markdown installation guide during releases</a>. Thanks to xet7.</summary>
+
+Both release paths update the version block and download links in
+`install/index.md`. GitHub Pages builds the HTML at the existing
+[installation address](https://wekan.fi/install/). Tests check that the
+Markdown header survives and the displayed versions match `version.txt`.
+
+</details>
+
 # v13.89 2026-12-25 WeKan ® release
 
 **In short:** Each **Bun** target now publishes its tested files as soon as

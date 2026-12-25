@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The **WeKan website** now builds its installation guide
+from Markdown. Release updates keep the guide and the version manifest
+in sync.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.89 2026-12-25 WeKan ® release
 
 Each **Bun** target now publishes its tested files as soon as
