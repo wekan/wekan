@@ -32,14 +32,19 @@ name="WeKan-${version}-mac-${arch}"
 scratch="$(mktemp -d "$TMPDIR/wekan-mac-dmg.XXXXXX")"
 volume="$scratch/volume"
 mounted=false
+# Use the full retry budget before conversion. Previously three more attempts
+# ran only in the EXIT trap, where a successful eject could not save the DMG.
+detach_attempts=0
 # Disk Arbitration can finish detaching after hdiutil reports a timeout.
 # Confirm the image is gone before converting it or deleting the scratch tree.
 detach_volume() {
-  local attempt target="$volume" device
-  for attempt in 1 2 3; do
+  local target="$volume" device
+  while [ "$detach_attempts" -lt 6 ]; do
+    detach_attempts=$((detach_attempts + 1))
     if hdiutil detach "$target"; then
       return 0
     fi
+    echo "DMG detach attempt $detach_attempts/6 failed for $target; checking image state" >&2
     sleep 2
     # A timeout can unmount HFS+ but leave the backing disk attached.
     # Resolve the current whole device from this image before retrying.

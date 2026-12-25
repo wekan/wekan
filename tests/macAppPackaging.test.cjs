@@ -49,7 +49,7 @@ test('DMG cleanup handles delayed detach and preserves busy or unknown mounts', 
   const pack = read('releases/mac/package-app.sh');
   const cleanup = pack.slice(pack.indexOf('volume="$scratch/volume"'), pack.indexOf('app="$scratch/layout/WeKan.app"'));
   const copy = pack.slice(pack.indexOf('size_kib='), pack.indexOf('hdiutil verify'));
-  for (const mode of ['failed-copy', 'busy', 'delayed', 'unmounted', 'retry', 'unknown']) {
+  for (const mode of ['failed-copy', 'busy', 'delayed', 'unmounted', 'retry', 'late-eject', 'unknown']) {
     const scratch = mkdtempSync(path.join(require('node:os').tmpdir(), 'mac-image-'));
     try {
       const result = spawnSync('bash', ['-c', `
@@ -65,7 +65,7 @@ test('DMG cleanup handles delayed detach and preserves busy or unknown mounts', 
             [ "$mode" != unknown ] || return 1
             if [ "$mode" = delayed ]; then
               echo '<plist><dict><key>images</key><array/></dict></plist>'
-            elif [ "$mode" = unmounted ]; then
+            elif [ "$mode" = unmounted ] || { [ "$mode" = late-eject ] && [ "$attempts" -ne 3 ]; }; then
               echo "<plist><dict><key>images</key><array><dict><key>image-path</key><string>$scratch/writable.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk42</string></dict></array></dict></array></dict></plist>"
             else
               echo "<plist><dict><key>images</key><array><dict><key>image-path</key><string>$scratch/writable.dmg</string></dict></array></dict></plist>"
@@ -75,6 +75,13 @@ test('DMG cleanup handles delayed detach and preserves busy or unknown mounts', 
           echo "$1"
           if [ "$1" = detach ]; then
             attempts=$((attempts + 1))
+            # v13.90 Intel runner: three timeouts, then an absent mount
+            # point, then successful ejection of the backing device.
+            if [ "$mode" = late-eject ]; then
+              echo "target=$2"
+              [ "$attempts" -ge 5 ] && [ "$2" = /dev/disk42 ]
+              return
+            fi
             if [ "$mode" = unmounted ]; then test "$2" = /dev/disk42; return; fi
             test "$2" = "$scratch/volume" || return 1
             [ "$mode" = failed-copy ] || { [ "$mode" = retry ] && [ "$attempts" -gt 1 ]; }
@@ -84,11 +91,17 @@ test('DMG cleanup handles delayed detach and preserves busy or unknown mounts', 
         ${cleanup}
         ${copy}
       `], { encoding: 'utf8', env: { ...process.env, TEST_SCRATCH: scratch, TEST_MODE: mode } });
-      const success = ['delayed', 'retry', 'unmounted'].includes(mode);
+      const success = ['delayed', 'retry', 'unmounted', 'late-eject'].includes(mode);
       assert.equal(result.status === 0, success, mode + result.stderr);
       assert.equal(result.stdout.includes('convert'), success, mode);
       assert.equal(result.stdout.split('detach').length - 1,
-        mode === 'retry' || mode === 'unmounted' ? 2 : mode === 'busy' || mode === 'unknown' ? 6 : 1, mode);
+        ({ retry: 2, unmounted: 2, 'late-eject': 5, busy: 6, unknown: 6 })[mode] || 1, mode);
+      if (mode === 'late-eject') {
+        const targets = result.stdout.split('\n').filter(line => line.startsWith('target='));
+        const volume = 'target=' + scratch + '/volume';
+        const disk = 'target=/dev/disk42';
+        assert.deepEqual(targets, [volume, disk, disk, volume, disk]);
+      }
       assert.equal(existsSync(scratch), mode === 'busy' || mode === 'unknown', mode);
     } finally {
       rmSync(scratch, { recursive: true, force: true });
