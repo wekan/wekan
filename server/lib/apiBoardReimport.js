@@ -87,7 +87,11 @@ export async function loadApiBoard(creator, data) {
   const placeholders = await Meteor.users.find({ _id: { $in: members.map(m => m.userId) },
     importedFrom: type, authenticationMethod: 'imported' }, { fields: { importUsernames: 1 } }).fetchAsync();
   for (const user of placeholders) {
-    for (const name of user.importUsernames || []) if (!creator.members[name]) creator.members[name] = user._id;
+    for (const name of user.importUsernames || []) {
+      if (creator.membersMode === 'username') {
+        (creator.previousPlaceholders ||= new Map()).set(name, user._id);
+      } else if (!creator.members[name]) creator.members[name] = user._id;
+    }
   }
   creator.importedCards = new Map();
   for (const card of await ReactiveCache.getCards({ boardId, syncSourceType: type })) {

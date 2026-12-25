@@ -1177,6 +1177,14 @@ export class TrelloCreator {
   // secrets. Server-only; best-effort so one bad member never fails the import.
   async createPlaceholderUsers(board) {
     if (!Meteor.isServer) return;
+    if (['username', 'numbered'].includes(this.membersMode)) {
+      const { createImportPlaceholders } = require('/server/lib/importPlaceholderUsers');
+      const people = (board.members || []).filter(person => typeof person?.id === 'string')
+        .map(person => ({ key: person.id, username: typeof person.username === 'string' ? person.username : '',
+          name: person.fullName || person.username || person.id }));
+      await createImportPlaceholders(people, this.members, { source: 'trello', mode: this.membersMode });
+      return;
+    }
     for (const member of board.members || []) {
       if (!member || !member.id) continue;
       if (this.members[member.id]) continue; // already mapped to an existing user
@@ -1232,6 +1240,7 @@ export class TrelloCreator {
   // not mapped have their username stored on the board's importUsernames, where
   // an admin can later assign them to a real user via the People panel.
   async recordImportedUsernames(board, boardId) {
+    if (['username', 'numbered'].includes(this.membersMode)) return;
     if (!Meteor.isServer || this.membersMode === 'me') return;
     const unmapped = [];
     for (const member of board.members || []) {

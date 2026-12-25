@@ -25,6 +25,8 @@ function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
 
 const NOT_AN_IMPORT = {
   'reconcileImportedUsers': 'maps placeholder users of an import already made',
+  'previewNumberedImportUsers': 'lists existing imported accounts for cleanup',
+  'mergeNumberedImportUser': 'maps a placeholder from an import already made',
   'mergeImportedUser': 'maps placeholder users of an import already made',
   'mapImportedBoardMember': 'maps placeholder users of an import already made',
   'importRunsInterrupted': 'lists interrupted imports for Admin Panel / Problems',

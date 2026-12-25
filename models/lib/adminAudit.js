@@ -29,7 +29,7 @@ const AUDITED_METHODS = [
   // People
   'setCreateUser', 'setPassword', 'setUsername', 'setEmail', 'setUsernameAndEmail',
   'setEmailVerified', 'setInitials', 'editUser', 'removeUser', 'impersonate', 'adminLogoutUser', 'setEncryptNewAttachments', 'encryptAllAttachments', 'decryptAllAttachments',
-  'adminSetAvatarUrl', 'unlockUser', 'unlockAllUsers', 'mergeImportedUser',
+  'adminSetAvatarUrl', 'unlockUser', 'unlockAllUsers', 'mergeImportedUser', 'mergeNumberedImportUser',
   'sendInvitation', 'setUserOrgsTeamsFromLdap', 'ldap_sync_now',
   // Organizations and teams
   'setCreateOrg', 'setOrgAllFields', 'setOrgIsActive', 'setOrgTenantFields',

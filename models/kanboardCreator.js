@@ -107,7 +107,17 @@ export class KanboardCreator {
   peopleForMapping(board) {
     const tasks = this._tasks(board);
     const actors = this.source === 'planka' && board.activities?.flatMap(action => [action.actor, action.member].filter(Boolean));
-    return importedPeople(actors?.length ? [...tasks, { watchers: actors }] : tasks, { includeWorklogs: this.wantsWorklogPeople });
+    const people = importedPeople(actors?.length ? [...tasks, { watchers: actors }] : tasks, { includeWorklogs: this.wantsWorklogPeople });
+    if (['username', 'numbered'].includes(this.membersMode)) {
+      const byId = new Map(tasks.filter(task => task?.owner_id)
+        .map(task => [String(task.owner_id), task.owner_username || '']));
+      const unverified = new Set(this.source === 'planka' ? board.unverifiedNames : []);
+      for (const person of people) {
+        if (byId.has(person.key)) person.username = byId.get(person.key);
+        if (unverified.has(person.key)) person.username = '';
+      }
+    }
+    return people;
   }
 
   _columnNames(data) {
@@ -547,7 +557,7 @@ export class KanboardCreator {
           remoteId = transfer?.syncUrl;
         }
         if (remoteId && existing.has(remoteId)) {
-          if (planka && att.cover) await Cards.direct.updateAsync({ _id: cardId, boardId, coverId: null },
+          if (planka && att.cover) await Cards.direct.updateAsync({ _id: cardId, boardId, coverId: { $in: [null, ''] } },
             { $set: { coverId: existing.get(remoteId) } });
           continue;
         }
@@ -611,7 +621,7 @@ export class KanboardCreator {
         if (fileRef?.skipped) { lost(fileRef.skipped); continue; }
         if (remoteId && fileRef?._id) existing.set(remoteId, fileRef._id);
         if (planka && att.cover && fileRef?._id) {
-          await Cards.direct.updateAsync({ _id: cardId, boardId, coverId: null }, { $set: { coverId: fileRef._id } });
+          await Cards.direct.updateAsync({ _id: cardId, boardId, coverId: { $in: [null, ''] } }, { $set: { coverId: fileRef._id } });
         }
         if (att.reference && fileRef?._id) {
           const { generateUniversalAttachmentUrl } = require('/models/lib/universalUrlGenerator');
@@ -725,7 +735,9 @@ export class KanboardCreator {
     this.placeholderIds = [];
     if (Meteor.isServer && this.membersMode !== 'me') {
       const { createImportPlaceholders } = require('/server/lib/importPlaceholderUsers');
-      this.placeholderIds = await createImportPlaceholders(this.peopleForMapping(board), this.members, { source: this.source });
+      this.placeholderIds = await createImportPlaceholders(this.peopleForMapping(board), this.members, {
+        source: this.source, mode: this.membersMode, previous: this.previousPlaceholders,
+      });
     }
     const boardId = await this.createBoard(board);
     await this.createSwimlanes(board, boardId);

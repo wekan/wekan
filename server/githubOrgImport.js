@@ -154,7 +154,7 @@ async function importRepo(job, repo, token) {
   const userId = job.userId;
   const result = { repo: repo.name };
   const raw = await fetchGithubIssues({ projectKey: `${owner}/${repo.name}`, issueDetails: true }, { token });
-  const boardId = await Meteor.callAsync('importBoard', raw, {}, 'github', null);
+  const boardId = await Meteor.callAsync('importBoard', raw, { membersMode: job.options.membersMode }, 'github', null);
   const board = await ReactiveCache.getBoard(boardId);
   if (!board || !board.hasAdmin(userId)) throw new Meteor.Error('not-authorized');
   result.boardId = boardId;
@@ -229,13 +229,14 @@ async function runJob(jobId) {
 
 Meteor.methods({
   async githubOrgStartImport(input) {
-    check(input, { owner: String, token: Match.Optional(String), parts: Match.Optional([String]),
+    check(input, { owner: String, membersMode: Match.Optional(Match.OneOf('username', 'numbered', 'me')), token: Match.Optional(String), parts: Match.Optional([String]),
       repos: Match.Optional([String]), includeForks: Match.Optional(Boolean), includeArchived: Match.Optional(Boolean) });
     if (!this.userId) throw new Meteor.Error('not-authorized');
     // Admin Panel / Features / Security: the switch that turns every import off.
     await assertImportEnabled();
     let options;
     try { options = cleanOrgImport(input); } catch (e) { throw new Meteor.Error(e.message); }
+    if (input.membersMode) options.membersMode = input.membersMode;
     if (await GithubImportJobs.findOneAsync({ userId: this.userId, status: 'running' })) throw new Meteor.Error('github-org-import-running');
     const jobId = await GithubImportJobs.insertAsync({ userId: this.userId, options, status: 'running', total: 0,
       currentIndex: 0, repos: null, results: [], errorLog: [], createdBoardIds: [], createdAt: new Date() });

@@ -46,6 +46,28 @@ Excel export, so Wrike applies its statuses. A Wrike workflow is imported in
 A board export is not a backup of all accounts, site configuration or
 databases.
 
+## People in batch imports
+
+Choose **People** before importing several files, API projects, Trello boards
+or a GitHub organization. The choice applies to every board in the batch.
+
+- **Inactive member** is the default. Each new board gets separate disabled
+  accounts, such as `alex-1` and `alex-2`. Existing accounts stay unchanged.
+- **Map to existing user** reuses an active WeKan account with the same exact
+  username. Choose this only when both systems use the same identities.
+  Unmatched people get numbered, disabled accounts. This choice never enables
+  a login or grants a board role from the source.
+- **Make them all me** attributes the imported work to you.
+
+Site administrators can open **Admin Panel → People → People** and click
+**Map to existing user (alex1, alex-2 → alex)** to review numbered accounts.
+Check that each pair is the same person. Select the pairs and press **Confirm**.
+This moves their card assignments, comments and activity across boards and
+deletes the selected placeholders. Existing board roles stay unchanged.
+If the target has no membership, the new membership is inactive. There is no
+undo. Active accounts and names without an active, unnumbered match are
+excluded from the list.
+
 ## How the numbers are calculated
 
 The menu itself has no numbers. Each format's limits - how many cards, rows or

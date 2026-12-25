@@ -69,6 +69,13 @@ same from a script through the REST API.
 6. Read the loss report on the import page. It is also kept in **Admin Panel →
    Problems → Recovery**.
 
+For several boards, check the boards, choose
+[how to match people](../README.md#people-in-batch-imports) and press
+**Import many boards**. The default creates numbered inactive users. If
+Planka and WeKan share usernames, choose **Map to existing user** to reuse
+active accounts. The same guide explains how to combine numbered accounts
+from earlier imports.
+
 The WeKan server makes the requests, so it must be able to reach the Planka
 address. A Planka on the server's own network (a private address) is refused
 unless the WeKan administrator allows its host in
@@ -89,6 +96,11 @@ Leave **Attachments** selected. WeKan downloads files from the Planka server
 into its configured attachment storage, keeps cover images and saves each link
 as a text file containing the URL. It never visits the link. A pasted or edited
 JSON document has no login for downloading private files.
+
+WeKan uses the attachment Planka marked as the cover, even when several
+images have the same filename. Repeat the import with **Attachments**
+selected to restore a missing cover from an already downloaded file.
+An existing local cover stays in place.
 
 To retry a failed file or backfill an earlier API import, fetch the same board
 from the same Planka address using the original WeKan account. If you still

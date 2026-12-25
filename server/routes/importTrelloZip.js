@@ -155,7 +155,9 @@ async function importSingleBoard(payload, userId) {
       /* best-effort */
     }
     try {
-      await inlineMemberAvatars(board, membersMapping, creds.key, creds.token);
+      if (!['username', 'numbered'].includes(membersMode)) {
+        await inlineMemberAvatars(board, membersMapping, creds.key, creds.token);
+      }
     } catch (e) {
       /* best-effort */
     }

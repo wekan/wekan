@@ -124,16 +124,14 @@ template(name="importTextarea")
       p.import-file-row
         label(for='import-workspace-name') {{_ 'import-trello-workspace'}}
         textarea.js-import-workspace-name(rows="2" id='import-workspace-name' placeholder="{{_ 'import-trello-workspace-placeholder'}}")
-    //- Who the file's people become, the same for every source
-      (models/lib/importMembersMode.js): existing users chosen in the next
-      step, placeholder users keeping their names, or the person importing.
+    //- The file and batch controls share the people choice for this page.
     .import-members-mode
       p
         strong {{_ 'import-members-mode-heading'}}
       each membersModes
         a.flex.js-import-members-mode(data-mode="{{mode}}" href="#")
           .materialCheckBox(class="{{#if checked}}is-checked{{/if}}")
-          span {{_ label}}
+          span {{_ label}} {{#if active}}— {{_ 'active'}} · {{_ 'username'}}{{/if}} {{example}}
     //- "Import many boards" (models/lib/importManyFiles.js): several export
       files of this source, or one .zip holding them, each its own board -
       what the Trello .zip does, for every source. When files are chosen here,
@@ -141,6 +139,7 @@ template(name="importTextarea")
     p.import-file-row.import-many
       label(for='import-many-files') {{_ 'import-many-boards'}}
       span.quiet.import-file-hint {{_ 'import-many-boards-hint'}}
+      +batchImportPeople
       input.js-import-many-files(id='import-many-files' type="file" multiple)
     if isGeneralizedImport
       //- "One board per project" (models/lib/importSplit.js): each swimlane the
@@ -158,6 +157,13 @@ template(name="importTextarea")
   if isGithubImport
     hr
     +importGithubOrg
+
+template(name="batchImportPeople")
+  label
+    | {{_ 'people'}}
+    select.js-batch-import-people
+      each choices
+        option(value=mode selected=checked) {{_ label}} {{#if active}}— {{_ 'active'}} · {{_ 'username'}}{{/if}} {{example}}
 
 template(name="importTrelloApi")
   .trello-api-import
@@ -207,6 +213,7 @@ template(name="importTrelloApi")
                   if closed
                     span.quiet  ({{_ 'archived'}})
       if canStartImport
+        +batchImportPeople
         p
           button.primary.wide.js-trello-import-selected(type="button") {{_ 'trello-import-selected'}}
     if currentJob
@@ -278,6 +285,7 @@ template(name="importGithubOrg")
       if error.get
         .warning {{_ error.get}}
       unless jobIsRunning
+        +batchImportPeople
         button.primary.wide(type="submit") {{_ 'github-org-import-start'}}
     if currentJob
       hr
@@ -403,6 +411,7 @@ template(name="apiImportFetch")
       p
         button.primary.js-api-import-fetch(type="button" disabled=busy) {{_ 'api-import-fetch'}}
       if batch
+        +batchImportPeople
         p
           button.js-api-import-select-all(type="button" disabled=busy) {{_ 'select-all'}}
           button.primary.js-api-import-projects(type="button" disabled=busy) {{_ 'import-many-boards'}}

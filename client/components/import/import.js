@@ -372,7 +372,7 @@ Template.import.onCreated(function () {
         // and streams its attachments into storage.
         let boardId;
         try {
-          boardId = await postWekanZipAsNewBoard(file, this.membersMode === 'me' ? 'me' : 'placeholder');
+          boardId = await postWekanZipAsNewBoard(file, unattendedMode(this.membersMode));
         } catch (e) {
           this.setError((e && e.message) || 'import-failed');
           return;
@@ -519,13 +519,11 @@ Template.import.onCreated(function () {
   this.importMany = async (source, fileList) => {
     this.setError('');
     this.manyResults.set(null);
+    const membersMode = batchMembersMode();
     const { chosen, skipped: unreadable } = await readBulkImportFiles(Array.from(fileList));
     const { files, skipped } = expandFiles(source, chosen);
     const results = [...unreadable, ...skipped].map(reason => ({ name: reason, ok: false, error: '' }));
     const split = splitByProject(source);
-    // One person at a time cannot be chosen for many files: their people are
-    // placeholders, or all the person importing.
-    const membersMode = chosenMembersMode(false) === 'me' ? 'me' : 'placeholder';
     // One sign-in for the files of every board of this run.
     const auth = attachmentAuthData(this);
     for (let i = 0; i < files.length; i += 1) {
@@ -581,7 +579,7 @@ Template.import.onCreated(function () {
     let result;
     try {
       result = await postTrelloImport(zipFile, 'application/zip', previewPeople
-        ? { previewPeople: '1' } : { membersMode: this.membersMode === 'me' ? 'me' : 'placeholder' });
+        ? { previewPeople: '1' } : { membersMode: unattendedMode(this.membersMode) });
     } catch (e) {
       this.setError((e && e.message) || 'import-trello-failed');
       return;
@@ -733,14 +731,37 @@ Template.import.onCreated(function () {
   };
 });
 
-// "One board per project" applies to the sources of the generalized
-// importer only (models/lib/importSplit.js).
-// The page's people choice (models/lib/importMembersMode.js); skipping the
-// people step means placeholders.
-function chosenMembersMode(skipMapping) {
-  if (skipMapping) return Session.get('importMembersMode') === 'me' ? 'me' : 'placeholder';
+const batchChoices = [
+  { mode: 'numbered', label: 'inactive-member', example: '(alex → alex-1, alex-2, …)' },
+  { mode: 'username', label: 'map-to-existing-user', active: true, example: '(alex → alex)' },
+  { mode: 'me', label: 'import-members-mode-me' },
+];
+
+function batchMembersMode() {
   const mode = Session.get('importMembersMode');
-  return ['map', 'placeholder', 'me'].includes(mode) ? mode : 'map';
+  return batchChoices.some(choice => choice.mode === mode) ? mode : 'numbered';
+}
+
+Template.batchImportPeople.helpers({
+  choices() {
+    return batchChoices.map(choice => ({ ...choice, checked: choice.mode === batchMembersMode() }));
+  },
+});
+
+Template.batchImportPeople.events({
+  'change .js-batch-import-people'(event) {
+    Session.set('importMembersMode', event.currentTarget.value);
+  },
+});
+
+function unattendedMode(mode) {
+  return batchChoices.some(choice => choice.mode === mode) ? mode : 'placeholder';
+}
+
+function chosenMembersMode(skipMapping) {
+  const mode = Session.get('importMembersMode');
+  if (skipMapping) return unattendedMode(mode);
+  return mode === 'map' || !mode ? 'map' : unattendedMode(mode);
 }
 
 function splitByProject(source) {
@@ -852,7 +873,7 @@ Template.importTextarea.helpers({
     return [
       { mode: 'map', label: 'import-members-mode-map' },
       { mode: 'placeholder', label: 'import-members-mode-placeholder' },
-      { mode: 'me', label: 'import-members-mode-me' },
+      ...batchChoices,
     ].map(entry => ({ ...entry, checked: entry.mode === current }));
   },
   splitByProject() {
@@ -1386,7 +1407,7 @@ Template.importTrelloApi.events({
     tpl.error.set('');
     // Start the server-side job; progress shows up via the subscription. The
     // user is free to navigate away and come back.
-    Meteor.call('trelloStartImport', key, token, boardIds, parentId, err => {
+    Meteor.call('trelloStartImport', key, token, boardIds, parentId, batchMembersMode(), err => {
       if (err) {
         tpl.error.set(err.reason || err.error || 'trello-api-error');
       }
@@ -1501,6 +1522,7 @@ Template.importGithubOrg.events({
     event.preventDefault();
     tpl.error.set('');
     const input = {
+      membersMode: batchMembersMode(),
       owner: String(tpl.$('.js-github-org-owner').val() || ''),
       parts: tpl.$('.js-github-org-part:checked').toArray().map(el => el.value),
       includeForks: tpl.$('.js-github-org-forks').is(':checked'),
@@ -1619,7 +1641,7 @@ Template.apiImportFetch.events({
     const transfer = startPlankaTransfer(service);
     try {
       const result = await Meteor.applyAsync('apiImportProjects',
-        [service, credentials, selected.map(option => option.value), selectedFields(), chosenMembersMode(true),
+        [service, credentials, selected.map(option => option.value), selectedFields(), batchMembersMode(),
           !!tpl.find('.js-api-import-remember-sync')?.checked, ...(transfer ? [transfer.id] : [])],
         { noRetry: true, returnServerResultPromise: true });
       const names = new Map(selected.map(option => [option.value, option.text]));

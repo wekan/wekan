@@ -15,9 +15,14 @@ async function main() {
   let passed = 0;
   const test = (name, fn) => { fn(); passed += 1; console.log('  ok -', name); };
 
-  test('the mode is map, placeholder or me; anything else is placeholder', () => {
+  test('only recognized people modes are accepted', () => {
     assert.equal(mode.membersMode({ membersMode: 'me' }), 'me');
     assert.equal(mode.membersMode({ membersMode: 'map' }), 'map');
+    for (const membersMode of ['username', 'numbered']) {
+      assert.equal(mode.membersMode({ membersMode }), membersMode);
+      const mapping = mode.membersMappingFor({ membersMode, membersMapping: { ann: 'wrong' } });
+      assert.equal(mapping.ann, undefined);
+    }
     assert.equal(mode.membersMode({}), 'placeholder');
     assert.equal(mode.membersMode({ membersMode: 'everyone-admin' }), 'placeholder');
     assert.equal(mode.membersMode(null), 'placeholder');
@@ -80,7 +85,7 @@ async function main() {
     assert.match(kanboard, /for \(const userId of this\.placeholderIds \|\| \[\]\) \{\s*boardToCreate\.members\.push\(\{ userId, wekanId: userId, isActive: false, isAdmin: false,/);
     assert.match(read('models/wekanCreator.js'), /if \(boardToImport\.members && this\.membersMode !== 'me'\) \{/);
     const placeholders = read('server/lib/importPlaceholderUsers.js');
-    assert.match(placeholders, /loginDisabled: true,\s*isActive: false,\s*importUsernames: \[person\.key\],/);
+    assert.match(placeholders, /loginDisabled: true,\s*isActive: false,\s*importUsernames: .*\[person\.key\],/);
     assert.match(placeholders, /if \(!person \|\| !person\.key \|\| mapping\[person\.key\]\) continue;/);
   });
 
@@ -88,7 +93,7 @@ async function main() {
     assert.match(read('models/import.js'), /if \(data\.previewPeople === true && creator instanceof KanboardCreator\) \{[\s\S]*?return creator\.peopleForMapping\(/);
     assert.ok(read('models/import.js').indexOf('data.previewPeople === true') < read('models/import.js').indexOf('trackImport({ userId: this.userId, source: importSource, creator,'),
       'a preview returns before anything is created');
-    assert.match(read('server/models/boards.js'), /if \(\['map', 'placeholder', 'me'\]\.includes\(body\.membersMode\)\) additionalData\.membersMode = body\.membersMode;/);
+    assert.match(read('server/models/boards.js'), /if \(\['map', 'placeholder', 'me', 'username', 'numbered'\]\.includes\(body\.membersMode\)\) additionalData\.membersMode = body\.membersMode;/);
     assert.match(read('models/importZip.js'), /new WekanCreator\(\{ membersMode: req\.query && req\.query\.membersMode, importFields: fields \}\)/);
     assert.match(read('server/routes/importTrelloZip.js'), /new TrelloCreator\(\{ membersMapping, membersMode \}\)/);
     const page = read('client/components/import/import.js');

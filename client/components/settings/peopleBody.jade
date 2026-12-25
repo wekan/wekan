@@ -117,7 +117,27 @@ template(name="teamFeatureHeader")
   a.js-team-feature-all(href="#", data-feature="{{feature}}", data-value="false", title="{{_ 'unselect-all'}}")
     i.fa.fa-square-o
 
+template(name="numberedImportUsers")
+  button.js-preview-numbered-users(type="button" disabled=busy) {{_ 'map-to-existing-user'}} (alex1, alex-2 → alex)
+  if reviewing
+    if matches
+      p {{_ 'cards'}}, {{_ 'comments'}}, {{_ 'activities'}} → {{_ 'map-to-existing-user'}}
+      p {{_ 'delete'}} — {{_ 'inactive-member'}} (alex1, alex-2)
+      each matches
+        label.flex
+          input.js-numbered-user(type="checkbox" value=placeholderId disabled=busy)
+          span {{from}} → {{to}}
+      button.js-select-numbered-users(type="button" disabled=busy) {{_ 'select-all'}}
+      button.primary.js-merge-numbered-users(type="button" disabled=busy) {{_ 'confirm'}}
+    else
+      p {{_ 'map-to-existing-user-no-results'}}
+    button.js-cancel-numbered-users(type="button" disabled=busy) {{_ 'cancel'}}
+  if message
+    p {{message}}
+
 template(name="peopleGeneral")
+  if currentUser.isAdmin
+    +numberedImportUsers
   //- Not part of the table: the Add/Remove Teams panel this pane opens.
   #divAddOrRemoveTeamContainer
     +modifyTeamsUsers

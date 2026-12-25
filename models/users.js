@@ -1518,6 +1518,8 @@ Users.attachSchema(
       type: Number,
       optional: true,
     },
+    // Used to find this board's placeholders on a repeat API import.
+    importedFrom: { type: String, optional: true },
     importUsernames: {
       /**
        * username for imported

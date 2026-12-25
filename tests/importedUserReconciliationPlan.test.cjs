@@ -4,7 +4,7 @@
 // Run: node tests/importedUserReconciliationPlan.test.cjs
 
 const assert = require('assert');
-const { planReconciliation } = require('../models/lib/importedUserReconciliationPlan');
+const { planReconciliation, numberedMatch } = require('../models/lib/importedUserReconciliationPlan');
 
 let passed = 0;
 function test(name, fn) {
@@ -66,6 +66,23 @@ test('empty inputs produce empty plan', () => {
 test('first matching valid account wins on duplicate usernames', () => {
   const plan = planReconciliation([imported('ph1', 'alice')], [real('u1', 'alice'), real('u2', 'alice')]);
   assert.deepStrictEqual(plan.merges, [{ placeholderId: 'ph1', targetId: 'u1' }]);
+});
+
+test('only disabled numbered imported identities can merge into the exact active base', () => {
+  const source = { _id: 'ph', username: 'marc-12', loginDisabled: true, authenticationMethod: 'imported' };
+  const target = { _id: 'real', username: 'marc' };
+  for (const username of ['marc1', 'marc-12']) {
+    assert.deepStrictEqual(numberedMatch({ ...source, username }, target),
+      { placeholderId: 'ph', targetId: 'real', from: username, to: 'marc' });
+  }
+  for (const change of [{ loginDisabled: false }, { isAdmin: true }, { authenticationMethod: 'password' },
+    { username: 'marc' }, { username: 'marc2-1' }, { importUsernames: ['marc-12'] }]) {
+    assert.equal(numberedMatch({ ...source, ...change }, target), null);
+  }
+  for (const change of [{ loginDisabled: true }, { authenticationMethod: 'imported' }, { anonymized: true },
+    { username: 'Marc' }, { username: 'marc2' }, { _id: 'ph' }]) {
+    assert.equal(numberedMatch(source, { ...target, ...change }), null);
+  }
 });
 
 console.log(`\nimportedUserReconciliationPlan: ${passed} tests passed`);

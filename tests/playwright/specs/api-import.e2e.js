@@ -765,6 +765,7 @@ test('API batch selection reports each project and keeps failed projects availab
       await expect(page.locator('.js-planka-board:checked')).toHaveValue('B');
     }
     await page.locator('.js-api-import-select-all').click();
+    await page.locator('.js-batch-import-people').first().selectOption('username');
     const remember = page.locator('.js-api-import-remember-sync');
     if (['notionapi', 'planka', 'kanboard'].includes(service)) await expect(remember).toHaveCount(0);
     else await expect(remember).not.toBeChecked();
@@ -780,6 +781,7 @@ test('API batch selection reports each project and keeps failed projects availab
     const [args, options] = await page.evaluate(() => window.__projectImportCalls.at(-1));
     expect(args[0]).toBe(service);
     expect(args[2]).toEqual(['A', 'B']);
+    expect(args[4]).toBe('username');
     expect(args[5]).toBe(service === 'jira');
     expect(options.noRetry).toBe(true);
     expect(options.returnServerResultPromise).toBe(true);
@@ -3247,6 +3249,8 @@ test('Tasks.org CalDAV imports tasks and syncs changes by UID without archiving 
 
 test('Planka repeat import fills missing files and card details without duplicating local data', async ({ loggedInPage: page }) => {
   const downloads = [];
+  const username = 'planka-' + db.uniqueSuffix();
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
   let backgrounds = 0;
   let retry = false;
   const server = http.createServer((req, res) => {
@@ -3268,21 +3272,23 @@ test('Planka repeat import fills missing files and card details without duplicat
     ] });
     if (req.url === '/api/boards/B') return json({ item: { id: 'B', name: 'Files', projectId: 'P' }, included: {
       projects: [{ id: 'P', name: 'Project', backgroundType: 'image', backgroundImageId: 'img' }],
+      users: [{ id: 'U', username }],
+      cardMemberships: [{ cardId: 'C', userId: 'U' }],
       lists: [{ id: 'L', name: 'Todo' }],
-      cards: [{ id: 'C', listId: 'L', name: 'Original', description: retry ? 'New detail' : '' },
+      cards: [{ id: 'C', listId: 'L', name: 'Original', coverAttachmentId: 'second', description: retry ? 'New detail' : '' },
         ...(retry ? [{ id: 'D', listId: 'L', name: 'Original', commentsTotal: 0 }] : [])],
       taskLists: [{ id: 'T', cardId: 'C', name: 'Steps' }, { id: 'E', cardId: 'C', name: 'Empty' }],
       tasks: [{ id: 'I', taskListId: 'T', name: 'Check', isCompleted: true, linkedCardId: 'D' }],
-      attachments: ['first', 'second'].map(id => ({ id, cardId: 'C', name: 'same.txt', type: 'file',
-        data: { url: 'https://other.invalid/file.txt', size: id.length } })),
+      attachments: ['first', 'second'].map(id => ({ id, cardId: 'C', name: 'same.png', type: 'file',
+        data: { url: 'https://other.invalid/file.png', size: png.length } })),
     } });
     if (req.url === '/api/cards/C/comments') return json({ items: [{ id: 'N', text: 'Note' }] });
     const file = req.url.match(/^\/attachments\/(first|second)\/download\/file$/);
     if (file && req.headers.cookie === 'accessToken=test-session') {
       downloads.push(file[1]);
       if (retry || file[1] === 'first') {
-        res.setHeader('Content-Type', 'text/plain');
-        return res.end(file[1]);
+        res.setHeader('Content-Type', 'image/png');
+        return res.end(png);
       }
     }
     res.writeHead(404);
@@ -3296,24 +3302,33 @@ test('Planka repeat import fills missing files and card details without duplicat
     await page.locator('#api-import-username').fill('reader');
     await page.locator('#api-import-password').fill('fixture');
     await page.locator('.js-api-import-list').click();
-    await page.locator('.js-api-import-item').selectOption('B');
+    await page.locator('.js-planka-board').check();
     await page.locator('.js-api-import-fetch').click();
-    await expect(page.locator('#import-textarea')).toHaveValue(/same.txt/);
+    await expect(page.locator('#import-textarea')).toHaveValue(/same.png/);
     await expect(page.locator('#api-import-password')).toHaveValue('');
+    await page.locator('.js-import-members-mode[data-mode="username"]').click();
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
     boardId = page.url().match(/\/b\/([^/]+)/)[1];
     const card = db.findOne('cards', { boardId, syncExternalId: 'C' });
     const files = () => db.find('attachments', { 'meta.cardId': card._id }).map(row => row.meta.plankaId).sort();
     expect(files()).toEqual(['first']);
+    expect(card.coverId).toBeFalsy();
+    const placeholder = db.findOne('users', { importUsernames: username });
+    expect(placeholder).toMatchObject({ loginDisabled: true, username: username + '-1' });
+    expect(card.members).toContain(placeholder._id);
     db.updateOne('cards', { _id: card._id }, { $set: { title: 'Local edit' } });
     db.deleteOne('checklistItems', { cardId: card._id });
     retry = true;
     for (let attempt = 0; attempt < 2; attempt++) {
       const [result] = await page.evaluate(url => Meteor.callAsync('apiImportProjects', 'planka',
-        { url, username: 'reader', password: 'fixture' }, ['B'], [], 'me'), url);
+        { url, username: 'reader', password: 'fixture' }, ['B'], [], 'username'), url);
       expect(result.boardId).toBe(boardId);
+      expect(db.find('users', { importUsernames: username })).toHaveLength(1);
       expect(files()).toEqual(['first', 'second']);
+      const cover = db.findOne('attachments', { 'meta.cardId': card._id, 'meta.plankaId': 'second' });
+      expect(db.findOne('cards', { _id: card._id }).coverId).toBe(cover._id);
+      if (!attempt) db.updateOne('cards', { _id: card._id }, { $set: { coverId: '' } });
       expect(db.find('cards', { boardId })).toHaveLength(2);
       expect(db.findOne('cards', { _id: card._id })).toMatchObject({ title: 'Local edit', description: 'New detail' });
       expect(db.find('checklists', { boardId })).toHaveLength(2);
@@ -3336,6 +3351,7 @@ test('Planka repeat import fills missing files and card details without duplicat
     expect(downloads).toEqual(['first', 'second', 'second']);
   } finally {
     server.close();
+    db.deleteMany('users', { importUsernames: username, authenticationMethod: 'imported' });
     if (boardId) db.cleanup({ boardIds: [boardId] });
   }
 });

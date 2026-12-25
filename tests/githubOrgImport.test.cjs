@@ -58,7 +58,7 @@ const server = read('server/githubOrgImport.js');
 const wiki = read('server/lib/githubWiki.js');
 
 test('it imports through importBoard, as the person who started it', () => {
-  assert.match(server, /Meteor\.callAsync\('importBoard', raw, \{\}, 'github', null\)/);
+  assert.match(server, /Meteor\.callAsync\('importBoard', raw, \{ membersMode: job\.options\.membersMode \}, 'github', null\)/);
   assert.match(server, /DDP\._CurrentMethodInvocation\.withValue\(\{ userId, isSimulation: false/);
   assert.match(server, /if \(!board \|\| !board\.hasAdmin\(userId\)\) throw/);
   assert.match(server, /await assertImportEnabled\(\);/);

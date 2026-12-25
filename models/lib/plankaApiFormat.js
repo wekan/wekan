@@ -183,9 +183,17 @@ export function parsePlankaApi(input, selection) {
   const commentUsers = isObject(data.commentUsers) ? data.commentUsers : {};
 
   const users = new Map(array(included.users).map(user => [id(user.id), user]));
+  // The manual mapper can display a name or email when a login is
+  // missing. Never use those fallbacks to match a local account.
+  const unverifiedNames = new Set();
   const username = userId => {
     const user = users.get(id(userId)) || commentUsers[id(userId)];
-    return user ? text(user.username).trim() || text(user.email).trim() || text(user.name).trim() : '';
+    if (!user) return '';
+    const login = text(user.username).trim();
+    if (login) return login;
+    const fallback = text(user.email).trim() || text(user.name).trim();
+    if (fallback) unverifiedNames.add(fallback);
+    return fallback;
   };
   const displayName = userId => {
     const user = users.get(id(userId)) || commentUsers[id(userId)];
@@ -417,6 +425,7 @@ export function parsePlankaApi(input, selection) {
       ...(selected('attachments') && typeof data.background === 'string' ? { background: data.background } : {}),
     },
     activities,
+    ...(unverifiedNames.size ? { unverifiedNames: [...unverifiedNames] } : {}),
     boardLabels: [...labels.values()].map(label => ({
       name: text(label.name).trim() || text(label.color).trim(),
       color: plankaLabelColor(label.color) || 'black',

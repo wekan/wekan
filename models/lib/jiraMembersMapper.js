@@ -15,7 +15,7 @@ function jiraUserKey(user) {
   return user && (user.accountId || user.name || user.emailAddress);
 }
 
-export function jiraGetMembersToMap(data) {
+export function jiraGetMembersToMap(data, { includeLogin = false } = {}) {
   const issues = Array.isArray(data) ? data : (data && data.issues) || [];
   const byId = Object.create(null);
   const add = user => {
@@ -24,6 +24,7 @@ export function jiraGetMembersToMap(data) {
     byId[id] = {
       id,
       username: user.name || user.displayName || id,
+      ...(includeLogin ? { login: user.name || '' } : {}),
       fullName: user.displayName || user.name || id,
       wekanId: null,
     };

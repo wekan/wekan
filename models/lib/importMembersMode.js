@@ -15,7 +15,9 @@
 // user - read when it is looked up, so the HTTP import routes, which run the
 // creator as the user afterwards, get the right one.
 
-export const MEMBERS_MODES = ['map', 'placeholder', 'me'];
+// Batch imports can reuse active accounts by exact username or isolate every
+// source identity behind a new numbered login-disabled account.
+export const MEMBERS_MODES = ['map', 'placeholder', 'me', 'username', 'numbered'];
 
 export function membersMode(data) {
   const mode = data && data.membersMode;
@@ -27,6 +29,7 @@ export function membersMappingFor(data, importerId) {
   const given = data && data.membersMapping && typeof data.membersMapping === 'object' && !Array.isArray(data.membersMapping)
     ? data.membersMapping : {};
   // Only string ids are mappings; anything else from a client is ignored.
+  if (['username', 'numbered'].includes(membersMode(data))) return Object.create(null);
   const mapping = {};
   for (const [key, value] of Object.entries(given)) {
     if (typeof value === 'string' && value && key !== '__proto__' && key !== 'constructor' && key !== 'prototype') mapping[key] = value;

@@ -30,4 +30,21 @@ function planReconciliation(placeholders, realUsers) {
   return { merges, deactivations };
 }
 
-module.exports = { planReconciliation };
+// Older imports used alex1, newer ones alex-1. Never strip digits from
+// a real login or from a source username known to contain those digits.
+function numberedBase(user) {
+  if (user?.authenticationMethod !== 'imported' || user.loginDisabled !== true ||
+      user.isAdmin || user.anonymized || typeof user.username !== 'string') return null;
+  const match = /^(.+?)-?[0-9]+$/.exec(user.username);
+  if (!match || /[0-9]$/.test(match[1]) || user.importUsernames?.includes(user.username)) return null;
+  return match[1];
+}
+
+function numberedMatch(source, target) {
+  const base = numberedBase(source);
+  if (!base || base !== target?.username || target.authenticationMethod === 'imported' ||
+      target.loginDisabled || target.isActive === false || target.anonymized || source._id === target._id) return null;
+  return { placeholderId: source._id, targetId: target._id, from: source.username, to: base };
+}
+
+module.exports = { planReconciliation, numberedBase, numberedMatch };

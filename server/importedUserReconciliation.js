@@ -4,21 +4,21 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import Users from '/models/users';
 import Boards from '/models/boards';
 import Cards from '/models/cards';
+import ChecklistItems from '/models/checklistItems';
 import Activities from '/models/activities';
 import CardComments from '/models/cardComments';
+import CardCommentReactions from '/models/cardCommentReactions';
 import InviteToBoardRolesSettings from '/models/inviteToBoardRolesSettings';
-import { planReconciliation } from '/models/lib/importedUserReconciliationPlan';
+import { planReconciliation, numberedBase, numberedMatch } from '/models/lib/importedUserReconciliationPlan';
 import { planBoardMemberMapping } from '/models/lib/boardMemberMapPlan';
 import { boardMemberRestriction } from '/server/lib/orgTeamRestriction';
 
 // ============================================================================
 // Imported-user reconciliation
 // ----------------------------------------------------------------------------
-// A board import creates inert placeholder users (authenticationMethod:'imported',
-// loginDisabled, isActive:false) that preserve the original members with their
-// original _id (see models/wekanCreator.js createPlaceholderUsers). Mapping them to
-// real, valid accounts is a DELIBERATE, later step — never done at import — because a
-// wrong mapping attaches the wrong person and can leak board permissions.
+// An import can keep people in disabled placeholder accounts. The import
+// page can also match active usernames explicitly. These methods let an
+// administrator reconcile placeholders left over from earlier imports.
 //
 // The valid accounts are whatever real WeKan accounts exist — typically provisioned by
 // LDAP/OIDC when the person logs in. Reconciliation matches each placeholder to a real
@@ -29,7 +29,7 @@ import { boardMemberRestriction } from '/server/lib/orgTeamRestriction';
 // Reassign every reference from an imported placeholder to a real target account, then
 // remove the placeholder. Reuses the target's existing membership when it already is a
 // board member. Server-only.
-export async function mergeImportedUserInto(placeholderId, targetId) {
+export async function mergeImportedUserInto(placeholderId, targetId, expected) {
   if (!Meteor.isServer) return { ok: false };
   if (!placeholderId || !targetId || placeholderId === targetId) {
     throw new Meteor.Error('bad-merge', 'placeholder and target must differ');
@@ -41,16 +41,25 @@ export async function mergeImportedUserInto(placeholderId, targetId) {
   const target = await ReactiveCache.getUser(targetId);
   if (!target) throw new Meteor.Error('no-target', 'target user does not exist');
 
-  // Board memberships: swap the placeholder for the target, or drop it if the target is
-  // already a member (activating that membership).
+  // Recheck the approved names and account states immediately before writing.
+  if (expected) {
+    const pair = numberedMatch(placeholder, target);
+    if (!pair || pair.from !== expected.from || pair.to !== expected.to) throw new Meteor.Error('bad-merge');
+  }
+
+  // A numbered match must not grant access or inherit an imported admin role.
+  // Keep the target's membership unchanged when already on this board.
   const boards = await Boards.find({ 'members.userId': placeholderId }).fetchAsync();
   for (const b of boards) {
     const members = b.members || [];
-    const newMembers = members.some(m => m.userId === targetId)
-      ? members.filter(m => m.userId !== placeholderId)
-      : members.map(m => (m.userId === placeholderId
-          ? { ...m, userId: targetId, wekanId: targetId, isActive: true }
-          : m));
+    const newMembers = members.filter(m => m.userId !== placeholderId);
+    if (!newMembers.some(m => m.userId === targetId)) {
+      const original = members.find(m => m.userId === placeholderId);
+      newMembers.push(expected
+        ? { userId: targetId, wekanId: targetId, isActive: false, isAdmin: false,
+          isNoComments: false, isCommentOnly: false, swimlaneId: false }
+        : { ...original, userId: targetId, wekanId: targetId, isActive: true });
+    }
     await Boards.direct.updateAsync(b._id, { $set: { members: newMembers } });
   }
 
@@ -63,6 +72,17 @@ export async function mergeImportedUserInto(placeholderId, targetId) {
     }
   }
 
+  // Owners, checklist assignees and membership activities can also name
+  // an imported person even when they never commented.
+  for (const [collection, field] of [[Cards, 'userId'], [ChecklistItems, 'assigneeId'], [Activities, 'memberId']]) {
+    await collection.direct.updateAsync({ [field]: placeholderId }, { $set: { [field]: targetId } }, { multi: true });
+  }
+  for (const comment of await CardCommentReactions.find({ 'reactions.userIds': placeholderId }).fetchAsync()) {
+    const reactions = comment.reactions.map(reaction => ({ ...reaction,
+      userIds: [...new Set(reaction.userIds.map(id => id === placeholderId ? targetId : id))],
+    }));
+    await CardCommentReactions.updateAsync(comment._id, { $set: { reactions } });
+  }
   // Scalar userId references.
   await Activities.direct.updateAsync({ userId: placeholderId }, { $set: { userId: targetId } }, { multi: true });
   await CardComments.direct.updateAsync({ userId: placeholderId }, { $set: { userId: targetId } }, { multi: true });
@@ -219,6 +239,24 @@ export async function reconcileImportedUsers() {
 
 if (Meteor.isServer) {
   Meteor.methods({
+    async previewNumberedImportUsers() {
+      const admin = await ReactiveCache.getUser(this.userId);
+      if (!admin?.isAdmin || admin.loginDisabled) throw new Meteor.Error('not-authorized');
+      const fields = { username: 1, authenticationMethod: 1, loginDisabled: 1, isAdmin: 1, anonymized: 1, isActive: 1 };
+      const sources = await Users.find({ authenticationMethod: 'imported', loginDisabled: true },
+        { fields: { ...fields, importUsernames: 1 } }).fetchAsync();
+      const names = [...new Set(sources.map(numberedBase).filter(Boolean))];
+      if (!names.length) return [];
+      const targets = await Users.find({ username: { $in: names } }, { fields }).fetchAsync();
+      const byName = new Map(targets.map(user => [user.username, user]));
+      return sources.map(source => numberedMatch(source, byName.get(numberedBase(source)))).filter(Boolean);
+    },
+    async mergeNumberedImportUser(pair) {
+      check(pair, { placeholderId: String, targetId: String, from: String, to: String });
+      const admin = await ReactiveCache.getUser(this.userId);
+      if (!admin?.isAdmin || admin.loginDisabled) throw new Meteor.Error('not-authorized');
+      return mergeImportedUserInto(pair.placeholderId, pair.targetId, pair);
+    },
     // Reconcile all imported placeholders against the valid accounts (admin only).
     async reconcileImportedUsers() {
       const user = await ReactiveCache.getUser(this.userId);

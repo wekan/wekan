@@ -1283,7 +1283,7 @@ WebApp.handlers.post('/api/boards/import/:source', async function(req, res) {
     // "One board per project" (models/lib/importSplit.js).
     if (body.splitBy === 'swimlane') additionalData.splitBy = 'swimlane';
     // Who the file's people become: map, placeholder or me (models/lib/importMembersMode.js).
-    if (['map', 'placeholder', 'me'].includes(body.membersMode)) additionalData.membersMode = body.membersMode;
+    if (['map', 'placeholder', 'me', 'username', 'numbered'].includes(body.membersMode)) additionalData.membersMode = body.membersMode;
     // The column mapping of a CSV/TSV or Excel import
     // (models/lib/csvImportMapping.js); importBoard checks it again.
     if (body.csvMapping !== undefined) {

@@ -118,6 +118,10 @@ export class CsvCreator {
       stars: 0,
       title: this.boardTitle || `Imported Board ${this._now()}`,
     };
+    for (const userId of this.placeholderIds || []) {
+      boardToCreate.members.push({ userId, wekanId: userId, isActive: false, isAdmin: false,
+        isNoComments: false, isCommentOnly: false, swimlaneId: false });
+    }
     this.labelIds = {};
     boardToCreate.labels.forEach(label => { this.labelIds[`${label.name}\u0000${label.color}`] = label._id; });
 
@@ -316,6 +320,13 @@ export class CsvCreator {
     if (isSandstorm && currentBoardId) {
       const currentBoard = await ReactiveCache.getBoard(currentBoardId);
       await currentBoard.archive();
+    }
+    if (Meteor.isServer && ['username', 'numbered'].includes(this.membersMode)) {
+      const names = new Set(plan.cards.flatMap(card =>
+        [card.owner, ...card.members, ...card.assignees, ...card.requestedBy, ...card.assignedBy]));
+      const { createImportPlaceholders } = require('/server/lib/importPlaceholderUsers');
+      this.placeholderIds = await createImportPlaceholders([...names].map(key => ({ key, name: key })),
+        this.members, { source: 'csv', mode: this.membersMode });
     }
     const boardId = await this.createBoard(plan);
     await this.createLists(plan, boardId);

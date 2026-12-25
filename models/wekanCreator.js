@@ -372,6 +372,11 @@ export class WekanCreator {
     if (boardToImport.members && this.membersMode !== 'me') {
       const importerId = Meteor.userId();
       boardToImport.members.forEach(wekanMember => {
+        if (['username', 'numbered'].includes(this.membersMode)) {
+          const userId = this.members[wekanMember.userId || wekanMember.id];
+          if (!userId) return;
+          wekanMember = { userId };
+        }
         const entry = planImportedBoardMember(wekanMember, importerId);
         if (entry && !boardToCreate.members.some(member => member.wekanId === entry.wekanId)) {
           boardToCreate.members.push(entry);
@@ -1380,6 +1385,7 @@ export class WekanCreator {
     }
 
     if (security.anonymizeImportUsers) {
+      if (this.membersMode === 'username') this.membersMode = 'numbered';
       let language = 'en';
       try {
         const uid = Meteor.userId();
@@ -1402,6 +1408,14 @@ export class WekanCreator {
   // base64 by the exporter) is restored to files/avatars. Server-only; best-effort.
   async createPlaceholderUsers(board) {
     if (!Meteor.isServer) return;
+    if (['username', 'numbered'].includes(this.membersMode)) {
+      const { createImportPlaceholders } = require('/server/lib/importPlaceholderUsers');
+      const people = (board.users || []).filter(person => typeof person?._id === 'string')
+        .map(person => ({ key: person._id, username: typeof person.username === 'string' ? person.username : '',
+          name: person.profile?.fullname || person.username || person._id }));
+      await createImportPlaceholders(people, this.members, { source: 'wekan', mode: this.membersMode });
+      return;
+    }
     const users = Array.isArray(board.users) ? board.users : [];
     let localizeAvatarFromBuffer = null;
     try {
@@ -1464,6 +1478,7 @@ export class WekanCreator {
   }
 
   async recordImportedUsernames(board, boardId) {
+    if (['username', 'numbered'].includes(this.membersMode)) return;
     if (!Meteor.isServer) return;
     const usersById = {};
     (board.users || []).forEach(user => {

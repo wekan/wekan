@@ -850,3 +850,44 @@ require('node:test').test('Planka v1 background paths stay relative and field se
     assert.ok(!plankaBackgroundPath(bad));
   }
 });
+
+require('node:test').test('Planka maps the selected cover to its local file on first import and on retry', async () => {
+  const { parsePlankaApi } = await import('../models/lib/plankaApiFormat.js');
+  const board = v2Board();
+  board.included.cards.find(row => row.id === 'c1').coverAttachmentId = 'second';
+  board.included.attachments = ['first', 'second'].map(id => ({ id, cardId: 'c1', name: 'same.png' }));
+  const files = parsePlankaApi({ planka: board }).tasks.find(row => row.ref === 'c1').attachments;
+  const source = require('node:fs').readFileSync(require.resolve('../models/kanboardCreator.js'), 'utf8');
+  const method = source.slice(source.indexOf('  async createAttachments('), source.indexOf('  // One board custom field'));
+  let coverId = '';
+  const stored = [];
+  const create = require('node:vm').runInNewContext('({' + method + '}).createAttachments', {
+    Meteor: { isServer: true }, attachmentAuth: new WeakMap(),
+    ReactiveCache: { getAttachments: () => stored },
+    require(name) {
+      if (name === '/models/lib/attachmentSoftDelete') return { liveAttachments: selector => selector };
+      return { default: { writeAsync(buffer, { meta }) {
+        const file = { _id: 'local-' + meta.plankaId, meta };
+        stored.push(file);
+        return file;
+      } } };
+    },
+    Cards: { direct: { updateAsync(selector, update) {
+      assert.equal(selector._id, 'card');
+      assert.equal(selector.boardId, 'board');
+      if (selector.coverId.$in.includes(coverId ?? null)) coverId = update.$set.coverId;
+    } } },
+  });
+  const receiver = { source: 'planka', wantsAttachments: true, losses: [], _user: () => 'u' };
+  const run = () => create.call(receiver, files, { boardId: 'board', cardId: 'card' }, () => ({ buffer: Buffer.alloc(1) }));
+  await run();
+  assert.equal(coverId, 'local-second');
+  receiver.resumeBoard = {};
+  for (const before of [null, undefined, '', 'local-choice']) {
+    coverId = before;
+    await run();
+    assert.equal(coverId, before || 'local-second');
+  }
+  assert.equal(stored.length, 2);
+  assert.deepEqual(receiver.losses, []);
+});

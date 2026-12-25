@@ -632,11 +632,12 @@ export class JiraCreator {
           ? [...people, ...checklists.flatMap(checklist => checklist.items.map(item => item.assignee).filter(Boolean))]
           : people;
       }));
-      if (keys.size) {
-        const people = jiraGetMembersToMap(board).filter(person => keys.has(person.id))
-          .map(person => ({ key: person.id, name: person.username }));
+      const automatic = ['username', 'numbered'].includes(this.membersMode);
+      if (automatic || keys.size) {
+        const people = jiraGetMembersToMap(board, { includeLogin: true }).filter(person => automatic || keys.has(person.id))
+          .map(person => ({ key: person.id, name: person.username, username: person.login }));
         const { createImportPlaceholders } = require('/server/lib/importPlaceholderUsers');
-        this.peoplePlaceholderIds = await createImportPlaceholders(people, this.members, { source: 'jira' });
+        this.peoplePlaceholderIds = await createImportPlaceholders(people, this.members, { source: 'jira', mode: this.membersMode });
       }
     }
     const isSandstorm =

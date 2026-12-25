@@ -850,11 +850,11 @@ async function runJob(jobId) {
         const attachmentsImported = isSandstormServer() ? 0 : uploadedAttachments;
         const attachmentsSkipped = isSandstormServer() ? uploadedAttachments : 0;
         await inlineBoardBackground(board, creds.key, creds.token);
-        const membersMapping = await buildMembersMapping(board);
+        const membersMapping = job.membersMode ? {} : await buildMembersMapping(board);
         const sanitized = require('/server/lib/secureTransfer').secureTransfer(board, {
           direction: 'import', source: 'import:trello-api', userId: job.userId,
         });
-        const creator = new TrelloCreator({ membersMapping });
+        const creator = new TrelloCreator({ membersMapping, membersMode: job.membersMode });
         creator.attachmentStream = trelloAttachmentStreamer(creds.key, creds.token);
         // As the user who asked for the import: TrelloCreator asks
         // Meteor.userId() for the board's owner and for every Trello member
@@ -945,7 +945,8 @@ function launchJob(jobId) {
 Meteor.methods({
   // Start a background import of the selected boards. Returns the job id; the
   // client watches progress via the trelloImportJobs publication.
-  async trelloStartImport(key, token, boardIds, parentWorkspaceNodeId) {
+  async trelloStartImport(key, token, boardIds, parentWorkspaceNodeId, membersMode) {
+    check(membersMode, Match.Optional(Match.OneOf('username', 'numbered', 'me')));
     check(key, String);
     check(token, String);
     check(boardIds, [String]);
@@ -974,6 +975,7 @@ Meteor.methods({
       userId: this.userId,
       status: 'running',
       boardIds,
+      membersMode,
       parentWorkspaceNodeId: parentWorkspaceNodeId || null,
       currentIndex: 0,
       total: boardIds.length,

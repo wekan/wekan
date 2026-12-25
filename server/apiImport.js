@@ -222,7 +222,7 @@ Meteor.methods({
     check(credentials, Match.Any);
     check(ids, [String]);
     check(fields, Match.Optional([String]));
-    check(membersMode, Match.OneOf('me', 'placeholder'));
+    check(membersMode, Match.OneOf('me', 'placeholder', 'username', 'numbered'));
     check(rememberSyncCredential, Match.Optional(Boolean));
     const clean = await prepare(this.userId, service, credentials);
     if (!boardApiImportService(service)?.batch) throw new Meteor.Error('api-import-unknown-service');

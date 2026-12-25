@@ -98,6 +98,61 @@ const peopleListVersion = new ReactiveVar(0);
 function peopleListChanged() {
   peopleListVersion.set(peopleListVersion.get() + 1);
 }
+
+Template.numberedImportUsers.onCreated(function () {
+  this.matches = new ReactiveVar(null);
+  this.busy = new ReactiveVar(false);
+  this.message = new ReactiveVar('');
+});
+
+Template.numberedImportUsers.helpers({
+  reviewing: () => Template.instance().matches.get() !== null,
+  matches: () => Template.instance().matches.get(),
+  busy: () => Template.instance().busy.get(),
+  message: () => Template.instance().message.get(),
+});
+
+Template.numberedImportUsers.events({
+  async 'click .js-preview-numbered-users'(event, tpl) {
+    tpl.busy.set(true);
+    tpl.message.set('');
+    tpl.matches.set(null);
+    try {
+      tpl.matches.set(await Meteor.callAsync('previewNumberedImportUsers'));
+    } catch (error) {
+      tpl.message.set(error.reason || TAPi18n.__('error'));
+    } finally {
+      tpl.busy.set(false);
+    }
+  },
+  'click .js-select-numbered-users'(event, tpl) {
+    for (const input of tpl.findAll('.js-numbered-user')) input.checked = true;
+  },
+  'click .js-cancel-numbered-users'(event, tpl) {
+    tpl.matches.set(null);
+  },
+  async 'click .js-merge-numbered-users'(event, tpl) {
+    const selected = new Set(tpl.findAll('.js-numbered-user:checked').map(input => input.value));
+    if (!selected.size || tpl.busy.get()) return;
+    tpl.busy.set(true);
+    let merged = 0;
+    try {
+      for (const pair of tpl.matches.get()) {
+        if (!selected.has(pair.placeholderId)) continue;
+        await Meteor.callAsync('mergeNumberedImportUser', pair);
+        merged++;
+      }
+      tpl.message.set(TAPi18n.__('done') + ' (' + merged + ')');
+    } catch (error) {
+      tpl.message.set(TAPi18n.__('error') + ' (' + merged + '/' + selected.size + ')');
+    } finally {
+      tpl.matches.set(null);
+      tpl.busy.set(false);
+      peopleListChanged();
+    }
+  },
+});
+
 let userOrgsTeamsAction = ""; //poosible actions 'addOrg', 'addTeam', 'removeOrg' or 'removeTeam' when adding or modifying a user
 let selectedUserChkBoxUserIds = [];
 let activePeopleTemplate = null;
