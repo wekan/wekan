@@ -13,7 +13,6 @@ fi
 
 set -euo pipefail
 
-OLD="$1"
 NEW="$2"
 
 sedi() {
@@ -89,16 +88,6 @@ sedi -E "s#(nodejs\.org/dist/)v[0-9]+\.[0-9]+\.[0-9]+#\1${NODE_VERSION}#g" $WEBD
 sedi -E "s#(unofficial-builds\.nodejs\.org/download/release/)v[0-9]+\.[0-9]+\.[0-9]+#\1${NODE_VERSION}#g" $WEBDIR/install/index.md
 sedi -E "s#node-v[0-9]+\.[0-9]+\.[0-9]+-linux-#node-${NODE_VERSION}-linux-#g" $WEBDIR/install/index.md
 
-# api/index.html
-#   The version appears in href attributes and as link text, e.g.:
-#     <a href="v8.42/">v8.42</a>
-#   Replace "v8.42" only when followed by a non-digit character
-#   (/, <, ", space, etc.) so that a future version like "v8.421"
-#   would not be accidentally matched.
-#   The capture group \1 restores the character that follows the version.
-#   A second expression handles the rare case of the version at end of line.
-sedi "s|v$OLD\([^0-9]\)|v$NEW\1|g; s|v$OLD$|v$NEW|g" $WEBDIR/api/index.html
-
 # Create directory for the new API version under .tools/w/wekan.fi/api/v$NEW, copy
 # the freshly built docs from public/api (wekan.html + wekan.yml), and rename
 # the HTML entry point to index.html:
@@ -107,6 +96,10 @@ sedi "s|v$OLD\([^0-9]\)|v$NEW\1|g; s|v$OLD$|v$NEW|g" $WEBDIR/api/index.html
 mkdir -p "$WEBDIR/api/v$NEW"
 cp "$WEKANREPODIR/public/api/"* "$WEBDIR/api/v$NEW/"
 mv "$WEBDIR/api/v$NEW/wekan.html" "$WEBDIR/api/v$NEW/index.html"
+
+# Both /api/ and the generated /docs/API/ use this one link. Repair any
+# stale version even if releases were skipped or this is a retry.
+bash "$WEKANREPODIR/releases/update-api-link.sh" "$WEBDIR" "$NEW"
 
 # Commit and push website changes live. Enabled in the remote (GitHub Actions)
 # flow via RELEASE_PUSH_WEBSITE=1; the manual flow leaves publishing to the

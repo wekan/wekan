@@ -77,11 +77,35 @@ assert.notEqual(rejected.status, 0, 'a non-version FerretDB response must fail')
 assert.equal(fs.readFileSync(path.join(temp, 'version.txt'), 'utf8'), before,
   'invalid input cannot overwrite the last valid manifest');
 
+// The link can be several releases behind. Only advertise a complete archive.
+const api = path.join(temp, 'api');
+const archive = path.join(api, 'v13.90');
+fs.mkdirSync(archive, { recursive: true });
+const landing = path.join(api, 'index.html');
+const stale = '<h2><a href="v9.57/">v9.57</a></h2>';
+fs.writeFileSync(landing, stale);
+const updateApi = version => spawnSync('bash',
+  [path.join(root, 'releases/update-api-link.sh'), temp, version], { encoding: 'utf8' });
+fs.writeFileSync(path.join(archive, 'index.html'), 'API');
+assert.notEqual(updateApi('13.90').status, 0);
+assert.equal(fs.readFileSync(landing, 'utf8'), stale);
+fs.writeFileSync(path.join(archive, 'wekan.yml'), 'swagger: 2.0');
+for (let attempt = 0; attempt < 2; attempt++) {
+  assert.equal(updateApi('13.90').status, 0);
+  assert.equal(fs.readFileSync(landing, 'utf8'), '<h2><a href="v13.90/">v13.90</a></h2>');
+}
+for (const malformed of ['No current link', stale + stale]) {
+  fs.writeFileSync(landing, malformed);
+  assert.notEqual(updateApi('13.90').status, 0);
+  assert.equal(fs.readFileSync(landing, 'utf8'), malformed);
+}
+
 const releaseWebsite = fs.readFileSync(
   path.join(root, 'releases/release-website.sh'), 'utf8');
 const localRelease = fs.readFileSync(path.join(root, 'releases/version.sh'), 'utf8');
 const workflow = fs.readFileSync(
   path.join(root, '.github/workflows/release-all.yml'), 'utf8');
+assert.match(releaseWebsite, /mv "\$WEBDIR\/api\/v\$NEW\/wekan\.html"[\s\S]*?update-api-link\.sh" "\$WEBDIR" "\$NEW"/);
 assert.match(releaseWebsite, /update-website-version-info\.sh/);
 assert.match(localRelease, /update-website-version-info\.sh/);
 assert.match(localRelease,
