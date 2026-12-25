@@ -7,9 +7,10 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The **WeKan website** now builds its installation guide
-from Markdown. Release updates keep the guide and the version manifest
-in sync.
+The **WeKan website** uses existing translations for
+visitors who enable JavaScript. Untranslated text stays in English.
+Release updates keep the Markdown installation guide and version
+manifest in sync.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

@@ -100,11 +100,21 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The **WeKan website** now builds its installation guide
-from Markdown. Release updates keep the guide and the version manifest
-in sync.
+**In short:** The **WeKan website** uses existing translations for
+visitors who enable JavaScript. Untranslated text stays in English.
+Release updates keep the Markdown installation guide and version
+manifest in sync.
 
-This release updates the following release tools:
+This release updates the website and release tools:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/17207e4fb28ed75f0af532caf805cf3c7674dece">Add English source strings for wekan.fi</a>. Thanks to xet7.</summary>
+
+The website reuses WeKan labels such as Home and Boards. New website
+and documentation menu strings are in the English catalog only, ready
+for future translation. The other catalogs retain their existing keys.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/d5fc0ed0365e25437d7c7cd82fc6324c307086a9">Update the Markdown installation guide during releases</a>. Thanks to xet7.</summary>
