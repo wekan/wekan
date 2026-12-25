@@ -101,6 +101,9 @@ mv "$WEBDIR/api/v$NEW/wekan.html" "$WEBDIR/api/v$NEW/index.html"
 # stale version even if releases were skipped or this is a retry.
 bash "$WEKANREPODIR/releases/update-api-link.sh" "$WEBDIR" "$NEW"
 
+# The website uses the same translation sources as this release of WeKan.
+python3 "$WEKANREPODIR/releases/translations/sync-website.py" "$WEBDIR"
+
 # Commit and push website changes live. Enabled in the remote (GitHub Actions)
 # flow via RELEASE_PUSH_WEBSITE=1; the manual flow leaves publishing to the
 # maintainer (who reviews and pushes .tools/w/wekan.fi by hand).

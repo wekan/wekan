@@ -430,6 +430,7 @@ version_bump_logic() {
     NODE_VER=$(grep -o 'NODE_VERSION=[^ "\\]*' Dockerfile | head -1 | cut -d= -f2 | tr -d '"')
 
     (cd .tools/w/wekan.fi && git pull)
+    python3 releases/translations/sync-website.py ".tools/w/wekan.fi"
     bash releases/update-website-version-info.sh \
       ".tools/w/wekan.fi" "$PWD" "$NEW_VERSION"
     sedi "s|<span id=\"meteor-version\">[^<]*</span>|<span id=\"meteor-version\">$METEOR_VER</span>|g" "$INSTALL_PAGE"

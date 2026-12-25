@@ -437,7 +437,7 @@ jobs:
           ref: main
           path: wekan/.tools/w/wekan.fi
 
-      - name: Update and push website
+      - name: Update website, API reference and WeKan translation snapshot
         env:
           WEBDIR: ${{ github.workspace }}/wekan/.tools/w/wekan.fi
           WEKANREPODIR: ${{ github.workspace }}/wekan
