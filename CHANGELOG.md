@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+WeKan now packages **Intel Mac installers** on Apple Silicon
+to avoid disk eject timeouts. Release recovery can also reconnect to a
+single cancelled **Launchpad** snap build.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.91 2026-12-25 WeKan ® release
 
 OIDC profile updates now require provider confirmation

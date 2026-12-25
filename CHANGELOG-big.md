@@ -98,6 +98,35 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** WeKan now packages **Intel Mac installers** on Apple Silicon
+to avoid disk eject timeouts. Release recovery can also reconnect to a
+single cancelled **Launchpad** snap build.
+
+This release fixes the following release builds:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/11193a7c70f9f44ce9b624fb6f440a4ac0c442cd">Package Intel Mac installers on Apple Silicon</a>. Thanks to xet7.</summary>
+
+Intel runners timed out even after six attempts to eject the writable
+disk image. The native Intel bundle still builds on Intel. Packaging now
+checks that the bundled x64 Node.js runs under Rosetta before creating
+the installer and testing the mounted app.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b1e5ab35feafaa8ebb5b0a74d6c0689138e1a9c7">Recover a single cancelled Launchpad snap build</a>. Thanks to xet7.</summary>
+
+The v13.91 release was cancelled while the RISC-V snap was still queued.
+Release All Missing can now retry that job for the newest release when
+only one job was cancelled and it stopped during the Launchpad build step.
+Tests cover multiple cancellations and interrupted uploads, which remain
+excluded from automatic retries.
+
+</details>
+
 # v13.91 2026-12-25 WeKan ® release
 
 **In short:** OIDC profile updates now require provider confirmation
