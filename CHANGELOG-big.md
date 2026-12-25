@@ -100,10 +100,23 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** WeKan now packages **Intel Mac installers** on Apple Silicon
+**In short:** **Currency custom fields** once again save whole and
+fractional amounts. WeKan now packages **Intel Mac installers** on Apple Silicon
 to avoid disk eject timeouts. Release recovery can also reconnect to a
 single cancelled **Launchpad** snap build. Finnish documentation now
 covers browser compatibility, account security and accessibility.
+
+This release fixes the following bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/cffa7537dff066dcae653c34f5de0549c5b92224">Save whole and fractional amounts in Currency custom fields</a>. Thanks to F-Stop and xet7 !</summary>
+
+In v13.91, saving an amount in a new or existing Currency field could
+fail before the server wrote it to the card. The decimal parser and shop
+now use the same named BigNumber export in both module formats.
+Fixes [#7064](https://github.com/wekan/wekan/issues/7064#issuecomment-8076697214).
+
+</details>
 
 This release fixes the following release builds:
 
