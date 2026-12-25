@@ -8,7 +8,8 @@ make changes there.
 # Upcoming WeKan ® release
 
 OIDC profile updates now require provider confirmation
-before marking an email address as verified. Mac installer builds
+before marking an email address as verified. Number custom fields now
+accept decimals and keep fractional values when edited. Mac installer builds
 recover from stalled ejects, and release recovery can retry pending
 Launchpad snaps. **WeKan documentation** now lives on wekan.fi. Release
 builds update the Windows offline installation guide there alongside

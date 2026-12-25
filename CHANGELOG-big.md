@@ -101,7 +101,8 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** OIDC profile updates now require provider confirmation
-before marking an email address as verified. Mac installer builds
+before marking an email address as verified. Number custom fields now
+accept decimals and keep fractional values when edited. Mac installer builds
 recover from stalled ejects, and release recovery can retry pending
 Launchpad snaps. **WeKan documentation** now lives on wekan.fi. Release
 builds update the Windows offline installation guide there alongside
@@ -125,7 +126,20 @@ no alert in Admin Panel → Problems.
 
 </details>
 
-and the following documentation links and release steps:
+and fixes the following bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/576f0e7a04b657022d8345dea929e2ee5f3e5a2a">Allow decimals in Number custom fields</a>. Thanks to F-Stop and xet7 !</summary>
+
+The card editor could reject decimals or drop the fractional part when
+saving. Existing Number fields now accept decimals without a fixed limit
+on decimal places, including values imported from other boards.
+Tests cover negative fractions, scientific notation, whole numbers, zero
+and clearing a field. Fixes [#7064](https://github.com/wekan/wekan/issues/7064).
+
+</details>
+
+and updates the following documentation links and release steps:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/ec3b07c12f9305a76043190fdf38fa18e5501a02">Retry pending Launchpad snaps and report failed release jobs</a>. Thanks to xet7.</summary>
