@@ -12,6 +12,8 @@ const dataDir = path.join(root, 'imports/i18n/data');
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const english = readJson(path.join(dataDir, 'en.i18n.json'));
 const englishKeys = Object.keys(english);
+const tokenLabels = englishKeys.filter(key => key.startsWith('personal-api-token'));
+assert.ok(tokenLabels.includes('personal-api-token-once'));
 const locales = fs.readdirSync(dataDir)
   .filter(file => file.endsWith('.i18n.json'))
   .filter(file => !/^en(?:[-_]|\.)/.test(file))
@@ -26,6 +28,11 @@ for (const file of locales) {
   const locale = readJson(path.join(dataDir, file));
   assert.deepStrictEqual(Object.keys(locale), englishKeys,
     `${file}: keys and key order must match English`);
+
+  for (const key of tokenLabels) {
+    assert.ok(locale[key].trim(), `${file}:${key}: empty API token label`);
+    assert.notEqual(locale[key], english[key], `${file}:${key}: untranslated API token label`);
+  }
 
   for (const key of englishKeys) {
     assert.deepStrictEqual(tokens(locale[key]), tokens(english[key]),
