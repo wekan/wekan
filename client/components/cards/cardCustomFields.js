@@ -334,11 +334,10 @@ Template['cardCustomField-number'].helpers({
 Template['cardCustomField-number'].events({
   'submit .js-card-customfield-number'(event, tpl) {
     event.preventDefault();
-    const rawValue = tpl.find('input').value;
-    // A cleared/blank input parses to NaN; store '' instead so it renders empty
-    // rather than as "NaN" (#2091).
-    const parsed = parseInt(rawValue, 10);
-    const value = Number.isNaN(parsed) ? '' : parsed;
+    const input = tpl.find('input');
+    if (!input.validity.valid) return;
+    // A cleared number input has valueAsNumber NaN (#2091).
+    const value = input.value === '' ? '' : input.valueAsNumber;
     tpl.card.setCustomField(tpl.customFieldId, value);
   },
 });

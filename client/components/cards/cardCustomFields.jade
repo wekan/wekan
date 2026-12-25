@@ -123,7 +123,7 @@ template(name="cardCustomField-number")
     if canModifyCard
         +inlinedForm(classNames="js-card-customfield-number")
             +customFieldCopyButton(value=editValue)
-            input(type="number" value=editValue)
+            input(type="number" step="any" value=editValue)
             .edit-controls.clearfix
                 button.primary(type="submit") {{_ 'save'}}
                 a.fa.fa-times-thin.js-close-inlined-form(title="{{_ 'close'}}")

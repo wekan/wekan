@@ -47,6 +47,34 @@ test('opened-card checkbox renders the persisted value in its own context', () =
   assert.doesNotMatch(body, /data\.value/);
 });
 
+test('Number saves decimals without truncation and still clears to blank (#7064)', () => {
+  const start = template.indexOf('template(name="cardCustomField-number")');
+  const form = template.slice(start, template.indexOf('template(', start + 1));
+  assert.match(form, /input\(type="number" step="any" value=editValue\)/);
+
+  const at = client.indexOf("Template['cardCustomField-number'].events");
+  const source = client.slice(at, client.indexOf('\n});', at) + 4);
+  const Template = { 'cardCustomField-number': { events: handlers => handlers } };
+  const handlers = require('node:vm').runInNewContext(source, { Template });
+  const saved = [];
+  const input = { validity: { valid: true } };
+  const tpl = {
+    find: () => input,
+    customFieldId: 'weight',
+    card: { setCustomField: (id, value) => saved.push([id, value]) },
+  };
+  const submit = handlers['submit .js-card-customfield-number'];
+  for (const value of ['12.75', '-0.123456789012', '1e-8', '0', '42', '']) {
+    input.value = value;
+    input.valueAsNumber = value === '' ? NaN : Number(value);
+    submit({ preventDefault() {} }, tpl);
+    assert.deepStrictEqual(saved.pop(), ['weight', value === '' ? '' : Number(value)]);
+  }
+  input.validity.valid = false;
+  submit({ preventDefault() {} }, tpl);
+  assert.strictEqual(saved.length, 0);
+});
+
 test('currency save is acknowledged and has an X beside Save', () => {
   const clientAt = client.indexOf("async 'submit .js-card-customfield-currency'");
   const clientBody = client.slice(clientAt, client.indexOf('\n  },', clientAt));
