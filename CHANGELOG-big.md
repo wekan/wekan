@@ -109,6 +109,17 @@ catalogs maintained in WeKan.
 This release fixes the following documentation links and release steps:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ce39945cfec738ed9b82c2bdc24fe755f5c6ba67">Finish building the Mac disk image after a delayed eject</a>. Thanks to xet7.</summary>
+
+The Intel Mac build for v13.90 ejected its writable disk image during
+cleanup, too late to create the installer. Packaging now uses all six
+eject attempts before giving up. A successful retry lets the build
+compress and verify the DMG and write its checksum. If the disk stays
+busy, the build preserves the working directory.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/c8dd065ec8340b1e65c81af40875631c8f28ef83">Update the Windows guide in the website release job and point readers to wekan.fi</a>. Thanks to xet7.</summary>
 
 The version bump no longer needs a local copy of the Windows guide.
