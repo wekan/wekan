@@ -38,7 +38,7 @@ def failed_jobs(run_id, attempt, repo):
     503s, and OpenBSD, whose start-wekan.sh fault is in the tagged code)."""
     try:
         pages = gh_pages(gh('api', '--paginate',
-                            f'repos/{repo}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100'))
+                            f'repos/{repo}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=30'))
     except (subprocess.CalledProcessError, ValueError, OSError):
         return []
     return [job.get('name', '?') for page in pages if isinstance(page, dict)

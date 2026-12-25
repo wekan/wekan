@@ -85,6 +85,8 @@ if (p.startsWith('/orgs/acme/security-advisories')) {
   out(JSON.stringify([{ annotation_level: 'failure', message: 'Dependency graph is disabled.' }]));
 } else if (p.startsWith('/repos/acme/app/check-runs/9003/annotations')) {
   process.stderr.write('gh: Not Found (HTTP 404)\\n'); process.exit(1);
+} else if (p.includes('/jobs?per_page=100')) {
+  console.error('HTTP 502'); process.exit(1);
 } else if (p.startsWith('/repos/acme/app/actions/runs/503/jobs')) {
   out(JSON.stringify({ jobs: [
     { id: 9003, name: 'Image build', conclusion: 'cancelled', steps: [] },

@@ -66,7 +66,7 @@ class Recovery(unittest.TestCase):
             with self.assertRaises(ValueError) as ctx:r.wait_for_rerun(5,1,'wekan/wekan',sleep=lambda s:None)
         self.assertIn('snap-launchpad (s390x), BSD bundles / BSD openbsd-x64',str(ctx.exception))
         self.assertNotIn('build-amd64',str(ctx.exception))
-        self.assertIn('runs/5/attempts/2/jobs',' '.join(gh.call_args.args))
+        self.assertIn('runs/5/attempts/2/jobs?per_page=30',' '.join(gh.call_args.args))
         # negative: GitHub not answering about the jobs still ends the same way
         err=r.subprocess.CalledProcessError(1,['gh'],'HTTP 502')
         with patch.object(r,'gh',side_effect=[answers[0],err]):

@@ -5561,8 +5561,10 @@ jobs:
         env:
           MATRIX_ARCH: ${{ matrix.arch }}
         run: |
-          echo "::warning::snap-launchpad ${MATRIX_ARCH} is unfinished on Launchpad; this Actions job stopped waiting cleanly before GitHub's cap."
-          echo "Re-run this matrix job after Launchpad finishes. Its deterministic snapshot reconnects to the same build, downloads the snap, and publishes it."
+          # Release All Missing retries failed jobs only. A successful waiter
+          # with no artifact stranded both riscv64 snaps in v13.90.
+          echo "::error::snap-launchpad ${MATRIX_ARCH} is still pending. Re-run this job or Release All Missing after Launchpad finishes to retrieve the snap."
+          exit 1
 
       # An unexpected job-level cancellation is distinct from the deliberate,
       # clean waiter timeout above. It is not necessarily the time cap: in the

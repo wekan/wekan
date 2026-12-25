@@ -219,7 +219,7 @@ def download_builds(org, repo, run_dir, runs_limit, log):
         os.makedirs(rdir, exist_ok=True)
         try:
             jobs = []
-            for page in gh_api(f"/repos/{org}/{repo}/actions/runs/{run['id']}/jobs?per_page=100&filter=latest"):
+            for page in gh_api(f"/repos/{org}/{repo}/actions/runs/{run['id']}/jobs?per_page=30&filter=latest"):
                 jobs.extend((page.get("jobs") or []) if isinstance(page, dict) else [])
         except GhError as e:
             row["jobs_unavailable"] = str(e.status or "error")

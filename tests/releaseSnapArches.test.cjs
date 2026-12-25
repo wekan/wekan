@@ -323,6 +323,8 @@ test('a remote build that produced no .snap is a failure, not a silent success',
 test('an unfinished Launchpad build cannot reach publish steps without an artifact', () => {
   const launchpad = job('snap-launchpad');
   assert.ok(/id: launchpad/.test(launchpad), 'the build step exposes its outcome');
+  const pending = launchpad.split("if: steps.launchpad.outputs.pending == 'true'")[1].split('- name:')[0];
+  assert.match(pending, /exit 1/, 'Release All Missing must be able to retry a pending snap');
   for (const name of ['Push ${{ matrix.arch }} to the Snap Store', 'Attach the ${{ matrix.arch }} snap']) {
     const at = launchpad.indexOf(`- name: ${name}`);
     assert.notStrictEqual(at, -1, `${name} exists`);
