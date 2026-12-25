@@ -101,8 +101,8 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** OIDC profile updates now require provider confirmation
-before marking an email address as verified. Number custom fields now
-accept decimals and keep fractional values when edited. Mac installer builds
+before marking an email address as verified. Number and Currency custom
+fields now keep decimal precision when edited and summed. Mac installer builds
 recover from stalled ejects, and release recovery can retry pending
 Launchpad snaps. **WeKan documentation** now lives on wekan.fi. Release
 builds update the Windows offline installation guide there alongside
@@ -126,7 +126,7 @@ no alert in Admin Panel → Problems.
 
 </details>
 
-and fixes the following bug:
+and fixes the following bugs:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/576f0e7a04b657022d8345dea929e2ee5f3e5a2a">Allow decimals in Number custom fields</a>. Thanks to F-Stop and xet7 !</summary>
@@ -136,6 +136,19 @@ saving. Existing Number fields now accept decimals without a fixed limit
 on decimal places, including values imported from other boards.
 Tests cover negative fractions, scientific notation, whole numbers, zero
 and clearing a field. Fixes [#7064](https://github.com/wekan/wekan/issues/7064).
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/beb80635d15033704ee05e9c0f10076bd08305fe">Keep exact decimals in Number and Currency list totals</a>. Thanks to F-Stop and xet7 !</summary>
+
+Adding 0.1 and 0.2 now gives 0.3. List totals and ranges use decimal
+arithmetic. Currency values show all significant fractional digits, and
+the shop rounds prices once when converting to the currency's minor unit.
+WeKan stores amounts as decimal strings when a JavaScript number would
+lose digits. Integrations reading these fields should accept both forms.
+Tests cover long fractions, cancellation, localized currency and Trello
+exports. See [#7064](https://github.com/wekan/wekan/issues/7064).
 
 </details>
 
