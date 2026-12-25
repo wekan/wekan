@@ -58,3 +58,23 @@ test('website navigation includes European, American, Asian and African translat
     assert.equal(catalog['wekan-fi-install'], install, locale);
   }
 });
+
+test('translated cloud and upgrade guides keep their closing warnings', () => {
+  // A truncated paragraph can preserve every URL and placeholder.
+  const cloud = 'wekan-fi-admin-panel-cloud-for-its-cloud-admins';
+  const migration = 'wekan-fi-on-first-start-after-upgrading-from-old';
+  const warnings = {
+    de: [/keine REST API/, /MongoDB-Daten werden niemals geändert oder gelöscht/],
+    es: [/no hay API REST/, /MongoDB nunca se modifican ni se eliminan/],
+    fr: [/Aucune API REST/, /MongoDB ne sont jamais modifiées ni supprimées/],
+    it: [/disponibile alcuna API REST/, /MongoDB non vengono mai modificati né eliminati/],
+    pt: [/Não há API REST/, /MongoDB nunca são modificados nem excluídos/],
+    pl: [/nie ma interfejsu REST API/, /MongoDB nigdy nie są zmieniane ani usuwane/],
+    hu: [/nincs REST API/, /MongoDB-adatok soha nem módosulnak és nem törlődnek/],
+  };
+  for (const [locale, [noApi, originalsPreserved]] of Object.entries(warnings)) {
+    const catalog = require('../imports/i18n/data/' + locale + '.i18n.json');
+    assert.match(catalog[cloud], noApi, locale);
+    assert.match(catalog[migration], originalsPreserved, locale);
+  }
+});
