@@ -102,7 +102,8 @@ Which databases WeKan supports
 
 **In short:** **WeKan documentation** now lives on wekan.fi. Release
 builds update the Windows offline installation guide there alongside
-the main installation page.
+the main installation page. The API overview and archive link to the
+same current reference.
 
 This release fixes the following documentation links and release steps:
 
@@ -114,6 +115,16 @@ The website job checks out wekan.fi under `.tools/w/` and updates the
 download URL and archive filenames together. Documentation tests and
 report generators use the same companion checkout. Release tests verify
 that a stale link is updated and that a missing link fails the job.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ea7a9a6507b4eeb2a1987b933f5c307a267afed5">Keep both API entry points on the current release</a>. Thanks to xet7.</summary>
+
+Release All checks that the new API archive contains HTML and YAML before
+updating the link. It replaces stale versions even after skipped releases.
+The [API documentation](https://wekan.fi/docs/API/) uses that same link
+directly below the heading.
 
 </details>
 
