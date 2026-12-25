@@ -498,7 +498,7 @@ Meteor.methods({
           await addGroupsWithAttributes(user, info.groups, !adminStatus.manage);
         }
 
-        if(info.email) await addEmail(user, info.email);
+        if (info.email) await addEmail(user, info.email, info.email_verified);
         if(info.fullname) await changeFullname(user, info.fullname);
         if(info.username) await changeUsername(user, info.username);
       }

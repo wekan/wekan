@@ -46,6 +46,7 @@ function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
 // response CARRIED, or only takes effect at build time, so there is no attempt to
 // attribute - not merely when nobody has written the key yet.
 const DELIBERATE = {
+  OidcEmailBleed: 'Ordinary providers may omit verification or supply an unverified email.',
   BoardStyleBleed: 'Rendering stored backgrounds cannot identify who supplied the URL.',
   GroupGrantBleed: 'Revocation is ordinary membership maintenance with no denied request.',
   DomainProofBleed: 'ordinary signups and board listings can include unverified addresses',

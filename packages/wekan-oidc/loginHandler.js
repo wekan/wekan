@@ -119,32 +119,22 @@ changeFullname: async function(user, name)
 {
   if ((user.profile || {}).fullname !== name) await Meteor.users.updateAsync({ _id: user._id }, { $set:  {'profile.fullname': name}});
 },
-addEmail: async function(user, email)
+addEmail: async function(user, email, emailVerified)
 {
-  // #4897: `user_email` and `position` were implicit globals shared between
-  // concurrent logins — one login's email list could be spliced/unshifted by
-  // another login before being $set on this user's document.
-  let user_email = user.emails || [];
-  let contained = false;
-  let position = 0;
-  for (const [count, mail_hash] of Object.entries(user_email))
-  {
-    if (mail_hash['address'] === email)
-    {
-      contained = true;
-      position = count;
-      break;
-    }
-  }
-  if(contained && position != 0)
-  {
-    user_email.splice(position,1);
-    contained = false;
-  }
-  if(!contained)
-  {
-    user_email.unshift({'address': email, 'verified': true});
-    await Meteor.users.updateAsync({ _id: user._id }, { $set:  {'emails': user_email}});
-  }
+  // Match account creation when the configured email claim is an array.
+  if (Array.isArray(email)) email = email[0];
+  if (typeof email !== 'string' || !email.trim()) return;
+  const address = email.trim().toLowerCase();
+  const emails = [...(user.emails || [])];
+  const index = emails.findIndex(entry => entry.address.toLowerCase() === address);
+  const existing = emails[index];
+  // Moving an address does not verify it. Keep local verification and only
+  // accept the boolean claim normalized by the OIDC callback.
+  const verified = existing?.verified === true || emailVerified === true;
+  if (index === 0 && verified === existing.verified) return;
+
+  if (index >= 0) emails.splice(index, 1);
+  emails.unshift({ address, ...existing, verified });
+  await Meteor.users.updateAsync({ _id: user._id }, { $set: { emails } });
 }
 }

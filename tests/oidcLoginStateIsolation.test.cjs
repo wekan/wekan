@@ -233,6 +233,40 @@ const {
     assert.deepStrictEqual(emailsSetOn('userB'), ['b@example.com']);
   });
 
+  await testAsync('OIDC propagation requires explicit verification for new and reordered addresses', async () => {
+    const calls = fs.readdirSync(path.dirname(oidcServerPath))
+      .filter(file => file.endsWith('.js'))
+      .flatMap(file => fs.readFileSync(path.join(path.dirname(oidcServerPath), file), 'utf8')
+        .match(/\baddEmail\s*\([^)]*\)/g) || []);
+    assert.deepStrictEqual(calls, ['addEmail(user, info.email, info.email_verified)']);
+    resetUpdates();
+    for (const invalid of [[], {}, null, '  ']) {
+      await addEmail({ _id: 'userA' }, invalid, true);
+    }
+    assert.strictEqual(updatesByUser.userA, undefined);
+    await addEmail({ _id: 'userA' }, ['User@example.com', 'other@example.com'], false);
+    assert.deepStrictEqual(updatesByUser.userA[0].$set.emails, [
+      { address: 'user@example.com', verified: false },
+    ]);
+    const primary = { address: 'primary@example.com', verified: true };
+    const secondary = { address: 'other@example.com', verified: false };
+    for (const claim of [undefined, false, 'false', 'true', 1, true]) {
+      for (const emails of [[], [primary, secondary], [secondary]]) {
+        resetUpdates();
+        await addEmail({ _id: 'userA', emails }, 'Other@Example.com', claim);
+        const updated = updatesByUser.userA?.[0].$set.emails;
+        if (emails[0] === secondary && claim !== true) assert.strictEqual(updated, undefined);
+        assert.deepStrictEqual(updated || emails, [
+          { ...secondary, verified: claim === true },
+          ...(emails.includes(primary) ? [primary] : []),
+        ]);
+      }
+    }
+    resetUpdates();
+    await addEmail({ _id: 'userA', emails: [secondary, primary] }, 'PRIMARY@example.com', false);
+    assert.deepStrictEqual(updatesByUser.userA[0].$set.emails, [primary, secondary]);
+  });
+
   await testAsync('POSITIVE: addEmail moves a known secondary email to the front, verified', async () => {
     resetUpdates();
     await addEmail(
@@ -244,6 +278,7 @@ const {
         ],
       },
       'new@example.com',
+      true,
     );
     const set = updatesByUser.userA[0].$set.emails;
     assert.strictEqual(set[0].address, 'new@example.com');
