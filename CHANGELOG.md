@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.92 2026-12-25 WeKan ® release
 
 **Currency custom fields** once again save whole and
 fractional amounts. WeKan now packages **Intel Mac installers** on Apple Silicon
@@ -13,7 +13,7 @@ to avoid disk eject timeouts. Release recovery can also reconnect to a
 single cancelled **Launchpad** snap build. Finnish documentation now
 covers browser compatibility, account security and accessibility.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.92](CHANGELOG-big.md#v1392-2026-12-25-wekan--release)
 
 # v13.91 2026-12-25 WeKan ® release
 
@@ -57,11 +57,3 @@ Node version selected by setup. Experimental **Bun AOT** builds now include
 Meteor's MongoDB driver and test database subscriptions on Linux.
 
 [All changes in v13.88](CHANGELOG-big.md#v1388-2026-12-24-wekan--release)
-
-# v13.87 2026-12-24 WeKan ® release
-
-**SAML** sign-in now requires the browser that started
-the login to receive the validated response as well. This applies to
-both redirect and popup sign-in.
-
-[All changes in v13.87](CHANGELOG-big.md#v1387-2026-12-24-wekan--release)

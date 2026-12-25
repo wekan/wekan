@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.92 2026-12-25 WeKan ® release
 
 **In short:** **Currency custom fields** once again save whole and
 fractional amounts. WeKan now packages **Intel Mac installers** on Apple Silicon
