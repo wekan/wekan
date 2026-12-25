@@ -6,7 +6,7 @@ REM
 REM The Windows counterpart of releases/tools-env.sh. .tools\ is ignored by
 REM .gitignore and .meteorignore, so nothing written there can reach a commit or
 REM trigger a Meteor rebuild, and a sandboxed editor (Windows Sandbox,
-REM docs/Security/Sandboxes/Windows) that can reach only the checkout still
+REM releases/Sandboxes/Windows) that can reach only the checkout still
 REM works. The scripts used to write to %TEMP%, %LOCALAPPDATA%\.meteor,
 REM %APPDATA%\npm and %APPDATA%\npm-cache, %USERPROFILE%\go and a system-wide
 REM Node.js from Chocolatey. Each now lives under .tools\:

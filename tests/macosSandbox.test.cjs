@@ -15,7 +15,7 @@ const scripts = [
   ['vscode.sh', 'VSCODE_APP', 'Contents/MacOS/Electron', 'vscode-macos.sb'],
   ['vscode-insiders.sh', 'VSCODE_INSIDERS_APP', 'Contents/MacOS/Code - Insiders', 'vscode-insiders-macos.sb'],
 ];
-const sourceDir = path.join(root, '.tools/w/wekan.fi/docs/Security/Sandboxes/macOS');
+const sourceDir = path.join(root, 'releases/Sandboxes/macOS');
 const script = fs.readFileSync(path.join(sourceDir, 'vscodium.sh'), 'utf8');
 let passed = 0;
 const test = (name, fn) => { const r = fn(); if (r === 'skip') { console.log('  skip -', name); return; } passed += 1; console.log('  ok -', name); };
@@ -33,7 +33,7 @@ test('each launcher generates scoped Docker grants and an opt-out', () => {
   const tmp = fs.mkdtempSync(path.join(tmpBase, 'macos-docker-'));
   try {
     const repo = path.join(tmp, 'checkout with spaces');
-    const dest = path.join(repo, '.tools/w/wekan.fi/docs/Security/Sandboxes/macOS');
+    const dest = path.join(repo, 'releases/Sandboxes/macOS');
     const bin = path.join(tmp, 'bin');
     const home = path.join(tmp, 'isolated-home');
     const app = path.join(tmp, 'Fake App');

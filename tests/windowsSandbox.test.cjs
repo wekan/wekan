@@ -1,6 +1,6 @@
 'use strict';
 
-// docs/Security/Sandboxes/Windows starts VSCodium in Windows Sandbox, a
+// releases/Sandboxes/Windows starts VSCodium in Windows Sandbox, a
 // disposable Hyper-V virtual machine that sees only this checkout - the Windows
 // counterpart of the Linux Flatpak and the macOS sandbox-exec sandboxes.
 // PowerShell does not run here, so these read the scripts.
@@ -10,7 +10,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 
-const dir = path.join(__dirname, '..', '.tools/w/wekan.fi/docs/Security/Sandboxes/Windows');
+const dir = path.join(__dirname, '..', 'releases/Sandboxes/Windows');
 const host = fs.readFileSync(path.join(dir, 'sandbox.ps1'), 'utf8');
 const logon = fs.readFileSync(path.join(dir, 'sandbox-logon.ps1'), 'utf8');
 const bat = fs.readFileSync(path.join(dir, 'sandbox.bat'), 'utf8');

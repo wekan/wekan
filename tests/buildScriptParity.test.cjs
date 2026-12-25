@@ -193,6 +193,17 @@ test('every script in releases/ is reachable from BOTH menus', () => {
   // Deliberately not in the Releases menu, each for a stated reason. A script
   // added here must be given one.
   const SKIP = {
+    'Sandboxes/KVM/AsahiFedora/install.sh': 'host-specific sandbox setup or launcher, documented beside the script',
+    'Sandboxes/KVM/AsahiFedora/start.sh': 'host-specific sandbox setup or launcher, documented beside the script',
+    'Sandboxes/KVM/AsahiFedora/stop.sh': 'host-specific sandbox setup or launcher, documented beside the script',
+    'Sandboxes/KVM/AsahiUbuntu/install.sh': 'host-specific sandbox setup or launcher, documented beside the script',
+    'Sandboxes/KVM/AsahiUbuntu/start.sh': 'host-specific sandbox setup or launcher, documented beside the script',
+    'Sandboxes/KVM/AsahiUbuntu/stop.sh': 'host-specific sandbox setup or launcher, documented beside the script',
+    'Sandboxes/Linux/vscodium.sh': 'host-specific sandbox setup or launcher, documented beside the script',
+    'Sandboxes/Windows/sandbox.bat': 'host-specific sandbox setup or launcher, documented beside the script',
+    'Sandboxes/macOS/vscode-insiders.sh': 'host-specific sandbox setup or launcher, documented beside the script',
+    'Sandboxes/macOS/vscode.sh': 'host-specific sandbox setup or launcher, documented beside the script',
+    'Sandboxes/macOS/vscodium.sh': 'host-specific sandbox setup or launcher, documented beside the script',
     'externalize-server-source-maps.mjs': 'internal source-map helper imported by bundle-trim.mjs, not a standalone menu action',
     'recover-scrum-import.cjs': 'manual offline database recovery requires a board ID; not a release action',
     'translations/import-blockly.cjs': 'translation catalog helper; invoked explicitly for Blockly updates',
