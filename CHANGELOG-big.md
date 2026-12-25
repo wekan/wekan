@@ -155,6 +155,16 @@ This release updates the following translations:
 **Languages updated:** 234 languages.
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/9af174aebfce1a232b7069a9ac54f771968c520b">Translate the Rules and IFTTT guides on wekan.fi</a>. Thanks to xet7.</summary>
+
+Finnish, Swedish, German, Spanish and French readers can follow the
+Rules and IFTTT guides in their language. Additional locales include
+translated headings and API table labels. The examples keep the
+original commands and API paths.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/d1c954b1bbf6dba465d2a3263667461719b18f7c">Translate the Finnish feature index and sidebar and membership labels</a>. Thanks to xet7.</summary>
 
 The Finnish feature index now explains each menu and its links. Shared
