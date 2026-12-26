@@ -3,7 +3,8 @@ const { test } = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
-const { readBookmarks, writeBookmarks } = require('../models/lib/bookmarkHtml');
+const { readBookmarks } = require('../models/lib/bookmarkHtml');
+const { writeBookmarks } = require('../server/lib/bookmarkExport');
 const { bookmarkTree, moveBookmark, treeChanges, importTree, removeNode } = require('../models/lib/bookmarkTree');
 const workspace = require('../models/lib/workspacesTree');
 const { isStarrablePageUrl } = require('../models/lib/starredPages');
@@ -26,10 +27,10 @@ const html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
   <DT><A HREF="https://kanban.example/boards">Boards</A>
 </DL><p>`;
 
-function load(source, enabled = true, profile = {}) {
+function load(source, profile = {}) {
   const { entries, total } = readBookmarks(source, origin, document);
   let id = 0;
-  const { changes, imported } = importTree(profile, entries, enabled, () => 'f' + ++id);
+  const { changes, imported } = importTree(profile, entries, () => 'f' + ++id);
   const updated = { ...profile };
   for (const [key, value] of Object.entries(changes)) updated[key.slice(8)] = value;
   return { tree: bookmarkTree(updated), total, imported, updated };
@@ -47,12 +48,15 @@ test('browser HTML preserves folders, order, queries, Unicode, and escaped title
   assert.match(output, /HREF="https:\/\/kanban.example\/list\?a=1&amp;b=2#top"/);
   assert.ok(output.includes('Äiti &amp; &lt;Dad&gt;'));
   assert.deepEqual(load(output).tree, tree);
-  assert.deepEqual(load(output, true, updated).tree, tree);
-  assert.equal(load(output, true, updated).imported, 0);
+  assert.deepEqual(load(output, updated).tree, tree);
+  assert.equal(load(output, updated).imported, 0);
 });
 
 test('disabled websites, credentials and executable URLs are skipped', () => {
-  assert.equal(load(html, false).imported, 2);
+  // Disabled imports are now rejected at the method boundary. Existing
+  // folders are hidden, but their internal bookmarks are still reachable.
+  const disabled = bookmarkTree(load(html).updated, false);
+  assert.deepEqual(disabled.map(link => link.url), ['/list?a=1&b=2#top', '/boards']);
   assert.equal(load('<DL><DT><A HREF="javascript:alert(1)">bad</A><DT><A HREF="https://user@site/">x</A></DL>').imported, 0);
   for (const url of ['/\\evil.test', '/\t/evil.test', '//evil.test']) assert.equal(isStarrablePageUrl(url), false);
   const { updated } = load(html);
@@ -124,7 +128,7 @@ test('empty folders survive export and imported folder references cannot create 
   const { created, imported } = importTree({}, [
     { parent: 0, url: '', title: 'Cycle' },
     { parent: 0, url: '/lost', title: 'No parent' },
-  ], true, () => 'f');
+  ], () => 'f');
   assert.equal(created + imported, 0);
 });
 

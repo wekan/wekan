@@ -1,12 +1,12 @@
 import { TAPi18n } from '/imports/i18n';
 import { Tracker } from 'meteor/tracker';
-import { readBookmarks, writeBookmarks } from '/models/lib/bookmarkHtml';
+import { readBookmarks } from '/models/lib/bookmarkHtml';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { Utils } from '/client/lib/utils';
 import { favoriteUrl } from '/models/lib/favoriteUrls';
 import { isStarrablePageUrl } from '/models/lib/starredPages';
 import { dropPosition, findNode, isSelfOrDescendant } from '/models/lib/workspacesTree';
-import { favoriteLinks, openFavoriteUrl } from '/client/lib/favoriteUrls';
+import { favoriteLinks, favoriteUrlsEnabled, openFavoriteUrl } from '/client/lib/favoriteUrls';
 import { ReactiveCache } from '/imports/reactiveCache';
 
 // The "Starred" page (#1172): everything the CURRENT user has starred, across
@@ -25,6 +25,7 @@ import { starredItemsByType } from './header.js';
 
 Template.starredItems.helpers({
   favoriteLinks,
+  favoriteUrlsEnabled,
   starredBoards() {
     const user = ReactiveCache.getCurrentUser();
     return user ? starredItemsByType(user).boards : [];
@@ -66,11 +67,12 @@ Template.starredItems.events({
     }
   },
   'click .js-import-bookmarks'(event, tpl) {
+    if (!favoriteUrlsEnabled()) return;
     tpl.find('.js-bookmark-file').click();
   },
   async 'change .js-bookmark-file'(event, tpl) {
     const file = event.currentTarget.files[0];
-    if (!file) return;
+    if (!file || !favoriteUrlsEnabled()) return;
     event.currentTarget.value = '';
     const status = tpl.find('.js-bookmark-status');
     status.textContent = '';
@@ -84,13 +86,21 @@ Template.starredItems.events({
       status.textContent = TAPi18n.__('error') + ' — ' + file.name;
     }
   },
-  'click .js-export-bookmarks'() {
-    const html = writeBookmarks(favoriteLinks(), window.location.origin);
-    const download = document.createElement('a');
-    download.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-    download.download = 'bookmarks.html';
-    download.click();
-    setTimeout(() => URL.revokeObjectURL(download.href), 1000);
+  async 'click .js-export-bookmarks'(event, tpl) {
+    if (!favoriteUrlsEnabled()) return;
+    const status = tpl.find('.js-bookmark-status');
+    status.textContent = '';
+    try {
+      const html = await Meteor.callAsync('exportBookmarks');
+      if (!favoriteUrlsEnabled()) return;
+      const download = document.createElement('a');
+      download.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+      download.download = 'bookmarks.html';
+      download.click();
+      setTimeout(() => URL.revokeObjectURL(download.href), 1000);
+    } catch (error) {
+      status.textContent = TAPi18n.__('error');
+    }
   },
 
   'click .js-open-favorite-url': openFavoriteUrl,

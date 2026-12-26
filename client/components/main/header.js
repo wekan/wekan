@@ -594,6 +594,7 @@ Template.starredBoardsPopup.onCreated(function () {
 Template.starredBoardsPopup.events({
   async 'submit .js-add-favorite-url'(event) {
     event.preventDefault();
+    if (!favoriteUrlsEnabled()) return;
     const form = event.currentTarget;
     const { favoriteName, address } = form.elements;
     const entry = favoriteUrl(favoriteName.value, address.value);

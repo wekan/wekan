@@ -147,6 +147,7 @@ import InviteToBoardRolesSettings from '/models/inviteToBoardRolesSettings';
 const { canInviteToBoard, registrationInvitationAllowed } = require('/models/lib/invitationBoardPermission');
 import Settings from '/models/settings';
 const { favoriteUrl } = require('/models/lib/favoriteUrls');
+const { writeBookmarks } = require('/server/lib/bookmarkExport');
 const { findNode } = require('/models/lib/workspacesTree');
 const {
   bookmarkTree, treeChanges, treeReferences, folderCount, moveBookmark, removeNode,
@@ -688,13 +689,19 @@ Meteor.methods({
   async importBookmarks(entries) {
     check(entries, [{ parent: Number, title: String, url: String }]);
     if (!this.userId) throw new Meteor.Error('not-logged-in');
+    await requireFavoriteUrls();
     if (entries.length > 10000) throw new Meteor.Error('too-many-bookmarks');
-    const settings = await Settings.findOneAsync({}, { fields: { favoritesCustomUrlEnabled: 1 } });
     const profile = await favoriteProfile(this.userId);
-    const { changes, imported, created } = importTree(profile, entries,
-      settings?.favoritesCustomUrlEnabled === true, () => Random.id());
+    const { changes, imported, created } = importTree(profile, entries, () => Random.id());
     if (imported || created) await saveFavoriteProfile(this.userId, profile, changes);
     return imported;
+  },
+
+  async exportBookmarks() {
+    if (!this.userId) throw new Meteor.Error('not-logged-in');
+    await requireFavoriteUrls();
+    const profile = await favoriteProfile(this.userId);
+    return writeBookmarks(bookmarkTree(profile), Meteor.absoluteUrl());
   },
 
   async updateBookmarkFolder(action, id, name) {
@@ -702,6 +709,7 @@ Meteor.methods({
     check(id, String);
     check(name, String);
     if (!this.userId) throw new Meteor.Error('not-logged-in');
+    await requireFavoriteUrls();
     name = name.trim();
     if (action !== 'remove' && (!name || name.length > 120)) throw new Meteor.Error('invalid-name');
     const profile = await favoriteProfile(this.userId);
@@ -726,8 +734,8 @@ Meteor.methods({
     check(title, String);
     check(address, String);
     if (!this.userId) throw new Meteor.Error('not-logged-in');
+    await requireFavoriteUrls();
     const page = isStarrablePageUrl(original);
-    if (!page) await requireFavoriteUrls();
     const entry = page
       ? { title: title.trim(), url: address.trim() }
       : favoriteUrl(title, address);
@@ -759,9 +767,9 @@ Meteor.methods({
     check(target, String);
     check(position, Match.OneOf('before', 'after', 'inside'));
     if (!this.userId) throw new Meteor.Error('not-logged-in');
+    await requireFavoriteUrls();
     const profile = await favoriteProfile(this.userId);
     const tree = bookmarkTree(profile);
-    if (findNode(tree, id)?.external || findNode(tree, target)?.external) await requireFavoriteUrls();
     const moved = moveBookmark(tree, id, target, position);
     if (!moved) throw new Meteor.Error('invalid-move');
     await saveFavoriteProfile(this.userId, profile, treeChanges(moved));

@@ -1,18 +1,27 @@
 template(name="starredItems")
   if currentUser
     .wrapper
-      .favorite-file-actions
-        button.js-import-bookmarks(type="button") {{_ 'import-bookmarks'}}
-        input.js-bookmark-file(type="file" accept=".html,.htm,text/html" hidden)
-        button.js-export-bookmarks(type="button") {{_ 'export-bookmarks'}}
-        button.js-add-bookmark-folder(type="button")
-          i.fa.fa-folder
-          |  + {{_ 'webdav-folder'}}
-        span.js-bookmark-status(role="status")
+      if favoriteUrlsEnabled
+        .favorite-file-actions
+          button.js-import-bookmarks(type="button") {{_ 'import-bookmarks'}}
+          input.js-bookmark-file(type="file" accept=".html,.htm,text/html" hidden)
+          button.js-export-bookmarks(type="button") {{_ 'export-bookmarks'}}
+          button.js-add-bookmark-folder(type="button")
+            i.fa.fa-folder
+            |  + {{_ 'webdav-folder'}}
+          span.js-bookmark-status(role="status")
       if favoriteLinks.length
         .my-cards-board-title {{_ 'starred-pages'}}
-        .js-favorite-links
-          +favoriteBranch(nodes=favoriteLinks)
+        if favoriteUrlsEnabled
+          .js-favorite-links
+            +favoriteBranch(nodes=favoriteLinks)
+        else
+          each favoriteLinks
+            .favorite-row.my-attachments-card-wrapper
+              a.my-attachments-card-title(href=url)
+                i.fa.fa-star
+                = title
+              +removeFavoriteButton(kind="page" value=url title=title)
       if hasNoStarredItems
         p.my-attachments-results-text {{_ 'no-starred-items'}}
       else

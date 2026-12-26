@@ -14,6 +14,7 @@ export function favoriteUrls() {
 
 export function openFavoriteUrl(event) {
   event.preventDefault();
+  if (!favoriteUrlsEnabled()) return;
   Popup.open('favoriteWebsite', { titleKey: 'favorite-custom-url', dataContext: this })(event);
 }
 

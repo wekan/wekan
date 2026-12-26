@@ -29,7 +29,7 @@ function bookmarkTree(profile, enabled = true) {
     }
     return rows;
   }
-  const tree = visit(profile.favoriteTree || []);
+  const tree = enabled ? visit(profile.favoriteTree || []) : [];
   for (const [id, link] of links) tree.push({ id, ...link, external: !id.startsWith('/') });
   return tree;
 }
@@ -75,7 +75,7 @@ function treeChanges(tree) {
 
 // Parent indices refer only to folders already encountered in document order.
 // Browser-supplied ids and nested objects are never written to the profile.
-function importTree(profile, entries, enabled, newId) {
+function importTree(profile, entries, newId) {
   const tree = bookmarkTree(profile);
   const known = new Set(collectIds(tree));
   const sites = [...(profile.favoriteUrls || [])];
@@ -103,7 +103,7 @@ function importTree(profile, entries, enabled, newId) {
       return;
     }
     const page = isStarrablePageUrl(url);
-    if (page ? pages >= MAX_STARRED_PAGES : !enabled || sites.length >= MAX_SITES) return;
+    if (page ? pages >= MAX_STARRED_PAGES : sites.length >= MAX_SITES) return;
     const link = page ? { title, url: url.trim() } : favoriteUrl(title, url);
     if (!link || known.has(link.url)) return;
     known.add(link.url);
@@ -113,7 +113,7 @@ function importTree(profile, entries, enabled, newId) {
     imported++;
   });
   const changes = treeChanges(tree);
-  if (enabled) changes['profile.favoriteUrls'] = sites;
+  changes['profile.favoriteUrls'] = sites;
   return { changes, imported, created };
 }
 

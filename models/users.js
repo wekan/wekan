@@ -1605,6 +1605,9 @@ export const USER_UPDATE_FORBIDDEN_PREFIXES = [
   'profile.invitedBoards',
   // #6732: written only by the My Dependencies methods, which check card access.
   'profile.myDependencies',
+  // Bookmark changes go through the methods that validate internal paths
+  // and enforce the instance switch for custom URLs and file transfers.
+  'profile.starredPages',
   'profile.favoriteUrls',
   'profile.favoriteTree',
   'services',
