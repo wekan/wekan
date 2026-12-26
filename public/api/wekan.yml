@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.93
+  version: v13.94
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -11504,6 +11504,7 @@ definitions:
           - board-view-website
           - board-view-shop
           - board-view-geographic-map
+          - board-view-3d
       listSortBy:
         description: |
            default sort list for user
