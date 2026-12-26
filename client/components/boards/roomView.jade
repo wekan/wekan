@@ -59,7 +59,7 @@ template(name="roomView")
       button.room-arrow(type="button" data-key="ArrowDown") ↓
       button.room-arrow(type="button" data-key="ArrowRight") ↷
       button.room-lift(type="button" data-lift="A") ↕ {{floor.title}}
-      each rooms
+      each currentFloorRooms
         button.room-door(type="button" aria-current="{{current}}") {{title}}
     if zoom
       button.room-zoom.room-back(type="button") ← 3D

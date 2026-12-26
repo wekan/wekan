@@ -5,9 +5,10 @@ const { loginWithToken, openBoard, navigateInApp, waitForMeteor } = require('../
 const { selectBoardView } = require('../helpers/boardView');
 
 test('3D walls, walking, elevator order and private board rooms', async ({ page, user, board }) => {
-  const other = db.seedBoard({ ownerId: user.id, title: 'Upstairs' });
+  db.updateOne('boards', { _id: board.boardId }, { $set: { title: 'Ala' } });
+  const other = db.seedBoard({ ownerId: user.id, title: 'Ylä', cardTitlesPerList: [['Upper card']] });
   db.updateOne('users', { _id: user.id }, { $set: {
-    'profile.boardWorkspacesTree': [{ id: 'a', name: 'Studio', children: [{ id: 'b', name: 'Design' }] }],
+    'profile.boardWorkspacesTree': [{ id: 'a', name: 'Alakerta', children: [{ id: 'b', name: 'Yläkerta' }] }],
     'profile.boardWorkspaceAssignments': { [board.boardId]: 'a', [other.boardId]: 'b' },
   } });
   try {
@@ -29,14 +30,24 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(page.locator('.is-front .room-screen')).toHaveAttribute('data-view', 'board-view-swimlanes');
     await page.locator('.room-speech input').fill('Private draft');
     await page.locator('.room-shaft[data-lift="B"]').click();
-    await expect(page.locator('.room-floor span')).toHaveText(['Studio', 'Design']);
-    await expect(page.locator('.room-floor[aria-current="true"]')).toContainText('Studio');
+    await expect(page.locator('.room-floor span')).toHaveText(['Alakerta', 'Yläkerta']);
+    await expect(page.locator('.room-floor[aria-current="true"]')).toContainText('Alakerta');
+    const doors = page.locator('.room-levels .room-door');
+    await expect(doors).toHaveText(['Ala', 'Ylä']);
     await page.locator('.room-floor').last().click();
     await expect(page).toHaveURL(new RegExp(other.boardId));
-    await expect(page.locator('.is-front .room-trim strong')).toHaveText('Upstairs');
+    await expect(page.locator('.is-front .room-trim strong')).toHaveText('Ylä');
     await expect(page.locator('.room-speech input')).toHaveValue('');
+    await expect(page.locator('.room-nav .room-door')).toHaveText(['Ylä']);
+    await expect(frame.locator('.js-minicard').first()).toContainText('Upper card');
     await page.locator('.room-shaft[data-lift="A"]').click();
-    await expect(page.locator('.room-floor[aria-current="true"]')).toContainText('Design');
+    await expect(page.locator('.room-floor[aria-current="true"]')).toContainText('Yläkerta');
+    await expect(doors).toHaveText(['Ala', 'Ylä']);
+    await doors.first().click();
+    await expect(page).toHaveURL(new RegExp(board.boardId));
+    await expect(page.locator('.room-nav .room-door')).toHaveText(['Ala']);
+    await expect(page.locator('.is-front .room-trim strong')).toHaveText('Ala');
+    await expect(frame.locator('.js-minicard').first()).toContainText('Alpha Card');
   } finally { db.cleanup({ boardIds: [other.boardId] }); }
 });
 

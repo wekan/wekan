@@ -216,7 +216,7 @@ Template.roomView.helpers({
       ...f, current: f.id === current?.id, indent: 'padding-inline-start:' + (12 + f.depth * 14) + 'px',
     }));
   },
-  rooms() {
+  currentFloorRooms() {
     const t = instance();
     return currentFloor(t)?.rooms.map(r => ({ ...r, current: r.id === t.boardId }));
   },
