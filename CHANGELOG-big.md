@@ -282,6 +282,15 @@ check the bottom edge after resizing and scrolling to the last bookmark.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4e4193e363">Remove the white strip behind the Starred Items search controls</a>. Thanks to xet7.</summary>
+
+The sticky search row uses the page background and keeps scrolling
+bookmarks from showing through. Browser tests compare the colors with
+and without the bookmark import controls.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.92 2026-12-25 WeKan ® release
