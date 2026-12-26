@@ -21,11 +21,6 @@
 // same rules run on the client, on the server and in a unit test.
 // docs/Features/Pages/Starred.md
 
-// A cap, because this is a dropdown. Starring is one click and unstarring is
-// one click, so a list that grows without limit is a list that quietly stops
-// being useful - and the oldest entry is the one the reader has stopped using.
-const MAX_STARRED_PAGES = 50;
-
 // Is this a page address this app can star?
 //
 // A relative path, starting with `/`. Anything else - an absolute URL, a
@@ -89,12 +84,7 @@ function toggleStarredPage(pages, url, title) {
   if (at !== -1) {
     return current.filter((_, i) => i !== at);
   }
-  // Newest last, so the list reads in the order the reader built it - and the
-  // cap drops from the FRONT, which is the entry starred longest ago.
-  const next = [...current, entry];
-  return next.length > MAX_STARRED_PAGES
-    ? next.slice(next.length - MAX_STARRED_PAGES)
-    : next;
+  return [...current, entry];
 }
 
 // Move a bookmark so it sits where another one is, and shift the rest along.
@@ -143,7 +133,6 @@ function pageDocumentTitle(productName, path) {
 }
 
 module.exports = {
-  MAX_STARRED_PAGES,
   isStarrablePageUrl,
   normalizePageUrl,
   pageEntry,

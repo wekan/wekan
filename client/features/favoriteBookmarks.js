@@ -1,15 +1,14 @@
 import '/client/components/main/favoriteBookmarks.jade';
 import '/client/components/main/favoriteBookmarks.css';
-import { bookmarkTree } from '/models/lib/bookmarkTree';
 import { TAPi18n } from '/imports/i18n';
 import { Tracker } from 'meteor/tracker';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { Utils } from '/client/lib/utils';
 import { favoriteUrl } from '/models/lib/favoriteUrls';
 import { isStarrablePageUrl } from '/models/lib/starredPages';
-import { dropPosition, findNode, isSelfOrDescendant } from '/models/lib/workspacesTree';
+import { dropPosition } from '/models/lib/workspacesTree';
 import { favoriteUrlsEnabled } from '/client/lib/favoriteUrls';
-import { ReactiveCache } from '/imports/reactiveCache';
+import { registerBookmarkWindow } from '/client/lib/bookmarkWindow';
 
 function openFavoriteUrl(event) {
   event.preventDefault();
@@ -17,23 +16,26 @@ function openFavoriteUrl(event) {
   Popup.open('favoriteWebsite', { titleKey: 'favorite-custom-url', dataContext: this })(event);
 }
 
-function favoriteLinks() {
-  const profile = ReactiveCache.getCurrentUser()?.profile;
-  if (!profile) return [];
-  // Blaze uses _id to keep an editor or an expanded folder with its row.
-  function keyed(nodes) {
-    for (const node of nodes) {
-      node._id = node.id;
-      if (node.children) keyed(node.children);
-    }
-    return nodes;
-  }
-  return keyed(bookmarkTree(profile));
-}
-
 Template.favoriteWebsitePopup.helpers({ favoriteUrlsEnabled });
-Template.favoriteMenuLinks.helpers({ favoriteLinks });
-Template.favoriteBookmarkTools.helpers({ favoriteLinks });
+
+registerBookmarkWindow(Template.bookmarkViewport, (offset, limit, tpl) => {
+  if (!favoriteUrlsEnabled()) throw new Error('Disabled');
+  return Meteor.callAsync('bookmarkWindow', offset, limit, [...tpl.expanded], tpl.term);
+});
+Template.bookmarkViewport.helpers({
+  indent() { return Math.min(this.ancestors.length * 16, 144); },
+});
+
+Template.bookmarkViewport.events({
+  'click .js-toggle-bookmark-folder'(event, tpl) {
+    event.preventDefault();
+    if (!tpl.expanded.delete(this.id)) {
+      if (tpl.expanded.size >= 64) tpl.expanded.delete(tpl.expanded.values().next().value);
+      tpl.expanded.add(this.id);
+    }
+    tpl.refresh();
+  },
+});
 
 Template.favoriteUrlForm.events({
   async 'submit .js-add-favorite-url'(event) {
@@ -83,13 +85,20 @@ Template.favoriteBookmarkTools.events({
     const status = tpl.find('.js-bookmark-status');
     status.textContent = '';
     try {
-      const [{ readBookmarks }, html] = await Promise.all([
-        import('../../models/lib/bookmarkHtml.js'), file.text(),
-      ]);
-      if (!favoriteUrlsEnabled()) return;
-      const { entries, total } = readBookmarks(html, window.location.origin, document);
-      if (!total && !entries.length) throw new Error('No bookmarks');
-      const imported = await Meteor.callAsync('importBookmarks', entries);
+      const { readBookmarks } = await import('../../models/lib/bookmarkHtml.js');
+      let saved = 0, destination = null;
+      const { imported, total } = await readBookmarks(file, window.location.origin, async entries => {
+        if (!favoriteUrlsEnabled() || tpl.view.isDestroyed) throw new Error('Import stopped');
+        const { imported: count, root } = await Meteor.callAsync('importBookmarks', entries, destination);
+        if (destination === null) {
+          const viewport = tpl.find('.js-bookmark-viewport');
+          if (viewport) viewport.scrollTop = 0;
+        }
+        destination = root;
+        saved += count;
+        status.textContent = saved + ' ' + TAPi18n.__('import-many-imported');
+        return count;
+      });
       status.textContent = imported + ' ' + TAPi18n.__('import-many-imported') +
         ' · ' + TAPi18n.__('sync-report-skipped') + ' ' + (total - imported);
     } catch (error) {
@@ -101,13 +110,13 @@ Template.favoriteBookmarkTools.events({
     const status = tpl.find('.js-bookmark-status');
     status.textContent = '';
     try {
-      const html = await Meteor.callAsync('exportBookmarks');
+      const ticket = await Meteor.callAsync('exportBookmarks');
       if (!favoriteUrlsEnabled()) return;
       const download = document.createElement('a');
-      download.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+      download.href = Meteor.absoluteUrl('bookmarks/download/' + encodeURIComponent(ticket));
+      download.rel = 'noreferrer';
       download.download = 'bookmarks.html';
       download.click();
-      setTimeout(() => URL.revokeObjectURL(download.href), 1000);
     } catch (error) {
       status.textContent = TAPi18n.__('error');
     }
@@ -121,19 +130,12 @@ Template.favoriteLinkRow.onCreated(function () {
 });
 
 Template.favoriteLinkRow.helpers({
+  parentIds() { return this.ancestors.join(' '); },
   displayName() { return this.name || this.title; },
   editing() { return Template.instance().editing.get(); },
 });
 
 Template.favoriteLinkRow.events({
-  'click .js-toggle-bookmark-folder'(event) {
-    event.preventDefault();
-    const link = event.currentTarget;
-    const children = link.closest('.favorite-node').querySelector('.favorite-children');
-    children.hidden = !children.hidden;
-    link.setAttribute('aria-expanded', String(!children.hidden));
-    link.querySelector('i').className = children.hidden ? 'fa fa-folder' : 'fa fa-folder-open';
-  },
   'click .js-remove-folder'() {
     if (window.confirm(`${TAPi18n.__('delete')} “${this.name}”?`)) updateFolder('remove', this.id, '');
   },
@@ -188,7 +190,8 @@ async function updateFolder(action, id, name) {
 function markDrop(tpl, row, y) {
   tpl.dropRow?.removeAttribute('data-drop');
   tpl.dropRow = null;
-  if (!row || !tpl.dragged || isSelfOrDescendant(tpl.dragged, row.dataset.id)) return;
+  if (!row || !tpl.dragged || row.dataset.id === tpl.dragged.id ||
+      (row.dataset.ancestors || '').split(' ').includes(tpl.dragged.id)) return;
   const rect = row.getBoundingClientRect();
   const offset = y - rect.top;
   row.dataset.drop = row.dataset.folder
@@ -211,7 +214,7 @@ function endDrag(tpl, commit) {
 function beginDrag(event, tpl) {
   if (event.target.closest('button') ||
       (Utils.showDragHandles() && !event.target.closest('.favorite-link-handle'))) return false;
-  tpl.dragged = findNode(favoriteLinks(), event.currentTarget.dataset.id);
+  tpl.dragged = { id: event.currentTarget.dataset.id };
   return Boolean(tpl.dragged);
 }
 

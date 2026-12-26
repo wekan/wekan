@@ -15,3 +15,35 @@
   background: transparent;
   color: inherit;
 }
+.js-bookmark-viewport {
+  overflow: auto;
+  overflow-anchor: none;
+  max-height: 55vh;
+}
+.pop-over .js-bookmark-viewport {
+  max-height: 32vh;
+}
+.js-bookmark-viewport .favorite-node,
+.js-bookmark-viewport .js-favorite-link {
+  height: 42px;
+  box-sizing: border-box;
+  margin: 0;
+}
+.js-bookmark-viewport .favorite-node:has(.favorite-link-editor) {
+  height: auto;
+}
+.favorite-node > a,
+.js-bookmark-viewport .js-favorite-link > a {
+  display: block;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.favorite-node > a {
+  line-height: 42px;
+  padding-inline: 8px;
+}
+.favorite-node > a:hover {
+  background: var(--wekan-border);
+}

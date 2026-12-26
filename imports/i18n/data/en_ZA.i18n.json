@@ -1368,6 +1368,7 @@
   "favorite-custom-url": "Custom URL",
   "favorite-url-example": "Self-Hosted kanban",
   "favorites-custom-url-setting": "Favorites Custom URL, like Self-Hosted kanban",
+  "favorites-custom-url-desc": "Profile → Save (Name, Custom URL · HTTP/HTTPS) · Preview (🔒) · Starred Pages → Edit · Drag to move (Folder / Folder) · Import Bookmarks / Export Bookmarks (Firefox, Chrome, HTML)",
   "unstar-item": "Unstar",
   "starred-swimlanes": "Starred Swimlanes",
   "starred-lists": "Starred Lists",

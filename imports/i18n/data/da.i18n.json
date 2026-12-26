@@ -1368,6 +1368,7 @@
   "favorite-custom-url": "Brugerdefineret URL",
   "favorite-url-example": "Hvad er en WeKan Server?",
   "favorites-custom-url-setting": "Stjernemarkeret – Brugerdefineret URL (Hvad er en WeKan Server?)",
+  "favorites-custom-url-desc": "Profil → Gem (Navn, Brugerdefineret URL · HTTP/HTTPS) · Forhåndsvisning (🔒) · Stjernemarkerede sider → Redigér · Træk for at flytte (Mappe / Mappe) · Importér Bogmærker / Eksportér Bogmærker (Firefox, Chrome, HTML)",
   "unstar-item": "Fjern stjernemarkering",
   "starred-swimlanes": "Stjernemarkerede baner",
   "starred-lists": "Stjernemarkerede lister",

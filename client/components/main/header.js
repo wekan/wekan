@@ -13,7 +13,7 @@ import { Utils } from '/client/lib/utils';
 // What this bar calls the page you are on. models/lib/pageTitles.js
 import { headerTitle } from '/models/lib/pageTitles';
 // The bookmark rules. docs/Features/Pages/Starred.md
-import { favoriteUrls, favoriteToolsReady, hasFavoriteLinks, loadFavoriteTools } from '/client/lib/favoriteUrls';
+import { favoriteUrlCount, favoriteToolsReady, hasFavoriteLinks, loadFavoriteTools } from '/client/lib/favoriteUrls';
 import { isStarrablePageUrl } from '/models/lib/starredPages';
 import { headerPathVar } from '/client/lib/headerPathVar';
 import { boardCreationAllowed } from '/client/lib/boardCreationAllowed';
@@ -74,6 +74,21 @@ Template.header.onCreated(function () {
   const templateInstance = this;
   // Full screen: whether the browser offers it here, and whether the page is in it.
   // Both are set when the header is drawn (onRendered), where there is a document.
+  templateInstance.pageStar = new ReactiveVar(false);
+  let request = 0;
+  this.autorun(() => {
+    const user = ReactiveCache.getCurrentUser();
+    const path = currentPagePath();
+    const token = ++request;
+    if (!user || Utils.getCurrentBoardId() || !isStarrablePageUrl(path) ||
+        !(user.profile?.bookmarkLibrary?.pages ?? user.starredPages().length)) {
+      templateInstance.pageStar.set(false);
+      return;
+    }
+    Meteor.call('isPageStarred', path, (error, starred) => {
+      if (token === request && !templateInstance.view.isDestroyed) templateInstance.pageStar.set(!error && starred);
+    });
+  });
   templateInstance.fullscreenSupported = new ReactiveVar(false);
   templateInstance.isFullscreen = new ReactiveVar(false);
   templateInstance.currentSetting = new ReactiveVar();
@@ -139,7 +154,7 @@ Template.header.helpers({
     // of the places you keep, like a browser's bookmarks, so a count that left
     // any kind out would undercount what the dropdown actually shows.
     // docs/Features/Pages/Starred.md
-    return (user.starredCount ? user.starredCount() : 0) + favoriteUrls().length;
+    return (user.starredCount ? user.starredCount() : 0) + favoriteUrlCount();
   },
 
   // The star at the end of the group, on a page that is not a board: it stars
@@ -152,8 +167,7 @@ Template.header.helpers({
   },
 
   isCurrentPageStarred() {
-    const user = ReactiveCache.getCurrentUser();
-    return Boolean(user && user.hasStarredPage && user.hasStarredPage(currentPagePath()));
+    return Template.instance().pageStar.get();
   },
 
   // Which page's view menu to draw, if any.

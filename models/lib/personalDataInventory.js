@@ -2332,6 +2332,18 @@ const INVENTORY = Object.freeze([
     notes: '',
   },
   {
+    collection: 'userBookmarks',
+    definedIn: 'server/bookmarks.js',
+    categories: ['usage'],
+    subjectField: 'userId',
+    purpose: 'Personal bookmark names, addresses, folder membership and order.',
+    legalBasisHint: 'contract',
+    retention: { env: null, default: 'until removed by the member or the account is erased', where: 'server/bookmarks.js' },
+    erasure: 'delete',
+    erasureWhere: 'models/lib/userErasure.js',
+    notes: 'Profile-owned rows, read in bounded windows. Uploaded HTML is not stored.',
+  },
+  {
     collection: 'userPositionHistory',
     definedIn: 'models/userPositionHistory.js',
     categories: ['usage'],

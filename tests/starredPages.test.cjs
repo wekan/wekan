@@ -94,15 +94,12 @@ test('starring an already-starred page again takes it OUT, whatever the title', 
   assert.deepStrictEqual(sp.toggleStarredPage(pages, '/x', 'New title'), []);
 });
 
-test('the list is capped, and the cap drops the oldest', () => {
+test('internal stars survive past the previous 50-page limit', () => {
   let pages = [];
-  for (let i = 0; i < sp.MAX_STARRED_PAGES + 5; i++) {
-    pages = sp.toggleStarredPage(pages, `/p${i}`, `P${i}`);
-  }
-  assert.strictEqual(pages.length, sp.MAX_STARRED_PAGES, 'it is a dropdown');
-  assert.strictEqual(pages[0].url, '/p5', 'the five starred longest ago are gone');
-  assert.strictEqual(pages[pages.length - 1].url,
-    `/p${sp.MAX_STARRED_PAGES + 4}`, 'and the newest is still there');
+  for (let i = 0; i < 120; i++) pages = sp.toggleStarredPage(pages, '/p' + i, 'P' + i);
+  assert.equal(pages.length, 120);
+  assert.equal(pages[0].url, '/p0');
+  assert.equal(pages.at(-1).url, '/p119');
 });
 
 test('dragging one past another reorders them - one order, two views', () => {
@@ -199,15 +196,17 @@ test('the dropdown lists both kinds, and the count counts both', () => {
   // Internal stars render immediately. The optional recursive menu loads
   // only when the instance enables custom URLs.
   const optionalMenu = read('client/components/main/favoriteBookmarks.jade');
-  assert.match(popup, /each currentUser\.starredPages/);
+  const internalMenu = read('client/components/main/starredItems.jade');
+  assert.match(popup, /\+pageStarWindow\(menu=true\)/);
+  assert.match(internalMenu, /each rows/);
   assert.match(popup, /if favoriteToolsReady\s+\+favoriteMenuLinks/);
-  assert.ok(/favoriteMenuBranch\(nodes=favoriteLinks\)/.test(optionalMenu) && /each nodes/.test(optionalMenu), 'and the bookmarks');
-  assert.ok(popup.indexOf('starredBoards') < popup.indexOf('starredPages'),
+  assert.ok(/bookmarkViewport\(menu=true\)/.test(optionalMenu) && /each rows/.test(optionalMenu), 'and the bookmarks');
+  assert.ok(popup.indexOf('starredBoards') < popup.indexOf('pageStarWindow'),
     'boards first');
-  assert.ok(/\{\{_ 'starred-pages'\}\}/.test(popup),
+  assert.ok(/\{\{_ 'starred-pages'\}\}/.test(internalMenu),
     'under a heading of their own, so the two kinds are not one flat list');
-  assert.ok(/a\(href="\{\{url\}\}"\)/.test(popup), 'each bookmark a link to its URL');
-  assert.ok(/span \{\{title\}\}/.test(popup), 'named by its title');
+  assert.ok(/a\(href="\{\{url\}\}"/.test(internalMenu), 'each bookmark a link to its URL');
+  assert.ok(/span \{\{title\}\}/.test(internalMenu), 'named by its title');
 
   // #1172: the count now goes through user.starredCount(), which itself sums
   // boards + pages + swimlanes + lists + cards (models/users.js) - so boards
@@ -230,10 +229,9 @@ test('the dropdown lists both kinds, and the count counts both', () => {
 test('the bookmarks are tiles in All Boards / Starred', () => {
   // Starred is the list of places you keep, and a bookmark is one of them, so
   // it sits in the same grid rather than somewhere else on the page.
-  assert.ok(/if isSelectedMenu 'starred'\n\s+each starredPages/.test(listJade),
+  assert.ok(/if isSelectedMenu 'starred'\n\s+\+starredPageTiles/.test(listJade),
     'drawn in the Starred section, and only there');
-  const tile = listJade.slice(listJade.indexOf("each starredPages"),
-    listJade.indexOf('each boards'));
+  const tile = listJade.slice(listJade.indexOf('template(name="starredPageTiles")'));
   assert.ok(/data-url="\{\{url\}\}"/.test(tile) && /draggable="true"/.test(tile),
     'each tile knows its URL and can be picked up');
   // Title AND URL, which is what a bookmark bar shows: the title says where it
@@ -314,7 +312,7 @@ test('the server refuses what it should, and checks before anything else', () =>
     'and null means "the end of the list", which has to be allowed through');
   // Both write only the caller's own profile.
   for (const body of [toggle, moveBody]) {
-    assert.ok(/Users\.updateAsync\(this\.userId/.test(body),
+    assert.ok(/(?:togglePage|movePage)\(this\.userId/.test(body),
       'a user can only star for themselves');
   }
 });

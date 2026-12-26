@@ -316,11 +316,13 @@ test('starred boards are a dropdown, not a row of links', () => {
   // Internal stars render immediately. The optional recursive menu loads
   // only when the instance enables custom URLs.
   const optionalMenu = read('client/components/main/favoriteBookmarks.jade');
-  assert.match(popup, /each currentUser\.starredPages/);
+  const internalMenu = read('client/components/main/starredItems.jade');
+  assert.match(popup, /\+pageStarWindow\(menu=true\)/);
+  assert.match(internalMenu, /each rows/);
   assert.match(popup, /if favoriteToolsReady\s+\+favoriteMenuLinks/);
-  assert.ok(/favoriteMenuBranch\(nodes=favoriteLinks\)/.test(optionalMenu) && /each nodes/.test(optionalMenu), 'listing the bookmarks too');
-  assert.ok(/\{\{_ 'starred-pages'\}\}/.test(popup), 'under their own heading');
-  assert.ok(popup.indexOf('starredBoards') < popup.indexOf('starredPages'),
+  assert.ok(/bookmarkViewport\(menu=true\)/.test(optionalMenu) && /each rows/.test(optionalMenu), 'listing the bookmarks too');
+  assert.ok(/\{\{_ 'starred-pages'\}\}/.test(internalMenu), 'under their own heading');
+  assert.ok(popup.indexOf('starredBoards') < popup.indexOf('pageStarWindow'),
     'boards first, bookmarks under them');
   // The empty line now asks about BOTH - it used to hang off the boards `each`,
   // so it was drawn under a list of bookmarks.

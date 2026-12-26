@@ -1,53 +1,68 @@
 template(name="starredItems")
   if currentUser
     .wrapper
+      .table-page-controls
+        input.js-table-page-search(type="search" placeholder="{{_ 'search'}}" aria-label="{{_ 'search'}}" title="{{_ 'search-example'}}" maxlength="200")
       if favoriteToolsReady
-        +favoriteBookmarkTools
-      else if currentUser.starredPages.length
-        .my-cards-board-title {{_ 'starred-pages'}}
-        each currentUser.starredPages
-          .favorite-row.my-attachments-card-wrapper
-            a.my-attachments-card-title(href=url)
-              i.fa.fa-star
-              = title
-            +removeFavoriteButton(kind="page" value=url title=title)
-      if hasNoStarredItems
-        p.my-attachments-results-text {{_ 'no-starred-items'}}
+        +favoriteBookmarkTools(search=bookmarkSearch)
       else
-        if starredBoards.length
-          .my-cards-board-title {{_ 'allboards.starred'}} - {{_ 'boards'}}
-          each starredBoards
-            .my-cards-board-wrapper
-              .favorite-row.my-cards-board-title(class=colorClass)
+        +pageStarWindow(menu=false search=bookmarkSearch)
+      unless bookmarkSearch
+        if hasNoStarredItems
+          p.my-attachments-results-text {{_ 'no-starred-items'}}
+        else
+          if starredBoards.length
+            .my-cards-board-title {{_ 'allboards.starred'}} - {{_ 'boards'}}
+            each starredBoards
+              .my-cards-board-wrapper
+                .favorite-row.my-cards-board-title(class=colorClass)
+                  a(href=originRelativeUrl)
+                    +viewer
+                      = title
+                  +removeFavoriteButton(kind="board" value=_id title=title)
+          if starredSwimlanes.length
+            .my-cards-board-title {{_ 'allboards.starred'}} - {{_ 'starred-swimlanes'}}
+            each starredSwimlanes
+              .favorite-row.my-cards-swimlane-title(class="{{#if colorClass}}{{ colorClass }}{{else}}swimlane-default-color{{/if}}")
                 a(href=originRelativeUrl)
                   +viewer
                     = title
-                +removeFavoriteButton(kind="board" value=_id title=title)
-        if starredSwimlanes.length
-          .my-cards-board-title {{_ 'allboards.starred'}} - {{_ 'starred-swimlanes'}}
-          each starredSwimlanes
-            .favorite-row.my-cards-swimlane-title(class="{{#if colorClass}}{{ colorClass }}{{else}}swimlane-default-color{{/if}}")
-              a(href=originRelativeUrl)
-                +viewer
+                +removeFavoriteButton(kind="swimlane" value=_id title=title)
+          if starredLists.length
+            .my-cards-board-title {{_ 'allboards.starred'}} - {{_ 'starred-lists'}}
+            each starredLists
+              .my-cards-list-wrapper
+                .favorite-row.my-cards-list-title(class=colorClass)
+                  a(href=originRelativeUrl)
+                    +viewer
+                      = title
+                  +removeFavoriteButton(kind="list" value=_id title=title)
+          if starredCards.length
+            .my-cards-board-title {{_ 'allboards.starred'}} - {{_ 'starred-cards'}}
+            each starredCards
+              .favorite-row.my-attachments-card-wrapper
+                a.my-attachments-card-title.js-starred-card(href=originRelativeUrl)
+                  i.fa.fa-external-link
                   = title
-              +removeFavoriteButton(kind="swimlane" value=_id title=title)
-        if starredLists.length
-          .my-cards-board-title {{_ 'allboards.starred'}} - {{_ 'starred-lists'}}
-          each starredLists
-            .my-cards-list-wrapper
-              .favorite-row.my-cards-list-title(class=colorClass)
-                a(href=originRelativeUrl)
-                  +viewer
-                    = title
-                +removeFavoriteButton(kind="list" value=_id title=title)
-        if starredCards.length
-          .my-cards-board-title {{_ 'allboards.starred'}} - {{_ 'starred-cards'}}
-          each starredCards
-            .favorite-row.my-attachments-card-wrapper
-              a.my-attachments-card-title.js-starred-card(href=originRelativeUrl)
-                i.fa.fa-external-link
-                = title
-              +removeFavoriteButton(kind="card" value=_id title=title)
+                +removeFavoriteButton(kind="card" value=_id title=title)
 template(name="removeFavoriteButton")
   button.js-remove-favorite(type="button" title="{{_ 'unstar-item'}}" aria-label="{{_ 'unstar-item'}} {{title}}")
     i.fa.fa-times(aria-hidden="true")
+
+template(name="pageStarWindow")
+  if hasRows
+    .pop-over-list-title {{_ 'starred-pages'}}
+  if noMatches
+    span(role="status") {{_ 'no-results'}}
+  if failed
+    span(role="alert") {{_ 'error'}}
+  .js-bookmark-viewport
+    div(style="height:{{topSpace}}px")
+    each rows
+      .favorite-node.favorite-row
+        a(href="{{url}}" title=title)
+          i.fa.fa-star
+          span {{title}}
+        unless menuRow
+          +removeFavoriteButton(kind="page" value=url title=title)
+    div(style="height:{{bottomSpace}}px")

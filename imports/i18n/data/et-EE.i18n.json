@@ -1368,6 +1368,7 @@
   "favorite-custom-url": "Kohandatud URL",
   "favorite-url-example": "Isehostitav WeKan Server",
   "favorites-custom-url-setting": "Tähega – Kohandatud URL (Isehostitav WeKan Server)",
+  "favorites-custom-url-desc": "Profiil → Salvesta (Nimi, Kohandatud URL · HTTP/HTTPS) · Eelvaade (🔒) · Tähega lehed → Muuda · Lohista liigutamiseks (Kaust / Kaust) · Impordi järjehoidjad / Ekspordi järjehoidjad (Firefox, Chrome, HTML)",
   "unstar-item": "Eemalda tärn",
   "starred-swimlanes": "Tärniga rajad",
   "starred-lists": "Tärniga nimekirjad",

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const { readBookmarks } = require('../models/lib/bookmarkHtml');
-const { writeBookmarks, importTree } = require('../server/lib/bookmarkFiles');
+const { writeBookmarks } = require('../server/lib/bookmarkFiles');
 const { bookmarkTree, moveBookmark, treeChanges, removeNode } = require('../models/lib/bookmarkTree');
 const workspace = require('../models/lib/workspacesTree');
 const { isStarrablePageUrl } = require('../models/lib/starredPages');
@@ -27,45 +27,82 @@ const html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
   <DT><A HREF="https://kanban.example/boards">Boards</A>
 </DL><p>`;
 
-function load(source, profile = {}) {
-  const { entries, total } = readBookmarks(source, origin, document);
-  let id = 0;
-  const { changes, imported } = importTree(profile, entries, () => 'f' + ++id);
-  const updated = { ...profile };
-  for (const [key, value] of Object.entries(changes)) updated[key.slice(8)] = value;
-  return { tree: bookmarkTree(updated), total, imported, updated };
+async function load(source) {
+  const entries = [];
+  const { total } = await readBookmarks(new Blob([source]), origin, async batch => {
+    entries.push(...batch);
+    return batch.filter(entry => entry.url).length;
+  });
+  return { entries, total };
 }
 
-test('browser HTML preserves folders, order, queries, Unicode, and escaped titles', () => {
-  const { tree, total, imported, updated } = load(html);
-  assert.equal(imported, 3);
+const tree = [
+  { id: 'f1', name: 'Work & travel', children: [
+    { id: '/list?a=1&b=2#top', url: '/list?a=1&b=2#top', title: 'Äiti & <Dad>' },
+    { id: 'f2', name: 'Servers', children: [
+      { id: 'https://remote.example/', url: 'https://remote.example/', title: 'Home', external: true },
+    ] },
+  ] },
+  { id: '/boards', url: '/boards', title: 'Boards' },
+];
+
+async function render(nodes) {
+  const store = { async *children(id) { yield* id ? workspace.findNode(nodes, id).children : nodes; } };
+  let output = '';
+  for await (const chunk of writeBookmarks(store, origin)) output += chunk;
+  return output;
+}
+
+test('browser HTML preserves folders, order, queries, Unicode, and escaped titles', async () => {
+  const { entries, total } = await load(html);
   assert.equal(total, 3);
-  assert.deepEqual(workspace.collectIds(tree), ['f1', '/list?a=1&b=2#top', 'f2', 'https://remote.example/', '/boards']);
-  assert.equal(tree[0].name, 'Work & travel');
-  assert.equal(tree[0].children[0].title, 'Äiti & <Dad>');
-  const output = writeBookmarks(tree, origin);
-  assert.match(output, /^<!DOCTYPE NETSCAPE-Bookmark-file-1>/);
-  assert.match(output, /HREF="https:\/\/kanban.example\/list\?a=1&amp;b=2#top"/);
+  assert.deepEqual(entries.map(row => row.title), ['Work & travel', 'Äiti & <Dad>', 'Servers', 'Home', 'Boards']);
+  assert.deepEqual(entries[3].folders, ['Work & travel', 'Servers']);
+  assert.equal(entries[1].url, '/list?a=1&b=2#top');
+  const output = await render(tree);
+  assert.ok(output.startsWith('<!DOCTYPE NETSCAPE-Bookmark-file-1>'));
+  assert.ok(output.includes('HREF="https://kanban.example/list?a=1&amp;b=2#top"'));
   assert.ok(output.includes('Äiti &amp; &lt;Dad&gt;'));
-  assert.deepEqual(load(output).tree, tree);
-  assert.deepEqual(load(output, updated).tree, tree);
-  assert.equal(load(output, updated).imported, 0);
+  assert.deepEqual(await load(output), { entries, total });
 });
 
-test('disabled websites, credentials and executable URLs are skipped', () => {
-  // Disabled imports are now rejected at the method boundary. Existing
-  // folders are hidden, but their internal bookmarks are still reachable.
-  const disabled = bookmarkTree(load(html).updated, false);
-  assert.deepEqual(disabled.map(link => link.url), ['/list?a=1&b=2#top', '/boards']);
-  assert.equal(load('<DL><DT><A HREF="javascript:alert(1)">bad</A><DT><A HREF="https://user@site/">x</A></DL>').imported, 0);
+test('only bookmark fields survive streaming, even across huge attributes and split UTF-8', async () => {
+  const junk = '<DT><A HREF="https://junk/">skip</A>';
+  const source = '<DL><script>' + junk + '</script><template>' + junk + '</template>' +
+    '<DD><A HREF="https://junk/">skip</A><DT><A HREF="javascript:alert(1)">bad</A>' +
+    '<DT><A HREF="https://user@site/">x</A><DT><A ICON="' + 'a'.repeat(1000000) +
+    '" HREF="https://valid.example/">Å &amp; Ä</A></DL>';
+  const { entries } = await load(source);
+  assert.deepEqual(entries, [{ folders: [], title: 'Å & Ä', url: 'https://valid.example/' }]);
   for (const url of ['/\\evil.test', '/\t/evil.test', '//evil.test']) assert.equal(isStarrablePageUrl(url), false);
-  const { updated } = load(html);
-  assert.equal(workspace.findNode(bookmarkTree(updated, false), 'https://remote.example/'), null);
-  assert.ok(workspace.findNode(bookmarkTree(updated, true), 'https://remote.example/'));
+  for (let i = 0; i < 70; i++) {
+    const wrapped = ' '.repeat(16384 - i) + '<DL><DT><A HREF="https://valid.example/">Å &amp; Ä</A></DL>';
+    assert.deepEqual((await load(wrapped)).entries, entries);
+  }
+  const disabled = bookmarkTree({ starredPages: [tree[1]], favoriteUrls: [tree[0].children[1].children[0]] }, false);
+  assert.deepEqual(disabled.map(link => link.url), ['/boards']);
+});
+
+test('import applies backpressure and never requests the entire input', async () => {
+  const blob = new Blob(['<DL>', '<DT><A HREF="https://example.org/">x</A>'.repeat(5000), '</DL>']);
+  let pending = false, chunks = 0;
+  const file = { size: blob.size, slice(start, end) {
+    assert.ok(!pending && end - start <= 16384);
+    chunks++;
+    return blob.slice(start, end);
+  } };
+  const result = await readBookmarks(file, origin, async batch => {
+    assert.ok(batch.length <= 64 && !pending);
+    pending = true;
+    await Promise.resolve();
+    pending = false;
+    return batch.length;
+  });
+  assert.equal(result.imported, 5000);
+  assert.ok(chunks > 10);
 });
 
 test('folders and links can cross levels but cannot form cycles or nest in a link', () => {
-  const { tree } = load(html);
   const first = moveBookmark(tree, '/boards', 'f2', 'inside');
   assert.equal(first[0].children[1].children[1].id, '/boards');
   const second = moveBookmark(first, 'f2', 'f1', 'before');
@@ -83,13 +120,13 @@ test('drag handles gate the actual page handlers and the workspace drop zones sh
   const read = file => fs.readFileSync(path.join(__dirname, '../client/components/main', file), 'utf8');
   const jade = read('favoriteBookmarks.jade');
   assert.match(jade, /if isTouchScreenOrShowDesktopDragHandles\s+span.fa.fa-arrows.favorite-link-handle/);
-  assert.ok(jade.indexOf('js-import-bookmarks') < jade.indexOf('+favoriteBranch'));
+  assert.ok(jade.indexOf('js-import-bookmarks') < jade.indexOf('+bookmarkViewport(menu=false'));
   assert.match(jade, /button.js-edit-favorite[\s\S]*i.fa.fa-pencil/);
   const js = read('../../features/favoriteBookmarks.js');
   const calls = [];
   let handlers, handles = true;
   const globals = {
-    ...workspace, Utils: { showDragHandles: () => handles }, favoriteLinks: () => load(html).tree,
+    ...workspace, Utils: { showDragHandles: () => handles },
     Meteor: { callAsync: async (...args) => calls.push(args) },
     Template: { favoriteBookmarkTools: { events: map => { handlers = map; } } },
   };
@@ -122,14 +159,9 @@ test('drag handles gate the actual page handlers and the workspace drop zones sh
   assert.equal(tpl.dragged.id, '/boards');
 });
 
-test('empty folders survive export and imported folder references cannot create cycles', () => {
-  const { tree } = load('<DL><DT><H3>Empty</H3><DL><p></DL><p></DL>');
-  assert.deepEqual(load(writeBookmarks(tree, origin)).tree, tree);
-  const { created, imported } = importTree({}, [
-    { parent: 0, url: '', title: 'Cycle' },
-    { parent: 0, url: '/lost', title: 'No parent' },
-  ], () => 'f');
-  assert.equal(created + imported, 0);
+test('empty folders survive export and imported ids are ignored', async () => {
+  const { entries } = await load(await render([{ id: 'ignored', name: 'Empty', children: [] }]));
+  assert.deepEqual(entries, [{ title: 'Empty', folders: [], url: '' }]);
 });
 
 test('the inline editor saves both fields and cancel makes no server call', async () => {

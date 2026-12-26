@@ -19,44 +19,26 @@ test('accepts named HTTP(S) sites, including local hosts, without embedded crede
 });
 
 test('server checks the switch and writes only the signed-in profile', async () => {
-  const src = read('server/models/users.js');
-  const gate = src.slice(src.indexOf('async function favoriteProfile'), src.indexOf('Meteor.methods({'));
-  const methods = src.slice(src.indexOf('  async importBookmarks('), src.indexOf('  async toggleBoardStar(')).replaceAll("import('../lib/bookmarkFiles.js')", 'loadFiles()');
-  const updates = [];
+  const src = read('server/bookmarks.js');
   const settings = {};
-  const profile = { starredPages: [{ url: '/boards', title: 'Boards' }] };
-  let fileLoads = 0;
+  const user = { userId: 'owner' };
   const globals = {
-    ...require('../models/lib/bookmarkTree'), ...require('../models/lib/workspacesTree'),
-    ...require('../models/lib/starredPages'), favoriteUrl,
-    loadFiles: async () => { fileLoads++; return require('../server/lib/bookmarkFiles'); },
-    Meteor: { Error, absoluteUrl: () => 'https://kanban.example/' }, Random: { id: () => 'folder1' },
-    Users: {
-      findOneAsync: async id => {
-        assert.equal(id, 'owner');
-        return { profile };
-      },
-      updateAsync: async (...args) => {
-        updates.push(args);
-        const change = args[1];
-        if (change.$push) profile.favoriteUrls = [change.$push['profile.favoriteUrls']];
-        for (const [field, value] of Object.entries(change.$set || {})) profile[field.slice(8)] = value;
-        return 1;
-      },
-    },
+    ...require('../models/lib/bookmarkTree'), ...require('../models/lib/starredPages'),
+    ...require('../server/lib/bookmarkStore'),
     Settings: { findOneAsync: async () => settings },
-    check(value, type) {
-      if (Array.isArray(type) && typeof type[0] === 'string') assert.ok(type.includes(value));
-      else if (type === String) assert.equal(typeof value, 'string');
-    },
-    Match: { OneOf: (...args) => args },
+    Meteor: { Error, methods: map => Object.assign(user, map) },
+    check() {}, Match: { OneOf() {} },
   };
-  const user = Function(...Object.keys(globals), gate + 'return {userId:"owner",' + methods + '}')(...Object.values(globals));
+  const remove = Function(...Object.keys(globals),
+    src.slice(src.indexOf('async function authorize'), src.indexOf('const ticketHash'))
+      .replaceAll('export async', 'async') + 'return removeBookmark;')(...Object.values(globals));
   const url = 'https://board.example/';
-  const internal = { parent: -1, title: 'Boards', url: '/boards' };
-  const website = { parent: -1, title: 'Home', url };
+  const internal = { folders: [], title: 'Boards', url: '/boards' };
+  const website = { folders: [], title: 'Home', url };
   for (const value of [undefined, false, 'true']) {
     settings.favoritesCustomUrlEnabled = value;
+    await assert.rejects(user.bookmarkWindow(0, 20, []), /not-authorized/);
+    await assert.rejects(remove('owner', 'url', url), /not-authorized/);
     await assert.rejects(user.addFavoriteUrl('Home', url), /not-authorized/);
     await assert.rejects(user.importBookmarks([internal]), /not-authorized/);
     await assert.rejects(user.importBookmarks([website]), /not-authorized/);
@@ -70,47 +52,14 @@ test('server checks the switch and writes only the signed-in profile', async () 
   await assert.rejects(user.importBookmarks.call({}, [internal]), /not-logged-in/);
   await assert.rejects(user.exportBookmarks.call({}), /not-logged-in/);
   await assert.rejects(user.addFavoriteUrl('Home', 'file:///local'), /invalid-url/);
-  assert.equal(updates.length, 0);
-  assert.equal(fileLoads, 0);
-  await user.addFavoriteUrl('Home', url);
-  assert.equal(updates[0][0]._id, 'owner');
-  assert.deepEqual(updates[0][1], { $push: { 'profile.favoriteUrls': { title: 'Home', url } } });
-  await user.removeFavorite('url', url);
-  assert.equal(updates[1][0]._id, 'owner');
-  assert.deepEqual(profile.favoriteUrls, []);
-  settings.favoritesCustomUrlEnabled = false;
-  await assert.rejects(user.removeFavorite('url', url), /not-authorized/);
-  await user.removeFavorite('page', '/boards');
-  await user.removeFavorite('board', 'abc');
-  assert.equal(updates[2][0]._id, 'owner');
-  assert.deepEqual(profile.starredPages, []);
-  assert.deepEqual(updates[3], ['owner', { $pull: { 'profile.starredBoards': 'abc' } }]);
-  await assert.rejects(user.importBookmarks([website, internal]), /not-authorized/);
-  assert.deepEqual(profile.favoriteUrls, []);
-  assert.deepEqual(profile.starredPages, []);
-  settings.favoritesCustomUrlEnabled = true;
-  assert.equal(await user.importBookmarks([internal]), 1);
-  assert.match(await user.exportBookmarks(), /https:\/\/kanban.example\/boards/);
-  await user.updateBookmarkFolder('add', '', 'Work');
-  await user.moveFavoriteLink('/boards', 'folder1', 'inside');
-  await user.editFavoriteLink('/boards', 'All', '/allboards');
-  assert.deepEqual(profile.favoriteTree[0].children, [{ id: '/allboards' }]);
-  await assert.rejects(user.editFavoriteLink('/allboards', 'Bad', '//example.org'), /invalid-url/);
-  settings.favoritesCustomUrlEnabled = true;
-  await user.addFavoriteUrl('Home', url);
-  await user.editFavoriteLink(url, 'Website', 'https://site.test/');
-  await user.moveFavoriteLink('https://site.test/', '/allboards', 'before');
-  assert.deepEqual(profile.favoriteTree[0].children.map(node => node.id), ['https://site.test/', '/allboards']);
-  const snapshot = JSON.stringify(profile);
-  settings.favoritesCustomUrlEnabled = false;
-  await assert.rejects(user.exportBookmarks(), /not-authorized/);
+  await assert.rejects(user.bookmarkWindow(0, 101, []), /invalid-window/);
+  await assert.rejects(user.importBookmarks(Array(65).fill(website)), /invalid-bookmarks/);
+  settings.disableAllImport = settings.disableAllExport = true;
   await assert.rejects(user.importBookmarks([website]), /not-authorized/);
-  await assert.rejects(user.editFavoriteLink('https://site.test/', 'Home', url), /not-authorized/);
-  assert.equal(JSON.stringify(profile), snapshot);
-  settings.favoritesCustomUrlEnabled = true;
-  assert.match(await user.exportBookmarks(), /https:\/\/site.test\//);
-  await user.updateBookmarkFolder('remove', 'folder1', '');
-  assert.deepEqual(profile.favoriteTree.map(node => node.id), ['https://site.test/', '/allboards']);
+  await assert.rejects(user.exportBookmarks(), /not-authorized/);
+  assert.match(src, /await authorize\(owner._id, 'export'\)/);
+  assert.match(src, /await pipeline\(writeBookmarks/);
+  assert.match(read('server/models/users.js'), /Users.updateAsync\(this.userId, \{ \$pull: \{ \[fields\[kind\]\]: value/);
   assert.match(read('models/users.js'), /USER_UPDATE_FORBIDDEN_PREFIXES = \[[^\]]*'profile.favoriteUrls'/);
 });
 
@@ -151,7 +100,7 @@ test('every locale preserves the favorite labels and placeholder inventory', () 
   const tokens = value => (value.match(/__\w+__|%(?:\d+\$)?[a-z]/gi) || []).sort();
   for (const file of fs.readdirSync(path.join(__dirname, '..', dir)).filter(f => f.endsWith('.i18n.json'))) {
     const data = JSON.parse(read(dir + file));
-    for (const key of ['import-bookmarks', 'export-bookmarks', 'favorite-custom-url', 'favorite-url-example', 'favorites-custom-url-setting']) {
+    for (const key of ['import-bookmarks', 'export-bookmarks', 'favorite-custom-url', 'favorite-url-example', 'favorites-custom-url-setting', 'favorites-custom-url-desc']) {
       assert.ok(data[key], file);
       assert.deepEqual(tokens(data[key]), tokens(en[key]), file);
     }
@@ -171,16 +120,18 @@ test('only site admins can enable URL favorites and disabling hides saved links'
     }, value => assert.equal(typeof value, 'boolean'));
   const client = read('client/lib/favoriteUrls.js').replace(/^import .*$/gm, '').replaceAll('export function', 'function');
   const profile = { favoriteUrls: [{ title: 'Home', url: 'https://home/' }] };
-  const links = Function('ReactiveCache', 'favoriteUrl', client.slice(0, client.indexOf('const ready =')) + 'return favoriteUrls')({
+  const links = Function('ReactiveCache', 'favoriteUrl', client.slice(0, client.indexOf('const ready =')) + 'return favoriteUrlCount')({
     getCurrentSetting: () => settings, getCurrentUser: () => ({ profile }),
   }, favoriteUrl);
-  assert.deepEqual(links(), []);
+  assert.equal(links(), 0);
   await assert.rejects(methods.saveFavoritesCustomUrlEnabled(true), /error-notAuthorized/);
   isAdmin = true;
   await methods.saveFavoritesCustomUrlEnabled(true);
-  assert.deepEqual(links(), profile.favoriteUrls);
+  assert.equal(links(), 1);
+  profile.bookmarkLibrary = { sites: 20000 };
+  assert.equal(links(), 20000);
   await methods.saveFavoritesCustomUrlEnabled(false);
-  assert.deepEqual(links(), []);
+  assert.equal(links(), 0);
   assert.equal(profile.favoriteUrls.length, 1);
 });
 
@@ -189,7 +140,7 @@ test('the menu saves a named URL and opens it in the shared popup', async () => 
   const events = {};
   let opened;
   const calls = [];
-  const open = source.slice(source.indexOf('function openFavoriteUrl'), source.indexOf('function favoriteLinks'));
+  const open = source.slice(source.indexOf('function openFavoriteUrl'), source.indexOf('Template.favoriteWebsitePopup.helpers'));
   let enabled = false;
   Function('Template', 'Meteor', 'favoriteUrl', 'Popup', 'favoriteUrlsEnabled',
     open + source.slice(source.indexOf('Template.favoriteUrlForm.events({'), source.indexOf('Template.favoriteBookmarkTools.events({')))(
@@ -222,8 +173,10 @@ test('only enabled instances render file controls and the bookmark editor', asyn
   for (const name of ['js-import-bookmarks', 'js-bookmark-file', 'js-export-bookmarks', 'js-add-bookmark-folder']) {
     assert.ok(controls.includes(name));
   }
-  assert.match(controls, /if favoriteLinks.length\s+.*\n\s+\.js-favorite-links\s+\+favoriteBranch/);
-  assert.match(jade, /else if currentUser.starredPages.length[\s\S]*each currentUser.starredPages\s+\.favorite-row[\s\S]*href=url/);
+  assert.match(controls, /\+bookmarkViewport\(menu=false search=search\)/);
+  assert.match(controls, /unless importDisabled/);
+  assert.match(controls, /unless exportDisabled/);
+  assert.match(jade, /\+pageStarWindow\(menu=false[\s\S]*each rows[\s\S]*href=/);
   const src = read('client/features/favoriteBookmarks.js');
   const calls = [];
   let handlers;
@@ -243,7 +196,7 @@ test('direct profile updates cannot write any bookmark collection', () => {
   const src = read('models/users.js');
   const guards = src.slice(src.indexOf('const TEMPLATE_POINTERS ='), src.indexOf('// Custom MongoDB engine'));
   const forbidden = Function(guards.replaceAll('export ', '') + 'return hasForbiddenUserUpdateField')();
-  for (const field of ['starredPages', 'favoriteTree', 'favoriteUrls']) {
+  for (const field of ['starredPages', 'favoriteTree', 'favoriteUrls', 'bookmarkLibrary']) {
     assert.ok(forbidden(['profile'], { $push: { ['profile.' + field]: {} } }));
     assert.ok(forbidden(['profile'], { $set: { ['profile.' + field + '.0.url']: 'https://example.org/' } }));
   }

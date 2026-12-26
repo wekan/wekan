@@ -1368,6 +1368,7 @@
   "favorite-custom-url": "カスタムURL",
   "favorite-url-example": "自己ホストのWeKanサーバー",
   "favorites-custom-url-setting": "スター – カスタムURL (自己ホストのWeKanサーバー)",
+  "favorites-custom-url-desc": "プロフィール → 保存 (名前, カスタムURL · HTTP/HTTPS) · プレビュー (🔒) · スター付きページ → 編集 · どらっぐして いどう (ふぉるだ / ふぉるだ) · ブックマークをインポート / ブックマークをエクスポート (Firefox, Chrome, HTML)",
   "unstar-item": "スター解除",
   "starred-swimlanes": "スター付きスイムレーン",
   "starred-lists": "スター付きリスト",

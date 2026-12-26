@@ -1368,6 +1368,7 @@
   "favorite-custom-url": "Oma URL-osoite",
   "favorite-url-example": "Itse ylläpidetty Kanban",
   "favorites-custom-url-setting": "Suosikit – oma URL-osoite, esim. itse ylläpidetty Kanban",
+  "favorites-custom-url-desc": "Jokainen käyttäjä voi tallentaa HTTP- ja HTTPS-linkkejä profiiliinsa ja esikatsella sivustoja siirrettävissä ponnahdusikkunoissa, joiden kokoa voi muuttaa. Komentosarjat on estetty. Tähdellä merkityissä kohteissa voi muokata linkkejä, järjestää kirjanmerkkejä vetämällä sisäkkäisiin kansioihin sekä tuoda ja viedä Firefoxin ja Chromen kirjanmerkkejä HTML-muodossa. Sivuston tuonti- ja vientirajoitukset ovat voimassa.",
   "unstar-item": "Poista tähti",
   "starred-swimlanes": "Tähdellä merkityt uintiradat",
   "starred-lists": "Tähdellä merkityt listat",

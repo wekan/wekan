@@ -1368,6 +1368,7 @@
   "favorite-custom-url": "Adresă URL personalizată",
   "favorite-url-example": "Server WeKan găzduit local",
   "favorites-custom-url-setting": "Cu stea – Adresă URL personalizată (Server WeKan găzduit local)",
+  "favorites-custom-url-desc": "Profil → Salvează (Nume, Adresă URL personalizată · HTTP/HTTPS) · Previzualizare (🔒) · Pagini marcate → Editează · Trageți pentru a muta (Dosar / Dosar) · Importă marcaje / Exportă marcaje (Firefox, Chrome, HTML)",
   "unstar-item": "Elimină steaua",
   "starred-swimlanes": "Culoare marcate",
   "starred-lists": "Liste marcate",

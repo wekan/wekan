@@ -1,3 +1,5 @@
+import { ReactiveVar } from 'meteor/reactive-var';
+import { registerBookmarkWindow, loadPageStars } from '/client/lib/bookmarkWindow';
 import { TAPi18n } from '/imports/i18n';
 import { favoriteToolsReady, hasFavoriteLinks, loadFavoriteTools } from '/client/lib/favoriteUrls';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -16,9 +18,14 @@ import { ReactiveCache } from '/imports/reactiveCache';
 // comment for why it lives there and is only called from here and there.
 import { starredItemsByType } from './header.js';
 
+registerBookmarkWindow(Template.pageStarWindow, loadPageStars);
 Template.starredItems.onCreated(loadFavoriteTools);
+Template.starredItems.onCreated(function () {
+  this.search = new ReactiveVar('');
+});
 Template.starredItems.helpers({
   favoriteToolsReady,
+  bookmarkSearch() { return Template.instance().search.get(); },
   starredBoards() {
     const user = ReactiveCache.getCurrentUser();
     return user ? starredItemsByType(user).boards : [];
@@ -50,6 +57,14 @@ Template.starredItems.helpers({
 });
 
 Template.starredItems.events({
+  'keydown .js-table-page-search'(event, tpl) {
+    if (event.keyCode !== 13 || event.shiftKey) return;
+    event.preventDefault();
+    tpl.search.set(event.currentTarget.value.trim());
+  },
+  'input .js-table-page-search'(event, tpl) {
+    if (!event.currentTarget.value) tpl.search.set('');
+  },
   // Reuse the "open card in place" popup mechanism myCards.js/myAttachments.js
   // use (#3640), so opening a starred card does not navigate away and lose
   // the reader's place in this cross-board list.

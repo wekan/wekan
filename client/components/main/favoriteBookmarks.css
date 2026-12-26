@@ -36,18 +36,6 @@
 .favorite-file-actions input[hidden] {
   display: none;
 }
-.favorite-children,
-.favorite-menu-branch .favorite-menu-branch {
-  margin-inline-start: 18px;
-  padding-inline-start: 6px;
-  border-inline-start: 1px solid var(--wekan-border);
-}
-.favorite-menu-branch summary {
-  padding: 6px 10px;
-  cursor: pointer;
-  font-weight: bold;
-  overflow-wrap: anywhere;
-}
 .js-favorite-link {
   min-height: 38px;
   padding: 2px 6px;

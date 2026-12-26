@@ -1368,6 +1368,7 @@
   "favorite-custom-url": "URL e personalizuar",
   "favorite-url-example": "server WeKan i vetëpritur",
   "favorites-custom-url-setting": "Me yll – URL e personalizuar (server WeKan i vetëpritur)",
+  "favorites-custom-url-desc": "Profili → Ruaj (Emri, URL e personalizuar · HTTP/HTTPS) · Pamje paraprake (🔒) · Faqet me yll → Redakto · Tërhiqni për ta lëvizur (Dosja / Dosja) · Importo faqeshënuesit / Eksporto faqeshënuesit (Firefox, Chrome, HTML)",
   "unstar-item": "Hiq yllin",
   "starred-swimlanes": "Korsi të yllëzuara",
   "starred-lists": "Lista të yllëzuara",

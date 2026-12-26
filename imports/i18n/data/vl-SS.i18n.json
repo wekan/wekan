@@ -1368,6 +1368,7 @@
   "favorite-custom-url": "URL op moate",
   "favorite-url-example": "Zelf gehoste WeKan Server",
   "favorites-custom-url-setting": "Favorieten – URL op moate (Zelf gehoste WeKan Server)",
+  "favorites-custom-url-desc": "Profiel → Opslaan (Naam, URL op moate · HTTP/HTTPS) · Voorbeeld (🔒) · Gemarkeerde pagina's → Wijzig · Slepen om te verplaatsen (Map / Map) · Importeer Gemarkeerde pagina's / Exporteren Gemarkeerde pagina's (Firefox, Chrome, HTML)",
   "unstar-item": "Ster weghalen",
   "starred-swimlanes": "Swimlanes met ster",
   "starred-lists": "Lijsten met ster",

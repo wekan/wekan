@@ -308,15 +308,8 @@ template(name="starredBoardsPopup")
             i.fa.fa-check
   if favoriteToolsReady
     +favoriteMenuLinks
-  else if currentUser.starredPages.length
-    hr
-    div.pop-over-list-title {{_ 'starred-pages'}}
-    ul.pop-over-list
-      each currentUser.starredPages
-        li
-          a(href="{{url}}")
-            i.fa.fa-star
-            span {{title}}
+  else
+    +pageStarWindow(menu=true)
   //- #1172: swimlanes, lists and cards - the same per-user star shape as
     boards, each under its own heading and capped (starredSwimlanes/
     starredLists/starredCards already return at most DROPDOWN_ITEMS_PER_TYPE,

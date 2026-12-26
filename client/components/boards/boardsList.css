@@ -2304,3 +2304,18 @@ body.has-theme-board-tiles .board-list > li.js-board .board-list-card-count {
 .group-members { display: flex; flex-wrap: wrap; gap: 0.3em 1em; list-style: none; padding: 0; }
 .group-members-panel form { display: inline-flex; gap: 0.3em; }
 .group-members-panel input { width: auto; margin: 0; }
+
+.board-list .bookmark-tiles {
+  grid-column: 1 / -1;
+}
+.bookmark-tiles:has(.bookmark-tile-grid:empty):not(:has([role="alert"])) {
+  display: none;
+}
+.bookmark-tiles .bookmark-tile-grid {
+  display: grid;
+  grid-auto-rows: 114px;
+  gap: 8px;
+  padding: 0 0 8px;
+  margin: 0;
+  list-style: none;
+}

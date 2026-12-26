@@ -1368,6 +1368,7 @@
   "favorite-custom-url": "Προσαρμοσμένο URL",
   "favorite-url-example": "Εξυπηρέτηση του WeKan Server",
   "favorites-custom-url-setting": "Με αστέρι – Προσαρμοσμένο URL (Εξυπηρέτηση του WeKan Server)",
+  "favorites-custom-url-desc": "Προφίλ → Αποθήκευση (Όνομα, Προσαρμοσμένο URL · HTTP/HTTPS) · Προεπισκόπηση (🔒) · Σελίδες με αστέρι → Επεξεργασία · Σύρετε για μετακίνηση (Φάκελος / Φάκελος) · Εισαγωγή Σελιδοδείκτες / Εξαγωγή Σελιδοδείκτες (Firefox, Chrome, HTML)",
   "unstar-item": "Αφαίρεση αστεριού",
   "starred-swimlanes": "Διαδρομές με αστέρι",
   "starred-lists": "Λίστες με αστέρι",

@@ -1368,6 +1368,7 @@
   "favorite-custom-url": "Өөрийн URL",
   "favorite-url-example": "WeKan сервер",
   "favorites-custom-url-setting": "Одтой – Өөрийн URL (WeKan сервер)",
+  "favorites-custom-url-desc": "Профайл → Хадгалах (Нэр, Өөрийн URL · HTTP/HTTPS) · Урьдчилан харах (🔒) · Одтой хуудсууд → Засах · Зөөхийн тулд чирнэ үү (Хавтас / Хавтас) · Импортлох хавчуурга / Экспортлох хавчуурга (Firefox, Chrome, HTML)",
   "unstar-item": "Одыг арилгах",
   "starred-swimlanes": "Одоор тэмдэглэсэн Swimlane",
   "starred-lists": "Одоор тэмдэглэсэн жагсаалт",

@@ -2,8 +2,6 @@ const { findNode, moveWorkspace } = require('./workspacesTree');
 const { favoriteUrl } = require('./favoriteUrls');
 const { starredPagesOf } = require('./starredPages');
 
-const MAX_SITES = 1000;
-const MAX_FOLDERS = 500;
 const MAX_DEPTH = 24;
 
 // The saved tree contains folder names and references, never a second copy
@@ -75,5 +73,5 @@ function treeChanges(tree) {
 
 module.exports = {
   bookmarkTree, treeChanges, treeReferences, folderCount, moveBookmark, removeNode,
-  MAX_FOLDERS, MAX_SITES, MAX_DEPTH,
+  MAX_DEPTH,
 };

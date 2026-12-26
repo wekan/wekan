@@ -960,7 +960,9 @@ Users.attachSchema(
     'profile.starredCards.$': {
       type: String,
     },
-    // Personal links are published only to their owner.
+    // Rows are private userBookmarks records keyed by this profile's user id.
+    // The old bounded arrays are converted when the library is first opened.
+    'profile.bookmarkLibrary': { type: Object, optional: true, blackbox: true },
     'profile.favoriteTree': { type: Array, optional: true },
     'profile.favoriteTree.$': { type: Object, blackbox: true },
     'profile.favoriteUrls': { type: Array, optional: true, maxCount: 1000 },
@@ -1610,6 +1612,7 @@ export const USER_UPDATE_FORBIDDEN_PREFIXES = [
   'profile.starredPages',
   'profile.favoriteUrls',
   'profile.favoriteTree',
+  'profile.bookmarkLibrary',
   'services',
   'emails',
   'roles',
@@ -2022,7 +2025,7 @@ Users.helpers({
   starredCount() {
     return (
       this.starredBoards().length +
-      this.starredPages().length +
+      (this.profile?.bookmarkLibrary?.pages ?? this.starredPages().length) +
       this.starredSwimlanes().length +
       this.starredLists().length +
       this.starredCards().length

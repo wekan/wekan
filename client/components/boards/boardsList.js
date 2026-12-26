@@ -1,3 +1,4 @@
+import { registerBookmarkWindow, loadPageStars } from '/client/lib/bookmarkWindow';
 import { boardBackgroundStyle } from '/models/lib/boardBackground';
 import { formatDateForDisplay } from '/client/lib/dateDisplay';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -1251,14 +1252,6 @@ Template.boardList.helpers({
       : { titleKey: sectionTitleKey(SECTION_WORKSPACES) };
   },
 
-  // The bookmarks, drawn as tiles beside the starred boards. Only in Starred:
-  // that is the list of places you keep, and a bookmark is one of them.
-  // docs/Features/Pages/Starred.md
-  starredPages() {
-    const user = ReactiveCache.getCurrentUser();
-    return user && user.starredPages ? user.starredPages() : [];
-  },
-
   // Is the Android-launcher Remove bar showing? Only in Home, and only while a
   // board from Home is actually in the air. docs/Features/All-Boards/Home.md
   showsHomeRemoveTarget() {
@@ -2349,7 +2342,8 @@ Template.boardList.events({
     const li = evt.currentTarget.closest('.js-bookmark');
     const url = li && li.getAttribute('data-url');
     if (!url) return;
-    Meteor.call('toggleStarredPage', url, '', (err) => {
+    if (!window.confirm(TAPi18n.__('unstar-item') + ' ' + url + '?')) return;
+    Meteor.call('removeFavorite', 'page', url, (err) => {
       if (err) console.error(err);
     });
   },
@@ -2739,3 +2733,5 @@ Template.allBoardsViewMenu.helpers({
     return isAllBoardsView(view);
   },
 });
+
+registerBookmarkWindow(Template.starredPageTiles, loadPageStars, true);

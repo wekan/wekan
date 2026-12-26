@@ -1368,6 +1368,7 @@
   "favorite-custom-url": "Prilagođeni URL",
   "favorite-url-example": "Vlastiti WeKan server",
   "favorites-custom-url-setting": "Označene zvjezdicom – Prilagođeni URL (Vlastiti WeKan server)",
+  "favorites-custom-url-desc": "Profil → Sačuvaj (Ime, Prilagođeni URL · HTTP/HTTPS) · Pretpregled (🔒) · Stranice sa zvjezdicom → Uredi · Prevucite za pomjeranje (Mapa / Mapa) · Uvezi Zabilješke / Izvezi Zabilješke (Firefox, Chrome, HTML)",
   "unstar-item": "Ukloni zvjezdicu",
   "starred-swimlanes": "Trake s oznakom",
   "starred-lists": "Liste s oznakom",

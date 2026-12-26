@@ -1368,6 +1368,7 @@
   "favorite-custom-url": "Własny URL",
   "favorite-url-example": "WeKan Server",
   "favorites-custom-url-setting": "Ulubione – Własny URL (WeKan Server)",
+  "favorites-custom-url-desc": "Profil → Zapisz (Nazwa, Własny URL · HTTP/HTTPS) · Podgląd (🔒) · Strony oznaczone gwiazdką → Edytuj · Przeciągnij, aby przenieść (Katalog / Katalog) · Importuj zakładki / Eksportuj zakładki (Firefox, Chrome, HTML)",
   "unstar-item": "Usuń gwiazdkę",
   "starred-swimlanes": "Oznaczone pasy",
   "starred-lists": "Oznaczone listy",

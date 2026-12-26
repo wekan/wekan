@@ -5,14 +5,15 @@ export function favoriteUrlsEnabled() {
   return ReactiveCache.getCurrentSetting()?.favoritesCustomUrlEnabled === true;
 }
 
-export function favoriteUrls() {
-  if (!favoriteUrlsEnabled()) return [];
-  return ReactiveCache.getCurrentUser()?.profile?.favoriteUrls || [];
+export function favoriteUrlCount() {
+  if (!favoriteUrlsEnabled()) return 0;
+  const profile = ReactiveCache.getCurrentUser()?.profile;
+  return profile?.bookmarkLibrary?.sites ?? profile?.favoriteUrls?.length ?? 0;
 }
 
 export function hasFavoriteLinks(user) {
-  return user.starredPages().length > 0 || (favoriteUrlsEnabled() &&
-    Boolean(user.profile?.favoriteTree?.length || user.profile?.favoriteUrls?.length));
+  return (user.profile?.bookmarkLibrary?.pages ?? user.starredPages().length) > 0 || (favoriteUrlsEnabled() &&
+    Boolean(user.profile?.bookmarkLibrary?.count || user.profile?.favoriteTree?.length || user.profile?.favoriteUrls?.length));
 }
 
 const ready = new ReactiveVar(false);

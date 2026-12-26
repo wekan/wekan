@@ -1368,6 +1368,7 @@
   "favorite-custom-url": "URL personnalisée",
   "favorite-url-example": "WeKan Server",
   "favorites-custom-url-setting": "Favoris – URL personnalisée (WeKan Server)",
+  "favorites-custom-url-desc": "Chaque utilisateur peut enregistrer des liens HTTP et HTTPS dans son profil et les prévisualiser dans une fenêtre déplaçable et redimensionnable sans scripts. Les favoris permettent de modifier les liens, de les glisser dans des sous-dossiers et d’importer ou exporter des marque-pages Firefox et Chrome au format HTML selon les restrictions du site.",
   "unstar-item": "Retirer l'étoile",
   "starred-swimlanes": "Couloirs favoris",
   "starred-lists": "Listes favorites",

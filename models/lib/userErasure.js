@@ -63,7 +63,7 @@ function buildUserErasure(user, mode = 'delete') {
       'board_email_addresses', 'cloudChatMessages', 'github_import_jobs', 'idleSessions',
       'notificationEmailCommands', 'notificationEmailJobs', 'notificationTrayReceipts', 'orgUser',
       'passkeyChallenges', 'personalApiTokens', 'personalApiTokenUsage', 'presences', 'sandstorm_api_grants', 'sessiondata', 'shortPasswordLogins',
-      'trello_export_jobs', 'trello_import_jobs', 'unsaved-edits', 'userPositionHistory', 'windowsSsoTokens',
+      'trello_export_jobs', 'trello_import_jobs', 'unsaved-edits', 'userBookmarks', 'userPositionHistory', 'windowsSsoTokens',
       'cfs.avatars.filerecord',
     ].map(collection => ({ collection, action: 'remove', selector: { userId: id } })),
     // A SQRL session names the account by either field.

@@ -1368,6 +1368,7 @@
   "favorite-custom-url": "Eigene URL",
   "favorite-url-example": "Selbstgehosteter WeKan Server",
   "favorites-custom-url-setting": "Markiert – Eigene URL (Selbstgehosteter WeKan Server)",
+  "favorites-custom-url-desc": "Alle Benutzer können HTTP- und HTTPS-Links im Profil speichern und Seiten in verschiebbaren, skalierbaren Fenstern ohne Skripte ansehen. In den Favoriten lassen sich Links bearbeiten, per Ziehen in Unterordner verschieben und Lesezeichen für Firefox und Chrome als HTML importieren und exportieren. Globale Import- und Exportsperren gelten weiterhin.",
   "unstar-item": "Markierung entfernen",
   "starred-swimlanes": "Markierte Swimlanes",
   "starred-lists": "Markierte Listen",

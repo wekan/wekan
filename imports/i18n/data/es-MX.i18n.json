@@ -1368,6 +1368,7 @@
   "favorite-custom-url": "URL personalizada",
   "favorite-url-example": "Servidor WeKan auto-hospedado",
   "favorites-custom-url-setting": "Destacados – URL personalizada (Servidor WeKan auto-hospedado)",
+  "favorites-custom-url-desc": "Cada usuario puede guardar enlaces HTTP y HTTPS en su perfil y abrir vistas previas sin scripts en ventanas que se pueden mover y redimensionar. En Favoritos puede editar enlaces, arrastrarlos a subcarpetas e importar o exportar marcadores de Firefox y Chrome en HTML según las restricciones del sitio.",
   "unstar-item": "Quitar estrella",
   "starred-swimlanes": "Carriles destacados",
   "starred-lists": "Listas destacadas",

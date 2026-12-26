@@ -1368,6 +1368,7 @@
   "favorite-custom-url": "Anpassad URL",
   "favorite-url-example": "Självhäftande WeKan Server",
   "favorites-custom-url-setting": " Stjärnmärkt – Anpassad URL (Självhäftande WeKan Server)",
+  "favorites-custom-url-desc": "Profil → Spara (Namn, Anpassad URL · HTTP/HTTPS) · Förhandsvisning (🔒) · Stjärnmärkta sidor → Redigera · Dra för att flytta (Mapp / Mapp) · Importera bokmärken / Exportera bokmärken (Firefox, Chrome, HTML)",
   "unstar-item": "Ta bort stjärnmärkning",
   "starred-swimlanes": "Stjärnmärkta banor",
   "starred-lists": "Stjärnmärkta listor",

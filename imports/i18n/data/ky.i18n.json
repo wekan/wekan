@@ -1368,6 +1368,7 @@
   "favorite-custom-url": "Жеке URL",
   "favorite-url-example": "WeKan сервери",
   "favorites-custom-url-setting": "Жылдызчалуу – Жеке URL (WeKan сервери)",
+  "favorites-custom-url-desc": "Профиль → Сактоо (Аты, Жеке URL · HTTP/HTTPS) · Алдын ала көрүү (🔒) · Жылдызчалуу барактар → Түзөтүү · Жылдыруу үчүн сүйрөңүз (Папка / Папка) · Импорттоо кыстармалар / Экспорттоо кыстармалар (Firefox, Chrome, HTML)",
   "unstar-item": "Жылдызчаны алып салуу",
   "starred-swimlanes": "Жылдызча коюлган swimlane-дер",
   "starred-lists": "Жылдызча коюлган тизмелер",

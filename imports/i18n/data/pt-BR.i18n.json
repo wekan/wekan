@@ -1368,6 +1368,7 @@
   "favorite-custom-url": "URL personalizado",
   "favorite-url-example": "Servidor WeKan auto-hospedado",
   "favorites-custom-url-setting": "Favoritado – URL personalizado (Servidor WeKan auto-hospedado)",
+  "favorites-custom-url-desc": "Perfil → Salvar (Nome, URL personalizado · HTTP/HTTPS) · Pré-visualizar (🔒) · Páginas marcadas → Editar · Arraste para mover (Pasta / Pasta) · Importar favoritos / Exportar favoritos (Firefox, Chrome, HTML)",
   "unstar-item": "Remover estrela",
   "starred-swimlanes": "Raias marcadas",
   "starred-lists": "Listas marcadas",

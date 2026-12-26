@@ -398,6 +398,7 @@ template(name='tableVisibilityModeSettings')
           a.flex.js-toggle-favorites-custom-url
             .materialCheckBox#favorites-custom-url(class="{{#if currentSetting.favoritesCustomUrlEnabled}}is-checked{{/if}}")
             span {{_ 'favorites-custom-url-setting'}}
+          .feature-desc {{_ 'favorites-custom-url-desc'}}
 
         //- #2460: SQRL sign-in, and #4198: public boards on the fediverse
           (ActivityPub) - optional features this WeKan offers, each off by
