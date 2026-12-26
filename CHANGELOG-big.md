@@ -171,6 +171,14 @@ themes.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c407b0e75b">Show each workspace’s boards on its own floor in the 3D elevators</a>. Thanks to xet7.</summary>
+
+Both elevators used to repeat the current floor’s boards under every
+workspace. Selecting a board on another floor now opens that room.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.93 2026-12-26 WeKan ® release
