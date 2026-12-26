@@ -8,11 +8,12 @@ make changes there.
 # Upcoming WeKan ® release
 
 Administrators can let members save **website links** in
-Favorites. Members can preview sites in WeKan, organize
+Bookmarks. Members can preview sites in WeKan, organize
 bookmarks in **nested folders** and exchange browser bookmark files.
 These tools load only when enabled and opened. **Search** stays visible
-in Favorites and Starred Items. Long menus fill the screen with bookmark
-columns. Internal page stars load as you scroll without the 50-page limit.
+in the Bookmarks menu and on the Bookmarks page. Long menus fill the
+screen with columns. Internal page bookmarks load as you scroll without
+the 50-page limit.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

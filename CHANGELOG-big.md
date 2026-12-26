@@ -101,23 +101,24 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** Administrators can let members save **website links** in
-Favorites. Members can preview sites in WeKan, organize
+Bookmarks. Members can preview sites in WeKan, organize
 bookmarks in **nested folders** and exchange browser bookmark files.
 These tools load only when enabled and opened. **Search** stays visible
-in Favorites and Starred Items. Long menus fill the screen with bookmark
-columns. Internal page stars load as you scroll without the 50-page limit.
+in the Bookmarks menu and on the Bookmarks page. Long menus fill the
+screen with columns. Internal page bookmarks load as you scroll without
+the 50-page limit.
 
 This release adds the following new features:
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/2e5751fde7">Save personal website links in Favorites</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/2e5751fde7">Save personal website links in Bookmarks</a>. Thanks to xet7.</summary>
 
-In Admin Panel → Features, turn on Favorites Custom URL to let members
+In Admin Panel → Features, turn on Bookmarks – Custom URL to let members
 save a name and a website address in their own profile. The switch is off
 by default. Turning it off hides the links and keeps them for later.
 
-Choose a link icon in Favorites to open the website. To remove a
-favorite, choose See all starred items, select the bookmark, click
+Choose a link icon in Bookmarks to open the website. To remove a
+bookmark, choose Manage bookmarks, select the bookmark, click
 the trash button and confirm.
 
 Tests cover the switch, profile updates, URL validation, opening a website
@@ -128,13 +129,13 @@ and confirming or cancelling removal.
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/a512cbcfdf">Organize bookmarks in folders and import or export browser bookmarks</a>. Thanks to xet7.</summary>
 
-On See all starred items, select a bookmark and click the pencil to edit
+Choose Manage bookmarks, select a bookmark and click the pencil to edit
 it. Drag its handle to the middle of a folder to put it inside, or to the
 top or bottom edge to place it before or after the folder.
 
-The Favorites menu shows the same folders and order. Import Bookmarks and
+The Bookmarks menu shows the same folders and order. Import Bookmarks and
 Export Bookmarks use browser bookmark HTML. Import skips duplicate links.
-Both operations require Favorites Custom URL to be enabled.
+Both operations require Bookmarks – Custom URL to be enabled.
 
 Tests cover nested HTML files, editing, handle preferences, profile updates
 and preventing a folder from being moved into its own descendants.
@@ -142,7 +143,7 @@ and preventing a folder from being moved into its own descendants.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/d1b023f9fc">Apply the Favorites Custom URL switch to bookmark tools and transfers</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/d1b023f9fc">Apply the Bookmarks – Custom URL switch to bookmark tools and transfers</a>. Thanks to xet7.</summary>
 
 With the switch off, members can still star internal pages. The extra
 controls disappear and the server refuses custom links, bookmark editing,
@@ -167,11 +168,11 @@ a sandbox inside the popup.
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/2b40c9ed8d">Search and scroll through personal bookmarks and stream browser files</a>. Thanks to xet7.</summary>
 
-On Starred Items, type a name or address and press Enter. Search includes
+On Bookmarks, type a name or address and press Enter. Search includes
 links in closed folders. Clear the search to return to the tree. Internal
 pages remain searchable with custom URLs disabled.
 
-Favorites, Starred Items and All Boards fetch visible bookmarks as you
+The Bookmarks menu, Bookmarks page and All Boards fetch visible bookmarks as you
 scroll. Starring another internal page keeps the oldest stars. The profile
 holds counts and each bookmark has a private record for its name, address,
 folder and order.
@@ -187,10 +188,10 @@ links, user isolation, search, folder order and blocked downloads.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/af79c7a2ef">Keep Search visible and expand long Favorites menus into columns</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/af79c7a2ef">Keep Search visible and expand long Bookmarks menus into columns</a>. Thanks to xet7.</summary>
 
-Search stays at the top while you scroll through Favorites or Starred
-Items. Enter part of a name or address and press Enter to find bookmarks
+Search stays at the top while you scroll through the Bookmarks menu or
+page. Enter part of a name or address and press Enter to find bookmarks
 even inside closed folders.
 
 Short menus fit their contents. When the menu overflows, it fills the
@@ -202,7 +203,7 @@ scroll or resize. Chromium and WebKit tests cover both sizes and search.
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/348d328942">Explain why bookmark imports skipped links</a>. Thanks to xet7.</summary>
 
-Starred Items shows how many bookmarks were skipped for each reason,
+The Bookmarks page shows how many bookmarks were skipped for each reason,
 including duplicate URLs, blocked protocols, invalid addresses, embedded
 credentials and length or folder depth limits. A URL counts as a duplicate
 even when saved in a different folder.
@@ -213,7 +214,7 @@ mixed files, repeated links across batches and the browser import result.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/05eb8ba7bf">Group bookmark actions beside Edit on Starred Items</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/05eb8ba7bf">Group bookmark actions beside Edit on Bookmarks</a>. Thanks to xet7.</summary>
 
 Folder rows group Edit, Add and Remove together. Bookmark rows group
 Edit and Remove together. Tests check the row order and confirmation
@@ -222,7 +223,7 @@ before removal.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/345bb6b066">Delete all personal bookmarks from Starred Items after confirmation</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/345bb6b066">Delete all personal bookmarks from Bookmarks after confirmation</a>. Thanks to xet7.</summary>
 
 Delete all appears at the right of the bookmark tools. It clears the
 member's own page bookmarks, custom URLs and folders across all search
@@ -248,7 +249,7 @@ tests cover tree lines while scrolling and deletion across nested folders.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/0768e9d87b">Open a selected bookmark from the link icon on Starred Items</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/0768e9d87b">Open a selected bookmark from the link icon on Bookmarks</a>. Thanks to xet7.</summary>
 
 The link opens a WeKan page directly or a custom URL in the WeKan
 popup. Browser tests cover both actions.
@@ -264,7 +265,7 @@ tests check its position beside the handle.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/a8e39c4f7b">Always show the link icon for website bookmarks on Starred Items</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/a8e39c4f7b">Always show the link icon for website bookmarks on Bookmarks</a>. Thanks to xet7.</summary>
 
 Click the link icon to open the website without selecting the
 row first. Browser tests cover both selected and unselected rows.
@@ -272,7 +273,7 @@ row first. Browser tests cover both selected and unselected rows.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/6271d5ae61">Use the full available height for bookmarks on Starred Items</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/6271d5ae61">Use the full available height for bookmarks on Bookmarks</a>. Thanks to xet7.</summary>
 
 Long bookmark lists now reach the bottom of the window and scroll with
 the page. Search stays visible as the page loads more rows. Browser tests
@@ -281,7 +282,7 @@ check the bottom edge after resizing and scrolling to the last bookmark.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/4e4193e363">Remove the white strip behind the Starred Items search controls</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/4e4193e363">Remove the white strip behind the Bookmarks search controls</a>. Thanks to xet7.</summary>
 
 The sticky search row uses the page background and keeps scrolling
 bookmarks from showing through. Browser tests compare the colors with
@@ -303,11 +304,20 @@ messages from the preview and nested frames, and local message delivery.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/5a4ef2b8cf">Show a link icon for websites in the Favorites popup</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/5a4ef2b8cf">Show a link icon for websites in the Bookmarks popup</a>. Thanks to xet7.</summary>
 
-Website bookmarks now use the same link icon as on Starred Items.
+Website bookmarks now use the same link icon as on Bookmarks.
 Browser tests check that internal pages keep their stars and folders
 keep their folder icons.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6a8d4c75d7">Use Bookmarks and Manage bookmarks in English and Finnish</a>. Thanks to xet7.</summary>
+
+Choose Manage bookmarks in the Bookmarks menu to open the full page.
+All Boards, the member menu and help use the same name. Existing links
+still work. Tests cover both languages and the browser navigation.
 
 </details>
 
