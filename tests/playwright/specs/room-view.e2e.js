@@ -72,6 +72,43 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
   } finally { db.cleanup({ boardIds: [other.boardId, extra.boardId] }); }
 });
 
+test('3D direction pad keeps the cube between the four movement buttons', async ({ boardPage: page }) => {
+  await selectBoardView(page, '.js-open-3d-view');
+  const pad = page.locator('.room-pad');
+  const arrow = dir => pad.locator(`[data-key="Arrow${dir}"]`);
+  const home = pad.locator('.room-home');
+  await expect(home).toBeVisible();
+  await expect(arrow('Left')).toHaveText('←');
+  await expect(arrow('Right')).toHaveText('→');
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 720 });
+    const centre = await home.boundingBox();
+    const cube = await home.locator('.fa-cube').boundingBox();
+    expect(Math.abs(cube.x + cube.width / 2 - centre.x - centre.width / 2)).toBeLessThan(1);
+    expect(Math.abs(cube.y + cube.height / 2 - centre.y - centre.height / 2)).toBeLessThan(1);
+    for (const [dir, x, y] of [['Up', 0, -1], ['Left', -1, 0], ['Right', 1, 0], ['Down', 0, 1]]) {
+      const box = await arrow(dir).boundingBox();
+      expect(Math.sign(box.x - centre.x)).toBe(x);
+      expect(Math.sign(box.y - centre.y)).toBe(y);
+    }
+    const nav = page.locator('.room-nav');
+    expect(await nav.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  const world = page.locator('.room-world');
+  const start = await world.getAttribute('style');
+  await arrow('Up').click();
+  await expect(world).toHaveAttribute('style', /63.75px/);
+  await arrow('Down').click();
+  await expect(world).toHaveAttribute('style', start);
+  await arrow('Right').click();
+  await expect(page.locator('.is-front')).toHaveAttribute('data-wall', '1');
+  await arrow('Left').click();
+  await expect(page.locator('.is-front')).toHaveAttribute('data-wall', '0');
+  await arrow('Down').click();
+  await home.click();
+  await expect(world).toHaveAttribute('style', start);
+});
+
 test('two active members see distinct shirts, black pants and live cards', async ({ browser, page, user, user2, board }) => {
   db.updateOne('users', { _id: user.id }, { $set: { 'profile.avatarUrl': '/android-chrome-192x192.png' } });
   const guest = await browser.newPage();

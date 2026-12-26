@@ -45,20 +45,22 @@ template(name="roomView")
         span(dir="auto" role="status") {{bubble.text}}
         button.room-dismiss(type="button" aria-label="{{_ 'close'}}") ×
     .room-nav
-      each speechRooms
-        form.room-speech(autocomplete="off")
-          input(type="text" maxlength="280" required placeholder="{{_ 'chat-view-message-placeholder'}}" aria-label="{{_ 'chat-view-message-placeholder'}}")
-          button(type="submit" disabled=sending title="{{_ 'chat-view-send'}}" aria-label="{{_ 'chat-view-send'}}")
-            i.fa.fa-paper-plane
-          if failed
-            span(role="alert") {{_ 'error'}}
-      button.room-arrow(type="button" data-key="ArrowLeft") ↶
-      button.room-arrow(type="button" data-key="ArrowUp") ↑
-      button.room-home(type="button" title="{{_ 'board'}}")
-        i.fa.fa-cube
-      button.room-arrow(type="button" data-key="ArrowDown") ↓
-      button.room-arrow(type="button" data-key="ArrowRight") ↷
-      button.room-lift(type="button" data-lift="A" aria-label="{{_ 'allboards.workspaces'}}" title="{{_ 'allboards.workspaces'}}") ↕
+      .room-pad(dir="ltr")
+        button.room-arrow(type="button" data-key="ArrowUp") ↑
+        button.room-arrow(type="button" data-key="ArrowLeft") ←
+        button.room-home(type="button" title="{{_ 'board'}}")
+          i.fa.fa-cube
+        button.room-arrow(type="button" data-key="ArrowRight") →
+        button.room-arrow(type="button" data-key="ArrowDown") ↓
+      .room-tools
+        each speechRooms
+          form.room-speech(autocomplete="off")
+            input(type="text" maxlength="280" required placeholder="{{_ 'chat-view-message-placeholder'}}" aria-label="{{_ 'chat-view-message-placeholder'}}")
+            button(type="submit" disabled=sending title="{{_ 'chat-view-send'}}" aria-label="{{_ 'chat-view-send'}}")
+              i.fa.fa-paper-plane
+            if failed
+              span(role="alert") {{_ 'error'}}
+        button.room-lift(type="button" data-lift="A" aria-label="{{_ 'allboards.workspaces'}}" title="{{_ 'allboards.workspaces'}}") ↕
     if zoom
       button.room-zoom.room-back(type="button") ← 3D
     if lift
