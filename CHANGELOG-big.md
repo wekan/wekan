@@ -98,6 +98,47 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Full and continuous backups work with the updated MongoDB
+Node.js driver. Database migration keeps the source driver's handling of
+document types when copying records to the destination.
+
+This release updates the following dependencies:
+
+- **mongodb 7.10.0 → 8.0.0** — driver, also 7.10.1 → 8.0.0 in tests.
+- **bignumber.js 9.3.1 → 11.1.5** — decimal fields and shop prices.
+- **sax 1.6.1 → 2.0.0** — XML parsing for Jira imports.
+- **@aws-sdk/client-s3 3.1192.0 → 3.1197.0** — S3 storage.
+- **imapflow 2.12.2 → 2.15.2** — incoming email.
+- **filesize 11.0.36 → 11.0.40** — readable file sizes.
+- **highlight.js 11.12.0 → 11.13.0** — code highlighting.
+- **dhtmlx-gantt 10.1.1 → 10.1.2** — Gantt charts.
+- **@babel/parser 8.1.6 → 8.1.9** — JavaScript parsing.
+- **@swc/core 1.16.30 → 1.16.32** — compilation.
+- **@playwright/test 1.66.0 → 1.66.1** — browser tests.
+- **softprops/action-gh-release 3.0.6 → 3.1.0** — release workflow.
+
+Thanks to dependabot.
+
+This release fixes backups and database migration:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6a3df68630">Keep backups and migrations compatible with the MongoDB driver</a>. Thanks to xet7 !</summary>
+
+BSON 8.0.0 matches the standalone driver so full backups can preserve
+binary data, object IDs and large integers. Continuous backups use the
+timestamp's seconds and increment to save and resume the oplog position.
+Database migration uses Meteor's driver for both connections.
+
+</details>
+
+This release improves testing:
+
+- [Keep deadline tests on their local transport when a proxy is configured](https://github.com/wekan/wekan/commit/a7c1cb4ead). Thanks to xet7.
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v13.99 2026-12-26 WeKan ® release
 
 **In short:** Players in the 3D board view stand out against the wooden

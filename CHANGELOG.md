@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Full and continuous backups work with the updated MongoDB
+Node.js driver. Database migration keeps the source driver's handling of
+document types when copying records to the destination.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.99 2026-12-26 WeKan ® release
 
 Players in the 3D board view stand out against the wooden
