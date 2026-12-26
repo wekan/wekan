@@ -41,7 +41,7 @@ assert.equal(matchesScheduledDate(null, start, now), false);
 
 // The scheduler and the trigger form use it.
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-assert.match(read('server/scheduledRules.js'), /cards = cards\.filter\(c => matchesScheduledDate\(c, trigger, now\)\);/);
+assert.match(read('server/scheduledRules.js'), /!matchesScheduledDate\(card, trigger, now\.getTime\(\)\)\) continue;/);
 assert.match(read('client/components/rules/triggers/scheduledTriggers.js'), /dateField,/);
 assert.match(read('client/components/rules/triggers/scheduledTriggers.jade'), /option\(value="startAt"\) \{\{_'card-start'\}\}/);
 

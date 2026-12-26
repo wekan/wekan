@@ -71,13 +71,14 @@ test('scheduled email failure retains an unfinished slot while other triggers ru
   f.cache.getAction = async () => action;
   // The board acts as its first active admin (models/lib/boardActor.js).
   f.cache.getBoard = async () => ({ members: [{ userId: 'actor', isActive: true, isAdmin: true }] });
-  f.cache.getCards = async () => [{ _id: 'card' }];
+
   const triggers = ['failed', 'healthy'].map(_id => ({ _id, boardId: 'board', scheduleKind: 'calendar', scheduleType: 'daily' }));
   // scheduledRules.js's imports are stripped below; provide the pure helpers it uses.
   const context = { ...require('../models/lib/ruleParts.js'), ...require('../models/lib/scheduledDueFilter.js'),
     ...require('../models/lib/boardActor.js'),
     Meteor: { startup() {} }, ReactiveCache: f.cache, RulesHelper: f.helper,
-    console: { error() {} }, Triggers: { find: () => ({ fetchAsync: async () => triggers }),
+    console: { error() {} }, Cards: { rawCollection: () => ({ find: () => ({ async *[Symbol.asyncIterator]() { yield { _id: 'card' }; }, async close() {} }) }) },
+    Triggers: { rawCollection: () => ({ find: () => triggers }),
       updateAsync: async (id, update) => writes.push({ id, update }) } };
   const scheduled = fs.readFileSync(require.resolve('../server/scheduledRules.js'), 'utf8').replace(/^import .*;\n/gm, '').replace(/^export /gm, '');
   vm.createContext(context); vm.runInContext(scheduled, context);

@@ -3,15 +3,13 @@ import { Meteor } from 'meteor/meteor';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { SyncedCron } from '/server/cron/syncedCron';
 import { RulesHelper } from '/server/rulesHelper';
-import Rules from '/models/rules';
 import Triggers from '/models/triggers';
-import Actions from '/models/actions';
 import Cards from '/models/cards';
-import Activities from '/models/activities';
 import { matchesScheduledDate } from '/models/lib/scheduledDueFilter';
 import { ruleActionIds, ruleForTriggerSelector } from '/models/lib/ruleParts';
 import { isValidCron, cronMatches } from '/models/lib/cronSchedule';
 
+const MAX_SCHEDULED_COPIES = 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BOARD_LEVEL_ACTIONS = ['createCard', 'addSwimlane', 'moveAllCardsInList'];
 
@@ -54,33 +52,32 @@ async function daysInList(card) {
 }
 
 // Resolve which cards a scheduled trigger should act on.
-async function selectCards(trigger) {
+async function* selectCards(trigger, now) {
   const selector = { boardId: trigger.boardId, archived: false };
   if (trigger.listName && trigger.listName !== '*') {
     const list = await ReactiveCache.getList({
       title: trigger.listName,
       boardId: trigger.boardId,
     });
-    if (!list) return [];
+    if (!list) return;
     selector.listId = list._id;
   }
-  let cards = await ReactiveCache.getCards(selector);
-
-  if (trigger.scheduleKind === 'due') {
-    // #4278: the trigger may watch the start date instead of the due date.
-    const now = Date.now();
-    cards = cards.filter(c => matchesScheduledDate(c, trigger, now));
-  } else if (trigger.scheduleKind === 'aging') {
-    const filtered = [];
-    for (const c of cards) {
-      // eslint-disable-next-line no-await-in-loop
-      if ((await daysInList(c)) >= (Number(trigger.days) || 0)) {
-        filtered.push(c);
-      }
+  // RulesHelper reads the current card when applying each action. Only
+  // carry IDs and fields needed to decide whether this trigger matches.
+  const projection = { _id: 1, createdAt: 1 };
+  if (trigger.scheduleKind === 'due') Object.assign(projection, { dueAt: 1, startAt: 1 });
+  const cursor = Cards.rawCollection().find(selector, { projection, batchSize: 100 });
+  try {
+    for await (const card of cursor) {
+      // A copy made by this run must not become input to the same run.
+      if (card.createdAt > now) continue;
+      if (trigger.scheduleKind === 'due' && !matchesScheduledDate(card, trigger, now.getTime())) continue;
+      if (trigger.scheduleKind === 'aging' && (await daysInList(card)) < (Number(trigger.days) || 0)) continue;
+      yield card._id;
     }
-    cards = filtered;
+  } finally {
+    await cursor.close();
   }
-  return cards;
 }
 
 async function runDueTrigger(trigger, slotKey, now) {
@@ -102,32 +99,44 @@ async function runDueTrigger(trigger, slotKey, now) {
   // Boards have no createdBy: this was undefined, and a scheduled rule ran as
   // nobody (models/lib/boardActor.js).
   const userId = boardActorId(board) || undefined;
-  const cards = await selectCards(trigger);
-  // One run per card: an email follows the card where this rule's own move
-  // took it (RulesHelper.emailActivity).
-  const ruleRuns = new Map(cards.map(card => [card._id, {}]));
-
-  for (const action of actions) {
-    if (cards.length === 0 && BOARD_LEVEL_ACTIONS.includes(action.actionType)) {
-      // eslint-disable-next-line no-await-in-loop
-      await RulesHelper.performAction(
-        { activityType: 'scheduledTrigger', boardId: trigger.boardId, userId },
-        action,
-      );
-    } else {
-      for (const card of cards) {
-        // eslint-disable-next-line no-await-in-loop
-        await RulesHelper.performAction(
-          {
-            activityType: 'scheduledTrigger',
-            cardId: card._id,
-            boardId: trigger.boardId,
-            userId,
-          },
-          action,
-          ruleRuns.get(card._id),
-        );
+  const activity = { activityType: 'scheduledTrigger', boardId: trigger.boardId, userId };
+  const boardOnly = actions.every(action => BOARD_LEVEL_ACTIONS.includes(action.actionType));
+  const needsMatch = trigger.scheduleKind === 'due' || trigger.scheduleKind === 'aging';
+  let cardIds = boardOnly && !needsMatch ? [] : selectCards(trigger, now);
+  const copies = actions.filter(action => ['copyCard', 'linkCard'].includes(action.actionType)).length;
+  if (copies) {
+    // Limit fan-out before any action runs. A rule copying into its own
+    // input list must never see its own output, even on a long scan.
+    const ids = [];
+    for await (const id of cardIds) {
+      if ((ids.length + 1) * copies > MAX_SCHEDULED_COPIES) {
+        console.warn('scheduledRules: skipped excessive card creation for trigger', trigger._id);
+        return;
       }
+      ids.push(id);
+    }
+    cardIds = ids;
+  }
+
+  let first = true;
+  for await (const cardId of cardIds) {
+    // Only this card's actions share move/email state. Never build a map
+    // of every matching card or repeat a board action for each match.
+    const ruleRun = {};
+    for (const action of actions) {
+      if (BOARD_LEVEL_ACTIONS.includes(action.actionType)) {
+        if (first) await RulesHelper.performAction(activity, action);
+      } else {
+        await RulesHelper.performAction({ ...activity, cardId }, action, ruleRun);
+      }
+    }
+    first = false;
+    if (boardOnly) break;
+  }
+  if (first && !needsMatch) {
+    // A daily createCard is one action, even on an empty or million-card list.
+    for (const action of actions) {
+      if (BOARD_LEVEL_ACTIONS.includes(action.actionType)) await RulesHelper.performAction(activity, action);
     }
   }
   await Triggers.updateAsync(trigger._id, {
@@ -143,11 +152,8 @@ export async function scanScheduledRules(now = new Date()) {
     now.getDate(),
   )} ${hhmm}`;
 
-  const triggers = await Triggers.find({
-    activityType: 'scheduledTrigger',
-  }).fetchAsync();
-
-  for (const trigger of triggers) {
+  const triggers = Triggers.rawCollection().find({ activityType: 'scheduledTrigger' }, { batchSize: 50 });
+  for await (const trigger of triggers) {
     try {
       if (trigger.lastRunKey === slotKey) continue; // already ran this minute
       // A cron schedule (models/lib/cronSchedule.js), in UTC as GitHub Actions

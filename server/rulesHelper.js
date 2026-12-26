@@ -1237,8 +1237,15 @@ export const RulesHelper = {
       if (fromList && toList
         && await this.ruleListRefuses(activity, action, actionBoardId, [toList._id])) return;
       if (fromList && toList) {
-        const cards = await fromList.cardsUnfiltered();
-        for (const c of cards) {
+        // Keep the list's sort order, but do not materialize the entire
+        // source list. Reload each document for its Meteor move helper.
+        const source = { boardId: here, listId: fromList._id, archived: false };
+        const cards = Cards.rawCollection().find(source, {
+          projection: { _id: 1 }, sort: { sort: 1 }, batchSize: 100,
+        });
+        for await (const { _id } of cards) {
+          const c = await ReactiveCache.getCard({ ...source, _id });
+          if (!c) continue;
           await withUserId(activity.userId, () =>
             c.move(actionBoardId, c.swimlaneId, toList._id),
           );

@@ -23,7 +23,7 @@ test('the job selector asks $exists: true, which lets MongoDB use the partial in
   // negative: a selector without $exists: true could not use a partial index
   // and would go back to scanning every card
   assert.match(read('server/cardRecurrenceSchedule.js'),
-    /recurrenceInterval: \{ \$exists: true, \$nin: \[null, 'none'\] \}/);
+    /recurrenceInterval: \{ \$exists: true, \$in: CARD_RECURRENCE_INTERVALS\.filter\(value => value !== 'none'\) \}/);
 });
 
 console.log(`\n${passed} tests passed`);

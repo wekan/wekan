@@ -7,16 +7,17 @@
 import { Meteor } from 'meteor/meteor';
 import Cards from '/models/cards';
 import Boards from '/models/boards';
-import { selectCardsDueForRecurrence } from '/models/lib/cardRecurrenceSchedule';
+import { CARD_RECURRENCE_INTERVALS, isCardRecurrenceDue } from '/models/lib/cardRecurrenceSchedule';
 import { SyncedCron } from '/server/cron/syncedCron';
 
 // Create the next occurrence of `card`: a new card in the same
 // board/swimlane/list, carrying over title, description, labels and custom
 // fields, but starting fresh otherwise (no members/assignees, no checklists,
-// no due dates, no recurrence carried into the clone itself except the same
-// interval, so the chain keeps recurring).
+// no due dates). Only the source schedules subsequent occurrences.
 export async function createCardRecurrence(card, now = new Date()) {
+  if (!isCardRecurrenceDue(card, now)) return;
   const board = await Boards.findOneAsync(card.boardId);
+  if (!board || board.archived) return;
   const nextCardNumber =
     board && typeof board.getNextCardNumber === 'function'
       ? await board.getNextCardNumber()
@@ -32,34 +33,61 @@ export async function createCardRecurrence(card, now = new Date()) {
     customFields: card.customFields || [],
     userId: card.userId,
     sort: card.sort,
-    recurrenceInterval: card.recurrenceInterval,
+    recurrenceInterval: 'none',
   };
   if (nextCardNumber !== undefined) {
     newCardDoc.cardNumber = nextCardNumber;
   }
 
-  const newCardId = await Cards.insertAsync(newCardDoc);
-  await Cards.updateAsync(card._id, { $set: { lastRecurrenceAt: now } });
-  return newCardId;
+  // Claim the observed interval before inserting. A second worker or a
+  // restart cannot create another copy for a stamp already advanced.
+  const source = { _id: card._id, boardId: card.boardId, archived: { $ne: true },
+    recurrenceInterval: card.recurrenceInterval, lastRecurrenceAt: card.lastRecurrenceAt ?? null };
+  const raw = Cards.rawCollection();
+  const claim = await raw.updateOne(source, { $set: { lastRecurrenceAt: now } });
+  if (!claim.modifiedCount) return;
+  try {
+    return await Cards.insertAsync(newCardDoc);
+  } catch (error) {
+    // Restore only this claim. Never overwrite a later edit or another run.
+    await raw.updateOne({ ...source, lastRecurrenceAt: now }, card.lastRecurrenceAt == null
+      ? { $unset: { lastRecurrenceAt: '' } }
+      : { $set: { lastRecurrenceAt: card.lastRecurrenceAt } });
+    throw error;
+  }
 }
 
-// Scan every card with a recurrenceInterval set and spawn the next occurrence
-// of the ones that are due.
+// Old copies also inherited recurrence. There is no reliable way to tell
+// those apart from intentional templates. Leave such boards untouched,
+// without preventing small boards on the same server from running.
+const MAX_SOURCES_PER_BOARD = 1000;
+const recurring = {
+  recurrenceInterval: { $exists: true, $in: CARD_RECURRENCE_INTERVALS.filter(value => value !== 'none') },
+  archived: { $ne: true },
+};
 export async function scanCardRecurrenceSchedule(now = new Date()) {
-  const candidates = await Cards.find({
-    recurrenceInterval: { $exists: true, $nin: [null, 'none'] },
-    archived: { $ne: true },
-  }).fetchAsync();
-
-  const dueCards = selectCardsDueForRecurrence(candidates, now);
-  for (const card of dueCards) {
-    try {
-      // eslint-disable-next-line no-await-in-loop
-      await createCardRecurrence(card, now);
-    } catch (e) {
-      // Never let one bad card stop the rest from recurring.
-      // eslint-disable-next-line no-console
-      console.error('cardRecurrenceSchedule: error recurring card', card._id, e);
+  const raw = Cards.rawCollection();
+  const boards = raw.aggregate([
+    { $match: recurring },
+    { $group: { _id: '$boardId', sources: { $sum: 1 } } },
+  ], { batchSize: 100 });
+  for await (const { _id: boardId, sources } of boards) {
+    if (!boardId || sources > MAX_SOURCES_PER_BOARD) {
+      console.warn('cardRecurrenceSchedule: paused board', boardId, 'recurring cards:', sources);
+      continue;
+    }
+    const cards = raw.find({ ...recurring, boardId }, {
+      projection: { createdAt: 1, lastRecurrenceAt: 1, recurrenceInterval: 1 },
+      batchSize: 100, limit: MAX_SOURCES_PER_BOARD,
+    });
+    for await (const candidate of cards) {
+      if (!isCardRecurrenceDue(candidate, now)) continue;
+      try {
+        const card = await Cards.findOneAsync({ _id: candidate._id, boardId, ...recurring });
+        if (card) await createCardRecurrence(card, now);
+      } catch (e) {
+        console.error('cardRecurrenceSchedule: error recurring card', candidate._id, e);
+      }
     }
   }
 }
