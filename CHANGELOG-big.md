@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.94 2026-12-26 WeKan ® release
 
 **In short:** Explore boards as **3D rooms** and work on a different
 view on each wall, including **Chat**. See the board and workspace
