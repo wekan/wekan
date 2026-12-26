@@ -2,7 +2,8 @@
 //- colour, or the site theme (docs/Features/Theme/Change-Color.md). This used to read the
 //- board's colour only, so every popup outside a board - the whole Admin Panel -
 //- kept the stock blue whatever theme was chosen.
-.pop-over.js-pop-over(
+.pop-over(
+  class="{{#unless independent}}js-pop-over{{/unless}}"
   class="{{#unless title}}miniprofile{{/unless}}"
   class=themeColorClass
   class="{{#unless title}}no-title{{/unless}}"

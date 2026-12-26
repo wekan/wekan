@@ -184,6 +184,7 @@ Popup.template.events({
     Popup.back();
   },
   'click .js-close-pop-over'() {
+    if (this.independent) return this.closeWindow();
     Popup.close();
   },
   'click .js-confirm'() {
@@ -228,7 +229,7 @@ Popup.template.events({
 // we need to wait for the container translation to end before removing the
 // actual DOM element. For that purpose we use the undocumented `_uihooks` API.
 Popup.template.onRendered(function () {
-  this._popupElement = this.find('.js-pop-over');
+  this._popupElement = this.find('.pop-over');
   // A popup left maximized opens maximized again, and a new drawing (#6802,
   // client/lib/newDrawing.js) always does: the whole window. Reactive, because a
   // popup opened from another one - Drawing from the card's menu - replaces it in

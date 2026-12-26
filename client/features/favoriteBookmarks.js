@@ -1,6 +1,7 @@
 import '/client/components/main/favoriteBookmarks.jade';
 import '/client/components/main/favoriteBookmarks.css';
 import { TAPi18n } from '/imports/i18n';
+import { Blaze } from 'meteor/blaze';
 import { Tracker } from 'meteor/tracker';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { favoriteUrl } from '/models/lib/favoriteUrls';
@@ -9,15 +10,72 @@ import { dropPosition } from '/models/lib/workspacesTree';
 import { favoriteUrlsEnabled } from '/client/lib/favoriteUrls';
 import { registerBookmarkWindow } from '/client/lib/bookmarkWindow';
 
+// Keep each preview outside the transient menu stack. Changing its DOM
+// position would reload its iframe, so raise windows with z-index only.
+const previews = new Set();
+
+function showWebsitePreview(site) {
+  const owner = Meteor.userId();
+  if (!owner) return;
+  Popup.close();
+  const host = document.createElement('div');
+  host.className = 'bookmark-preview';
+  document.body.appendChild(host);
+  const raise = () => {
+    previews.delete(host);
+    previews.add(host);
+    let z = 99999 - previews.size;
+    for (const preview of previews) preview.style.zIndex = z++;
+  };
+  const close = () => {
+    if (!previews.delete(host)) return;
+    watcher.stop();
+    Blaze.remove(view);
+    host.remove();
+  };
+  const shift = (previews.size % 6) * 26;
+  const width = Math.min(900, window.innerWidth * 0.85);
+  const entry = {
+    popupName: 'favoriteWebsitePopup', dataContext: site,
+    title: site.title, depth: 0, independent: true, closeWindow: close,
+    offset: {
+      left: Math.max(12, (window.innerWidth - width) / 2 + shift),
+      top: 60 + shift,
+    },
+  };
+  const view = Blaze.renderWithData(Popup.template, { ...entry, stack: [entry] }, host);
+  host.addEventListener('pointerdown', raise, true);
+  host.addEventListener('focusin', raise);
+  host.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    close();
+  });
+  raise();
+  const watcher = Tracker.autorun(() => {
+    if (Meteor.userId() !== owner || !favoriteUrlsEnabled()) Tracker.afterFlush(close);
+  });
+  Tracker.afterFlush(() => host.querySelector('.favorite-external')?.focus());
+}
+
 function openFavoriteUrl(event) {
   event.preventDefault();
   if (!favoriteUrlsEnabled()) return;
   const site = favoriteUrl(this.title, this.url);
   if (!site) return;
-  Popup.open('favoriteWebsite', { titleKey: 'favorite-custom-url', dataContext: site })(event);
+  showWebsitePreview(site);
 }
 
-Template.favoriteWebsitePopup.helpers({ favoriteUrlsEnabled });
+Template.favoriteWebsitePopup.helpers({
+  favoriteUrlsEnabled,
+  previewSandbox() {
+    // External applications such as WeKan read document.cookie at startup.
+    // Never combine scripts and origin access on our own origin.
+    return new URL(this.url).origin === window.location.origin
+      ? 'allow-scripts'
+      : 'allow-scripts allow-same-origin allow-forms';
+  },
+});
 
 Template.favoriteBookmarkTools.onCreated(function () {
   this.bookmarkBusy = new ReactiveVar(false);

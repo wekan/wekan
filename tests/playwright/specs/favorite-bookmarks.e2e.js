@@ -233,6 +233,8 @@ test('selected rows support handle-only dragging and folder deletion choices', a
     await page.route('https://bookmark.test/**', route => route.fulfill({
       contentType: 'text/html',
       body: `<body><script>
+        // The WeKan file collection reads document.cookie during startup.
+        document.body.dataset.cookies = typeof document.cookie;
         parent.postMessage('bookmark-test:preview', '*');
         try { parent.document.title; } catch (error) { document.body.textContent = error.name; }
       </script><iframe srcdoc="<body><script>top.postMessage('bookmark-test:nested', '*');document.body.textContent='sent'</script>"></iframe></body>`,
@@ -240,6 +242,7 @@ test('selected rows support handle-only dragging and folder deletion choices', a
     const checkPopup = async target => {
       await target.click();
       const frame = page.frameLocator('iframe.favorite-website');
+      await expect(frame.locator('body')).toHaveAttribute('data-cookies', 'string');
       await expect(frame.locator('body')).toContainText('SecurityError');
       await expect(frame.frameLocator('iframe').locator('body')).toHaveText('sent');
       await expect(page.locator('.favorite-embedding-note')).toContainText('allows embedding');
@@ -283,6 +286,61 @@ test('selected rows support handle-only dragging and folder deletion choices', a
     await openLink.click();
     await expect(page).toHaveURL(/\/allboards\/starred$/);
     await expect(page.locator('.bookmark-tiles')).toContainText('Outside');
+  } finally {
+    db.updateOne('settings', { _id: setting._id }, setting.favoritesCustomUrlEnabled === undefined
+      ? { $unset: { favoritesCustomUrlEnabled: '' } }
+      : { $set: { favoritesCustomUrlEnabled: setting.favoritesCustomUrlEnabled } });
+    db.deleteMany('userBookmarks', { userId: adminUser.id });
+  }
+});
+
+test('two website previews stay independent and close when disabled', async ({ page, adminUser }) => {
+  const setting = db.findOne('settings', {});
+  await loginWithToken(page, adminUser.id, adminUser.token);
+  try {
+    await page.evaluate(async () => {
+      await Meteor.callAsync('saveFavoritesCustomUrlEnabled', true);
+      await Meteor.callAsync('importBookmarks', ['one', 'two'].map(title => ({
+        folders: [], title, url: 'https://' + title + '.example/',
+      })));
+    });
+    await navigateInApp(page, '/starred-items');
+    await page.evaluate(() => {
+      window.previewMessages = [];
+      window.addEventListener('message', event => {
+        if (event.data === 'preview') window.previewMessages.push(event.origin);
+      });
+    });
+    for (const site of ['one', 'two']) {
+      const url = 'https://' + site + '.example/';
+      await page.route(url, route => route.fulfill({
+        contentType: 'text/html',
+        body: `<form><button>Sign in</button></form>
+          <script>
+            document.querySelector('form').onsubmit = event => {
+              event.preventDefault();
+              document.body.textContent = typeof document.cookie;
+            };
+          </script>`,
+      }));
+      await page.locator('.js-bookmark-viewport .js-open-favorite-url[href="' + url + '"]').click();
+      const preview = page.frameLocator('iframe.favorite-website[src="' + url + '"]');
+      await preview.locator('button').click();
+      await expect(preview.locator('body')).toHaveText('string');
+    }
+    const previews = page.locator('.bookmark-preview');
+    await expect(previews).toHaveCount(2);
+    const frames = page.frames().filter(frame => frame.url().endsWith('.example/'));
+    expect(frames).toHaveLength(2);
+    for (const frame of frames) {
+      await frame.evaluate(() => window.parent.postMessage('preview', '*'));
+    }
+    await previews.last().locator('.js-close-pop-over').click();
+    await expect(previews).toHaveCount(1);
+    expect(frames.find(frame => frame.url().includes('one.example')).isDetached()).toBe(false);
+    expect(await page.evaluate(() => window.previewMessages)).toEqual([]);
+    await page.evaluate(() => Meteor.callAsync('saveFavoritesCustomUrlEnabled', false));
+    await expect(previews).toHaveCount(0);
   } finally {
     db.updateOne('settings', { _id: setting._id }, setting.favoritesCustomUrlEnabled === undefined
       ? { $unset: { favoritesCustomUrlEnabled: '' } }

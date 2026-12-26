@@ -126,14 +126,22 @@
   color: white;
 }
 
+.bookmark-preview {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
 .pop-over[data-popup='favoriteWebsitePopup'] {
+  pointer-events: auto;
   width: min(900px, 85vw);
   height: min(680px, 75vh);
   display: flex;
   flex-direction: column;
   padding-bottom: 24px;
 }
-.pop-over[data-popup='favoriteWebsitePopup'] :is(.content-wrapper, .content-container, .content:not(.no-height)) {
+.bookmark-preview .content-wrapper,
+.bookmark-preview .content-container,
+.bookmark-preview .content:not(.no-height) {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;

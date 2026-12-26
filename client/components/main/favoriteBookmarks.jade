@@ -19,8 +19,7 @@ template(name="favoriteWebsitePopup")
         i.fa.fa-external-link
         |  {{title}} ({{url}})
       span.favorite-embedding-note {{_ 'favorite-embedding-note'}}
-    //- Keep the opaque origin required by the window message filter.
-    iframe.favorite-website(sandbox="allow-scripts" credentialless="" referrerpolicy="no-referrer" title=title src=url)
+    iframe.favorite-website(sandbox=previewSandbox credentialless="" referrerpolicy="no-referrer" title=title src=url)
 
 template(name="bookmarkViewport")
   if hasRows
