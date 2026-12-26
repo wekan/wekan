@@ -125,10 +125,6 @@
   padding-inline: 3px;
   text-align: center;
 }
-.js-bookmark-viewport .bookmark-selectable > .bookmark-open-link {
-  margin-inline-start: 24px;
-  padding-block: 8px;
-}
 .js-bookmark-viewport .bookmark-selectable > .js-select-bookmark {
   flex: 0 1 auto;
   min-width: 0;

@@ -100,7 +100,7 @@ test('search beyond the first window and exchange personal bookmark HTML', async
     await search.clear();
     await expect(viewport).toContainText('Page 0');
     await viewport.locator('.js-select-bookmark[title="Page 0"]').click();
-    await expect(viewport.locator('.bookmark-open-link')).toHaveAttribute('href', '/test/0');
+    await expect(viewport.locator('.bookmark-selectable > a:has(.fa-link)')).toHaveAttribute('href', '/test/0');
     await navigateInApp(page, '/allboards/starred');
     const tiles = page.locator('.bookmark-tiles');
     await expect(tiles).toContainText('Page 0');
@@ -173,7 +173,7 @@ test('selected rows support handle-only dragging and folder deletion choices', a
     const dialog = page.locator('.bookmark-delete-dialog');
     const trash = view.locator('.js-remove-folder');
     await expect(trash).toHaveCount(0);
-    const openLink = view.locator('.bookmark-open-link');
+    const openLink = view.locator('.bookmark-selectable > a:has(.fa-link)');
     await expect(openLink).toHaveCount(0);
     await select('Parent');
     await expect(openLink).toHaveCount(0);
@@ -192,8 +192,11 @@ test('selected rows support handle-only dragging and folder deletion choices', a
     await expect(view.locator('.js-remove-favorite .fa-trash')).toBeVisible();
     await page.route('https://bookmark.test/**', route => route.fulfill({ contentType: 'text/html', body: 'Preview' }));
     await expect(openLink.locator('.fa-link')).toBeVisible();
-    const remove = await view.locator('.js-remove-favorite').boundingBox();
-    expect((await openLink.boundingBox()).x - remove.x - remove.width).toBeGreaterThanOrEqual(24);
+    await expect(view.locator('.is-selected > a + .favorite-link-handle')).toBeVisible();
+    await expect(view.locator('.is-selected .fa-server')).toHaveCount(0);
+    const icon = await openLink.boundingBox();
+    const grip = await view.locator('.favorite-link-handle').boundingBox();
+    expect(icon.x + icon.width).toBeLessThanOrEqual(grip.x);
     await openLink.click();
     const info = page.locator('.favorite-website-info');
     await expect(info.locator('.favorite-embedding-note')).toContainText('allows embedding');
@@ -220,6 +223,7 @@ test('selected rows support handle-only dragging and folder deletion choices', a
     await expect(view.locator('.js-select-bookmark')).toHaveText('Outside');
     expect(db.find('userBookmarks', { userId: adminUser.id }).map(item => item.url)).toEqual(['/allboards/starred']);
     await select('Outside');
+    await expect(view.locator('.is-selected > a + .favorite-link-handle')).toBeVisible();
     await openLink.click();
     await expect(page).toHaveURL(/\/allboards\/starred$/);
     await expect(page.locator('.bookmark-tiles')).toContainText('Outside');

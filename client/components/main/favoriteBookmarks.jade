@@ -100,10 +100,9 @@ template(name="favoriteLinkRow")
           i.fa(class="{{#if expanded}}fa-folder-open{{else}}fa-folder{{/if}}")
       else if external
         a.js-open-favorite-url(href=url title=url aria-label="{{_ 'open'}} {{title}}" draggable="false")
-          i.fa.fa-server
+          i.fa(class="{{#if selected}}fa-link{{else}}fa-server{{/if}}" aria-hidden="true")
       else
-        a(href=url title=url aria-label="{{_ 'open'}} {{title}}" draggable="false")
-          i.fa.fa-star
+        +openStarredPageLink
       if selected
         span.fa.fa-arrows.favorite-link-handle.nodragscroll(draggable="true" title="{{_ 'drag-to-move'}}")
       button.js-select-bookmark(type="button" aria-pressed="{{selected}}" title=displayName)= displayName
@@ -117,8 +116,5 @@ template(name="favoriteLinkRow")
             i.fa.fa-trash(aria-hidden="true")
         else if external
           +removeFavoriteButton(kind="url" value=url title=title)
-          a.bookmark-open-link.js-open-favorite-url(href=url title="{{_ 'open'}} {{title}}" aria-label="{{_ 'open'}} {{title}}" draggable="false")
-            i.fa.fa-link(aria-hidden="true")
         else
           +removeFavoriteButton(kind="page" value=url title=title)
-          +openStarredPageLink
