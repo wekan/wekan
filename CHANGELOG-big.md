@@ -106,6 +106,14 @@ floor with black outlines and shoes that match their shirts.
 This release improves player visibility in 3D:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/e384da254b">Keep transparent avatar backgrounds in 3D</a>. Thanks to xet7 !</summary>
+
+The room shows through transparent areas around the player's head.
+Initials keep their own background colour.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/954d8c7b5e">Outline shirts, arms and shoes in the 3D board view</a>. Thanks to xet7 !</summary>
 
 Each shoe faces the viewer and moves with its leg. Both shoes use the
