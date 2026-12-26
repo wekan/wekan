@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Administrators can now inspect broken links and records
+whose cards are missing directly in **Problems** and export each finding
+type separately.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.97 2026-12-26 WeKan ® release
 
 **History** now checks current permission to move a card

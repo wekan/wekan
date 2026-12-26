@@ -98,6 +98,29 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Administrators can now inspect broken links and records
+whose cards are missing directly in **Problems** and export each finding
+type separately.
+
+This release improves diagnostics in Admin Panel / Problems:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7a1c6d4391">Inspect missing references from the Problems summary</a>. Thanks to xet7 !</summary>
+
+Open Details to see ten live findings at a time. Broken links show the
+source card and missing destination. Checklists, comments and attachments
+show their record and missing card IDs. Their CSV reports omit comment
+text and filenames.
+
+Board and duplicate number details show IDs alongside titles. The summary
+also links each problem area to its report.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v13.97 2026-12-26 WeKan ® release
 
 **In short:** **History** now checks current permission to move a card
