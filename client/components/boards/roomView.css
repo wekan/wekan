@@ -222,6 +222,13 @@
       #91acbb 206deg 334deg, #375568 334deg);
   box-shadow: 0 0 0 4px #8397a0;
 }
+.room-clock {
+  position: absolute; top: 144px; left: 20px; width: 224px; padding: 18px 6px;
+  box-sizing: border-box; border: 4px solid #7694a2; border-radius: 12px;
+  background: #102333; color: white; text-align: center; overflow-wrap: anywhere;
+  font: 600 32px/1.35 system-ui, sans-serif; font-variant-numeric: tabular-nums;
+}
+.room-clock strong { display: block; color: #8ff5c1; font-size: 27px; }
 .room-exit[data-door=left] { left: 26px; }
 .room-exit[data-door=right] { right: 26px; }
 .room-leaf {
@@ -247,34 +254,56 @@
   position: absolute; top: 14%; left: 50%; transform: translateX(-50%); z-index: 1;
   background: #085c48; color: white; font-size: 40px; padding: 8px 18px; border-radius: 6px;
 }
+/* Project each corridor surface independently. Rotating the zero-sized
+   room parent can clip the entire hall on WebKit. */
 .room-world.in-hall { transition: none; }
+/* Keep intersecting floor and ceiling planes in a separate perspective
+   context so Chromium does not clip the walls when facing sideways. */
+.hall-surfaces { transform-style: preserve-3d; pointer-events: none; }
+.in-hall :is(.hall-side,.hall-end,.hall-return,.room-ground,.room-ceiling) {
+  transition: transform .42s ease;
+}
+.in-hall :is(.hall-side,.hall-end,.hall-return,.hall-door) { backface-visibility: hidden; }
+/* The camera sits behind the player. Keep the opposite doors out of
+   the foreground even when the browser draws their reverse face. */
+.in-hall[data-facing="1"] :is(.hall-side.left,.hall-door[data-side=left]),
+.in-hall[data-facing="3"] :is(.hall-side.right,.hall-door[data-side=right]),
+.in-hall[data-facing="0"] .hall-return,
+.in-hall[data-facing="2"] .hall-end { visibility: hidden; }
 .in-hall .room-wall { display: none; }
-.in-hall :is(.room-ground,.room-ceiling) { top: -1600px; height: 3200px; }
-.hall-side, .hall-end {
-  position: absolute; top: -520px; height: 850px; width: 2400px; left: -1200px;
+.in-hall :is(.room-ground,.room-ceiling) { top: -1600px; left: -1600px; height: 3200px; width: 3200px; }
+.in-hall .room-ground { transform: var(--hall-view) translateY(330px) rotateX(90deg); }
+.in-hall .room-ceiling { transform: var(--hall-view) translateY(-520px) rotateX(-90deg); }
+.hall-side, .hall-end, .hall-return {
+  position: absolute; top: -520px; height: 850px; width: 3200px; left: -1600px;
   background: repeating-linear-gradient(90deg,#0002 0 4px,transparent 4px 300px),
     linear-gradient(#172d40,#aac5d3 14%,#40647b 74%,#203748 74%);
 }
-.hall-side.left { transform: translate3d(-440px,0,-400px) rotateY(90deg); }
-.hall-side.right { transform: translate3d(440px,0,-400px) rotateY(-90deg); }
+.hall-side.left { transform: var(--hall-view) translateX(-440px) rotateY(90deg); }
+.hall-side.right { transform: var(--hall-view) translateX(440px) rotateY(-90deg); }
 .hall-end {
-  transform: translateZ(-1600px); width: 880px; left: -440px; text-align: center;
+  transform: var(--hall-view) translateZ(-1600px); width: 880px; left: -440px; text-align: center;
   font-size: 46px; padding: 160px 70px 0; box-sizing: border-box; overflow-wrap: anywhere;
 }
+.hall-return {
+  transform: var(--hall-view) translateZ(1600px) rotateY(180deg); width: 880px; left: -440px;
+  display: grid; place-items: end center;
+}
+.room-stage .hall-back-door { width: 300px; height: 440px; font-size: 40px; }
 .hall-end strong { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .hall-end .room-shaft { font-size: 16px; }
 .room-stage button.hall-door {
   position: absolute; top: -110px; left: -185px; width: 370px; height: 440px;
-  transform: translate3d(-435px,0,var(--depth)) rotateY(90deg);
+  transform: var(--hall-view) translate3d(-435px,0,var(--depth)) rotateY(90deg);
   transition: transform .42s ease; font-size: 32px; border: 12px solid #142b39;
   box-shadow: inset 0 0 0 7px #c59763; overflow-wrap: anywhere; white-space: normal;
 }
 .room-stage button.hall-door[data-side=right] {
-  transform: translate3d(435px,0,var(--depth)) rotateY(-90deg);
+  transform: var(--hall-view) translate3d(435px,0,var(--depth)) rotateY(-90deg);
 }
 .hall-door span:first-child { margin-bottom: 140px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .room-stage .hall-back, .room-travel-error { position: absolute; top: 12px; left: 12px; }
 .room-travel-error { padding: 8px; background: #902c29; }
 @media (prefers-reduced-motion: reduce) {
-  .room-leaf, .room-stage button.hall-door { transition: none; }
+  .room-leaf, .room-stage button.hall-door, .in-hall > * { transition: none; }
 }

@@ -14,12 +14,13 @@ function step(p, key) {
 }
 function side(turn) { return ((turn % 4) + 4) % 4; }
 
-// Doorways are at the two ends of the wall the player is facing.
-function doorway(p) {
+// Only the workspace landing has a second exit on the left.
+function doorway(p, landing = false) {
   const [dx, dz] = VECTORS[side(p.turn)];
   const across = -dz * p.x + dx * p.z;
   if (dx * p.x + dz * p.z < 340 || Math.abs(across) < 340) return null;
-  return across < 0 ? 'left' : 'right';
+  if (across > 0) return 'right';
+  return landing ? 'left' : null;
 }
 
 function building(profile, boards, remaining) {

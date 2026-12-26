@@ -10,6 +10,8 @@ import { allowBoardView } from '/client/lib/instanceFeatures';
 import { boardViewMenuEntries } from '/models/lib/boardViewSettings';
 import { notHelperBoardTitle } from '/models/lib/helperBoards';
 import { building, step, side, doorway, wallChoices } from '/models/lib/boardRooms';
+import { formatDateForDisplay } from '/client/lib/dateDisplay';
+import { intlLocaleFor } from '/client/lib/ganttLocale';
 import './roomView.jade';
 import './roomView.css';
 
@@ -85,31 +87,44 @@ function move(t, key) {
     t.opening.set(null);
   }
   const hall = t.hall.get();
-  if (hall !== null) {
-    const rooms = currentFloor(t)?.rooms || [];
-    if (key === 'ArrowDown' && !hall) return leaveHall(t);
-    if (key === 'ArrowDown') t.hall.set(hall - 1);
-    else if (key === 'ArrowUp') {
-      if ((hall + 1) * 2 < rooms.length) t.hall.set(hall + 1);
-      else t.lift.set('A');
-    } else {
-      const room = rooms[hall * 2 + (key === 'ArrowRight' ? 1 : 0)];
-      if (room) travel(t, room.id);
-    }
-    return;
-  }
   const p = t.position.get();
   const next = step(p, key);
-  t.position.set(next);
-  if (key === 'ArrowUp' && doorway(next)) {
-    const beyond = step(next, key);
-    if (beyond.x === next.x && beyond.z === next.z) enterHall(t, doorway(next));
+  // A turn never changes the current row or enters a room.
+  if (next.turn !== p.turn) {
+    t.position.set(next);
+    return;
   }
-  if (next.turn === p.turn) {
-    t.walking.set(true);
-    clearTimeout(t.stop);
-    t.stop = setTimeout(() => t.walking.set(false), 350);
+  if (hall === null) {
+    t.position.set(next);
+    const door = doorway(next, t.landing.get() !== null);
+    if (key === 'ArrowUp' && door) {
+      const beyond = step(next, key);
+      if (beyond.x === next.x && beyond.z === next.z) enterHall(t, door);
+    }
+  } else {
+    const rooms = currentFloor(t)?.rooms || [];
+    if (next.x !== p.x) {
+      // Walk across the corridor. Backing up stops at the opposite wall.
+      if (Math.abs(next.x) > 340) {
+        const room = rooms[hall * 2 + (next.x > 0 ? 1 : 0)];
+        if (room && key === 'ArrowUp') travel(t, room.id);
+        return;
+      }
+      t.position.set(next);
+    } else {
+      // Along the corridor, each step moves one pair of doors.
+      const row = hall + (next.z < p.z ? 1 : -1);
+      if (row < 0) {
+        if (key === 'ArrowUp') leaveHall(t);
+        return;
+      }
+      if (row * 2 >= rooms.length) return t.lift.set('A');
+      t.hall.set(row);
+    }
   }
+  t.walking.set(true);
+  clearTimeout(t.stop);
+  t.stop = setTimeout(() => t.walking.set(false), 350);
 }
 
 function keys(t, e) {
@@ -291,21 +306,49 @@ function currentRoomName() {
   return instance().landing.get() !== null ? null : board()?.title;
 }
 
+Template.roomClock.onCreated(function() {
+  this.now = new ReactiveVar(null);
+  const tick = () => {
+    const now = new Date();
+    this.now.set(now);
+    this.timer = setTimeout(tick, 60000 - now.getTime() % 60000);
+  };
+  tick();
+});
+
+Template.roomClock.onDestroyed(function() {
+  clearTimeout(this.timer);
+});
+
+Template.roomClock.helpers({
+  clock() {
+    const now = instance().now.get();
+    return {
+      iso: now.toISOString(),
+      weekday: now.toLocaleDateString(intlLocaleFor(TAPi18n.getLanguage()), { weekday: 'long' }),
+      dateTime: formatDateForDisplay(now),
+    };
+  },
+});
+
 Template.roomView.helpers({
+  facing() { return side(instance().position.get().turn); },
   currentRoomName,
   travelFailed() { return instance().travelFailed.get(); },
   inHall() { return instance().hall.get() !== null; },
   openDoor(letter) {
     const t = instance();
-    return (t.opening.get() || doorway(t.position.get())) === letter;
+    return (t.opening.get() || doorway(t.position.get(), t.landing.get() !== null)) === letter;
   },
   hallRooms() {
     const t = instance();
     const row = t.hall.get();
     const rooms = currentFloor(t)?.rooms || [];
-    return rooms.slice(row * 2, row * 2 + 6).map((r, i) => ({
+    // Keep the nearest two rows in both directions for a half turn.
+    const first = Math.max(0, row - 2);
+    return rooms.slice(first * 2, (row + 3) * 2).map((r, i) => ({
       ...r, _id: r.id, direction: i % 2 ? 'right' : 'left',
-      style: '--depth:' + (-220 - 600 * Math.floor(i / 2)) + 'px',
+      style: '--depth:' + (600 * (row - first - Math.floor(i / 2))) + 'px',
     }));
   },
   floor() { return currentFloor(instance()); },
@@ -329,7 +372,8 @@ Template.roomView.helpers({
   zoom() { return instance().zoom.get(); },
   camera() {
     const { turn, x, z } = instance().position.get();
-    return 'transform:rotateY(' + turn * 90 + 'deg) translate3d(' + -x * 0.75 + 'px,0,' + -z * 0.75 + 'px)';
+    const property = instance().hall.get() === null ? 'transform' : '--hall-view';
+    return property + ':rotateY(' + turn * 90 + 'deg) translate3d(' + -x * 0.75 + 'px,0,' + -z * 0.75 + 'px)';
   },
   walls() {
     const t = instance();
@@ -377,7 +421,7 @@ Template.roomView.helpers({
         _id: a.userId || 'guest', userId: a.userId, name,
         nameSize: 'font-size:' + (name.length <= 6 ? 16 : name.length <= 14 ? 13 : 10) + 'px',
         walking: a.userId === me && t.walking.get(),
-        style: '--shirt:' + (a.color || '#1975ce') + ';transform:translate3d(' + x +
+        style: '--shirt:' + (a.color || '#1975ce') + ';transform:var(--hall-view, ) translate3d(' + x +
           'px,0,' + z + 'px) rotateY(' + -p.turn * 90 + 'deg)',
       };
     });
@@ -423,5 +467,5 @@ Template.roomView.events({
     t.lift.set(null);
   },
   'click .room-door'(e, t) { travel(t, this.id); },
-  'click .room-home, click .hall-back'(e, t) { leaveHall(t); },
+  'click .room-home, click .hall-back, click .hall-back-door'(e, t) { leaveHall(t); },
 });

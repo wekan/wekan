@@ -1,9 +1,15 @@
 template(name="roomView")
   .room-stage.nodragscroll(class="{{#if zoom}}is-zoom{{/if}}")
+    if inHall
+      .room-camera
+        .hall-surfaces.in-hall(style=camera)
+          .room-ground
+          .room-ceiling
     .room-camera
-      .room-world(style=camera class="{{#if inHall}}in-hall{{/if}}")
-        .room-ground
-        .room-ceiling
+      .room-world(style=camera data-facing=facing class="{{#if inHall}}in-hall{{/if}}")
+        unless inHall
+          .room-ground
+          .room-ceiling
         each walls
           section.room-wall(style=transform class="{{#if front}}is-front{{/if}}" data-wall=index)
             .room-strip
@@ -32,10 +38,14 @@ template(name="roomView")
                   button.room-preview.room-face(type="button" data-index=index)
                     strong {{_ 'no-results'}}
             if front
-              button.room-exit(type="button" data-door="left" class="{{#if openDoor 'left'}}is-open{{/if}}" aria-label="{{_ 'blockly-SHORTCUTS_ESCAPE'}}")
-                span.room-leaf
-                  i.fa.fa-sign-out
-                  span.room-handle
+              if landing
+                button.room-exit(type="button" data-door="left" class="{{#if openDoor 'left'}}is-open{{/if}}" aria-label="{{_ 'blockly-SHORTCUTS_ESCAPE'}}")
+                  span.room-leaf
+                    i.fa.fa-sign-out
+                    span.room-handle
+              else
+                unless inHall
+                  +roomClock
               button.room-exit(type="button" data-door="right" class="{{#if openDoor 'right'}}is-open{{/if}}" aria-label="{{_ 'blockly-SHORTCUTS_ESCAPE'}}")
                 span.room-leaf
                   i.fa.fa-sign-out
@@ -43,6 +53,8 @@ template(name="roomView")
         if inHall
           .hall-side.left
           .hall-side.right
+          .hall-return
+            button.hall-back-door(type="button") {{_ 'back'}}
           .hall-end
             strong {{floor.title}}
             +roomElevator(letter="A")
@@ -122,3 +134,9 @@ template(name="roomElevator")
     .room-steel
       span {{_ 'allboards.workspaces'}}
       i.fa.fa-sort(aria-hidden="true")
+
+template(name="roomClock")
+  with clock
+    time.room-clock(datetime=iso)
+      strong {{weekday}}
+      span {{dateTime}}

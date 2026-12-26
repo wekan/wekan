@@ -10,6 +10,8 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
   const extra = db.seedBoard({ ownerId: user.id, title: longName });
   const other = db.seedBoard({ ownerId: user.id, title: 'Ylä', cardTitlesPerList: [['Upper card']] });
   db.updateOne('users', { _id: user.id }, { $set: {
+    'profile.dateFormatOverride': true,
+    'profile.dateFormat': 'DD-MM-YYYY-date-only',
     'profile.boardWorkspacesTree': [{ id: 'b', name: 'Yläkerta', children: [{ id: 'a', name: 'Alakerta' }] }],
     'profile.boardWorkspaceAssignments': { [board.boardId]: 'a', [other.boardId]: 'b', [extra.boardId]: 'a' },
   } });
@@ -18,6 +20,7 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await openBoard(page, board.boardId, board.slug);
     await selectBoardView(page, '.js-open-3d-view');
     await expect(page.locator('.room-wall')).toHaveCount(4);
+    await expect(page.locator('.room-clock span')).toHaveText(/^\d{2}-\d{2}-\d{4}$/);
     await expect(page.locator('.room-person .room-pants')).toHaveCount(1);
     const frame = page.frameLocator('.is-front .room-screen');
     await expect(frame.locator('.js-minicard').first()).toBeVisible({ timeout: 15000 });
@@ -68,7 +71,7 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(page.locator('.room-speech input')).toHaveValue('');
     const lift = page.locator('.room-nav .room-lift');
     await expect(frame.locator('.js-minicard').first()).toContainText('Upper card');
-    await page.locator('.room-exit[data-door="left"]').click();
+    await page.locator('.room-exit[data-door="right"]').click();
     await expect(shafts).toHaveText(['Workspaces', 'Workspaces']);
     await expect(lift.locator('i.fa-sort')).toBeVisible();
     await expect(lift).toHaveAccessibleName('Yläkerta · Ylä');
@@ -101,7 +104,7 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(upper.locator('.room-door')).not.toHaveCSS('color', 'rgb(113, 245, 161)');
     await lower.getByRole('button', { name: longName }).click();
     await expect(location).toHaveText(['Alakerta', longName]);
-    await page.locator('.room-exit[data-door="left"]').click();
+    await page.locator('.room-exit[data-door="right"]').click();
     await expect(shafts).toHaveText(['Workspaces', 'Workspaces']);
     await page.locator('.hall-back').click();
     await expect(shafts).toHaveCount(0);
@@ -342,16 +345,27 @@ test('corridor doors respond to distance and entering a board leaves space for a
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
     await selectBoardView(page, '.js-open-3d-view');
-    const door = page.locator('.room-exit[data-door="left"]');
+    const door = page.locator('.room-exit[data-door="right"]');
     await expect(door).toBeVisible();
+    await expect(page.locator('.room-exit')).toHaveCount(1);
+    const clock = page.locator('.room-clock');
+    await expect(clock).toBeVisible();
+    const weekday = await clock.evaluate(el =>
+      new Date(el.dateTime).toLocaleDateString('en', { weekday: 'long' }));
+    await expect(clock.locator('strong')).toHaveText(weekday);
+    await expect(clock.locator('span')).toHaveText(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
+    const clockBox = await clock.boundingBox();
+    const panel = await page.locator('.is-front .room-panel').boundingBox();
+    expect(clockBox.x + clockBox.width).toBeLessThan(panel.x);
+    expect(clockBox.y).toBeLessThan((await door.boundingBox()).y);
     await expect(door.locator('.room-leaf')).toHaveCount(1);
     await expect(door.locator('.room-handle')).toBeVisible();
     const walk = async steps => {
       for (let i = 0; i < steps; i++) await page.keyboard.press('ArrowUp');
     };
-    await page.keyboard.press('ArrowLeft');
-    await walk(5);
     await page.keyboard.press('ArrowRight');
+    await walk(5);
+    await page.keyboard.press('ArrowLeft');
     await walk(4);
     await expect(door).toHaveClass(/is-open/);
     const leaf = door.locator('.room-leaf');
@@ -361,13 +375,38 @@ test('corridor doors respond to distance and entering a board leaves space for a
     await expect.poll(async () => (await leaf.boundingBox()).width / (await door.boundingBox()).width).toBeGreaterThan(0.8);
     await walk(3);
     await expect(page.locator('.hall-end')).toBeVisible();
+    const world = page.locator('.room-world');
+    const destination = page.locator('.hall-door', { hasText: 'Destination' });
+    const turn = dir => page.locator(`.room-pad [data-key="Arrow${dir}"]`).click();
     await expect(page.locator('.hall-door')).toHaveCount(3);
-    await walk(1);
-    await expect(page.locator('.hall-door')).toHaveCount(1);
     await page.keyboard.press('ArrowDown');
-    await expect(page.locator('.hall-door')).toHaveCount(3);
-    await page.locator('.hall-door', { hasText: 'Destination' }).click();
-    await expect(page.locator('.room-transit')).toHaveCount(0);
+    await expect(world).toHaveClass(/in-hall/);
+    await turn('Left');
+    await expect(world).toHaveAttribute('style', /rotateY\(-90deg\)/);
+    await expect(world).toHaveClass(/in-hall/);
+    await page.keyboard.press('ArrowRight');
+    await expect(world).toHaveAttribute('style', /rotateY\(0deg\)/);
+    await walk(1);
+    await expect(page.locator('.hall-door').last()).toHaveAttribute('style', /--depth:0px/);
+    await turn('Right');
+    await turn('Right');
+    await expect(world).toHaveAttribute('style', /rotateY\(180deg\)/);
+    await walk(1);
+    await expect(page.locator('.hall-door').first()).toHaveAttribute('style', /--depth:0px/);
+    await expect(world).toHaveClass(/in-hall/);
+    await expect(page).toHaveURL(new RegExp(board.boardId));
+    await turn('Left');
+    await turn('Left');
+    const row = await page.locator('.hall-door').evaluateAll(nodes =>
+      nodes.findIndex(node => node.textContent.includes('Destination')));
+    if (row >= 2) await walk(1);
+    await turn(row % 2 ? 'Right' : 'Left');
+    await expect(destination).toHaveAttribute('style', /--depth:0px/);
+    await destination.click({ trial: true, position: { x: 90, y: 120 } });
+    await walk(1);
+    await expect(world).toHaveClass(/in-hall/);
+    await expect(page).toHaveURL(new RegExp(board.boardId));
+    await walk(4);
     await expect(page).toHaveURL(new RegExp(other.boardId));
     await expect(page.locator('.room-transit')).toHaveCount(0);
     await expect(page.locator('.room-world')).toHaveAttribute('style', /-142.5px/);
