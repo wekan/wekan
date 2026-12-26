@@ -56,8 +56,9 @@ test('database windows, ownership, migration, ordering, search and streaming', {
   const lines = Array.from({ length: 10000 }, (_, i) =>
     '<DT><A HREF="https://' + (i % 2 ? 'site' : 'local') + '.example/' + i + '">Test [' + i + ']</A>');
   const file = new Blob(['<DL>', ...lines, lines[0], '</DL>']);
-  const result = await readBookmarks(file, origin, async batch => (await store.append(batch)).imported);
+  const result = await readBookmarks(file, origin, batch => store.append(batch));
   assert.equal(result.imported, 10000);
+  assert.equal(result.skipped.duplicates, 1);
   assert.equal((await store.window(9999, 8, [])).rows.length, 3);
   assert.equal((await store.pages(4999, 9)).rows.length, 2);
   assert.equal((await store.pages(0, 1)).rows[0].url, '/old');

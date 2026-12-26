@@ -87,20 +87,34 @@ Template.favoriteBookmarkTools.events({
     try {
       const { readBookmarks } = await import('../../models/lib/bookmarkHtml.js');
       let saved = 0, destination = null;
-      const { imported, total } = await readBookmarks(file, window.location.origin, async entries => {
+      const { imported, total, skipped } = await readBookmarks(file, window.location.origin, async entries => {
         if (!favoriteUrlsEnabled() || tpl.view.isDestroyed) throw new Error('Import stopped');
-        const { imported: count, root } = await Meteor.callAsync('importBookmarks', entries, destination);
+        const result = await Meteor.callAsync('importBookmarks', entries, destination);
         if (destination === null) {
           const viewport = tpl.find('.js-bookmark-viewport');
           if (viewport) viewport.scrollTop = 0;
         }
-        destination = root;
-        saved += count;
+        destination = result.root;
+        saved += result.imported;
         status.textContent = saved + ' ' + TAPi18n.__('import-many-imported');
-        return count;
+        return result;
       });
       status.textContent = imported + ' ' + TAPi18n.__('import-many-imported') +
         ' · ' + TAPi18n.__('sync-report-skipped') + ' ' + (total - imported);
+      if (total > imported) {
+        const denied = TAPi18n.__('list-permission-deny');
+        const labels = {
+          duplicates: TAPi18n.__('blockly-DUPLICATE_BLOCK') + ' URL',
+          invalid: 'URL — ' + TAPi18n.__('error'),
+          depth: TAPi18n.__('webdav-folder') + ' > 24',
+          credentials: 'URL (' + TAPi18n.__('username') + ' / ' + TAPi18n.__('password') + ') — ' + denied,
+          long: 'URL > 2048',
+          protocol: TAPi18n.__('protocol') + ' — ' + denied,
+        };
+        const reasons = Object.entries(skipped).filter(([, count]) => count)
+          .map(([reason, count]) => (labels[reason] || reason + ' — ' + denied) + ' (' + count + ')');
+        status.textContent += ' · ' + reasons.join(' · ');
+      }
     } catch (error) {
       status.textContent = TAPi18n.__('error') + ' — ' + file.name;
     }

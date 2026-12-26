@@ -73,10 +73,10 @@ async function withLibrary(userId, run) {
 async function append(userId, entries, destination = '') {
   return withLibrary(userId, async (store, profile, save) => {
     const root = destination === null ? await store.importRoot() : destination;
-    const { imported, addedPages } = await store.append(entries, root);
+    const { imported, addedPages, skipped } = await store.append(entries, root);
     const count = imported + (store.created || 0);
     if (count) await save(count, imported - addedPages, addedPages);
-    return { imported, root };
+    return { imported, root, skipped };
   });
 }
 

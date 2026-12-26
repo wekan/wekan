@@ -34,9 +34,12 @@ test('search beyond the first window and exchange personal bookmark HTML', async
       name: 'bookmarks.html', mimeType: 'text/html',
       buffer: Buffer.from('<DL><DT><H3>Work</H3><DL><DT><A HREF="https://test.example/">Remote</A></DL>' +
         Array.from({ length: 70 }, (_, i) => '<DT><A HREF="https://example.org/' + i + '">Site ' + i + '</A>').join('') +
-        '</DL>'),
+        '<DT><A HREF="https://test.example/">Duplicate</A><DT><A HREF="place:query">Private</A></DL>'),
     });
     await expect(page.locator('.js-bookmark-status')).toContainText('71');
+    await expect(page.locator('.js-bookmark-status')).toContainText('Skipped 2');
+    await expect(page.locator('.js-bookmark-status')).toContainText('Duplicate URL (1)');
+    await expect(page.locator('.js-bookmark-status')).toContainText('place: — Not allowed (1)');
     const folders = viewport.locator('.js-toggle-bookmark-folder');
     await expect(folders).toHaveCount(1);
     await expect(folders.first()).toHaveText(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}.* UTC/);

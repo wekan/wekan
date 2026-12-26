@@ -31,7 +31,7 @@ async function load(source) {
   const entries = [];
   const { total } = await readBookmarks(new Blob([source]), origin, async batch => {
     entries.push(...batch);
-    return batch.filter(entry => entry.url).length;
+    return { imported: batch.filter(entry => entry.url).length };
   });
   return { entries, total };
 }
@@ -96,7 +96,7 @@ test('import applies backpressure and never requests the entire input', async ()
     pending = true;
     await Promise.resolve();
     pending = false;
-    return batch.length;
+    return { imported: batch.length };
   });
   assert.equal(result.imported, 5000);
   assert.ok(chunks > 10);
@@ -183,4 +183,22 @@ test('the inline editor saves both fields and cancel makes no server call', asyn
     { currentTarget: form, preventDefault() {} }, tpl);
   assert.deepEqual(calls, [['editFavoriteLink', 'https://old.example/', 'My server', 'https://new.example/']]);
   assert.equal(tpl.editing.active, false);
+});
+
+test('skip counts distinguish duplicates and rejected links without exposing private data', async () => {
+  const links = ['about:config', 'place:query', 'file:///private', 'file:///private2',
+    'javascript:alert(1)', 'https://user:secret@example.com/', 'https://', '',
+    'https://example.com/' + 'a'.repeat(2048), ...Array(67).fill('https://example.com/')];
+  const file = new Blob(['<DL>', ...links.map(url => '<DT><A HREF="' + url + '">Private</A>'), '</DL>']);
+  let first = true;
+  const report = await readBookmarks(file, origin, async batch => {
+    const imported = first ? 1 : 0;
+    first = false;
+    return { imported, skipped: { duplicates: batch.length - imported } };
+  });
+  assert.equal(report.total, links.length);
+  assert.equal(report.imported, 1);
+  assert.deepEqual(report.skipped, { 'about:': 1, 'place:': 1, 'file:': 2, protocol: 1,
+    credentials: 1, invalid: 2, long: 1, duplicates: 66, depth: 0 });
+  assert.equal(Object.values(report.skipped).reduce((a, b) => a + b), report.total - report.imported);
 });

@@ -12,6 +12,10 @@ async function readBookmarks(file, origin, send) {
   const decoder = new TextDecoder();
   const path = [];
   let batch = [];
+  // Fixed counters only. Never retain rejected addresses or arbitrary scheme
+  // names from the file, even when every entry is different.
+  const skipped = { duplicates: 0, depth: 0, invalid: 0, credentials: 0, long: 0, protocol: 0,
+    'about:': 0, 'file:': 0, 'place:': 0 };
   let total = 0, imported = 0, depth = 0;
   let input = '', base = 0, consumed = 0;
   let tag, attr, href, website, current, heading, itemStart;
@@ -47,14 +51,22 @@ async function readBookmarks(file, origin, send) {
     }
     total++;
     const raw = item.href.trim();
-    if (!raw || raw.length > 2048 || !(isStarrablePageUrl(raw) || /^https?:\/\//i.test(raw))) return;
+    if (raw.length > 2048) return skipped.long++;
+    if (!isStarrablePageUrl(raw) && !/^https?:\/\//i.test(raw)) {
+      const scheme = raw.match(/^[a-z][a-z0-9+.-]*:/i)?.[0].toLowerCase();
+      if (!scheme || scheme === 'http:' || scheme === 'https:') return skipped.invalid++;
+      if (Object.hasOwn(skipped, scheme)) return skipped[scheme]++;
+      return skipped.protocol++;
+    }
     let parsed;
-    try { parsed = new URL(raw, origin); } catch { return; }
+    try { parsed = new URL(raw, origin); } catch { return skipped.invalid++; }
+    if (parsed.username || parsed.password) return skipped.credentials++;
+    if (parsed.href.length > 2048) return skipped.long++;
     const link = favoriteUrl(label || parsed.hostname.slice(0, 120), parsed.href);
-    if (!link) return;
+    if (!link) return skipped.invalid++;
     if (parsed.origin === origin && !item.website) {
       link.url = parsed.pathname + parsed.search + parsed.hash;
-      if (!isStarrablePageUrl(link.url)) return;
+      if (!isStarrablePageUrl(link.url)) return skipped.invalid++;
     }
     batch.push({ ...link, folders: path.filter(Boolean) });
   }
@@ -105,7 +117,11 @@ async function readBookmarks(file, origin, send) {
   });
   async function flush(final) {
     while (batch.length >= BATCH_SIZE || (final && batch.length)) {
-      imported += await send(batch.splice(0, BATCH_SIZE));
+      const result = await send(batch.splice(0, BATCH_SIZE));
+      imported += result.imported;
+      for (const reason of ['duplicates', 'depth', 'invalid']) {
+        skipped[reason] += result.skipped?.[reason] || 0;
+      }
     }
   }
   // Blob slices also work on browsers without ReadableStream async iteration.
@@ -121,7 +137,7 @@ async function readBookmarks(file, origin, send) {
   }
   tokenizer.end();
   await flush(true);
-  return { total, imported };
+  return { total, imported, skipped };
 }
 
 module.exports = { readBookmarks };

@@ -90,6 +90,8 @@ class BookmarkStore {
     const folders = new Map(), positions = new Map();
     const writes = [];
     const internal = new Set();
+    // Count links only, matching the browser’s total. Folder records have no URL.
+    const skipped = { duplicates: 0, depth: 0, invalid: 0 };
     const ensure = async (parent, name) => {
       const key = parent + ':' + name;
       if (!folders.has(key)) {
@@ -100,9 +102,15 @@ class BookmarkStore {
       return folders.get(key);
     };
     for (const { folders: path, title, url } of entries) {
-      if (depth + path.length > MAX_DEPTH || path.some(part => !cleanName(part))) continue;
+      if (depth + path.length > MAX_DEPTH) {
+        if (url) skipped.depth++;
+        continue;
+      }
       const link = url && cleanLink(title, url);
-      if (url && !link) continue;
+      if ((url && !link) || path.some(part => !cleanName(part))) {
+        if (url) skipped.invalid++;
+        continue;
+      }
       let parent = root;
       for (const part of path) parent = await ensure(parent, cleanName(part));
       if (!url) {
@@ -122,10 +130,12 @@ class BookmarkStore {
         filter: this.scope({ url: link.url }), update: { $setOnInsert: fields }, upsert: true,
       } });
     }
-    if (!writes.length) return { imported: 0, addedPages: 0 };
+    if (!writes.length) return { imported: 0, addedPages: 0, skipped };
     const result = await this.db.bulkWrite(writes);
     const addedPages = Object.keys(result.upsertedIds).filter(i => internal.has(Number(i))).length;
-    return { imported: result.upsertedCount, addedPages };
+    // The URL upsert matches both earlier batches and existing profile links.
+    skipped.duplicates = writes.length - result.upsertedCount;
+    return { imported: result.upsertedCount, addedPages, skipped };
   }
 
   async prefix(parent) {
