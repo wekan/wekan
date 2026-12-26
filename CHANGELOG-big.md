@@ -98,6 +98,30 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The **3D board view** now uses one WeKan instance for all
+four walls. The controls fit the visible window on phones and tablets.
+After an interrupted start, you can retry or choose another board view.
+
+This release improves the 3D board view:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/05b256a08e">Share the board across walls and keep the door and controls visible</a>. Thanks to xet7 !</summary>
+
+Turning to a wall displays its chosen view using the board already open.
+The other walls show previews. The room fits below the header as the
+browser window changes size. The wooden door hides the corridor until
+you approach it and closes when you step back.
+
+If the page stops while the room is starting, the next load in that tab
+offers a retry or another available view. Browser tests cover opening
+cards, turning, using the door, resizing the window and retrying.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v13.96 2026-12-26 WeKan ® release
 
 **In short:** **Scheduled rules** set for a time that the clocks skip

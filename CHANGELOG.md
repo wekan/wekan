@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The **3D board view** now uses one WeKan instance for all
+four walls. The controls fit the visible window on phones and tablets.
+After an interrupted start, you can retry or choose another board view.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.96 2026-12-26 WeKan ® release
 
 **Scheduled rules** set for a time that the clocks skip
