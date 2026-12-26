@@ -182,8 +182,9 @@ workspace. Selecting a board on another floor now opens that room.
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/0ef40e1337">Remove board names from the 3D navigation bar</a>. Thanks to xet7.</summary>
 
-Click the workspace name in the bottom bar or open either elevator
-to choose a board.
+The <a href="https://github.com/wekan/wekan/commit/d3cdec449b">↕ button</a>
+opens the elevator without showing the workspace name in the bar.
+Choose a board in either elevator.
 
 </details>
 
