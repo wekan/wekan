@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.95 2026-12-26 WeKan ® release
 
 **In short:** Scheduled **board actions** now run once per trigger, and
 recurring cards produce copies with recurrence turned off. Background

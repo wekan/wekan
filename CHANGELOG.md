@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.95 2026-12-26 WeKan ® release
 
 Scheduled **board actions** now run once per trigger, and
 recurring cards produce copies with recurrence turned off. Background
@@ -13,7 +13,7 @@ jobs process cards in batches and skip unusually large creation runs.
 The **3D board view** loads one live wall at a time and offers a retry
 or another view after repeated reloads.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.95](CHANGELOG-big.md#v1395-2026-12-26-wekan--release)
 
 # v13.94 2026-12-26 WeKan ® release
 
@@ -61,15 +61,3 @@ same current reference. The website and app now share translation
 catalogs maintained in WeKan.
 
 [All changes in v13.91](CHANGELOG-big.md#v1391-2026-12-25-wekan--release)
-
-# v13.90 2026-12-25 WeKan ® release
-
-**Planka imports** restore card covers. Batch imports can
-match active usernames or keep people separate. Site admins can review
-and combine numbered imported accounts. The **WeKan website** uses
-existing translations for visitors who enable JavaScript. Untranslated
-text stays in English.
-Release updates keep the Markdown installation guide and version
-manifest in sync.
-
-[All changes in v13.90](CHANGELOG-big.md#v1390-2026-12-25-wekan--release)
