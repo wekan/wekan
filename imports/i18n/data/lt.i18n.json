@@ -1363,6 +1363,8 @@
   "starred-pages": "Pažymėti puslapiai",
   "starred-boards-description": "Žvaigždute pažymėtos lentos rodomos lentų sąrašo viršuje.",
   "star-item": "Pažymėti žvaigždute",
+  "import-bookmarks": "Importuoti žymeles",
+  "export-bookmarks": "Eksportuoti žymeles",
   "favorite-custom-url": "Pasirinktinis URL",
   "favorite-url-example": "savarankiškai priglobtas WeKan serveris",
   "favorites-custom-url-setting": "Pažymėta žvaigždute – Pasirinktinis URL (savarankiškai priglobtas WeKan serveris)",

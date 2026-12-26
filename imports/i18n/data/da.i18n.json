@@ -1363,6 +1363,8 @@
   "starred-pages": "Stjernemarkerede sider",
   "starred-boards-description": "Tavler med stjerner vises i toppen af din liste over tavler.",
   "star-item": "Stjernemarkér",
+  "import-bookmarks": "Importér Bogmærker",
+  "export-bookmarks": "Eksportér Bogmærker",
   "favorite-custom-url": "Brugerdefineret URL",
   "favorite-url-example": "Hvad er en WeKan Server?",
   "favorites-custom-url-setting": "Stjernemarkeret – Brugerdefineret URL (Hvad er en WeKan Server?)",

@@ -1363,6 +1363,8 @@
   "starred-pages": "Обележани страници",
   "starred-boards-description": "Таблите означени со ѕвезда се прикажуваат на врвот на вашиот список со табли.",
   "star-item": "Означи со ѕвезда",
+  "import-bookmarks": "Увези обележувачи",
+  "export-bookmarks": "Извези обележувачи",
   "favorite-custom-url": "Сопствен URL",
   "favorite-url-example": "WeKan сервер со сопствен хост",
   "favorites-custom-url-setting": "Означени со ѕвезда – Сопствен URL (WeKan сервер со сопствен хост)",

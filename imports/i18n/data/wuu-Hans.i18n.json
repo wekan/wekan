@@ -1363,6 +1363,8 @@
   "starred-pages": "加过星标个页面",
   "starred-boards-description": "加过星标个看板显示勒侬个看板列表顶浪。",
   "star-item": "加星标",
+  "import-bookmarks": "导入书签",
+  "export-bookmarks": "导出书签",
   "favorite-custom-url": "自定义网址",
   "favorite-url-example": "自建 WeKan 服务器",
   "favorites-custom-url-setting": "已加星标 – 自定义网址 (自建 WeKan 服务器)",

@@ -1363,6 +1363,8 @@
   "starred-pages": "ፍቱያት ገጻት",
   "starred-boards-description": "ኮከብ ዝተገብረሎም ምዱዳት ኣብ ላዕሊ ዝርዝር ምዱዳትካ ይረኣዩ።",
   "star-item": "ኮከብ ግበር",
+  "import-bookmarks": "አምጸአ ፍቱያት ገጻት",
+  "export-bookmarks": "አግዕዞ ፍቱያት ገጻት",
   "favorite-custom-url": "URL ናይካ",
   "favorite-url-example": "WeKan ናይካ",
   "favorites-custom-url-setting": "ኮከብ ዝተገብረሎም – URL ናይካ (WeKan ናይካ)",

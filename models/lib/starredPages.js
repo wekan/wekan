@@ -37,7 +37,7 @@ function isStarrablePageUrl(url) {
   if (!trimmed.startsWith('/')) return false;
   // `//host/path` is protocol-relative - it leaves the site, and it starts with
   // a slash, so the test above lets it through.
-  if (trimmed.startsWith('//')) return false;
+  if (trimmed.startsWith('//') || /[\\\x00-\x1f]/.test(trimmed)) return false;
   return true;
 }
 

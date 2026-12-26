@@ -1363,6 +1363,8 @@
   "starred-pages": "Yıldızlı sayfalar",
   "starred-boards-description": "Yıldızlanmış panolar, pano listesinin en üstünde gösterilir.",
   "star-item": "Yıldızla",
+  "import-bookmarks": "Yer imlerini içe aktar",
+  "export-bookmarks": "Yer imlerini dışa aktar",
   "favorite-custom-url": "Özel URL",
   "favorite-url-example": "kendine-konuk WeKan Sunucusu",
   "favorites-custom-url-setting": "Yıldızlı – Özel URL (kendine-konuk WeKan Sunucusu)",

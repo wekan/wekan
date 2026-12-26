@@ -1363,6 +1363,8 @@
   "starred-pages": "Starred Pages",
   "starred-boards-description": "Starred boards show up at the top of your boards list.",
   "star-item": "Star",
+  "import-bookmarks": "Import Bookmarks",
+  "export-bookmarks": "Export Bookmarks",
   "favorite-custom-url": "Custom URL",
   "favorite-url-example": "Self-Hosted kanban",
   "favorites-custom-url-setting": "Favorites Custom URL, like Self-Hosted kanban",

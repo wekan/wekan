@@ -1363,6 +1363,8 @@
   "starred-pages": "Tabana taleitaki",
   "starred-boards-description": "Na vola taleitaki e basika ena ulu ni nomu lisi ni vola.",
   "star-item": "Vakatokai",
+  "import-bookmarks": "Kauta mai Tabana taleitaki",
+  "export-bookmarks": "Vakau yani Tabana taleitaki",
   "favorite-custom-url": "Nomu URL",
   "favorite-url-example": "WeKan Server",
   "favorites-custom-url-setting": "Taleitaki – Nomu URL (WeKan Server)",

@@ -1363,6 +1363,8 @@
   "starred-pages": "Označene strani",
   "starred-boards-description": "Table z zvezdico se prikažejo na vrhu vašega seznama tabel.",
   "star-item": "Označi z zvezdico",
+  "import-bookmarks": "Uvozi zaznamke",
+  "export-bookmarks": "Izvozi zaznamke",
   "favorite-custom-url": "URL po meri",
   "favorite-url-example": "Samostojno gostovanje WeKan strežnika",
   "favorites-custom-url-setting": "Z zvezdico – URL po meri (Samostojno gostovanje WeKan strežnika)",

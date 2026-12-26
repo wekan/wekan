@@ -1363,6 +1363,8 @@
   "starred-pages": "Tudalennau â seren",
   "starred-boards-description": "Mae byrddau â seren yn ymddangos ar frig eich rhestr fyrddau.",
   "star-item": "Serennu",
+  "import-bookmarks": "Mewnforio Nodau tudalen",
+  "export-bookmarks": "Allforio Nodau tudalen",
   "favorite-custom-url": "URL personol",
   "favorite-url-example": "Gweinydd WeKan hunan-westeiedig",
   "favorites-custom-url-setting": "Serennog – URL personol (Gweinydd WeKan hunan-westeiedig)",

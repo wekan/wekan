@@ -1363,6 +1363,8 @@
   "starred-pages": "Quppernerit nuannarisat",
   "starred-boards-description": "Ilisarnaatit ulloriaqutserneqartut ilisarnaatit allattorsimaffiata qulaani takuneqassapput.",
   "star-item": "Ulloriaqarniaruk",
+  "import-bookmarks": "Isertikkit Quppernerit nuannarisat",
+  "export-bookmarks": "Nuussuk Quppernerit nuannarisat",
   "favorite-custom-url": "Nammineq URL",
   "favorite-url-example": "Nammineq WeKan",
   "favorites-custom-url-setting": "Ulloriaqutserneqartut – Nammineq URL (Nammineq WeKan)",

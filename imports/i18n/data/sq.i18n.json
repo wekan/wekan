@@ -1363,6 +1363,8 @@
   "starred-pages": "Faqet me yll",
   "starred-boards-description": "Tabelat me yll shfaqen në krye të listës së tabelave.",
   "star-item": "Vendos yll",
+  "import-bookmarks": "Importo faqeshënuesit",
+  "export-bookmarks": "Eksporto faqeshënuesit",
   "favorite-custom-url": "URL e personalizuar",
   "favorite-url-example": "server WeKan i vetëpritur",
   "favorites-custom-url-setting": "Me yll – URL e personalizuar (server WeKan i vetëpritur)",

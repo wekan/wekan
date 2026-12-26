@@ -196,8 +196,9 @@ test('a board page is never page-starrable, and a bad URL never is', () => {
 test('the dropdown lists both kinds, and the count counts both', () => {
   const popup = headerJade.slice(headerJade.indexOf('template(name="starredBoardsPopup")'));
   assert.ok(/each currentUser\.starredBoards/.test(popup), 'the boards');
-  assert.ok(/each currentUser\.starredPages/.test(popup), 'and the bookmarks');
-  assert.ok(popup.indexOf('starredBoards') < popup.indexOf('starredPages'),
+  // The recursive menu now contains both page bookmarks and websites.
+  assert.ok(/favoriteMenuBranch\(nodes=favoriteLinks\)/.test(popup) && /each nodes/.test(popup), 'and the bookmarks');
+  assert.ok(popup.indexOf('starredBoards') < popup.indexOf('favoriteLinks'),
     'boards first');
   assert.ok(/\{\{_ 'starred-pages'\}\}/.test(popup),
     'under a heading of their own, so the two kinds are not one flat list');

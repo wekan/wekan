@@ -13,7 +13,7 @@ import { Utils } from '/client/lib/utils';
 // What this bar calls the page you are on. models/lib/pageTitles.js
 import { headerTitle } from '/models/lib/pageTitles';
 // The bookmark rules. docs/Features/Pages/Starred.md
-import { favoriteUrls, favoriteUrlsEnabled, openFavoriteUrl } from '/client/lib/favoriteUrls';
+import { favoriteLinks, favoriteUrls, favoriteUrlsEnabled, openFavoriteUrl } from '/client/lib/favoriteUrls';
 import { favoriteUrl } from '/models/lib/favoriteUrls';
 import { isStarrablePageUrl } from '/models/lib/starredPages';
 import { headerPathVar } from '/client/lib/headerPathVar';
@@ -550,21 +550,20 @@ export function starredItemsByType(user, cap) {
 // over - a reasonable cap, not the unbounded list the full Starred page is.
 const DROPDOWN_ITEMS_PER_TYPE = 5;
 
+Template.favoriteWebsitePopup.helpers({ favoriteUrlsEnabled });
+
 // The dropdown lists several kinds of thing, so "is it empty" is a question
 // about all of them. Without this the "Star a board to add a shortcut" line
 // was drawn under a list of starred pages, because the `each` it hung off
 // only knew about boards. docs/Features/Pages/Starred.md
-Template.favoriteWebsitePopup.helpers({ favoriteUrlsEnabled });
-
 Template.starredBoardsPopup.helpers({
   favoriteUrlsEnabled,
-  favoriteUrls,
+  favoriteLinks,
   hasAnyStarred() {
     const user = ReactiveCache.getCurrentUser();
     if (!user) return false;
     const boards = user.starredBoards ? user.starredBoards() : [];
-    const pages = user.starredPages ? user.starredPages() : [];
-    return boards.length + pages.length + favoriteUrls().length > 0 || Template.instance().hasAnyNewStarred();
+    return boards.length + favoriteLinks().length > 0 || Template.instance().hasAnyNewStarred();
   },
 
   // #1172: swimlanes, lists and cards, each capped and most-recently-starred

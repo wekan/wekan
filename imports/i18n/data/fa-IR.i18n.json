@@ -1363,6 +1363,8 @@
   "starred-pages": "صفحه‌های ستاره‌دار",
   "starred-boards-description": "بردهای ستاره دار در بالای لیست بردها نمایش داده می‌شود.",
   "star-item": "ستاره‌دار کردن",
+  "import-bookmarks": "نشانک‌ها وارد کردن",
+  "export-bookmarks": "نشانک‌ها برون‌بری",
   "favorite-custom-url": "نشانی سفارشی",
   "favorite-url-example": "کارساز WeKan خودمیزبان",
   "favorites-custom-url-setting": "ستاره‌دار – نشانی سفارشی (کارساز WeKan خودمیزبان)",

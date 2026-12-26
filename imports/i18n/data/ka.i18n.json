@@ -1363,6 +1363,8 @@
   "starred-pages": "ვარსკვლავიანი გვერდები",
   "starred-boards-description": "რჩეული დაფები თქვენი დაფების სიის თავში ჩნდება.",
   "star-item": "ვარსკვლავით მონიშვნა",
+  "import-bookmarks": "იმპორტირება სანიშნეები",
+  "export-bookmarks": "Ექსპორტი სანიშნეები",
   "favorite-custom-url": "მორგებული URL",
   "favorite-url-example": "WeKan სერვერი",
   "favorites-custom-url-setting": "მონიშნული ვარსკვლავით – მორგებული URL (WeKan სერვერი)",

@@ -1363,6 +1363,8 @@
   "starred-pages": "Жылдызчалуу барактар",
   "starred-boards-description": "Жылдызчалуу такталар такталар тизмеңиздин жогору жагында көрүнөт.",
   "star-item": "Жылдызча коюу",
+  "import-bookmarks": "Импорттоо кыстармалар",
+  "export-bookmarks": "Экспорттоо кыстармалар",
   "favorite-custom-url": "Жеке URL",
   "favorite-url-example": "WeKan сервери",
   "favorites-custom-url-setting": "Жылдызчалуу – Жеке URL (WeKan сервери)",

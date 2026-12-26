@@ -1363,6 +1363,8 @@
   "starred-pages": "पसंदीदा पन्ना",
   "starred-boards-description": "तारा लागल बोर्ड रउआ के बोर्ड सूची में सबसे ऊपर लउकेला।",
   "star-item": "स्टार करीं",
+  "import-bookmarks": "आयात पसंदीदा पन्ना",
+  "export-bookmarks": "निर्यात करीं पसंदीदा पन्ना",
   "favorite-custom-url": "आपन URL",
   "favorite-url-example": "स्व-होस्ट WeKan सर्वर",
   "favorites-custom-url-setting": "तारांकित – आपन URL (स्व-होस्ट WeKan सर्वर)",

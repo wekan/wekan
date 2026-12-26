@@ -1363,6 +1363,8 @@
   "starred-pages": "الصفحات المميزة",
   "starred-boards-description": "تعرض اللوحات المفضلة على رأس بقية اللوحات.",
   "star-item": "تمييز بنجمة",
+  "import-bookmarks": "استيراد الإشارات المرجعية",
+  "export-bookmarks": "تصدير الإشارات المرجعية",
   "favorite-custom-url": "عنوان URL مخصص",
   "favorite-url-example": "حاسوب خدمة شبكة WeKan مستضاف ذاتيا",
   "favorites-custom-url-setting": "المميزة بنجمة – عنوان URL مخصص (حاسوب خدمة شبكة WeKan مستضاف ذاتيا)",

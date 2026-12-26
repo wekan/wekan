@@ -1363,6 +1363,8 @@
   "starred-pages": "ကြယ်ပွင့်ထားသောစာမျက်နှာများ",
   "starred-boards-description": "ကြယ်ပွင့်တပ်ထားသော ဘုတ်များသည် သင့်ဘုတ်စာရင်းထိပ်တွင် ပေါ်သည်။",
   "star-item": "ကြယ်ပွင့်တပ်ရန်",
+  "import-bookmarks": "တင်သွင်းရန် စာညှပ်များ",
+  "export-bookmarks": "ထုတ်ယူရန် စာညှပ်များ",
   "favorite-custom-url": "ကိုယ်ပိုင် URL",
   "favorite-url-example": "WeKan ဆာဗာ",
   "favorites-custom-url-setting": "ကြယ်ပွင့်တပ်ထားသည် – ကိုယ်ပိုင် URL (WeKan ဆာဗာ)",

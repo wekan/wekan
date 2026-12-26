@@ -1363,6 +1363,8 @@
   "starred-pages": "Pàgines destacades",
   "starred-boards-description": "Els taulers destacats es mostraran a la part superior de la llista de taulers.",
   "star-item": "Marca amb estel",
+  "import-bookmarks": "importa Adreces d'interès",
+  "export-bookmarks": "Exporta Adreces d'interès",
   "favorite-custom-url": "URL personalitzat",
   "favorite-url-example": "Servidor WeKan autoallotjat",
   "favorites-custom-url-setting": "Destacats – URL personalitzat (Servidor WeKan autoallotjat)",

@@ -313,9 +313,10 @@ test('starred boards are a dropdown, not a row of links', () => {
   // different kind of destination and a flat list of both would leave the
   // reader working out which rows are boards.
   // docs/Features/Pages/Starred.md
-  assert.ok(/each currentUser\.starredPages/.test(popup), 'listing the bookmarks too');
+  // The recursive menu now contains both page bookmarks and websites.
+  assert.ok(/favoriteMenuBranch\(nodes=favoriteLinks\)/.test(popup) && /each nodes/.test(popup), 'listing the bookmarks too');
   assert.ok(/\{\{_ 'starred-pages'\}\}/.test(popup), 'under their own heading');
-  assert.ok(popup.indexOf('starredBoards') < popup.indexOf('starredPages'),
+  assert.ok(popup.indexOf('starredBoards') < popup.indexOf('favoriteLinks'),
     'boards first, bookmarks under them');
   // The empty line now asks about BOTH - it used to hang off the boards `each`,
   // so it was drawn under a list of bookmarks.

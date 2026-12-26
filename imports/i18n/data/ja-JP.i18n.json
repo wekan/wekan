@@ -1363,6 +1363,8 @@
   "starred-pages": "スター付きページ",
   "starred-boards-description": "スターのついたボードはボードリストの先頭に表示されます。",
   "star-item": "スター",
+  "import-bookmarks": "ブックマークをインポート",
+  "export-bookmarks": "ブックマークをエクスポート",
   "favorite-custom-url": "カスタムURL",
   "favorite-url-example": "自己ホストのWeKanサーバー",
   "favorites-custom-url-setting": "スター – カスタムURL (自己ホストのWeKanサーバー)",

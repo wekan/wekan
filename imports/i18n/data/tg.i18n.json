@@ -1363,6 +1363,8 @@
   "starred-pages": "Саҳифаҳои ситорадор",
   "starred-boards-description": "Тахтаҳои ситорачадор дар болои рӯйхати тахтаҳои шумо пайдо мешаванд.",
   "star-item": "Ситора гузоштан",
+  "import-bookmarks": "Ворид кардан хатчӯбҳо",
+  "export-bookmarks": "Содир кардан хатчӯбҳо",
   "favorite-custom-url": "URL-и шахсӣ",
   "favorite-url-example": "Сервери WeKan-и худидоракунанда",
   "favorites-custom-url-setting": "Ситорачадор – URL-и шахсӣ (Сервери WeKan-и худидоракунанда)",

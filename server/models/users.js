@@ -147,6 +147,11 @@ import InviteToBoardRolesSettings from '/models/inviteToBoardRolesSettings';
 const { canInviteToBoard, registrationInvitationAllowed } = require('/models/lib/invitationBoardPermission');
 import Settings from '/models/settings';
 const { favoriteUrl } = require('/models/lib/favoriteUrls');
+const { findNode } = require('/models/lib/workspacesTree');
+const {
+  bookmarkTree, treeChanges, treeReferences, folderCount, moveBookmark, removeNode,
+  importTree, MAX_FOLDERS, MAX_SITES,
+} = require('/models/lib/bookmarkTree');
 
 import AccountSettings from '/models/accountSettings';
 import Lists from '/models/lists';
@@ -250,6 +255,25 @@ globalThis.__wekanFindOidcGroup = (isOrg, displayName) => isOrg
 const getTAPi18n = () => require('/imports/i18n').TAPi18n;
 const isSandstorm =
   Meteor.settings && Meteor.settings.public && Meteor.settings.public.sandstorm;
+
+async function favoriteProfile(userId) {
+  const user = await Users.findOneAsync(userId, { fields: {
+    'profile.starredPages': 1, 'profile.favoriteUrls': 1, 'profile.favoriteTree': 1,
+  } });
+  if (!user) throw new Meteor.Error('user-not-found');
+  return user.profile || {};
+}
+
+// A stale edit or drag must not undo changes made in another tab.
+async function saveFavoriteProfile(userId, profile, changes) {
+  const selector = { _id: userId };
+  for (const key of ['starredPages', 'favoriteUrls', 'favoriteTree']) {
+    selector['profile.' + key] = profile[key] ?? { $exists: false };
+  }
+  if (!await Users.updateAsync(selector, { $set: changes })) {
+    throw new Meteor.Error('favorites-changed');
+  }
+}
 
 async function requireFavoriteUrls() {
   const settings = await Settings.findOneAsync({}, { fields: { favoritesCustomUrlEnabled: 1 } });
@@ -661,6 +685,88 @@ Meteor.methods({
     await Users.updateAsync(targetUserId, { $set: { 'profile.avatarUrl': avatarUrl } });
   },
 
+  async importBookmarks(entries) {
+    check(entries, [{ parent: Number, title: String, url: String }]);
+    if (!this.userId) throw new Meteor.Error('not-logged-in');
+    if (entries.length > 10000) throw new Meteor.Error('too-many-bookmarks');
+    const settings = await Settings.findOneAsync({}, { fields: { favoritesCustomUrlEnabled: 1 } });
+    const profile = await favoriteProfile(this.userId);
+    const { changes, imported, created } = importTree(profile, entries,
+      settings?.favoritesCustomUrlEnabled === true, () => Random.id());
+    if (imported || created) await saveFavoriteProfile(this.userId, profile, changes);
+    return imported;
+  },
+
+  async updateBookmarkFolder(action, id, name) {
+    check(action, Match.OneOf('add', 'rename', 'remove'));
+    check(id, String);
+    check(name, String);
+    if (!this.userId) throw new Meteor.Error('not-logged-in');
+    name = name.trim();
+    if (action !== 'remove' && (!name || name.length > 120)) throw new Meteor.Error('invalid-name');
+    const profile = await favoriteProfile(this.userId);
+    let tree = bookmarkTree(profile);
+    if (action === 'add') {
+      if (folderCount(tree) >= MAX_FOLDERS) throw new Meteor.Error('too-many-folders');
+      const folder = { id: Random.id(), name, children: [] };
+      tree.push(folder);
+      if (id) tree = moveBookmark(tree, folder.id, id, 'inside');
+      if (!tree) throw new Meteor.Error('invalid-folder');
+    } else {
+      const node = findNode(tree, id);
+      if (!node?.name) throw new Meteor.Error('invalid-folder');
+      if (action === 'rename') node.name = name;
+      else tree = removeNode(tree, id);
+    }
+    await saveFavoriteProfile(this.userId, profile, { 'profile.favoriteTree': treeReferences(tree) });
+  },
+
+  async editFavoriteLink(original, title, address) {
+    check(original, String);
+    check(title, String);
+    check(address, String);
+    if (!this.userId) throw new Meteor.Error('not-logged-in');
+    const page = isStarrablePageUrl(original);
+    if (!page) await requireFavoriteUrls();
+    const entry = page
+      ? { title: title.trim(), url: address.trim() }
+      : favoriteUrl(title, address);
+    if (!entry || !entry.title || entry.title.length > 120 || entry.url.length > 2048 ||
+        (page && !isStarrablePageUrl(entry.url))) throw new Meteor.Error('invalid-url');
+
+    const field = page ? 'starredPages' : 'favoriteUrls';
+    const profile = await favoriteProfile(this.userId);
+    const entries = profile[field] || [];
+    if (!entries.some(link => link.url === original) ||
+        entries.some(link => link.url !== original && link.url === entry.url)) {
+      throw new Meteor.Error('favorite-not-found-or-duplicate');
+    }
+    const changes = {
+      ['profile.' + field]: entries.map(link => link.url === original ? entry : link),
+    };
+    if (profile.favoriteTree && original !== entry.url) {
+      const tree = bookmarkTree(profile);
+      const node = findNode(tree, original);
+      if (!node) throw new Meteor.Error('favorite-not-found');
+      node.id = entry.url;
+      changes['profile.favoriteTree'] = treeReferences(tree);
+    }
+    await saveFavoriteProfile(this.userId, profile, changes);
+  },
+
+  async moveFavoriteLink(id, target, position) {
+    check(id, String);
+    check(target, String);
+    check(position, Match.OneOf('before', 'after', 'inside'));
+    if (!this.userId) throw new Meteor.Error('not-logged-in');
+    const profile = await favoriteProfile(this.userId);
+    const tree = bookmarkTree(profile);
+    if (findNode(tree, id)?.external || findNode(tree, target)?.external) await requireFavoriteUrls();
+    const moved = moveBookmark(tree, id, target, position);
+    if (!moved) throw new Meteor.Error('invalid-move');
+    await saveFavoriteProfile(this.userId, profile, treeChanges(moved));
+  },
+
   async addFavoriteUrl(title, address) {
     check(title, String);
     check(address, String);
@@ -672,7 +778,7 @@ Meteor.methods({
     const added = await Users.updateAsync({
       _id: this.userId,
       'profile.favoriteUrls.url': { $ne: entry.url },
-      'profile.favoriteUrls.99': { $exists: false },
+      [`profile.favoriteUrls.${MAX_SITES - 1}`]: { $exists: false },
     }, { $push: { 'profile.favoriteUrls': entry } });
     if (!added) throw new Meteor.Error('favorite-not-added');
   },
@@ -691,8 +797,18 @@ Meteor.methods({
       card: 'profile.starredCards',
       url: 'profile.favoriteUrls',
     };
-    const match = kind === 'page' || kind === 'url' ? { url: value } : value;
-    await Users.updateAsync(this.userId, { $pull: { [fields[kind]]: match } });
+    if (kind === 'page' || kind === 'url') {
+      const profile = await favoriteProfile(this.userId);
+      const field = kind === 'url' ? 'favoriteUrls' : 'starredPages';
+      if (!profile[field]?.some(link => link.url === value)) return;
+      const tree = removeNode(bookmarkTree(profile), value);
+      await saveFavoriteProfile(this.userId, profile, {
+        'profile.favoriteTree': treeReferences(tree),
+        [fields[kind]]: (profile[field] || []).filter(link => link.url !== value),
+      });
+      return;
+    }
+    await Users.updateAsync(this.userId, { $pull: { [fields[kind]]: value } });
   },
 
   async toggleBoardStar(boardId) {
@@ -837,9 +953,11 @@ Meteor.methods({
     const next = toggleStarredPage(
       (user.profile && user.profile.starredPages) || [], url, title,
     );
-    await Users.updateAsync(this.userId, {
-      $set: { 'profile.starredPages': next },
-    });
+    const changes = { 'profile.starredPages': next };
+    if (user.profile?.favoriteTree) {
+      changes['profile.favoriteTree'] = treeReferences(bookmarkTree({ ...user.profile, starredPages: next }));
+    }
+    await Users.updateAsync(this.userId, { $set: changes });
   },
 
   // Move a bookmark so it sits where another one is.
@@ -857,9 +975,14 @@ Meteor.methods({
     const next = moveStarredPage(
       (user.profile && user.profile.starredPages) || [], url, beforeUrl,
     );
-    await Users.updateAsync(this.userId, {
-      $set: { 'profile.starredPages': next },
-    });
+    const changes = { 'profile.starredPages': next };
+    if (user.profile?.favoriteTree && next.some(page => page.url === url) && beforeUrl !== url) {
+      const tree = bookmarkTree(user.profile);
+      const last = next.at(-2)?.url;
+      const moved = moveBookmark(tree, url, beforeUrl || last, beforeUrl ? 'before' : 'after');
+      if (moved) changes['profile.favoriteTree'] = treeReferences(moved);
+    }
+    await Users.updateAsync(this.userId, { $set: changes });
   },
 
   // Set this board as the Home board, whatever was there before. Dropping a

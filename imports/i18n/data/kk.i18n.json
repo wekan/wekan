@@ -1363,6 +1363,8 @@
   "starred-pages": "Жұлдызшалы беттер",
   "starred-boards-description": "Таңдаулы тақталар тақталар тізімінің жоғарғы жағында көрсетіледі.",
   "star-item": "Жұлдызша қою",
+  "import-bookmarks": "Импорттау бетбелгілер",
+  "export-bookmarks": "Экспорттау бетбелгілер",
   "favorite-custom-url": "Жеке URL",
   "favorite-url-example": "өз-өзіне қызмет ететін WeKan сервері",
   "favorites-custom-url-setting": "Таңдаулы – Жеке URL (өз-өзіне қызмет ететін WeKan сервері)",

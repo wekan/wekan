@@ -1363,6 +1363,8 @@
   "starred-pages": "Ol pej we yu laekem",
   "starred-boards-description": "Ol bod we oli gat sta oli soemaot long antap blong lis blong ol bod blong yu.",
   "star-item": "Sta",
+  "import-bookmarks": "Tekem i kam Ol pej we yu laekem",
+  "export-bookmarks": "Ekspotem Ol pej we yu laekem",
   "favorite-custom-url": "URL blong yu",
   "favorite-url-example": "WeKan blong yu",
   "favorites-custom-url-setting": "Ol samting we oli makem wetem sta – URL blong yu (WeKan blong yu)",

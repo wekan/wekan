@@ -1363,6 +1363,8 @@
   "starred-pages": "তারকাচিহ্নিত পাতা",
   "starred-boards-description": "তারকাচিহ্নিত বোর্ড আপনার বোর্ড তালিকার শীর্ষে দেখা যায়।",
   "star-item": "তারকাচিহ্নিত করুন",
+  "import-bookmarks": "বুকমার্ক আমদানি",
+  "export-bookmarks": "বুকমার্ক রপ্তানি",
   "favorite-custom-url": "নিজস্ব URL",
   "favorite-url-example": "স্ব-হোস্ট WeKan সার্ভার",
   "favorites-custom-url-setting": "তারকাচিহ্নিত – নিজস্ব URL (স্ব-হোস্ট WeKan সার্ভার)",

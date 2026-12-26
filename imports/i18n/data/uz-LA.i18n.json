@@ -1363,6 +1363,8 @@
   "starred-pages": "Yulduzli sahifalar",
   "starred-boards-description": "Yulduzchali taxtachalar taxtalar roʻyxatining tepasida koʻrinadi.",
   "star-item": "Yulduzcha qo'yish",
+  "import-bookmarks": "xatcho‘plarni Import qilish",
+  "export-bookmarks": "xatcho‘plarni Eksport qilish",
   "favorite-custom-url": "Shaxsiy URL",
   "favorite-url-example": "O‘z-o‘zini xost qiluvchi WeKan serveri",
   "favorites-custom-url-setting": "Yulduzli – Shaxsiy URL (O‘z-o‘zini xost qiluvchi WeKan serveri)",

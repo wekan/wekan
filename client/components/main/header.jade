@@ -306,22 +306,10 @@ template(name="starredBoardsPopup")
             = title
           if $.Session.equals 'currentBoard' _id
             i.fa.fa-check
-  //- ...then the starred PAGES, under their own heading, because they are a
-    different kind of destination and a flat list of both would leave the reader
-    working out which rows are boards.
-    The link's text is the page's TITLE - the words its browser tab shows - so
-    a row says where it goes rather than making a path be read.
-    Nothing is drawn when there are none: an empty heading is a promise of rows
-    that are not there.
-  if currentUser.starredPages.length
+  if favoriteLinks.length
     hr
     div.pop-over-list-title {{_ 'starred-pages'}}
-    ul.pop-over-list
-      each currentUser.starredPages
-        li
-          a(href="{{url}}")
-            i.fa.fa-star
-            span {{title}}
+    +favoriteMenuBranch(nodes=favoriteLinks)
   //- #1172: swimlanes, lists and cards - the same per-user star shape as
     boards, each under its own heading and capped (starredSwimlanes/
     starredLists/starredCards already return at most DROPDOWN_ITEMS_PER_TYPE,
@@ -357,13 +345,6 @@ template(name="starredBoardsPopup")
             i.fa.fa-star
             +viewer
               = title
-  if favoriteUrls.length
-    ul.pop-over-list
-      each favoriteUrls
-        li
-          a.js-open-favorite-url(href=url title=url)
-            i.fa.fa-server
-            span= title
   unless hasAnyStarred
     ul.pop-over-list
       li.no-items-message {{_ 'quick-access-description'}}
@@ -390,3 +371,22 @@ template(name="favoriteWebsitePopup")
       i.fa.fa-external-link
       |  {{title}} ({{url}})
     iframe.favorite-website(src=url title=title referrerpolicy="no-referrer" sandbox="allow-scripts allow-forms allow-same-origin allow-popups")
+
+template(name="favoriteMenuBranch")
+  ul.pop-over-list.favorite-menu-branch
+    each nodes
+      li
+        if name
+          details
+            summary
+              i.fa.fa-folder
+              |  {{name}}
+            +favoriteMenuBranch(nodes=children)
+        else if external
+          a.js-open-favorite-url(href=url title=url)
+            i.fa.fa-server
+            span= title
+        else
+          a(href="{{url}}")
+            i.fa.fa-star
+            span {{title}}

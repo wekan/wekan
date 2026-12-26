@@ -1363,6 +1363,8 @@
   "starred-pages": "तारांकित पृष्ठे",
   "starred-boards-description": "तारांकित फलक तुमच्या फलक यादीच्या शीर्षस्थानी दिसतात.",
   "star-item": "तारांकित करा",
+  "import-bookmarks": "बुकमार्क आयात",
+  "export-bookmarks": "बुकमार्क निर्यात करा",
   "favorite-custom-url": "स्वतःचा URL",
   "favorite-url-example": "स्वयं- यजमान WeKan सर्वर",
   "favorites-custom-url-setting": "तारांकित – स्वतःचा URL (स्वयं- यजमान WeKan सर्वर)",

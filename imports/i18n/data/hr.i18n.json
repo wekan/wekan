@@ -1363,6 +1363,8 @@
   "starred-pages": "Označene stranice",
   "starred-boards-description": "Ploče sa zvjezdicom prikazuju se na vrhu vašeg popisa ploča.",
   "star-item": "Označi zvjezdicom",
+  "import-bookmarks": "Uvoz oznake",
+  "export-bookmarks": "Izvezi oznake",
   "favorite-custom-url": "Prilagođeni URL",
   "favorite-url-example": "Samohosting WeKan poslužitelj",
   "favorites-custom-url-setting": "Sa zvjezdicom – Prilagođeni URL (Samohosting WeKan poslužitelj)",

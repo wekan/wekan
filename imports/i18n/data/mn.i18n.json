@@ -1363,6 +1363,8 @@
   "starred-pages": "Одтой хуудсууд",
   "starred-boards-description": "Одолсон самбарууд таны самбарын жагсаалтын дээд талд харагдана.",
   "star-item": "Одоор тэмдэглэх",
+  "import-bookmarks": "Импортлох хавчуурга",
+  "export-bookmarks": "Экспортлох хавчуурга",
   "favorite-custom-url": "Өөрийн URL",
   "favorite-url-example": "WeKan сервер",
   "favorites-custom-url-setting": "Одтой – Өөрийн URL (WeKan сервер)",

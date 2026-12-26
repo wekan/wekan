@@ -1363,6 +1363,8 @@
   "starred-pages": "पसंदीदा पन्ना",
   "starred-boards-description": "तारांकित बोर्ड अहाँक बोर्ड सूचीक ऊपर देखाइत अछि।",
   "star-item": "स्टार करू",
+  "import-bookmarks": "आयात पसंदीदा पन्ना",
+  "export-bookmarks": "निर्यात करू पसंदीदा पन्ना",
   "favorite-custom-url": "अपन URL",
   "favorite-url-example": "अपन WeKan",
   "favorites-custom-url-setting": "तारांकित – अपन URL (अपन WeKan)",

@@ -1363,6 +1363,8 @@
   "starred-pages": "Leathanaigh réaltaithe",
   "starred-boards-description": "Taispeántar cláir le réiltín ag barr do liosta clár.",
   "star-item": "Réaltaigh",
+  "import-bookmarks": "Iompórtáil leabharmharcanna",
+  "export-bookmarks": "Easpórtáil leabharmharcanna",
   "favorite-custom-url": "URL saincheaptha",
   "favorite-url-example": "Freastalaí féin-óstaithe WeKan",
   "favorites-custom-url-setting": "Le réiltín – URL saincheaptha (Freastalaí féin-óstaithe WeKan)",

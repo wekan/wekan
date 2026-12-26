@@ -1363,6 +1363,8 @@
   "starred-pages": "Stránky s hviezdičkou",
   "starred-boards-description": "Obľúbené nástenky sa zobrazujú na začiatku vášho zoznamu násteniek.",
   "star-item": "Označiť hviezdičkou",
+  "import-bookmarks": "Importuj záložky",
+  "export-bookmarks": "Exportovať záložky",
   "favorite-custom-url": "Vlastná URL",
   "favorite-url-example": "Vlastný server WeKan",
   "favorites-custom-url-setting": "S hviezdičkou – Vlastná URL (Vlastný server WeKan)",

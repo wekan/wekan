@@ -1363,6 +1363,8 @@
   "starred-pages": "Позначені сторінки",
   "starred-boards-description": "Обрані дошки з'являються вгорі вашого списку дошок.",
   "star-item": "Позначити зіркою",
+  "import-bookmarks": "Імпортувати закладки",
+  "export-bookmarks": "Експортувати закладки",
   "favorite-custom-url": "Власна URL-адреса",
   "favorite-url-example": "самостійний сервер WeKan",
   "favorites-custom-url-setting": "Обрані – Власна URL-адреса (самостійний сервер WeKan)",

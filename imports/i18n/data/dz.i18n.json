@@ -1363,6 +1363,8 @@
   "starred-pages": "དགའ་བའི་ཤོག་ལེབ།",
   "starred-boards-description": "སྐར་མ་རྟགས་བཀོད་པའི་བྱང་གཞི་རྣམས་ཁྱེད་ཀྱི་བྱང་གཞིའི་ཐོ་གཞུང་གི་རྩེ་རུ་མངོན།",
   "star-item": "སྐར་མ་བཞག",
+  "import-bookmarks": "ནང་བསྐྱལ། དགའ་བའི་ཤོག་ལེབ།",
+  "export-bookmarks": "ཕྱིར་སྐྱེལ། དགའ་བའི་ཤོག་ལེབ།",
   "favorite-custom-url": "རང་གི་ URL",
   "favorite-url-example": "རང་གི་ WeKan",
   "favorites-custom-url-setting": "སྐར་རྟགས་བཀལ་ཡོད། – རང་གི་ URL (རང་གི་ WeKan)",

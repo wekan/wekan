@@ -1363,6 +1363,8 @@
   "starred-pages": "ኮከብ የተደረገባቸው ገጾች",
   "starred-boards-description": "ኮከብ ያላቸው ሰሌዳዎች በሰሌዳዎችዎ ዝርዝር ላይ ከላይ ይታያሉ።",
   "star-item": "ኮከብ ያድርጉ",
+  "import-bookmarks": "አስመጣ ዕልባቶች",
+  "export-bookmarks": "ላክ ዕልባቶች",
   "favorite-custom-url": "ብጁ URL",
   "favorite-url-example": "የኦሪጂናል ማረጋገጫ WeKan Server",
   "favorites-custom-url-setting": "በኮከብ የተለዩ – ብጁ URL (የኦሪጂናል ማረጋገጫ WeKan Server)",

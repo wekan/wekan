@@ -1363,6 +1363,8 @@
   "starred-pages": "Суйланӑ страницӑсем",
   "starred-boards-description": "Паллӑ хӑмасем сирӗн хӑма списокӗ пуҫӗнче курӑнаҫҫӗ.",
   "star-item": "Ҫӑлтӑрлас",
+  "import-bookmarks": "Импортлас Суйланӑ страницӑсем",
+  "export-bookmarks": "Экспортлас Суйланӑ страницӑсем",
   "favorite-custom-url": "Хӑвӑн URL",
   "favorite-url-example": "WeKan сервер",
   "favorites-custom-url-setting": "Паллӑсем – Хӑвӑн URL (WeKan сервер)",

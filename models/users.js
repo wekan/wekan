@@ -961,7 +961,9 @@ Users.attachSchema(
       type: String,
     },
     // Personal links are published only to their owner.
-    'profile.favoriteUrls': { type: Array, optional: true, maxCount: 100 },
+    'profile.favoriteTree': { type: Array, optional: true },
+    'profile.favoriteTree.$': { type: Object, blackbox: true },
+    'profile.favoriteUrls': { type: Array, optional: true, maxCount: 1000 },
     'profile.favoriteUrls.$': { type: Object },
     'profile.favoriteUrls.$.title': { type: String, max: 120 },
     'profile.favoriteUrls.$.url': { type: String, max: 2048 },
@@ -1604,6 +1606,7 @@ export const USER_UPDATE_FORBIDDEN_PREFIXES = [
   // #6732: written only by the My Dependencies methods, which check card access.
   'profile.myDependencies',
   'profile.favoriteUrls',
+  'profile.favoriteTree',
   'services',
   'emails',
   'roles',

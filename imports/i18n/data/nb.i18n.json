@@ -1363,6 +1363,8 @@
   "starred-pages": "Stjernemerkede sider",
   "starred-boards-description": "Favorittmerkede Tavler vil dukke opp øverst i Tavlelisten din.",
   "star-item": "Stjernemerk",
+  "import-bookmarks": "Importer bokmerker",
+  "export-bookmarks": "Eksporter bokmerker",
   "favorite-custom-url": "Egendefinert URL",
   "favorite-url-example": "WeKan-tjener med egen vert",
   "favorites-custom-url-setting": "Stjernemerket – Egendefinert URL (WeKan-tjener med egen vert)",

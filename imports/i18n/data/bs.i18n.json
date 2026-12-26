@@ -1363,6 +1363,8 @@
   "starred-pages": "Stranice sa zvjezdicom",
   "starred-boards-description": "Table označene zvjezdicom prikazuju se na vrhu vaše liste tabli.",
   "star-item": "Označi zvjezdicom",
+  "import-bookmarks": "Uvezi Zabilješke",
+  "export-bookmarks": "Izvezi Zabilješke",
   "favorite-custom-url": "Prilagođeni URL",
   "favorite-url-example": "Vlastiti WeKan server",
   "favorites-custom-url-setting": "Označene zvjezdicom – Prilagođeni URL (Vlastiti WeKan server)",

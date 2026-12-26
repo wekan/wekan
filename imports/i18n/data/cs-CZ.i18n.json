@@ -1363,6 +1363,8 @@
   "starred-pages": "Stránky s hvězdičkou",
   "starred-boards-description": "Tabla s hvězdičkou jsou zobrazena nahoře.",
   "star-item": "Označit hvězdičkou",
+  "import-bookmarks": "Importovat záložky",
+  "export-bookmarks": "Exportovat záložky",
   "favorite-custom-url": "Vlastní URL",
   "favorite-url-example": "Samoobslužný WeKan Server",
   "favorites-custom-url-setting": "Oblíbené – Vlastní URL (Samoobslužný WeKan Server)",

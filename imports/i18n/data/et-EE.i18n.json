@@ -1363,6 +1363,8 @@
   "starred-pages": "Tähega lehed",
   "starred-boards-description": "Tähistatud lauad kuvatakse teie laudade nimekirja ülaosas.",
   "star-item": "Märgi tärniga",
+  "import-bookmarks": "Impordi järjehoidjad",
+  "export-bookmarks": "Ekspordi järjehoidjad",
   "favorite-custom-url": "Kohandatud URL",
   "favorite-url-example": "Isehostitav WeKan Server",
   "favorites-custom-url-setting": "Tähega – Kohandatud URL (Isehostitav WeKan Server)",

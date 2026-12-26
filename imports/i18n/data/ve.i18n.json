@@ -1363,6 +1363,8 @@
   "starred-pages": "Masiaṱari o vhewaho ṋaledzi",
   "starred-boards-description": "Bodo dza Kanban dzo vhewaho ṋaledzi dzi vhonala mathomoni a mutevhe wa bodo dzaṋu.",
   "star-item": "Vhea ṋaledzi",
+  "import-bookmarks": "Dzhenisa Masiaṱari o vhewaho ṋaledzi",
+  "export-bookmarks": "Bvisela nnḓa Masiaṱari o vhewaho ṋaledzi",
   "favorite-custom-url": "URL yaṋu",
   "favorite-url-example": "WeKan Server",
   "favorites-custom-url-setting": "Zwo vhewaho ṋaledzi – URL yaṋu (WeKan Server)",

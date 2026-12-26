@@ -1363,6 +1363,8 @@
   "starred-pages": "Bogagga xiddigaysan",
   "starred-boards-description": "Sabuuradaha xiddigaysan waxay ka muuqdaan dusha liiska sabuuradahaaga.",
   "star-item": "Xiddig ku calaamadi",
+  "import-bookmarks": "Soo dejin calaamadaha",
+  "export-bookmarks": "Soo saar calaamadaha",
   "favorite-custom-url": "URL gaar ah",
   "favorite-url-example": "Server-ka WeKan ee la martiqaado",
   "favorites-custom-url-setting": "Xiddigaysan – URL gaar ah (Server-ka WeKan ee la martiqaado)",

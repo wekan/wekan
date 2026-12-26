@@ -1363,6 +1363,8 @@
   "starred-pages": "لاپەڕە دڵخوازەکان",
   "starred-boards-description": "تەختە ئەستێرەدارەکان لە سەرەوەی لیستی تەختەکانت دەردەکەون.",
   "star-item": "ئەستێرە بکە",
+  "import-bookmarks": "هاوردەکردن نیشانەکان",
+  "export-bookmarks": "هەناردەکردنی نیشانەکان",
   "favorite-custom-url": "بەستەری تایبەت",
   "favorite-url-example": "خۆ-هەژمارکردنی WeKan",
   "favorites-custom-url-setting": "ئەستێرەدار – بەستەری تایبەت (خۆ-هەژمارکردنی WeKan)",

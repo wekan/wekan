@@ -1363,6 +1363,8 @@
   "starred-pages": "Duilleagan rionnagach",
   "starred-boards-description": "Nochdaidh bùird le rionnag aig barr liosta nam bòrd agad.",
   "star-item": "Rionnagaich",
+  "import-bookmarks": "Ion-phortaich comharran-lìn",
+  "export-bookmarks": "Às-phortaich comharran-lìn",
   "favorite-custom-url": "URL gnàthaichte",
   "favorite-url-example": "Gàidhlig · WeKan Server",
   "favorites-custom-url-setting": "Le rionnag – URL gnàthaichte (Gàidhlig · WeKan Server)",

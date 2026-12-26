@@ -1363,6 +1363,8 @@
   "starred-pages": "Markierte Seiten",
   "starred-boards-description": "Markierte Boards erscheinen oben in ihrer Boardliste.",
   "star-item": "Markieren",
+  "import-bookmarks": "Lesezeichen importieren",
+  "export-bookmarks": "Lesezeichen exportieren",
   "favorite-custom-url": "Eigene URL",
   "favorite-url-example": "Selbstgehosteter WeKan Server",
   "favorites-custom-url-setting": "Markiert – Eigene URL (Selbstgehosteter WeKan Server)",

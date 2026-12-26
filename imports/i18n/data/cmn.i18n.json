@@ -1363,6 +1363,8 @@
   "starred-pages": "收藏的页面",
   "starred-boards-description": "加星标的图板显示在图板列表的顶部。",
   "star-item": "加星标",
+  "import-bookmarks": "进口书签",
+  "export-bookmarks": "导出书签",
   "favorite-custom-url": "自定义网址",
   "favorite-url-example": "自我托管的WeKan服务器",
   "favorites-custom-url-setting": "已加星标 – 自定义网址 (自我托管的WeKan服务器)",

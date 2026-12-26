@@ -1363,6 +1363,8 @@
   "starred-pages": "Atzīmētās lapas",
   "starred-boards-description": "Ar zvaigzni atzīmētie dēļi vienmēr redzami ekrāna augšā",
   "star-item": "Atzīmēt ar zvaigznīti",
+  "import-bookmarks": "Importēt grāmatzīmes",
+  "export-bookmarks": "Eksportēt grāmatzīmes",
   "favorite-custom-url": "Pielāgots URL",
   "favorite-url-example": "Savs WeKan serveris",
   "favorites-custom-url-setting": "Atzīmētie ar zvaigzni – Pielāgots URL (Savs WeKan serveris)",

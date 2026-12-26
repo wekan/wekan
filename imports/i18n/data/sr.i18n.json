@@ -1363,6 +1363,8 @@
   "starred-pages": "Странице са звездицом",
   "starred-boards-description": "Табле означене звездицом се појављују испред других.",
   "star-item": "Означи звездицом",
+  "import-bookmarks": "Унеси обележиваче",
+  "export-bookmarks": "Извези обележиваче",
   "favorite-custom-url": "Прилагођени URL",
   "favorite-url-example": "самостални WeKan сервер",
   "favorites-custom-url-setting": "Истакнути – Прилагођени URL (самостални WeKan сервер)",

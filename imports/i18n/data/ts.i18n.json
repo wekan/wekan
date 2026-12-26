@@ -1363,6 +1363,8 @@
   "starred-pages": "Matluka ya nyeleti",
   "starred-boards-description": "Tibodo leti nga na nyeleti ti humelela ehenhla ka nxaxamelo wa tibodo ta wena.",
   "star-item": "Veka nyeleti",
+  "import-bookmarks": "Nghenisa Matluka ya nyeleti",
+  "export-bookmarks": "Humesa Matluka ya nyeleti",
   "favorite-custom-url": "URL ya wena",
   "favorite-url-example": "WeKan Server leyi humaka eka yona",
   "favorites-custom-url-setting": "Leswi nga ni nyeleti – URL ya wena (WeKan Server leyi humaka eka yona)",

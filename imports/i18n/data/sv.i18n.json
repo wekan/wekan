@@ -1363,6 +1363,8 @@
   "starred-pages": "Stjärnmärkta sidor",
   "starred-boards-description": "Stjärnmärkta anslagstavlor visas högst upp på din lista över anslagstavlor.",
   "star-item": "Stjärnmärk",
+  "import-bookmarks": "Importera bokmärken",
+  "export-bookmarks": "Exportera bokmärken",
   "favorite-custom-url": "Anpassad URL",
   "favorite-url-example": "Självhäftande WeKan Server",
   "favorites-custom-url-setting": " Stjärnmärkt – Anpassad URL (Självhäftande WeKan Server)",

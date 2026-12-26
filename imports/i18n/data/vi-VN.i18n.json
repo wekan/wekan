@@ -1363,6 +1363,8 @@
   "starred-pages": "Trang đã gắn sao",
   "starred-boards-description": "Bảng đánh dấu sao sẽ được Ghin lên đầu",
   "star-item": "Đánh dấu sao",
+  "import-bookmarks": "Nhập khẩu dấu trang",
+  "export-bookmarks": "Xuất dấu trang",
   "favorite-custom-url": "URL tùy chỉnh",
   "favorite-url-example": "Máy phục vụ WeKan tự lưu",
   "favorites-custom-url-setting": "Đã gắn sao – URL tùy chỉnh (Máy phục vụ WeKan tự lưu)",

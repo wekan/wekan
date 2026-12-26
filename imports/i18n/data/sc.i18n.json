@@ -1363,6 +1363,8 @@
   "starred-pages": "Pàginas preferidas",
   "starred-boards-description": "Sas tàulas marcadas cun s'istella sunt ammustradas in cabu de sa lista de sas tàulas tuas.",
   "star-item": "Marcare cun istella",
+  "import-bookmarks": "Importare sinnalibros",
+  "export-bookmarks": "Esporta sinnalibros",
   "favorite-custom-url": "URL personalizadu",
   "favorite-url-example": "Servidore WeKan auto-ospitadu",
   "favorites-custom-url-setting": "Preferidas – URL personalizadu (Servidore WeKan auto-ospitadu)",

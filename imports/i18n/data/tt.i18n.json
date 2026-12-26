@@ -1363,6 +1363,8 @@
   "starred-pages": "Йолдызлы битләр",
   "starred-boards-description": "Йолдызлы такталар такталар исемлегенең башында күренә.",
   "star-item": "Йолдыз куй",
+  "import-bookmarks": "кыстыргычлар Импортлау",
+  "export-bookmarks": "кыстыргычлар Экспортлау",
   "favorite-custom-url": "Үз URL-ың",
   "favorite-url-example": "үз-үзен тоташтыручы WeKan серверы",
   "favorites-custom-url-setting": "Йолдызлы – Үз URL-ың (үз-үзен тоташтыручы WeKan серверы)",

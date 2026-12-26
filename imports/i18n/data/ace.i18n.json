@@ -1363,6 +1363,8 @@
   "starred-pages": "Laman nyang meubintang",
   "starred-boards-description": "Papan nyang na bintang deuh di ateueh senarai papan droeneueh.",
   "star-item": "Bèt bintang",
+  "import-bookmarks": "Impor Laman nyang meubintang",
+  "export-bookmarks": "Eksport Laman nyang meubintang",
   "favorite-custom-url": "URL droe",
   "favorite-url-example": "Server WeKan nyang dihost droe",
   "favorites-custom-url-setting": "Meubintang – URL droe (Server WeKan nyang dihost droe)",

@@ -1363,6 +1363,8 @@
   "starred-pages": "Paġni bl-istilla",
   "starred-boards-description": "Il-bordijiet immarkati bi stilla jidhru fil-quċċata tal-lista tal-bordijiet tiegħek.",
   "star-item": "Immarka bi stilla",
+  "import-bookmarks": "Importa il-bookmarks",
+  "export-bookmarks": "Esporta il-bookmarks",
   "favorite-custom-url": "URL personalizzat",
   "favorite-url-example": "Self-ospitat WeKan Server",
   "favorites-custom-url-setting": "Immarkati bi stilla – URL personalizzat (Self-ospitat WeKan Server)",

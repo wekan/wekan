@@ -1363,6 +1363,8 @@
   "starred-pages": "Σελίδες με αστέρι",
   "starred-boards-description": "Οι πίνακες με αστέρι εμφανίζονται στην κορυφή της λίστας πινάκων σας.",
   "star-item": "Επισήμανση με αστέρι",
+  "import-bookmarks": "Εισαγωγή Σελιδοδείκτες",
+  "export-bookmarks": "Εξαγωγή Σελιδοδείκτες",
   "favorite-custom-url": "Προσαρμοσμένο URL",
   "favorite-url-example": "Εξυπηρέτηση του WeKan Server",
   "favorites-custom-url-setting": "Με αστέρι – Προσαρμοσμένο URL (Εξυπηρέτηση του WeKan Server)",

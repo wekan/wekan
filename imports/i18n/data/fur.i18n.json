@@ -1363,6 +1363,8 @@
   "starred-pages": "Pagjinis preferidis",
   "starred-boards-description": "Le taulis stellate vengono mostrete in cima alla lista des taulis.",
   "star-item": "Segne cu la stele",
+  "import-bookmarks": "Impuarte Pagjinis preferidis",
+  "export-bookmarks": "Espuarte Pagjinis preferidis",
   "favorite-custom-url": "URL personalizât",
   "favorite-url-example": "Servidôr WeKan autoospitant",
   "favorites-custom-url-setting": "Preferidis – URL personalizât (Servidôr WeKan autoospitant)",

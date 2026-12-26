@@ -1363,6 +1363,8 @@
   "starred-pages": "Halaman berbintang",
   "starred-boards-description": "Panel berbintang muncul paling atas dari daftar panel anda",
   "star-item": "Bintangi",
+  "import-bookmarks": "Impor markah",
+  "export-bookmarks": "Ekspor markah",
   "favorite-custom-url": "URL khusus",
   "favorite-url-example": "Server WeKan yang dihost sendiri",
   "favorites-custom-url-setting": "Bertanda – URL khusus (Server WeKan yang dihost sendiri)",

@@ -1363,6 +1363,8 @@
   "starred-pages": "Tähdellä merkityt sivut",
   "starred-boards-description": "Tähdellä merkatut taulut näkyvät ylimpänä taululistallasi.",
   "star-item": "Merkitse tähdellä",
+  "import-bookmarks": "Tuo kirjanmerkit",
+  "export-bookmarks": "Vie kirjanmerkit",
   "favorite-custom-url": "Oma URL-osoite",
   "favorite-url-example": "Itse ylläpidetty Kanban",
   "favorites-custom-url-setting": "Suosikit – oma URL-osoite, esim. itse ylläpidetty Kanban",

@@ -1363,6 +1363,8 @@
   "starred-pages": "Paginanan faborito",
   "starred-boards-description": "E tablanan destacados se mustraán den e parte superior di bo lista di tablanan.",
   "star-item": "Marka ku strea",
+  "import-bookmarks": "Importá Paginanan faborito",
+  "export-bookmarks": "Eksportá Paginanan faborito",
   "favorite-custom-url": "URL personalisá",
   "favorite-url-example": "Un WeKan Server cu bo mes ta hospeda",
   "favorites-custom-url-setting": "Destacados – URL personalisá (Un WeKan Server cu bo mes ta hospeda)",

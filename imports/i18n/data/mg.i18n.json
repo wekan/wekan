@@ -1363,6 +1363,8 @@
   "starred-pages": "Pejy misy kintana",
   "starred-boards-description": "Miseho eo an-tampon'ny lisitry ny solaitrao ireo solaitra nasiana kintana.",
   "star-item": "Mariho kintana",
+  "import-bookmarks": "Hampiditra tsoratadidy",
+  "export-bookmarks": "Hamoaka tsoratadidy",
   "favorite-custom-url": "URL manokana",
   "favorite-url-example": "Mpizara WeKan mikarakara tena",
   "favorites-custom-url-setting": "Nasiana kintana – URL manokana (Mpizara WeKan mikarakara tena)",

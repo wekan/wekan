@@ -1363,6 +1363,8 @@
   "starred-pages": "ទំព័រដែលមានផ្កាយ",
   "starred-boards-description": "បន្ទះដាក់ផ្កាយបង្ហាញនៅផ្នែកខាងលើនៃបញ្ជីក្តាររបស់អ្នក។",
   "star-item": "ដាក់ផ្កាយ",
+  "import-bookmarks": "នាំចូល ចំណាំ",
+  "export-bookmarks": "នាំចេញ ចំណាំ",
   "favorite-custom-url": "URL ផ្ទាល់ខ្លួន",
   "favorite-url-example": "ម៉ាស៊ីនបម្រើ WeKan ដែលបានរៀបចំដោយខ្លួនឯង",
   "favorites-custom-url-setting": "បានដាក់ផ្កាយ – URL ផ្ទាល់ខ្លួន (ម៉ាស៊ីនបម្រើ WeKan ដែលបានរៀបចំដោយខ្លួនឯង)",

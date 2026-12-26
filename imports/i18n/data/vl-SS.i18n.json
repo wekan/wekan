@@ -1363,6 +1363,8 @@
   "starred-pages": "Gemarkeerde pagina's",
   "starred-boards-description": "Favoriete borden worden bovenaan getoond op je bordenlijst.",
   "star-item": "Ster geven",
+  "import-bookmarks": "Importeer Gemarkeerde pagina's",
+  "export-bookmarks": "Exporteren Gemarkeerde pagina's",
   "favorite-custom-url": "URL op moate",
   "favorite-url-example": "Zelf gehoste WeKan Server",
   "favorites-custom-url-setting": "Favorieten – URL op moate (Zelf gehoste WeKan Server)",

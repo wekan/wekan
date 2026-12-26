@@ -1363,6 +1363,8 @@
   "starred-pages": "Halaman berbintang",
   "starred-boards-description": "Papan bertanda bintang akan terpapar pada lapisan atas dalam senarai papan anda.",
   "star-item": "Bintangkan",
+  "import-bookmarks": "Import data penanda buku",
+  "export-bookmarks": "Eksport penanda buku",
   "favorite-custom-url": "URL tersuai",
   "favorite-url-example": "Pelayan WeKan sendiri-dihost",
   "favorites-custom-url-setting": "Bertanda – URL tersuai (Pelayan WeKan sendiri-dihost)",

@@ -1363,6 +1363,8 @@
   "starred-pages": "Izardun orriak",
   "starred-boards-description": "Izardun arbelak zure arbelen zerrendaren goialdean agertuko dira",
   "star-item": "Izarra jarri",
+  "import-bookmarks": "Inportatu laster-markak",
+  "export-bookmarks": "Esportatu laster-markak",
   "favorite-custom-url": "URL pertsonalizatua",
   "favorite-url-example": "WeKan zerbitzaria, bere burua ostatatzen duena",
   "favorites-custom-url-setting": "Izarduna – URL pertsonalizatua (WeKan zerbitzaria, bere burua ostatatzen duena)",

@@ -20,17 +20,33 @@ test('accepts named HTTP(S) sites, including local hosts, without embedded crede
 
 test('server checks the switch and writes only the signed-in profile', async () => {
   const src = read('server/models/users.js');
-  const gate = src.slice(src.indexOf('async function requireFavoriteUrls'), src.indexOf('Meteor.methods({'));
-  const methods = src.slice(src.indexOf('  async addFavoriteUrl('), src.indexOf('  async toggleBoardStar('));
+  const gate = src.slice(src.indexOf('async function favoriteProfile'), src.indexOf('Meteor.methods({'));
+  const methods = src.slice(src.indexOf('  async importBookmarks('), src.indexOf('  async toggleBoardStar('));
   const updates = [];
   const settings = {};
-  const user = Function('Meteor', 'Users', 'Settings', 'favoriteUrl', 'check', 'Match',
-    gate + 'return {userId:"owner",' + methods + '}')(
-    { Error }, { updateAsync: async (...args) => updates.push(args) },
-    { findOneAsync: async () => settings }, favoriteUrl, (value, type) => {
-      if (Array.isArray(type)) assert.ok(type.includes(value));
-      else assert.equal(typeof value, 'string');
-    }, { OneOf: (...args) => args });
+  const profile = { starredPages: [{ url: '/boards', title: 'Boards' }] };
+  const globals = {
+    ...require('../models/lib/bookmarkTree'), ...require('../models/lib/workspacesTree'),
+    ...require('../models/lib/starredPages'), favoriteUrl,
+    Meteor: { Error }, Random: { id: () => 'folder1' },
+    Users: {
+      findOneAsync: async () => ({ profile }),
+      updateAsync: async (...args) => {
+        updates.push(args);
+        const change = args[1];
+        if (change.$push) profile.favoriteUrls = [change.$push['profile.favoriteUrls']];
+        for (const [field, value] of Object.entries(change.$set || {})) profile[field.slice(8)] = value;
+        return 1;
+      },
+    },
+    Settings: { findOneAsync: async () => settings },
+    check(value, type) {
+      if (Array.isArray(type) && typeof type[0] === 'string') assert.ok(type.includes(value));
+      else if (type === String) assert.equal(typeof value, 'string');
+    },
+    Match: { OneOf: (...args) => args },
+  };
+  const user = Function(...Object.keys(globals), gate + 'return {userId:"owner",' + methods + '}')(...Object.values(globals));
   const url = 'https://board.example/';
   await assert.rejects(user.addFavoriteUrl('Home', url), /not-authorized/);
   settings.favoritesCustomUrlEnabled = true;
@@ -41,13 +57,29 @@ test('server checks the switch and writes only the signed-in profile', async () 
   assert.equal(updates[0][0]._id, 'owner');
   assert.deepEqual(updates[0][1], { $push: { 'profile.favoriteUrls': { title: 'Home', url } } });
   await user.removeFavorite('url', url);
-  assert.deepEqual(updates[1], ['owner', { $pull: { 'profile.favoriteUrls': { url } } }]);
+  assert.equal(updates[1][0]._id, 'owner');
+  assert.deepEqual(profile.favoriteUrls, []);
   settings.favoritesCustomUrlEnabled = false;
   await assert.rejects(user.removeFavorite('url', url), /not-authorized/);
   await user.removeFavorite('page', '/boards');
   await user.removeFavorite('board', 'abc');
-  assert.deepEqual(updates[2], ['owner', { $pull: { 'profile.starredPages': { url: '/boards' } } }]);
+  assert.equal(updates[2][0]._id, 'owner');
+  assert.deepEqual(profile.starredPages, []);
   assert.deepEqual(updates[3], ['owner', { $pull: { 'profile.starredBoards': 'abc' } }]);
+  await user.importBookmarks([{ parent: -1, title: 'Home', url }, { parent: -1, title: 'Boards', url: '/boards' }]);
+  assert.deepEqual(profile.favoriteUrls, []);
+  await user.updateBookmarkFolder('add', '', 'Work');
+  await user.moveFavoriteLink('/boards', 'folder1', 'inside');
+  await user.editFavoriteLink('/boards', 'All', '/allboards');
+  assert.deepEqual(profile.favoriteTree[0].children, [{ id: '/allboards' }]);
+  await assert.rejects(user.editFavoriteLink('/allboards', 'Bad', '//example.org'), /invalid-url/);
+  settings.favoritesCustomUrlEnabled = true;
+  await user.addFavoriteUrl('Home', url);
+  await user.editFavoriteLink(url, 'Website', 'https://site.test/');
+  await user.moveFavoriteLink('https://site.test/', '/allboards', 'before');
+  assert.deepEqual(profile.favoriteTree[0].children.map(node => node.id), ['https://site.test/', '/allboards']);
+  await user.updateBookmarkFolder('remove', 'folder1', '');
+  assert.deepEqual(profile.favoriteTree.map(node => node.id), ['https://site.test/', '/allboards']);
   assert.match(read('models/users.js'), /USER_UPDATE_FORBIDDEN_PREFIXES = \[[^\]]*'profile.favoriteUrls'/);
 });
 
@@ -63,7 +95,7 @@ test('only the full page has removal controls, and cancellation leaves favorites
   const src = read('client/components/main/starredItems.js');
   let handler, confirmed = false;
   const calls = [];
-  Function('Template', 'window', 'Meteor', 'TAPi18n', src.slice(src.indexOf('Template.removeFavoriteButton.events')))(
+  Function('Template', 'window', 'Meteor', 'TAPi18n', src.slice(src.indexOf('Template.removeFavoriteButton.events'), src.indexOf('Template.favoriteLinkRow.onCreated')))(
     { removeFavoriteButton: { events: map => { handler = map['click .js-remove-favorite']; } } },
     { confirm: () => confirmed }, { callAsync: (...args) => calls.push(args) }, { __: key => key });
   const event = { preventDefault() {}, stopPropagation() {} };
@@ -81,7 +113,7 @@ test('every locale preserves the favorite labels and placeholder inventory', () 
   const tokens = value => (value.match(/__\w+__|%(?:\d+\$)?[a-z]/gi) || []).sort();
   for (const file of fs.readdirSync(path.join(__dirname, '..', dir)).filter(f => f.endsWith('.i18n.json'))) {
     const data = JSON.parse(read(dir + file));
-    for (const key of ['favorite-custom-url', 'favorite-url-example', 'favorites-custom-url-setting']) {
+    for (const key of ['import-bookmarks', 'export-bookmarks', 'favorite-custom-url', 'favorite-url-example', 'favorites-custom-url-setting']) {
       assert.ok(data[key], file);
       assert.deepEqual(tokens(data[key]), tokens(en[key]), file);
     }
@@ -119,7 +151,7 @@ test('the menu saves a named URL and opens it in the shared popup', async () => 
   const source = read('client/lib/favoriteUrls.js');
   let events, opened;
   const calls = [];
-  const open = source.slice(source.indexOf('function openFavoriteUrl'));
+  const open = source.slice(source.indexOf('function openFavoriteUrl'), source.indexOf('export function favoriteLinks'));
   Function('Template', 'Meteor', 'favoriteUrl', 'Popup',
     open + header.slice(header.indexOf('Template.starredBoardsPopup.events({')))(
     { starredBoardsPopup: { events: map => { events = map; } } },

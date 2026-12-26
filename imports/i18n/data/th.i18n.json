@@ -1363,6 +1363,8 @@
   "starred-pages": "หน้าที่ติดดาว",
   "starred-boards-description": "ติดดาวบอร์ดและแสดงไว้บนสุดของรายการบอร์ด",
   "star-item": "ติดดาว",
+  "import-bookmarks": "นำเข้า บุ๊กมาร์ก",
+  "export-bookmarks": "ส่งออก บุ๊กมาร์ก",
   "favorite-custom-url": "URL ที่กำหนดเอง",
   "favorite-url-example": "เซิร์ฟเวอร์ WeKan ที่โฮสต์เอง",
   "favorites-custom-url-setting": "ติดดาว – URL ที่กำหนดเอง (เซิร์ฟเวอร์ WeKan ที่โฮสต์เอง)",

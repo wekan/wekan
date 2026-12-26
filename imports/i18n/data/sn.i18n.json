@@ -1363,6 +1363,8 @@
   "starred-pages": "Mapeji ane nyeredzi",
   "starred-boards-description": "Mabhodhi ane nyeredzi anoratidzwa pamusoro perondedzero yemabhodhi ako.",
   "star-item": "Isa nyeredzi",
+  "import-bookmarks": "Pinza Mapeji ane nyeredzi",
+  "export-bookmarks": "Buritsa Mapeji ane nyeredzi",
   "favorite-custom-url": "URL yako",
   "favorite-url-example": "WeKan Server",
   "favorites-custom-url-setting": "Zvakaiswa nyeredzi – URL yako (WeKan Server)",

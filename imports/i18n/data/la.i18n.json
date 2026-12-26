@@ -1363,6 +1363,8 @@
   "starred-pages": "Paginae stellatae",
   "starred-boards-description": "Tabulae stella notatae in summo indice tabularum tuarum apparent.",
   "star-item": "Stella notare",
+  "import-bookmarks": "Importa notas",
+  "export-bookmarks": "Exporta notas",
   "favorite-custom-url": "URL proprium",
   "favorite-url-example": "Servitor WeKan proprius",
   "favorites-custom-url-setting": "Stella notatae – URL proprium (Servitor WeKan proprius)",

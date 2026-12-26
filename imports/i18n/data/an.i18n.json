@@ -1363,6 +1363,8 @@
   "starred-pages": "Pachinas favoritas",
   "starred-boards-description": "Os tableros destacaus s'amuestran en a parte superior d'a tuya lista de tableros.",
   "star-item": "Estrelar",
+  "import-bookmarks": "Importar Marcadors",
+  "export-bookmarks": "Exportar Marcadors",
   "favorite-custom-url": "URL personalizada",
   "favorite-url-example": "Servidor WeKan autoaloxau",
   "favorites-custom-url-setting": "Destacados – URL personalizada (Servidor WeKan autoaloxau)",

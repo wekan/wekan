@@ -1363,6 +1363,8 @@
   "starred-pages": "Páginas marcadas",
   "starred-boards-description": "Quadros favoritos aparecem no topo da lista dos seus quadros.",
   "star-item": "Marcar com estrela",
+  "import-bookmarks": "Importar favoritos",
+  "export-bookmarks": "Exportar favoritos",
   "favorite-custom-url": "URL personalizado",
   "favorite-url-example": "Servidor WeKan auto-hospedado",
   "favorites-custom-url-setting": "Favoritado – URL personalizado (Servidor WeKan auto-hospedado)",

@@ -1363,6 +1363,8 @@
   "starred-pages": "Pagini marcate",
   "starred-boards-description": "Panourile favorite apar la începutul listei de panouri.",
   "star-item": "Marchează cu stea",
+  "import-bookmarks": "Importă marcaje",
+  "export-bookmarks": "Exportă marcaje",
   "favorite-custom-url": "Adresă URL personalizată",
   "favorite-url-example": "Server WeKan găzduit local",
   "favorites-custom-url-setting": "Cu stea – Adresă URL personalizată (Server WeKan găzduit local)",

@@ -1363,6 +1363,8 @@
   "starred-pages": "Mga pahinang may bituin",
   "starred-boards-description": "May bituin pisaras ipakita up sa the itaas of iyong pisaras listahan.",
   "star-item": "I-star",
+  "import-bookmarks": "Mag-import mga pananda",
+  "export-bookmarks": "I-export mga pananda",
   "favorite-custom-url": "Sariling URL",
   "favorite-url-example": "Ang mga mag-host ng WeKan Server",
   "favorites-custom-url-setting": "May bituin – Sariling URL (Ang mga mag-host ng WeKan Server)",

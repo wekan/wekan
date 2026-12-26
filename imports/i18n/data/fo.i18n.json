@@ -1363,6 +1363,8 @@
   "starred-pages": "Yndissíður",
   "starred-boards-description": "Stjørnumerktar talvur verða vístar ovast í talvulistanum hjá tær.",
   "star-item": "Stjørnumerkja",
+  "import-bookmarks": "Innflyt bókamerki",
+  "export-bookmarks": "Útflyt bókamerki",
   "favorite-custom-url": "Egin URL",
   "favorite-url-example": "Egin WeKan",
   "favorites-custom-url-setting": "Yndismerkt – Egin URL (Egin WeKan)",

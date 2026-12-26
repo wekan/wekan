@@ -1363,6 +1363,8 @@
   "starred-pages": "Kurasa zenye nyota",
   "starred-boards-description": "Ubao wenye nyota huonekana juu ya orodha ya ubao wako.",
   "star-item": "Weka nyota",
+  "import-bookmarks": "Ingiza alamisho",
+  "export-bookmarks": "Hamisha alamisho",
   "favorite-custom-url": "URL yako",
   "favorite-url-example": "WeKan Server binafsi-kukaribisha",
   "favorites-custom-url-setting": "Yenye nyota – URL yako (WeKan Server binafsi-kukaribisha)",

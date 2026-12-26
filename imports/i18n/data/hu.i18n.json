@@ -1363,6 +1363,8 @@
   "starred-pages": "Csillagozott oldalak",
   "starred-boards-description": "A csillagozott táblák megjelennek a táblalistája tetején.",
   "star-item": "Csillagozás",
+  "import-bookmarks": "Könyvjelzők importálása",
+  "export-bookmarks": "Könyvjelzők exportálása",
   "favorite-custom-url": "Egyéni URL",
   "favorite-url-example": "Saját tárhelyű WeKan szerver",
   "favorites-custom-url-setting": "Csillagozott – Egyéni URL (Saját tárhelyű WeKan szerver)",

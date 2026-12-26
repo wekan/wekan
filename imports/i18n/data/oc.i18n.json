@@ -1363,6 +1363,8 @@
   "starred-pages": "Paginas marcadas amb una estela",
   "starred-boards-description": "Los tablèus favorits apareisson en naut de vòstra lista de tablèus.",
   "star-item": "Marcar d'una estela",
+  "import-bookmarks": "Importar los marcapaginas",
+  "export-bookmarks": "Exportar los marcapaginas",
   "favorite-custom-url": "URL personalizada",
   "favorite-url-example": "Servidor WeKan autoalojable",
   "favorites-custom-url-setting": "Favorit – URL personalizada (Servidor WeKan autoalojable)",
