@@ -97,6 +97,7 @@ import '/client/components/main/header.css';
 import '/client/components/main/keyboardShortcuts.css';
 import '/client/components/main/layouts.css';
 import '/client/components/main/myCards.css';
+import '/client/components/main/starredItems.css';
 import '/client/components/main/myAttachments.css';
 import '/client/components/main/popup.css';
 import '/client/components/main/recoveryMaintenance.css';

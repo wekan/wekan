@@ -145,6 +145,9 @@ const {
 import InvitationCodes from '/models/invitationCodes';
 import InviteToBoardRolesSettings from '/models/inviteToBoardRolesSettings';
 const { canInviteToBoard, registrationInvitationAllowed } = require('/models/lib/invitationBoardPermission');
+import Settings from '/models/settings';
+const { favoriteUrl } = require('/models/lib/favoriteUrls');
+
 import AccountSettings from '/models/accountSettings';
 import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
@@ -247,6 +250,11 @@ globalThis.__wekanFindOidcGroup = (isOrg, displayName) => isOrg
 const getTAPi18n = () => require('/imports/i18n').TAPi18n;
 const isSandstorm =
   Meteor.settings && Meteor.settings.public && Meteor.settings.public.sandstorm;
+
+async function requireFavoriteUrls() {
+  const settings = await Settings.findOneAsync({}, { fields: { favoritesCustomUrlEnabled: 1 } });
+  if (settings?.favoritesCustomUrlEnabled !== true) throw new Meteor.Error('not-authorized');
+}
 
 Meteor.methods({
   // Profile preferences are server writes. Direct client Users.update calls are
@@ -651,6 +659,40 @@ Meteor.methods({
     if (!targetUser) throw new Meteor.Error('user-not-found', 'Target user not found');
     assertSafeAvatarUrl(avatarUrl);
     await Users.updateAsync(targetUserId, { $set: { 'profile.avatarUrl': avatarUrl } });
+  },
+
+  async addFavoriteUrl(title, address) {
+    check(title, String);
+    check(address, String);
+    if (!this.userId) throw new Meteor.Error('not-logged-in');
+    await requireFavoriteUrls();
+    const entry = favoriteUrl(title, address);
+    if (!entry) throw new Meteor.Error('invalid-url');
+    // Keep retries and concurrent submissions from duplicating a URL.
+    const added = await Users.updateAsync({
+      _id: this.userId,
+      'profile.favoriteUrls.url': { $ne: entry.url },
+      'profile.favoriteUrls.99': { $exists: false },
+    }, { $push: { 'profile.favoriteUrls': entry } });
+    if (!added) throw new Meteor.Error('favorite-not-added');
+  },
+
+  // Removal is idempotent even when another tab already removed the star.
+  async removeFavorite(kind, value) {
+    check(kind, Match.OneOf('board', 'page', 'swimlane', 'list', 'card', 'url'));
+    check(value, String);
+    if (!this.userId) throw new Meteor.Error('not-logged-in');
+    if (kind === 'url') await requireFavoriteUrls();
+    const fields = {
+      board: 'profile.starredBoards',
+      page: 'profile.starredPages',
+      swimlane: 'profile.starredSwimlanes',
+      list: 'profile.starredLists',
+      card: 'profile.starredCards',
+      url: 'profile.favoriteUrls',
+    };
+    const match = kind === 'page' || kind === 'url' ? { url: value } : value;
+    await Users.updateAsync(this.userId, { $pull: { [fields[kind]]: match } });
   },
 
   async toggleBoardStar(boardId) {

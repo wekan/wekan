@@ -8,29 +8,53 @@ template(name="starredItems")
           .my-cards-board-title {{_ 'allboards.starred'}} - {{_ 'boards'}}
           each starredBoards
             .my-cards-board-wrapper
-              .my-cards-board-title(class=colorClass)
+              .favorite-row.my-cards-board-title(class=colorClass)
                 a(href=originRelativeUrl)
                   +viewer
                     = title
+                +removeFavoriteButton(kind="board" value=_id title=title)
         if starredSwimlanes.length
           .my-cards-board-title {{_ 'allboards.starred'}} - {{_ 'starred-swimlanes'}}
           each starredSwimlanes
-            .my-cards-swimlane-title(class="{{#if colorClass}}{{ colorClass }}{{else}}swimlane-default-color{{/if}}")
+            .favorite-row.my-cards-swimlane-title(class="{{#if colorClass}}{{ colorClass }}{{else}}swimlane-default-color{{/if}}")
               a(href=originRelativeUrl)
                 +viewer
                   = title
+              +removeFavoriteButton(kind="swimlane" value=_id title=title)
         if starredLists.length
           .my-cards-board-title {{_ 'allboards.starred'}} - {{_ 'starred-lists'}}
           each starredLists
             .my-cards-list-wrapper
-              .my-cards-list-title(class=colorClass)
+              .favorite-row.my-cards-list-title(class=colorClass)
                 a(href=originRelativeUrl)
                   +viewer
                     = title
+                +removeFavoriteButton(kind="list" value=_id title=title)
         if starredCards.length
           .my-cards-board-title {{_ 'allboards.starred'}} - {{_ 'starred-cards'}}
           each starredCards
-            .my-attachments-card-wrapper
+            .favorite-row.my-attachments-card-wrapper
               a.my-attachments-card-title.js-starred-card(href=originRelativeUrl)
                 i.fa.fa-external-link
                 = title
+              +removeFavoriteButton(kind="card" value=_id title=title)
+        if currentUser.starredPages.length
+          .my-cards-board-title {{_ 'starred-pages'}}
+          each currentUser.starredPages
+            .favorite-row.my-attachments-card-wrapper
+              a.my-attachments-card-title(href=url)
+                i.fa.fa-star
+                = title
+              +removeFavoriteButton(kind="page" value=url title=title)
+        if favoriteUrls.length
+          .my-cards-board-title {{_ 'favorite-custom-url'}}
+          each favoriteUrls
+            .favorite-row.my-attachments-card-wrapper
+              a.my-attachments-card-title.js-open-favorite-url(href=url title=url)
+                i.fa.fa-server
+                = title
+              +removeFavoriteButton(kind="url" value=url title=title)
+
+template(name="removeFavoriteButton")
+  button.js-remove-favorite(type="button" title="{{_ 'unstar-item'}}" aria-label="{{_ 'unstar-item'}} {{title}}")
+    i.fa.fa-times(aria-hidden="true")

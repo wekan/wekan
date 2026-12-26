@@ -1,0 +1,17 @@
+.favorite-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.favorite-row > a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.favorite-row > .js-remove-favorite {
+  margin: 0;
+  margin-inline-start: auto;
+  flex: none;
+  padding: 8px;
+  background: transparent;
+  color: inherit;
+}

@@ -39,6 +39,14 @@ Meteor.methods({
     return optionalApis;
   },
 
+  async saveFavoritesCustomUrlEnabled(enabled) {
+    await requireSiteAdmin();
+    check(enabled, Boolean);
+    const setting = await Settings.findOneAsync({});
+    if (!setting) throw new Meteor.Error('settings-not-found');
+    await Settings.updateAsync(setting._id, { $set: { favoritesCustomUrlEnabled: enabled } });
+  },
+
   // #2217: Admin Panel / Settings / Visibility - boards may show their Rules
   // to members, read-only (models/lib/rulesReadOnly.js). Site admins only.
   async saveRulesReadOnlyForMembers(enabled) {

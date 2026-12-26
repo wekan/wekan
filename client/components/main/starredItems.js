@@ -1,3 +1,5 @@
+import { TAPi18n } from '/imports/i18n';
+import { favoriteUrls, openFavoriteUrl } from '/client/lib/favoriteUrls';
 import { ReactiveCache } from '/imports/reactiveCache';
 
 // The "Starred" page (#1172): everything the CURRENT user has starred, across
@@ -15,6 +17,7 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import { starredItemsByType } from './header.js';
 
 Template.starredItems.helpers({
+  favoriteUrls,
   starredBoards() {
     const user = ReactiveCache.getCurrentUser();
     return user ? starredItemsByType(user).boards : [];
@@ -39,12 +42,16 @@ Template.starredItems.helpers({
       groups.boards.length === 0 &&
       groups.swimlanes.length === 0 &&
       groups.lists.length === 0 &&
-      groups.cards.length === 0
+      groups.cards.length === 0 &&
+      user.starredPages().length === 0 &&
+      favoriteUrls().length === 0
     );
   },
 });
 
 Template.starredItems.events({
+  'click .js-open-favorite-url': openFavoriteUrl,
+
   // Reuse the "open card in place" popup mechanism myCards.js/myAttachments.js
   // use (#3640), so opening a starred card does not navigate away and lose
   // the reader's place in this cross-board list.
@@ -63,5 +70,18 @@ Template.starredItems.events({
         }
       },
     });
+  },
+});
+
+Template.removeFavoriteButton.events({
+  async 'click .js-remove-favorite'(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!window.confirm(`${TAPi18n.__('unstar-item')} “${this.title}”?`)) return;
+    try {
+      await Meteor.callAsync('removeFavorite', this.kind, this.value);
+    } catch (error) {
+      window.alert(TAPi18n.__('error'));
+    }
   },
 });

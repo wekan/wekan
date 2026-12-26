@@ -796,6 +796,15 @@ Template.tableVisibilityModeSettings.events({
       console.error(error);
     }
   },
+  async 'click .js-toggle-favorites-custom-url'(event, instance) {
+    event.preventDefault();
+    try {
+      await Meteor.callAsync('saveFavoritesCustomUrlEnabled',
+        !instance.$('#favorites-custom-url').hasClass('is-checked'));
+    } catch (error) {
+      console.error(error);
+    }
+  },
   // #4198
   async 'click .js-toggle-activity-pub'(event, instance) {
     event.preventDefault();

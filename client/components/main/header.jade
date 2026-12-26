@@ -357,6 +357,13 @@ template(name="starredBoardsPopup")
             i.fa.fa-star
             +viewer
               = title
+  if favoriteUrls.length
+    ul.pop-over-list
+      each favoriteUrls
+        li
+          a.js-open-favorite-url(href=url title=url)
+            i.fa.fa-server
+            span= title
   unless hasAnyStarred
     ul.pop-over-list
       li.no-items-message {{_ 'quick-access-description'}}
@@ -366,3 +373,20 @@ template(name="starredBoardsPopup")
       a(href="{{pathFor 'starred-items'}}")
         i.fa.fa-list
         | {{_ 'see-all-starred-items'}}
+  if favoriteUrlsEnabled
+    hr
+    form.js-add-favorite-url
+      label
+        | {{_ 'name'}}
+        input(type="text" name="favoriteName" placeholder="{{_ 'favorite-url-example'}}" required maxlength="120")
+      label
+        | {{_ 'favorite-custom-url'}}
+        input(type="url" name="address" placeholder="https://kanban.example.org" required maxlength="2048" dir="ltr")
+      button.primary(type="submit") {{_ 'save'}}
+
+template(name="favoriteWebsitePopup")
+  if favoriteUrlsEnabled
+    a.favorite-external(href=url target="_blank" rel="noopener noreferrer")
+      i.fa.fa-external-link
+      |  {{title}} ({{url}})
+    iframe.favorite-website(src=url title=title referrerpolicy="no-referrer" sandbox="allow-scripts allow-forms allow-same-origin allow-popups")

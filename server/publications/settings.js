@@ -97,6 +97,7 @@ const SETTING_FIELDS = {
   // #2217: whether boards may show their Rules to members; no secret.
   rulesReadOnlyForMembers: 1,
   // #4198: whether public boards are on the fediverse; no secret.
+  favoritesCustomUrlEnabled: 1,
   activityPubEnabled: 1,
   // Whether every webhook is turned off (models/lib/webhooksSwitch.js): every
   // client hides the webhook screens; no secret.

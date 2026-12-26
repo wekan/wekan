@@ -960,6 +960,11 @@ Users.attachSchema(
     'profile.starredCards.$': {
       type: String,
     },
+    // Personal links are published only to their owner.
+    'profile.favoriteUrls': { type: Array, optional: true, maxCount: 100 },
+    'profile.favoriteUrls.$': { type: Object },
+    'profile.favoriteUrls.$.title': { type: String, max: 120 },
+    'profile.favoriteUrls.$.url': { type: String, max: 2048 },
     'profile.starredPages': {
       /**
        * the starred PAGES - bookmarks. A board is starred by id; a page has no
@@ -1598,6 +1603,7 @@ export const USER_UPDATE_FORBIDDEN_PREFIXES = [
   'profile.invitedBoards',
   // #6732: written only by the My Dependencies methods, which check card access.
   'profile.myDependencies',
+  'profile.favoriteUrls',
   'services',
   'emails',
   'roles',

@@ -360,6 +360,11 @@ Settings.attachSchema(
       type: Boolean,
       optional: true,
     },
+    favoritesCustomUrlEnabled: {
+      type: Boolean,
+      optional: true,
+      defaultValue: false,
+    },
     // #4198: public boards publish their card activity over ActivityPub
     // (models/lib/activityPub.js). Off by default.
     activityPubEnabled: {

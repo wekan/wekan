@@ -13,6 +13,8 @@ import { Utils } from '/client/lib/utils';
 // What this bar calls the page you are on. models/lib/pageTitles.js
 import { headerTitle } from '/models/lib/pageTitles';
 // The bookmark rules. docs/Features/Pages/Starred.md
+import { favoriteUrls, favoriteUrlsEnabled, openFavoriteUrl } from '/client/lib/favoriteUrls';
+import { favoriteUrl } from '/models/lib/favoriteUrls';
 import { isStarrablePageUrl } from '/models/lib/starredPages';
 import { headerPathVar } from '/client/lib/headerPathVar';
 import { boardCreationAllowed } from '/client/lib/boardCreationAllowed';
@@ -138,7 +140,7 @@ Template.header.helpers({
     // of the places you keep, like a browser's bookmarks, so a count that left
     // any kind out would undercount what the dropdown actually shows.
     // docs/Features/Pages/Starred.md
-    return user.starredCount ? user.starredCount() : 0;
+    return (user.starredCount ? user.starredCount() : 0) + favoriteUrls().length;
   },
 
   // The star at the end of the group, on a page that is not a board: it stars
@@ -552,13 +554,17 @@ const DROPDOWN_ITEMS_PER_TYPE = 5;
 // about all of them. Without this the "Star a board to add a shortcut" line
 // was drawn under a list of starred pages, because the `each` it hung off
 // only knew about boards. docs/Features/Pages/Starred.md
+Template.favoriteWebsitePopup.helpers({ favoriteUrlsEnabled });
+
 Template.starredBoardsPopup.helpers({
+  favoriteUrlsEnabled,
+  favoriteUrls,
   hasAnyStarred() {
     const user = ReactiveCache.getCurrentUser();
     if (!user) return false;
     const boards = user.starredBoards ? user.starredBoards() : [];
     const pages = user.starredPages ? user.starredPages() : [];
-    return boards.length + pages.length > 0 || Template.instance().hasAnyNewStarred();
+    return boards.length + pages.length + favoriteUrls().length > 0 || Template.instance().hasAnyNewStarred();
   },
 
   // #1172: swimlanes, lists and cards, each capped and most-recently-starred
@@ -584,4 +590,28 @@ Template.starredBoardsPopup.onCreated(function () {
     const groups = starredItemsByType(user);
     return groups.swimlanes.length + groups.lists.length + groups.cards.length > 0;
   };
+});
+
+Template.starredBoardsPopup.events({
+  async 'submit .js-add-favorite-url'(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const { favoriteName, address } = form.elements;
+    const entry = favoriteUrl(favoriteName.value, address.value);
+    if (!entry) {
+      const field = favoriteName.value.trim() ? address : favoriteName;
+      field.setCustomValidity(field === address ? 'https://kanban.example.org' : TAPi18n.__('name'));
+      field.reportValidity();
+      field.setCustomValidity('');
+      return;
+    }
+    try {
+      await Meteor.callAsync('addFavoriteUrl', entry.title, entry.url);
+      form.reset();
+    } catch (error) {
+      window.alert(TAPi18n.__('error') + ' — ' + entry.url);
+    }
+  },
+
+  'click .js-open-favorite-url': openFavoriteUrl,
 });
