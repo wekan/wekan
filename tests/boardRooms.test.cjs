@@ -19,7 +19,7 @@ test('the bottom floor is always 1, with or without unassigned boards', () => {
     [['upper', 2], ['lower', 1]]);
   assert.equal(building({}, [], 'Remaining')[0].number, 1);
 });
-test('board walls have only a right exit, workspace landings retain both', () => {
+test('board walls have only a right exit', () => {
   for (const turn of [-1, 0, 1, 2]) {
     let p = { x: 0, z: 0, turn };
     for (let i = 0; i < 4; i++) p = step(p, 'ArrowUp');
@@ -29,7 +29,6 @@ test('board walls have only a right exit, workspace landings retain both', () =>
       for (let i = 0; i < 4; i++) q = step(q, 'ArrowUp');
       q.turn = turn;
       assert.equal(doorway(q), direction === 'right' ? 'right' : null);
-      assert.equal(doorway(q, true), direction);
       assert.equal(doorway(step(q, 'ArrowDown')), null);
     }
   }

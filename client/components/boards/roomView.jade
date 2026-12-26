@@ -17,40 +17,25 @@ template(name="roomView")
               .room-trim
                 button.room-face(type="button" data-index=index) 0{{number}}
                 .room-titles
-                  strong(class="{{#unless landing}}room-board-name{{/unless}}" title=title) {{title}}
-                  unless landing
-                    if floor.title
-                      |  ·
-                      span.room-workspace-name(title=floor.title) {{floor.title}}
-                unless landing
-                  if view
-                    select.room-choice(aria-label="{{_ 'board-view'}} {{number}}")
-                      each options
-                        option(value=view selected=selected) {{_ labelKey}}
-                  if front
-                    button.room-zoom(type="button" title="{{_ 'maximize-window'}}")
-                      i.fa.fa-expand
+                  strong.room-board-name(title=title) {{title}}
+                  if floor.title
+                    |  ·
+                    span.room-workspace-name(title=floor.title) {{floor.title}}
+                if view
+                  select.room-choice(aria-label="{{_ 'board-view'}} {{number}}")
+                    each options
+                      option(value=view selected=selected) {{_ labelKey}}
+                if front
+                  button.room-zoom(type="button" title="{{_ 'maximize-window'}}")
+                    i.fa.fa-expand
               each screens
                 iframe.room-screen(src=src data-view=view data-index=index title="{{_ 'board-view'}}")
               else
-                if landing
-                  .room-workspace-boards
-                    each floor.rooms
-                      button.room-door(type="button") {{title}}
-                    else
-                      strong {{_ 'no-results'}}
-                else
-                  button.room-preview.room-face(type="button" data-index=index)
-                    strong {{_ 'no-results'}}
+                button.room-preview.room-face(type="button" data-index=index)
+                  strong {{_ 'no-results'}}
             if front
-              if landing
-                button.room-exit(type="button" data-door="left" class="{{#if openDoor 'left'}}is-open{{/if}}" aria-label="{{_ 'blockly-SHORTCUTS_ESCAPE'}}")
-                  span.room-leaf
-                    i.fa.fa-sign-out
-                    span.room-handle
-              else
-                unless inHall
-                  +roomClock
+              unless inHall
+                +roomClock
               button.room-exit(type="button" data-door="right" class="{{#if openDoor 'right'}}is-open{{/if}}" aria-label="{{_ 'blockly-SHORTCUTS_ESCAPE'}}")
                 span.room-leaf
                   i.fa.fa-sign-out

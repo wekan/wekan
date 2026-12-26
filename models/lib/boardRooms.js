@@ -14,13 +14,10 @@ function step(p, key) {
 }
 function side(turn) { return ((turn % 4) + 4) % 4; }
 
-// Only the workspace landing has a second exit on the left.
-function doorway(p, landing = false) {
+function doorway(p) {
   const [dx, dz] = VECTORS[side(p.turn)];
   const across = -dz * p.x + dx * p.z;
-  if (dx * p.x + dz * p.z < 340 || Math.abs(across) < 340) return null;
-  if (across > 0) return 'right';
-  return landing ? 'left' : null;
+  return dx * p.x + dz * p.z >= 340 && across >= 340 ? 'right' : null;
 }
 
 function building(profile, boards, remaining) {

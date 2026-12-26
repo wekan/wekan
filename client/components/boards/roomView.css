@@ -69,11 +69,6 @@
 }
 .room-shaft[data-lift=A] { left: 26px; }
 .room-shaft[data-lift=B] { right: 26px; }
-.room-workspace-boards {
-  display: flex; flex-wrap: wrap; align-content: start; gap: 16px;
-  max-height: 500px; overflow-y: auto; padding: 8px; font-size: 30px;
-}
-.room-workspace-boards button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .room-steel {
   height: 100%; display: grid; align-content: center; justify-items: center;
   background: linear-gradient(90deg,#768692,#cedce1 35%,#a4b4bc 49%,#192e40 49% 51%,#bfccd1 51%,#718494);
@@ -231,7 +226,6 @@
   font: 600 32px/1.35 system-ui, sans-serif; font-variant-numeric: tabular-nums;
 }
 .room-clock strong { display: block; color: inherit; font-size: 27px; }
-.room-exit[data-door=left] { left: 26px; }
 .room-exit[data-door=right] { right: 26px; }
 .room-leaf {
   position: absolute; inset: 0; transform-origin: left center;

@@ -34,17 +34,21 @@ function leaveHall(t) {
   clearTimeout(t.doorTimer);
   t.opening.set(null);
   t.hall.set(null);
+  t.hallFloorId.set(null);
+  t.position.set(start());
+}
+
+function startHall(t, floorId = null) {
+  t.opening.set(null);
+  t.hallFloorId.set(floorId);
+  t.hall.set(0);
   t.position.set(start());
 }
 
 function enterHall(t, door) {
   if (t.opening.get() || t.changingBoard || t.lift.get()) return;
   t.opening.set(door);
-  t.doorTimer = setTimeout(() => {
-    t.opening.set(null);
-    t.hall.set(0);
-    t.position.set(start());
-  }, 420);
+  t.doorTimer = setTimeout(() => startHall(t), 420);
 }
 
 async function travel(t, id) {
@@ -52,7 +56,6 @@ async function travel(t, id) {
   t.lift.set(null);
   if (!id || id === t.boardId) {
     leaveHall(t);
-    t.landing.set(null);
     t.travelFailed.set(false);
     return;
   }
@@ -96,7 +99,7 @@ function move(t, key) {
   }
   if (hall === null) {
     t.position.set(next);
-    const door = doorway(next, t.landing.get() !== null);
+    const door = doorway(next);
     if (key === 'ArrowUp' && door) {
       const beyond = step(next, key);
       if (beyond.x === next.x && beyond.z === next.z) enterHall(t, door);
@@ -144,7 +147,7 @@ function keys(t, e) {
 }
 
 function canSpeak(t) {
-  return t.hall.get() === null && t.landing.get() === null && !!board()?.members?.some(m => m.userId === Meteor.userId() && m.isActive);
+  return t.hall.get() === null && !!board()?.members?.some(m => m.userId === Meteor.userId() && m.isActive);
 }
 
 async function updateRoom(t, speech) {
@@ -188,7 +191,7 @@ Template.roomView.onCreated(function () {
   this.hall = new ReactiveVar(null);
   this.opening = new ReactiveVar(null);
   this.travelFailed = new ReactiveVar(false);
-  this.landing = new ReactiveVar(null);
+  this.hallFloorId = new ReactiveVar(null);
   this.saved = new ReactiveVar([]);
   this.players = new ReactiveVar([]);
   this.floors = new ReactiveVar([]);
@@ -209,7 +212,7 @@ Template.roomView.onCreated(function () {
       this.position.set(arrival ? arrival.position : start());
       this.travelFailed.set(false);
       this.lift.set(null);
-      this.landing.set(null);
+      this.hallFloorId.set(null);
       this.zoom.set(false);
       let saved;
       try { saved = JSON.parse(localStorage.getItem(keyFor(b._id))); } catch {}
@@ -298,7 +301,7 @@ Template.roomView.onDestroyed(function () {
 });
 
 function currentFloor(t) {
-  return t.floors.get().find(f => f.id === t.landing.get()) ||
+  return t.floors.get().find(f => f.id === t.hallFloorId.get()) ||
     t.floors.get().find(f => f.rooms.some(r => r.id === t.boardId));
 }
 
@@ -308,7 +311,7 @@ function wallNumber() {
 }
 
 function currentRoomName() {
-  return instance().landing.get() !== null ? null : board()?.title;
+  return instance().hallFloorId.get() !== null ? null : board()?.title;
 }
 
 Template.roomClock.onCreated(function() {
@@ -344,7 +347,7 @@ Template.roomView.helpers({
   inHall() { return instance().hall.get() !== null; },
   openDoor(letter) {
     const t = instance();
-    return (t.opening.get() || doorway(t.position.get(), t.landing.get() !== null)) === letter;
+    return (t.opening.get() || doorway(t.position.get())) === letter;
   },
   hallRooms() {
     const t = instance();
@@ -364,7 +367,7 @@ Template.roomView.helpers({
     return [wallNumber(), currentRoomName(), workspace].filter(Boolean).join(' · ');
   },
   isCurrentRoom() {
-    return instance().landing.get() === null && this.id === board()?._id;
+    return instance().hallFloorId.get() === null && this.id === board()?._id;
   },
   floors() {
     const t = instance();
@@ -373,7 +376,6 @@ Template.roomView.helpers({
       ...f, current: f.id === current?.id, indent: 'padding-inline-start:min(20%,' + (8 + f.depth * 14) + 'px)',
     }));
   },
-  landing() { return instance().landing.get() !== null; },
   lift() { return instance().lift.get(); },
   zoom() { return instance().zoom.get(); },
   camera() {
@@ -384,14 +386,14 @@ Template.roomView.helpers({
   walls() {
     const t = instance();
     const b = board();
-    if (!b) return [];
+    if (!b || t.hallFloorId.get() !== null) return [];
     const views = boardViewMenuEntries(b, null, allowBoardView, Meteor.userId());
     const front = side(t.position.get().turn);
     return wallChoices(views, t.saved.get()).map(w => ({
       ...w, _id: String(w.index), number: w.index + 1, front: w.index === front,
-      title: t.landing.get() !== null ? currentFloor(t)?.title : b.title,
+      title: b.title,
       transform: 'transform:rotateY(' + -90 * w.index + 'deg) translateZ(-800px)',
-      screens: w.view && t.landing.get() === null ? [{
+      screens: w.view ? [{
         _id: JSON.stringify([b._id, w.view]), index: w.index, view: w.view,
         src: FlowRouter.path('board', { id: b._id, slug: b.slug || 'board' }),
       }] : [],
@@ -467,8 +469,7 @@ Template.roomView.events({
   'click .room-close'(e, t) { t.lift.set(null); },
   'click .room-floor-select'(e, t) {
     if (t.changingBoard) return;
-    leaveHall(t);
-    t.landing.set(this.id);
+    startHall(t, this.id);
     t.players.set([]);
     t.lift.set(null);
   },
