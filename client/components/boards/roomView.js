@@ -1,3 +1,4 @@
+import { roomDeviceClass } from '/client/lib/roomViewport';
 import { roomReloadBlocked, finishRoomLoad } from '/client/lib/roomReloadGuard';
 import { Tracker } from 'meteor/tracker';
 import { Template } from 'meteor/templating';
@@ -233,6 +234,7 @@ function otherViews() {
 }
 
 Template.roomView.helpers({
+  deviceClass() { return roomDeviceClass(navigator); },
   blocked() { return instance().blocked.get(); },
   otherViews,
 });

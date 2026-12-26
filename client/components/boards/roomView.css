@@ -4,13 +4,17 @@ html:has(.room-entry), body:has(.room-entry) {
   overscroll-behavior: none;
   overflow: clip;
 }
+body:has(.room-entry) {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+}
 /* Keep the header in normal flow, as in Swimlanes. A fixed body can
    leave a toolbar-sized gap on iPad when WebKit changes the visible
    viewport. Override the mobile shell too, regardless of CSS load order. */
-body:has(.room-entry),
-body.mobile-mode:has(.room-entry) {
+body:has(.room-entry.room-ipad) {
   position: relative;
-  height: 100dvh;
+  inset: auto;
 }
 body:has(.room-entry) #content { min-height: 0; }
 .board-wrapper .board-canvas:has(> .room-entry) {
