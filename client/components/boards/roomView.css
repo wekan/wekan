@@ -74,6 +74,11 @@
 }
 .room-shaft:hover .room-steel { box-shadow: inset 0 0 0 6px #74f2d4; }
 .room-steel span, .room-steel i { padding: 10px; background: #172f41; border-radius: 6px; font-size: 21px; max-width: 165px; overflow-wrap: anywhere; }
+.room-steel span {
+  white-space: normal; display: -webkit-box; -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4; overflow: hidden;
+}
+.room-board-name { color: #71f5a1; font-weight: bold; }
 .room-person {
   position: absolute; top: 124px; left: -90px; width: 180px; height: 206px;
   pointer-events: none; text-align: center;
@@ -126,6 +131,13 @@
 .room-pad [data-key="ArrowDown"] { grid-area: 3 / 2; }
 .room-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; }
 .room-nav button { flex: none; white-space: nowrap; }
+.room-tools .room-lift {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  max-width: min(100%, 340px); box-sizing: border-box;
+}
+.room-tools .room-lift i.fa { margin: 0; }
+.room-location { display: flex; gap: 5px; min-width: 0; }
+.room-location span { overflow: hidden; text-overflow: ellipsis; }
 .room-elevator-panel {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
   box-sizing: border-box; max-width: 96%; width: 560px; padding: 14px; border: 5px solid #abbac4;
@@ -149,6 +161,9 @@
 .room-floor-select b { border: 1px solid #e8bc67; color: #ffdc97; padding: 4px; min-width: 24px; border-radius: 50%; text-align: center; }
 .room-doors { display: flex; flex-wrap: wrap; gap: 5px; }
 .room-doors .room-door { max-width: 100%; padding: 6px 10px; font-size: 14px; background: #10273a; }
+.room-doors .room-door[aria-current=true] {
+  color: #71f5a1; background: #10273a; font-weight: bold;
+}
 @media (max-width: 480px) {
   .room-floor-select small, .room-floor-select i { display: none; }
 }

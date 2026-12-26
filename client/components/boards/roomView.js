@@ -207,8 +207,21 @@ function currentFloor(t) {
     t.floors.get().find(f => f.rooms.some(r => r.id === t.boardId));
 }
 
+function currentRoomName() {
+  return instance().landing.get() ? null : board()?.title;
+}
+
 Template.roomView.helpers({
+  currentRoomName,
   floor() { return currentFloor(instance()); },
+  locationLabel() {
+    const t = instance();
+    const workspace = currentFloor(t)?.title;
+    return [workspace, currentRoomName()].filter(Boolean).join(' · ');
+  },
+  isCurrentRoom() {
+    return !instance().landing.get() && this.id === board()?._id;
+  },
   floors() {
     const t = instance();
     const current = currentFloor(t);

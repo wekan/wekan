@@ -25,8 +25,8 @@ template(name="roomView")
                 button.room-preview.room-face(type="button" data-index=index)
                   strong {{_ 'no-results'}}
             if front
-              +roomElevator(letter="A" floor=floor)
-              +roomElevator(letter="B" floor=floor)
+              +roomElevator(letter="A" floor=floor roomName=currentRoomName)
+              +roomElevator(letter="B" floor=floor roomName=currentRoomName)
         each avatars
           .room-person(data-player=_id style=style class="{{#if walking}}walking{{/if}}")
             .room-name {{name}}
@@ -60,7 +60,13 @@ template(name="roomView")
               i.fa.fa-paper-plane
             if failed
               span(role="alert") {{_ 'error'}}
-        button.room-lift(type="button" data-lift="A" aria-label="{{_ 'allboards.workspaces'}}" title="{{_ 'allboards.workspaces'}}") ↕
+        button.room-lift(type="button" data-lift="A" title="{{locationLabel}}" aria-haspopup="dialog")
+          i.fa.fa-sort(aria-hidden="true")
+          span.room-location
+            span {{floor.title}}
+            if currentRoomName
+              |  ·
+              span.room-board-name {{currentRoomName}}
     if zoom
       button.room-zoom.room-back(type="button") ← 3D
     if lift
@@ -79,11 +85,13 @@ template(name="roomView")
                 small {{rooms.length}}
               .room-doors
                 each rooms
-                  button.room-door(type="button") {{title}}
+                  button.room-door(type="button" aria-current="{{isCurrentRoom}}") {{title}}
 
 template(name="roomElevator")
   button.room-lift.room-shaft(type="button" data-lift=letter aria-label="{{_ 'allboards.workspaces'}} {{letter}}")
     .room-sign ▲ {{letter}} · {{floor.number}} ▼
     .room-steel
-      span {{floor.title}}
+      span.room-workspace {{floor.title}}
+      if roomName
+        span.room-board-name {{roomName}}
       i.fa.fa-sort

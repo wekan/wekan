@@ -53,22 +53,45 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(page.locator('.is-front .room-trim strong')).toHaveText('Ylä');
     await expect(page.locator('.room-speech input')).toHaveValue('');
     const lift = page.locator('.room-nav .room-lift');
-    await expect(lift).toHaveText('↕');
-    await expect(lift).toHaveAccessibleName(/.+/);
+    await expect(lift.locator('i.fa-sort')).toBeVisible();
+    await expect(lift).toHaveAccessibleName('Yläkerta · Ylä');
+    const location = lift.locator('.room-location span');
+    const doorNames = page.locator('.room-steel .room-board-name');
+    await expect(location).toHaveText(['Yläkerta', 'Ylä']);
+    await expect(location.last()).toHaveCSS('color', 'rgb(113, 245, 161)');
+    await expect(location.first()).not.toHaveCSS('color', 'rgb(113, 245, 161)');
+    await expect(doorNames).toHaveText(['Ylä', 'Ylä']);
+    for (const shaft of await page.locator('.room-shaft').all()) {
+      const workspace = await shaft.locator('.room-workspace').boundingBox();
+      const name = await shaft.locator('.room-board-name').boundingBox();
+      expect(name.y).toBeGreaterThanOrEqual(workspace.y + workspace.height - 1);
+    }
     await expect(page.locator('.room-nav .room-door')).toHaveCount(0);
     await expect(frame.locator('.js-minicard').first()).toContainText('Upper card');
     await page.locator('.room-shaft[data-lift="A"]').click();
     await expect(page.locator('.room-floor[aria-current="true"]')).toContainText('Yläkerta');
     await expect(upper.locator('.room-door')).toHaveText(['Ylä']);
+    const activeBoard = page.locator('.room-door[aria-current="true"]');
+    await expect(activeBoard).toHaveText(['Ylä']);
+    await expect(activeBoard).toHaveCSS('color', 'rgb(113, 245, 161)');
     await lowerDoor.click();
     await expect(page).toHaveURL(new RegExp(board.boardId));
-    await expect(lift).toHaveText('↕');
+    await expect(location).toHaveText(['Alakerta', 'Ala']);
+    await expect(doorNames).toHaveText(['Ala', 'Ala']);
     await expect(page.locator('.room-nav .room-door')).toHaveCount(0);
     await expect(page.locator('.is-front .room-trim strong')).toHaveText('Ala');
     await expect(frame.locator('.js-minicard').first()).toContainText('Alpha Card');
     await lift.click();
     await expect(lower).toHaveAttribute('aria-current', 'true');
-    await expect(lowerDoor).toBeVisible();
+    await expect(activeBoard).toHaveText(['Ala']);
+    await expect(lowerDoor).toHaveCSS('color', 'rgb(113, 245, 161)');
+    await expect(upper.locator('.room-door')).not.toHaveCSS('color', 'rgb(113, 245, 161)');
+    await lower.getByRole('button', { name: longName }).click();
+    await expect(location).toHaveText(['Alakerta', longName]);
+    await expect(doorNames).toHaveText([longName, longName]);
+    await lift.click();
+    await expect(activeBoard).toHaveText([longName]);
+    await expect(lowerDoor).not.toHaveCSS('color', 'rgb(113, 245, 161)');
   } finally { db.cleanup({ boardIds: [other.boardId, extra.boardId] }); }
 });
 
