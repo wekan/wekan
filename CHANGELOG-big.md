@@ -101,9 +101,19 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** Players in the 3D board view stand out against the wooden
-floor with black outlines and shoes that match their shirts.
+floor with black outlines and shoes that match their shirts. Walking
+down a corridor now brings the entire scene closer with each step.
 
-This release improves player visibility in 3D:
+This release improves player visibility and walking in 3D:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4723fc03c0">Walk through the whole 3D corridor</a>. Thanks to xet7 !</summary>
+
+The corridor grows with the number of door pairs. The floor, ceiling,
+walls, doors and elevators share one camera movement. Windows and their
+furnishings keep their positions relative to the doors.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/4ce72aa217">Frame avatar faces above the 3D shirt</a>. Thanks to xet7 !</summary>

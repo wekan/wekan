@@ -8,7 +8,8 @@ make changes there.
 # Upcoming WeKan ® release
 
 Players in the 3D board view stand out against the wooden
-floor with black outlines and shoes that match their shirts.
+floor with black outlines and shoes that match their shirts. Walking
+down a corridor now brings the entire scene closer with each step.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
