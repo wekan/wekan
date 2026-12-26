@@ -98,6 +98,22 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** **Scheduled rules** set for a time that the clocks skip
+now run once in the first minute after the clocks move forward.
+
+This release fixes scheduled rules:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b39ec1b68d">Run rules skipped by a forward clock change</a>. Thanks to liywjl and xet7 !</summary>
+
+When the server clock jumps from 01:59 to 03:00, a daily rule set
+for 02:30 runs at 03:00 that day. It returns to 02:30 the next day.
+UTC cron schedules keep their usual times.
+
+</details>
+
 # v13.95 2026-12-26 WeKan ® release
 
 **In short:** Scheduled **board actions** now run once per trigger, and

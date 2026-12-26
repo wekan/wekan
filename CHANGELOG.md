@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+**Scheduled rules** set for a time that the clocks skip
+now run once in the first minute after the clocks move forward.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.95 2026-12-26 WeKan ® release
 
 Scheduled **board actions** now run once per trigger, and
