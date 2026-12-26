@@ -103,7 +103,7 @@
     "htmlparser2": "^12.0.0",
     "i18next": "^27.2.13",
     "i18next-sprintf-postprocessor": "^0.2.2",
-    "imapflow": "2.12.2",
+    "imapflow": "2.15.2",
     "isomorphic-git": "1.45.7",
     "jquery": "^4.1.0",
     "jquery-ui": "^1.14.2",
