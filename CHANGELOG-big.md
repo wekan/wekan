@@ -273,6 +273,15 @@ row first. Browser tests cover both selected and unselected rows.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6271d5ae61">Use the full available height for bookmarks on Starred Items</a>. Thanks to xet7.</summary>
+
+Long bookmark lists now reach the bottom of the window and scroll with
+the page. Search stays visible as the page loads more rows. Browser tests
+check the bottom edge after resizing and scrolling to the last bookmark.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.92 2026-12-25 WeKan ® release
