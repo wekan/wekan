@@ -104,6 +104,13 @@ body:has(.room-entry) #content { min-height: 0; }
   overflow: auto; overscroll-behavior: contain; text-align: start;
   color: var(--wekan-text, #333); font: 14px/1.35 sans-serif;
 }
+/* FullCalendar 5 sets inline widths from getBoundingClientRect(), which
+   includes the camera projection. Use the local scroller width instead so
+   a turn or a redraw cannot apply the 3D scale a second time. */
+.room-screen .calendar-view .fc :is(.fc-col-header, .fc-daygrid-body, .fc-timegrid-body),
+.room-screen .calendar-view .fc :is(.fc-daygrid-body, .fc-timegrid-slots, .fc-timegrid-cols) > table {
+  width: 100% !important;
+}
 .room-stage .room-preview {
   width: 100%; height: calc(100% - 64px); background: #146070; font-size: 28px; overflow: hidden;
 }

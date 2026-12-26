@@ -767,3 +767,36 @@ test('corridor door colours and images follow each destination board', async ({ 
     db.cleanup({ boardIds: boards });
   }
 });
+
+test('3D calendar width follows the wall after turns, navigation and resizing', async ({ boardPage: page }) => {
+  await page.setViewportSize({ width: 1180, height: 664 });
+  await selectBoardView(page, '.js-open-3d-view');
+  await page.locator('.room-pad [data-key="ArrowRight"]').click();
+  const screen = page.locator('.is-front .room-screen');
+  const calendar = screen.locator('.fc');
+  const checkWidth = async (grid = '.fc-daygrid-body') => {
+    await expect(calendar.locator(grid).first()).toBeVisible();
+    await expect.poll(() => screen.evaluate((el, selector) => {
+      const nodes = el.querySelectorAll('.fc-col-header, ' + selector + ', ' + selector + ' table');
+      return Math.min(...Array.from(nodes, node => node.offsetWidth / el.clientWidth));
+    }, grid), { timeout: 5000 }).toBeGreaterThan(0.95);
+  };
+  await checkWidth();
+  const title = calendar.locator('.fc-toolbar-title');
+  const month = await title.innerText();
+  await calendar.locator('.fc-next-button').click();
+  await expect(title).not.toHaveText(month);
+  await checkWidth();
+  await calendar.locator('.fc-timeGridWeek-button').click();
+  await checkWidth('.fc-timegrid-body');
+  await calendar.locator('.fc-dayGridMonth-button').click();
+  await page.setViewportSize({ width: 820, height: 1024 });
+  await checkWidth();
+  await page.locator('.is-front .room-zoom').click();
+  await checkWidth();
+  await page.locator('.room-back').click();
+  await checkWidth();
+  await page.locator('.is-front .room-choice').selectOption('board-view-multiboard-cal');
+  await expect(screen.locator('.multiboard-calendar-view')).toBeVisible();
+  await checkWidth();
+});
