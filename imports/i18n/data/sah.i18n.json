@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Кээмэй / Цикл кэмэ",
   "board-view-map": "Хаарта",
   "board-view-geographic-map": "Хаарта · Сир",
+  "room-load-failed": "3D — Бу дуосканы хачайдыыр кыаллыбата.",
+  "room-retry": "Хат тургут (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Хаарта · Сир · Карточкалар · Эннинэн долгун / Устунан долгун · Суол · OpenFreeMap",
   "geo-route": "Суол",

@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "அளவு / சுழற்சி நேரம்",
   "board-view-map": "வரைபடம்",
   "board-view-geographic-map": "வரைபடம் · இடம்",
+  "room-load-failed": "3D — இந்தப் பலகையை ஏற்ற முடியவில்லை.",
+  "room-retry": "மீண்டும் முயற்சிக்கவும் (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "வரைபடம் · இடம் · அட்டைகள் · அட்சரேகை / தீர்க்கரேகை · வழித்தடம் · OpenFreeMap",
   "geo-route": "வழித்தடம்",

@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Dimenzione / Tiempo 'e ciclo",
   "board-view-map": "Mappa",
   "board-view-geographic-map": "Mappa · Posizzione",
+  "room-load-failed": "3D — Chesta tavula nun s'è pututa carrecà.",
+  "room-retry": "Ripruova (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mappa · Posizzione · Carte · Latitudine / Longitudine · Percurzo · OpenFreeMap",
   "geo-route": "Percurzo",

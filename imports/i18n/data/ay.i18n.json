@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "jachʼa tupu / Muyu pacha",
   "board-view-map": "Uraqi jamuqa",
   "board-view-geographic-map": "Uraqi jamuqa · Kawkhankasa",
+  "room-load-failed": "3D — Aka pirqax janiw apsuskaspati.",
+  "room-retry": "Mayampi yant'am (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Uraqi jamuqa · Kawkhankasa · Kartanaka · Latitud / Longitud · Thakhi · OpenFreeMap",
   "geo-route": "Thakhi",

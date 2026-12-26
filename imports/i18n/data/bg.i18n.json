@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Величина / Време на цикъл",
   "board-view-map": "Карта",
   "board-view-geographic-map": "Карта · Местоположение",
+  "room-load-failed": "3D — Това табло не можа да бъде заредено.",
+  "room-retry": "Опитайте отново (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Карта · Местоположение · Карти · Географска ширина / Географска дължина · Маршрут · OpenFreeMap",
   "geo-route": "Маршрут",

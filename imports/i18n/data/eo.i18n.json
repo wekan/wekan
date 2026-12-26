@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Grando / Cikla tempo",
   "board-view-map": "Mapo",
   "board-view-geographic-map": "Mapo · Loko",
+  "room-load-failed": "3D — Ĉi tiu tabulo ne povis esti ŝargita.",
+  "room-retry": "Reprovi (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapo · Loko · Kartoj · Latitudo / Longitudo · Itinero · OpenFreeMap",
   "geo-route": "Itinero",

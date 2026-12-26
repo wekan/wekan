@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "چوڭلۇقى / دەۋر ۋاقتى",
   "board-view-map": "خەرىتە",
   "board-view-geographic-map": "خەرىتە · ئورۇن",
+  "room-load-failed": "3D — بۇ تاختىنى يۈكلىگىلى بولمىدى.",
+  "room-retry": "قايتا سىناڭ (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "خەرىتە · ئورۇن · كارتا · كەڭلىك دائىرىسى / ئۇزۇنلۇق دائىرىسى · يول · OpenFreeMap",
   "geo-route": "يول",

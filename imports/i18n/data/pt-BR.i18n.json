@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Tamanho / Tempo de ciclo",
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa geográfico",
+  "room-load-failed": "Não foi possível carregar a vista 3D.",
+  "room-retry": "Tentar recarregar a vista 3D mesmo assim",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa geográfico · Cartões · Latitude geográfica / Longitude geográfica · Rota · OpenFreeMap",
   "geo-route": "Rota",

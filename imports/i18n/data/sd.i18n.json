@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "ماپ / چڪر جو وقت",
   "board-view-map": "نقشو",
   "board-view-geographic-map": "نقشو · جڳهه",
+  "room-load-failed": "3D — هي بورڊ لوڊ نه ٿي سگهيو.",
+  "room-retry": "ٻيهر ڪوشش ڪريو (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "نقشو · جڳهه · ڪارڊ · ويڪرائي ڦاڪ / ڊگهائي ڦاڪ · رستو · OpenFreeMap",
   "geo-route": "رستو",

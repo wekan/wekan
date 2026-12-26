@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Ölçegi / Sikl wagty",
   "board-view-map": "Karta",
   "board-view-geographic-map": "Karta · Ýerleşiş",
+  "room-load-failed": "3D — Bu geňeşi ýükläp bolmady.",
+  "room-retry": "Gaýtadan synanyş (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Karta · Ýerleşiş · Kartlar · Giňişlik / Uzynlyk · Ugur · OpenFreeMap",
   "geo-route": "Ugur",

@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "आकार / चक्र वेळ",
   "board-view-map": "नकाशा",
   "board-view-geographic-map": "नकाशा · स्थान",
+  "room-load-failed": "3D — हा फलक लोड होऊ शकला नाही.",
+  "room-retry": "पुन्हा प्रयत्न करा (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "नकाशा · स्थान · कार्डे · अक्षांश / रेखांश · मार्ग · OpenFreeMap",
   "geo-route": "मार्ग",

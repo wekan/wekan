@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Angissuseq / Ataavartitsinermi piffissaq",
   "board-view-map": "Nunap assinga",
   "board-view-geographic-map": "Nunap assinga · Sumiiffik",
+  "room-load-failed": "3D — Ilisarnaat una ammarneqarsinnaanngilaq.",
+  "room-retry": "Misileqqiguk (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Nunap assinga · Sumiiffik · Kortsit · Avannamut kujammulluunniit inissisimaffik / Kangimut kitaanulluunniit inissisimaffik · Aqqut · OpenFreeMap",
   "geo-route": "Aqqut",

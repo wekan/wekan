@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "حجم / وقت الدورة",
   "board-view-map": "الخريطة",
   "board-view-geographic-map": "الخريطة · الموقع",
+  "room-load-failed": "3D — ما قدرناش نحمّلو هاد اللوحة.",
+  "room-retry": "عاود حاول (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "الخريطة · الموقع · بطاقات · خط العرض / خط الطول · الطريق · OpenFreeMap",
   "geo-route": "الطريق",

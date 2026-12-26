@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Хэмжээ / Мөчлөгийн хугацаа",
   "board-view-map": "Газрын зураг",
   "board-view-geographic-map": "Газрын зураг · Байршил",
+  "room-load-failed": "3D — Энэ самбарыг ачаалж чадсангүй.",
+  "room-retry": "Дахин оролдох (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Газрын зураг · Байршил · Картууд · Өргөрөг / Уртраг · Чиглэл · OpenFreeMap",
   "geo-route": "Чиглэл",

@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Levu / Gauna ni icatau",
   "board-view-map": "Mape",
   "board-view-geographic-map": "Mape · Vanua",
+  "room-load-failed": "3D — E sega ni rawa ni vakacurumi na vola oqo.",
+  "room-retry": "Tovolea tale (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mape · Vanua · Kadi · iVakarau ni vualiku se ceva / iVakarau ni tokalau se ra · Sala · OpenFreeMap",
   "geo-route": "Sala",

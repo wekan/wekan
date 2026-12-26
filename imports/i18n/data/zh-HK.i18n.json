@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "大小 / 週期時間",
   "board-view-map": "地圖",
   "board-view-geographic-map": "地理地圖",
+  "room-load-failed": "3D — 無法載入此看板。",
+  "room-retry": "重試 (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "地理地圖 · 卡片 · 緯度 / 經度 · 路線 · OpenFreeMap",
   "geo-route": "路線",

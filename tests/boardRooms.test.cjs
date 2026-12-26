@@ -120,3 +120,31 @@ test('3D is on by default and respects the instance, profile and board controls'
   assert.ok(isBoardViewAvailable(features, {}, view));
   assert.notEqual(resolveBoardView({ boardViewSettings: { [view]: { showOnPrivate: false } } }, view), view);
 });
+
+test('rapid reloads block only that tab and board, expire, and tolerate unavailable storage', () => {
+  const { roomReloadBlocked, WINDOW_MS } = require('../client/lib/roomReloadGuard');
+  const data = new Map();
+  const storage = { getItem: id => data.get(id), setItem: (id, value) => data.set(id, value) };
+  for (const id of [1, 1, 1, 2, 3]) assert.equal(roomReloadBlocked(storage, 'a', id, id), false);
+  assert.equal(roomReloadBlocked(storage, 'a', 4, 4), true);
+  assert.equal(roomReloadBlocked(storage, 'b', 4, 4), false);
+  assert.equal(roomReloadBlocked(storage, 'a', 5, WINDOW_MS + 5), false);
+  assert.equal(roomReloadBlocked(storage, 'a', 5, WINDOW_MS + 6, true), true);
+  assert.equal(roomReloadBlocked(storage, 'a', 6, WINDOW_MS + 7), true);
+  assert.equal(roomReloadBlocked(undefined, 'a', 6, 8), false);
+  data.set('a', 'broken JSON');
+  assert.equal(roomReloadBlocked(storage, 'a', 6, 9), false);
+});
+
+test('all locales include the 3D recovery message and retry button with matching placeholders', () => {
+  const root = require('node:path').join(__dirname, '../imports/i18n/data');
+  const english = require('../imports/i18n/data/en.i18n.json');
+  const tokens = value => (value.match(/__[^\s]+?__|%(?:\d+\$)?[a-z]/gi) || []).sort();
+  for (const file of fs.readdirSync(root).filter(name => name.endsWith('.i18n.json'))) {
+    const locale = JSON.parse(fs.readFileSync(root + '/' + file, 'utf8'));
+    for (const key of ['room-load-failed', 'room-retry']) {
+      assert.ok(locale[key]?.includes('3D'), file + ' ' + key);
+      assert.deepEqual(tokens(locale[key]), tokens(english[key]), file + ' ' + key);
+    }
+  }
+});

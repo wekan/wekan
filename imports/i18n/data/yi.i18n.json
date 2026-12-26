@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "גרייס / ציקל צײַט",
   "board-view-map": "מאַפּע",
   "board-view-geographic-map": "מאַפּע · אָרט",
+  "room-load-failed": "3D — דער ברעט האָט ניט געקענט געלאָדן ווערן.",
+  "room-retry": "פּרוּווט נאָכאַמאָל (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "מאַפּע · אָרט · קאַרדס · ברייטגראַד / לענגגראַד · מאַרשרוט · OpenFreeMap",
   "geo-route": "מאַרשרוט",

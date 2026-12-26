@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Llamk'ay kaqpa hatun kaynin, muyuy pachawan tupachisqa",
   "board-view-map": "Allpa siqi",
   "board-view-geographic-map": "Allpa siqi · Tiyay",
+  "room-load-failed": "3D — Kay pirqaqa manam kargakuyta atirqanchu.",
+  "room-retry": "Yapamanta malliy (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Allpa siqi · Tiyay · Kartakuna · Latitud (chiru siq'i) / Longitud (suni siq'i) · Ñan · OpenFreeMap",
   "geo-route": "Ñan",

@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Velikost / Doba cyklu",
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Zeměpisná mapa",
+  "room-load-failed": "3D — Tuto tabli se nepodařilo načíst.",
+  "room-retry": "Zkusit znovu (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Zeměpisná mapa · Karty · Zeměpisná šířka / Zeměpisná délka · Trasa · OpenFreeMap",
   "geo-route": "Trasa",

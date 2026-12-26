@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Gretot / Tim zikla",
   "board-view-map": "Kaed",
   "board-view-geographic-map": "Kaed · Topäd",
+  "room-load-failed": "3D — Tab at no peloadon.",
+  "room-retry": "Steifülolöd dönu (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Kaed · Topäd · Kads · Bredom / Lunom · Veg · OpenFreeMap",
   "geo-route": "Veg",

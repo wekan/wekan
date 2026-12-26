@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Ukuru hwebasa zvichienzaniswa nenguva yekuripedza",
   "board-view-map": "Mepu",
   "board-view-geographic-map": "Mepu · Nzvimbo",
+  "room-load-failed": "3D — Bhodhi iyi haina kukwanisa kuvhurwa.",
+  "room-retry": "Edzazve (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mepu · Nzvimbo · Makadhi · Latitudo / Longitudo · Nzira · OpenFreeMap",
   "geo-route": "Nzira",

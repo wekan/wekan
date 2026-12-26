@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Størrelse / Cyklustid",
   "board-view-map": "Kort",
   "board-view-geographic-map": "Geografisk kort",
+  "room-load-failed": "3D-visningen kunne ikke indlæses.",
+  "room-retry": "Prøv alligevel at genindlæse 3D-visningen",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Geografisk kort · Kort · Breddegrad / Længdegrad · Rute · OpenFreeMap",
   "geo-route": "Rute",

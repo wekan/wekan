@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "크기 / 사이클 타임",
   "board-view-map": "지도",
   "board-view-geographic-map": "지리 지도",
+  "room-load-failed": "3D — 이 보드를 불러올 수 없습니다.",
+  "room-retry": "다시 시도 (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "지리 지도 · 카드 · 위도 / 경도 · 경로 · OpenFreeMap",
   "geo-route": "경로",

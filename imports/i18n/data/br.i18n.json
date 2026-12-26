@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Ment / Amzer kelc'h",
   "board-view-map": "Kartenn lec'hiañ",
   "board-view-geographic-map": "Kartenn lec'hiañ · Lec'hiadur",
+  "room-load-failed": "3D — N'eus ket bet gallet kargañ an daolenn-mañ.",
+  "room-retry": "Klask en-dro (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Kartenn lec'hiañ · Lec'hiadur · Kartennoù · Ledred / Hedred · Hent · OpenFreeMap",
   "geo-route": "Hent",

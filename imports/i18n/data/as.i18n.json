@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "আকাৰ / চক্ৰ সময়",
   "board-view-map": "মানচিত্ৰ",
   "board-view-geographic-map": "মানচিত্ৰ · অৱস্থান",
+  "room-load-failed": "3D — এই ব'ৰ্ডখন ল'ড কৰিব পৰা নগ'ল।",
+  "room-retry": "পুনৰ চেষ্টা কৰক (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "মানচিত্ৰ · অৱস্থান · কাৰ্ডসমূহ · অক্ষাংশ / দ্ৰাঘিমাংশ · পথ · OpenFreeMap",
   "geo-route": "পথ",

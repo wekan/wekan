@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Tehtävän koko ja läpimenoaika",
   "board-view-map": "Kartta",
   "board-view-geographic-map": "Maantieteellinen kartta",
+  "room-load-failed": "3D-näkymää ei voitu ladata.",
+  "room-retry": "Yritä silti ladata 3D-näkymä uudelleen",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Näytä korttien sijainnit ja reitit. Näkymä lataa karttapohjan OpenFreeMapista tai valitusta palvelusta. Valinnaiset osoitehaut ja reittilaskenta lähettävät osoitteita tai koordinaatteja openrouteservice-palveluun.",
   "geo-route": "Reitti",

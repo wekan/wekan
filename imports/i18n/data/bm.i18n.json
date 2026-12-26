@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Bonya / Waati kabakoro",
   "board-view-map": "Dugu ja",
   "board-view-geographic-map": "Dugu ja · Yɔrɔ",
+  "room-load-failed": "3D — Walan in ma se ka doni.",
+  "room-retry": "A lajɛ kokura (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Dugu ja · Yɔrɔ · Kartiw · Yɔrɔ janfɛ hakɛ / Yɔrɔ kɔrɔfɛ hakɛ · Sira · OpenFreeMap",
   "geo-route": "Sira",

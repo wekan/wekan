@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Meud na h-obrach an coimeas ri ùine cuairte",
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Àite",
+  "room-load-failed": "3D — Cha b' urrainn dhuinn am bòrd seo a luchdadh.",
+  "room-retry": "Feuch a-rithist (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa · Àite · Cairtean · Domhan-leud / Domhan-fhad · Slighe · OpenFreeMap",
   "geo-route": "Slighe",

@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Oosuwaa issibaa gitatettaanne doomettaappe polettiyo wodiyaa",
   "board-view-map": "Sa'aa misiliya",
   "board-view-geographic-map": "Sa'aa misiliya · Bessaa",
+  "room-load-failed": "3D — Ha bookkiyaa dumbbanaw dandda'ibeenna.",
+  "room-retry": "Zaari paacca (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Sa'aa misiliya · Bessaa · Kaardiyata · Laatitiyuudiyaa / Longgitiyuudiyaa · Ogiyaa · OpenFreeMap",
   "geo-route": "Ogiyaa",

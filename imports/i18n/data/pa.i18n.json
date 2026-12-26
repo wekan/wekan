@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "ਆਕਾਰ / ਚੱਕਰ ਸਮਾਂ",
   "board-view-map": "ਨਕਸ਼ਾ",
   "board-view-geographic-map": "ਨਕਸ਼ਾ · ਟਿਕਾਣਾ",
+  "room-load-failed": "3D — ਇਹ ਬੋਰਡ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕਿਆ।",
+  "room-retry": "ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "ਨਕਸ਼ਾ · ਟਿਕਾਣਾ · ਕਾਰਡ · ਅਕਸ਼ਾਂਸ਼ / ਦੇਸ਼ਾਂਤਰ · ਰਸਤਾ · OpenFreeMap",
   "geo-route": "ਰਸਤਾ",

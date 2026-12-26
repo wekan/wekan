@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "आकार / चक्र समय",
   "board-view-map": "नक्शा",
   "board-view-geographic-map": "भौगोलिक मानचित्र",
+  "room-load-failed": "3D — यह बोर्ड लोड नहीं हो सका।",
+  "room-retry": "फिर प्रयास करें (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "भौगोलिक मानचित्र · कार्ड्स · अक्षांश / देशांतर · मार्ग · OpenFreeMap",
   "geo-route": "मार्ग",

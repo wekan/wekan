@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Mooadys / Traa yn chylch",
   "board-view-map": "Caslys-çheerey",
   "board-view-geographic-map": "Caslys-çheerey · Boayl",
+  "room-load-failed": "3D — Cha dod y boayrd shoh ve lughtit.",
+  "room-retry": "Prow reesht (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Caslys-çheerey · Boayl · Kaartyn · Lheead cruinney / Liurid cruinney · Raad · OpenFreeMap",
   "geo-route": "Raad",

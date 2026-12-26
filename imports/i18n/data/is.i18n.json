@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Stærð / Lotutími",
   "board-view-map": "Kort",
   "board-view-geographic-map": "Kort · Staðsetning",
+  "room-load-failed": "3D — Ekki tókst að hlaða þessari töflu.",
+  "room-retry": "Reyna aftur (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Kort · Staðsetning · Spjöld · Breiddargráða / Lengdargráða · Leið · OpenFreeMap",
   "geo-route": "Leið",

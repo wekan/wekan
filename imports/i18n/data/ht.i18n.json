@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Gwosè eleman travay parapò ak tan sik",
   "board-view-map": "Plan",
   "board-view-geographic-map": "Plan · Kote",
+  "room-load-failed": "3D — Tablo sa a pa t ka chaje.",
+  "room-retry": "Eseye ankò (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Plan · Kote · Kat yo · Latitid / Lonjitid · Wout · OpenFreeMap",
   "geo-route": "Wout",

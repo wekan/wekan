@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Saiz / Masa Kitaran",
   "board-view-map": "Peta",
   "board-view-geographic-map": "Peta · Lokasi",
+  "room-load-failed": "3D — Papan ini tidak dapat dimuatkan.",
+  "room-retry": "Cuba lagi (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Peta · Lokasi · Kad · Latitud / Longitud · Laluan · OpenFreeMap",
   "geo-route": "Laluan",

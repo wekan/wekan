@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Girma / Lokacin Zagaye",
   "board-view-map": "Taswira",
   "board-view-geographic-map": "Taswira · Wuri",
+  "room-load-failed": "3D — Ba a iya loda wannan allo ba.",
+  "room-retry": "Sake gwadawa (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Taswira · Wuri · Katunan · Layin faɗi / Layin tsawo · Hanya · OpenFreeMap",
   "geo-route": "Hanya",

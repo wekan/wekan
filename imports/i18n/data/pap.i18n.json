@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Tamaño / Tempu di siklo",
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Ubicashon",
+  "room-load-failed": "3D — No por a karga e tabla aki.",
+  "room-retry": "Purba di nobo (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa · Ubicashon · Karchinan · Latitud / Longitud · Ruta · OpenFreeMap",
   "geo-route": "Ruta",

@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Rozmiar / Czas cyklu",
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa geograficzna",
+  "room-load-failed": "Nie udało się wczytać widoku 3D.",
+  "room-retry": "Mimo to spróbuj ponownie wczytać widok 3D",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa geograficzna · Karty · Szerokość geograficzna / Długość geograficzna · Trasa · OpenFreeMap",
   "geo-route": "Trasa",

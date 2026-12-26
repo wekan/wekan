@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Veličina radne stavke i vrijeme ciklusa",
   "board-view-map": "Karta",
   "board-view-geographic-map": "Karta · Lokacija",
+  "room-load-failed": "3D — Ova ploča nije se mogla učitati.",
+  "room-retry": "Pokušaj ponovno (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Karta · Lokacija · Kartice · Zemljopisna širina / Zemljopisna dužina · Ruta · OpenFreeMap",
   "geo-route": "Ruta",

@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Omvang van werkitems t.o.v. doorlooptijd",
   "board-view-map": "Plattegrond",
   "board-view-geographic-map": "Plattegrond · Locatie",
+  "room-load-failed": "3D — Da bord kon nie geladen worden.",
+  "room-retry": "Opnieuw proberen (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Plattegrond · Locatie · Kaarten · Breedtegraad / Lengtegraad · Strade · OpenFreeMap",
   "geo-route": "Strade",

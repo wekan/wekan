@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "ಗಾತ್ರ / ಚಕ್ರ ಸಮಯ",
   "board-view-map": "ನಕ್ಷೆ",
   "board-view-geographic-map": "ನಕ್ಷೆ · ಸ್ಥಳ",
+  "room-load-failed": "3D — ಈ ಫಲಕವನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
+  "room-retry": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "ನಕ್ಷೆ · ಸ್ಥಳ · ಕಾರ್ಡ್‌ಗಳು · ಅಕ್ಷಾಂಶ / ರೇಖಾಂಶ · ಮಾರ್ಗ · OpenFreeMap",
   "geo-route": "ಮಾರ್ಗ",

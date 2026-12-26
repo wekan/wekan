@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Gréisst vum Element par rapport zur Zyklusdauer",
   "board-view-map": "Kaartesiicht",
   "board-view-geographic-map": "Kaartesiicht · Standuert",
+  "room-load-failed": "3D — Dëst Board konnt net geluede ginn.",
+  "room-retry": "Nach eng Kéier probéieren (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Kaartesiicht · Standuert · Kaarten · Breedegrad / Längegrad · Streck · OpenFreeMap",
   "geo-route": "Streck",

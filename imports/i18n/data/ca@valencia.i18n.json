@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Mida / Temps de cicle",
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Ubicació",
+  "room-load-failed": "3D — No s'ha pogut carregar este tauler.",
+  "room-retry": "Torna-ho a provar (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa · Ubicació · Fitxes · Latitud / Longitud · Ruta · OpenFreeMap",
   "geo-route": "Ruta",

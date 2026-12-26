@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Laki / Oras ng Siklo",
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Lokasyon",
+  "room-load-failed": "3D — Hindi ma-load ang pisarang ito.",
+  "room-retry": "Subukang muli (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa · Lokasyon · Mga kard · Latitud / Longhitud · Ruta · OpenFreeMap",
   "geo-route": "Ruta",

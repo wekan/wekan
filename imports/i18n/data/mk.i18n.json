@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Величина / Времетраење на циклус",
   "board-view-map": "Мапа",
   "board-view-geographic-map": "Мапа · Локација",
+  "room-load-failed": "3D — Ова табло не можеше да се вчита.",
+  "room-retry": "Обиди се повторно (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Мапа · Локација · Картички · Географска ширина / Географска должина · Рута · OpenFreeMap",
   "geo-route": "Рута",

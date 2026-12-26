@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Өлшемі / Цикл уақыты",
   "board-view-map": "Карта",
   "board-view-geographic-map": "Карта · Орын",
+  "room-load-failed": "3D — Бұл тақтаны жүктеу мүмкін болмады.",
+  "room-retry": "Қайталап көру (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Карта · Орын · Карточкалар · Ендік / Бойлық · Бағыт · OpenFreeMap",
   "geo-route": "Бағыт",

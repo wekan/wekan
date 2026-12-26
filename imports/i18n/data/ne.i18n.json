@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "आकार / चक्र समय",
   "board-view-map": "नक्सा",
   "board-view-geographic-map": "नक्सा · स्थान",
+  "room-load-failed": "3D — यो बोर्ड लोड गर्न सकिएन।",
+  "room-retry": "फेरि प्रयास गर्नुहोस् (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "नक्सा · स्थान · कार्डहरू · अक्षांश / देशान्तर · मार्ग · OpenFreeMap",
   "geo-route": "मार्ग",

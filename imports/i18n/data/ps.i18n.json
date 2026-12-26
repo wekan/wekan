@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "حجم / دورې وخت",
   "board-view-map": "نقشه",
   "board-view-geographic-map": "نقشه · ځای",
+  "room-load-failed": "3D — دا تخته پورته نه شوه.",
+  "room-retry": "بيا هڅه وکړئ (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "نقشه · ځای · کارتونه · عرض البلد / طول البلد · لاره · OpenFreeMap",
   "geo-route": "لاره",

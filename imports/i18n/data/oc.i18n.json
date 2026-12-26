@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Talha / Temps de cicle",
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Emplaçament",
+  "room-load-failed": "3D — Aqueste tablèu se pòt pas cargar.",
+  "room-retry": "Tornar ensajar (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa · Emplaçament · Cartas · Latitud / Longitud · Itinerari · OpenFreeMap",
   "geo-route": "Itinerari",

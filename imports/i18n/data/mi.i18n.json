@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Rahinga / Wā huringa",
   "board-view-map": "Mahere",
   "board-view-geographic-map": "Mahere · Tauwāhi",
+  "room-load-failed": "3D — Kāore i taea te uta i tēnei papa.",
+  "room-retry": "Whakamātau anō (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mahere · Tauwāhi · Ngā kāri · Ahopae / Ahopou · Ara · OpenFreeMap",
   "geo-route": "Ara",

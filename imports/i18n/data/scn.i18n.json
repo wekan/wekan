@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Dimensione / Tempu di ciclu",
   "board-view-map": "Mappa giugràfica",
   "board-view-geographic-map": "Mappa giugràfica · Posizzzioni",
+  "room-load-failed": "3D — Chista tàvula nun si potti caricari.",
+  "room-retry": "Prova arrè (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mappa giugràfica · Posizzzioni · Carti · Latitùdini / Longitùdini · Pircursu · OpenFreeMap",
   "geo-route": "Pircursu",

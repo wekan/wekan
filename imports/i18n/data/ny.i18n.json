@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Kukula / Nthawi ya kuzungulira",
   "board-view-map": "Mapu",
   "board-view-geographic-map": "Mapu · Malo",
+  "room-load-failed": "3D — Bolodi ili silinathe kutsegulidwa.",
+  "room-retry": "Yesaninso (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapu · Malo · Makhadi · Mulingo wa kumpoto kapena kumwera / Mulingo wa kum'mawa kapena kumadzulo · Njira · OpenFreeMap",
   "geo-route": "Njira",

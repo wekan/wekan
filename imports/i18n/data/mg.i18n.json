@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Haben’ny asa ampitahaina amin’ny faharetan’ny tsingerina",
   "board-view-map": "Sarintany",
   "board-view-geographic-map": "Sarintany · Toerana",
+  "room-load-failed": "3D — Tsy azo nalaina ity solaitra ity.",
+  "room-retry": "Andramo indray (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Sarintany · Toerana · Karatra · Mponina avaratra-atsimo / Mponina atsinanana-andrefana · Lalana · OpenFreeMap",
   "geo-route": "Lalana",

@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Ukubwa / Muda wa Mzunguko",
   "board-view-map": "Ramani",
   "board-view-geographic-map": "Ramani · Mahali",
+  "room-load-failed": "3D — Bodi hii haikuweza kupakiwa.",
+  "room-retry": "Jaribu tena (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Ramani · Mahali · Kadi · Latitudo / Longitudo · Njia · OpenFreeMap",
   "geo-route": "Njia",

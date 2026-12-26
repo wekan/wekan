@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Miara elementu robòtë a czas cëklu",
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Lokalizacëjô",
+  "room-load-failed": "3D — Ti tôfle nie szło wczëtac.",
+  "room-retry": "Spróbùjë znowa (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa · Lokalizacëjô · Kôrtë · Szérzô geògraficznô / Długòsc geògrafnô · Trasa · OpenFreeMap",
   "geo-route": "Trasa",

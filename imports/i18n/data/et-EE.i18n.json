@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Suurus / Tsükli aeg",
   "board-view-map": "Kaart",
   "board-view-geographic-map": "Geograafiline kaart",
+  "room-load-failed": "3D — Seda tahvlit ei õnnestunud laadida.",
+  "room-retry": "Proovi uuesti (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Geograafiline kaart · Kaardid · Laiuskraad / Pikkuskraad · Marsruut · OpenFreeMap",
   "geo-route": "Marsruut",

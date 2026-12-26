@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Bukhulu / Sikhatsi somjikelezo",
   "board-view-map": "Libalave",
   "board-view-geographic-map": "Libalave · Indzawo",
+  "room-load-failed": "3D — Lelibhodi alikhonanga kulayishwa.",
+  "room-retry": "Yetama futsi (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Libalave · Indzawo · Emakhadi · Bubanti / Budze · Indlela · OpenFreeMap",
   "geo-route": "Indlela",

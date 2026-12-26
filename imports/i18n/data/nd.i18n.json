@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Ubukhulu / Nguva yeMazano",
   "board-view-map": "Imephu",
   "board-view-geographic-map": "Imephu · Indawo",
+  "room-load-failed": "3D — Leli bhodi alikwazanga ukulayishwa.",
+  "room-retry": "Zama futhi (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Imephu · Indawo · Amakhadi · I-latitude / I-longitude · Indlela · OpenFreeMap",
   "geo-route": "Indlela",

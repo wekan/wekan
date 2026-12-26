@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Hajmi / Sikl vaqti",
   "board-view-map": "Xarita",
   "board-view-geographic-map": "Xarita · Joylashuv",
+  "room-load-failed": "3D — Bu taxtani yuklab bo‘lmadi.",
+  "room-retry": "Qayta urinish (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Xarita · Joylashuv · Kartalar · Kenglik / Uzunlik · Yoʻnalish · OpenFreeMap",
   "geo-route": "Yoʻnalish",

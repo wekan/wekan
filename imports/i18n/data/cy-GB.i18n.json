@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Maint / Amser cylchred",
   "board-view-map": "Map lleoli",
   "board-view-geographic-map": "Map lleoli · Lleoliad",
+  "room-load-failed": "3D — Nid oedd modd llwytho'r bwrdd hwn.",
+  "room-retry": "Rhoi cynnig arall arni (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Map lleoli · Lleoliad · Cardiau · Lledred / Hydred · Llwybr · OpenFreeMap",
   "geo-route": "Llwybr",

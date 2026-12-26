@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Usayizi / Isikhathi somjikelezo",
   "board-view-map": "Imephu",
   "board-view-geographic-map": "Imephu · Indawo",
+  "room-load-failed": "3D — Le bhodi ayikwazanga ukulayishwa.",
+  "room-retry": "Zama futhi (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Imephu · Indawo · Amakhadi · I-Latitude / I-Longitude · Umzila · OpenFreeMap",
   "geo-route": "Umzila",

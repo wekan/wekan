@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "કદ / ચક્ર સમય",
   "board-view-map": "નકશો",
   "board-view-geographic-map": "નકશો · સ્થાન",
+  "room-load-failed": "3D — આ બોર્ડ લોડ થઈ શક્યું નથી.",
+  "room-retry": "ફરી પ્રયાસ કરો (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "નકશો · સ્થાન · કાર્ડ્સ · અક્ષાંશ / રેખાંશ · માર્ગ · OpenFreeMap",
   "geo-route": "માર્ગ",

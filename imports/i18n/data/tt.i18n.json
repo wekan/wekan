@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Эш күләме һәм цикл вакыты",
   "board-view-map": "Карта",
   "board-view-geographic-map": "Карта · Урын",
+  "room-load-failed": "3D — Бу тактаны йөкләп булмады.",
+  "room-retry": "Кабат сынап карарга (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Карта · Урын · Карточкалар · Киңлек / Озынлык · Маршрут · OpenFreeMap",
   "geo-route": "Маршрут",

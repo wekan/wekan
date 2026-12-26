@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Mannària de su traballu vs. tempus de ciclu",
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Positzione",
+  "room-load-failed": "3D — Custa tàula no s'est pòdida carrigare.",
+  "room-retry": "Torra a proare (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa · Positzione · Cartas · Latitùdine / Longitùdine · Percursu · OpenFreeMap",
   "geo-route": "Percursu",

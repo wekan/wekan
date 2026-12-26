@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "आकार / चक्र समय",
   "board-view-map": "नक्शा",
   "board-view-geographic-map": "नक्शा · जगह",
+  "room-load-failed": "3D — ई बोर्ड लोड ना हो पावल।",
+  "room-retry": "फेर से कोसिस करीं (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "नक्शा · जगह · कार्ड · अक्षांश / देशांतर · रस्ता · OpenFreeMap",
   "geo-route": "रस्ता",

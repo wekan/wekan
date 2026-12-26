@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "حجمی / سیکل وقتی",
   "board-view-map": "خریطه",
   "board-view-geographic-map": "خریطه · ماکان",
+  "room-load-failed": "3D — بو تخته‌نی یوکلب بولمه‌دی.",
+  "room-retry": "قیته اورینیش (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "خریطه · ماکان · کارتلر · عرض دایره‌سی / طول دایره‌سی · یول · OpenFreeMap",
   "geo-route": "یول",

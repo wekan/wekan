@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Storlek / Cykeltid",
   "board-view-map": "Karta",
   "board-view-geographic-map": "Geografisk karta",
+  "room-load-failed": "Det gick inte att läsa in 3D-vyn.",
+  "room-retry": "Försök läsa in 3D-vyn igen ändå",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Geografisk karta · Kort · Latitud / Longitud · Rutt · OpenFreeMap",
   "geo-route": "Rutt",

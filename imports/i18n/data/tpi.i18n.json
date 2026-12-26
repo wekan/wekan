@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Sais bilong wok na taim bilong sakel",
   "board-view-map": "Mep",
   "board-view-geographic-map": "Mep · Ples",
+  "room-load-failed": "3D — Bot i no inap kamap.",
+  "room-retry": "Traim gen (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mep · Ples · Ol kat · Mak bilong ples long not o saut / Mak bilong ples long is o wes · Rot · OpenFreeMap",
   "geo-route": "Rot",

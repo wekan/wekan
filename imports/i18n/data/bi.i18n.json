@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Saes blong wok mo taem blong saekol",
   "board-view-map": "Map blong ples",
   "board-view-geographic-map": "Map blong ples · Ples",
+  "room-load-failed": "3D — Bod ia i no save lod.",
+  "room-retry": "Traem bakegen (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Map blong ples · Ples · Ol kad · Latitud / Longitud · Rod · OpenFreeMap",
   "geo-route": "Rod",

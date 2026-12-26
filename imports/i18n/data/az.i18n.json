@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Ölçü / Dövr vaxtı",
   "board-view-map": "Xəritə",
   "board-view-geographic-map": "Xəritə · Məkan",
+  "room-load-failed": "3D — Bu lövhə yüklənə bilmədi.",
+  "room-retry": "Yenidən cəhd et (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Xəritə · Məkan · Kartlar · Enlik / Uzunluq · Marşrut · OpenFreeMap",
   "geo-route": "Marşrut",

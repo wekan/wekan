@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Mawneendi / Saanga cakugol",
   "board-view-map": "Natal leydi",
   "board-view-geographic-map": "Natal leydi · Nokkuure",
+  "room-load-failed": "3D — Alluwal ngal waawaa looweede.",
+  "room-retry": "Ƴeewto kadi (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Natal leydi · Nokkuure · Karte · Tummbaare / Juuteendi · Laawol · OpenFreeMap",
   "geo-route": "Laawol",

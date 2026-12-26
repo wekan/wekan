@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Пысӑкӗш / Цикл вăхăчĕ",
   "board-view-map": "Карта",
   "board-view-geographic-map": "Карта · Вырӑн",
+  "room-load-failed": "3D — Ку хӑмана тиеме май килмерӗ.",
+  "room-retry": "Каллех туса пӑхас (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Карта · Вырӑн · Карточкӑсем · Сарлакӑш / Тӑршшӗ · Маршрут · OpenFreeMap",
   "geo-route": "Маршрут",

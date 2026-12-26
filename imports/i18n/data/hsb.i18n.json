@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Wulkosć dźěłoweho elementa vs. cyklusowy čas",
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Městno",
+  "room-load-failed": "3D — Tuta tafla njeda so začitać.",
+  "room-retry": "Hišće raz spytać (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa · Městno · Karty · Zemjepisna šěrokosć / Zemjepisna dołhosć · Puć · OpenFreeMap",
   "geo-route": "Puć",

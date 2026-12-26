@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Vukulu bya ntirho na nkarhi wa xirhendzevutani",
   "board-view-map": "Mepe",
   "board-view-geographic-map": "Mepe · Ndhawu",
+  "room-load-failed": "3D — Bodo leyi a yi swikotanga ku pfuleka.",
+  "room-retry": "Ringeta nakambe (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mepe · Ndhawu · Tikhadi · Mpimo wa N'walungu-Dzonga (latitude) / Mpimo wa Vuxa-Vupela-dyambu (longitude) · Ndlela · OpenFreeMap",
   "geo-route": "Ndlela",

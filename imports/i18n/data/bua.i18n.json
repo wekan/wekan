@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Хэмжээн / Циклын саг",
   "board-view-map": "Газарай зураг",
   "board-view-geographic-map": "Газарай зураг · Газар",
+  "room-load-failed": "3D — Энэ самбар ачаалагдаагүй.",
+  "room-retry": "Дахин туршаха (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Газарай зураг · Газар · Карточконууд · Үргэриг / Утариг · Зам · OpenFreeMap",
   "geo-route": "Зам",

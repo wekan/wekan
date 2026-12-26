@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Dimension del lavoro contro tenpo de ciclo",
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Posto",
+  "room-load-failed": "3D — Sto quadro no'l se ga podesto cargar.",
+  "room-retry": "Prova de novo (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa · Posto · Schede · Latitudine / Longitudine · Nḓila · OpenFreeMap",
   "geo-route": "Nḓila",

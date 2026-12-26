@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "tInqu'ghach / cha'DIch poH",
   "board-view-map": "pu'jIn",
   "board-view-geographic-map": "pu'jIn · Daq",
+  "room-load-failed": "3D — raSvam luHotlhlaHbe'.",
+  "room-retry": "yInIDqa' (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "pu'jIn · Daq · 'echletHommey · Dung-bIng mI' / poS-nIH mI' · He · OpenFreeMap",
   "geo-route": "He",

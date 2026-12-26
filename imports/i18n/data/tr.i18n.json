@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Boyut / Döngü Süresi",
   "board-view-map": "Harita",
   "board-view-geographic-map": "Coğrafi harita",
+  "room-load-failed": "3D — Bu pano yüklenemedi.",
+  "room-retry": "Yeniden dene (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Coğrafi harita · Kartlar · Enlem / Boylam · Rota · OpenFreeMap",
   "geo-route": "Rota",

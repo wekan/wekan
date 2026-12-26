@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Méid míre oibre i gcomparáid le ham timthrialla",
   "board-view-map": "Léarscáil",
   "board-view-geographic-map": "Léarscáil · Suíomh",
+  "room-load-failed": "3D — Níorbh fhéidir an clár seo a lódáil.",
+  "room-retry": "Bain triail eile as (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Léarscáil · Suíomh · Cártaí · Domhanleithead / Domhanfhad · Bealach · OpenFreeMap",
   "geo-route": "Bealach",

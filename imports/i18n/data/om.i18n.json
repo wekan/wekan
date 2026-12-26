@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Hammamtaa / Waqtiga Wareega",
   "board-view-map": "Kaartaa",
   "board-view-geographic-map": "Kaartaa · Bakka",
+  "room-load-failed": "3D — Gabateen kun fe'amuu hin dandeenye.",
+  "room-retry": "Irra deebiʼii yaali (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Kaartaa · Bakka · Kaardiiwwan · Sarara dalgee / Sarara dheerinaa · Karaa · OpenFreeMap",
   "geo-route": "Karaa",

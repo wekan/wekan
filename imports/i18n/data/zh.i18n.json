@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "大小 / 周期时间",
   "board-view-map": "地图",
   "board-view-geographic-map": "地理地图",
+  "room-load-failed": "3D — 无法加载此看板。",
+  "room-retry": "重试 (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "地理地图 · 卡片 · 纬度 / 经度 · 路线 · OpenFreeMap",
   "geo-route": "路线",

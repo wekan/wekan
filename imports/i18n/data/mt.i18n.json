@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Daqs tal-kompitu mqabbel mal-ħin taċ-ċiklu",
   "board-view-map": "Mappa",
   "board-view-geographic-map": "Mappa · Post",
+  "room-load-failed": "3D — Dan il-bord ma setax jitgħabba.",
+  "room-retry": "Erġa’ pprova (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mappa · Post · Karti · Latitudni / Lonġitudni · Rotta · OpenFreeMap",
   "geo-route": "Rotta",

@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Cabbir / Waqtiga Wareega",
   "board-view-map": "Khariidad",
   "board-view-geographic-map": "Khariidad · Goob",
+  "room-load-failed": "3D — Sabuuraddan lama soo shubi karin.",
+  "room-retry": "Isku day mar kale (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Khariidad · Goob · Kaararka · Loolka / Dhigta · Jid · OpenFreeMap",
   "geo-route": "Jid",

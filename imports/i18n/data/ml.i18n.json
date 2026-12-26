@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "വലുപ്പം / ചക്ര സമയം",
   "board-view-map": "ഭൂപടം",
   "board-view-geographic-map": "ഭൂപടം · സ്ഥലം",
+  "room-load-failed": "3D — ഈ ബോർഡ് ലോഡ് ചെയ്യാൻ കഴിഞ്ഞില്ല.",
+  "room-retry": "വീണ്ടും ശ്രമിക്കുക (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "ഭൂപടം · സ്ഥലം · കാർഡുകൾ · അക്ഷാംശം / രേഖാംശം · പാത · OpenFreeMap",
   "geo-route": "പാത",

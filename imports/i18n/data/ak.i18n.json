@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Adwuma kɛseyɛ ne bere a wɔde wie no ntotoho",
   "board-view-map": "Asase mfonini",
   "board-view-geographic-map": "Asase mfonini · Beae",
+  "room-load-failed": "3D — Wɔantumi amfa bɔɔd yi amma.",
+  "room-retry": "Sɔ hwɛ bio (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Asase mfonini · Beae · Kaad ahodoɔ · Beae no atifi anaa anafo susuw / Beae no apuei anaa atɔe susuw · Ɔkwan · OpenFreeMap",
   "geo-route": "Ɔkwan",

@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "工作项目大小搭周期时间个关系",
   "board-view-map": "地图视图",
   "board-view-geographic-map": "地图视图 · 位置",
+  "room-load-failed": "3D — 搿只看板载入勿出。",
+  "room-retry": "再试一趟 (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "地图视图 · 位置 · 卡片 · 纬度 / 经度 · 线路 · OpenFreeMap",
   "geo-route": "线路",

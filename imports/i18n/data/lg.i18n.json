@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Bunene / Muda wa Mzunguko",
   "board-view-map": "Maapu",
   "board-view-geographic-map": "Maapu · Ekifo",
+  "room-load-failed": "3D — Lubaawo luno terugguddwawo.",
+  "room-retry": "Ddamu ogezaako (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Maapu · Ekifo · Amakaadi · Obugazi bw'ensi / Obuwanvu bw'ensi · Ekkubo · OpenFreeMap",
   "geo-route": "Ekkubo",

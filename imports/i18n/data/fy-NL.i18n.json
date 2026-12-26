@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Grutte / Cyklustiid",
   "board-view-map": "Lânkaart",
   "board-view-geographic-map": "Lânkaart · Lokaasje",
+  "room-load-failed": "3D — Dit boerd koe net laden wurde.",
+  "room-retry": "Besykje opnij (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Lânkaart · Lokaasje · Kaarten · Breedtegraad / Lingtegraad · Rûte · OpenFreeMap",
   "geo-route": "Rûte",

@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Ukuran Berkas / Wektu Siklus",
   "board-view-map": "Peta",
   "board-view-geographic-map": "Peta · Panggonan",
+  "room-load-failed": "3D — Papan iki ora bisa dimuat.",
+  "room-retry": "Coba maneh (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Peta · Panggonan · Kertu-kertu · Garis lintang / Garis bujur · Rute · OpenFreeMap",
   "geo-route": "Rute",

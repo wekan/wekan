@@ -676,3 +676,34 @@ test('3D keeps one live wall across turns and reloads on a phone', async ({ boar
   await expect(page.locator('.room-world.in-hall .hall-end[data-end=front]')).toBeVisible();
   await expect(screens).toHaveCount(0);
 });
+
+test('3D reload loop stops before mounting, permits one retry and offers ordinary views', async ({ boardPage: page }) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await selectBoardView(page, '.js-open-3d-view');
+  const wall = page.frameLocator('.is-front .room-screen');
+  const retry = page.getByRole('button', { name: 'Try to reload 3D view anyway' });
+  for (let i = 0; i < 3; i++) {
+    await expect(wall.locator('.js-minicard').first()).toBeVisible();
+    await page.reload();
+  }
+  await expect(page.getByRole('alert').filter({ hasText: '3D view could not be loaded' })).toBeVisible();
+  await expect(page.locator('.room-stage, .room-screen')).toHaveCount(0);
+  await expect(page.locator('.room-alternative[data-view="board-view-3d"]')).toHaveCount(0);
+  await retry.click();
+  await expect(wall.locator('.js-minicard').first()).toBeVisible();
+  await page.reload();
+  await expect(retry).toBeVisible();
+  await expect(page.locator('.room-screen')).toHaveCount(0);
+  // A retry that gets an error document must offer recovery again.
+  await page.route('**/b/**', route => route.request().isNavigationRequest()
+    ? route.fulfill({ status: 503, contentType: 'text/html', body: 'Unavailable' })
+    : route.continue());
+  await retry.click();
+  await expect(wall.locator('body')).toHaveText('Unavailable');
+  await expect(retry).toBeVisible({ timeout: 35000 });
+  await expect(page.locator('.room-screen')).toHaveCount(0);
+  await page.locator('.room-alternative[data-view="board-view-swimlanes"]').click();
+  await expect(page.locator('.js-minicard').first()).toBeVisible();
+  await expect(page.locator('.room-entry')).toHaveCount(0);
+});

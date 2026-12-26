@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Dimension / Timp di ciclo",
   "board-view-map": "Mape",
   "board-view-geographic-map": "Mape · Posizion",
+  "room-load-failed": "3D — No si à podût cjariâ cheste taule.",
+  "room-retry": "Torne a provâ (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mape · Posizion · Cjartis · Latitudin / Longjitudin · Percors · OpenFreeMap",
   "geo-route": "Percors",

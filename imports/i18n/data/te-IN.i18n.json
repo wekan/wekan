@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "పరిమాణం / చక్ర సమయం",
   "board-view-map": "పటం",
   "board-view-geographic-map": "పటం · స్థానం",
+  "room-load-failed": "3D — ఈ బోర్డును లోడ్ చేయడం సాధ్యం కాలేదు.",
+  "room-retry": "మళ్లీ ప్రయత్నించండి (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "పటం · స్థానం · కార్డులు · అక్షాంశం / రేఖాంశం · మార్గం · OpenFreeMap",
   "geo-route": "మార్గం",

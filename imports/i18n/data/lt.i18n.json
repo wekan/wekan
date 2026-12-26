@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Dydis / Ciklo laikas",
   "board-view-map": "Žemėlapis",
   "board-view-geographic-map": "Žemėlapis · Vieta",
+  "room-load-failed": "3D — Šios lentos nepavyko įkelti.",
+  "room-retry": "Bandyti dar kartą (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Žemėlapis · Vieta · Kortelės · Platuma / Ilguma · Maršrutas · OpenFreeMap",
   "geo-route": "Maršrutas",

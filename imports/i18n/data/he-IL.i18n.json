@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "גודל / זמן מחזור",
   "board-view-map": "מפה",
   "board-view-geographic-map": "מפה · מקום",
+  "room-load-failed": "3D — לא ניתן היה לטעון את הלוח הזה.",
+  "room-retry": "ניסיון נוסף (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "מפה · מקום · כרטיסים · קו רוחב / קו אורך · מסלול · OpenFreeMap",
   "geo-route": "מסלול",

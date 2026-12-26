@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "ზომა / ციკლის დრო",
   "board-view-map": "რუკა",
   "board-view-geographic-map": "რუკა · მდებარეობა",
+  "room-load-failed": "3D — ამ დაფის ჩატვირთვა ვერ მოხერხდა.",
+  "room-retry": "ხელახლა ცდა (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "რუკა · მდებარეობა · ბარათები · განედი / გრძედი · მარშრუტი · OpenFreeMap",
   "geo-route": "მარშრუტი",

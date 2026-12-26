@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Ingano / Igihe cy'umuzenguruko",
   "board-view-map": "Ikarita y'ahantu",
   "board-view-geographic-map": "Ikarita y'ahantu · Aho biherereye",
+  "room-load-failed": "3D — Iki kibaho ntikibashije gufungurwa.",
+  "room-retry": "Ongera ugerageze (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Ikarita y'ahantu · Aho biherereye · Amakarita · Ubwaguke bw'isi / Uburebure bw'isi · Inzira · OpenFreeMap",
   "geo-route": "Inzira",

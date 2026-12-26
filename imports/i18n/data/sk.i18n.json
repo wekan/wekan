@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Veľkosť / Čas cyklu",
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Poloha",
+  "room-load-failed": "3D — Túto nástenku sa nepodarilo načítať.",
+  "room-retry": "Skúsiť znova (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa · Poloha · Karty · Zemepisná šírka / Zemepisná dĺžka · Trasa · OpenFreeMap",
   "geo-route": "Trasa",

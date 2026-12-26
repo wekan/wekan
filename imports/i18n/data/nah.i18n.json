@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Hueyiliztli / Tonalli ilhuiyotl",
   "board-view-map": "Tlalmachiotl",
   "board-view-geographic-map": "Tlalmachiotl · Canin",
+  "room-load-failed": "3D — Inin huapalli amo huelic motlalia.",
+  "room-retry": "Occeppa xicyejyeco (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Tlalmachiotl · Canin · Amatlapaltin · Tlatcotiliztli / Huehcatlatcotiliztli · Ohtli · OpenFreeMap",
   "geo-route": "Ohtli",

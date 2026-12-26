@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Bargoelemeantta sturrodat / Čađahanáigi",
   "board-view-map": "Kárta",
   "board-view-geographic-map": "Kárta · Báiki",
+  "room-load-failed": "3D — Dán távvala ii sáhttán viežžat.",
+  "room-retry": "Geahččal ođđasit (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Kárta · Báiki · Goarttat · Govdodatgráda / Guhkkodatgráda · Geaidnu · OpenFreeMap",
   "geo-route": "Geaidnu",

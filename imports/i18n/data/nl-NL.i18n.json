@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Grootte / Doorlooptijd",
   "board-view-map": "Plattegrond",
   "board-view-geographic-map": "Geografische kaart",
+  "room-load-failed": "De 3D-weergave kon niet worden geladen.",
+  "room-retry": "Probeer de 3D-weergave toch opnieuw te laden",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Geografische kaart · Kaarten · Breedtegraad / Lengtegraad · Route · OpenFreeMap",
   "geo-route": "Route",

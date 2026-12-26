@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Tuichakue / Jehasa ára",
   "board-view-map": "Yvyra'anga",
   "board-view-geographic-map": "Yvyra'anga · Tenda",
+  "room-load-failed": "3D — Ko peteĩcha ndaikatúi oñemyenyhẽ.",
+  "room-retry": "Eñehaʼã jey (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Yvyra'anga · Tenda · Kuatia'ikuéra · Yvy pegua yvate / Yvy pegua pukukue · Tape · OpenFreeMap",
   "geo-route": "Tape",

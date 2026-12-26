@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Lolome / Trɔtrɔzɔzɔ ɣeyiɣi",
   "board-view-map": "Anyigba ƒe nɔnɔmetata",
   "board-view-geographic-map": "Anyigba ƒe nɔnɔmetata · Teƒe",
+  "room-load-failed": "3D — Womete ŋu tsɔ ŋɔŋlɔkpe sia o.",
+  "room-retry": "Gbugbɔ te kpɔ (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Anyigba ƒe nɔnɔmetata · Teƒe · Agbalẽviwo · Anyigbadzime ƒe titina / Anyigbadzime ƒe didime · Mɔ · OpenFreeMap",
   "geo-route": "Mɔ",

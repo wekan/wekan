@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "ⵜⵉⴷⴷⵉ / ⴰⴽⵓⴷ ⵏ ⵓⵎⵢⴰⵡⴰⴹ",
   "board-view-map": "ⵜⴰⴽⴰⵕⴹⴰ ⵏ ⵡⴰⴽⴰⵍ",
   "board-view-geographic-map": "ⵜⴰⴽⴰⵕⴹⴰ ⵏ ⵡⴰⴽⴰⵍ · ⴰⴷⵉⴳ",
+  "room-load-failed": "3D — ⵓⵔ ⵉⵣⵎⵉⵔ ⵓⵙⴰⵍⴰ ⴰⴷ ⴰⴷ ⵉⵜⵜⵓⵙⵙⵓⵔⵔⵓ.",
+  "room-retry": "ⵄⵔⴹ ⴷⴰⵖ (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "ⵜⴰⴽⴰⵕⴹⴰ ⵏ ⵡⴰⴽⴰⵍ · ⴰⴷⵉⴳ · ⵜⵉⴽⴰⵕⴹⵉⵡⵉⵏ · ⵜⴻⵜⵜⵓⵜ / ⵜⴰⵖⵣⵓⵜ · ⴰⴱⵔⵉⴷ · OpenFreeMap",
   "geo-route": "ⴰⴱⵔⵉⴷ",

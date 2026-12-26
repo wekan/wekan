@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Kích thước hạng mục công việc và thời gian chu kỳ",
   "board-view-map": "Bản đồ",
   "board-view-geographic-map": "Bản đồ · Vị trí",
+  "room-load-failed": "3D — Không thể tải bảng này.",
+  "room-retry": "Thử lại (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Bản đồ · Vị trí · Thẻ · Vĩ độ / Kinh độ · Lộ trình · OpenFreeMap",
   "geo-route": "Lộ trình",

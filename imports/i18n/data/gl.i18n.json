@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Tamaño / Tempo de ciclo",
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Localización",
+  "room-load-failed": "3D — Non se puido cargar este taboleiro.",
+  "room-retry": "Tentar de novo (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa · Localización · Tarxetas · Latitude xeográfica / Lonxitude · Ruta · OpenFreeMap",
   "geo-route": "Ruta",

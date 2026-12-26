@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "ขนาด / เวลาต่อรอบ",
   "board-view-map": "แผนที่",
   "board-view-geographic-map": "แผนที่ · ตำแหน่ง",
+  "room-load-failed": "ไม่สามารถโหลดมุมมอง 3D ได้",
+  "room-retry": "ลองโหลดมุมมอง 3D อีกครั้ง",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "แผนที่ · ตำแหน่ง · การ์ด · ละติจูด / ลองจิจูด · เส้นทาง · OpenFreeMap",
   "geo-route": "เส้นทาง",

@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Չափը / Ցիկլի ժամանակ",
   "board-view-map": "Քարտեզ",
   "board-view-geographic-map": "Քարտեզ · Գտնվելու վայր",
+  "room-load-failed": "3D — Այս տախտակը հնարավոր չեղավ բեռնել: Սերվերի մատյանում նշված է պատճառը.",
+  "room-retry": "Կրկին փորձել (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Քարտեզ · Գտնվելու վայր · Քարտեր · Լայնություն / Երկայնություն · Երթուղի · OpenFreeMap",
   "geo-route": "Երթուղի",

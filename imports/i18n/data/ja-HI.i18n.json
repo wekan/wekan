@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "サイズ / サイクルタイム",
   "board-view-map": "マップ",
   "board-view-geographic-map": "ちず",
+  "room-load-failed": "3Dビューを読み込めませんでした。",
+  "room-retry": "それでも3Dビューの再読み込みを試す",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "ちず · カード · 緯度 / 経度 · みちすじ · OpenFreeMap",
   "geo-route": "みちすじ",

@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "ቅያስ / ናይ ዑደት ወቅት",
   "board-view-map": "ካርታ",
   "board-view-geographic-map": "ካርታ · አካን",
+  "room-load-failed": "3D — ሕዳ ምዱድ ኢትጸዐን።",
+  "room-retry": "ካልእ ወቅት ጀርብ (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "ካርታ · አካን · ወረቀት ካርዳት · ላቲትዩድ / ኬንትሮስ · ገበይ · OpenFreeMap",
   "geo-route": "ገበይ",

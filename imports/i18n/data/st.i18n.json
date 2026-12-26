@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Boholo ba mosebetsi ha bo bapiswa le nako ya potoloho",
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Sebaka",
+  "room-load-failed": "3D — Boto ena e ne e sa kgone ho bulwa.",
+  "room-retry": "Leka hape (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa · Sebaka · Dikarete · Latitjhu / Longitjhu · Tsela · OpenFreeMap",
   "geo-route": "Tsela",

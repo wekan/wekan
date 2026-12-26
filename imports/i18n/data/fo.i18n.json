@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Stødd / Umferðartíð",
   "board-view-map": "Landakort",
   "board-view-geographic-map": "Landakort · Stað",
+  "room-load-failed": "3D — Hendan talvan kundi ikki verða innlisin.",
+  "room-retry": "Royn aftur (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Landakort · Stað · Kort · Breiddarstig / Longdarstig · Leið · OpenFreeMap",
   "geo-route": "Leið",

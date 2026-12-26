@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Telē / Taimi o le taamilosaga",
   "board-view-map": "Fa'afanua",
   "board-view-geographic-map": "Fa'afanua · Nofoaga",
+  "room-load-failed": "3D — Sa le mafai ona utaina lenei laupapa.",
+  "room-retry": "Toe taumafai (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Fa'afanua · Nofoaga · Pepa · Latitu / Longitu · Ala · OpenFreeMap",
   "geo-route": "Ala",

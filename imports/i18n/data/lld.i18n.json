@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Grandëza dl lëur y tëmp de ciclus",
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Post",
+  "room-load-failed": "3D — Chësta tofl ne n'à nia pudù vester cariada.",
+  "room-retry": "Proé danüef (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa · Post · Ciartes · Latitudine / Longitudine · Percors · OpenFreeMap",
   "geo-route": "Percors",

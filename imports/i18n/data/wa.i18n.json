@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Grandeu des cayets d' ovraedje siconte do tins d' cycle",
   "board-view-map": "Cåte do payis",
   "board-view-geographic-map": "Cåte do payis · Eplaeçmint",
+  "room-load-failed": "3D — Ci tåvlea ci n' a nén polou esse tcherdjî.",
+  "room-retry": "Rsayî (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Cåte do payis · Eplaeçmint · Cåtes · Latitåde / Longitåde · Voye · OpenFreeMap",
   "geo-route": "Voye",

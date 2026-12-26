@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Өлчөмү / Цикл убактысы",
   "board-view-map": "Карта",
   "board-view-geographic-map": "Карта · Жайгашкан жер",
+  "room-load-failed": "3D — Бул тактаны жүктөө мүмкүн болгон жок.",
+  "room-retry": "Кайра аракет кылуу (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Карта · Жайгашкан жер · Карточкалар · Кеңдик / Узундук · Багыт · OpenFreeMap",
   "geo-route": "Багыт",

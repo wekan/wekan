@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Saizi ya mushumo na tshifhinga tsha tshiimo",
   "board-view-map": "Mepe",
   "board-view-geographic-map": "Mepe · Fhethu",
+  "room-load-failed": "3D — Bodo iyi a yo ngo kona u vulea.",
+  "room-retry": "Lingedzani hafhu (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mepe · Fhethu · Makhadi · Latitudu / Longitudu · Nḓila · OpenFreeMap",
   "geo-route": "Nḓila",

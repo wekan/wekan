@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Velikost delovne postavke glede na čas cikla",
   "board-view-map": "Zemljevid",
   "board-view-geographic-map": "Zemljevid · Mesto nahajanja",
+  "room-load-failed": "3D — Te table ni bilo mogoče naložiti.",
+  "room-retry": "Poskusi znova (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Zemljevid · Mesto nahajanja · Kartic · Zemljepisna širina / Zemljepisna dolžina · Pot · OpenFreeMap",
   "geo-route": "Pot",

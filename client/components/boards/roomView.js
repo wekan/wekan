@@ -1,3 +1,4 @@
+import { roomReloadBlocked, MAX_LOADS, WINDOW_MS } from '/client/lib/roomReloadGuard';
 import { Tracker } from 'meteor/tracker';
 import { Template } from 'meteor/templating';
 import { ReactiveVar } from 'meteor/reactive-var';
@@ -181,7 +182,86 @@ async function speak(t, speech, input) {
   }
 }
 
+// Keep the guard outside the scene: a blocked load must create no frame,
+// avatar poll, keyboard handler or resize observer.
+const documentId = performance.timeOrigin || Date.now();
+function reloadGuard(key, failed = false) {
+  let storage;
+  try { storage = window.sessionStorage; } catch {}
+  return roomReloadBlocked(storage, key, documentId, Date.now(), failed);
+}
+
 Template.roomView.onCreated(function () {
+  this.blocked = new ReactiveVar(false);
+  this.autorun(() => {
+    const id = board()?._id;
+    if (!id) return;
+    const key = JSON.stringify(['roomReload', Meteor.userId(), id]);
+    if (this.key === key) return;
+    clearTimeout(this.retryTimer);
+    this.key = key;
+    this.blocked.set(reloadGuard(key));
+  });
+  this.fail = () => {
+    clearTimeout(this.retryTimer);
+    reloadGuard(this.key, true);
+    this.blocked.set(true);
+  };
+});
+
+Template.roomView.onRendered(function () {
+  // A wall document can also reload repeatedly without reloading the parent.
+  const loads = new WeakMap();
+  this.find('.room-entry').addEventListener('load', event => {
+    const frame = event.target;
+    if (!frame.matches?.('.room-screen')) return;
+    const now = Date.now();
+    const recent = (loads.get(frame) || []).filter(at => now - at < WINDOW_MS);
+    recent.push(now);
+    loads.set(frame, recent);
+    if (recent.length > MAX_LOADS) this.fail();
+  }, true);
+});
+
+Template.roomView.onDestroyed(function () {
+  clearTimeout(this.retryTimer);
+});
+
+function otherViews() {
+  const b = board();
+  return b ? boardViewMenuEntries(b, null, allowBoardView, Meteor.userId())
+    .filter(option => option.view !== 'board-view-3d') : [];
+}
+
+Template.roomView.helpers({
+  blocked() { return instance().blocked.get(); },
+  otherViews,
+});
+
+Template.roomView.events({
+  'click .room-retry'(event, t) {
+    // Permit just this mount. Keep the persisted block in case the browser
+    // reloads before this attempt can finish.
+    reloadGuard(t.key, true);
+    t.blocked.set(false);
+    const deadline = Date.now() + 30000;
+    const check = () => {
+      if (t.view.isDestroyed || t.blocked.get()) return;
+      const frame = t.find('.room-screen');
+      if (t.find('.in-hall') || frame?.contentDocument?.querySelector('.board-wrapper') ||
+          (!frame && t.find('.room-wall') && !otherViews().length)) return;
+      if (Date.now() >= deadline) t.fail();
+      else t.retryTimer = setTimeout(check, 250);
+    };
+    t.retryTimer = setTimeout(check, 250);
+  },
+  'click .room-alternative'(event) {
+    const view = event.currentTarget.dataset.view;
+    if (otherViews().some(option => option.view === view)) Utils.setBoardView(view);
+  },
+});
+
+Template.roomScene.onCreated(function () {
   this.sequence = this.received = 0;
   this.sending = new ReactiveVar(false);
   this.failed = new ReactiveVar(false);
@@ -229,7 +309,7 @@ Template.roomView.onCreated(function () {
   });
 });
 
-Template.roomView.onRendered(function () {
+Template.roomScene.onRendered(function () {
   const root = this.find('.room-stage');
   // Put interactive bubbles outside the 3D iframe stack. Follow the
   // projected heads while the camera or an avatar is in motion.
@@ -309,7 +389,7 @@ Template.roomView.onRendered(function () {
   poll();
 });
 
-Template.roomView.onDestroyed(function () {
+Template.roomScene.onDestroyed(function () {
   window.removeEventListener('keydown', this.key, true);
   this.resize?.disconnect();
   cancelAnimationFrame(this.animation);
@@ -363,7 +443,7 @@ Template.roomClock.helpers({
   },
 });
 
-Template.roomView.helpers({
+Template.roomScene.helpers({
   facing() { return side(instance().position.get().turn); },
   currentRoomName,
   wallNumber,
@@ -473,7 +553,7 @@ Template.roomView.helpers({
   },
 });
 
-Template.roomView.events({
+Template.roomScene.events({
   'submit .room-speech'(e, t) {
     e.preventDefault();
     const input = e.currentTarget.querySelector('input');

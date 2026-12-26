@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Rayeuk buet ngön watèe siklus",
   "board-view-map": "Peta",
   "board-view-geographic-map": "Peta · Lokasi",
+  "room-load-failed": "3D — Papan nyoe hana jeut geupeutamöng.",
+  "room-retry": "Cuba lom (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Peta · Lokasi · Kad · Latitud / Longitud · Jalan · OpenFreeMap",
   "geo-route": "Jalan",

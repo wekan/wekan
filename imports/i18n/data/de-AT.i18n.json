@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Größe / Durchlaufzeit",
   "board-view-map": "Karte",
   "board-view-geographic-map": "Geografische Karte",
+  "room-load-failed": "Die 3D-Ansicht konnte nicht geladen werden.",
+  "room-retry": "3D-Ansicht trotzdem erneut laden",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Geografische Karte · Karten · Breitengrad / Längengrad · Route · OpenFreeMap",
   "geo-route": "Route",

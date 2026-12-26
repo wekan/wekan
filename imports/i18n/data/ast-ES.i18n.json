@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Tamaño / Tiempu de ciclu",
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Allugamientu",
+  "room-load-failed": "3D — Nun se pudo cargar esti tableru.",
+  "room-retry": "Volver intentalo (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa · Allugamientu · Tarxetes · Llatitú / Llonxitú · Ruta · OpenFreeMap",
   "geo-route": "Ruta",

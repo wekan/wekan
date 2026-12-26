@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Grondezza da l'element da lavur vs. temp da ciclus",
   "board-view-map": "Charta geografica",
   "board-view-geographic-map": "Charta geografica · Lieu",
+  "room-load-failed": "3D — Questa tabella n'ha betg pudì vegnir chargiada.",
+  "room-retry": "Empruvar da nov (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Charta geografica · Lieu · Cartas · Latitid / Longitid · Percurs · OpenFreeMap",
   "geo-route": "Percurs",

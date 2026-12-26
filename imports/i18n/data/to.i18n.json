@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Lahi ʻo e ngāue fakatatau ki he taimi takai",
   "board-view-map": "Mape",
   "board-view-geographic-map": "Mape · Feituʻu",
+  "room-load-failed": "3D — Na'e 'ikai lava ke fakahū 'a e papa ko 'eni.",
+  "room-retry": "Toe feinga (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mape · Feituʻu · Ngaahi kaati · Laititiuti / Lōngitiuti · Hala · OpenFreeMap",
   "geo-route": "Hala",

@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "nui / Manawa pōʻai",
   "board-view-map": "Palapala ʻāina",
   "board-view-geographic-map": "Palapala ʻāina · wahi",
+  "room-load-failed": "3D — ʻAʻole hiki ke hoʻouka ʻia kēia papa.",
+  "room-retry": "E hoʻāʻo hou (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Palapala ʻāina · wahi · Nā kāleka · lakikuke / lonakikuke · Ala · OpenFreeMap",
   "geo-route": "Ala",

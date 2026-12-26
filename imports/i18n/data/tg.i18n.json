@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Андоза / Вақти давра",
   "board-view-map": "Харита",
   "board-view-geographic-map": "Харита · Ҷойгоҳ",
+  "room-load-failed": "3D — Ин тахтаро бор кардан ғайриимкон шуд.",
+  "room-retry": "Дубора кӯшиш кунед (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Харита · Ҷойгоҳ · Кортҳо · Арзи ҷуғрофӣ / Тӯли ҷуғрофӣ · Масир · OpenFreeMap",
   "geo-route": "Масир",

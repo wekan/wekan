@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Dimensiunea elementului de lucru vs. timpul de ciclu",
   "board-view-map": "Hartă",
   "board-view-geographic-map": "Hartă · Locație",
+  "room-load-failed": "3D — Această tablă nu a putut fi încărcată.",
+  "room-retry": "Încearcă din nou (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Hartă · Locație · Carduri · Latitudine / Longitudine · Traseu · OpenFreeMap",
   "geo-route": "Traseu",

@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Памер / Час цыклу",
   "board-view-map": "Карта",
   "board-view-geographic-map": "Карта · Месцазнаходжанне",
+  "room-load-failed": "3D — Не ўдалося загрузіць гэтую дошку.",
+  "room-retry": "Паўтарыць спробу (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Карта · Месцазнаходжанне · Карткі · Шырата / Даўгата · Маршрут · OpenFreeMap",
   "geo-route": "Маршрут",

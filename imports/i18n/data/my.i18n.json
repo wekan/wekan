@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "အရွယ်အစား / ကွင်းဆက်ချိန်",
   "board-view-map": "မြေပုံ",
   "board-view-geographic-map": "မြေပုံ · တည်နေရာ",
+  "room-load-failed": "3D — ဤဘုတ်ကို ဖွင့်၍မရပါ။",
+  "room-retry": "ပြန်ကြိုးစားရန် (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "မြေပုံ · တည်နေရာ · ကတ်များ · လတ္တီတွဒ် / လောင်ဂျီတွဒ် · လမ်းကြောင်း · OpenFreeMap",
   "geo-route": "လမ်းကြောင်း",

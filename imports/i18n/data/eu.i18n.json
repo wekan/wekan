@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Tamaina / Zikloaren denbora",
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Kokapena",
+  "room-load-failed": "3D — Ezin izan da arbel hau kargatu.",
+  "room-retry": "Saiatu berriro (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa · Kokapena · Txartelak · Latitudea / Longitudea · Ibilbidea · OpenFreeMap",
   "geo-route": "Ibilbidea",

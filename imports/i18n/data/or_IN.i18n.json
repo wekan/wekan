@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "ଆକାର। / ଚକ୍ର ସମୟ",
   "board-view-map": "ମାନଚିତ୍ର",
   "board-view-geographic-map": "ମାନଚିତ୍ର · ଅବସ୍ଥାନ",
+  "room-load-failed": "3D — ଏହି ବୋର୍ଡ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।",
+  "room-retry": "ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "ମାନଚିତ୍ର · ଅବସ୍ଥାନ · କାର୍ଡଗୁଡ଼ିକ · ଅକ୍ଷାଂଶ / ଦ୍ରାଘିମା · ମାର୍ଗ · OpenFreeMap",
   "geo-route": "ମାର୍ଗ",

@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "ዓቐን / ናይ ዑደት ግዜ",
   "board-view-map": "ካርታ",
   "board-view-geographic-map": "ካርታ · ቦታ",
+  "room-load-failed": "3D — እዚ ሰሌዳ ክጽዓን ኣይከኣለን።",
+  "room-retry": "ደጊምካ ፈትን (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "ካርታ · ቦታ · ካርዳት · ኬክሮስ / ኬንትሮስ · መንገዲ · OpenFreeMap",
   "geo-route": "መንገዲ",

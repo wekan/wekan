@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Ukuran Butir Pekerjaan vs. Waktu Siklus",
   "board-view-map": "Peta",
   "board-view-geographic-map": "Peta · Lokasi",
+  "room-load-failed": "3D — Panel ini tidak dapat dimuat.",
+  "room-retry": "Coba lagi (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Peta · Lokasi · Daftar Kartu · Lintang / Bujur · Rute · OpenFreeMap",
   "geo-route": "Rute",

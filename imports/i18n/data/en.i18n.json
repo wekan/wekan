@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Work Item Size vs. Cycle Time",
   "board-view-map": "Map",
   "board-view-geographic-map": "Geographic map",
+  "room-load-failed": "3D view could not be loaded.",
+  "room-retry": "Try to reload 3D view anyway",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Show card locations and routes. Opening the view loads map tiles from OpenFreeMap or the configured service. Optional address searches and route calculations send addresses or coordinates to openrouteservice.",
   "geo-route": "Route",

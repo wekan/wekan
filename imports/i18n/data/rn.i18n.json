@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Ubunini / Igihe c'urucari",
   "board-view-map": "Ikarata y'ahantu",
   "board-view-geographic-map": "Ikarata y'ahantu · Ahantu",
+  "room-load-failed": "3D — Iki capa nticashoboye gufungurwa.",
+  "room-retry": "Subira ugerageze (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Ikarata y'ahantu · Ahantu · Amakarata · Ubwaguke bw'isi / Uburebure bw'isi · Inzira · OpenFreeMap",
   "geo-route": "Inzira",

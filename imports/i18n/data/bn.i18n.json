@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "আকার / চক্র সময়",
   "board-view-map": "মানচিত্র",
   "board-view-geographic-map": "মানচিত্র · অবস্থান",
+  "room-load-failed": "3D — এই বোর্ডটি লোড করা যায়নি।",
+  "room-retry": "আবার চেষ্টা করুন (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "মানচিত্র · অবস্থান · কার্ডসমূহ · অক্ষাংশ / দ্রাঘিমাংশ · পথ · OpenFreeMap",
   "geo-route": "পথ",

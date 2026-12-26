@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Bogolo / Nako ya potologo",
   "board-view-map": "Mmapa",
   "board-view-geographic-map": "Mmapa · Lefelo",
+  "room-load-failed": "3D — Boto ye ga e a kgona go laiwa.",
+  "room-retry": "Leka gape (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mmapa · Lefelo · Dikarata · Latitšhute / Longitšhute · Tsela · OpenFreeMap",
   "geo-route": "Tsela",

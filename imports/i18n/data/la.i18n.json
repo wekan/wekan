@@ -3569,6 +3569,8 @@
   "board-view-size-cycle-time": "Magnitudo operis et tempus cycli",
   "board-view-map": "Mappa",
   "board-view-geographic-map": "Mappa · Locus",
+  "room-load-failed": "3D — Haec tabula onerari non potuit.",
+  "room-retry": "Iterum conare (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mappa · Locus · Chartae · Latitudo / Longitudo · Iter · OpenFreeMap",
   "geo-route": "Iter",
