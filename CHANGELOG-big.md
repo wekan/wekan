@@ -110,9 +110,10 @@ This release improves the board header, diagnostics and recovery:
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/eaac240583">Remove extra space above the 3D board controls on iPad</a>. Thanks to xet7 !</summary>
 
-The 3D view keeps the header in the page layout in both mobile and desktop
-modes. The room still follows the visible window height when the browser
-toolbar changes size.
+On iPad the 3D view keeps the header in the page layout in both
+mobile and desktop modes. The room follows the visible window height
+when the browser toolbar changes size.
+[iPhone and other devices keep the previous layout](https://github.com/wekan/wekan/commit/a6fee142e6).
 
 </details>
 
