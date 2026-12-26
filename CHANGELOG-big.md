@@ -101,7 +101,8 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** Explore boards as **3D rooms** and work on a different
-view on each wall, including **Chat**. Take an elevator between
+view on each wall, including **Chat**. Walk through a door into the
+corridor or teleport to another board. Take an elevator between
 workspaces and see other board members in the room. Send a temporary
 **speech bubble** above your avatar. **Notifications** stay readable
 across board themes.
@@ -132,6 +133,18 @@ Type a message and press Enter. Close your bubble to clear it for
 everyone or dismiss another person's message on your screen. A new
 message replaces the previous one. Bubbles expire with the avatar
 and leave no chat history.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ffcd79a286">Walk through automatic doors to a corridor in 3D</a>. Thanks to xet7.</summary>
+
+Doors swing open as you approach and close when you back away. Pick
+a board along the corridor or use the elevators at the end. Green
+lines appear as you leave one room and arrive in the next. The server
+chooses a free spot beside another member when possible.
+
+Names appear on T-shirts. Speech bubbles stay above the avatar’s head.
 
 </details>
 
