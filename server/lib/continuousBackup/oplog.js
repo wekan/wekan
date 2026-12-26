@@ -47,7 +47,9 @@ class OplogEngine {
     return !!oldest && oldest.ts.compare(this.timestamp(position)) <= 0;
   }
   timestamp(position) { return new this.Timestamp({ t: position.t, i: position.i }); }
-  static saved(ts) { return { t: ts.high, i: ts.low }; }
+  // Use Timestamp's unsigned seconds and increment. BSON 8 no longer
+  // exposes the underlying Long's high and low words.
+  static saved(ts) { return { t: ts.t, i: ts.i }; }
 
   // The base: the oplog's end noted FIRST, then the live-sequential archive.
   // Every change from that point on is replayed after it, so the restored

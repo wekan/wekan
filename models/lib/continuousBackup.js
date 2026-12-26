@@ -149,7 +149,7 @@ function segmentsUntil(entries, until) {
 // An oplog timestamp's second, in milliseconds like every other time in the
 // stream. Operations within one second keep their order by position in the
 // segment, which is the oplog's own order.
-const oplogMillis = ts => ts.high * 1000;
+const oplogMillis = ts => ts.t * 1000;
 
 // SQLite page comparison. A page's SHA-256, the pages that differ from the
 // previous image, and a delta that rebuilds the new image from the old one.

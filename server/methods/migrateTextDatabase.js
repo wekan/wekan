@@ -1,7 +1,6 @@
 import { Meteor } from 'meteor/meteor';
 import { check } from 'meteor/check';
 import { MongoInternals } from 'meteor/mongo';
-import { MongoClient } from 'mongodb';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { repairAllBoards } from '/server/lib/repairBoardData';
 import { setTextMigrationStatus } from '/server/lib/systemStatus';
@@ -91,7 +90,9 @@ async function copyTextData(direction) {
       if (done === total || done % 25 === 0) setTextMigrationStatus(progress);
     });
 
-    client = await MongoClient.connect(targetUrl);
+    // Copy raw documents with the source driver's own BSON implementation.
+    // The standalone driver may use a different ObjectId or Binary major.
+    client = await MongoInternals.NpmModule.MongoClient.connect(targetUrl);
     const tgtDb = client.db(
       new URL(targetUrl.replace('mongodb://', 'http://')).pathname.slice(1) || 'wekan',
     );

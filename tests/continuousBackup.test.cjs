@@ -208,3 +208,15 @@ test('NEGATIVE: the oplog tail asks for nothing FerretDB refuses', () => {
     assert.match(compose, /WEKAN_MONGO_URL:-mongodb:\/\/ferretdb:27017\/wekan\?directConnection=true/, file);
   }
 });
+
+test('oplog positions retain unsigned seconds and increment through a restart', () => {
+  const { Timestamp } = require('mongodb');
+  const { OplogEngine } = require('../server/lib/continuousBackup/oplog');
+  for (const position of [{ t: 1700000000, i: 0 }, { t: 2200000000, i: 3000000000 }]) {
+    const ts = new Timestamp(position);
+    const saved = JSON.parse(JSON.stringify(OplogEngine.saved(ts)));
+    assert.deepEqual(saved, position);
+    assert.equal(cb.oplogMillis(ts), position.t * 1000);
+    assert.equal(new Timestamp(saved).compare(ts), 0);
+  }
+});
