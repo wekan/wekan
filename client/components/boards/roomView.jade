@@ -43,12 +43,8 @@ template(name="roomView")
         if inHall
           .hall-side.left
           .hall-side.right
-          .hall-return
-            button.hall-back-door(type="button") {{_ 'back'}}
-          .hall-end
-            strong {{floor.title}}
-            +roomElevator(letter="A")
-            +roomElevator(letter="B")
+          +roomElevatorWall(title=floor.title end="front")
+          +roomElevatorWall(title=floor.title end="rear")
           each hallRooms
             button.hall-door.room-door(type="button" data-side=direction style=style aria-current="{{isCurrentRoom}}")
               span {{title}}
@@ -66,8 +62,6 @@ template(name="roomView")
             .room-pants
               .room-leg
               .room-leg
-    if inHall
-      button.hall-back(type="button") ← {{_ 'back'}}
     if travelFailed
       .room-travel-error(role="alert") {{_ 'error'}}
     each bubbles
@@ -123,6 +117,12 @@ template(name="roomView")
               .room-doors
                 each rooms
                   button.room-door(type="button" aria-current="{{isCurrentRoom}}") {{title}}
+
+template(name="roomElevatorWall")
+  .hall-end(data-end=end)
+    strong {{title}}
+    +roomElevator(letter="A")
+    +roomElevator(letter="B")
 
 template(name="roomElevator")
   button.room-lift.room-shaft(type="button" data-lift=letter)

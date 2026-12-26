@@ -117,11 +117,10 @@ function move(t, key) {
     } else {
       // Along the corridor, each step moves one pair of doors.
       const row = hall + (next.z < p.z ? 1 : -1);
-      if (row < 0) {
-        if (key === 'ArrowUp') leaveHall(t);
+      if (row < 0 || row * 2 >= rooms.length) {
+        if (key === 'ArrowUp') t.lift.set('A');
         return;
       }
-      if (row * 2 >= rooms.length) return t.lift.set('A');
       t.hall.set(row);
     }
   }
@@ -474,5 +473,5 @@ Template.roomView.events({
     t.lift.set(null);
   },
   'click .room-door'(e, t) { travel(t, this.id); },
-  'click .room-home, click .hall-back, click .hall-back-door'(e, t) { leaveHall(t); },
+  'click .room-home'(e, t) { leaveHall(t); },
 });

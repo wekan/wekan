@@ -32,12 +32,17 @@
   background: repeating-linear-gradient(90deg,#213746 0 4px,transparent 4px 200px),
     repeating-linear-gradient(#354e5e 0 4px,#63808e 4px 200px);
 }
+/* WebKit can paint the back of an iframe through the opposite wall. */
+.room-world[data-facing="0"] .room-wall[data-wall="2"],
+.room-world[data-facing="1"] .room-wall[data-wall="3"],
+.room-world[data-facing="2"] .room-wall[data-wall="0"],
+.room-world[data-facing="3"] .room-wall[data-wall="1"] { visibility: hidden; }
 .room-strip {
   position: absolute; top: 30px; left: 20%; width: 60%; height: 9px;
   background: #fffceb; box-shadow: 0 0 28px 8px #fff3cc99; border-radius: 12px;
 }
 .room-panel {
-  position: absolute; top: 76px; left: 267px; width: 1040px; height: 600px;
+  position: absolute; top: 76px; left: 26px; right: 267px; bottom: 0;
   border: 13px solid #0d2131; border-radius: 19px; background: #0d2131;
   box-shadow: 0 0 0 3px #8da6b6, 0 20px 50px #00111daa;
 }
@@ -58,10 +63,10 @@
 .room-trim button { font-size: 22px; }
 .room-screen {
   /* Let the room projection handle scaling once, including pointer targets. */
-  display: block; width: 100%; height: 536px; border: 0; background: #fff;
+  display: block; width: 100%; height: calc(100% - 64px); border: 0; background: #fff;
 }
 .room-stage .room-preview {
-  width: 100%; height: 535px; background: #146070; font-size: 28px; overflow: hidden;
+  width: 100%; height: calc(100% - 64px); background: #146070; font-size: 28px; overflow: hidden;
 }
 .room-stage button.room-shaft {
   position: absolute; bottom: 0; width: 210px; height: 474px; background: #192e40;
@@ -174,7 +179,7 @@
   position: absolute; inset: 0; width: 100%; height: 100%; transform: none !important;
   perspective: none; transition: none; border: none; box-shadow: none;
 }
-.room-stage.is-zoom :is(.room-wall:not(.is-front),.room-trim,.room-ground,.room-ceiling,.room-nav,.room-person,.room-shaft) { display:none; }
+.room-stage.is-zoom :is(.room-wall:not(.is-front),.room-trim,.room-ground,.room-ceiling,.room-nav,.room-person,.room-shaft,.room-clock,.room-exit) { display:none; }
 .room-stage.is-zoom .room-panel { top: 46px; height: calc(100% - 46px); }
 .room-stage .room-back { position: absolute; left: 8px; top: 4px; }
 @media (prefers-reduced-motion: reduce) {
@@ -220,7 +225,7 @@
   box-shadow: 0 0 0 4px #8397a0;
 }
 .room-clock {
-  position: absolute; top: 144px; left: 20px; width: 224px; padding: 18px 6px;
+  position: absolute; bottom: 450px; right: 19px; width: 224px; padding: 18px 6px;
   box-sizing: border-box; border: 4px solid #7694a2; border-radius: 12px;
   background: #102333; color: white; text-align: center; overflow-wrap: anywhere;
   font: 600 32px/1.35 system-ui, sans-serif; font-variant-numeric: tabular-nums;
@@ -256,21 +261,21 @@
 /* Keep intersecting floor and ceiling planes in a separate perspective
    context so Chromium does not clip the walls when facing sideways. */
 .hall-surfaces { transform-style: preserve-3d; pointer-events: none; }
-.in-hall :is(.hall-side,.hall-end,.hall-return,.room-ground,.room-ceiling) {
+.in-hall :is(.hall-side,.hall-end,.room-ground,.room-ceiling) {
   transition: transform .42s ease;
 }
-.in-hall :is(.hall-side,.hall-end,.hall-return,.hall-door) { backface-visibility: hidden; }
+.in-hall :is(.hall-side,.hall-end,.hall-door) { backface-visibility: hidden; }
 /* The camera sits behind the player. Keep the opposite doors out of
    the foreground even when the browser draws their reverse face. */
 .in-hall[data-facing="1"] :is(.hall-side.left,.hall-door[data-side=left]),
 .in-hall[data-facing="3"] :is(.hall-side.right,.hall-door[data-side=right]),
-.in-hall[data-facing="0"] .hall-return,
-.in-hall[data-facing="2"] .hall-end { visibility: hidden; }
+.in-hall[data-facing="0"] .hall-end[data-end=rear],
+.in-hall[data-facing="2"] .hall-end[data-end=front] { visibility: hidden; }
 .in-hall .room-wall { display: none; }
 .in-hall :is(.room-ground,.room-ceiling) { top: -1600px; left: -1600px; height: 3200px; width: 3200px; }
 .in-hall .room-ground { transform: var(--hall-view) translateY(330px) rotateX(90deg); }
 .in-hall .room-ceiling { transform: var(--hall-view) translateY(-520px) rotateX(-90deg); }
-.hall-side, .hall-end, .hall-return {
+.hall-side, .hall-end {
   position: absolute; top: -520px; height: 850px; width: 3200px; left: -1600px;
   background: repeating-linear-gradient(90deg,#0002 0 4px,transparent 4px 300px),
     linear-gradient(#172d40,#aac5d3 14%,#40647b 74%,#203748 74%);
@@ -281,11 +286,7 @@
   transform: var(--hall-view) translateZ(-1600px); width: 880px; left: -440px; text-align: center;
   font-size: 46px; padding: 160px 70px 0; box-sizing: border-box; overflow-wrap: anywhere;
 }
-.hall-return {
-  transform: var(--hall-view) translateZ(1600px) rotateY(180deg); width: 880px; left: -440px;
-  display: grid; place-items: end center;
-}
-.room-stage .hall-back-door { width: 300px; height: 440px; font-size: 40px; }
+.hall-end[data-end=rear] { transform: var(--hall-view) translateZ(1600px) rotateY(180deg); }
 .hall-end strong { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .hall-end .room-shaft { font-size: 16px; }
 .room-stage button.hall-door {
@@ -298,8 +299,7 @@
   transform: var(--hall-view) translate3d(435px,0,var(--depth)) rotateY(-90deg);
 }
 .hall-door span:first-child { margin-bottom: 140px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.room-stage .hall-back, .room-travel-error { position: absolute; top: 12px; left: 12px; }
-.room-travel-error { padding: 8px; background: #902c29; }
+.room-travel-error { position: absolute; top: 12px; left: 12px; padding: 8px; background: #902c29; }
 @media (prefers-reduced-motion: reduce) {
   .room-leaf, .room-stage button.hall-door, .in-hall > * { transition: none; }
 }
