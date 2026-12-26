@@ -1,25 +1,20 @@
 'use strict';
 
-const WINDOW_MS = 60000;
-const MAX_LOADS = 3;
-
-// sessionStorage survives a renderer restart but is private to this tab.
-// A Blaze remount or turning to another wall is not a new page load.
-function roomReloadBlocked(storage, key, documentId, now, failed = false) {
+// Mark the attempt before mounting Blaze. A renderer killed during startup
+// never runs the success callback. A new document must then offer recovery.
+function roomReloadBlocked(storage, key, documentId, retry = false) {
   let previous;
   try { previous = JSON.parse(storage.getItem(key)); } catch {}
-  const recent = Array.isArray(previous?.loads)
-    ? previous.loads.filter(at => Number.isFinite(at) && at <= now && now - at < WINDOW_MS)
-    : [];
-  const blocked = failed || previous?.blockedUntil > now ||
-    (previous?.documentId !== documentId && recent.length >= MAX_LOADS);
-  if (!blocked && previous?.documentId !== documentId) recent.push(now);
-  try {
-    storage.setItem(key, JSON.stringify({
-      documentId, loads: recent.slice(-MAX_LOADS), blockedUntil: blocked ? now + WINDOW_MS : 0,
-    }));
-  } catch {}
-  return blocked;
+  if (!retry && previous?.pending && previous.documentId !== documentId) return true;
+  try { storage.setItem(key, JSON.stringify({ pending: true, documentId })); } catch {}
+  return false;
 }
 
-module.exports = { roomReloadBlocked, MAX_LOADS, WINDOW_MS };
+function finishRoomLoad(storage, key, documentId) {
+  try {
+    const attempt = JSON.parse(storage.getItem(key));
+    if (attempt?.documentId === documentId) storage.removeItem(key);
+  } catch {}
+}
+
+module.exports = { roomReloadBlocked, finishRoomLoad };

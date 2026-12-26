@@ -186,8 +186,9 @@ test('every menu entry has a click handler that sets that board view', () => {
 
 test('every new view has an isView* helper and a boardBody.jade branch rendering its template', () => {
   VIEWS.filter(v => v.helper).forEach(v => {
-    assert.ok(new RegExp(`${v.helper}\\(\\)\\s*\\{\\s*return Utils\\.boardView\\(\\) === '${v.view}'`).test(boardBodyJs),
-      `${v.helper} reads Utils.boardView()`);
+    const helper = v.view === 'board-view-3d' ? 'boardView' : 'boardContentView';
+    assert.ok(new RegExp(`${v.helper}\\(\\)\\s*\\{\\s*return Utils\\.${helper}\\(\\) === '${v.view}'`).test(boardBodyJs),
+      `${v.helper} reads Utils.${helper}()`);
     assert.ok(new RegExp(`else if ${v.helper}\\s*\\n\\s*\\+${v.template}`).test(boardBodyJade),
       `boardBody.jade renders +${v.template} when ${v.helper}`);
   });

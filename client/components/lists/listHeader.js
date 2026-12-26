@@ -83,7 +83,7 @@ function listCardsForSummary(list, containerSwimlaneId) {
   // card body / card count already use), so a shared list does not report
   // the whole-list figure under every swimlane row.
   const selector = { listId: list._id, archived: false };
-  if (Utils.boardView() === 'board-view-swimlanes' || Utils.boardView() === 'board-view-bigboard') {
+  if (Utils.boardContentView() === 'board-view-swimlanes' || Utils.boardContentView() === 'board-view-bigboard') {
     const swimlaneId =
       typeof containerSwimlaneId === 'string' && containerSwimlaneId
         ? containerSwimlaneId
@@ -96,7 +96,7 @@ function listCardsForSummary(list, containerSwimlaneId) {
 }
 
 function resolveContainerSwimlaneId(list) {
-  if (!list || !['board-view-swimlanes', 'board-view-bigboard'].includes(Utils.boardView())) {
+  if (!list || !['board-view-swimlanes', 'board-view-bigboard'].includes(Utils.boardContentView())) {
     return undefined;
   }
   for (let depth = 1; depth <= 5; depth += 1) {
@@ -174,7 +174,7 @@ Template.listHeader.helpers({
   cardsCount(containerSwimlaneId) {
     const list = Template.currentData();
     let swimlaneId = '';
-    if (Utils.boardView() === 'board-view-swimlanes' || Utils.boardView() === 'board-view-bigboard') {
+    if (Utils.boardContentView() === 'board-view-swimlanes' || Utils.boardContentView() === 'board-view-bigboard') {
       // Scope the count to the swimlane this header is rendered IN — the SAME id
       // the card body uses — resolved explicitly from the parent swimlane data
       // instead of fragile Jade `../../_id` traversal. A SHARED list renders
@@ -375,7 +375,7 @@ Template.listHeader.onCreated(function () {
 async function moveListBy(list, delta) {
   const swimlaneId = resolveContainerSwimlaneId(list);
   const selector = { boardId: list.boardId, archived: false, deletedAt: null };
-  if (Utils.boardView() === 'board-view-swimlanes' && swimlaneId) {
+  if (Utils.boardContentView() === 'board-view-swimlanes' && swimlaneId) {
     selector.swimlaneId = { $in: [swimlaneId, null, ''] };
   }
   const siblings = ReactiveCache.getLists(selector, { sort: { sort: 1 } });
@@ -577,7 +577,7 @@ Template.listActionPopup.events({
     // swimlaneId; otherwise there is genuinely no swimlane context and we keep
     // the historical list-wide selection (swimlaneId stays undefined).
     let swimlaneId;
-    if (Utils.boardView() === 'board-view-swimlanes' && this.swimlaneId) {
+    if (Utils.boardContentView() === 'board-view-swimlanes' && this.swimlaneId) {
       swimlaneId = this.swimlaneId;
     }
     const cardIds = this.allCards(swimlaneId).map(card => card._id);
@@ -596,7 +596,7 @@ Template.listActionPopup.events({
     'listArchiveCards',
     async function () {
       let swimlaneId;
-      if (Utils.boardView() === 'board-view-swimlanes' && this.swimlaneId) {
+      if (Utils.boardContentView() === 'board-view-swimlanes' && this.swimlaneId) {
         swimlaneId = this.swimlaneId;
       }
       const cardIds = this.allCards(swimlaneId).map(card => card._id);

@@ -15,7 +15,6 @@ const { isBoardViewAvailable, isFeatureAvailable } = require('/models/lib/instan
 const PREVIEW_USER_FIELDS = ['featurePreview', 'isAdmin', 'featureProfileId', 'teams', 'orgs'];
 
 export function allowBoardView(view) {
-  if (view === 'board-view-3d' && typeof window !== 'undefined' && window.frameElement?.classList?.contains('room-screen')) return false;
   return isBoardViewAvailable(ReactiveCache.getCurrentSetting(), currentUserWith(PREVIEW_USER_FIELDS), view);
 }
 

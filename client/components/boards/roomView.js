@@ -1,12 +1,11 @@
-import { roomReloadBlocked, MAX_LOADS, WINDOW_MS } from '/client/lib/roomReloadGuard';
+import { roomReloadBlocked, finishRoomLoad } from '/client/lib/roomReloadGuard';
 import { Tracker } from 'meteor/tracker';
 import { Template } from 'meteor/templating';
 import { ReactiveVar } from 'meteor/reactive-var';
-import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { TAPi18n } from '/imports/i18n';
 import { Utils } from '/client/lib/utils';
-import { enterRoom } from '/client/lib/roomWall';
+import { enterRoom, activeWall } from '/client/lib/roomWall';
 import { allowBoardView } from '/client/lib/instanceFeatures';
 import { boardViewMenuEntries } from '/models/lib/boardViewSettings';
 import { notHelperBoardTitle } from '/models/lib/helperBoards';
@@ -182,49 +181,49 @@ async function speak(t, speech, input) {
   }
 }
 
-// Keep the guard outside the scene: a blocked load must create no frame,
+// Keep the guard outside the scene: a blocked load must create no wall,
 // avatar poll, keyboard handler or resize observer.
 const documentId = performance.timeOrigin || Date.now();
-function reloadGuard(key, failed = false) {
-  let storage;
-  try { storage = window.sessionStorage; } catch {}
-  return roomReloadBlocked(storage, key, documentId, Date.now(), failed);
-}
-
 Template.roomView.onCreated(function () {
-  this.blocked = new ReactiveVar(false);
+  try { this.storage = window.sessionStorage; } catch {}
+  this.blocked = new ReactiveVar(true);
+  this.begin = retry => {
+    clearTimeout(this.timer);
+    const key = this.key;
+    const blocked = roomReloadBlocked(this.storage, key, documentId, retry);
+    this.blocked.set(blocked);
+    if (blocked) return;
+    const deadline = Date.now() + 30000;
+    let readySince;
+    const check = () => {
+      if (this.view.isDestroyed || this.key !== key) return;
+      const ready = this.find('.in-hall, .room-screen > *') ||
+        (this.find('.room-wall') && !otherViews().length);
+      if (!ready) readySince = null;
+      else if (!readySince) readySince = Date.now();
+      else if (Date.now() - readySince >= 2000) {
+        finishRoomLoad(this.storage, key, documentId);
+        return;
+      }
+      if (Date.now() >= deadline) this.blocked.set(true);
+      else this.timer = setTimeout(check, 250);
+    };
+    this.timer = setTimeout(check, 250);
+  };
   this.autorun(() => {
     const id = board()?._id;
     if (!id) return;
     const key = JSON.stringify(['roomReload', Meteor.userId(), id]);
     if (this.key === key) return;
-    clearTimeout(this.retryTimer);
+    if (this.key) finishRoomLoad(this.storage, this.key, documentId);
     this.key = key;
-    this.blocked.set(reloadGuard(key));
+    this.begin(false);
   });
-  this.fail = () => {
-    clearTimeout(this.retryTimer);
-    reloadGuard(this.key, true);
-    this.blocked.set(true);
-  };
-});
-
-Template.roomView.onRendered(function () {
-  // A wall document can also reload repeatedly without reloading the parent.
-  const loads = new WeakMap();
-  this.find('.room-entry').addEventListener('load', event => {
-    const frame = event.target;
-    if (!frame.matches?.('.room-screen')) return;
-    const now = Date.now();
-    const recent = (loads.get(frame) || []).filter(at => now - at < WINDOW_MS);
-    recent.push(now);
-    loads.set(frame, recent);
-    if (recent.length > MAX_LOADS) this.fail();
-  }, true);
 });
 
 Template.roomView.onDestroyed(function () {
-  clearTimeout(this.retryTimer);
+  clearTimeout(this.timer);
+  if (!this.blocked.get()) finishRoomLoad(this.storage, this.key, documentId);
 });
 
 function otherViews() {
@@ -239,22 +238,7 @@ Template.roomView.helpers({
 });
 
 Template.roomView.events({
-  'click .room-retry'(event, t) {
-    // Permit just this mount. Keep the persisted block in case the browser
-    // reloads before this attempt can finish.
-    reloadGuard(t.key, true);
-    t.blocked.set(false);
-    const deadline = Date.now() + 30000;
-    const check = () => {
-      if (t.view.isDestroyed || t.blocked.get()) return;
-      const frame = t.find('.room-screen');
-      if (t.find('.in-hall') || frame?.contentDocument?.querySelector('.board-wrapper') ||
-          (!frame && t.find('.room-wall') && !otherViews().length)) return;
-      if (Date.now() >= deadline) t.fail();
-      else t.retryTimer = setTimeout(check, 250);
-    };
-    t.retryTimer = setTimeout(check, 250);
-  },
+  'click .room-retry'(event, t) { t.begin(true); },
   'click .room-alternative'(event) {
     const view = event.currentTarget.dataset.view;
     if (otherViews().some(option => option.view === view)) Utils.setBoardView(view);
@@ -307,11 +291,28 @@ Template.roomScene.onCreated(function () {
     const sorted = user()?.sortBoardsForUser?.(boards, 'custom') || boards;
     this.floors.set(building(profile, sorted, TAPi18n.__('allboards.remaining')));
   });
+  this.choices = new ReactiveVar([]);
+  this.autorun(() => {
+    const b = board();
+    const choices = b && this.hall.get() === null
+      ? wallChoices(boardViewMenuEntries(b, null, allowBoardView, Meteor.userId()), this.saved.get())
+      : [];
+    this.choices.set(choices);
+  });
+  this.autorun(() => {
+    const b = board();
+    const choices = this.choices.get();
+    const view = choices[side(this.position.get().turn)]?.view;
+    const previous = Tracker.nonreactive(() => activeWall.get());
+    if (previous?.view !== view || previous?.boardId !== b?._id) {
+      activeWall.set(view ? { boardId: b._id, view } : null);
+    }
+  });
 });
 
 Template.roomScene.onRendered(function () {
   const root = this.find('.room-stage');
-  // Put interactive bubbles outside the 3D iframe stack. Follow the
+  // Put interactive bubbles outside the 3D scene. Follow the
   // projected heads while the camera or an avatar is in motion.
   let until = 0;
   const align = () => {
@@ -354,25 +355,36 @@ Template.roomScene.onRendered(function () {
       const neighbours = Math.min(2, Math.max(row, last - row));
       width = [1680, 2010, 2100][neighbours];
     }
-    root.style.setProperty('--fit', Math.min(root.clientWidth / width, root.clientHeight / 750));
+    // Fit the unprojected top of the wall toolbar as well. WebKit can
+    // flatten the projection while painting a small landscape viewport.
+    const shortRoom = row === null && root.clientHeight < 600 && root.clientWidth > root.clientHeight;
+    root.style.setProperty('--camera-top', shortRoom ? '50%' : '44%');
+    root.style.setProperty('--fit', Math.min(root.clientWidth / width, root.clientHeight / (shortRoom ? 900 : 750)));
   };
+  // The board canvas can extend below the visible window on tablets with
+  // a wrapped header and on phones with an on-screen keyboard.
+  this.fitViewport = () => {
+    const viewport = window.visualViewport;
+    const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+    const entry = root.parentElement;
+    const top = entry.getBoundingClientRect().top;
+    entry.style.maxHeight = Math.max(0, bottom - top) + 'px';
+  };
+  this.fitViewport();
+  window.addEventListener('resize', this.fitViewport);
+  window.visualViewport?.addEventListener('resize', this.fitViewport);
+  window.visualViewport?.addEventListener('scroll', this.fitViewport);
   this.autorun(fitCamera);
   const resize = new ResizeObserver(() => {
+    this.fitViewport();
     follow();
     fitCamera();
   });
   resize.observe(root);
+  resize.observe(root.parentElement.parentElement);
   this.resize = resize;
   this.key = event => keys(this, event);
   window.addEventListener('keydown', this.key, true);
-  // Keep the frame's own keyboard shortcuts when working at full size.
-  this.onLoad = event => {
-    const frame = event.target;
-    if (frame.matches?.('.room-screen') && frame.contentDocument) {
-      frame.contentWindow.addEventListener('keydown', this.key, true);
-    }
-  };
-  root.addEventListener('load', this.onLoad, true);
   const poll = async () => {
     if (!canSpeak(this)) {
       this.players.set([]);
@@ -391,7 +403,11 @@ Template.roomScene.onRendered(function () {
 
 Template.roomScene.onDestroyed(function () {
   window.removeEventListener('keydown', this.key, true);
+  activeWall.set(null);
   this.resize?.disconnect();
+  window.removeEventListener('resize', this.fitViewport);
+  window.visualViewport?.removeEventListener('resize', this.fitViewport);
+  window.visualViewport?.removeEventListener('scroll', this.fitViewport);
   cancelAnimationFrame(this.animation);
   clearTimeout(this.doorTimer);
   clearTimeout(this.timer);
@@ -500,11 +516,8 @@ Template.roomScene.helpers({
     const t = instance();
     const b = board();
     if (!b || t.hall.get() !== null) return [];
-    const views = boardViewMenuEntries(b, null, allowBoardView, Meteor.userId());
     const front = side(t.position.get().turn);
-    // Keep the live iframe in the same DOM slot. Moving an iframe between
-    // walls reloads Meteor and opens a new connection on every turn.
-    const choices = wallChoices(views, t.saved.get());
+    const choices = t.choices.get();
     return choices.slice(front).concat(choices.slice(0, front)).map((w, slot) => ({
       ...w, _id: String(slot), number: w.index + 1, front: slot === 0,
       preview: w.options.find(option => option.selected),
@@ -512,7 +525,6 @@ Template.roomScene.helpers({
       transform: 'transform:rotateY(' + -90 * w.index + 'deg) translateZ(-800px)',
       screens: slot === 0 && w.view ? [{
         _id: b._id, index: w.index, view: w.view,
-        src: FlowRouter.path('board', { id: b._id, slug: b.slug || 'board' }),
       }] : [],
     }));
   },
@@ -575,7 +587,6 @@ Template.roomScene.events({
     t.position.set({ ...p, turn: p.turn + (delta === 3 ? -1 : delta) });
   },
   'change .room-choice'(e, t) { saveWall(t, this.index, e.currentTarget.value); },
-  'wallchange .room-screen'(e, t) { saveWall(t, Number(e.currentTarget.dataset.index), e.currentTarget.dataset.view); },
   'click .room-zoom'(e, t) { t.zoom.set(!t.zoom.get()); },
   'click .room-exit'(e, t) { enterHall(t, e.currentTarget.dataset.door); },
   'click .room-lift'(e, t) {

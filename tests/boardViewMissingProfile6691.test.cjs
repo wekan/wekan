@@ -8,6 +8,8 @@ const methods = source.slice(source.indexOf('  boardView() {'), source.indexOf('
 let user, browserView, pending = null, board = null;
 const context = {
   ...settings,
+  roomViewFor: () => undefined,
+  activeWall: { get: () => ({ boardId: 'room', view: 'board-view-cal' }) },
   // #6736: no instance feature is disabled here; tests/instanceFeatures.test.cjs
   // covers boardView() with disabled views.
   allowBoardView: () => true,
@@ -23,7 +25,7 @@ const context = {
     setItem: () => { throw Error('Reading a view must not write storage'); } } },
 };
 vm.createContext(context);
-vm.runInContext(`var Utils = {${methods} getCurrentBoard() { return currentBoard(); }, reload() { throw Error('Reading a view must not reload'); } };`,
+vm.runInContext(`var Utils = {${methods} getCurrentBoardId() { return currentBoard()?._id; }, getCurrentBoard() { return currentBoard(); }, reload() { throw Error('Reading a view must not reload'); } };`,
   Object.assign(context, { currentBoard: () => board }));
 const Utils = context.Utils;
 for (const profile of [undefined, {}, { boardView: undefined }, { boardView: '' }, { boardView: 'invalid' }]) {
@@ -58,6 +60,12 @@ assert.equal(pending, null);
 user = { profile: {} }; browserView = null;
 board = { permission: 'private', defaultPrivateBoardView: 'board-view-lists', boardViewSettings: { 'board-view-swimlanes': { showOnPrivate: false } } };
 assert.equal(Utils.boardView(), 'board-view-lists', 'board default is honored');
+context.roomViewFor = () => 'board-view-3d';
+board._id = 'room';
+assert.equal(Utils.boardView(), 'board-view-3d');
+assert.equal(Utils.boardContentView(), 'board-view-cal');
+board._id = 'elsewhere';
+assert.equal(Utils.boardContentView(), 'board-view-3d');
 board = null;
 const listSource = fs.readFileSync('client/components/lists/listBody.js', 'utf8');
 const scope = listSource.slice(listSource.indexOf('  this.idOrNull ='), listSource.indexOf('  this.addCard ='));

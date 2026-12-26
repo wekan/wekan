@@ -390,11 +390,11 @@ Template.boardBody.onCreated(function () {
   };
 
   this.isViewSwimlanes = () => {
-    return Utils.boardView() === 'board-view-swimlanes';
+    return Utils.boardContentView() === 'board-view-swimlanes';
   };
 
   this.isViewLists = () => {
-    return Utils.boardView() === 'board-view-lists';
+    return Utils.boardContentView() === 'board-view-lists';
   };
 
   // fix swimlanes sort field if there are null values
@@ -775,6 +775,7 @@ Template.boardBody.onRendered(function () {
     const dragscrollBoard = Utils.getCurrentBoard();
     if (dragscrollBoard) {
       Utils.boardView();
+      Utils.boardContentView();
       dragscrollBoard.swimlanes();
       dragscrollBoard.draggableLists();
     }
@@ -830,6 +831,240 @@ Template.boardBody.onDestroyed(function () {
   }
 });
 
+Template.boardSurface.helpers({
+  isViewSwimlanes() {
+    return Utils.boardContentView() === 'board-view-swimlanes';
+  },
+
+  isViewLists() {
+    return Utils.boardContentView() === 'board-view-lists';
+  },
+
+  isViewCalendar() {
+    return Utils.boardContentView() === 'board-view-cal';
+  },
+  isViewCalendarMode() {
+    return Utils.boardContentView() === 'board-view-calendar-mode';
+  },
+
+  isViewMultiboardCalendar() {
+    return Utils.boardContentView() === 'board-view-multiboard-cal';
+  },
+
+  isViewGantt() {
+    return Utils.boardContentView() === 'board-view-gantt';
+  },
+
+  isViewGanttFrappe() {
+    return Utils.boardContentView() === 'board-view-gantt-frappe';
+  },
+
+  isViewGanttDhtmlx() {
+    return Utils.boardContentView() === 'board-view-gantt-dhtmlx';
+  },
+
+  isViewTable() {
+    return Utils.boardContentView() === 'board-view-table';
+  },
+
+  isViewOverview() {
+    return Utils.boardContentView() === 'board-view-overview';
+  },
+
+  isViewStats() {
+    return Utils.boardContentView() === 'board-view-stats';
+  },
+
+  isViewTime() {
+    return Utils.boardContentView() === 'board-view-time';
+  },
+
+  isViewTimeline() {
+    return Utils.boardContentView() === 'board-view-timeline';
+  },
+
+  isViewGroupByAssignee() {
+    return Utils.boardContentView() === 'board-view-group-by-assignee';
+  },
+
+  isViewRoadmap() {
+    return Utils.boardContentView() === 'board-view-roadmap';
+  },
+
+  isViewDashboard() {
+    return Utils.boardContentView() === 'board-view-dashboard';
+  },
+
+  isViewBigboard() {
+    return Utils.boardContentView() === 'board-view-bigboard';
+  },
+
+  isViewBurndown() {
+    return Utils.boardContentView() === 'board-view-burndown';
+  },
+
+  isViewBurnup() {
+    return Utils.boardContentView() === 'board-view-burnup';
+  },
+
+  isViewCumulativeFlow() {
+    return Utils.boardContentView() === 'board-view-cumulative-flow';
+  },
+
+  isViewControlChart() {
+    return Utils.boardContentView() === 'board-view-control-chart';
+  },
+
+  isViewCycleTime() {
+    return Utils.boardContentView() === 'board-view-cycle-time';
+  },
+
+  isViewFlowEfficiency() {
+    return Utils.boardContentView() === 'board-view-flow-efficiency';
+  },
+
+  isViewLeadTime() {
+    return Utils.boardContentView() === 'board-view-lead-time';
+  },
+
+  isViewThroughputHistogram() {
+    return Utils.boardContentView() === 'board-view-throughput-histogram';
+  },
+
+  isViewWipRun() {
+    return Utils.boardContentView() === 'board-view-wip-run';
+  },
+
+  isViewScrum() {
+    return ['board-view-product-backlog', 'board-view-sprints', 'board-view-sprint-report', 'board-view-velocity'].includes(Utils.boardContentView());
+  },
+
+  isViewAgingWip() {
+    return Utils.boardContentView() === 'board-view-aging-wip';
+  },
+
+  isViewBlockerAnalysis() {
+    return Utils.boardContentView() === 'board-view-blocker-analysis';
+  },
+
+  isViewMonteCarlo() {
+    return Utils.boardContentView() === 'board-view-monte-carlo';
+  },
+
+  isViewProcessBehavior() {
+    return Utils.boardContentView() === 'board-view-process-behavior';
+  },
+
+  isViewSizeCycleTime() {
+    return Utils.boardContentView() === 'board-view-size-cycle-time';
+  },
+
+  // The reports of 2026-11-20 (models/lib/boardReports.js).
+  isViewCreatedResolved() {
+    return Utils.boardContentView() === 'board-view-created-resolved';
+  },
+
+  isViewNetFlow() {
+    return Utils.boardContentView() === 'board-view-net-flow';
+  },
+
+  isViewTimeInList() {
+    return Utils.boardContentView() === 'board-view-time-in-list';
+  },
+
+  isViewAverageAge() {
+    return Utils.boardContentView() === 'board-view-average-age';
+  },
+
+  isViewThroughputRun() {
+    return Utils.boardContentView() === 'board-view-throughput-run';
+  },
+
+  isViewDueDatePerformance() {
+    return Utils.boardContentView() === 'board-view-due-date-performance';
+  },
+
+  isViewReleaseBurndown() {
+    return Utils.boardContentView() === 'board-view-release-burndown';
+  },
+
+  isViewEpicProgress() {
+    return Utils.boardContentView() === 'board-view-epic-progress';
+  },
+
+  isViewWorkload() {
+    return Utils.boardContentView() === 'board-view-workload';
+  },
+
+  isViewDistribution() {
+    return Utils.boardContentView() === 'board-view-distribution';
+  },
+
+  isViewDependencyMap() {
+    return Utils.boardContentView() === 'board-view-dependency-map';
+  },
+
+  isViewActivityHeatmap() {
+    return Utils.boardContentView() === 'board-view-activity-heatmap';
+  },
+
+  isViewGeographicMap() {
+    return Utils.boardContentView() === 'board-view-geographic-map';
+  },
+  isViewMap() {
+    return Utils.boardContentView() === 'board-view-map';
+  },
+  isViewEmail() {
+    return Utils.boardContentView() === 'board-view-email';
+  },
+  isViewChat() {
+    return Utils.boardContentView() === 'board-view-chat';
+  },
+  isViewWebsite() {
+    return Utils.boardContentView() === 'board-view-website';
+  },
+  isViewShop() {
+    return Utils.boardContentView() === 'board-view-shop';
+  },
+  isViewColumnSets() {
+    return Utils.boardContentView() === 'board-view-column-sets';
+  },
+  isViewVersionControl() {
+    return Utils.boardContentView() === 'board-view-version-control';
+  },
+
+  isViewPulse() {
+    return Utils.boardContentView() === 'board-view-pulse';
+  },
+
+  hasSwimlanes() {
+    const currentBoard = Utils.getCurrentBoard();
+    if (!currentBoard) {
+      if (process.env.DEBUG === 'true') {
+        console.log('hasSwimlanes: No current board');
+      }
+      return false;
+    }
+
+    try {
+      const swimlanes = currentBoard.swimlanes();
+      const hasSwimlanes = swimlanes && swimlanes.length > 0;
+      if (process.env.DEBUG === 'true') {
+        console.log(
+          'hasSwimlanes: Board has',
+          swimlanes ? swimlanes.length : 0,
+          'swimlanes',
+        );
+      }
+      return hasSwimlanes;
+    } catch (error) {
+      console.error('hasSwimlanes: Error getting swimlanes:', error);
+      return false;
+    }
+  },
+
+});
+
 Template.boardBody.helpers({
   openCards() {
     const isMobile = Utils.getMobileMode();
@@ -862,243 +1097,12 @@ Template.boardBody.helpers({
     );
   },
 
-  isViewSwimlanes() {
-    return Utils.boardView() === 'board-view-swimlanes';
-  },
-
-  isViewLists() {
-    return Utils.boardView() === 'board-view-lists';
-  },
-
-  isViewCalendar() {
-    return Utils.boardView() === 'board-view-cal';
-  },
-  isViewCalendarMode() {
-    return Utils.boardView() === 'board-view-calendar-mode';
-  },
-
-  isViewMultiboardCalendar() {
-    return Utils.boardView() === 'board-view-multiboard-cal';
-  },
-
-  isViewGantt() {
-    return Utils.boardView() === 'board-view-gantt';
-  },
-
-  isViewGanttFrappe() {
-    return Utils.boardView() === 'board-view-gantt-frappe';
-  },
-
-  isViewGanttDhtmlx() {
-    return Utils.boardView() === 'board-view-gantt-dhtmlx';
-  },
-
-  isViewTable() {
-    return Utils.boardView() === 'board-view-table';
-  },
-
-  isViewOverview() {
-    return Utils.boardView() === 'board-view-overview';
-  },
-
-  isViewStats() {
-    return Utils.boardView() === 'board-view-stats';
-  },
-
-  isViewTime() {
-    return Utils.boardView() === 'board-view-time';
-  },
-
-  isViewTimeline() {
-    return Utils.boardView() === 'board-view-timeline';
-  },
-
-  isViewGroupByAssignee() {
-    return Utils.boardView() === 'board-view-group-by-assignee';
-  },
-
-  isViewRoadmap() {
-    return Utils.boardView() === 'board-view-roadmap';
-  },
-
-  isViewDashboard() {
-    return Utils.boardView() === 'board-view-dashboard';
-  },
-
-  isViewBigboard() {
-    return Utils.boardView() === 'board-view-bigboard';
-  },
-
-  isViewBurndown() {
-    return Utils.boardView() === 'board-view-burndown';
-  },
-
-  isViewBurnup() {
-    return Utils.boardView() === 'board-view-burnup';
-  },
-
-  isViewCumulativeFlow() {
-    return Utils.boardView() === 'board-view-cumulative-flow';
-  },
-
-  isViewControlChart() {
-    return Utils.boardView() === 'board-view-control-chart';
-  },
-
-  isViewCycleTime() {
-    return Utils.boardView() === 'board-view-cycle-time';
-  },
-
-  isViewFlowEfficiency() {
-    return Utils.boardView() === 'board-view-flow-efficiency';
-  },
-
-  isViewLeadTime() {
-    return Utils.boardView() === 'board-view-lead-time';
-  },
-
-  isViewThroughputHistogram() {
-    return Utils.boardView() === 'board-view-throughput-histogram';
-  },
-
-  isViewWipRun() {
-    return Utils.boardView() === 'board-view-wip-run';
-  },
-
-  isViewScrum() {
-    return ['board-view-product-backlog', 'board-view-sprints', 'board-view-sprint-report', 'board-view-velocity'].includes(Utils.boardView());
-  },
-
-  isViewAgingWip() {
-    return Utils.boardView() === 'board-view-aging-wip';
-  },
-
-  isViewBlockerAnalysis() {
-    return Utils.boardView() === 'board-view-blocker-analysis';
-  },
-
-  isViewMonteCarlo() {
-    return Utils.boardView() === 'board-view-monte-carlo';
-  },
-
-  isViewProcessBehavior() {
-    return Utils.boardView() === 'board-view-process-behavior';
-  },
-
-  isViewSizeCycleTime() {
-    return Utils.boardView() === 'board-view-size-cycle-time';
-  },
-
-  // The reports of 2026-11-20 (models/lib/boardReports.js).
-  isViewCreatedResolved() {
-    return Utils.boardView() === 'board-view-created-resolved';
-  },
-
-  isViewNetFlow() {
-    return Utils.boardView() === 'board-view-net-flow';
-  },
-
-  isViewTimeInList() {
-    return Utils.boardView() === 'board-view-time-in-list';
-  },
-
-  isViewAverageAge() {
-    return Utils.boardView() === 'board-view-average-age';
-  },
-
-  isViewThroughputRun() {
-    return Utils.boardView() === 'board-view-throughput-run';
-  },
-
-  isViewDueDatePerformance() {
-    return Utils.boardView() === 'board-view-due-date-performance';
-  },
-
-  isViewReleaseBurndown() {
-    return Utils.boardView() === 'board-view-release-burndown';
-  },
-
-  isViewEpicProgress() {
-    return Utils.boardView() === 'board-view-epic-progress';
-  },
-
-  isViewWorkload() {
-    return Utils.boardView() === 'board-view-workload';
-  },
-
-  isViewDistribution() {
-    return Utils.boardView() === 'board-view-distribution';
-  },
-
-  isViewDependencyMap() {
-    return Utils.boardView() === 'board-view-dependency-map';
-  },
-
-  isViewActivityHeatmap() {
-    return Utils.boardView() === 'board-view-activity-heatmap';
-  },
-
-  unavailableWall() {
-    return Utils.boardView() === 'room-unavailable';
-  },
   isView3D() {
     return Utils.boardView() === 'board-view-3d';
   },
-  isViewGeographicMap() {
-    return Utils.boardView() === 'board-view-geographic-map';
-  },
-  isViewMap() {
-    return Utils.boardView() === 'board-view-map';
-  },
-  isViewEmail() {
-    return Utils.boardView() === 'board-view-email';
-  },
-  isViewChat() {
-    return Utils.boardView() === 'board-view-chat';
-  },
-  isViewWebsite() {
-    return Utils.boardView() === 'board-view-website';
-  },
-  isViewShop() {
-    return Utils.boardView() === 'board-view-shop';
-  },
-  isViewColumnSets() {
-    return Utils.boardView() === 'board-view-column-sets';
-  },
-  isViewVersionControl() {
-    return Utils.boardView() === 'board-view-version-control';
-  },
-
-  isViewPulse() {
-    return Utils.boardView() === 'board-view-pulse';
-  },
-
   hasSwimlanes() {
-    const currentBoard = Utils.getCurrentBoard();
-    if (!currentBoard) {
-      if (process.env.DEBUG === 'true') {
-        console.log('hasSwimlanes: No current board');
-      }
-      return false;
-    }
-
-    try {
-      const swimlanes = currentBoard.swimlanes();
-      const hasSwimlanes = swimlanes && swimlanes.length > 0;
-      if (process.env.DEBUG === 'true') {
-        console.log(
-          'hasSwimlanes: Board has',
-          swimlanes ? swimlanes.length : 0,
-          'swimlanes',
-        );
-      }
-      return hasSwimlanes;
-    } catch (error) {
-      console.error('hasSwimlanes: Error getting swimlanes:', error);
-      return false;
-    }
+    return !!Utils.getCurrentBoard()?.swimlanes()?.length;
   },
-
   isVerticalScrollbars() {
     const user = ReactiveCache.getCurrentUser();
     return user && user.isVerticalScrollbars();
@@ -1583,7 +1587,7 @@ Template.calendarView.helpers({
     };
   },
   isViewCalendar() {
-    return Utils.boardView() === 'board-view-cal';
+    return Utils.boardContentView() === 'board-view-cal';
   },
 });
 

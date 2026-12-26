@@ -121,19 +121,26 @@ test('3D is on by default and respects the instance, profile and board controls'
   assert.notEqual(resolveBoardView({ boardViewSettings: { [view]: { showOnPrivate: false } } }, view), view);
 });
 
-test('rapid reloads block only that tab and board, expire, and tolerate unavailable storage', () => {
-  const { roomReloadBlocked, WINDOW_MS } = require('../client/lib/roomReloadGuard');
+test('one interrupted room startup blocks the next document until a successful retry', () => {
+  const { roomReloadBlocked, finishRoomLoad } = require('../client/lib/roomReloadGuard');
   const data = new Map();
-  const storage = { getItem: id => data.get(id), setItem: (id, value) => data.set(id, value) };
-  for (const id of [1, 1, 1, 2, 3]) assert.equal(roomReloadBlocked(storage, 'a', id, id), false);
-  assert.equal(roomReloadBlocked(storage, 'a', 4, 4), true);
-  assert.equal(roomReloadBlocked(storage, 'b', 4, 4), false);
-  assert.equal(roomReloadBlocked(storage, 'a', 5, WINDOW_MS + 5), false);
-  assert.equal(roomReloadBlocked(storage, 'a', 5, WINDOW_MS + 6, true), true);
-  assert.equal(roomReloadBlocked(storage, 'a', 6, WINDOW_MS + 7), true);
-  assert.equal(roomReloadBlocked(undefined, 'a', 6, 8), false);
+  const storage = {
+    getItem: id => data.get(id), setItem: (id, value) => data.set(id, value),
+    removeItem: id => data.delete(id),
+  };
+  assert.equal(roomReloadBlocked(storage, 'a', 1), false);
+  assert.equal(roomReloadBlocked(storage, 'a', 1), false);
+  assert.equal(roomReloadBlocked(storage, 'a', 2), true);
+  assert.equal(roomReloadBlocked(storage, 'b', 2), false);
+  assert.equal(roomReloadBlocked(storage, 'a', 2, true), false);
+  finishRoomLoad(storage, 'a', 1);
+  assert.equal(roomReloadBlocked(storage, 'a', 3), true);
+  assert.equal(roomReloadBlocked(storage, 'a', 3, true), false);
+  finishRoomLoad(storage, 'a', 3);
+  assert.equal(roomReloadBlocked(storage, 'a', 4), false);
+  assert.equal(roomReloadBlocked(undefined, 'a', 5), false);
   data.set('a', 'broken JSON');
-  assert.equal(roomReloadBlocked(storage, 'a', 6, 9), false);
+  assert.equal(roomReloadBlocked(storage, 'a', 6), false);
 });
 
 test('all locales include the 3D recovery message and retry button with matching placeholders', () => {

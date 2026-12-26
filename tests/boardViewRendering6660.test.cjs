@@ -19,8 +19,8 @@ for (const view of [
 ]) {
   assert.match(
     boardBody,
-    new RegExp(`return Utils\\.boardView\\(\\) === 'board-view-${view}'`),
-    `${view} content uses the same reactive view source as the menu`,
+    new RegExp(`return Utils\\.boardContentView\\(\\) === 'board-view-${view}'`),
+    `${view} content uses the active board surface`,
   );
 }
 

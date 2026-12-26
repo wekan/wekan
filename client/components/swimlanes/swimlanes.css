@@ -323,13 +323,13 @@
 
 /* In a projected room a full-width transparent grip can cover the
    clickable part of a card in a short lane. Keep a visible end grip. */
-.room-wall-document .swimlane-resize-handle {
+.room-screen .swimlane-resize-handle {
   inset-inline-start: auto;
   inset-inline-end: 8px;
   width: 52px;
   height: 12px;
 }
-.room-wall-document .swimlane-resize-handle::before {
+.room-screen .swimlane-resize-handle::before {
   opacity: 1;
   width: 36px;
   height: 4px;

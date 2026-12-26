@@ -43,128 +43,10 @@ template(name="boardBody")
         if currentBoard.isTemplatesBoard
           each currentBoard.swimlanes
             +swimlane(this)
-        else if isViewSwimlanes
-          if hasSwimlanes
-            each currentBoard.swimlanes
-              +swimlane(this)
-          else
-            // Fallback: If no swimlanes exist, show lists instead of empty message
-            +listsGroup(currentBoard)
-        else if isViewLists
-          +listsGroup(currentBoard)
-        else if isViewCalendar
-          +calendarView
-        else if isViewCalendarMode
-          +calendarModeView
-        else if isViewMultiboardCalendar
-          +multiboardCalendarView
-        else if isViewGantt
-          +ganttView
-        else if isViewGanttFrappe
-          +frappeGanttView
-        else if isViewGanttDhtmlx
-          +dhtmlxGanttView
-        else if isViewTable
-          +tableView
-        else if isViewOverview
-          +boardOverviewView
-        else if isViewStats
-          +statsView
-        else if isViewTime
-          +timeView
-        else if isViewTimeline
-          +timelineView
-        else if isViewGroupByAssignee
-          +groupByAssigneeView
-        else if isViewRoadmap
-          +roadmapView
-        else if isViewDashboard
-          +dashboardView
-        else if isViewBigboard
-          +bigboardView
-        else if isViewBurndown
-          +burndownView
-        else if isViewBurnup
-          +burnupView
-        else if isViewCumulativeFlow
-          +cumulativeFlowView
-        else if isViewControlChart
-          +controlChartView
-        else if isViewCycleTime
-          +cycleTimeView
-        else if isViewFlowEfficiency
-          +flowEfficiencyView
-        else if isViewLeadTime
-          +leadTimeView
-        else if isViewThroughputHistogram
-          +throughputHistogramView
-        else if isViewWipRun
-          +wipRunView
-        else if isViewScrum
-          +scrumView
-        else if isViewAgingWip
-          +agingWipView
-        else if isViewBlockerAnalysis
-          +blockerAnalysisView
-        else if isViewMonteCarlo
-          +monteCarloView
-        else if isViewProcessBehavior
-          +processBehaviorView
-        else if isViewSizeCycleTime
-          +sizeCycleTimeView
-        else if isViewCreatedResolved
-          +createdResolvedView
-        else if isViewNetFlow
-          +netFlowView
-        else if isViewTimeInList
-          +timeInListView
-        else if isViewAverageAge
-          +averageAgeView
-        else if isViewThroughputRun
-          +throughputRunView
-        else if isViewDueDatePerformance
-          +dueDatePerformanceView
-        else if isViewReleaseBurndown
-          +releaseBurndownView
-        else if isViewEpicProgress
-          +epicProgressView
-        else if isViewWorkload
-          +workloadView
-        else if isViewDistribution
-          +distributionView
-        else if isViewDependencyMap
-          +dependencyMapView
-        else if isViewActivityHeatmap
-          +activityHeatmapView
-        else if isViewPulse
-          +pulseView
-        else if isViewMap
-          +mapView
-        else if isViewGeographicMap
-          +geographicMapView
-        else if unavailableWall
-          +message(label="no-results")
         else if isView3D
           +roomView
-        else if isViewEmail
-          +emailView
-        else if isViewChat
-          +chatView
-        else if isViewWebsite
-          +websiteView
-        else if isViewShop
-          +shopView
-        else if isViewVersionControl
-          +versionControlView
-        else if isViewColumnSets
-          +columnSetsView
         else
-          // Default view - show swimlanes if they exist, otherwise show lists
-          if hasSwimlanes
-            each currentBoard.swimlanes
-              +swimlane(this)
-          else
-            +listsGroup(currentBoard)
+          +boardSurface
       //- Render multiple open cards in desktop mode
       unless isMiniScreen
         each openCards
@@ -177,3 +59,123 @@ template(name="calendarView")
       if currentCard
         +cardDetails(currentCard)
       +fullcalendar(calendarOptions)
+
+template(name="boardSurface")
+  if isViewSwimlanes
+    if hasSwimlanes
+      each currentBoard.swimlanes
+        +swimlane(this)
+    else
+      // Fallback: If no swimlanes exist, show lists instead of empty message
+      +listsGroup(currentBoard)
+  else if isViewLists
+    +listsGroup(currentBoard)
+  else if isViewCalendar
+    +calendarView
+  else if isViewCalendarMode
+    +calendarModeView
+  else if isViewMultiboardCalendar
+    +multiboardCalendarView
+  else if isViewGantt
+    +ganttView
+  else if isViewGanttFrappe
+    +frappeGanttView
+  else if isViewGanttDhtmlx
+    +dhtmlxGanttView
+  else if isViewTable
+    +tableView
+  else if isViewOverview
+    +boardOverviewView
+  else if isViewStats
+    +statsView
+  else if isViewTime
+    +timeView
+  else if isViewTimeline
+    +timelineView
+  else if isViewGroupByAssignee
+    +groupByAssigneeView
+  else if isViewRoadmap
+    +roadmapView
+  else if isViewDashboard
+    +dashboardView
+  else if isViewBigboard
+    +bigboardView
+  else if isViewBurndown
+    +burndownView
+  else if isViewBurnup
+    +burnupView
+  else if isViewCumulativeFlow
+    +cumulativeFlowView
+  else if isViewControlChart
+    +controlChartView
+  else if isViewCycleTime
+    +cycleTimeView
+  else if isViewFlowEfficiency
+    +flowEfficiencyView
+  else if isViewLeadTime
+    +leadTimeView
+  else if isViewThroughputHistogram
+    +throughputHistogramView
+  else if isViewWipRun
+    +wipRunView
+  else if isViewScrum
+    +scrumView
+  else if isViewAgingWip
+    +agingWipView
+  else if isViewBlockerAnalysis
+    +blockerAnalysisView
+  else if isViewMonteCarlo
+    +monteCarloView
+  else if isViewProcessBehavior
+    +processBehaviorView
+  else if isViewSizeCycleTime
+    +sizeCycleTimeView
+  else if isViewCreatedResolved
+    +createdResolvedView
+  else if isViewNetFlow
+    +netFlowView
+  else if isViewTimeInList
+    +timeInListView
+  else if isViewAverageAge
+    +averageAgeView
+  else if isViewThroughputRun
+    +throughputRunView
+  else if isViewDueDatePerformance
+    +dueDatePerformanceView
+  else if isViewReleaseBurndown
+    +releaseBurndownView
+  else if isViewEpicProgress
+    +epicProgressView
+  else if isViewWorkload
+    +workloadView
+  else if isViewDistribution
+    +distributionView
+  else if isViewDependencyMap
+    +dependencyMapView
+  else if isViewActivityHeatmap
+    +activityHeatmapView
+  else if isViewPulse
+    +pulseView
+  else if isViewMap
+    +mapView
+  else if isViewGeographicMap
+    +geographicMapView
+  else if isViewEmail
+    +emailView
+  else if isViewChat
+    +chatView
+  else if isViewWebsite
+    +websiteView
+  else if isViewShop
+    +shopView
+  else if isViewVersionControl
+    +versionControlView
+  else if isViewColumnSets
+    +columnSetsView
+  else
+    // Default view - show swimlanes if they exist, otherwise show lists
+    if hasSwimlanes
+      each currentBoard.swimlanes
+        +swimlane(this)
+    else
+      +listsGroup(currentBoard)

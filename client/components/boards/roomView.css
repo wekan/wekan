@@ -1,3 +1,19 @@
+/* Keep the app shell anchored when WebKit resizes the browser chrome or
+   scrolls to focus a transformed child. Only the wall itself should scroll. */
+html:has(.room-entry), body:has(.room-entry) {
+  overscroll-behavior: none;
+  overflow: clip;
+}
+body:has(.room-entry) {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+}
+body:has(.room-entry) #content { min-height: 0; }
+.board-wrapper .board-canvas:has(> .room-entry) {
+  padding: 0;
+  overflow: clip !important;
+}
 .room-entry { width: 100%; height: 100%; min-width: 0; }
 .room-recovery {
   box-sizing: border-box; height: 100%; overflow: auto; padding: 18px;
@@ -16,10 +32,12 @@
   background: #102539; color: #fff; font: 16px/1.35 system-ui, sans-serif;
 }
 .room-camera {
-  position: absolute; left: 50%; top: 44%; width: 0; height: 0;
+  position: absolute; left: 50%; top: var(--camera-top, 44%); width: 0; height: 0;
   transform: scale(var(--fit, 1)); perspective: 950px;
 }
-.room-world, .room-wall { transform-style: preserve-3d; }
+/* Project the walls in 3D, but paint the board, clock and door together
+   on each wall. WebKit can otherwise hide coplanar layers behind it. */
+.room-world { transform-style: preserve-3d; }
 .room-world, .room-person { transition: transform .48s cubic-bezier(.2,.72,.28,1); }
 .room-world { width: 0; height: 0; }
 .room-wall, .room-ground, .room-ceiling {
@@ -45,7 +63,7 @@
   background: repeating-linear-gradient(90deg,#213746 0 4px,transparent 4px 200px),
     repeating-linear-gradient(#354e5e 0 4px,#63808e 4px 200px);
 }
-/* WebKit can paint the back of an iframe through the opposite wall. */
+/* Hide the wall behind the camera. */
 .room-world[data-facing="0"] .room-wall[data-wall="2"],
 .room-world[data-facing="1"] .room-wall[data-wall="3"],
 .room-world[data-facing="2"] .room-wall[data-wall="0"],
@@ -66,17 +84,18 @@
 .room-titles { flex: 1; font-size: 24px; white-space: nowrap; }
 .room-workspace-name { color: white; }
 .room-wall-number { flex: none; }
-.room-stage button, .room-stage select {
+.room-stage button:not(:where(.room-screen *)), .room-stage select:not(:where(.room-screen *)) {
   border-radius: 7px; color: #f3fbff; background: #24455f; box-shadow: none;
   border: 1px solid #86b1c34d; margin: 0; padding: 8px 14px; cursor: pointer; font: inherit;
 }
-.room-stage button:hover, .room-stage button[aria-current=true] { background: #0c776a; }
-.room-stage button:focus-visible { outline: 3px solid #fdbe4e; }
-.room-stage select { width: 350px; font-size: 21px; }
+.room-stage button:not(:where(.room-screen *)):hover, .room-stage button:not(:where(.room-screen *))[aria-current=true] { background: #0c776a; }
+.room-stage button:not(:where(.room-screen *)):focus-visible { outline: 3px solid #fdbe4e; }
+.room-stage select:not(:where(.room-screen *)) { width: 350px; font-size: 21px; }
 .room-trim button { font-size: 22px; }
-.room-screen {
-  /* Let the room projection handle scaling once, including pointer targets. */
-  display: block; width: 100%; height: calc(100% - 64px); border: 0; background: #fff;
+.board-wrapper .room-panel > .room-screen {
+  position: relative; inset: auto; width: 100%; height: calc(100% - 64px);
+  overflow: auto; overscroll-behavior: contain; text-align: start;
+  color: var(--wekan-text, #333); font: 14px/1.35 sans-serif;
 }
 .room-stage .room-preview {
   width: 100%; height: calc(100% - 64px); background: #146070; font-size: 28px; overflow: hidden;
@@ -132,7 +151,8 @@
 .walking .room-leg + .room-leg { animation-delay: -.22s; }
 @keyframes room-step { to { transform: rotate(12deg) scaleY(.8); } }
 .room-nav {
-  position: absolute; bottom: 10px; inset-inline-start: 10px; max-width: calc(100% - 20px);
+  position: absolute; bottom: max(8px, env(safe-area-inset-bottom)); inset-inline-start: 8px;
+  max-width: calc(100% - 16px); max-height: calc(100% - 16px);
   display: flex; align-items: flex-end; gap: 8px; pointer-events: none;
 }
 .room-pad, .room-tools {
@@ -143,7 +163,7 @@
   grid-template-columns: repeat(3, 40px);
   grid-template-rows: repeat(3, 40px);
 }
-.room-pad button { padding: 0; font-size: 22px; line-height: 1; touch-action: manipulation; }
+.room-stage .room-pad button { padding: 0; font-size: 22px; line-height: 1; touch-action: manipulation; }
 .room-pad .room-home { grid-area: 2 / 2; display: grid; place-items: center; font-size: 17px; }
 .room-home i.fa { margin: 0; }
 .room-pad [data-key="ArrowUp"] { grid-area: 1 / 2; }
@@ -162,7 +182,7 @@
 .room-elevator-panel {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
   box-sizing: border-box; max-width: 96%; width: 560px; padding: 14px; border: 5px solid #abbac4;
-  border-radius: 14px; background: #10273a; box-shadow: 0 24px 80px #0008;
+  max-height: 96%; overflow: auto; border-radius: 14px; background: #10273a; box-shadow: 0 24px 80px #0008;
 }
 .room-elevator-panel header { justify-content: space-between; padding-bottom: 9px; }
 .room-levels { max-height: 55vh; overflow-y: auto; }
@@ -188,7 +208,7 @@
 @media (max-width: 480px) {
   .room-floor-select small, .room-floor-select i { display: none; }
 }
-.room-stage.is-zoom { position: fixed; inset: 0; z-index: 98000; background: #10273a; }
+.room-stage.is-zoom { position: fixed; inset: 0; z-index: 1001; background: #10273a; }
 .room-stage.is-zoom :is(.room-camera,.room-world,.room-wall.is-front,.room-panel,.room-screen) {
   position: absolute; inset: 0; width: 100%; height: 100%; transform: none !important;
   perspective: none; transition: none; border: none; box-shadow: none;
@@ -201,10 +221,10 @@
   .walking .room-leg { animation: none; }
 }
 .room-speech {
-  display: flex; align-items: center; gap: 4px; margin: 0; min-width: 0;
+  display: flex; align-items: center; gap: 4px; margin: 0; min-width: 0; max-width: 100%;
 }
 .room-speech input {
-  width: clamp(130px, 17vw, 260px); min-width: 0; padding: 8px; margin: 0;
+  box-sizing: border-box; flex: 1 1 auto; width: clamp(130px, 17vw, 260px); min-width: 0; padding: 8px; margin: 0;
   color: #152f42; background: white; border-radius: 6px;
 }
 .room-bubble {
@@ -229,6 +249,13 @@
 .room-stage .room-exit, .room-stage .room-exit:hover {
   position: absolute; bottom: 0; width: 210px; height: 410px; padding: 0;
   overflow: hidden; border: 8px solid #142b39; border-bottom: none;
+  background: #915932;
+  box-shadow: 0 0 0 4px #8397a0;
+}
+/* Paint the passage only while opening or closing the door. */
+.room-exit::before {
+  content: ''; position: absolute; inset: 0;
+  visibility: hidden; transition: visibility 0s .36s;
   background:
     linear-gradient(#fffde0, #fffde0) center 9% / 46% 2% no-repeat,
     linear-gradient(90deg, #192e40 12%, #becbd4 12% 48%, #192e40 48% 52%, #becbd4 52% 88%, #192e40 88%)
@@ -236,8 +263,8 @@
     linear-gradient(#8baabc, #40647b) center 50% / 40% 40% no-repeat,
     conic-gradient(from 0deg, #375568 0deg 26deg, #91acbb 26deg 154deg, #a27956 154deg 206deg,
       #91acbb 206deg 334deg, #375568 334deg);
-  box-shadow: 0 0 0 4px #8397a0;
 }
+.room-exit.is-open::before { visibility: visible; transition-delay: 0s; }
 .room-above-door {
   position: absolute; top: 36px; bottom: 450px; right: 19px; width: 224px;
   display: flex; flex-direction: column; justify-content: flex-end; gap: 24px;
@@ -257,7 +284,7 @@
 .room-exit[data-door=right] { right: 26px; }
 .room-leaf {
   position: absolute; inset: 0; transform-origin: left center;
-  transform: perspective(520px) rotateY(0); transition: transform .36s ease;
+  transform: none; transition: transform .36s ease;
   background: repeating-linear-gradient(90deg, #512b190e 0 2px, transparent 2px 9px),
     linear-gradient(90deg, #633c27, #b37b50 24%, #915932 88%, #61391e);
   box-shadow: inset 0 0 0 5px #51311f, inset 0 0 0 18px #986646,
@@ -365,9 +392,8 @@
 }
 .room-glass-table {
   /* The pedestal base is 9 SVG units above the shadow's lower edge. */
-  position: absolute; left: 26px; bottom: calc(-1 * var(--wall-trim) - 9px);
+  position: absolute; left: 10px; bottom: calc(-1 * var(--wall-trim) - 14px);
   width: 242px; max-width: none; height: auto; pointer-events: none;
-  transform: translateZ(42px);
 }
 .room-tall-window, .room-window { border-width: 9px; }
 .room-tall-window::after, .room-window::after {
@@ -432,5 +458,5 @@
 .hall-door span:first-child { margin-bottom: 140px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .room-travel-error { position: absolute; top: 12px; left: 12px; padding: 8px; background: #902c29; }
 @media (prefers-reduced-motion: reduce) {
-  .room-leaf, .room-stage button.hall-door, .in-hall > * { transition: none; }
+  .room-leaf, .room-exit::before, .room-stage button.hall-door, .in-hall > * { transition: none; }
 }

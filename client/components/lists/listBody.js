@@ -175,8 +175,8 @@ Template.listBody.onCreated(function () {
       return undefined;
     }
     if (
-      Utils.boardView() === 'board-view-swimlanes' ||
-      Utils.boardView() === 'board-view-bigboard' ||
+      Utils.boardContentView() === 'board-view-swimlanes' ||
+      Utils.boardContentView() === 'board-view-bigboard' ||
       data.board().isTemplatesBoard()
     )
       return swimlaneId;
@@ -316,16 +316,16 @@ Template.listBody.onCreated(function () {
               });
               cardType = 'cardType-linkedBoard';
             }
-          } else if (Utils.boardView() === 'board-view-swimlanes' ||
-              (Utils.boardView() === 'board-view-bigboard' && this.$('.js-minicards').closest('.js-swimlane').length)) {
+          } else if (Utils.boardContentView() === 'board-view-swimlanes' ||
+              (Utils.boardContentView() === 'board-view-bigboard' && this.$('.js-minicards').closest('.js-swimlane').length)) {
             const swimlaneEl2 = this.$('.js-minicards').closest('.swimlane').get(0);
             swimlaneId = swimlaneEl2 && Blaze.getData(swimlaneEl2)?._id;
           }
           else if (
-            Utils.boardView() === 'board-view-lists' ||
-            Utils.boardView() === 'board-view-bigboard' ||
-            Utils.boardView() === 'board-view-cal' ||
-            !Utils.boardView()
+            Utils.boardContentView() === 'board-view-lists' ||
+            Utils.boardContentView() === 'board-view-bigboard' ||
+            Utils.boardContentView() === 'board-view-cal' ||
+            !Utils.boardContentView()
           ) {
             swimlaneId = data.swimlaneId || board.getDefaultSwimline()._id;
           }
@@ -533,7 +533,7 @@ Template.listBody.onCreated(function () {
 Template.listBody.helpers({
   containerSwimlaneId() {
     const list = Template.currentData();
-    if (!list || !['board-view-swimlanes', 'board-view-bigboard'].includes(Utils.boardView())) {
+    if (!list || !['board-view-swimlanes', 'board-view-bigboard'].includes(Utils.boardContentView())) {
       return undefined;
     }
     // #6660: do not depend on Jade's fragile `../../_id` traversal. Find the
@@ -1187,9 +1187,9 @@ Template.linkCardPopup.onCreated(function () {
     '.js-swimlane',
   );
   this.swimlaneId = '';
-  if (Utils.boardView() === 'board-view-swimlanes' || (Utils.boardView() === 'board-view-bigboard' && swimlane.length))
+  if (Utils.boardContentView() === 'board-view-swimlanes' || (Utils.boardContentView() === 'board-view-bigboard' && swimlane.length))
     this.swimlaneId = Blaze.getData(swimlane[0])._id;
-  else if (['board-view-lists', 'board-view-bigboard'].includes(Utils.boardView()) || !Utils.boardView)
+  else if (['board-view-lists', 'board-view-bigboard'].includes(Utils.boardContentView()) || !Utils.boardView)
     this.swimlaneId = listData.swimlaneId || ReactiveCache.getSwimlane({ boardId: this.boardId })._id;
 
   // #6917: the cards offered for linking come from their own subscription. A
@@ -1470,7 +1470,7 @@ Template.searchElementPopup.onCreated(function () {
         '.js-swimlane',
       );
       const listData = Blaze.getData(this.list[0]);
-      if (Utils.boardView() === 'board-view-swimlanes' || (Utils.boardView() === 'board-view-bigboard' && swimlane.length))
+      if (Utils.boardContentView() === 'board-view-swimlanes' || (Utils.boardContentView() === 'board-view-bigboard' && swimlane.length))
         this.swimlaneId = Blaze.getData(swimlane[0])._id;
       else this.swimlaneId = listData.swimlaneId || ReactiveCache.getSwimlane({ boardId: this.boardId })._id;
       // List where to insert card
@@ -1736,10 +1736,10 @@ Template.spinnerList.onRendered(function () {
     return swimlaneEl && Blaze.getData(swimlaneEl)?._id;
   };
 
-  if (Utils.boardView() === 'board-view-bigboard') {
+  if (Utils.boardContentView() === 'board-view-bigboard') {
     const lane = listBodyEl?.closest('.js-swimlane');
     if (lane) instance.swimlaneId = Blaze.getData(lane)._id;
-  } else if (Utils.boardView() === 'board-view-swimlanes' && (!isSandstorm || ReactiveCache.getCurrentUser())) {
+  } else if (Utils.boardContentView() === 'board-view-swimlanes' && (!isSandstorm || ReactiveCache.getCurrentUser())) {
     instance.swimlaneId = getSwimlaneId();
   }
 

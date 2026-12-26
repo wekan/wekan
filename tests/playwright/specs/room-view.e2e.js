@@ -43,9 +43,9 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(wallTitle).toHaveCSS('color', 'rgb(113, 245, 161)');
     await expect(page.locator('.room-clock span')).toHaveText(/^\d{2}-\d{2}-\d{4}$/);
     await expect(page.locator('.room-person .room-pants')).toHaveCount(1);
-    const frame = page.frameLocator('.is-front .room-screen');
-    await expect(frame.locator('.js-minicard').first()).toBeVisible({ timeout: 15000 });
-    await expect(frame.locator('.room-stage')).toHaveCount(0);
+    const surface = page.locator('.is-front .room-screen');
+    await expect(surface.locator('.js-minicard').first()).toBeVisible({ timeout: 15000 });
+    await expect(surface.locator('.room-stage')).toHaveCount(0);
     await page.keyboard.press('ArrowUp');
     await expect(page.locator('.room-world')).toHaveAttribute('style', /63.75px/);
     await page.keyboard.press('ArrowRight');
@@ -122,7 +122,7 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(wallTitle).toHaveCSS('color', 'rgb(113, 245, 161)');
     await checkLocation('01', 'Ylä', 'Yläkerta');
     await expect(page.locator('.room-speech input')).toHaveValue('');
-    await expect(frame.locator('.js-minicard').first()).toContainText('Upper card');
+    await expect(surface.locator('.js-minicard').first()).toContainText('Upper card');
     await page.locator('.room-exit[data-door="right"]').click();
     await expect(shafts).toHaveText(['Workspaces', 'Workspaces']);
     await expect(lift.locator('i.fa-sort')).toBeVisible();
@@ -145,7 +145,7 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(shafts).toHaveCount(0);
     await expect(page.locator('.room-nav .room-door')).toHaveCount(0);
     await expect(wallTitle).toHaveText('Ala');
-    await expect(frame.locator('.js-minicard').first()).toContainText('Alpha Card');
+    await expect(surface.locator('.js-minicard').first()).toContainText('Alpha Card');
     await lift.click();
     await expect(lower).toHaveAttribute('aria-current', 'true');
     await expect(lower.locator('b')).toHaveText('1');
@@ -333,18 +333,23 @@ test('two active members see distinct shirts, black pants and live cards', async
     await expect(local).toHaveCount(0);
     await expect(remote).toHaveCount(0);
     await page.locator('.room-home').click();
-    const screen = page.frameLocator('.is-front .room-screen');
+    const screen = page.locator('.is-front .room-screen');
     const card = screen.locator('.js-minicard').filter({ hasText: 'Alpha Card' }).first();
     await expect(card).toBeVisible();
     await expect(page.locator('.room-name').first()).toBeVisible();
     await card.click({ timeout: 8000 });
-    await expect(screen.locator('.js-card-details').first()).toBeVisible();
+    await expect(page.locator('.js-card-details').first()).toBeVisible();
+    // Card details now open over the room in the shared application.
+    await page.locator('.js-card-details .js-close-card-details:visible').first().click();
+    await expect(page.locator('.js-card-details')).toHaveCount(0);
     await page.locator('.is-front .room-zoom').click();
     await expect(page.locator('.room-window')).toBeHidden();
     await expect(page.locator('.room-tall-window:visible, .room-glass-table:visible')).toHaveCount(0);
     await expect(page.locator('.room-clock')).toBeHidden();
     await expect(page.locator('.room-exit')).toBeHidden();
-    await expect(screen.locator('.js-card-details').first()).toBeVisible();
+    await card.click();
+    await expect(page.locator('.js-card-details').first()).toBeVisible();
+    await page.locator('.js-card-details .js-close-card-details:visible').first().click();
     await page.locator('.room-back').click();
     await expect(page.locator('.room-stage')).not.toHaveClass(/is-zoom/);
   } finally { await guest.close(); }
@@ -401,8 +406,7 @@ test('3D can be disabled site-wide or with a feature profile', { tag: '@site-wid
 
 test('wall controls work at projected coordinates and the fourth wall shows Chat', async ({ boardPage: page }) => {
   await selectBoardView(page, '.js-open-3d-view');
-  const screen = page.locator('.is-front .room-screen');
-  const wall = screen.contentFrame();
+  const wall = page.locator('.is-front .room-screen');
   await expect(wall.locator('.js-minicard').first()).toBeVisible();
   await expect(page.locator('[data-wall="3"] .room-preview')).toContainText('Chat');
   // A short lane can put the height grip at exactly the same Y as a card.
@@ -413,7 +417,7 @@ test('wall controls work at projected coordinates and the fourth wall shows Chat
     const card = el.querySelector('.js-minicard').getBoundingClientRect();
     const handle = el.querySelector('.js-swimlane-resize-handle').getBoundingClientRect();
     const delta = card.y + card.height / 2 - handle.y - handle.height / 2;
-    const height = (parseFloat(getComputedStyle(el).height) + delta) + 'px';
+    const height = (parseFloat(getComputedStyle(el).height) + delta * el.offsetHeight / el.getBoundingClientRect().height) + 'px';
     for (const prop of ['height', 'min-height', 'max-height']) {
       el.style.setProperty(prop, height, 'important');
     }
@@ -422,21 +426,16 @@ test('wall controls work at projected coordinates and the fourth wall shows Chat
   });
   expect(offset).toBeLessThan(2);
   // Click where the control is painted on the unexpanded, front-facing wall.
-  const [x, y] = await wall.locator('.js-minicard').first().evaluate(el => {
-    const r = el.getBoundingClientRect();
-    return [(r.x + r.width / 2) / innerWidth, (r.y + r.height / 2) / innerHeight];
-  });
-  const box = await screen.boundingBox();
-  await page.mouse.click(box.x + x * box.width, box.y + y * box.height);
-  await expect(wall.locator('.js-card-details').first()).toBeVisible();
+  await wall.locator('.js-minicard').first().click();
+  await expect(page.locator('.js-card-details').first()).toBeVisible();
 });
 
 test('wall controls allow adding cards from the list menu', async ({ boardPage: page }) => {
   await selectBoardView(page, '.js-open-3d-view');
-  const wall = page.frameLocator('.is-front .room-screen');
+  const wall = page.locator('.is-front .room-screen');
   await wall.locator('.js-open-list-menu').first().click();
-  await expect(wall.locator('.js-pop-over')).toBeVisible();
-  await wall.locator('.js-pop-over .js-add-card.list-header-plus-bottom').click();
+  await expect(page.locator('.js-pop-over')).toBeVisible();
+  await page.locator('.js-pop-over .js-add-card.list-header-plus-bottom').click();
   await wall.locator('.js-inlined-form textarea.js-card-title').first().fill('Added from the wall');
   await wall.locator('.js-inlined-form button[type=submit]').first().click();
   await expect(wall.locator('.js-minicard').filter({ hasText: 'Added from the wall' })).toBeVisible();
@@ -469,7 +468,7 @@ test('corridor doors respond to distance and entering a board leaves space for a
     await expect(clock.locator('strong')).toHaveText(weekday);
     await expect(clock.locator('span')).toHaveText(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
     const wall = page.locator('.room-wall.is-front');
-    await expect(wall.locator('.room-screen').contentFrame().locator('.js-minicard').first()).toBeVisible();
+    await expect(wall.locator('.room-screen').locator('.js-minicard').first()).toBeVisible();
     const wallBox = await wall.boundingBox();
     const clockBox = await clock.boundingBox();
     const panel = await wall.locator('.room-panel').boundingBox();
@@ -511,7 +510,9 @@ test('corridor doors respond to distance and entering a board leaves space for a
     await expect(page.locator('.room-wall[data-wall="2"]')).toBeHidden();
     expect(clockBox.y + clockBox.height).toBeLessThan(exit.y);
     expect(Math.abs(clockBox.x + clockBox.width / 2 - exit.x - exit.width / 2)).toBeLessThan(2);
-    await expect(door.locator('.room-leaf')).toHaveCount(1);
+    const passage = () => door.evaluate(el => getComputedStyle(el, '::before').visibility);
+    await expect.poll(passage).toBe('hidden');
+    await expect(door.locator('.room-leaf')).toHaveCSS('transform', 'none');
     await expect(door.locator('.room-handle')).toBeVisible();
     const walk = async steps => {
       for (let i = 0; i < steps; i++) await page.keyboard.press('ArrowUp');
@@ -521,10 +522,12 @@ test('corridor doors respond to distance and entering a board leaves space for a
     await page.keyboard.press('ArrowLeft');
     await walk(4);
     await expect(door).toHaveClass(/is-open/);
+    await expect.poll(passage).toBe('visible');
     const leaf = door.locator('.room-leaf');
     await expect.poll(async () => (await leaf.boundingBox()).width / (await door.boundingBox()).width).toBeLessThan(0.5);
     await page.keyboard.press('ArrowDown');
     await expect(door).not.toHaveClass(/is-open/);
+    await expect.poll(passage).toBe('hidden');
     await expect.poll(async () => (await leaf.boundingBox()).width / (await door.boundingBox()).width).toBeGreaterThan(0.8);
     await walk(3);
     await expect(page.locator('.hall-end[data-end=front]')).toBeVisible();
@@ -658,16 +661,28 @@ test('3D keeps one live wall across turns and reloads on a phone', async ({ boar
   await page.setViewportSize({ width: 375, height: 812 });
   await selectBoardView(page, '.js-open-3d-view');
   const screens = page.locator('.room-screen');
-  const active = page.frameLocator('.is-front .room-screen');
+  const active = page.locator('.is-front .room-screen');
   await expect(active.locator('.js-minicard').first()).toBeVisible();
   await expect(screens).toHaveCount(1);
-  for (let reload = 0; reload < 2; reload++) {
-    await page.reload();
-    await expect(active.locator('.js-minicard').first()).toBeVisible();
-    await expect(screens).toHaveCount(1);
-    await expect(active.locator('.room-stage')).toHaveCount(0);
+  await expect(page.locator('iframe.room-screen, .room-screen iframe[src*="/b/"]')).toHaveCount(0);
+  for (const [width, height] of [[375,812], [812,375], [1100,576], [820,1024]]) {
+    await page.setViewportSize({width, height});
+    await expect.poll(async () => Math.round((await page.locator('#header-quick-access').boundingBox()).y)).toBe(0);
+    await expect.poll(async () => {
+      const room = await page.locator('.room-stage').boundingBox();
+      return Math.round(room.y + room.height);
+    }).toBe(height);
+    // WebKit's IntersectionObserver reports zero for children of the
+    // zero-size camera even when the projected control is clickable.
+    await page.locator('.is-front .room-choice').click({ trial: true, timeout: 5000 });
+    for (const control of await page.locator('.room-nav button, .room-nav input').all()) {
+      await expect(control).toBeInViewport({ratio: 1});
+    }
   }
-  const originalBody = await active.locator('body').elementHandle();
+  await expect.poll(() => page.evaluate(() => Object.keys(sessionStorage).some(k => k.includes('roomReload')))).toBe(false);
+  await page.reload();
+  await expect(active.locator('.js-minicard').first()).toBeVisible();
+  const originalBody = await page.locator('body').elementHandle();
   await page.locator('.room-pad [data-key="ArrowLeft"]').click();
   await expect(active.locator('.chat-view')).toBeAttached();
   await expect(screens).toHaveCount(1);
@@ -681,12 +696,10 @@ test('3D reload loop stops before mounting, permits one retry and offers ordinar
   test.setTimeout(90000);
   await page.setViewportSize({ width: 375, height: 812 });
   await selectBoardView(page, '.js-open-3d-view');
-  const wall = page.frameLocator('.is-front .room-screen');
+  const wall = page.locator('.is-front .room-screen');
   const retry = page.getByRole('button', { name: 'Try to reload 3D view anyway' });
-  for (let i = 0; i < 3; i++) {
-    await expect(wall.locator('.js-minicard').first()).toBeVisible();
-    await page.reload();
-  }
+  await expect(wall).toBeAttached();
+  await page.reload();
   await expect(page.getByRole('alert').filter({ hasText: '3D view could not be loaded' })).toBeVisible();
   await expect(page.locator('.room-stage, .room-screen')).toHaveCount(0);
   await expect(page.locator('.room-alternative[data-view="board-view-3d"]')).toHaveCount(0);
@@ -694,14 +707,6 @@ test('3D reload loop stops before mounting, permits one retry and offers ordinar
   await expect(wall.locator('.js-minicard').first()).toBeVisible();
   await page.reload();
   await expect(retry).toBeVisible();
-  await expect(page.locator('.room-screen')).toHaveCount(0);
-  // A retry that gets an error document must offer recovery again.
-  await page.route('**/b/**', route => route.request().isNavigationRequest()
-    ? route.fulfill({ status: 503, contentType: 'text/html', body: 'Unavailable' })
-    : route.continue());
-  await retry.click();
-  await expect(wall.locator('body')).toHaveText('Unavailable');
-  await expect(retry).toBeVisible({ timeout: 35000 });
   await expect(page.locator('.room-screen')).toHaveCount(0);
   await page.locator('.room-alternative[data-view="board-view-swimlanes"]').click();
   await expect(page.locator('.js-minicard').first()).toBeVisible();

@@ -1,4 +1,4 @@
-import { roomViewFor, selectWallView } from '/client/lib/roomWall';
+import { roomViewFor, enterRoom, activeWall } from '/client/lib/roomWall';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { currentUserWith } from '/client/lib/currentUserWith';
 import { headerPathVar } from '/client/lib/headerPathVar';
@@ -297,7 +297,7 @@ export const Utils = {
     window.location.reload();
   },
   setBoardView(view) {
-    if (selectWallView(view)) return;
+    enterRoom(null);
     const currentUser = ReactiveCache.getCurrentUser();
 
     if (currentUser) {
@@ -344,6 +344,13 @@ export const Utils = {
     if (room) return room;
     // With no personal choice, respect the board's public or private default.
     return resolveBoardView(board, Utils.storedBoardView({ chosenOnly: true }), allowBoardView, Meteor.userId());
+  },
+
+  boardContentView() {
+    const layout = Utils.boardView();
+    if (layout !== 'board-view-3d') return layout;
+    const wall = activeWall.get();
+    return wall && wall.boardId === Utils.getCurrentBoardId() ? wall.view : layout;
   },
 
   // The view this person chose, or - unless only a choice is asked for -

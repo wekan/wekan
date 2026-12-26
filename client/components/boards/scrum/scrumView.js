@@ -54,7 +54,7 @@ function viewCards() {
   const result = data();
   if (!result) return [];
   const sprintId = current().sprintId.get();
-  const isSprints = Utils.boardView() === 'board-view-sprints';
+  const isSprints = Utils.boardContentView() === 'board-view-sprints';
   return result.cards.filter(card => !card.archived && (isSprints && sprintId ? card.scrum?.sprintId === sprintId : !card.scrum?.sprintId))
     .sort(compareScrumCards);
 }
@@ -160,12 +160,12 @@ Template.scrumView.helpers({
   data, loading: () => current().loading.get(), error: () => current().error.get(),
   busy: () => current().busy.get(), canAdmin: () => data()?.canAdmin,
   boardColor: () => Utils.getCurrentBoard()?.colorClass(),
-  viewTitle: () => t(Utils.boardView()),
-  isSprints: () => Utils.boardView() === 'board-view-sprints',
-  isVelocity: () => Utils.boardView() === 'board-view-velocity',
-  isSprintReport: () => Utils.boardView() === 'board-view-sprint-report',
-  isReport: () => ['board-view-velocity', 'board-view-sprint-report'].includes(Utils.boardView()),
-  chartKey: () => Utils.boardView() === 'board-view-velocity' ? 'scrumVelocity' : 'scrumSprint',
+  viewTitle: () => t(Utils.boardContentView()),
+  isSprints: () => Utils.boardContentView() === 'board-view-sprints',
+  isVelocity: () => Utils.boardContentView() === 'board-view-velocity',
+  isSprintReport: () => Utils.boardContentView() === 'board-view-sprint-report',
+  isReport: () => ['board-view-velocity', 'board-view-sprint-report'].includes(Utils.boardContentView()),
+  chartKey: () => Utils.boardContentView() === 'board-view-velocity' ? 'scrumVelocity' : 'scrumSprint',
   reportOptions: () => JSON.stringify({ sprintId: current().sprintId.get() }),
   settingsOpen: () => Boolean(Session.get('scrumOpenSettings')),
   settings: () => ({ ...DEFAULT_SCRUM_SETTINGS, ...data()?.settings }),

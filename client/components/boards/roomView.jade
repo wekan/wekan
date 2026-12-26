@@ -46,7 +46,8 @@ template(name="roomScene")
                   button.room-zoom(type="button" title="{{_ 'maximize-window'}}")
                     i.fa.fa-expand
               each screens
-                iframe.room-screen(src=src data-view=view data-index=index title="{{_ 'board-view'}}")
+                .room-screen.dragscroll(data-view=view data-index=index)
+                  +boardSurface(currentBoard)
               else
                 button.room-preview.room-face(type="button" data-index=index)
                   if preview
