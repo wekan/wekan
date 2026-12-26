@@ -9,7 +9,8 @@ make changes there.
 
 Explore boards as **3D rooms** and work on a different
 view on each wall. Take an elevator between workspaces and see other
-board members in the room.
+board members in the room. Send a temporary **speech bubble** above
+your avatar.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

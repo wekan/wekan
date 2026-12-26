@@ -102,7 +102,8 @@ Which databases WeKan supports
 
 **In short:** Explore boards as **3D rooms** and work on a different
 view on each wall. Take an elevator between workspaces and see other
-board members in the room.
+board members in the room. Send a temporary **speech bubble** above
+your avatar.
 
 This release adds the following new features:
 
@@ -120,6 +121,16 @@ users through Feature profiles.
 
 Tests cover switching floors, opening wall cards, two members using
 the same room and server checks when 3D is disabled.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d690726e78">Talk to other members in a 3D room</a>. Thanks to xet7.</summary>
+
+Type a message and press Enter. Close your bubble to clear it for
+everyone or dismiss another person's message on your screen. A new
+message replaces the previous one. Bubbles expire with the avatar
+and leave no chat history.
 
 </details>
 
