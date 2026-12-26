@@ -98,6 +98,21 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Players in the 3D board view stand out against the wooden
+floor with black outlines and shoes that match their shirts.
+
+This release improves player visibility in 3D:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/954d8c7b5e">Outline shirts, arms and shoes in the 3D board view</a>. Thanks to xet7 !</summary>
+
+Each shoe faces the viewer and moves with its leg. Both shoes use the
+player's shirt colour, with a black edge around each rounded toe.
+
+</details>
+
 # v13.98 2026-12-26 WeKan ® release
 
 **In short:** Administrators can check data health, inspect broken links,

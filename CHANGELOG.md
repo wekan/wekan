@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Players in the 3D board view stand out against the wooden
+floor with black outlines and shoes that match their shirts.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.98 2026-12-26 WeKan ® release
 
 Administrators can check data health, inspect broken links,
