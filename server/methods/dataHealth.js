@@ -8,6 +8,7 @@ import { boardMemberRoleToFlags } from '/server/lib/utils';
 import { recordAdminRouteAction } from '/server/lib/adminRouteAudit';
 import { getRawDb } from '/server/lib/mongoStartup';
 
+const { detailChecks } = require('/models/lib/dataHealthDetails');
 const { CHECKS, dataHealthDetailPage } = require('/models/lib/dataHealth');
 
 // Admin Panel → Problems → Summary: Start (Data health) and the Repair button behind each
@@ -26,7 +27,7 @@ async function requireAdmin() {
 
 Meteor.methods({
   async dataHealthDetails(checkId, offset) {
-    check(checkId, Match.OneOf('board-no-admin', 'card-duplicate-number'));
+    check(checkId, Match.OneOf(...detailChecks));
     check(offset, Match.Where(value => Number.isSafeInteger(value) && value >= 0));
     await requireAdmin();
     this.unblock();

@@ -53,6 +53,7 @@ test('Problems exposes history status and aggregate CSVs to site administrators'
     const calls = [
       ['historyIntegrityStatus'],
       ['dataHealthDetails', 'board-no-admin', 0],
+      ['dataHealthDetails', 'comment-card-gone', 0],
       ['dataHealthPromoteBoardMember', 'missing-board', 'missing-member'],
     ];
     return Promise.all(calls.map(async ([method, ...args]) => {
@@ -60,7 +61,7 @@ test('Problems exposes history status and aggregate CSVs to site administrators'
       catch (error) { return error.error; }
     }));
   });
-  expect(codes).toEqual(['not-authorized', 'not-authorized', 'not-authorized']);
+  expect(codes).toEqual(Array(4).fill('not-authorized'));
 });
 
 test('Performance links to Speed and Instrumentation CSV exports', async ({ page, adminUser, user }) => {
@@ -172,6 +173,10 @@ test('Data health CSV exports scan counts and live findings separately', async (
     { id: 'card-parent-gone', count: 0 },
     { id: 'card-duplicate-number', count: 2, examples: ['PRIVATE-SAMPLE-ID'] },
     { id: 'board-no-admin', count: 1 },
+    { id: 'card-link-gone', count: 2 },
+    { id: 'checklist-card-gone', count: 1 },
+    { id: 'comment-card-gone', count: 1 },
+    { id: 'attachment-card-gone', count: 1 },
   ] };
   try {
     db.insertOne('boards', { _id: boardId, title: 'CSV board', type: 'board',
@@ -214,12 +219,31 @@ test('Data health CSV exports scan counts and live findings separately', async (
     const link = page.locator('.js-data-health-csv');
     const url = new URL(await link.getAttribute('href'), page.url());
     const csv = await csvGet(page, url.href, adminUser.token);
-    expect(csv.ok()).toBeTruthy();
+    expect(csv.status()).toBe(200);
     const body = await csv.text();
     expect(body).toContain(`${at.toISOString()},25,card-parent-gone,0`);
     expect(body).toContain(`${at.toISOString()},25,card-duplicate-number,2`);
     expect(body).not.toContain('PRIVATE-SAMPLE-ID');
     expect((await csvGet(page, url.href, user.token)).status()).toBe(403);
+    for (const id of ['comment-card-gone', 'attachment-card-gone', 'checklist-card-gone', 'card-link-gone']) {
+      await page.locator(`.js-health-details[data-check="${id}"]`).click();
+      const list = page.locator('.admin-health-details');
+      await expect(list).toContainText(missing);
+      await expect(list).toContainText('CSV board');
+      await expect(list).not.toContainText(/PRIVATE|wrong-board|live-card|-deleted/);
+      if (id === 'card-link-gone') {
+        await expect(list.locator(`a[href*="${cardIds[1]}"]`)).toBeVisible();
+        await expect(list.locator(`a[href*="${missing}-link"]`)).toBeVisible();
+      }
+      const detail = page.locator(`.js-data-health-detail-csv[href*="data-health-${id}.csv"]`);
+      const href = new URL(await detail.getAttribute('href'), page.url()).href;
+      const response = await csvGet(page, href, adminUser.token);
+      expect(response.status()).toBe(200);
+      const rows = (await response.text()).trim().split('\r\n').slice(1);
+      expect(rows.some(row => row.includes(missing))).toBeTruthy();
+      expect(rows.every(row => row.startsWith(id + ','))).toBeTruthy();
+      expect((await csvGet(page, href, user.token)).status()).toBe(403);
+    }
     const findings = page.locator('.js-data-health-finding-csv');
     await findings.locator('summary').click();
     const findingLink = name => findings.locator(`a[data-dataset="data-health-${name}"]`);
@@ -305,6 +329,14 @@ test('Data health CSV exports scan counts and live findings separately', async (
       ['board-no-admin', [`${boardId},CSV board`]],
       ['card-duplicate-number', cardIds.map(id => `${boardId},CSV board,17,${id},'=CSV card`)],
     ]) {
+      await page.locator(`.js-health-details[data-check="${dataset}"]`).click();
+      const list = page.locator('.admin-health-details');
+      await expect(list).toContainText(boardId);
+      if (dataset === 'card-duplicate-number') {
+        for (const id of cardIds) await expect(list).toContainText(id);
+      } else {
+        await expect(list.locator(`option[value="${user.id}"]`)).toHaveCount(1);
+      }
       const detail = page.locator(`.js-data-health-detail-csv[href*="data-health-${dataset}.csv"]`);
       const detailUrl = new URL(await detail.getAttribute('href'), page.url());
       const result = await csvGet(page, detailUrl.href, adminUser.token);

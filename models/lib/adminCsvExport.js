@@ -92,6 +92,21 @@ function fileStatusCsvRows(report) {
 
 const { addressValue, locationText } = require('./addressReportColumns');
 
+const { orphanLabels } = require('./dataHealthDetails');
+const orphanColumns = [
+  ['check id', r => r.id],
+  ['record id', r => r.recordId],
+  ['card id', r => r.cardId],
+  ['board id', r => r.boardId],
+  ['expected board id', r => r.expectedBoardId],
+];
+
+const referenceColumns = [
+  ['check id', r => r.id], ['record id', r => r.recordId], ['card id', r => r.cardId],
+  ['board id', r => r.boardId], ['target type', r => r.targetType], ['target id', r => r.targetId],
+  ['expected card id', r => r.expectedCardId],
+];
+
 const DATASETS = Object.freeze({
   ...problemCountDatasets,
   ...problemKindDatasets,
@@ -233,23 +248,17 @@ const DATASETS = Object.freeze({
       ['card title', r => r.card.title],
     ],
   },
+  ...Object.fromEntries(Object.keys(orphanLabels).map(id => [
+    `data-health-${id}`, { dataHealthCheck: id, columns: orphanColumns },
+  ])),
   'data-health-orphan-records': {
     dataHealthCheck: 'orphan-records',
-    columns: [
-      ['check id', r => r.id],
-      ['record id', r => r.recordId],
-      ['card id', r => r.cardId],
-      ['board id', r => r.boardId],
-      ['expected board id', r => r.expectedBoardId],
-    ],
+    columns: orphanColumns,
   },
+  'data-health-card-link-gone': { dataHealthCheck: 'card-link-gone', columns: referenceColumns },
   'data-health-broken-references': {
     dataHealthCheck: 'broken-references',
-    columns: [
-      ['check id', r => r.id], ['record id', r => r.recordId], ['card id', r => r.cardId],
-      ['board id', r => r.boardId], ['target type', r => r.targetType], ['target id', r => r.targetId],
-      ['expected card id', r => r.expectedCardId],
-    ],
+    columns: referenceColumns,
   },
   'data-health-card-placement': {
     dataHealthCheck: 'card-placement',

@@ -557,6 +557,25 @@ async function test(name, fn) { await fn(); passed += 1; console.log('  ok -', n
     assert.deepStrictEqual(dataHealthProblems(null), []);
   });
 
+  await test('individual details page through missing cards without exposing comment text or mixing checks', async () => {
+    const data = sample();
+    data.card_comments.push(...Array.from({ length: 12 }, (_, i) => ({
+      _id: 'missing-' + (100 + i), cardId: 'gone', boardId: i === 11 ? 'missing' : 'A', text: 'private',
+    })));
+    const db = fakeDb(data);
+    const first = await dataHealthDetailPage(db, 'comment-card-gone', 0, 10);
+    const second = await dataHealthDetailPage(db, 'comment-card-gone', 10, 10);
+    assert.strictEqual(first.length, 10);
+    assert.strictEqual(second.length, 2);
+    const rows = first.concat(second);
+    assert.strictEqual(new Set(rows.map(r => r.recordId)).size, 12);
+    assert.ok(rows.every(r => r.id === 'comment-card-gone' && r.cardId === 'gone' && !('text' in r)));
+    assert.strictEqual(first[0].missingBoard, false);
+    assert.strictEqual(second[1].missingBoard, true);
+    const files = await dataHealthDetailPage(db, 'attachment-card-gone', 0, 10);
+    assert.deepStrictEqual(files.map(r => r.recordId), ['a1']);
+  });
+
   await test('details match scan groups, omit archived cards, and show active members only', async () => {
     const data = sample();
     data.users.find(user => user._id === 'u2').username = 'member';

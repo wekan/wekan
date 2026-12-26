@@ -96,6 +96,19 @@
   color: #611a15;
   border: 1px solid #f5c6cb;
 }
+.admin-problem-banner .admin-health-problem {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.admin-health-problem > .quiet,
+.admin-health-problem > .admin-health-details {
+  flex-basis: 100%;
+  min-width: 0;
+}
+.admin-health-details > li {
+  padding-block: 6px;
+  border-top: 1px solid #f5c6cb;
+}
 .admin-problem-banner .admin-problem-item .fa-exclamation-triangle {
   color: #c0392b;
 }

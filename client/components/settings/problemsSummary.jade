@@ -23,12 +23,11 @@ template(name="problemsSummary")
       if statusOverview.anyProblems
         .admin-problem-banner
           each problem in statusProblems
-            .admin-problem-item
+            .admin-problem-item.admin-health-problem
               i.fa.fa-exclamation-triangle
               span.admin-problem-path {{problem.title}}
               if problem.count
                 span.admin-problem-count {{problem.count}}
-              br
               span.quiet {{problem.detail}}
               if problem.diagnostic
                 details
@@ -49,25 +48,42 @@ template(name="problemsSummary")
                       p(role="status") {{renumberResult}}
                     unless rows.length
                       p {{_ 'no-results'}}
-                    ul
+                    ul.admin-health-details
                       each row in rows
                         li
                           if healthBoardUrl row
                             a(href="{{healthBoardUrl row}}") {{#if row.title}}{{row.title}}{{else}}{{row.boardId}}{{/if}}
+                            if row.title
+                              span  · {{_ 'board-id'}} {{row.boardId}}
+                          else if row.boardId
+                            span {{_ 'board-not-found'}} {{row.boardId}}
+                          if row.targetType
+                            div
+                              a(href="{{healthCardUrl row row.cardId}}") {{_ 'card-id'}} {{row.cardId}}
+                              if $eq row.targetType 'board'
+                                span  → {{_ 'board-not-found'}} {{row.targetId}}
+                              else
+                                span  → {{_ 'field-link-not-found'}} {{row.targetId}}
+                          else if row.recordId
+                            div {{orphanLabel row.id}} ID {{row.recordId}} → {{_ 'field-link-not-found'}} {{row.cardId}}
                           if row.number
-                            span  · {{_ 'card-number'}} {{row.number}}
+                            span  · {{_ 'card-number'}} {{row.number}} · {{_ 'cards'}} {{row.cards.length}}
                             ul
                               each card in row.cards
                                 li
                                   if healthCardUrl row card._id
                                     a(href="{{healthCardUrl row card._id}}") {{#if card.title}}{{card.title}}{{else}}{{card._id}}{{/if}}
+                                    if card.title
+                                      span  · {{_ 'card-id'}} {{card._id}}
                                   else
                                     span {{card._id}}
                                   button.js-health-renumber(type="button" data-board=row.boardId data-card=card._id data-number=row.number) {{_ 'change'}} · {{_ 'card-number'}}
+                          if $eq row.members.length 0
+                            span  · {{_ 'members'}} 0
                           if row.members.length
                             form.js-health-members(data-board=row.boardId)
                               label
-                                | {{_ 'members'}}
+                                | {{_ 'members'}} {{row.members.length}}
                                 select(name="member" required)
                                   option(value="") {{_ 'members'}}
                                   each row.members
@@ -189,6 +205,7 @@ template(name="problemsSummary")
             i.fa.fa-exclamation-triangle
             span.admin-problem-path {{_ 'admin-panel'}} → {{_ 'problems'}} → {{areaLabel area.stream}}
             span.admin-problem-count {{_ 'new-problems-count' count=area.count}}
+          a.admin-problem-details(href="{{areaHref area.stream}}") {{_ 'details'}} · {{areaLabel area.stream}}
           //- #6942: the area's most frequent kinds, as a status dashboard does.
           if area.top.length
             strong {{_ 'history'}}

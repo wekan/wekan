@@ -2,6 +2,8 @@ import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 import { adminCsvLinks } from '/client/lib/adminCsvLinks';
 import { TAPi18n } from '/imports/i18n';
 
+const { detailChecks, orphanLabels } = require('/models/lib/dataHealthDetails');
+
 // Admin Panel → Problems → Summary page: a checkbox list of problem areas
 // (Security / Speed / Tests) with each area's menu path and its count of NEW
 // (unacknowledged) problems, plus ONE Acknowledge button that acknowledges every
@@ -105,17 +107,23 @@ Template.problemsSummary.helpers({
     return adminCsvLinks([{ name: 'problems-summary', labelKey: 'export-csv' }]);
   },
   detailedHealthCheck(checkId) {
-    return checkId === 'board-no-admin' || checkId === 'card-duplicate-number';
+    return detailChecks.includes(checkId);
+  },
+  orphanLabel(id) {
+    return TAPi18n.__(orphanLabels[id]);
+  },
+  areaHref(stream) {
+    return require('/models/lib/adminUrls').adminPath('problems', `report-${stream}`);
   },
   healthDetailsFor(checkId) {
     const state = Template.instance().healthDetails.get();
     return state?.checkId === checkId ? state : null;
   },
   healthBoardUrl(row) {
-    return row.boardId ? FlowRouter.path('board', { id: row.boardId, slug: row.slug || 'board' }) : '';
+    return row.boardId && !row.missingBoard ? FlowRouter.path('board', { id: row.boardId, slug: row.slug || 'board' }) : '';
   },
   healthCardUrl(row, cardId) {
-    return row.boardId ? FlowRouter.path('card', { boardId: row.boardId, slug: row.slug || 'board', cardId }) : '';
+    return row.boardId && !row.missingBoard ? FlowRouter.path('card', { boardId: row.boardId, slug: row.slug || 'board', cardId }) : '';
   },
 
   areas() {
