@@ -143,17 +143,40 @@ body:has(.room-entry) #content { min-height: 0; }
 /* Keep photos and initials centred on the head, independent of the fallback icon line height. */
 .room-head .member .avatar { position: absolute; inset: 0; }
 .room-arms {
-  position: absolute; top: 80px; left: 49px; width: 68px; height: 37px;
-  border-inline: 7px solid #bc8359; border-radius: 6px; box-sizing: content-box;
-  z-index: -1;
+  position: absolute; top: 80px; left: 49px; width: 82px; height: 37px;
+  display: flex; justify-content: space-between;
+}
+.room-arms::before, .room-arms::after {
+  content: ''; width: 7px; border-radius: 4px; background: #bc8359;
+  box-shadow: 0 0 0 2.5px #000;
+}
+/* Draw the shirt silhouette behind the fabric so the outline follows
+   the V-neck and sleeves without shrinking the name or moving the head. */
+.room-person::after, .room-shirt {
+  clip-path: polygon(29% 0,40% 0,50% 9%,60% 0,71% 0,100% 24%,91% 52%,84% 46%,84% 100%,16% 100%,16% 46%,9% 52%,0 24%);
+}
+.room-person::after {
+  content: ''; position: absolute; top: 56px; left: 41px; width: 98px; height: 66px;
+  background: #000;
 }
 .room-shirt {
   background: linear-gradient(90deg,#0004,transparent 55%,#0003),var(--shirt);
   display: grid; place-items: center; box-sizing: border-box; padding-top: 7px;
-  margin: auto; width: 90px; height: 60px; clip-path: polygon(29% 0,40% 0,50% 9%,60% 0,71% 0,100% 24%,91% 52%,84% 46%,84% 100%,16% 100%,16% 46%,9% 52%,0 24%);
+  position: relative; z-index: 1; margin: auto; width: 90px; height: 60px;
 }
+.room-shirt::before, .room-shirt::after {
+  content: ''; position: absolute; top: 28px; width: 10px; height: 3px; background: #000;
+}
+.room-shirt::before { left: 6px; transform: rotate(-30deg); }
+.room-shirt::after { right: 6px; transform: rotate(30deg); }
 .room-pants { display: flex; justify-content: center; gap: 3px; border-top: 10px solid #090909; width: 44px; margin: auto; }
-.room-leg { width: 21px; height: 43px; border-bottom: 5px solid #050505; box-sizing: border-box; border-radius: 0 0 5px 5px; background: linear-gradient(90deg,#080808,#222,#080808); transform-origin: top; }
+.room-leg { position: relative; width: 21px; height: 43px; box-sizing: border-box; border-radius: 0 0 5px 5px; background: linear-gradient(90deg,#080808,#222,#080808); transform-origin: top; }
+.room-leg::after {
+  /* A rounded toe centred under each leg faces the viewer. */
+  content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+  height: 10px; border: 2.5px solid #000; border-radius: 50% 50% 45% 45%;
+  background: radial-gradient(ellipse at 50% 62%, transparent 35%, #0004), var(--shirt);
+}
 .walking .room-leg { animation: room-step .22s alternate infinite; }
 .walking .room-leg + .room-leg { animation-delay: -.22s; }
 @keyframes room-step { to { transform: rotate(12deg) scaleY(.8); } }
