@@ -179,7 +179,7 @@
   position: absolute; inset: 0; width: 100%; height: 100%; transform: none !important;
   perspective: none; transition: none; border: none; box-shadow: none;
 }
-.room-stage.is-zoom :is(.room-wall:not(.is-front),.room-trim,.room-ground,.room-ceiling,.room-nav,.room-person,.room-shaft,.room-clock,.room-exit) { display:none; }
+.room-stage.is-zoom :is(.room-wall:not(.is-front),.room-trim,.room-ground,.room-ceiling,.room-nav,.room-person,.room-shaft,.room-above-door,.room-exit) { display:none; }
 .room-stage.is-zoom .room-panel { top: 46px; height: calc(100% - 46px); }
 .room-stage .room-back { position: absolute; left: 8px; top: 4px; }
 @media (prefers-reduced-motion: reduce) {
@@ -224,13 +224,16 @@
       #91acbb 206deg 334deg, #375568 334deg);
   box-shadow: 0 0 0 4px #8397a0;
 }
+.room-above-door {
+  position: absolute; top: 36px; bottom: 450px; right: 19px; width: 224px;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 24px;
+}
 .room-clock {
-  position: absolute; bottom: 450px; right: 19px; width: 224px; padding: 18px 6px;
+  padding: 18px 6px;
   box-sizing: border-box; border: 4px solid #7694a2; border-radius: 12px;
   background: #102333; color: white; text-align: center; overflow-wrap: anywhere;
   font: 600 32px/1.35 system-ui, sans-serif; font-variant-numeric: tabular-nums;
 }
-.room-clock .room-brand-logo { width: 100%; height: 56px; }
 .room-clock strong { display: block; color: inherit; font-size: 27px; }
 .room-exit[data-door=right] { right: 26px; }
 .room-leaf {
@@ -288,6 +291,11 @@
 .hall-window {
   position: absolute; top: 295px; height: 330px; box-sizing: border-box;
   width: calc(50% - 330px - var(--front-doors)); pointer-events: none;
+}
+.room-window {
+  position: relative; flex: 1; max-height: 160px; pointer-events: none;
+}
+.room-window, .hall-window {
   border: 15px solid #20384b; border-radius: 8px;
   box-shadow: 0 0 0 5px #b1c8d3, 0 15px 20px #0e294666, inset 0 8px 18px #12518b66;
   background:
@@ -301,9 +309,19 @@
     linear-gradient(#237dce, #69c5fc 60%, #cdf1ff);
   background-size: min(100%, 630px) 100%;
 }
+.room-window { border-width: 9px; }
+.room-window::after {
+  content: ''; position: absolute; bottom: -17px; left: -16px; right: -16px;
+  height: 8px; border-top: 4px solid #e8f4fc; background: #89a9bc; border-radius: 3px;
+}
 .hall-window.rear { width: calc(50% - 330px - var(--rear-doors)); }
 .left > .hall-window.front, .right > .hall-window.rear { right: 80px; }
 .right > .hall-window.front, .left > .hall-window.rear { left: 80px; }
+.hall-plants {
+  position: absolute; left: 0; bottom: -232px; width: 100%; height: 200px;
+  object-fit: contain; object-position: center bottom; pointer-events: none;
+}
+.hall-window.rear .hall-plants { transform: scaleX(-1); }
 .hall-window::before {
   content: ''; position: absolute; inset: 0;
   background: linear-gradient(transparent 24%, #20384b 24% 28%, transparent 28%),

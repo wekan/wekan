@@ -43,10 +43,14 @@ template(name="roomView")
         if inHall
           .hall-side.left(style="{{hallWindowStyle 0}}" aria-hidden="true")
             .hall-window.front
+              img.hall-plants(src="{{pathFor '/room-plants.svg'}}" alt="" draggable="false")
             .hall-window.rear
+              img.hall-plants(src="{{pathFor '/room-plants.svg'}}" alt="" draggable="false")
           .hall-side.right(style="{{hallWindowStyle 1}}" aria-hidden="true")
             .hall-window.front
+              img.hall-plants(src="{{pathFor '/room-plants.svg'}}" alt="" draggable="false")
             .hall-window.rear
+              img.hall-plants(src="{{pathFor '/room-plants.svg'}}" alt="" draggable="false")
           +roomElevatorWall(title=floor.title end="front")
           +roomElevatorWall(title=floor.title end="rear")
           each hallRooms
@@ -143,9 +147,10 @@ template(name="roomElevator")
       i.fa.fa-sort(aria-hidden="true")
 
 template(name="roomClock")
-  .room-clock
-    +roomBrandLogo
-    with clock
-      time(datetime=iso)
-        strong {{weekday}}
-        span {{dateTime}}
+  .room-above-door
+    .room-window(aria-hidden="true")
+    .room-clock
+      with clock
+        time(datetime=iso)
+          strong {{weekday}}
+          span {{dateTime}}

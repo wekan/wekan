@@ -156,7 +156,7 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
   } finally { db.cleanup({ boardIds: [other.boardId, extra.boardId] }); }
 });
 
-test('the room clock and both corridor ends follow the board header logo', { tag: '@site-wide' }, async ({ page, user, board }) => {
+test('the room window stays above the clock while corridor logos follow the header', { tag: '@site-wide' }, async ({ page, user, board }) => {
   const saved = db.findOne('settings', {});
   const selector = { _id: saved._id };
   try {
@@ -169,13 +169,14 @@ test('the room clock and both corridor ends follow the board header logo', { tag
     const checkLogos = async expected => {
       await expect(header).toHaveAttribute('src', expected);
       const src = await header.getAttribute('src');
-      await expect(logos).toHaveCount(1);
-      const clockLogo = page.locator('.room-clock .room-brand-logo');
-      await expect(clockLogo).toHaveAttribute('src', src);
-      await clockLogo.evaluate(img => img.decode());
-      const box = await clockLogo.boundingBox();
-      const weekday = await page.locator('.room-clock strong').boundingBox();
-      expect(box.y + box.height).toBeLessThan(weekday.y);
+      await expect(logos).toHaveCount(0);
+      const sky = page.locator('.room-window');
+      await expect(sky).toBeVisible();
+      await expect(sky).toHaveCSS('background-image', /radial-gradient/);
+      const box = await sky.boundingBox();
+      const clock = await page.locator('.room-clock').boundingBox();
+      expect(box.y + box.height).toBeLessThan(clock.y);
+      expect(Math.abs(box.x - clock.x)).toBeLessThan(2);
       await page.locator('.room-exit').click();
       await expect(logos).toHaveCount(2);
       for (const logo of await logos.all()) {
@@ -197,6 +198,7 @@ test('the room clock and both corridor ends follow the board header logo', { tag
     await expect(front.locator('strong')).toBeVisible();
     await page.locator('.room-home').click();
     await expect(page.locator('.room-clock strong')).toBeVisible();
+    await expect(page.locator('.room-window')).toBeVisible();
     await expect(logos).toHaveCount(0);
   } finally {
     const $set = {}, $unset = {};
@@ -327,6 +329,7 @@ test('two active members see distinct shirts, black pants and live cards', async
     await card.click({ timeout: 8000 });
     await expect(screen.locator('.js-card-details').first()).toBeVisible();
     await page.locator('.is-front .room-zoom').click();
+    await expect(page.locator('.room-window')).toBeHidden();
     await expect(page.locator('.room-clock')).toBeHidden();
     await expect(page.locator('.room-exit')).toBeHidden();
     await expect(screen.locator('.js-card-details').first()).toBeVisible();
@@ -488,6 +491,21 @@ test('corridor doors respond to distance and entering a board leaves space for a
     await expect(page.locator('.hall-door')).toHaveCount(3);
     const windows = world.locator('.hall-window');
     await expect(windows).toHaveCount(4);
+    const plants = windows.locator('.hall-plants');
+    await expect(plants).toHaveCount(4);
+    for (const plant of await plants.all()) {
+      await plant.evaluate(img => img.decode());
+      // Measure on the side wall before perspective projects its two ends
+      // at different scales, including the windows behind the camera.
+      const bounds = await plant.evaluate(img => ({
+        top: img.offsetTop,
+        width: img.offsetWidth,
+        paneHeight: img.parentElement.clientHeight,
+        paneWidth: img.parentElement.clientWidth,
+      }));
+      expect(bounds.top).toBeGreaterThan(bounds.paneHeight);
+      expect(bounds.width).toBe(bounds.paneWidth);
+    }
     const windowWidth = side => world.locator('.hall-side.' + side + ' .hall-window.front')
       .evaluate(el => el.offsetWidth);
     const leftWidth = await windowWidth('left');
