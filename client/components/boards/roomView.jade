@@ -68,14 +68,16 @@ template(name="roomView")
           button.room-close(type="button" aria-label="{{_ 'close'}}") ×
         .room-levels
           each floors
-            button.room-floor(type="button" aria-current="{{current}}" style=indent)
-              b {{number}}
-              span {{title}}
-              if current
-                i.fa.fa-map-marker
-              small {{rooms.length}}
-            each rooms
-              button.room-door(type="button") {{title}}
+            .room-floor(role="group" aria-label=title aria-current="{{current}}")
+              button.room-floor-select(type="button" style=indent)
+                b {{number}}
+                span {{title}}
+                if current
+                  i.fa.fa-map-marker
+                small {{rooms.length}}
+              .room-doors
+                each rooms
+                  button.room-door(type="button") {{title}}
 
 template(name="roomElevator")
   button.room-lift.room-shaft(type="button" data-lift=letter aria-label="{{_ 'allboards.workspaces'}} {{letter}}")

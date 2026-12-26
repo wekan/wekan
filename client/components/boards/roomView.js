@@ -213,7 +213,7 @@ Template.roomView.helpers({
     const t = instance();
     const current = currentFloor(t);
     return t.floors.get().map(f => ({
-      ...f, current: f.id === current?.id, indent: 'padding-inline-start:' + (12 + f.depth * 14) + 'px',
+      ...f, current: f.id === current?.id, indent: 'padding-inline-start:min(20%,' + (8 + f.depth * 14) + 'px)',
     }));
   },
   landing() { return instance().landing.get(); },
@@ -298,7 +298,7 @@ Template.roomView.events({
   'click .room-zoom'(e, t) { t.zoom.set(!t.zoom.get()); },
   'click .room-lift'(e, t) { t.lift.set(e.currentTarget.dataset.lift); },
   'click .room-close'(e, t) { t.lift.set(null); },
-  'click .room-floor'(e, t) {
+  'click .room-floor-select'(e, t) {
     if (this.rooms.length) return travel(t, this.rooms[0].id);
     t.landing.set(this.id);
     t.players.set([]);
