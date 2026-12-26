@@ -20,10 +20,11 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await openBoard(page, board.boardId, board.slug);
     await selectBoardView(page, '.js-open-3d-view');
     await expect(page.locator('.room-wall')).toHaveCount(4);
-    const sunlitWalls = () => page.locator('.room-palm-window').evaluateAll(panes =>
+    const sunlitWalls = () => page.locator('.room-tall-window').evaluateAll(panes =>
       panes.filter(pane => getComputedStyle(pane, '::before').content !== 'none')
         .map(pane => pane.closest('.room-wall').dataset.wall));
     await expect.poll(sunlitWalls).toEqual(['0']);
+    await expect(page.locator('.room-wall:has(.room-glass-table:visible)')).toHaveAttribute('data-wall', '0');
     const lift = page.locator('.room-nav .room-lift');
     const location = lift.locator('.room-location span');
     const trim = page.locator('.is-front .room-trim');
@@ -50,11 +51,13 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await page.keyboard.press('ArrowRight');
     await checkLocation('02', 'Ala', 'Alakerta');
     await expect.poll(sunlitWalls).toEqual(['1']);
+    await expect(page.locator('.room-wall:has(.room-glass-table:visible)')).toHaveAttribute('data-wall', '1');
     await expect(page.locator('.is-front .room-screen')).toHaveAttribute('data-view', 'board-view-cal');
     await page.locator('.is-front .room-choice').selectOption('board-view-table');
     await expect(page.locator('.is-front .room-screen')).toHaveAttribute('data-view', 'board-view-table');
     await page.keyboard.press('ArrowLeft');
     await expect.poll(sunlitWalls).toEqual(['0']);
+    await expect(page.locator('.room-wall:has(.room-glass-table:visible)')).toHaveAttribute('data-wall', '0');
     await expect(page.locator('.is-front .room-screen')).toHaveAttribute('data-view', 'board-view-swimlanes');
     await page.locator('.room-speech input').fill('Private draft');
     await page.locator('.room-exit[data-door="right"]').click();
@@ -338,7 +341,7 @@ test('two active members see distinct shirts, black pants and live cards', async
     await expect(screen.locator('.js-card-details').first()).toBeVisible();
     await page.locator('.is-front .room-zoom').click();
     await expect(page.locator('.room-window')).toBeHidden();
-    await expect(page.locator('.room-palm-window:visible, .room-palm:visible')).toHaveCount(0);
+    await expect(page.locator('.room-tall-window:visible, .room-glass-table:visible')).toHaveCount(0);
     await expect(page.locator('.room-clock')).toBeHidden();
     await expect(page.locator('.room-exit')).toBeHidden();
     await expect(screen.locator('.js-card-details').first()).toBeVisible();
@@ -460,6 +463,8 @@ test('corridor doors respond to distance and entering a board leaves space for a
     await expect(page.locator('.room-exit')).toHaveCount(1);
     const clock = page.locator('.room-clock');
     await expect(clock).toBeVisible();
+    await expect(clock).toHaveCSS('background-image', /repeating-radial-gradient/);
+    await expect(clock.locator('strong')).toHaveCSS('color', 'rgb(255, 255, 255)');
     const weekday = await clock.locator('time').evaluate(el =>
       new Date(el.dateTime).toLocaleDateString('en', { weekday: 'long' }));
     await expect(clock.locator('strong')).toHaveText(weekday);
@@ -470,7 +475,7 @@ test('corridor doors respond to distance and entering a board leaves space for a
     const clockBox = await clock.boundingBox();
     const panel = await wall.locator('.room-panel').boundingBox();
     const exit = await door.boundingBox();
-    const sky = wall.locator('.room-palm-window');
+    const sky = wall.locator('.room-tall-window');
     await expect(sky).toHaveCSS('background-image', /radial-gradient/);
     const sun = await sky.evaluate(el => {
       const disc = getComputedStyle(el, '::before');
@@ -484,18 +489,19 @@ test('corridor doors respond to distance and entering a board leaves space for a
     expect(sun.width).toBeGreaterThan(0);
     expect(sun.height).toBe(sun.width);
     expect(sun.bottom).toBeLessThan(sun.paneHeight / 4);
-    const palm = wall.locator('.room-palm');
-    await palm.evaluate(img => img.decode());
+    const glassTable = wall.locator('.room-glass-table');
+    await glassTable.evaluate(img => img.decode());
     const pane = await sky.boundingBox();
-    const plant = await palm.boundingBox();
+    const tableBox = await glassTable.boundingBox();
     expect(pane.height).toBeGreaterThan(wallBox.height * 0.85);
     expect(pane.x + pane.width).toBeLessThan(panel.x);
-    expect(plant.x).toBeGreaterThan(wallBox.x);
-    expect(plant.x + plant.width).toBeLessThan(panel.x);
-    expect(plant.y).toBeLessThan(pane.y + pane.height / 2);
-    // The bottom of the pot, excluding its shadow, meets the floor
+    expect(tableBox.x).toBeGreaterThan(wallBox.x);
+    expect(tableBox.x + tableBox.width).toBeLessThan(panel.x);
+    expect(tableBox.y).toBeGreaterThan(pane.y + pane.height / 2);
+    expect(tableBox.y).toBeLessThan(pane.y + pane.height);
+    // The bottom of the pedestal, excluding its shadow, meets the floor
     // just in front of the wall, below the door and baseboard.
-    const base = plant.y + plant.height * (581 / 590);
+    const base = tableBox.y + tableBox.height * (331 / 340);
     expect(base).toBeGreaterThanOrEqual(wallBox.y + wallBox.height);
     expect(base).toBeLessThan(wallBox.y + wallBox.height * 1.03);
     expect(panel.width).toBeGreaterThan(wallBox.width * 0.65);
@@ -529,17 +535,25 @@ test('corridor doors respond to distance and entering a board leaves space for a
     await expect(page.locator('.hall-door')).toHaveCount(5);
     const windows = world.locator('.hall-window');
     await expect(windows).toHaveCount(4);
-    const checkLeftSun = async () => {
+    const checkLeftWindow = async () => {
       const sun = windows.locator('.hall-sun:visible');
       await expect(sun).toHaveCount(1);
+      const kitchen = windows.locator('.hall-kitchen:visible');
+      await expect(kitchen).toHaveCount(1);
+      await expect(windows.locator('.hall-sun:visible + .hall-kitchen')).toBeVisible();
+      await expect(windows.locator('.hall-sun:visible ~ .hall-plant-table')).toBeHidden();
+      await expect(windows.locator('.hall-plant-table:visible').first()).toBeVisible();
+      await kitchen.evaluate(img => img.decode());
+      expect(await kitchen.evaluate(img => img.offsetWidth <= img.parentElement.clientWidth)).toBe(true);
+      await expect(kitchen).toHaveCSS('pointer-events', 'none');
       await expect.poll(async () => {
         const box = await sun.boundingBox();
         return box && box.x >= 0 && box.x + box.width < page.viewportSize().width / 2;
       }).toBe(true);
     };
-    await checkLeftSun();
-    const tables = windows.locator('.hall-plant-table');
-    await expect(tables).toHaveCount(4);
+    await checkLeftWindow();
+    const tables = windows.locator('.hall-plant-table:visible');
+    await expect(tables).toHaveCount(3);
     for (const table of await tables.all()) {
       await table.locator('.hall-plants').evaluate(img => img.decode());
       // Measure on the side wall before the perspective transform.
@@ -573,7 +587,7 @@ test('corridor doors respond to distance and entering a board leaves space for a
     await turn('Left');
     await expect(world).toHaveAttribute('style', /rotateY\(-90deg\)/);
     await expect(world.locator('.hall-side.left .hall-window.front')).toBeVisible();
-    await checkLeftSun();
+    await checkLeftWindow();
     await expect(world).toHaveClass(/in-hall/);
     await page.keyboard.press('ArrowRight');
     await expect(world).toHaveAttribute('style', /rotateY\(0deg\)/);
@@ -581,10 +595,10 @@ test('corridor doors respond to distance and entering a board leaves space for a
     await expect(page.locator('.hall-door').nth(2)).toHaveAttribute('style', /--depth:0px/);
     expect(await windowWidth('left')).toBeGreaterThan(leftWidth);
     await turn('Right');
-    await checkLeftSun();
+    await checkLeftWindow();
     await turn('Right');
     await expect(world).toHaveAttribute('style', /rotateY\(180deg\)/);
-    await checkLeftSun();
+    await checkLeftWindow();
     await walk(1);
     await expect(page.locator('.hall-door').first()).toHaveAttribute('style', /--depth:0px/);
     await expect(world).toHaveClass(/in-hall/);

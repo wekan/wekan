@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 242 340">
+  <defs>
+    <linearGradient id="steel">
+      <stop stop-color="#64798b"/><stop offset=".28" stop-color="#fff"/>
+      <stop offset=".65" stop-color="#b3cfdd"/><stop offset="1" stop-color="#657d92"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#80ebff"/><stop offset="1" stop-color="#168acc"/>
+    </linearGradient>
+    <g id="glass">
+      <path d="M-19 0L-15 52Q0 58 15 52L19 0Z" fill="#ddfaff" fill-opacity=".4" stroke="#f4ffff" stroke-width="3"/>
+      <path d="M-16 15L-13 49Q0 53 13 49L16 15Z" fill="url(#water)"/>
+      <ellipse cy="15" rx="16" ry="3" fill="#bcffff"/>
+      <ellipse rx="19" ry="4" fill="none" stroke="#fff" stroke-width="3"/>
+      <path d="M-11 7L-9 43" stroke="white" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g id="door">
+      <rect width="154" height="145" rx="4" fill="url(#oak)"/>
+      <rect x="12" y="14" width="130" height="120" rx="4" fill="none" stroke="#984a25" stroke-width="4"/>
+      <rect x="49" y="23" width="56" height="9" rx="4" fill="#553126"/>
+    </g>
+  </defs>
+  <ellipse cx="121" cy="320" rx="97" ry="20" fill="#16293b" opacity=".28"/>
+  <g fill="url(#steel)" stroke="#486679" stroke-width="3">
+    <ellipse cx="121" cy="315" rx="78" ry="16"/>
+    <path d="M104 137H138V291Q138 303 158 311Q121 323 84 311Q104 303 104 291Z"/>
+    <ellipse cx="121" cy="145" rx="41" ry="9"/>
+  </g>
+  <path d="M4 123V137A117 26 0 0 0 238 137V123" fill="#57b9cb" fill-opacity=".72" stroke="#28677a" stroke-width="3"/>
+  <ellipse cx="121" cy="123" rx="117" ry="26" fill="#c2fbff" fill-opacity=".68" stroke="#f1ffff" stroke-width="4"/>
+  <path d="M26 143Q64 157 136 155" fill="none" stroke="#e7ffff" stroke-width="4"/>
+  <!-- Pitcher -->
+  <path d="M92 36C145 20 141 92 97 87" stroke="#477f9b" stroke-width="14" fill="none"/>
+  <path d="M92 36C145 20 141 92 97 87" stroke="#e0fbff" stroke-width="8" fill="none"/>
+  <path d="M13 17L31 41Q5 112 36 116H93Q113 109 94 37L99 17Z" fill="#d8fcff" fill-opacity=".52" stroke="#488da6" stroke-width="4"/>
+  <path d="M32 48Q13 110 38 112H89Q108 111 92 48Z" fill="url(#water)"/>
+  <ellipse cx="62" cy="48" rx="30" ry="5" fill="#b9ffff"/>
+  <path d="M39 60Q32 83 36 97" stroke="white" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <use xlink:href="#glass" x="146" y="61"/>
+  <use xlink:href="#glass" x="107" y="82"/>
+  <!-- Rose in a glass vase -->
+  <path d="M183 70H207C199 98 228 114 210 132Q195 138 180 132C162 114 191 98 183 70Z" fill="#dcffff" fill-opacity=".72" stroke="#34718d" stroke-width="4"/>
+  <path d="M181 103Q167 137 195 131Q223 137 209 103Z" fill="url(#water)"/>
+  <ellipse cx="195" cy="103" rx="14" ry="3" fill="#b9ffff"/>
+  <path d="M199 125Q187 80 197 32" stroke="#267343" stroke-width="5" fill="none"/>
+  <path d="M193 64Q168 66 161 40Q186 40 193 64" fill="#248243"/>
+  <path d="M194 57Q200 34 228 37Q220 58 194 57" fill="#3ba44c"/>
+  <ellipse cx="195" cy="71" rx="13" ry="3" fill="none" stroke="#f4ffff" stroke-width="3"/>
+  <path d="M187 91Q189 100 181 117" stroke="white" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M196 37Q173 35 172 13L182 13Q190 -3 207 8L211 14L219 12Q217 35 196 37Z" fill="#ee264b" stroke="#991137" stroke-width="3"/>
+  <path d="M173 14Q191 13 203 34Q180 40 173 14" fill="#bd0933"/>
+  <path d="M185 13Q196 4 206 15L194 22" fill="#a60532" stroke="#ff8090" stroke-width="3"/>
+</svg>

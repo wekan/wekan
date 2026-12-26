@@ -13,8 +13,9 @@ template(name="roomView")
         each walls
           section.room-wall(style=transform class="{{#if front}}is-front{{/if}}" data-wall=index)
             .room-strip
-            .room-palm-window(aria-hidden="true")
-            img.room-palm(src="{{pathFor '/room-palm.svg'}}" alt="" draggable="false")
+            .room-tall-window(aria-hidden="true")
+            if front
+              img.room-glass-table(src="{{pathFor '/room-glass-table.svg'}}" alt="" draggable="false")
             .room-panel
               .room-trim
                 button.room-face(type="button" data-index=index) 0{{number}}
@@ -45,14 +46,14 @@ template(name="roomView")
         if inHall
           .hall-side.left(style="{{hallWindowStyle 0}}" aria-hidden="true")
             .hall-window.front
-              +hallPlantTable
+              +hallWindowContents
             .hall-window.rear
-              +hallPlantTable
+              +hallWindowContents
           .hall-side.right(style="{{hallWindowStyle 1}}" aria-hidden="true")
             .hall-window.front
-              +hallPlantTable
+              +hallWindowContents
             .hall-window.rear
-              +hallPlantTable
+              +hallWindowContents
           +roomElevatorWall(title=floor.title end="front")
           +roomElevatorWall(title=floor.title end="rear")
           each hallRooms
@@ -128,8 +129,9 @@ template(name="roomView")
                 each rooms
                   button.room-door(type="button" aria-current="{{isCurrentRoom}}") {{title}}
 
-template(name="hallPlantTable")
+template(name="hallWindowContents")
   span.hall-sun
+  img.hall-kitchen(src="{{pathFor '/room-kitchen.svg'}}" alt="" draggable="false")
   .hall-plant-table
     img.hall-plants(src="{{pathFor '/room-plants.svg'}}" alt="" draggable="false")
 

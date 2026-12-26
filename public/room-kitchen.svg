@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 520 320">
+  <defs>
+    <linearGradient id="oak" x2="0" y2="1">
+      <stop stop-color="#f6bd78"/><stop offset="1" stop-color="#b36032"/>
+    </linearGradient>
+    <linearGradient id="steel">
+      <stop stop-color="#64798b"/><stop offset=".28" stop-color="#fff"/>
+      <stop offset=".65" stop-color="#b3cfdd"/><stop offset="1" stop-color="#657d92"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#80ebff"/><stop offset="1" stop-color="#168acc"/>
+    </linearGradient>
+    <pattern id="tiles" width="52" height="38" patternUnits="userSpaceOnUse">
+      <rect width="52" height="38" fill="#466f81"/>
+      <rect x="1" y="1" width="50" height="36" rx="3" fill="#78a9ad"/>
+    </pattern>
+    <g id="glass">
+      <path d="M-19 0L-15 52Q0 58 15 52L19 0Z" fill="#ddfaff" fill-opacity=".4" stroke="#f4ffff" stroke-width="3"/>
+      <path d="M-16 15L-13 49Q0 53 13 49L16 15Z" fill="url(#water)"/>
+      <ellipse cy="15" rx="16" ry="3" fill="#bcffff"/>
+      <ellipse rx="19" ry="4" fill="none" stroke="#fff" stroke-width="3"/>
+      <path d="M-11 7L-9 43" stroke="white" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g id="door">
+      <rect width="154" height="145" rx="4" fill="url(#oak)"/>
+      <rect x="12" y="14" width="130" height="120" rx="4" fill="none" stroke="#984a25" stroke-width="4"/>
+      <rect x="49" y="23" width="56" height="9" rx="4" fill="#553126"/>
+    </g>
+  </defs>
+  <!-- Tiled wall and oak cabinet -->
+  <rect x="12" y="4" width="496" height="134" rx="8" fill="url(#tiles)" stroke="#d7ece6" stroke-width="5"/>
+  <rect x="34" y="288" width="452" height="32" fill="#573421"/>
+  <rect x="20" y="143" width="480" height="164" fill="#683d2c"/>
+  <use xlink:href="#door" x="25" y="156"/>
+  <use xlink:href="#door" x="183" y="156"/>
+  <use xlink:href="#door" x="341" y="156"/>
+  <!-- Countertop and recessed stainless basin -->
+  <rect y="118" width="520" height="37" rx="5" fill="#a6b9b9"/>
+  <rect y="115" width="520" height="30" rx="5" fill="#fff6df"/>
+  <path d="M30 120H250L237 166Q232 182 212 182H66Q46 182 43 166Z" fill="url(#steel)" stroke="#627689" stroke-width="4"/>
+  <ellipse cx="140" cy="127" rx="105" ry="14" fill="#354d60" stroke="#d8effa" stroke-width="5"/>
+  <ellipse cx="140" cy="131" rx="76" ry="6" fill="#7595a5"/>
+  <!-- Wall-mounted mixer and curved spout -->
+  <path d="M74 73H204" stroke="#344f60" stroke-width="23" stroke-linecap="round"/>
+  <path d="M74 69H204" stroke="#def3fc" stroke-width="13" stroke-linecap="round"/>
+  <circle cx="74" cy="71" r="19" fill="url(#steel)"/>
+  <circle cx="204" cy="71" r="19" fill="url(#steel)"/>
+  <circle cx="74" cy="71" r="8" fill="#d64a41"/>
+  <circle cx="204" cy="71" r="8" fill="#187ec6"/>
+  <path d="M113 70V50C113 12 168 12 168 50V93" fill="none" stroke="#365568" stroke-width="23"/>
+  <path d="M113 70V50C113 12 168 12 168 50V93" fill="none" stroke="#eafaff" stroke-width="14"/>
+  <rect x="155" y="83" width="26" height="17" rx="3" fill="url(#steel)"/>
+  <!-- Glass jug and two tumblers -->
+  <path d="M346 48C401 32 399 104 351 99" stroke="#e0fbff" stroke-width="10" fill="none"/>
+  <path d="M267 29L285 53Q259 124 290 128H347Q367 121 348 49L353 29Z" fill="#d8fcff" fill-opacity=".42" stroke="#f6ffff" stroke-width="5"/>
+  <path d="M286 60Q267 122 292 124H343Q362 123 346 60Z" fill="url(#water)"/>
+  <ellipse cx="316" cy="60" rx="30" ry="5" fill="#b9ffff"/>
+  <path d="M293 72Q286 95 290 109" stroke="white" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <use xlink:href="#glass" x="415" y="74"/>
+  <use xlink:href="#glass" x="470" y="74"/>
+</svg>

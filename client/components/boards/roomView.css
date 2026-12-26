@@ -180,7 +180,7 @@
   position: absolute; inset: 0; width: 100%; height: 100%; transform: none !important;
   perspective: none; transition: none; border: none; box-shadow: none;
 }
-.room-stage.is-zoom :is(.room-wall:not(.is-front),.room-trim,.room-ground,.room-ceiling,.room-nav,.room-person,.room-shaft,.room-above-door,.room-palm-window,.room-palm,.room-exit) { display:none; }
+.room-stage.is-zoom :is(.room-wall:not(.is-front),.room-trim,.room-ground,.room-ceiling,.room-nav,.room-person,.room-shaft,.room-above-door,.room-tall-window,.room-glass-table,.room-exit) { display:none; }
 .room-stage.is-zoom .room-panel { top: 46px; height: calc(100% - 46px); }
 .room-stage .room-back { position: absolute; left: 8px; top: 4px; }
 @media (prefers-reduced-motion: reduce) {
@@ -231,8 +231,13 @@
 }
 .room-clock {
   padding: 18px 6px;
-  box-sizing: border-box; border: 4px solid #7694a2; border-radius: 12px;
-  background: #102333; color: white; text-align: center; overflow-wrap: anywhere;
+  box-sizing: border-box; border: 4px solid #593219; border-radius: 12px;
+  background:
+    repeating-radial-gradient(ellipse 180px 15px at 12% 75%,
+      transparent 0 5px, #49200840 6px 7px, #ffc67a24 8px, transparent 10px 15px),
+    linear-gradient(175deg, #96542a, #783e1f 52%, #8b4823);
+  box-shadow: inset 0 3px 2px #ffc78599, inset 0 -4px 3px #44200c99, 0 5px 8px #08182766;
+  color: white; text-shadow: 0 2px 3px #381807; text-align: center; overflow-wrap: anywhere;
   font: 600 32px/1.35 system-ui, sans-serif; font-variant-numeric: tabular-nums;
 }
 .room-clock strong { display: block; color: inherit; font-size: 27px; }
@@ -296,7 +301,7 @@
 .room-window {
   position: relative; flex: 1; max-height: 160px; pointer-events: none;
 }
-.room-palm-window, .room-window, .hall-window {
+.room-tall-window, .room-window, .hall-window {
   border: 15px solid #20384b; border-radius: 8px;
   box-shadow: 0 0 0 5px #b1c8d3, 0 15px 20px #0e294666, inset 0 8px 18px #12518b66;
   background:
@@ -310,7 +315,7 @@
     linear-gradient(#237dce, #69c5fc 60%, #cdf1ff);
   background-size: min(100%, 630px) 100%;
 }
-.room-palm-window {
+.room-tall-window {
   position: absolute; top: 40px; bottom: 32px; left: 19px; width: 224px;
   box-sizing: border-box; pointer-events: none;
   background-repeat: no-repeat;
@@ -319,31 +324,40 @@
 }
 /* The window on the viewer's left depends on which wall they face.
    The right-hand wall runs in the opposite direction to the left one. */
-.hall-sun { display: none; top: 7px; }
-.in-hall[data-facing="0"] .left .front .hall-sun,
-.in-hall[data-facing="2"] .right .rear .hall-sun {
-  display: block; left: min(110px, 35%);
+.in-hall[data-facing="0"] .left .front,
+.in-hall[data-facing="2"] .right .rear {
+  --kitchen-display: block; --plants-display: none; --sun-left: min(110px, 35%);
 }
-.in-hall[data-facing="1"] .right .front .hall-sun,
-.in-hall[data-facing="3"] .left .rear .hall-sun {
-  display: block; right: min(110px, 35%);
+.in-hall[data-facing="1"] .right .front,
+.in-hall[data-facing="3"] .left .rear {
+  --kitchen-display: block; --plants-display: none; --sun-right: min(110px, 35%);
 }
-.room-wall.is-front .room-palm-window::before {
+.hall-sun {
+  display: var(--kitchen-display, none); top: 7px;
+  left: var(--sun-left, auto); right: var(--sun-right, auto);
+}
+.hall-kitchen {
+  display: var(--kitchen-display, none); position: absolute; z-index: 1;
+  bottom: -240px; inset-inline: 0; margin: auto;
+  width: min(100%, 520px); height: auto; pointer-events: none;
+  filter: drop-shadow(0 6px 6px #08182766);
+}
+.room-wall.is-front .room-tall-window::before {
   content: ''; top: 24px; right: 24px;
 }
-.room-wall.is-front .room-palm-window::before, .hall-sun {
+.room-wall.is-front .room-tall-window::before, .hall-sun {
   position: absolute; width: 58px; height: 58px; border-radius: 50%;
   background: radial-gradient(circle at 42% 38%, #fffbd4, #ffdb55 65%, #ffb72b);
   box-shadow: 0 0 18px 5px #ffe995c9, 0 0 52px 18px #ffdc755c;
 }
-.room-palm {
-  /* The pot base is 9 SVG units above the shadow's lower edge. */
+.room-glass-table {
+  /* The pedestal base is 9 SVG units above the shadow's lower edge. */
   position: absolute; left: 26px; bottom: calc(-1 * var(--wall-trim) - 9px);
   width: 242px; max-width: none; height: auto; pointer-events: none;
   transform: translateZ(42px);
 }
-.room-palm-window, .room-window { border-width: 9px; }
-.room-palm-window::after, .room-window::after {
+.room-tall-window, .room-window { border-width: 9px; }
+.room-tall-window::after, .room-window::after {
   content: ''; position: absolute; bottom: -17px; left: -16px; right: -16px;
   height: 8px; border-top: 4px solid #e8f4fc; background: #89a9bc; border-radius: 3px;
 }
@@ -352,7 +366,7 @@
 .right > .hall-window.front, .left > .hall-window.rear { left: 80px; }
 /* The sill ends 27px below the glass. Keep the table in front of it. */
 .hall-plant-table {
-  position: absolute; z-index: 1; inset-inline: 0; margin: auto;
+  display: var(--plants-display, block); position: absolute; z-index: 1; inset-inline: 0; margin: auto;
   top: calc(100% + 30px); width: min(100%, 620px); height: 210px;
   pointer-events: none; filter: drop-shadow(0 6px 6px #08182766);
 }
