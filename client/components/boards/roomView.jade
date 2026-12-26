@@ -1,7 +1,7 @@
 template(name="roomView")
   .room-stage.nodragscroll(class="{{#if zoom}}is-zoom{{/if}}")
     .room-camera
-      .room-world(style=camera)
+      .room-world(style=camera class="{{#if inHall}}in-hall{{/if}}")
         .room-ground
         .room-ceiling
         each walls
@@ -25,11 +25,27 @@ template(name="roomView")
                 button.room-preview.room-face(type="button" data-index=index)
                   strong {{_ 'no-results'}}
             if front
-              +roomElevator(letter="A" floor=floor roomName=currentRoomName)
-              +roomElevator(letter="B" floor=floor roomName=currentRoomName)
+              button.room-exit(type="button" data-door="left" class="{{#if openDoor 'left'}}is-open{{/if}}" aria-label="{{_ 'blockly-SHORTCUTS_ESCAPE'}}")
+                span.room-leaf
+                  i.fa.fa-sign-out
+                  span.room-handle
+              button.room-exit(type="button" data-door="right" class="{{#if openDoor 'right'}}is-open{{/if}}" aria-label="{{_ 'blockly-SHORTCUTS_ESCAPE'}}")
+                span.room-leaf
+                  i.fa.fa-sign-out
+                  span.room-handle
+        if inHall
+          .hall-side.left
+          .hall-side.right
+          .hall-end
+            strong {{floor.title}}
+            +roomElevator(letter="A" floor=floor roomName=currentRoomName)
+            +roomElevator(letter="B" floor=floor roomName=currentRoomName)
+          each hallRooms
+            button.hall-door.room-door(type="button" data-side=direction style=style aria-current="{{isCurrentRoom}}")
+              span {{title}}
+              span.room-handle
         each avatars
           .room-person(data-player=_id style=style class="{{#if walking}}walking{{/if}}")
-            .room-name {{name}}
             .room-head
               if userId
                 +userAvatar(userId=userId noRemove=true)
@@ -37,9 +53,16 @@ template(name="roomView")
                 i.fa.fa-user
             .room-arms
             .room-shirt
+              .room-name(dir="auto" style=nameSize) {{name}}
             .room-pants
               .room-leg
               .room-leg
+    if inHall
+      button.hall-back(type="button") ← {{_ 'back'}}
+    if phase
+      .room-transit(data-phase=phase aria-hidden="true")
+    if travelFailed
+      .room-travel-error(role="alert") {{_ 'error'}}
     each bubbles
       .room-bubble(data-player=userId)
         span(dir="auto" role="status") {{bubble.text}}

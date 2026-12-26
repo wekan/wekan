@@ -9,7 +9,7 @@ import { enterRoom } from '/client/lib/roomWall';
 import { allowBoardView } from '/client/lib/instanceFeatures';
 import { boardViewMenuEntries } from '/models/lib/boardViewSettings';
 import { notHelperBoardTitle } from '/models/lib/helperBoards';
-import { building, step, side, wallChoices } from '/models/lib/boardRooms';
+import { building, step, side, doorway, wallChoices } from '/models/lib/boardRooms';
 import './roomView.jade';
 import './roomView.css';
 
@@ -25,20 +25,88 @@ function saveWall(t, index, view) {
   try { localStorage.setItem(keyFor(t.boardId), JSON.stringify(values)); } catch {}
 }
 
-function travel(t, id) {
-  t.lift.set(null);
-  t.landing.set(null);
+// Navigation may replace the Blaze instance. Carry only the next arrival
+// across that boundary, never persist a position or a destination.
+let pendingArrival;
+function leaveHall(t) {
+  clearTimeout(t.doorTimer);
+  t.opening.set(null);
+  t.hall.set(null);
   t.position.set(start());
-  if (!id || id === t.boardId) return;
-  enterRoom(id);
-  Utils.goBoardId(id);
+}
+
+function enterHall(t, door) {
+  if (t.opening.get() || t.phase.get() || t.lift.get()) return;
+  t.opening.set(door);
+  t.doorTimer = setTimeout(() => {
+    t.opening.set(null);
+    t.hall.set(0);
+    t.position.set(start());
+  }, 420);
+}
+
+async function travel(t, id) {
+  if (t.phase.get()) return;
+  t.lift.set(null);
+  if (t.hall.get() !== null) leaveHall(t);
+  if (!id || id === t.boardId) {
+    t.landing.set(null);
+    t.travelFailed.set(false);
+    return;
+  }
+  const from = t.boardId;
+  t.travelFailed.set(false);
+  t.phase.set('depart');
+
+  try {
+    await new Promise(resolve => setTimeout(resolve, 750));
+    if (t.view.isDestroyed || t.boardId !== from) return;
+    let position = start();
+    if (ReactiveCache.getBoard(id)?.members?.some(m => m.userId === Meteor.userId() && m.isActive)) {
+      const players = await Meteor.callAsync('roomPosition', id, 0, 0, { arrive: true });
+      const me = players.find(p => p.userId === Meteor.userId());
+      position = { x: me.x, z: me.z, turn: 0 };
+    }
+    if (t.view.isDestroyed || t.boardId !== from) return;
+    pendingArrival = { id, position, until: Date.now() + 10000 };
+    enterRoom(id);
+    Utils.goBoardId(id);
+  } catch {
+    if (!t.view.isDestroyed && t.boardId === from) {
+      t.phase.set(null);
+      t.travelFailed.set(true);
+    }
+  }
 }
 
 function move(t, key) {
-  if (t.lift.get() || t.zoom.get()) return;
+  if (t.lift.get() || t.zoom.get() || t.phase.get()) return;
+  if (t.opening.get()) {
+    if (key !== 'ArrowDown') return;
+    clearTimeout(t.doorTimer);
+    t.opening.set(null);
+  }
+  const hall = t.hall.get();
+  if (hall !== null) {
+    const rooms = currentFloor(t)?.rooms || [];
+    if (key === 'ArrowDown' && !hall) return leaveHall(t);
+    if (key === 'ArrowDown') t.hall.set(hall - 1);
+    else if (key === 'ArrowUp') {
+      if ((hall + 1) * 2 < rooms.length) t.hall.set(hall + 1);
+      else t.lift.set('A');
+    } else {
+      const room = rooms[hall * 2 + (key === 'ArrowRight' ? 1 : 0)];
+      if (room) travel(t, room.id);
+    }
+    return;
+  }
   const p = t.position.get();
   const next = step(p, key);
   t.position.set(next);
+  if (key === 'ArrowUp' && doorway(next)) {
+    const beyond = step(next, key);
+    if (beyond.x === next.x && beyond.z === next.z) enterHall(t, doorway(next));
+  }
   if (next.turn === p.turn) {
     t.walking.set(true);
     clearTimeout(t.stop);
@@ -52,6 +120,8 @@ function keys(t, e) {
   if (e.key === 'Escape' && (t.zoom.get() || t.lift.get())) {
     t.zoom.set(false);
     t.lift.set(null);
+  } else if (e.key === 'Escape' && t.hall.get() !== null) {
+    leaveHall(t);
   } else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) &&
              !t.zoom.get() && !t.lift.get()) {
     if (!e.repeat || e.key === 'ArrowUp' || e.key === 'ArrowDown') move(t, e.key);
@@ -61,7 +131,7 @@ function keys(t, e) {
 }
 
 function canSpeak(t) {
-  return !t.landing.get() && !!board()?.members?.some(m => m.userId === Meteor.userId() && m.isActive);
+  return t.hall.get() === null && !t.landing.get() && !!board()?.members?.some(m => m.userId === Meteor.userId() && m.isActive);
 }
 
 async function updateRoom(t, speech) {
@@ -102,6 +172,10 @@ Template.roomView.onCreated(function () {
   this.walking = new ReactiveVar(false);
   this.zoom = new ReactiveVar(false);
   this.lift = new ReactiveVar(null);
+  this.hall = new ReactiveVar(null);
+  this.opening = new ReactiveVar(null);
+  this.phase = new ReactiveVar(null);
+  this.travelFailed = new ReactiveVar(false);
   this.landing = new ReactiveVar(null);
   this.saved = new ReactiveVar([]);
   this.players = new ReactiveVar([]);
@@ -114,7 +188,16 @@ Template.roomView.onCreated(function () {
       this.dismissed.set(new Map());
       this.failed.set(false);
       this.players.set([]);
-      this.position.set(start());
+      clearTimeout(this.doorTimer);
+      clearTimeout(this.phaseTimer);
+      this.hall.set(null);
+      this.opening.set(null);
+      const arrival = pendingArrival?.id === b._id && pendingArrival.until > Date.now() && pendingArrival;
+      pendingArrival = null;
+      this.position.set(arrival ? arrival.position : start());
+      this.phase.set(arrival ? 'arrive' : null);
+      if (arrival) this.phaseTimer = setTimeout(() => this.phase.set(null), 1050);
+      this.travelFailed.set(false);
       this.lift.set(null);
       this.landing.set(null);
       this.zoom.set(false);
@@ -134,17 +217,17 @@ Template.roomView.onCreated(function () {
 Template.roomView.onRendered(function () {
   const root = this.find('.room-stage');
   // Put interactive bubbles outside the 3D iframe stack. Follow the
-  // projected name tags while the camera or an avatar is in motion.
+  // projected heads while the camera or an avatar is in motion.
   let until = 0;
   const align = () => {
     this.animation = null;
     const bubbles = root.querySelectorAll('.room-bubble');
     if (!bubbles.length || this.view.isDestroyed) return;
     const bounds = root.getBoundingClientRect();
-    const names = new Map(Array.from(root.querySelectorAll('.room-person'), node =>
-      [node.dataset.player, node.querySelector('.room-name').getBoundingClientRect()]));
+    const heads = new Map(Array.from(root.querySelectorAll('.room-person'), node =>
+      [node.dataset.player, node.querySelector('.room-head').getBoundingClientRect()]));
     for (const bubble of bubbles) {
-      const tag = names.get(bubble.dataset.player);
+      const tag = heads.get(bubble.dataset.player);
       if (!tag) continue;
       bubble.style.left = (tag.left + tag.width / 2 - bounds.left) + 'px';
       bubble.style.top = (tag.top - bounds.top - 10) + 'px';
@@ -159,6 +242,7 @@ Template.roomView.onRendered(function () {
   this.autorun(() => {
     this.position.get();
     this.zoom.get();
+    this.hall.get();
     this.dismissed.get();
     if (this.players.get().some(a => a.bubble)) Tracker.afterFlush(follow);
   });
@@ -198,6 +282,8 @@ Template.roomView.onDestroyed(function () {
   window.removeEventListener('keydown', this.key, true);
   this.resize?.disconnect();
   cancelAnimationFrame(this.animation);
+  clearTimeout(this.doorTimer);
+  clearTimeout(this.phaseTimer);
   clearTimeout(this.timer);
   clearTimeout(this.stop);
 });
@@ -213,6 +299,22 @@ function currentRoomName() {
 
 Template.roomView.helpers({
   currentRoomName,
+  phase() { return instance().phase.get(); },
+  travelFailed() { return instance().travelFailed.get(); },
+  inHall() { return instance().hall.get() !== null; },
+  openDoor(letter) {
+    const t = instance();
+    return (t.opening.get() || doorway(t.position.get())) === letter;
+  },
+  hallRooms() {
+    const t = instance();
+    const row = t.hall.get();
+    const rooms = currentFloor(t)?.rooms || [];
+    return rooms.slice(row * 2, row * 2 + 6).map((r, i) => ({
+      ...r, _id: r.id, direction: i % 2 ? 'right' : 'left',
+      style: '--depth:' + (-220 - 600 * Math.floor(i / 2)) + 'px',
+    }));
+  },
   floor() { return currentFloor(instance()); },
   locationLabel() {
     const t = instance();
@@ -258,6 +360,7 @@ Template.roomView.helpers({
   failed() { return instance().failed.get(); },
   bubbles() {
     const t = instance();
+    if (t.hall.get() !== null) return [];
     const dismissed = t.dismissed.get();
     return t.players.get().filter(a => a.bubble && dismissed.get(a.userId) !== a.bubble.id)
       .map(a => ({ _id: a.bubble.id, userId: a.userId, bubble: a.bubble }));
@@ -267,7 +370,7 @@ Template.roomView.helpers({
     const p = t.position.get();
     const players = t.players.get();
     const me = Meteor.userId();
-    const others = players.filter(a => a.userId !== me);
+    const others = t.hall.get() === null ? players.filter(a => a.userId !== me) : [];
     const adjacent = others.filter(o => Math.abs(o.x - p.x) < 190 && Math.abs(o.z - p.z) < 190);
     return [...others, { ...players.find(a => a.userId === me), userId: me, ...p }].map(a => {
       const u = a.userId && ReactiveCache.getUser(a.userId);
@@ -276,8 +379,10 @@ Template.roomView.helpers({
       const offset = Math.ceil(n / 2) * (n % 2 ? -190 : 190);
       const x = a.x + Math.round(Math.cos(p.turn * Math.PI / 2)) * offset;
       const z = a.z + Math.round(Math.sin(p.turn * Math.PI / 2)) * offset;
+      const name = u?.profile?.fullname || u?.username || TAPi18n.__('r-member');
       return {
-        _id: a.userId || 'guest', userId: a.userId, name: u?.profile?.fullname || u?.username || TAPi18n.__('r-member'),
+        _id: a.userId || 'guest', userId: a.userId, name,
+        nameSize: 'font-size:' + (name.length <= 6 ? 16 : name.length <= 14 ? 13 : 10) + 'px',
         walking: a.userId === me && t.walking.get(),
         style: '--shirt:' + (a.color || '#1975ce') + ';transform:translate3d(' + x +
           'px,0,' + z + 'px) rotateY(' + -p.turn * 90 + 'deg)',
@@ -303,21 +408,27 @@ Template.roomView.events({
   'click .room-arrow'(e, t) { move(t, e.currentTarget.dataset.key); },
   'click .room-face'(e, t) {
     const p = t.position.get();
+    if (t.opening.get()) return;
     const delta = side(Number(e.currentTarget.dataset.index) - p.turn);
     t.position.set({ ...p, turn: p.turn + (delta === 3 ? -1 : delta) });
   },
   'change .room-choice'(e, t) { saveWall(t, this.index, e.currentTarget.value); },
   'wallchange .room-screen'(e, t) { saveWall(t, Number(e.currentTarget.dataset.index), e.currentTarget.dataset.view); },
   'click .room-zoom'(e, t) { t.zoom.set(!t.zoom.get()); },
-  'click .room-lift'(e, t) { t.lift.set(e.currentTarget.dataset.lift); },
+  'click .room-exit'(e, t) { enterHall(t, e.currentTarget.dataset.door); },
+  'click .room-lift'(e, t) {
+    if (t.phase.get() || t.opening.get()) return;
+    t.travelFailed.set(false);
+    t.lift.set(e.currentTarget.dataset.lift);
+  },
   'click .room-close'(e, t) { t.lift.set(null); },
   'click .room-floor-select'(e, t) {
     if (this.rooms.length) return travel(t, this.rooms[0].id);
+    leaveHall(t);
     t.landing.set(this.id);
     t.players.set([]);
-    t.position.set(start());
     t.lift.set(null);
   },
   'click .room-door'(e, t) { travel(t, this.id); },
-  'click .room-home'(e, t) { t.position.set(start()); },
+  'click .room-home, click .hall-back'(e, t) { leaveHall(t); },
 });

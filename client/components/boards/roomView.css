@@ -80,14 +80,14 @@
 }
 .room-board-name { color: #71f5a1; font-weight: bold; }
 .room-person {
-  position: absolute; top: 124px; left: -90px; width: 180px; height: 206px;
+  position: absolute; top: 158px; left: -90px; width: 180px; height: 172px;
   pointer-events: none; text-align: center;
 }
 .room-person::before { content: ''; position: absolute; bottom: -7px; left: 44px; width: 92px; height: 19px; background: #301f1870; border-radius: 50%; }
-.room-name {
-  width: max-content; max-width: 154px; margin: 0 auto 6px; line-height: 22px;
-  background: #102236ed; color: #fff; padding: 3px 11px; border-radius: 20px;
-  font-size: 16px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
+.room-shirt .room-name {
+  width: 58px; color: white; text-shadow: 0 1px 2px #000, 0 0 3px #000a;
+  font-weight: 750; line-height: 1.05; text-align: center; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
 /* The V-neck dips 5.4px below the shoulders. Sit the head just inside it
    without moving the shirt, arms or feet. */
@@ -97,13 +97,14 @@
 /* Keep photos and initials centred on the head, independent of the fallback icon line height. */
 .room-head .member .avatar { position: absolute; inset: 0; }
 .room-arms {
-  position: absolute; top: 114px; left: 57px; width: 52px; height: 37px;
+  position: absolute; top: 80px; left: 49px; width: 68px; height: 37px;
   border-inline: 7px solid #bc8359; border-radius: 6px; box-sizing: content-box;
   z-index: -1;
 }
 .room-shirt {
   background: linear-gradient(90deg,#0004,transparent 55%,#0003),var(--shirt);
-  margin: auto; width: 72px; height: 60px; clip-path: polygon(29% 0,40% 0,50% 9%,60% 0,71% 0,100% 24%,91% 52%,81% 46%,81% 100%,19% 100%,19% 46%,9% 52%,0 24%);
+  display: grid; place-items: center; box-sizing: border-box; padding-top: 7px;
+  margin: auto; width: 90px; height: 60px; clip-path: polygon(29% 0,40% 0,50% 9%,60% 0,71% 0,100% 24%,91% 52%,84% 46%,84% 100%,16% 100%,16% 46%,9% 52%,0 24%);
 }
 .room-pants { display: flex; justify-content: center; gap: 3px; border-top: 10px solid #090909; width: 44px; margin: auto; }
 .room-leg { width: 21px; height: 43px; border-bottom: 5px solid #050505; box-sizing: border-box; border-radius: 0 0 5px 5px; background: linear-gradient(90deg,#080808,#222,#080808); transform-origin: top; }
@@ -203,3 +204,91 @@
 .room-bubble span { flex: 1; text-align: start; overflow-wrap: anywhere; max-height: min(175px, 30vh); overflow: auto; }
 .room-stage .room-dismiss { padding: 0; width: 30px; height: 30px; color: #193449; background: #e4eef4; border-radius: 50%; }
 .room-stage .room-dismiss:hover { color: white; }
+
+/* Hinged timber doors reveal the lit passage behind the wall. */
+.room-stage .room-exit, .room-stage .room-exit:hover {
+  position: absolute; bottom: 0; width: 210px; height: 410px; padding: 0;
+  overflow: hidden; border: 8px solid #142b39; border-bottom: none;
+  background:
+    linear-gradient(#fffde0, #fffde0) center 9% / 46% 2% no-repeat,
+    linear-gradient(90deg, #192e40 12%, #becbd4 12% 48%, #192e40 48% 52%, #becbd4 52% 88%, #192e40 88%)
+      center 56% / 19% 23% no-repeat,
+    linear-gradient(#8baabc, #40647b) center 50% / 40% 40% no-repeat,
+    conic-gradient(from 0deg, #375568 0deg 26deg, #91acbb 26deg 154deg, #a27956 154deg 206deg,
+      #91acbb 206deg 334deg, #375568 334deg);
+  box-shadow: 0 0 0 4px #8397a0;
+}
+.room-exit[data-door=left] { left: 26px; }
+.room-exit[data-door=right] { right: 26px; }
+.room-leaf {
+  position: absolute; inset: 0; transform-origin: left center;
+  transform: perspective(520px) rotateY(0); transition: transform .36s ease;
+  background: repeating-linear-gradient(90deg, #512b190e 0 2px, transparent 2px 9px),
+    linear-gradient(90deg, #633c27, #b37b50 24%, #915932 88%, #61391e);
+  box-shadow: inset 0 0 0 5px #51311f, inset 0 0 0 18px #986646,
+    inset 0 0 0 22px #693e26, inset 0 0 0 25px #c08b62;
+}
+.room-exit.is-open .room-leaf { transform: perspective(520px) rotateY(82deg); }
+.room-handle {
+  position: absolute; right: 12%; top: 53%; width: 22px; height: 40px;
+  background: linear-gradient(90deg,#a16a22,#ffe6a1,#b67f2a);
+  border: 2px solid #452e17; border-radius: 9px; box-shadow: 2px 3px 4px #0007;
+}
+.room-handle::after {
+  content: ''; position: absolute; right: 4px; top: 7px; width: 54px; height: 12px;
+  background: linear-gradient(#fff0bd,#d19b44 65%,#946028);
+  border-radius: 6px; box-shadow: 1px 3px 3px #0009;
+}
+.room-exit i.fa {
+  position: absolute; top: 14%; left: 50%; transform: translateX(-50%); z-index: 1;
+  background: #085c48; color: white; font-size: 40px; padding: 8px 18px; border-radius: 6px;
+}
+.room-world.in-hall { transition: none; }
+.in-hall .room-wall { display: none; }
+.in-hall :is(.room-ground,.room-ceiling) { top: -1600px; height: 3200px; }
+.hall-side, .hall-end {
+  position: absolute; top: -520px; height: 850px; width: 2400px; left: -1200px;
+  background: repeating-linear-gradient(90deg,#0002 0 4px,transparent 4px 300px),
+    linear-gradient(#172d40,#aac5d3 14%,#40647b 74%,#203748 74%);
+}
+.hall-side.left { transform: translate3d(-440px,0,-400px) rotateY(90deg); }
+.hall-side.right { transform: translate3d(440px,0,-400px) rotateY(-90deg); }
+.hall-end {
+  transform: translateZ(-1600px); width: 880px; left: -440px; text-align: center;
+  font-size: 46px; padding: 160px 70px 0; box-sizing: border-box; overflow-wrap: anywhere;
+}
+.hall-end strong { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hall-end .room-shaft { font-size: 16px; }
+.room-stage button.hall-door {
+  position: absolute; top: -110px; left: -185px; width: 370px; height: 440px;
+  transform: translate3d(-435px,0,var(--depth)) rotateY(90deg);
+  transition: transform .42s ease; font-size: 32px; border: 12px solid #142b39;
+  box-shadow: inset 0 0 0 7px #c59763; overflow-wrap: anywhere; white-space: normal;
+}
+.room-stage button.hall-door[data-side=right] {
+  transform: translate3d(435px,0,var(--depth)) rotateY(-90deg);
+}
+.hall-door span:first-child { margin-bottom: 140px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.room-stage .hall-back, .room-travel-error { position: absolute; top: 12px; left: 12px; }
+.room-travel-error { padding: 8px; background: #902c29; }
+.room-transit {
+  position: absolute; inset: 0; z-index: 10; overflow: hidden; background: #00130933;
+  animation: transit-fade .75s ease-out both;
+}
+.room-transit[data-phase=arrive] { animation: transit-fade 1.05s ease-in reverse both; }
+.room-transit::before, .room-transit::after {
+  content: ''; position: absolute; inset: -100% 0 0;
+  background: linear-gradient(transparent, #00ff7555 64%, #92ffc6 99%, transparent) 0 0 / 2px 37% repeat;
+  mask: repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 31px);
+  animation: transit-fall .6s linear infinite;
+}
+.room-transit::after {
+  mask: repeating-linear-gradient(90deg,transparent 0 17px,#000 17px 18px);
+  animation-duration: .93s; animation-delay: -.34s;
+}
+@keyframes transit-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes transit-fall { to { background-position: 0 117.46%; } }
+@media (prefers-reduced-motion: reduce) {
+  .room-leaf, .room-stage button.hall-door { transition: none; }
+  .room-transit::before, .room-transit::after { animation: none; }
+}

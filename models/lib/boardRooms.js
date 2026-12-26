@@ -14,6 +14,14 @@ function step(p, key) {
 }
 function side(turn) { return ((turn % 4) + 4) % 4; }
 
+// Doorways are at the two ends of the wall the player is facing.
+function doorway(p) {
+  const [dx, dz] = VECTORS[side(p.turn)];
+  const across = -dz * p.x + dx * p.z;
+  if (dx * p.x + dz * p.z < 340 || Math.abs(across) < 340) return null;
+  return across < 0 ? 'left' : 'right';
+}
+
 function building(profile, boards, remaining) {
   const floors = [];
   const byId = new Map();
@@ -51,4 +59,4 @@ function wallChoices(views, saved = []) {
     return { index, view, options: options.map(o => ({ ...o, selected: o.view === view })) };
   });
 }
-module.exports = { step, side, building, wallChoices, LIMIT };
+module.exports = { step, side, doorway, building, wallChoices, LIMIT };

@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { building, step, side, wallChoices, LIMIT } = require('../models/lib/boardRooms');
+const { building, step, side, doorway, wallChoices, LIMIT } = require('../models/lib/boardRooms');
 
 test('workspace tree order, including empty floors, orphan assignments and remaining boards', () => {
   const floors = building({
@@ -18,6 +18,20 @@ test('the bottom floor is always 1, with or without unassigned boards', () => {
   assert.deepEqual(building(profile, [], 'Remaining').map(f => [f.id, f.number]),
     [['upper', 2], ['lower', 1]]);
   assert.equal(building({}, [], 'Remaining')[0].number, 1);
+});
+test('each wall has two proximity zones and a clear centre', () => {
+  for (const turn of [-1, 0, 1, 2]) {
+    let p = { x: 0, z: 0, turn };
+    for (let i = 0; i < 4; i++) p = step(p, 'ArrowUp');
+    assert.equal(doorway(p), null);
+    for (const [direction, key] of [['left', 'ArrowLeft'], ['right', 'ArrowRight']]) {
+      let q = step(p, key);
+      for (let i = 0; i < 4; i++) q = step(q, 'ArrowUp');
+      q.turn = turn;
+      assert.equal(doorway(q), direction);
+      assert.equal(doorway(step(q, 'ArrowDown')), null);
+    }
+  }
 });
 test('movement is relative to the facing wall and bounded on both axes', () => {
   let p = { x: 0, z: 0, turn: 0 };
@@ -55,7 +69,15 @@ test('room presence rejects nonmembers, revoked access, bad positions and disabl
   for (const id of [null, 'd']) await assert.rejects(visit(id));
   for (const x of [NaN, Infinity, LIMIT + 1, 0.1]) await assert.rejects(visit('a', x));
   const first = (await visit('a'))[0];
-  const pair = await visit('b');
+  const arrive = userId => method.call({ userId }, 'board', 0, 0, { arrive: true });
+  await assert.rejects(arrive('d'));
+  const [pair, trio] = await Promise.all([arrive('b'), arrive('c')]);
+  assert.deepEqual(pair.map(p => p.x), [0, 190]);
+  assert.deepEqual(trio.map(p => p.x), [0, 190, -190]);
+  assert.equal((await arrive('b'))[1].x, 190);
+  now = 9000;
+  await visit('a');
+  await visit('b');
   assert.notEqual(pair[0].color, pair[1].color);
   const say = (userId, speech) => method.call({ userId }, 'board', 0, 0, speech);
   await assert.rejects(say('d', { text: 'outside' }));
@@ -74,7 +96,7 @@ test('room presence rejects nonmembers, revoked access, bad positions and disabl
   const next = await visit('c');
   assert.deepEqual(next.map(p => p.userId), ['b','c']);
   assert.equal(next[1].color, first.color);
-  now = 9000;
+  now += 9000;
   const returned = await visit('b');
   assert.equal(returned.length, 1);
   assert.equal(returned[0].bubble, undefined);

@@ -31,6 +31,8 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await page.keyboard.press('ArrowLeft');
     await expect(page.locator('.is-front .room-screen')).toHaveAttribute('data-view', 'board-view-swimlanes');
     await page.locator('.room-speech input').fill('Private draft');
+    await page.locator('.room-exit[data-door="right"]').click();
+    await expect(page.locator('.hall-end')).toBeVisible();
     await page.locator('.room-shaft[data-lift="B"]').click();
     const heading = page.locator('.room-elevator-panel header strong');
     await expect(heading.locator('i.fa-sort')).toBeVisible();
@@ -55,10 +57,15 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     expect(door.x).toBeGreaterThanOrEqual(workspace.x + workspace.width);
     await page.setViewportSize(viewport);
     await upper.locator('.room-floor-select').click();
+    await expect(page.locator('.room-transit[data-phase="depart"]')).toBeAttached();
     await expect(page).toHaveURL(new RegExp(other.boardId));
+    await expect(page.locator('.room-transit[data-phase="arrive"]')).toBeAttached();
+    await expect(page.locator('.room-transit')).toHaveCount(0);
     await expect(page.locator('.is-front .room-trim strong')).toHaveText('Ylä');
     await expect(page.locator('.room-speech input')).toHaveValue('');
     const lift = page.locator('.room-nav .room-lift');
+    await expect(frame.locator('.js-minicard').first()).toContainText('Upper card');
+    await page.locator('.room-exit[data-door="left"]').click();
     await expect(signs).toHaveText(['▲ A · 2 ▼', '▲ B · 2 ▼']);
     await expect(lift.locator('i.fa-sort')).toBeVisible();
     await expect(lift).toHaveAccessibleName('Yläkerta · Ylä');
@@ -74,19 +81,18 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
       expect(name.y).toBeGreaterThanOrEqual(workspace.y + workspace.height - 1);
     }
     await expect(page.locator('.room-nav .room-door')).toHaveCount(0);
-    await expect(frame.locator('.js-minicard').first()).toContainText('Upper card');
     await page.locator('.room-shaft[data-lift="A"]').click();
     await expect(heading.locator('i.fa-sort')).toBeVisible();
     await expect(heading).toHaveText(/^\s*A · /);
     await expect(page.locator('.room-floor[aria-current="true"]')).toContainText('Yläkerta');
     await expect(upper.locator('.room-door')).toHaveText(['Ylä']);
-    const activeBoard = page.locator('.room-door[aria-current="true"]');
+    const activeBoard = page.locator('.room-levels .room-door[aria-current="true"]');
     await expect(activeBoard).toHaveText(['Ylä']);
     await expect(activeBoard).toHaveCSS('color', 'rgb(113, 245, 161)');
     await lowerDoor.click();
     await expect(page).toHaveURL(new RegExp(board.boardId));
     await expect(location).toHaveText(['Alakerta', 'Ala']);
-    await expect(doorNames).toHaveText(['Ala', 'Ala']);
+    await expect(doorNames).toHaveCount(0);
     await expect(page.locator('.room-nav .room-door')).toHaveCount(0);
     await expect(page.locator('.is-front .room-trim strong')).toHaveText('Ala');
     await expect(frame.locator('.js-minicard').first()).toContainText('Alpha Card');
@@ -99,7 +105,10 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(upper.locator('.room-door')).not.toHaveCSS('color', 'rgb(113, 245, 161)');
     await lower.getByRole('button', { name: longName }).click();
     await expect(location).toHaveText(['Alakerta', longName]);
+    await page.locator('.room-exit[data-door="left"]').click();
     await expect(doorNames).toHaveText([longName, longName]);
+    await page.locator('.hall-back').click();
+    await expect(doorNames).toHaveCount(0);
     await lift.click();
     await expect(activeBoard).toHaveText([longName]);
     await expect(lowerDoor).not.toHaveCSS('color', 'rgb(113, 245, 161)');
@@ -164,7 +173,14 @@ test('two active members see distinct shirts, black pants and live cards', async
     const shirts = await page.locator('.room-shirt').evaluateAll(nodes => nodes.map(n => getComputedStyle(n).backgroundColor));
     expect(new Set(shirts).size).toBe(2);
     await expect(page.locator('.room-leg')).toHaveCount(4);
-    await expect(page.locator('.room-name').first()).not.toBeEmpty();
+    const names = page.locator('.room-shirt .room-name');
+    await expect(names).toHaveCount(2);
+    await expect(names.first()).not.toBeEmpty();
+    expect(await names.evaluateAll(nodes => nodes.every(node => {
+      const shirt = node.parentElement.getBoundingClientRect();
+      const name = node.getBoundingClientRect();
+      return name.top >= shirt.top && name.bottom <= shirt.bottom;
+    }))).toBe(true);
     const photo = page.locator('.room-head img.avatar-image').first();
     await expect(photo).toBeVisible();
     await photo.evaluate(img => img.decode());
@@ -193,6 +209,11 @@ test('two active members see distinct shirts, black pants and live cards', async
     const remote = guest.locator('.room-bubble');
     await expect(remote.locator('span')).toHaveText(text);
     await expect(remote.locator('b')).toHaveCount(0);
+    await expect.poll(async () => {
+      const bubble = await local.boundingBox();
+      const head = await photo.boundingBox();
+      return bubble.y + bubble.height < head.y;
+    }).toBe(true);
     await page.keyboard.press('ArrowUp');
     await expect(local.locator('span')).toHaveText(text);
     await guest.locator('.room-dismiss').click();
@@ -310,4 +331,53 @@ test('wall controls allow adding cards from the list menu', async ({ boardPage: 
   await wall.locator('.js-inlined-form textarea.js-card-title').first().fill('Added from the wall');
   await wall.locator('.js-inlined-form button[type=submit]').first().click();
   await expect(wall.locator('.js-minicard').filter({ hasText: 'Added from the wall' })).toBeVisible();
+});
+
+test('corridor doors respond to distance and teleport beside an active member', async ({ browser, page, user, user2, board }) => {
+  const other = db.seedBoard({ ownerId: user.id, title: 'Destination' });
+  const extra = db.seedBoard({ ownerId: user.id, title: 'Third room' });
+  const guest = await browser.newPage();
+  try {
+    db.addBoardMember({ boardId: other.boardId, userId: user2.id, isAdmin: false });
+    await loginWithToken(guest, user2.id, user2.token);
+    await openBoard(guest, other.boardId, other.slug);
+    await selectBoardView(guest, '.js-open-3d-view');
+    await expect(guest.locator('.room-stage')).toBeVisible();
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await selectBoardView(page, '.js-open-3d-view');
+    const door = page.locator('.room-exit[data-door="left"]');
+    await expect(door).toBeVisible();
+    await expect(door.locator('.room-leaf')).toHaveCount(1);
+    await expect(door.locator('.room-handle')).toBeVisible();
+    const walk = async steps => {
+      for (let i = 0; i < steps; i++) await page.keyboard.press('ArrowUp');
+    };
+    await page.keyboard.press('ArrowLeft');
+    await walk(5);
+    await page.keyboard.press('ArrowRight');
+    await walk(4);
+    await expect(door).toHaveClass(/is-open/);
+    const leaf = door.locator('.room-leaf');
+    await expect.poll(async () => (await leaf.boundingBox()).width / (await door.boundingBox()).width).toBeLessThan(0.5);
+    await page.keyboard.press('ArrowDown');
+    await expect(door).not.toHaveClass(/is-open/);
+    await expect.poll(async () => (await leaf.boundingBox()).width / (await door.boundingBox()).width).toBeGreaterThan(0.8);
+    await walk(3);
+    await expect(page.locator('.hall-end')).toBeVisible();
+    await expect(page.locator('.hall-door')).toHaveCount(3);
+    await walk(1);
+    await expect(page.locator('.hall-door')).toHaveCount(1);
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('.hall-door')).toHaveCount(3);
+    await page.locator('.hall-door', { hasText: 'Destination' }).click();
+    await expect(page.locator('[data-phase=depart]')).toBeAttached();
+    await expect(page).toHaveURL(new RegExp(other.boardId));
+    await expect(page.locator('.room-transit')).toHaveCount(0);
+    await expect(page.locator('.room-world')).toHaveAttribute('style', /-142.5px/);
+    await expect(guest.locator('.room-person[data-player="' + user.id + '"]')).toHaveAttribute('style', /190px/);
+  } finally {
+    await guest.close();
+    db.cleanup({ boardIds: [other.boardId, extra.boardId] });
+  }
 });
