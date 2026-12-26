@@ -202,6 +202,19 @@ scroll or resize. Chromium and WebKit tests cover both sizes and search.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/348d328942">Explain why bookmark imports skipped links</a>. Thanks to xet7.</summary>
+
+Starred Items shows how many bookmarks were skipped for each reason,
+including duplicate URLs, blocked protocols, invalid addresses, embedded
+credentials and length or folder depth limits. A URL counts as a duplicate
+even when saved in a different folder.
+
+The summary keeps counts without displaying private addresses. Tests cover
+mixed files, repeated links across batches and the browser import result.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.92 2026-12-25 WeKan ® release
