@@ -146,6 +146,14 @@ The fourth wall now opens Chat by default and respects saved choices.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/edabf3b61a">Centre profile photos on 3D avatar heads</a>. Thanks to xet7.</summary>
+
+Profile photos now sit in the centre of the head. The line height
+of the fallback icon could push them down over the shirt.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.93 2026-12-26 WeKan ® release
