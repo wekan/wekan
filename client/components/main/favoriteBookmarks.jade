@@ -19,7 +19,11 @@ template(name="favoriteWebsitePopup")
         i.fa.fa-external-link
         |  {{title}} ({{url}})
       span.favorite-embedding-note {{_ 'favorite-embedding-note'}}
-    iframe.favorite-website(sandbox=previewSandbox credentialless="" referrerpolicy="no-referrer" title=title src=url)
+    if embedUrl
+      //- YouTube requires the embedding origin. Keep the page path private.
+      iframe.favorite-website(sandbox=previewSandbox credentialless="" referrerpolicy="strict-origin" allowfullscreen="" title=title src=embedUrl)
+    else
+      iframe.favorite-website(sandbox=previewSandbox credentialless="" referrerpolicy="no-referrer" title=title src=url)
 
 template(name="bookmarkViewport")
   if hasRows

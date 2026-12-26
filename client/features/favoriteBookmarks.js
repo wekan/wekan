@@ -4,6 +4,7 @@ import { TAPi18n } from '/imports/i18n';
 import { Blaze } from 'meteor/blaze';
 import { Tracker } from 'meteor/tracker';
 import { ReactiveVar } from 'meteor/reactive-var';
+import { bookmarkEmbed } from './bookmarkEmbed';
 import { favoriteUrl } from '/models/lib/favoriteUrls';
 import { isStarrablePageUrl } from '/models/lib/starredPages';
 import { dropPosition } from '/models/lib/workspacesTree';
@@ -36,7 +37,8 @@ function showWebsitePreview(site) {
   const shift = (previews.size % 6) * 26;
   const width = Math.min(900, window.innerWidth * 0.85);
   const entry = {
-    popupName: 'favoriteWebsitePopup', dataContext: site,
+    popupName: 'favoriteWebsitePopup',
+    dataContext: { ...site, embedUrl: bookmarkEmbed(site.url, window.location) },
     title: site.title, depth: 0, independent: true, closeWindow: close,
     offset: {
       left: Math.max(12, (window.innerWidth - width) / 2 + shift),
@@ -71,7 +73,7 @@ Template.favoriteWebsitePopup.helpers({
   previewSandbox() {
     // External applications such as WeKan read document.cookie at startup.
     // Never combine scripts and origin access on our own origin.
-    return new URL(this.url).origin === window.location.origin
+    return new URL(this.embedUrl || this.url).origin === window.location.origin
       ? 'allow-scripts'
       : 'allow-scripts allow-same-origin allow-forms';
   },

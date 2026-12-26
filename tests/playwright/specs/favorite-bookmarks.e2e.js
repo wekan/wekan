@@ -348,3 +348,34 @@ test('two website previews stay independent and close when disabled', async ({ p
     db.deleteMany('userBookmarks', { userId: adminUser.id });
   }
 });
+
+test('YouTube preview embeds the video and keeps the original bookmark', async ({ page, adminUser }) => {
+  const setting = db.findOne('settings', {});
+  const original = 'https://youtu.be/aBC_123-xYz?t=1m5s&si=tracking';
+  const player = 'https://www.youtube-nocookie.com/embed/aBC_123-xYz?start=65';
+  await loginWithToken(page, adminUser.id, adminUser.token);
+  try {
+    await page.evaluate(async url => {
+      await Meteor.callAsync('saveFavoritesCustomUrlEnabled', true);
+      await Meteor.callAsync('addFavoriteUrl', 'Video', url);
+    }, original);
+    await navigateInApp(page, '/starred-items');
+    let referer;
+    await page.route('https://www.youtube-nocookie.com/**', route => {
+      referer = route.request().headers().referer;
+      return route.fulfill({ contentType: 'text/html', body: '<body>Video player</body>' });
+    });
+    const link = page.locator('.js-bookmark-viewport:visible .js-open-favorite-url').first();
+    await expect(link).toHaveAttribute('href', original);
+    await link.click();
+    await expect(page.locator('.favorite-external')).toHaveAttribute('href', original);
+    await expect(page.locator('iframe.favorite-website')).toHaveAttribute('src', player);
+    await expect(page.frameLocator('iframe.favorite-website').locator('body')).toHaveText('Video player');
+    expect(referer).toBe(new URL(page.url()).origin + '/');
+  } finally {
+    db.updateOne('settings', { _id: setting._id }, setting.favoritesCustomUrlEnabled === undefined
+      ? { $unset: { favoritesCustomUrlEnabled: '' } }
+      : { $set: { favoritesCustomUrlEnabled: setting.favoritesCustomUrlEnabled } });
+    db.deleteMany('userBookmarks', { userId: adminUser.id });
+  }
+});

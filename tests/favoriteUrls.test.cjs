@@ -397,3 +397,77 @@ test('Delete all confirms the whole bookmark library and leaves other stars and 
   assert.equal(status.textContent, '');
   assert.equal(busy, false);
 });
+
+test('YouTube previews use video IDs and preserve start times without forwarding tracking', () => {
+  const { bookmarkEmbed } = require('../client/features/bookmarkEmbed');
+  const id = 'aBC_123-xYz';
+  const player = 'https://www.youtube-nocookie.com/embed/' + id;
+  for (const link of [
+    'https://www.youtube.com/watch?v=' + id + '&si=tracking',
+    'https://m.youtube.com/watch?feature=shared&v=' + id,
+    'http://youtu.be/' + id,
+    'https://youtube.com/shorts/' + id + '/',
+    'https://www.youtube.com/live/' + id,
+    'https://youtube.com/embed/' + id,
+    player,
+  ]) assert.equal(bookmarkEmbed(link), player, link);
+  assert.equal(bookmarkEmbed('https://youtu.be/' + id + '?t=1h2m3s'), player + '?start=3723');
+  assert.equal(bookmarkEmbed('https://youtu.be/' + id + '#t=75'), player + '?start=75');
+  assert.equal(bookmarkEmbed(player + '?start=18&list=PL_abc-12'), player + '?start=18&list=PL_abc-12');
+  assert.equal(bookmarkEmbed(player + '?t=-1&list=invalid%26value'), player);
+  for (const link of [
+    'https://youtube.com.example.org/watch?v=' + id,
+    'https://youtube.com@other.example/watch?v=' + id,
+    'https://youtube.com:8080/watch?v=' + id,
+    'https://youtu.be/' + id + '/extra',
+    'https://youtube.com/watch?v=short',
+    'https://youtube.com/playlist',
+    'https://youtube.com/watch?v=abc%2Fx123456',
+    'javascript:alert(1)',
+  ]) assert.equal(bookmarkEmbed(link), null, link);
+});
+
+test('website previews use provider-specific players, maps and document viewers', () => {
+  const { bookmarkEmbed } = require('../client/features/bookmarkEmbed');
+  const parent = new URL('https://boards.example:8443/starred-items');
+  const uuid = '55ac7849-4886-4adc-abe5-10790adcc42b';
+  for (const [link, expected] of [
+    ['youtube.com/playlist?list=PLabc', 'www.youtube-nocookie.com/embed/videoseries?list=PLabc'],
+    ['vimeo.com/123456/a1b2', 'player.vimeo.com/video/123456?h=a1b2'],
+    ['www.vimeo.com/channels/news/123', 'player.vimeo.com/video/123'],
+    ['dai.ly/xabc', 'www.dailymotion.com/embed/video/xabc'],
+    ['www.dailymotion.com/video/xabc_title', 'www.dailymotion.com/embed/video/xabc'],
+    ['loom.com/share/abc', 'www.loom.com/embed/abc'],
+    ['www.ted.com/talks/some_talk', 'embed.ted.com/talks/some_talk'],
+    ['www.tiktok.com/@example/video/123', 'www.tiktok.com/player/v1/123'],
+    ['archive.org/details/test.item', 'archive.org/embed/test.item'],
+    ['video.example/videos/watch/' + uuid, 'video.example/videos/embed/' + uuid],
+    ['www.twitch.tv/videos/123', 'player.twitch.tv/?video=v123&parent=boards.example&autoplay=false'],
+    ['clips.twitch.tv/ABC', 'clips.twitch.tv/embed?clip=ABC&parent=boards.example&autoplay=false'],
+    ['twitch.tv/test/clip/ABC', 'clips.twitch.tv/embed?clip=ABC&parent=boards.example&autoplay=false'],
+    ['codepen.io/user/pen/abc', 'codepen.io/user/embed/abc'],
+    ['jsfiddle.net/user/abc/3/', 'jsfiddle.net/user/abc/3/embedded/'],
+    ['www.canva.com/design/ABC/DEF/view', 'www.canva.com/design/ABC/DEF/view?embed'],
+    ['figma.com/file/ABC/title?node-id=1-2', 'embed.figma.com/design/ABC?embed-host=wekan&node-id=1-2'],
+    ['docs.google.com/document/d/ABC/edit', 'docs.google.com/document/d/ABC/preview'],
+    ['docs.google.com/spreadsheets/d/ABC/edit#gid=1', 'docs.google.com/spreadsheets/d/ABC/preview#gid=1'],
+    ['docs.google.com/presentation/d/ABC/edit', 'docs.google.com/presentation/d/ABC/preview'],
+    ['docs.google.com/forms/d/e/ABC/viewform', 'docs.google.com/forms/d/e/ABC/viewform?embedded=true'],
+    ['drive.google.com/file/d/ABC/view?resourcekey=X', 'drive.google.com/file/d/ABC/preview?resourcekey=X'],
+    ['www.google.com/maps?q=New+York', 'www.google.com/maps?output=embed&q=New%20York'],
+  ]) assert.equal(bookmarkEmbed('https://' + link, parent), 'https://' + expected, link);
+
+  const map = new URL(bookmarkEmbed('https://openstreetmap.org/?mlat=60&mlon=25#map=12/60/25', parent));
+  assert.equal(map.pathname, '/export/embed.html');
+  assert.equal(map.searchParams.get('marker'), '60,25');
+  const [west, south, east, north] = map.searchParams.get('bbox').split(',').map(Number);
+  assert.ok(west < 25 && east > 25 && south < 60 && north > 60);
+  for (const link of [
+    'vimeo.com.example.org/123', 'vimeo.com/user', 'drive.google.com/drive/my-drive',
+    'www.openstreetmap.org/#map=27/91/0', 'www.twitch.tv/settings',
+    'jsfiddle.net/abc/embedded/', 'player.vimeo.com/video/123?loop=1',
+    'example.org/embed/abc', 'example.org/videos/watch/not-a-uuid',
+  ]) assert.equal(bookmarkEmbed('https://' + link, parent), null, link);
+  assert.equal(bookmarkEmbed('https://example.org/videos/watch/' + uuid,
+    new URL('https://example.org')), null);
+});
