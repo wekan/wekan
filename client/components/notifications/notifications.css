@@ -13,5 +13,10 @@
   padding: 0;
 }
 #notifications .notifications-drawer-toggle.alert {
-  background-color: #eb4646;
+  background-color: #b42332;
+}
+/* The alert has its own background even on light header themes. */
+#notifications .notifications-drawer-toggle.alert,
+#notifications .notifications-drawer-toggle.alert i.fa {
+  color: #fff !important;
 }

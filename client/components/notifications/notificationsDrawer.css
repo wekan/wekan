@@ -105,6 +105,7 @@ section#notifications-drawer .header .notification-menu .menu-item .check-icon i
   color: #000 !important;
 }
 section#notifications-drawer .header h5 {
+  color: inherit !important; /* Exo Dark paints all h5 headings white. */
   flex: 1;            /* fill the middle so the title is centred, X sits at the right */
   text-align: center;
   margin: 0;

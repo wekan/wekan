@@ -260,7 +260,7 @@ test('an unread bell keeps its white glyph on the red circle (negative)', () => 
   // opposite fix - so the recolour excludes it rather than covering everything.
   const bell = read('client/components/notifications/notifications.css');
   const at = bell.indexOf('#notifications .notifications-drawer-toggle.alert');
-  assert.ok(/background-color: #eb4646/.test(bell.slice(at, bell.indexOf('}', at))),
+  assert.ok(/background-color: #b42332/.test(bell.slice(at, bell.indexOf('}', at))),
     'an unread bell is on red');
   assert.ok(colors.includes('.board-color-cleanlight#header-quick-access #notifications .notifications-drawer-toggle.alert i.fa'),
     'and Clean Light puts the glyph back to white on it');

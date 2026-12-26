@@ -1,3 +1,18 @@
+/* The drawer is inside the quick-access bar, but its surface stays light.
+   Override the bar's list colours (including Clean Light's !important hover)
+   for both individual notifications and collapsed group headings. */
+#notifications #notifications-drawer .notifications > li {
+  color: #202b36 !important;
+  background-color: transparent !important;
+}
+#notifications #notifications-drawer .details a:not(.member),
+#notifications #notifications-drawer .js-toggle-notification-group {
+  color: #075985 !important;
+}
+#notifications #notifications-drawer .notifications :is(.details a:not(.member), .js-toggle-notification-group):is(:hover, :focus-visible) {
+  color: #003857 !important;
+  text-decoration: underline;
+}
 #notifications-drawer.show-read .notification.read {
   display: flex;
 }
@@ -5,7 +20,6 @@
   display: flex;
   float: none;
   padding: 18px 14px 9px;
-  color: #000;
   border-bottom: 1px solid #dbdbdb;
 }
 #notifications-drawer .notification.read {
@@ -40,11 +54,15 @@
 #notifications-drawer .notification .details .activity .activity-desc {
   margin: 0 0 0 10px;
 }
+#notifications-drawer :is(.activity-desc, .activity-member, .activity-checklist) {
+  color: inherit;
+  background-color: transparent !important;
+}
 #notifications-drawer .notification .details .activity .activity-comment {
   display: block;
   width: 100%;
   border-radius: 6px;
-  background: #fff;
+  background: #fff !important;
   text-decoration: none;
   box-shadow: 0 2px 3px rgba(0,0,0,0.2);
   margin-top: 6px;
@@ -53,7 +71,7 @@
 #notifications-drawer .notification .details .activity .activity-meta {
   display: block;
   font-size: 0.8em;
-  color: #999;
+  color: #535e69;
   font-style: italic;
 }
 #notifications-drawer .notification .details .notification-date {
@@ -61,10 +79,10 @@
 }
 #notifications-drawer .notification .details .notification-date small {
   font-size: 0.85em;
-  color: #999;
+  color: #535e69;
 }
 #notifications-drawer .notification .remove a:hover {
-  color: #eb4646 !important;
+  color: #aa2032 !important;
 }
 @media screen and (max-width: 800px) {
   #notifications-drawer .notification {
