@@ -10,7 +10,7 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
   const extra = db.seedBoard({ ownerId: user.id, title: longName });
   const other = db.seedBoard({ ownerId: user.id, title: 'Ylä', cardTitlesPerList: [['Upper card']] });
   db.updateOne('users', { _id: user.id }, { $set: {
-    'profile.boardWorkspacesTree': [{ id: 'a', name: 'Alakerta', children: [{ id: 'b', name: 'Yläkerta' }] }],
+    'profile.boardWorkspacesTree': [{ id: 'b', name: 'Yläkerta', children: [{ id: 'a', name: 'Alakerta' }] }],
     'profile.boardWorkspaceAssignments': { [board.boardId]: 'a', [other.boardId]: 'b', [extra.boardId]: 'a' },
   } });
   try {
@@ -32,7 +32,10 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(page.locator('.is-front .room-screen')).toHaveAttribute('data-view', 'board-view-swimlanes');
     await page.locator('.room-speech input').fill('Private draft');
     await page.locator('.room-shaft[data-lift="B"]').click();
-    await expect(page.locator('.room-floor span')).toHaveText(['Alakerta', 'Yläkerta']);
+    await expect(page.locator('.room-floor span')).toHaveText(['Yläkerta', 'Alakerta']);
+    await expect(page.locator('.room-floor b')).toHaveText(['2', '1']);
+    const signs = page.locator('.room-sign');
+    await expect(signs).toHaveText(['▲ A · 1 ▼', '▲ B · 1 ▼']);
     await expect(page.locator('.room-floor[aria-current="true"]')).toContainText('Alakerta');
     const lower = page.getByRole('group', { name: 'Alakerta', exact: true });
     const upper = page.getByRole('group', { name: 'Yläkerta', exact: true });
@@ -53,6 +56,7 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(page.locator('.is-front .room-trim strong')).toHaveText('Ylä');
     await expect(page.locator('.room-speech input')).toHaveValue('');
     const lift = page.locator('.room-nav .room-lift');
+    await expect(signs).toHaveText(['▲ A · 2 ▼', '▲ B · 2 ▼']);
     await expect(lift.locator('i.fa-sort')).toBeVisible();
     await expect(lift).toHaveAccessibleName('Yläkerta · Ylä');
     const location = lift.locator('.room-location span');
@@ -83,6 +87,8 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(frame.locator('.js-minicard').first()).toContainText('Alpha Card');
     await lift.click();
     await expect(lower).toHaveAttribute('aria-current', 'true');
+    await expect(lower.locator('b')).toHaveText('1');
+    await expect(upper.locator('b')).toHaveText('2');
     await expect(activeBoard).toHaveText(['Ala']);
     await expect(lowerDoor).toHaveCSS('color', 'rgb(113, 245, 161)');
     await expect(upper.locator('.room-door')).not.toHaveCSS('color', 'rgb(113, 245, 161)');

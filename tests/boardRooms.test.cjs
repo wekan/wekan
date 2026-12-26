@@ -9,8 +9,15 @@ test('workspace tree order, including empty floors, orphan assignments and remai
     boardWorkspacesTree: [{ id: 'B', children: [{ id: 'C' }] }, { id: 'A' }],
     boardWorkspaceAssignments: { b: 'C', gone: 'C', c: 'removed' },
   }, [{ _id: 'c' }, { _id: 'b' }, { _id: 'a' }], 'Remaining');
+  assert.deepEqual(floors.map(f => f.number), [4, 3, 2, 1]);
   assert.deepEqual(floors.map(f => [f.id, f.depth, f.rooms.map(r => r.id)]),
     [['B', 0, []], ['C', 1, ['b']], ['A', 0, []], ['', 0, ['c', 'a']]]);
+});
+test('the bottom floor is always 1, with or without unassigned boards', () => {
+  const profile = { boardWorkspacesTree: [{ id: 'upper' }, { id: 'lower' }] };
+  assert.deepEqual(building(profile, [], 'Remaining').map(f => [f.id, f.number]),
+    [['upper', 2], ['lower', 1]]);
+  assert.equal(building({}, [], 'Remaining')[0].number, 1);
 });
 test('movement is relative to the facing wall and bounded on both axes', () => {
   let p = { x: 0, z: 0, turn: 0 };

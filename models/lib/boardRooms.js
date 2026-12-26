@@ -20,19 +20,21 @@ function building(profile, boards, remaining) {
   function visit(tree, depth) {
     for (const w of tree || []) {
       if (!w?.id || byId.has(w.id)) continue;
-      const floor = { id: w.id, title: w.name, depth, rooms: [], number: floors.length + 1 };
+      const floor = { id: w.id, title: w.name, depth, rooms: [] };
       byId.set(w.id, floor);
       floors.push(floor);
       visit(w.children, depth + 1);
     }
   }
   visit(profile?.boardWorkspacesTree, 0);
-  const lobby = { id: '', title: remaining, depth: 0, number: 0, rooms: [] };
+  const lobby = { id: '', title: remaining, depth: 0, rooms: [] };
   for (const board of boards) {
     const floor = byId.get(profile?.boardWorkspaceAssignments?.[board._id]) || lobby;
     floor.rooms.push({ id: board._id, title: board.title });
   }
   if (lobby.rooms.length || !floors.length) floors.push(lobby);
+  // Keep the All Boards order on screen and count up from the bottom row.
+  floors.forEach((floor, index) => { floor.number = floors.length - index; });
   return floors;
 }
 
