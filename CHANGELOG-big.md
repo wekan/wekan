@@ -248,9 +248,11 @@ now follows the <a href="https://github.com/wekan/wekan/commit/e3bfab4b9a">green
 on <a href="https://github.com/wekan/wekan/commit/8228522ba9">each wall and the elevator button</a>.
 The wall number comes first and updates as you turn.
 The <a href="https://github.com/wekan/wekan/commit/c5a55a0bb5">clock above the door</a>
-shows the weekday, date and time beneath a
+shows the weekday, date and time above a
 <a href="https://github.com/wekan/wekan/commit/03ef28e304">window overlooking blue sky and clouds</a>.
-The board extends to the left and down to the bottom of the door.
+The board extends down to the bottom of the door. A
+<a href="https://github.com/wekan/wekan/commit/60c46e3365">tall window and potted palm</a>
+stand to the left of the board.
 
 </details>
 
