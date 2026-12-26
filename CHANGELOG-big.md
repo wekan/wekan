@@ -128,11 +128,9 @@ and confirming or cancelling removal.
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/a512cbcfdf">Organize bookmarks in folders and import or export browser bookmarks</a>. Thanks to xet7.</summary>
 
-On See all starred items, click the pencil to edit a bookmark. Drag a
-bookmark or folder onto the middle of a folder to put it inside, or to the
-top or bottom edge to place it before or after the folder. When drag
-handles are enabled, start the drag on the handle. Removing a folder moves
-its contents up one level.
+On See all starred items, select a bookmark and click the pencil to edit
+it. Drag its handle to the middle of a folder to put it inside, or to the
+top or bottom edge to place it before or after the folder.
 
 The Favorites menu shows the same folders and order. Import Bookmarks and
 Export Bookmarks use browser bookmark HTML. Import skips duplicate links.
@@ -218,9 +216,9 @@ mixed files, repeated links across batches and the browser import result.
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/05eb8ba7bf">Group bookmark actions beside Edit on Starred Items</a>. Thanks to xet7.</summary>
 
-Folder rows show Edit, Add and Remove before the folder name. Bookmark
-rows show Edit and Remove before the link. Drag handles stay first when
-enabled. Tests check the row order and confirmation before removal.
+Folder rows group Edit, Add and Remove together. Bookmark rows group
+Edit and Remove together. Tests check the row order and confirmation
+before removal.
 
 </details>
 
@@ -231,6 +229,23 @@ Delete all appears at the right of the bookmark tools. It clears the
 member's own page bookmarks, custom URLs and folders across all search
 results. Other starred items stay in place. Tests cover confirmation,
 cancellation, the feature switch and the owner restriction.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8f5ac83159">Show bookmark branches and offer two ways to remove a folder</a>. Thanks to xet7.</summary>
+
+Search and the bookmark buttons share one sticky row. Tree lines connect
+folders to their contents. Select a name to show its actions on the right
+and its drag handle on the left. Only the handle starts a move, regardless
+of the general drag handle setting.
+
+The trash button lets you remove a folder with its contents, move the
+contents up one level and remove just the folder, or cancel. Website
+previews explain beside the link that the site must allow embedding.
+
+Browser tests check the toolbar, dragging and folder choices. Database
+tests cover tree lines while scrolling and deletion across nested folders.
 
 </details>
 
