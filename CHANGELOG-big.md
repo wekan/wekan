@@ -106,6 +106,15 @@ floor with black outlines and shoes that match their shirts.
 This release improves player visibility in 3D:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/4ce72aa217">Frame avatar faces above the 3D shirt</a>. Thanks to xet7 !</summary>
+
+The 3D view crops the sides and bottom of portrait photos to keep
+photographed collars out of the player's shirt. Other views keep the
+original avatar.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/e384da254b">Keep transparent avatar backgrounds in 3D</a>. Thanks to xet7 !</summary>
 
 The room shows through transparent areas around the player's head.
