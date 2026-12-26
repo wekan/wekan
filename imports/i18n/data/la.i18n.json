@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Dele omnia (Capsa + Index)",
   "favorite-url-example": "Servitor WeKan proprius",
   "favorites-custom-url-setting": "Stella notatae – URL proprium (Servitor WeKan proprius)",
-  "favorites-custom-url-desc": "Descriptio usoris → Serva (Nomen, URL proprium · HTTP/HTTPS) · Aperta (↗ JavaScript) · Paginae stellatae → Recense · Trahe ut moveas (Capsa / Capsa) · Importa notas / Exporta notas (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Descriptio usoris → Serva (Nomen, URL proprium · HTTP/HTTPS) · Praevisio (🔒 JavaScript) · Paginae stellatae → Recense · Trahe ut moveas (Capsa / Capsa) · Importa notas / Exporta notas (Firefox, Chrome, HTML)",
   "unstar-item": "Stellam removere",
   "starred-swimlanes": "Semitae stellatae",
   "starred-lists": "Indices stellati",

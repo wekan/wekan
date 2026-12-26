@@ -72,7 +72,8 @@ test('only the full page has removal controls, and cancellation leaves favorites
   assert.match(header, /see-all-starred-items[\s\S]*if favoriteToolsReady\s+\+favoriteUrlForm/);
   const optional = read('client/components/main/favoriteBookmarks.jade');
   assert.match(optional, /form.js-add-favorite-url/);
-  assert.doesNotMatch(optional, /iframe|favoriteWebsitePopup/);
+  assert.match(optional, /iframe\.favorite-website\(sandbox="allow-scripts" credentialless="" referrerpolicy="no-referrer"/);
+  assert.doesNotMatch(optional, /allow-same-origin/);
   const links = optional.split('\n').filter(line => line.includes('a.js-open-favorite-url('));
   assert.equal(links.length, 2);
   for (const link of links) assert.match(link, /target="_blank" rel="noopener noreferrer"/);
@@ -136,19 +137,45 @@ test('only site admins can enable URL favorites and disabling hides saved links'
   assert.equal(profile.favoriteUrls.length, 1);
 });
 
-test('the menu saves a named URL and opens it in a browser popup without an opener', async () => {
+test('opaque window messages are stopped before application listeners, even after closure', () => {
+  const handlers = {};
+  const win = {
+    addEventListener(type, handler, capture) {
+      assert.equal(capture, true);
+      handlers[type] = handler;
+    },
+  };
+  Function('window', read('client/lib/opaqueWindowMessages.js'))(win);
+  for (const type of ['message', 'messageerror']) {
+    let stopped = 0;
+    const event = {
+      origin: 'null', source: null,
+      get data() { throw new Error('Untrusted payload accessed'); },
+      stopImmediatePropagation() { stopped++; },
+    };
+    handlers[type](event);
+    event.source = {};
+    handlers[type](event);
+    assert.equal(stopped, 2);
+    event.origin = 'https://example.org';
+    handlers[type](event);
+    assert.equal(stopped, 2);
+  }
+});
+
+test('the menu saves a named URL and opens it in the WeKan popup', async () => {
   const source = read('client/features/favoriteBookmarks.js');
   const events = {};
   let opened;
   const calls = [];
-  const open = source.slice(source.indexOf('function openFavoriteUrl'), source.indexOf('Template.favoriteBookmarkTools.onCreated'));
+  const open = source.slice(source.indexOf('function openFavoriteUrl'), source.indexOf('Template.favoriteWebsitePopup.helpers'));
   let enabled = false;
-  Function('Template', 'Meteor', 'favoriteUrl', 'window', 'favoriteUrlsEnabled',
+  Function('Template', 'Meteor', 'favoriteUrl', 'Popup', 'favoriteUrlsEnabled',
     open + source.slice(source.indexOf('Template.favoriteUrlForm.events({'), source.indexOf('Template.favoriteBookmarkTools.events({')))(
     { favoriteUrlForm: { events: map => Object.assign(events, map) },
       favoriteMenuLinks: { events: map => Object.assign(events, map) } },
     { callAsync: (...args) => calls.push(args) }, favoriteUrl,
-    { open: (...args) => { opened = args; } }, () => enabled);
+    { open: (name, options) => () => { opened = [name, options.dataContext]; } }, () => enabled);
   const form = {
     elements: { favoriteName: { value: ' Home ' }, address: { value: 'https://home' } },
     reset() { this.saved = true; },
@@ -166,8 +193,7 @@ test('the menu saves a named URL and opens it in a browser popup without an open
   assert.equal(opened, undefined);
   const entry = { title: 'Home', url: 'https://home/' };
   events['click .js-open-favorite-url'].call(entry, event);
-  assert.deepEqual(opened.slice(0, 2), [entry.url, '_blank']);
-  for (const flag of ['popup', 'noopener', 'noreferrer']) assert.ok(opened[2].split(',').includes(flag));
+  assert.deepEqual(opened, ['favoriteWebsite', entry]);
 });
 
 test('only enabled instances render file controls and the bookmark editor', async () => {

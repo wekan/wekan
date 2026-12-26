@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Fshi të gjitha (Dosja + Përmbajtja)",
   "favorite-url-example": "server WeKan i vetëpritur",
   "favorites-custom-url-setting": "Me yll – URL e personalizuar (server WeKan i vetëpritur)",
-  "favorites-custom-url-desc": "Profili → Ruaj (Emri, URL e personalizuar · HTTP/HTTPS) · E hapur (↗ JavaScript) · Faqet me yll → Redakto · Tërhiqni për ta lëvizur (Dosja / Dosja) · Importo faqeshënuesit / Eksporto faqeshënuesit (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profili → Ruaj (Emri, URL e personalizuar · HTTP/HTTPS) · Pamje paraprake (🔒 JavaScript) · Faqet me yll → Redakto · Tërhiqni për ta lëvizur (Dosja / Dosja) · Importo faqeshënuesit / Eksporto faqeshënuesit (Firefox, Chrome, HTML)",
   "unstar-item": "Hiq yllin",
   "starred-swimlanes": "Korsi të yllëzuara",
   "starred-lists": "Lista të yllëzuara",

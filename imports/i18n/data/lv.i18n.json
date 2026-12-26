@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Dzēst visu (Mape + Satura rādītājs)",
   "favorite-url-example": "Savs WeKan serveris",
   "favorites-custom-url-setting": "Atzīmētie ar zvaigzni – Pielāgots URL (Savs WeKan serveris)",
-  "favorites-custom-url-desc": "Profils → Saglabāt (Vārds, Pielāgots URL · HTTP/HTTPS) · Atvērt (↗ JavaScript) · Atzīmētās lapas → Labot · Velciet, lai pārvietotu (Mape / Mape) · Importēt grāmatzīmes / Eksportēt grāmatzīmes (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profils → Saglabāt (Vārds, Pielāgots URL · HTTP/HTTPS) · Priekšskatījums (🔒 JavaScript) · Atzīmētās lapas → Labot · Velciet, lai pārvietotu (Mape / Mape) · Importēt grāmatzīmes / Eksportēt grāmatzīmes (Firefox, Chrome, HTML)",
   "unstar-item": "Noņemt zvaigznīti",
   "starred-swimlanes": "Ar zvaigznīti atzīmētās joslas",
   "starred-lists": "Ar zvaigznīti atzīmētie saraksti",

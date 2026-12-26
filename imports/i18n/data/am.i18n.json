@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "ሁሉንም ሰርዝ (አቃፊ + የውስጥ _ምስሎች)",
   "favorite-url-example": "የኦሪጂናል ማረጋገጫ WeKan Server",
   "favorites-custom-url-setting": "በኮከብ የተለዩ – ብጁ URL (የኦሪጂናል ማረጋገጫ WeKan Server)",
-  "favorites-custom-url-desc": "መገለጫ → አስቀምጥ (ስም, ብጁ URL · HTTP/HTTPS) · ክፍት (↗ JavaScript) · ኮከብ የተደረገባቸው ገጾች → አርትዕ · ለማንቀሳቀስ ጎትት (አቃፊ / አቃፊ) · አስመጣ ዕልባቶች / ላክ ዕልባቶች (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "መገለጫ → አስቀምጥ (ስም, ብጁ URL · HTTP/HTTPS) · ቅድመ ዕይታ (🔒 JavaScript) · ኮከብ የተደረገባቸው ገጾች → አርትዕ · ለማንቀሳቀስ ጎትት (አቃፊ / አቃፊ) · አስመጣ ዕልባቶች / ላክ ዕልባቶች (Firefox, Chrome, HTML)",
   "unstar-item": "ኮከብ ያስወግዱ",
   "starred-swimlanes": "ኮከብ የተደረገባቸው ስዊምሌኖች",
   "starred-lists": "ኮከብ የተደረገባቸው ዝርዝሮች",

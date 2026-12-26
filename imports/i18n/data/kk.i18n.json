@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Барлығын жою (Қалта + Мазмұны)",
   "favorite-url-example": "өз-өзіне қызмет ететін WeKan сервері",
   "favorites-custom-url-setting": "Таңдаулы – Жеке URL (өз-өзіне қызмет ететін WeKan сервері)",
-  "favorites-custom-url-desc": "Профиль → Сақтау (Аты, Жеке URL · HTTP/HTTPS) · Ашық (↗ JavaScript) · Жұлдызшалы беттер → Өңдеу · Жылжыту үшін сүйреңіз (Қалта / Қалта) · Импорттау бетбелгілер / Экспорттау бетбелгілер (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Профиль → Сақтау (Аты, Жеке URL · HTTP/HTTPS) · Алдын ала қарау (🔒 JavaScript) · Жұлдызшалы беттер → Өңдеу · Жылжыту үшін сүйреңіз (Қалта / Қалта) · Импорттау бетбелгілер / Экспорттау бетбелгілер (Firefox, Chrome, HTML)",
   "unstar-item": "Жұлдызшаны алып тастау",
   "starred-swimlanes": "Жұлдызшаланған swimlane-дер",
   "starred-lists": "Жұлдызшаланған тізімдер",

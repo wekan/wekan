@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Ordner und gesamten Inhalt löschen",
   "favorite-url-example": "Selbstgehosteter WeKan Server",
   "favorites-custom-url-setting": "Markiert – Eigene URL (Selbstgehosteter WeKan Server)",
-  "favorites-custom-url-desc": "Alle Benutzer können HTTP- und HTTPS-Links im Profil speichern und Seiten in separaten Browserfenstern öffnen. Die Seiten können JavaScript und eigene Anmeldecookies nutzen. Sie erhalten keinen Verweis auf das WeKan-Fenster. In den Favoriten lassen sich Links bearbeiten, per Ziehen in Unterordner verschieben und Lesezeichen für Firefox und Chrome als HTML importieren und exportieren. Globale Import- und Exportsperren gelten weiterhin.",
+  "favorites-custom-url-desc": "Alle Benutzer können HTTP- und HTTPS-Links im Profil speichern und Seiten in verschiebbaren Fenstern mit veränderbarer Größe anzeigen. JavaScript läuft in einer Sandbox. WeKan filtert Nachrichten aus der Vorschau. Manche Seiten verhindern das Einbetten oder erfordern zur Anmeldung einen eigenen Tab. In den Favoriten lassen sich Links bearbeiten, per Ziehen in Unterordner verschieben und Lesezeichen für Firefox und Chrome als HTML importieren und exportieren. Globale Import- und Exportsperren gelten weiterhin.",
   "unstar-item": "Markierung entfernen",
   "starred-swimlanes": "Markierte Swimlanes",
   "starred-lists": "Markierte Listen",

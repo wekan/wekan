@@ -12,6 +12,16 @@ template(name="favoriteUrlForm")
       input(type="url" name="address" placeholder="https://kanban.example.org" required maxlength="2048" dir="ltr")
     button.primary(type="submit") {{_ 'save'}}
 
+template(name="favoriteWebsitePopup")
+  if favoriteUrlsEnabled
+    .favorite-website-info
+      a.favorite-external(href=url target="_blank" rel="noopener noreferrer" title=url)
+        i.fa.fa-external-link
+        |  {{title}} ({{url}})
+      span.favorite-embedding-note {{_ 'favorite-embedding-note'}}
+    //- Keep the opaque origin required by the window message filter.
+    iframe.favorite-website(sandbox="allow-scripts" credentialless="" referrerpolicy="no-referrer" title=title src=url)
+
 template(name="bookmarkViewport")
   if hasRows
     .pop-over-list-title {{_ 'starred-pages'}}

@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "ⴽⴽⵙ ⵎⴰⵕⵕⴰ (ⴰⴽⴰⵔⴰⵎ + ⵉⵙⵎⵎⴰⵍⵏ)",
   "favorite-url-example": "WeKan ⵏⵏⴽ",
   "favorites-custom-url-setting": "ⵙ ⵢⵉⵜⵔⵉ – URL ⵏⵏⴽ (WeKan ⵏⵏⴽ)",
-  "favorites-custom-url-desc": "ⵉⴼⵔⵙ → ⵃⴹⵓ (ⵉⵙⵎ, URL ⵏⵏⴽ · HTTP/HTTPS) · ⵔⵥⵎ (↗ JavaScript) · ⵜⵉⵙⵏⵉⵡⵉⵏ ⵙ ⵢⵉⵜⵔⵉ → ⵙⵏⴼⵍ · ⵊⵔⵔ ⵃⵎⴰ ⴰⴷ ⵜⵙⵎⵓⵙⴷ (ⴰⴽⴰⵔⴰⵎ / ⴰⴽⴰⵔⴰⵎ) · ⴰⵙⴽⵛⵓⵎ ⵜⵉⵙⵏⵉⵡⵉⵏ ⵙ ⵢⵉⵜⵔⵉ / ⵙⵙⵓⴼⵖ ⵜⵉⵙⵏⵉⵡⵉⵏ ⵙ ⵢⵉⵜⵔⵉ (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "ⵉⴼⵔⵙ → ⵃⴹⵓ (ⵉⵙⵎ, URL ⵏⵏⴽ · HTTP/HTTPS) · ⵜⴰⵎⵓⵖⵍⵉ ⵜⴰⵎⵣⵡⴰⵔⵓⵜ (🔒 JavaScript) · ⵜⵉⵙⵏⵉⵡⵉⵏ ⵙ ⵢⵉⵜⵔⵉ → ⵙⵏⴼⵍ · ⵊⵔⵔ ⵃⵎⴰ ⴰⴷ ⵜⵙⵎⵓⵙⴷ (ⴰⴽⴰⵔⴰⵎ / ⴰⴽⴰⵔⴰⵎ) · ⴰⵙⴽⵛⵓⵎ ⵜⵉⵙⵏⵉⵡⵉⵏ ⵙ ⵢⵉⵜⵔⵉ / ⵙⵙⵓⴼⵖ ⵜⵉⵙⵏⵉⵡⵉⵏ ⵙ ⵢⵉⵜⵔⵉ (Firefox, Chrome, HTML)",
   "unstar-item": "ⴽⴽⵙ ⴰⵢⵉⵜⵔⵉ",
   "starred-swimlanes": "ⵉⴱⵔⵉⴷⵏ ⵙ ⵢⵉⵜⵔⵉ",
   "starred-lists": "ⵜⵉⵍⴳⴰⵎⵉⵏ ⵙ ⵢⵉⵜⵔⵉ",

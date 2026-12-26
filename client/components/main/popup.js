@@ -35,7 +35,7 @@ function resizeDatePopup(element, width, height) {
 // handle alone, then, as the card's. These are the popups that may also GROW
 // past the window while open (Drawing replacing a menu), so they are kept
 // inside it as they grow; so is any popup the user has dragged.
-const MOVABLE_POPUPS = new Set(['boardViewSettingsPopup', 'cardDrawingPopup', 'boardCardSettingsPopup']);
+const MOVABLE_POPUPS = new Set(['favoriteWebsitePopup', 'boardViewSettingsPopup', 'cardDrawingPopup', 'boardCardSettingsPopup']);
 // Popups with the opened card's maximize / minimize button.
 const MAXIMIZABLE_POPUPS = new Set(['cardDrawingPopup', 'boardCardSettingsPopup']);
 

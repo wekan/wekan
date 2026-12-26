@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Busak kabeh (Map + Kaca isi)",
   "favorite-url-example": "WeKan Server",
   "favorites-custom-url-setting": "Lintang – URL dhewe (WeKan Server)",
-  "favorites-custom-url-desc": "Profil → Simpen (Jeneng, URL dhewe · HTTP/HTTPS) · Mbukak (↗ JavaScript) · Kaca sing dibintangi → Sunting · Seret kanggo mindhah (Map / Map) · Impor tetenger / Ekspor tetenger (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profil → Simpen (Jeneng, URL dhewe · HTTP/HTTPS) · Pratinjau (🔒 JavaScript) · Kaca sing dibintangi → Sunting · Seret kanggo mindhah (Map / Map) · Impor tetenger / Ekspor tetenger (Firefox, Chrome, HTML)",
   "unstar-item": "Bintang dibatalake",
   "starred-swimlanes": "Swimlane sing dibintangi",
   "starred-lists": "Dhaptar sing dibintangi",

@@ -19,6 +19,9 @@ import '/client/lib/bsonBrowserShim';
 //     First, so a helper is present before anything transformed runs.
 import '/client/lib/swcHelpers';
 
+// Filter untrusted window messages before registering application listeners.
+import '/client/lib/opaqueWindowMessages';
+
 // 1. Bootstrap — helpers polyfill (SimpleSchema is server-only)
 import '/imports/collectionHelpers';
 

@@ -14,9 +14,10 @@ function openFavoriteUrl(event) {
   if (!favoriteUrlsEnabled()) return;
   const site = favoriteUrl(this.title, this.url);
   if (!site) return;
-  // Open synchronously during the click. No frame, opener or referrer.
-  window.open(site.url, '_blank', 'popup,noopener,noreferrer,width=900,height=680,resizable=yes,scrollbars=yes');
+  Popup.open('favoriteWebsite', { titleKey: 'favorite-custom-url', dataContext: site })(event);
 }
+
+Template.favoriteWebsitePopup.helpers({ favoriteUrlsEnabled });
 
 Template.favoriteBookmarkTools.onCreated(function () {
   this.bookmarkBusy = new ReactiveVar(false);

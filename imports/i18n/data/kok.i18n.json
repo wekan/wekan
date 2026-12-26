@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "सगळें काडून उडयात (फोल्डर + ऍड्रेसबुक)",
   "favorite-url-example": "स्वताचो WeKan",
   "favorites-custom-url-setting": "तारांकित – स्वताचो URL (स्वताचो WeKan)",
-  "favorites-custom-url-desc": "प्रोफायल → जतन करचें (नांव, स्वताचो URL · HTTP/HTTPS) · उगडें (↗ JavaScript) · आवडीचीं पानां → सुदारचें · हालोवपाक ओडात (फोल्डर / फोल्डर) · आयात आवडीचीं पानां / निर्यात करची आवडीचीं पानां (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "प्रोफायल → जतन करचें (नांव, स्वताचो URL · HTTP/HTTPS) · पूर्वदृश्य (🔒 JavaScript) · आवडीचीं पानां → सुदारचें · हालोवपाक ओडात (फोल्डर / फोल्डर) · आयात आवडीचीं पानां / निर्यात करची आवडीचीं पानां (Firefox, Chrome, HTML)",
   "unstar-item": "स्टार काडचें",
   "starred-swimlanes": "स्टार करिल्ल्यो स्विमलेन्स",
   "starred-lists": "स्टार करिल्ल्यो सुच्यो",

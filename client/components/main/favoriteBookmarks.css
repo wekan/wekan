@@ -125,3 +125,46 @@
   background: #b42318;
   color: white;
 }
+
+.pop-over[data-popup='favoriteWebsitePopup'] {
+  width: min(900px, 85vw);
+  height: min(680px, 75vh);
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 24px;
+}
+.pop-over[data-popup='favoriteWebsitePopup'] :is(.content-wrapper, .content-container, .content:not(.no-height)) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+.pop-over[data-popup='favoriteWebsitePopup'] .content.no-height {
+  display: none !important;
+}
+.favorite-website-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-block: 6px;
+  overflow-wrap: anywhere;
+}
+.favorite-embedding-note {
+  flex: 1 1 18rem;
+}
+.favorite-external {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1 1 14rem;
+  max-width: 100%;
+  min-width: 0;
+}
+.favorite-website {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  border: 0;
+}

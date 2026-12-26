@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Ordner und gesamten Inhalt löschen",
   "favorite-url-example": "Selbstgehosteter WeKan Server",
   "favorites-custom-url-setting": "Markiert – Eigene URL (Selbstgehosteter WeKan Server)",
-  "favorites-custom-url-desc": "Profil → Speichern (Bezeichnung, Eigene URL · HTTP/HTTPS) · Offen (↗ JavaScript) · Markierte Seiten → Bearbeiten · Zum Verschieben ziehen (Ordner / Ordner) · Lesezeichen importieren / Lesezeichen exportieren (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profil → Speichern (Bezeichnung, Eigene URL · HTTP/HTTPS) · Vorschau (🔒 JavaScript) · Markierte Seiten → Bearbeiten · Zum Verschieben ziehen (Ordner / Ordner) · Lesezeichen importieren / Lesezeichen exportieren (Firefox, Chrome, HTML)",
   "unstar-item": "Markierung entfernen",
   "starred-swimlanes": "Markierte Swimlanes",
   "starred-lists": "Markierte Listen",

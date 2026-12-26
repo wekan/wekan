@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Удалить папку и всё её содержимое",
   "favorite-url-example": "самостоятельный сервер WeKan",
   "favorites-custom-url-setting": "Избранные – Свой URL (самостоятельный сервер WeKan)",
-  "favorites-custom-url-desc": "Профиль → Сохранить (Имя, Свой URL · HTTP/HTTPS) · Открыт (↗ JavaScript) · Отмеченные страницы → Редактировать · Перетащите, чтобы переместить (Папка / Папка) · Импортировать закладки / Экспортировать закладки (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Профиль → Сохранить (Имя, Свой URL · HTTP/HTTPS) · Предпросмотр (🔒 JavaScript) · Отмеченные страницы → Редактировать · Перетащите, чтобы переместить (Папка / Папка) · Импортировать закладки / Экспортировать закладки (Firefox, Chrome, HTML)",
   "unstar-item": "Убрать звёздочку",
   "starred-swimlanes": "Дорожки со звёздочкой",
   "starred-lists": "Списки со звёздочкой",

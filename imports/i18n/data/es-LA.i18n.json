@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Eliminar la carpeta y todo su contenido",
   "favorite-url-example": "Servidor WeKan auto-hospedado",
   "favorites-custom-url-setting": "Destacados – URL personalizada (Servidor WeKan auto-hospedado)",
-  "favorites-custom-url-desc": "Cada usuario puede guardar enlaces HTTP y HTTPS en su perfil y abrir sitios en ventanas independientes del navegador. Los sitios pueden usar JavaScript y sus propias cookies de inicio de sesión. No reciben una referencia a la ventana de WeKan. En Favoritos puede editar enlaces, arrastrarlos a subcarpetas e importar o exportar marcadores de Firefox y Chrome en HTML según las restricciones del sitio.",
+  "favorites-custom-url-desc": "Cada usuario puede guardar enlaces HTTP y HTTPS en su perfil y ver sitios en ventanas que se pueden mover y redimensionar. JavaScript se ejecuta en un entorno aislado. WeKan filtra los mensajes de la vista previa. Algunos sitios impiden la inserción o requieren otra pestaña para iniciar sesión. En Favoritos puede editar enlaces, arrastrarlos a subcarpetas e importar o exportar marcadores de Firefox y Chrome en HTML según las restricciones del sitio.",
   "unstar-item": "Quitar estrella",
   "starred-swimlanes": "Carriles destacados",
   "starred-lists": "Listas destacadas",

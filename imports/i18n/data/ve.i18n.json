@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Bvisa zwoṱhe (Folodo + Tshinḓu)",
   "favorite-url-example": "WeKan Server",
   "favorites-custom-url-setting": "Zwo vhewaho ṋaledzi – URL yaṋu (WeKan Server)",
-  "favorites-custom-url-desc": "Phurofaiḽi → Vhulunga (Dzina, URL yaṋu · HTTP/HTTPS) · Vula (↗ JavaScript) · Masiaṱari o vhewaho ṋaledzi → Lulamisa · Kokodza u itela u shandukisa vhudzulo (Folodo / Folodo) · Dzhenisa Masiaṱari o vhewaho ṋaledzi / Bvisela nnḓa Masiaṱari o vhewaho ṋaledzi (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Phurofaiḽi → Vhulunga (Dzina, URL yaṋu · HTTP/HTTPS) · Lavhelesa hu tshee nga phanḓa (🔒 JavaScript) · Masiaṱari o vhewaho ṋaledzi → Lulamisa · Kokodza u itela u shandukisa vhudzulo (Folodo / Folodo) · Dzhenisa Masiaṱari o vhewaho ṋaledzi / Bvisela nnḓa Masiaṱari o vhewaho ṋaledzi (Firefox, Chrome, HTML)",
   "unstar-item": "Bvisa ṋaledzi",
   "starred-swimlanes": "Ḽaini dzo vhewaho ṋaledzi",
   "starred-lists": "Mitevhe yo vhewaho ṋaledzi",

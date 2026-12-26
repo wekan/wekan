@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Бүгэдые усадхаха (Хабтаһан + Соосол)",
   "favorite-url-example": "Өөрын WeKan",
   "favorites-custom-url-setting": "Одоор тэмдэглэһэн – Өөрын URL (Өөрын WeKan)",
-  "favorites-custom-url-desc": "Профиль → Хадагалха (Нэрэ, Өөрын URL · HTTP/HTTPS) · Нээлтэтэй (↗ JavaScript) · Дуратай хуудаһанууд → Заһаха · Шэлжүүлхын тула татаха (Хабтаһан / Хабтаһан) · Оруулха Дуратай хуудаһанууд / Экспортлохо Дуратай хуудаһанууд (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Профиль → Хадагалха (Нэрэ, Өөрын URL · HTTP/HTTPS) · Уридшалан хараха (🔒 JavaScript) · Дуратай хуудаһанууд → Заһаха · Шэлжүүлхын тула татаха (Хабтаһан / Хабтаһан) · Оруулха Дуратай хуудаһанууд / Экспортлохо Дуратай хуудаһанууд (Firefox, Chrome, HTML)",
   "unstar-item": "Одо усадха",
   "starred-swimlanes": "Одотой замууд",
   "starred-lists": "Одотой жагсаалтууд",

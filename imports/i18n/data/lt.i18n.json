@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Ištrinti viską (Aplankas + Turinys)",
   "favorite-url-example": "savarankiškai priglobtas WeKan serveris",
   "favorites-custom-url-setting": "Pažymėta žvaigždute – Pasirinktinis URL (savarankiškai priglobtas WeKan serveris)",
-  "favorites-custom-url-desc": "Profilis → Išsaugoti (Vardas, Pasirinktinis URL · HTTP/HTTPS) · Atidaryti (↗ JavaScript) · Pažymėti puslapiai → Redaguoti · Vilkite, kad perkeltumėte (Aplankas / Aplankas) · Importuoti žymeles / Eksportuoti žymeles (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profilis → Išsaugoti (Vardas, Pasirinktinis URL · HTTP/HTTPS) · Peržiūra (🔒 JavaScript) · Pažymėti puslapiai → Redaguoti · Vilkite, kad perkeltumėte (Aplankas / Aplankas) · Importuoti žymeles / Eksportuoti žymeles (Firefox, Chrome, HTML)",
   "unstar-item": "Panaikinti žymėjimą",
   "starred-swimlanes": "Pažymėtos juostos",
   "starred-lists": "Pažymėti sąrašai",

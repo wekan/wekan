@@ -96,16 +96,12 @@ test('search beyond the first window and exchange personal bookmark HTML', async
     const remote = menu.locator('.js-open-favorite-url');
     await expect(remote).toHaveText('Remote');
     await page.context().route('https://test.example/**', route => route.fulfill({
-      contentType: 'text/html', body: '<title>Remote</title>',
+      contentType: 'text/html', body: '<body>Remote</body>',
     }));
-    const [opened] = await Promise.all([page.context().waitForEvent('page'), remote.click()]);
-    try {
-      await expect(opened).toHaveTitle('Remote');
-      expect(await opened.evaluate(() => window.opener === null)).toBe(true);
-    } finally {
-      await opened.close();
-    }
-    await menu.locator('.js-close-pop-over').click();
+    await remote.click();
+    await expect(page.frameLocator('iframe.favorite-website').locator('body')).toHaveText('Remote');
+    await page.locator('.js-close-pop-over:visible').last().click();
+    if (await menu.isVisible()) await menu.locator('.js-close-pop-over').click();
     await search.fill('remote');
     await search.press('Enter');
     await expect(viewport).toContainText('Remote');
@@ -218,33 +214,33 @@ test('selected rows support handle-only dragging and folder deletion choices', a
     await expect(view).not.toContainText('Parent');
     await expect(view.locator('.js-select-bookmark').first()).toHaveText('Child');
     await view.locator('.js-toggle-bookmark-folder').first().click();
-    const context = page.context();
-    await context.route('https://bookmark.test/**', route => route.fulfill({
+    await page.evaluate(() => {
+      window.bookmarkMessages = [];
+      window.addEventListener('message', event => {
+        if (typeof event.data === 'string' && event.data.startsWith('bookmark-test:')) {
+          window.bookmarkMessages.push(event.data);
+        }
+      }, true);
+    });
+    await page.route('https://bookmark.test/**', route => route.fulfill({
       contentType: 'text/html',
-      headers: { 'X-Frame-Options': 'DENY' },
       body: `<body><script>
-        document.body.textContent = document.cookie.includes('session=active') ? 'Returning' : 'First';
-        document.cookie = 'session=active; Secure; SameSite=Lax';
-      </script></body>`,
+        parent.postMessage('bookmark-test:preview', '*');
+        try { parent.document.title; } catch (error) { document.body.textContent = error.name; }
+      </script><iframe srcdoc="<body><script>top.postMessage('bookmark-test:nested', '*');document.body.textContent='sent'</script>"></iframe></body>`,
     }));
-    const checkPopup = async (target, text) => {
-      const [site] = await Promise.all([context.waitForEvent('page'), target.click()]);
-      try {
-        await expect(site).toHaveURL('https://bookmark.test/');
-        await expect(site.locator('body')).toHaveText(text);
-        expect(await site.evaluate(() => ({
-          detached: window.opener === null && window.parent === window,
-          referrer: document.referrer,
-        }))).toEqual({ detached: true, referrer: '' });
-        await expect(page).toHaveURL(/\/starred-items$/);
-      } finally {
-        await site.close();
-      }
+    const checkPopup = async target => {
+      await target.click();
+      const frame = page.frameLocator('iframe.favorite-website');
+      await expect(frame.locator('body')).toContainText('SecurityError');
+      await expect(frame.frameLocator('iframe').locator('body')).toHaveText('sent');
+      await expect(page.locator('.favorite-embedding-note')).toContainText('allows embedding');
+      await page.locator('.js-close-pop-over:visible').last().click();
     };
     const unselectedLink = view.locator('.bookmark-selectable:not(.is-selected) > .js-open-favorite-url');
     await expect(unselectedLink.locator('.fa-link')).toBeVisible();
     await expect(view.locator('.fa-server')).toHaveCount(0);
-    await checkPopup(unselectedLink, 'First');
+    await checkPopup(unselectedLink);
     await select('Preview');
     await expect(view.locator('.js-remove-favorite .fa-trash')).toBeVisible();
     await expect(openLink.locator('.fa-link')).toBeVisible();
@@ -253,7 +249,9 @@ test('selected rows support handle-only dragging and folder deletion choices', a
     const icon = await openLink.boundingBox();
     const grip = await view.locator('.favorite-link-handle').boundingBox();
     expect(icon.x + icon.width).toBeLessThanOrEqual(grip.x);
-    await checkPopup(openLink, 'Returning');
+    await checkPopup(openLink);
+    await page.evaluate(() => window.postMessage('bookmark-test:local', location.origin));
+    await expect.poll(() => page.evaluate(() => window.bookmarkMessages)).toEqual(['bookmark-test:local']);
     const preview = view.locator('.js-select-bookmark[title="Preview"]');
     const nested = view.locator('.js-select-bookmark[title="Nested"]');
     const lookup = name => db.findOne('userBookmarks', { userId: adminUser.id, name });

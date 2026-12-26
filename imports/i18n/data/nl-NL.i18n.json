@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "De map en de volledige inhoud verwijderen",
   "favorite-url-example": "Zelf gehoste WeKan Server",
   "favorites-custom-url-setting": "Favorieten – Aangepaste URL (Zelf gehoste WeKan Server)",
-  "favorites-custom-url-desc": "Profiel → Opslaan (Naam, Aangepaste URL · HTTP/HTTPS) · open (↗ JavaScript) · Gemarkeerde pagina's → Wijzig · Slepen om te verplaatsen (Map / Map) · Bladwijzers importeren / Bladwijzers exporteren (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profiel → Opslaan (Naam, Aangepaste URL · HTTP/HTTPS) · Voorbeeld (🔒 JavaScript) · Gemarkeerde pagina's → Wijzig · Slepen om te verplaatsen (Map / Map) · Bladwijzers importeren / Bladwijzers exporteren (Firefox, Chrome, HTML)",
   "unstar-item": "Markering verwijderen",
   "starred-swimlanes": "Gemarkeerde swimlanes",
   "starred-lists": "Gemarkeerde lijsten",

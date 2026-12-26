@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Cancella tutto (Cartedda + Cuntinutu)",
   "favorite-url-example": "Servituri WeKan auto-ospitatu",
   "favorites-custom-url-setting": "Prifiruti – URL pirsunalizzatu (Servituri WeKan auto-ospitatu)",
-  "favorites-custom-url-desc": "Prufilu → Sarvari (Nomu, URL pirsunalizzatu · HTTP/HTTPS) · Apri (↗ JavaScript) · Pàggini prifiruti → Cancià · Trascina pi spustari (Cartedda / Cartedda) · Mpurtari segnalibbra / Spurta segnalibbra (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Prufilu → Sarvari (Nomu, URL pirsunalizzatu · HTTP/HTTPS) · Antiprima (🔒 JavaScript) · Pàggini prifiruti → Cancià · Trascina pi spustari (Cartedda / Cartedda) · Mpurtari segnalibbra / Spurta segnalibbra (Firefox, Chrome, HTML)",
   "unstar-item": "Leva la stidda",
   "starred-swimlanes": "Curriuli marcati",
   "starred-lists": "Listi marcati",

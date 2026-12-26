@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Scrios gach rud (Fillteán + Inneachar)",
   "favorite-url-example": "Freastalaí féin-óstaithe WeKan",
   "favorites-custom-url-setting": "Le réiltín – URL saincheaptha (Freastalaí féin-óstaithe WeKan)",
-  "favorites-custom-url-desc": "Próifíl → Sábháil (Ainm, URL saincheaptha · HTTP/HTTPS) · Oscailte (↗ JavaScript) · Leathanaigh réaltaithe → Cuir in eagar · Tarraing chun bogadh (Fillteán / Fillteán) · Iompórtáil leabharmharcanna / Easpórtáil leabharmharcanna (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Próifíl → Sábháil (Ainm, URL saincheaptha · HTTP/HTTPS) · Réamhamharc (🔒 JavaScript) · Leathanaigh réaltaithe → Cuir in eagar · Tarraing chun bogadh (Fillteán / Fillteán) · Iompórtáil leabharmharcanna / Easpórtáil leabharmharcanna (Firefox, Chrome, HTML)",
   "unstar-item": "Díréaltaigh",
   "starred-swimlanes": "Lánaí Snámha Réaltaithe",
   "starred-lists": "Liostaí Réaltaithe",

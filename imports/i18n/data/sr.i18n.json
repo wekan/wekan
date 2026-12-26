@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Обриши све (Фасцикла + Садржај)",
   "favorite-url-example": "самостални WeKan сервер",
   "favorites-custom-url-setting": "Истакнути – Прилагођени URL (самостални WeKan сервер)",
-  "favorites-custom-url-desc": "Особина → Сачувај (Задајте (нови) натпис, Прилагођени URL · HTTP/HTTPS) · Отворен (↗ JavaScript) · Странице са звездицом → Уреди · Превуците да померите (Фасцикла / Фасцикла) · Унеси обележиваче / Извези обележиваче (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Особина → Сачувај (Задајте (нови) натпис, Прилагођени URL · HTTP/HTTPS) · Приказ (🔒 JavaScript) · Странице са звездицом → Уреди · Превуците да померите (Фасцикла / Фасцикла) · Унеси обележиваче / Извези обележиваче (Firefox, Chrome, HTML)",
   "unstar-item": "Уклони звездицу",
   "starred-swimlanes": "Означене траке",
   "starred-lists": "Означене листе",

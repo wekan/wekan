@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Kustuta kaust ja kogu selle sisu",
   "favorite-url-example": "Isehostitav WeKan Server",
   "favorites-custom-url-setting": "Tähega – Kohandatud URL (Isehostitav WeKan Server)",
-  "favorites-custom-url-desc": "Profiil → Salvesta (Nimi, Kohandatud URL · HTTP/HTTPS) · Avatud (↗ JavaScript) · Tähega lehed → Muuda · Lohista liigutamiseks (Kaust / Kaust) · Impordi järjehoidjad / Ekspordi järjehoidjad (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profiil → Salvesta (Nimi, Kohandatud URL · HTTP/HTTPS) · Eelvaade (🔒 JavaScript) · Tähega lehed → Muuda · Lohista liigutamiseks (Kaust / Kaust) · Impordi järjehoidjad / Ekspordi järjehoidjad (Firefox, Chrome, HTML)",
   "unstar-item": "Eemalda tärn",
   "starred-swimlanes": "Tärniga rajad",
   "starred-lists": "Tärniga nimekirjad",

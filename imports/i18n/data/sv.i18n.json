@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Ta bort mappen och allt innehåll",
   "favorite-url-example": "Självhäftande WeKan Server",
   "favorites-custom-url-setting": " Stjärnmärkt – Anpassad URL (Självhäftande WeKan Server)",
-  "favorites-custom-url-desc": "Profil → Spara (Namn, Anpassad URL · HTTP/HTTPS) · Öppna (↗ JavaScript) · Stjärnmärkta sidor → Redigera · Dra för att flytta (Mapp / Mapp) · Importera bokmärken / Exportera bokmärken (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profil → Spara (Namn, Anpassad URL · HTTP/HTTPS) · Förhandsvisning (🔒 JavaScript) · Stjärnmärkta sidor → Redigera · Dra för att flytta (Mapp / Mapp) · Importera bokmärken / Exportera bokmärken (Firefox, Chrome, HTML)",
   "unstar-item": "Ta bort stjärnmärkning",
   "starred-swimlanes": "Stjärnmärkta banor",
   "starred-lists": "Stjärnmärkta listor",

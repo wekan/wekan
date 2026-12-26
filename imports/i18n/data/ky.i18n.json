@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Баарын өчүрүү (Папка + Мазмун)",
   "favorite-url-example": "WeKan сервери",
   "favorites-custom-url-setting": "Жылдызчалуу – Жеке URL (WeKan сервери)",
-  "favorites-custom-url-desc": "Профиль → Сактоо (Аты, Жеке URL · HTTP/HTTPS) · Ачык (↗ JavaScript) · Жылдызчалуу барактар → Түзөтүү · Жылдыруу үчүн сүйрөңүз (Папка / Папка) · Импорттоо кыстармалар / Экспорттоо кыстармалар (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Профиль → Сактоо (Аты, Жеке URL · HTTP/HTTPS) · Алдын ала көрүү (🔒 JavaScript) · Жылдызчалуу барактар → Түзөтүү · Жылдыруу үчүн сүйрөңүз (Папка / Папка) · Импорттоо кыстармалар / Экспорттоо кыстармалар (Firefox, Chrome, HTML)",
   "unstar-item": "Жылдызчаны алып салуу",
   "starred-swimlanes": "Жылдызча коюлган swimlane-дер",
   "starred-lists": "Жылдызча коюлган тизмелер",

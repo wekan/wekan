@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Eliminar todo (Cartafol + Contido)",
   "favorite-url-example": "Servidor WeKan auto-hospedado",
   "favorites-custom-url-setting": "Favoritos – URL personalizado (Servidor WeKan auto-hospedado)",
-  "favorites-custom-url-desc": "Perfil → Gardar (Nome, URL personalizado · HTTP/HTTPS) · Aberto (↗ JavaScript) · Páxinas destacadas → Editar · Arrastra para mover (Cartafol / Cartafol) · Importar marcadores / Exportar marcadores (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Perfil → Gardar (Nome, URL personalizado · HTTP/HTTPS) · Previsualizar (🔒 JavaScript) · Páxinas destacadas → Editar · Arrastra para mover (Cartafol / Cartafol) · Importar marcadores / Exportar marcadores (Firefox, Chrome, HTML)",
   "unstar-item": "Quitar estrela",
   "starred-swimlanes": "Carrís marcados",
   "starred-lists": "Listas destacadas",

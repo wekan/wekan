@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Suprimir tot (Dorsièr + Contingut)",
   "favorite-url-example": "Servidor WeKan autoalojable",
   "favorites-custom-url-setting": "Favorit – URL personalizada (Servidor WeKan autoalojable)",
-  "favorites-custom-url-desc": "Perfil → Salvar (Nom, URL personalizada · HTTP/HTTPS) · Dobrir (↗ JavaScript) · Paginas marcadas amb una estela → Modificar · Lisatz per desplaçar (Dorsièr / Dorsièr) · Importar los marcapaginas / Exportar los marcapaginas (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Perfil → Salvar (Nom, URL personalizada · HTTP/HTTPS) · Apercebut (🔒 JavaScript) · Paginas marcadas amb una estela → Modificar · Lisatz per desplaçar (Dorsièr / Dorsièr) · Importar los marcapaginas / Exportar los marcapaginas (Firefox, Chrome, HTML)",
   "unstar-item": "Levar l'estela",
   "starred-swimlanes": "Corredors marcats",
   "starred-lists": "Listas marcadas",

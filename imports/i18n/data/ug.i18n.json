@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "ھەممىنى ئۆچۈرۈڭ (قىسقۇچ + مەزمۇنلار)",
   "favorite-url-example": "ئۆز-ئۆزىنى باشقۇرىدىغان WeKan مۇلازىمېتىرى",
   "favorites-custom-url-setting": "چولپان – خاس URL (ئۆز-ئۆزىنى باشقۇرىدىغان WeKan مۇلازىمېتىرى)",
-  "favorites-custom-url-desc": "ئارخىپ → ساقلاش (ئىسمى, خاس URL · HTTP/HTTPS) · ئېچىڭ (↗ JavaScript) · يۇلتۇز قويۇلغان بەتلەر → تەھرىر · يۆتكەش ئۈچۈن سۆرەڭ (قىسقۇچ / قىسقۇچ) · خەتكۈشلەرنى ئەكىرىش / خەتكۈشلەرنى ئېكسپورت قىلىش (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "ئارخىپ → ساقلاش (ئىسمى, خاس URL · HTTP/HTTPS) · ئالدىن كۆرۈش (🔒 JavaScript) · يۇلتۇز قويۇلغان بەتلەر → تەھرىر · يۆتكەش ئۈچۈن سۆرەڭ (قىسقۇچ / قىسقۇچ) · خەتكۈشلەرنى ئەكىرىش / خەتكۈشلەرنى ئېكسپورت قىلىش (Firefox, Chrome, HTML)",
   "unstar-item": "يۇلتۇزنى ئېلىۋەت",
   "starred-swimlanes": "يۇلتۇز قويۇلغان سۈزۈش يوللىرى",
   "starred-lists": "يۇلتۇز قويۇلغان تىزىملىكلەر",

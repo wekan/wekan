@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "dzima zvose (Foodha + Zvinyorwa)",
   "favorite-url-example": "WeKan Server",
   "favorites-custom-url-setting": "Zvakaiswa nyeredzi – URL yako (WeKan Server)",
-  "favorites-custom-url-desc": "Purofairi → Chengetedza (Zita, URL yako · HTTP/HTTPS) · vhura (↗ JavaScript) · Mapeji ane nyeredzi → Gadzirisa · Kweva kuti ufambise (Foodha / Foodha) · Pinza Mapeji ane nyeredzi / Buritsa Mapeji ane nyeredzi (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Purofairi → Chengetedza (Zita, URL yako · HTTP/HTTPS) · Ona pachine nguva (🔒 JavaScript) · Mapeji ane nyeredzi → Gadzirisa · Kweva kuti ufambise (Foodha / Foodha) · Pinza Mapeji ane nyeredzi / Buritsa Mapeji ane nyeredzi (Firefox, Chrome, HTML)",
   "unstar-item": "Bvisa nyeredzi",
   "starred-swimlanes": "Mikoto ine nyeredzi",
   "starred-lists": "Marondedzero ane nyeredzi",

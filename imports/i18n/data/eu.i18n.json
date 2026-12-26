@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Ezabatu guztiak (Karpeta + Edukia)",
   "favorite-url-example": "WeKan zerbitzaria, bere burua ostatatzen duena",
   "favorites-custom-url-setting": "Izarduna – URL pertsonalizatua (WeKan zerbitzaria, bere burua ostatatzen duena)",
-  "favorites-custom-url-desc": "Profila → Gorde (Izena, URL pertsonalizatua · HTTP/HTTPS) · Irekia (↗ JavaScript) · Izardun orriak → Editatu · Arrastatu mugitzeko (Karpeta / Karpeta) · Inportatu laster-markak / Esportatu laster-markak (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profila → Gorde (Izena, URL pertsonalizatua · HTTP/HTTPS) · Aurreikusi (🔒 JavaScript) · Izardun orriak → Editatu · Arrastatu mugitzeko (Karpeta / Karpeta) · Inportatu laster-markak / Esportatu laster-markak (Firefox, Chrome, HTML)",
   "unstar-item": "Izarra kendu",
   "starred-swimlanes": "Izardun ibilbideak",
   "starred-lists": "Izardun zerrendak",

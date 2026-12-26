@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Hammasini oʻchirish (Jild + Mazmun)",
   "favorite-url-example": "O‘z-o‘zini xost qiluvchi WeKan serveri",
   "favorites-custom-url-setting": "Yulduzli – Shaxsiy URL (O‘z-o‘zini xost qiluvchi WeKan serveri)",
-  "favorites-custom-url-desc": "Profil → Saqlash (Ism, Shaxsiy URL · HTTP/HTTPS) · Ochiq (↗ JavaScript) · Yulduzli sahifalar → Tahrirlash · Ko'chirish uchun torting (Jild / Jild) · xatcho‘plarni Import qilish / xatcho‘plarni Eksport qilish (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profil → Saqlash (Ism, Shaxsiy URL · HTTP/HTTPS) · Ko‘rib chiqish (🔒 JavaScript) · Yulduzli sahifalar → Tahrirlash · Ko'chirish uchun torting (Jild / Jild) · xatcho‘plarni Import qilish / xatcho‘plarni Eksport qilish (Firefox, Chrome, HTML)",
   "unstar-item": "Yulduzchani olib tashlash",
   "starred-swimlanes": "Yulduzli swimlane-lar",
   "starred-lists": "Yulduzli ro'yxatlar",

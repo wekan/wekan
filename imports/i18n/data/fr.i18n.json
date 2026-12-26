@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Supprimer le dossier et tout son contenu",
   "favorite-url-example": "WeKan Server",
   "favorites-custom-url-setting": "Favoris – URL personnalisée (WeKan Server)",
-  "favorites-custom-url-desc": "Chaque utilisateur peut enregistrer des liens HTTP et HTTPS dans son profil et ouvrir les sites dans des fenêtres distinctes du navigateur. Les sites peuvent utiliser JavaScript et leurs propres cookies de connexion. Ils ne reçoivent aucune référence à la fenêtre WeKan. Les favoris permettent de modifier les liens, de les glisser dans des sous-dossiers et d’importer ou exporter des marque-pages Firefox et Chrome au format HTML selon les restrictions du site.",
+  "favorites-custom-url-desc": "Chaque utilisateur peut enregistrer des liens HTTP et HTTPS dans son profil et afficher les sites dans des fenêtres déplaçables et redimensionnables. JavaScript fonctionne dans un environnement isolé. WeKan filtre les messages de l’aperçu. Certains sites bloquent l’intégration ou nécessitent un autre onglet pour la connexion. Les favoris permettent de modifier les liens, de les glisser dans des sous-dossiers et d’importer ou exporter des marque-pages Firefox et Chrome au format HTML selon les restrictions du site.",
   "unstar-item": "Retirer l'étoile",
   "starred-swimlanes": "Couloirs favoris",
   "starred-lists": "Listes favorites",

@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Tanggalin lahat (Polder + Mga nilalaman)",
   "favorite-url-example": "Ang mga mag-host ng WeKan Server",
   "favorites-custom-url-setting": "May bituin – Sariling URL (Ang mga mag-host ng WeKan Server)",
-  "favorites-custom-url-desc": "Katauhan → I-save (Pangalan, Sariling URL · HTTP/HTTPS) · Buksan (↗ JavaScript) · Mga pahinang may bituin → I-edit · I-drag upang ilipat (Polder / Polder) · Mag-import mga pananda / I-export mga pananda (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Katauhan → I-save (Pangalan, Sariling URL · HTTP/HTTPS) · Silipin (🔒 JavaScript) · Mga pahinang may bituin → I-edit · I-drag upang ilipat (Polder / Polder) · Mag-import mga pananda / I-export mga pananda (Firefox, Chrome, HTML)",
   "unstar-item": "Alisin sa star",
   "starred-swimlanes": "Na-star na mga Swimlane",
   "starred-lists": "Na-star na mga Listahan",

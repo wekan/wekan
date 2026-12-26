@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Delete the folder and everything inside it",
   "favorite-url-example": "Self-Hosted kanban",
   "favorites-custom-url-setting": "Favorites Custom URL, like Self-Hosted kanban",
-  "favorites-custom-url-desc": "Profile → Save (Name, Custom URL · HTTP/HTTPS) · Open (↗ JavaScript) · Starred Pages → Edit · Drag to move (Folder / Folder) · Import Bookmarks / Export Bookmarks (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profile → Save (Name, Custom URL · HTTP/HTTPS) · Preview (🔒 JavaScript) · Starred Pages → Edit · Drag to move (Folder / Folder) · Import Bookmarks / Export Bookmarks (Firefox, Chrome, HTML)",
   "unstar-item": "Unstar",
   "starred-swimlanes": "Starred Swimlanes",
   "starred-lists": "Starred Lists",

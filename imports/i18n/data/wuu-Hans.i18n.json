@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "全部删除 (文件夹 + 目录)",
   "favorite-url-example": "自建 WeKan 服务器",
   "favorites-custom-url-setting": "已加星标 – 自定义网址 (自建 WeKan 服务器)",
-  "favorites-custom-url-desc": "个人资料 → 保存 (姓名, 自定义网址 · HTTP/HTTPS) · 打开 (↗ JavaScript) · 加过星标个页面 → 编辑 · 拖动以移动 (文件夹 / 文件夹) · 导入书签 / 导出书签 (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "个人资料 → 保存 (姓名, 自定义网址 · HTTP/HTTPS) · 预览 (🔒 JavaScript) · 加过星标个页面 → 编辑 · 拖动以移动 (文件夹 / 文件夹) · 导入书签 / 导出书签 (Firefox, Chrome, HTML)",
   "unstar-item": "取消星标",
   "starred-swimlanes": "加过星标个泳道",
   "starred-lists": "加过星标个列表",

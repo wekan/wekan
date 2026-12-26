@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "সকলো মচক (ফোল্ডাৰ + সমলসমূহ)",
   "favorite-url-example": "স্ব-হোস্ট WeKan চাৰ্ভাৰ",
   "favorites-custom-url-setting": "তাৰকাচিহ্নিত – নিজৰ URL (স্ব-হোস্ট WeKan চাৰ্ভাৰ)",
-  "favorites-custom-url-desc": "প্ৰ'ফাইল → সংৰক্ষণ কৰক (নাম, নিজৰ URL · HTTP/HTTPS) · খোলা (↗ JavaScript) · তৰা দিয়া পৃষ্ঠাসমূহ → সম্পাদনা · স্থানান্তৰ কৰিবলৈ টানক (ফোল্ডাৰ / ফোল্ডাৰ) · আমদানি বুকমাৰ্কসমূহ / ৰপ্তানি কৰক বুকমাৰ্কসমূহ (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "প্ৰ'ফাইল → সংৰক্ষণ কৰক (নাম, নিজৰ URL · HTTP/HTTPS) · পূৰ্বদৃশ্য (🔒 JavaScript) · তৰা দিয়া পৃষ্ঠাসমূহ → সম্পাদনা · স্থানান্তৰ কৰিবলৈ টানক (ফোল্ডাৰ / ফোল্ডাৰ) · আমদানি বুকমাৰ্কসমূহ / ৰপ্তানি কৰক বুকমাৰ্কসমূহ (Firefox, Chrome, HTML)",
   "unstar-item": "ষ্টাৰ আঁতৰাওক",
   "starred-swimlanes": "ষ্টাৰ কৰা ছুইমলেইনসমূহ",
   "starred-lists": "ষ্টাৰ কৰা তালিকাসমূহ",

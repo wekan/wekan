@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Нест кардани ҳама (Ҷузвдон + & Мазмун)",
   "favorite-url-example": "Сервери WeKan-и худидоракунанда",
   "favorites-custom-url-setting": "Ситорачадор – URL-и шахсӣ (Сервери WeKan-и худидоракунанда)",
-  "favorites-custom-url-desc": "Профил → Захира кардан (Ном, URL-и шахсӣ · HTTP/HTTPS) · Кушода (↗ JavaScript) · Саҳифаҳои ситорадор → Таҳрир · Барои ҷойивазкунӣ кашед (Ҷузвдон / Ҷузвдон) · Ворид кардан хатчӯбҳо / Содир кардан хатчӯбҳо (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Профил → Захира кардан (Ном, URL-и шахсӣ · HTTP/HTTPS) · Пешнамоиш (🔒 JavaScript) · Саҳифаҳои ситорадор → Таҳрир · Барои ҷойивазкунӣ кашед (Ҷузвдон / Ҷузвдон) · Ворид кардан хатчӯбҳо / Содир кардан хатчӯбҳо (Firefox, Chrome, HTML)",
   "unstar-item": "Ситораро бардоштан",
   "starred-swimlanes": "Роҳҳои шиноварии ситорадор",
   "starred-lists": "Рӯйхатҳои ситорадор",
