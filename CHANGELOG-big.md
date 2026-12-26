@@ -148,6 +148,8 @@ Potted flowers and houseplants sit on
 <a href="https://github.com/wekan/wekan/commit/c76c536b3d">wooden tables</a> on the right.
 When you face a board door, the view adjusts to
 <a href="https://github.com/wekan/wekan/commit/5894046f50">keep the flowers in sight</a>.
+<a href="https://github.com/wekan/wekan/commit/aedae8cc0b">Ladybird now shows all three plants</a>
+on both sides of the corridor.
 On the left, a kitchen counter has a wall-mounted tap, a sink,
 a pitcher and two glasses of water.
 The <a href="https://github.com/wekan/wekan/commit/6a452fd5b7">board header logo</a>
