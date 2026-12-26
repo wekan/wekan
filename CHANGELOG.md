@@ -9,7 +9,8 @@ make changes there.
 
 Administrators can now inspect broken links and records
 whose cards are missing directly in **Problems** and export each finding
-type separately.
+type separately. Folding the board header keeps the avatar and sidebar
+menu on the top row on narrow screens.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

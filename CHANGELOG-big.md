@@ -102,9 +102,18 @@ Which databases WeKan supports
 
 **In short:** Administrators can now inspect broken links and records
 whose cards are missing directly in **Problems** and export each finding
-type separately.
+type separately. Folding the board header keeps the avatar and sidebar
+menu on the top row on narrow screens.
 
-This release improves diagnostics in Admin Panel / Problems:
+This release improves the board header and diagnostics in Admin Panel / Problems:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a1cb18dc8b">Fit the folded board header on one row</a>. Thanks to xet7 !</summary>
+
+The double arrow beside Home now also hides the logo, full screen button,
+board title and account name on a board. Expand the header to show them again.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/7a1c6d4391">Inspect missing references from the Problems summary</a>. Thanks to xet7 !</summary>
