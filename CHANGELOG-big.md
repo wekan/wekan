@@ -143,7 +143,9 @@ and leave no chat history.
 Doors swing open as you approach and close when you back away. Pick
 a board along the corridor. At both ends,
 <a href="https://github.com/wekan/wekan/commit/0feaca1636">windows look out on blue sky and clouds</a>.
-The board header logo appears above the workspace name over each pair of
+Potted flowers and houseplants stand below each corridor window.
+The <a href="https://github.com/wekan/wekan/commit/6a452fd5b7">board header logo</a>
+appears above the workspace name over each pair of
 elevators. Press Escape or tap the cube to return. Choosing
 a <a href="https://github.com/wekan/wekan/commit/ac4abd6eb3">workspace</a>
 takes you <a href="https://github.com/wekan/wekan/commit/d1e0344118">directly to its corridor</a>.
@@ -245,9 +247,9 @@ now follows the <a href="https://github.com/wekan/wekan/commit/e3bfab4b9a">green
 on <a href="https://github.com/wekan/wekan/commit/8228522ba9">each wall and the elevator button</a>.
 The wall number comes first and updates as you turn.
 The <a href="https://github.com/wekan/wekan/commit/c5a55a0bb5">clock above the door</a>
-shows the <a href="https://github.com/wekan/wekan/commit/6a452fd5b7">board header logo above the weekday</a>,
-with the date and time in your chosen format. The board
-extends to the left and down to the bottom of the door.
+shows the weekday, date and time beneath a
+<a href="https://github.com/wekan/wekan/commit/03ef28e304">window overlooking blue sky and clouds</a>.
+The board extends to the left and down to the bottom of the door.
 
 </details>
 
