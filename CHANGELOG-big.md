@@ -330,6 +330,17 @@ use the exact command shown in the menu.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1343dbfb3f">Sign in to several WeKan servers in separate bookmark previews</a>. Thanks to xet7.</summary>
+
+Each preview has its own movable, resizable window. Sites on other
+origins can read their own cookies and submit sign-in forms where the
+browser permits it. Use distinct hostnames for separate sessions.
+WeKan filters window messages from previews and their nested frames.
+Signing out or disabling website bookmarks closes all previews.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.92 2026-12-25 WeKan ® release
