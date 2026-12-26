@@ -9,7 +9,7 @@ make changes there.
 
 Explore boards as **3D rooms** and work on a different
 view on each wall, including **Chat**. Walk through a door into the
-corridor or teleport to another board. Take an elevator between
+corridor or choose another board. Take an elevator between
 workspaces and see other board members in the room. Send a temporary
 **speech bubble** above your avatar. **Notifications** stay readable
 across board themes.
