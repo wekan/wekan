@@ -120,6 +120,14 @@ cards, turning, using the door, resizing the window and retrying.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7536488451">Give room names the full width of the elevator menu</a>. Thanks to xet7 !</summary>
+
+Each workspace shows its floor number, name and board count above the
+room buttons. Long names wrap and the count stays visible on phones.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.96 2026-12-26 WeKan ® release
