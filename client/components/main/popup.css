@@ -1562,39 +1562,3 @@ body.mobile-mode .pop-over .content-wrapper {
   cursor: default;
   pointer-events: none;
 }
-
-.pop-over .js-add-favorite-url input {
-  box-sizing: border-box;
-  width: 100%;
-}
-
-.pop-over[data-popup='favoriteWebsitePopup'] {
-  width: min(900px, 85vw);
-  height: min(680px, 75vh);
-  display: flex;
-  flex-direction: column;
-  padding-bottom: 24px;
-}
-.pop-over[data-popup='favoriteWebsitePopup'] :is(.content-wrapper, .content-container, .content:not(.no-height)) {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  max-height: none;
-}
-.pop-over[data-popup='favoriteWebsitePopup'] .content.no-height {
-  display: none !important;
-}
-.favorite-external {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex: none;
-  padding-block: 6px;
-}
-.favorite-website {
-  width: 100%;
-  flex: 1;
-  min-height: 0;
-  border: 0;
-}

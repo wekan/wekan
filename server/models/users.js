@@ -147,11 +147,10 @@ import InviteToBoardRolesSettings from '/models/inviteToBoardRolesSettings';
 const { canInviteToBoard, registrationInvitationAllowed } = require('/models/lib/invitationBoardPermission');
 import Settings from '/models/settings';
 const { favoriteUrl } = require('/models/lib/favoriteUrls');
-const { writeBookmarks } = require('/server/lib/bookmarkExport');
 const { findNode } = require('/models/lib/workspacesTree');
 const {
   bookmarkTree, treeChanges, treeReferences, folderCount, moveBookmark, removeNode,
-  importTree, MAX_FOLDERS, MAX_SITES,
+  MAX_FOLDERS, MAX_SITES,
 } = require('/models/lib/bookmarkTree');
 
 import AccountSettings from '/models/accountSettings';
@@ -692,6 +691,7 @@ Meteor.methods({
     await requireFavoriteUrls();
     if (entries.length > 10000) throw new Meteor.Error('too-many-bookmarks');
     const profile = await favoriteProfile(this.userId);
+    const { importTree } = await import('../lib/bookmarkFiles.js');
     const { changes, imported, created } = importTree(profile, entries, () => Random.id());
     if (imported || created) await saveFavoriteProfile(this.userId, profile, changes);
     return imported;
@@ -701,6 +701,7 @@ Meteor.methods({
     if (!this.userId) throw new Meteor.Error('not-logged-in');
     await requireFavoriteUrls();
     const profile = await favoriteProfile(this.userId);
+    const { writeBookmarks } = await import('../lib/bookmarkFiles.js');
     return writeBookmarks(bookmarkTree(profile), Meteor.absoluteUrl());
   },
 

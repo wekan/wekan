@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const { readBookmarks } = require('../models/lib/bookmarkHtml');
-const { writeBookmarks } = require('../server/lib/bookmarkExport');
-const { bookmarkTree, moveBookmark, treeChanges, importTree, removeNode } = require('../models/lib/bookmarkTree');
+const { writeBookmarks, importTree } = require('../server/lib/bookmarkFiles');
+const { bookmarkTree, moveBookmark, treeChanges, removeNode } = require('../models/lib/bookmarkTree');
 const workspace = require('../models/lib/workspacesTree');
 const { isStarrablePageUrl } = require('../models/lib/starredPages');
 
@@ -81,17 +81,17 @@ test('folders and links can cross levels but cannot form cycles or nest in a lin
 
 test('drag handles gate the actual page handlers and the workspace drop zones show the destination', () => {
   const read = file => fs.readFileSync(path.join(__dirname, '../client/components/main', file), 'utf8');
-  const jade = read('starredItems.jade');
+  const jade = read('favoriteBookmarks.jade');
   assert.match(jade, /if isTouchScreenOrShowDesktopDragHandles\s+span.fa.fa-arrows.favorite-link-handle/);
-  assert.ok(jade.indexOf('js-import-bookmarks') < jade.indexOf('if hasNoStarredItems'));
+  assert.ok(jade.indexOf('js-import-bookmarks') < jade.indexOf('+favoriteBranch'));
   assert.match(jade, /button.js-edit-favorite[\s\S]*i.fa.fa-pencil/);
-  const js = read('starredItems.js');
+  const js = read('../../features/favoriteBookmarks.js');
   const calls = [];
   let handlers, handles = true;
   const globals = {
     ...workspace, Utils: { showDragHandles: () => handles }, favoriteLinks: () => load(html).tree,
     Meteor: { callAsync: async (...args) => calls.push(args) },
-    Template: { starredItems: { events: map => { handlers = map; } } },
+    Template: { favoriteBookmarkTools: { events: map => { handlers = map; } } },
   };
   Function(...Object.keys(globals), js.slice(js.indexOf('function markDrop(')))(...Object.values(globals));
   const tpl = {};
@@ -133,7 +133,7 @@ test('empty folders survive export and imported folder references cannot create 
 });
 
 test('the inline editor saves both fields and cancel makes no server call', async () => {
-  const js = fs.readFileSync(path.join(__dirname, '../client/components/main/starredItems.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../client/features/favoriteBookmarks.js'), 'utf8');
   const calls = [];
   let handlers;
   const globals = {

@@ -1,0 +1,107 @@
+template(name="favoriteMenuLinks")
+  if favoriteLinks.length
+    hr
+    div.pop-over-list-title {{_ 'starred-pages'}}
+    +favoriteMenuBranch(nodes=favoriteLinks)
+
+template(name="favoriteUrlForm")
+  hr
+  form.js-add-favorite-url
+    label
+      | {{_ 'name'}}
+      input(type="text" name="favoriteName" placeholder="{{_ 'favorite-url-example'}}" required maxlength="120")
+    label
+      | {{_ 'favorite-custom-url'}}
+      input(type="url" name="address" placeholder="https://kanban.example.org" required maxlength="2048" dir="ltr")
+    button.primary(type="submit") {{_ 'save'}}
+
+template(name="favoriteWebsitePopup")
+  if favoriteUrlsEnabled
+    a.favorite-external(href=url target="_blank" rel="noopener noreferrer")
+      i.fa.fa-external-link
+      |  {{title}} ({{url}})
+    //- Scripts can post messages even from an opaque origin. Keep the
+      preview fully sandboxed and use the isolated tab above for web apps.
+    iframe.favorite-website(sandbox="" credentialless="" referrerpolicy="no-referrer" title=title src=url)
+
+template(name="favoriteMenuBranch")
+  ul.pop-over-list.favorite-menu-branch
+    each nodes
+      li
+        if name
+          details
+            summary
+              i.fa.fa-folder
+              |  {{name}}
+            +favoriteMenuBranch(nodes=children)
+        else if external
+          a.js-open-favorite-url(href=url title=url)
+            i.fa.fa-server
+            span= title
+        else
+          a(href="{{url}}")
+            i.fa.fa-star
+            span {{title}}
+
+template(name="favoriteBookmarkTools")
+  .favorite-file-actions
+    button.js-import-bookmarks(type="button") {{_ 'import-bookmarks'}}
+    input.js-bookmark-file(type="file" accept=".html,.htm,text/html" hidden)
+    button.js-export-bookmarks(type="button") {{_ 'export-bookmarks'}}
+    button.js-add-bookmark-folder(type="button")
+      i.fa.fa-folder
+      |  + {{_ 'webdav-folder'}}
+    span.js-bookmark-status(role="status")
+  if favoriteLinks.length
+    .my-cards-board-title {{_ 'starred-pages'}}
+    .js-favorite-links
+      +favoriteBranch(nodes=favoriteLinks)
+
+template(name="favoriteBranch")
+  each nodes
+    .favorite-node
+      +favoriteLinkRow
+      if name
+        .favorite-children
+          +favoriteBranch(nodes=children)
+
+template(name="favoriteLinkRow")
+  if editing
+    form.favorite-link-editor
+      label
+        | {{_ 'name'}}
+        input(type="text" name="favoriteName" value=displayName required maxlength="120")
+      unless name
+        label
+          | {{_ 'settings-group-url'}}
+          if external
+            input(type="url" name="address" value=url required maxlength="2048" dir="ltr")
+          else
+            input(type="text" name="address" value=url required maxlength="2048" dir="ltr")
+      button.primary(type="submit") {{_ 'save'}}
+      button.js-cancel-favorite-edit(type="button") {{_ 'cancel'}}
+  else
+    .favorite-row.js-favorite-link(data-id=id data-folder="{{#if name}}true{{/if}}"
+      draggable="{{#if isTouchScreenOrShowDesktopDragHandles}}false{{else}}true{{/if}}")
+      if isTouchScreenOrShowDesktopDragHandles
+        span.fa.fa-arrows.favorite-link-handle(draggable="true" title="{{_ 'drag-to-move'}}")
+      button.js-edit-favorite(type="button" title="{{_ 'edit'}}" aria-label="{{_ 'edit'}} {{displayName}}")
+        i.fa.fa-pencil(aria-hidden="true")
+      if name
+        a.js-toggle-bookmark-folder(href="#" draggable="false" aria-expanded="true")
+          i.fa.fa-folder-open
+          |  {{name}}
+        button.js-add-bookmark-folder(type="button" title="{{_ 'add'}} {{_ 'webdav-folder'}}" aria-label="{{_ 'add'}} {{_ 'webdav-folder'}}")
+          i.fa.fa-plus(aria-hidden="true")
+        button.js-remove-folder(type="button" title="{{_ 'delete'}}" aria-label="{{_ 'delete'}} {{name}}")
+          i.fa.fa-times(aria-hidden="true")
+      else if external
+        a.my-attachments-card-title.js-open-favorite-url(href=url title=url draggable="false")
+          i.fa.fa-server
+          = title
+        +removeFavoriteButton(kind="url" value=url title=title)
+      else
+        a.my-attachments-card-title(href=url title=url draggable="false")
+          i.fa.fa-star
+          = title
+        +removeFavoriteButton(kind="page" value=url title=title)

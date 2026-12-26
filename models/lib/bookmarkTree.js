@@ -1,6 +1,6 @@
-const { findNode, moveWorkspace, collectIds } = require('./workspacesTree');
+const { findNode, moveWorkspace } = require('./workspacesTree');
 const { favoriteUrl } = require('./favoriteUrls');
-const { starredPagesOf, isStarrablePageUrl, MAX_STARRED_PAGES } = require('./starredPages');
+const { starredPagesOf } = require('./starredPages');
 
 const MAX_SITES = 1000;
 const MAX_FOLDERS = 500;
@@ -73,51 +73,7 @@ function treeChanges(tree) {
   return { 'profile.favoriteTree': treeReferences(tree), 'profile.starredPages': pages };
 }
 
-// Parent indices refer only to folders already encountered in document order.
-// Browser-supplied ids and nested objects are never written to the profile.
-function importTree(profile, entries, newId) {
-  const tree = bookmarkTree(profile);
-  const known = new Set(collectIds(tree));
-  const sites = [...(profile.favoriteUrls || [])];
-  let pages = starredPagesOf(profile.starredPages).length;
-  let folders = folderCount(tree);
-  const destinations = new Map([[-1, { rows: tree, depth: 0 }]]);
-  let imported = 0;
-  let created = 0;
-  entries.forEach(({ parent, title, url }, index) => {
-    const destination = destinations.get(parent);
-    title = title.trim();
-    if (!destination || !title || title.length > 120 || url.length > 2048) return;
-    const { rows, depth } = destination;
-    if (!url) {
-      if (depth >= MAX_DEPTH) return;
-      let folder = rows.find(row => row.name === title);
-      if (!folder) {
-        if (folders >= MAX_FOLDERS) return;
-        folder = { id: newId(), name: title, children: [] };
-        rows.push(folder);
-        folders++;
-        created++;
-      }
-      destinations.set(index, { rows: folder.children, depth: depth + 1 });
-      return;
-    }
-    const page = isStarrablePageUrl(url);
-    if (page ? pages >= MAX_STARRED_PAGES : sites.length >= MAX_SITES) return;
-    const link = page ? { title, url: url.trim() } : favoriteUrl(title, url);
-    if (!link || known.has(link.url)) return;
-    known.add(link.url);
-    rows.push({ id: link.url, ...link, external: !page });
-    if (page) pages++;
-    else sites.push(link);
-    imported++;
-  });
-  const changes = treeChanges(tree);
-  changes['profile.favoriteUrls'] = sites;
-  return { changes, imported, created };
-}
-
 module.exports = {
   bookmarkTree, treeChanges, treeReferences, folderCount, moveBookmark, removeNode,
-  importTree, MAX_FOLDERS, MAX_SITES,
+  MAX_FOLDERS, MAX_SITES, MAX_DEPTH,
 };

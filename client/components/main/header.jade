@@ -306,10 +306,17 @@ template(name="starredBoardsPopup")
             = title
           if $.Session.equals 'currentBoard' _id
             i.fa.fa-check
-  if favoriteLinks.length
+  if favoriteToolsReady
+    +favoriteMenuLinks
+  else if currentUser.starredPages.length
     hr
     div.pop-over-list-title {{_ 'starred-pages'}}
-    +favoriteMenuBranch(nodes=favoriteLinks)
+    ul.pop-over-list
+      each currentUser.starredPages
+        li
+          a(href="{{url}}")
+            i.fa.fa-star
+            span {{title}}
   //- #1172: swimlanes, lists and cards - the same per-user star shape as
     boards, each under its own heading and capped (starredSwimlanes/
     starredLists/starredCards already return at most DROPDOWN_ITEMS_PER_TYPE,
@@ -354,39 +361,5 @@ template(name="starredBoardsPopup")
       a(href="{{pathFor 'starred-items'}}")
         i.fa.fa-list
         | {{_ 'see-all-starred-items'}}
-  if favoriteUrlsEnabled
-    hr
-    form.js-add-favorite-url
-      label
-        | {{_ 'name'}}
-        input(type="text" name="favoriteName" placeholder="{{_ 'favorite-url-example'}}" required maxlength="120")
-      label
-        | {{_ 'favorite-custom-url'}}
-        input(type="url" name="address" placeholder="https://kanban.example.org" required maxlength="2048" dir="ltr")
-      button.primary(type="submit") {{_ 'save'}}
-
-template(name="favoriteWebsitePopup")
-  if favoriteUrlsEnabled
-    a.favorite-external(href=url target="_blank" rel="noopener noreferrer")
-      i.fa.fa-external-link
-      |  {{title}} ({{url}})
-    iframe.favorite-website(src=url title=title referrerpolicy="no-referrer" sandbox="allow-scripts allow-forms allow-same-origin allow-popups")
-
-template(name="favoriteMenuBranch")
-  ul.pop-over-list.favorite-menu-branch
-    each nodes
-      li
-        if name
-          details
-            summary
-              i.fa.fa-folder
-              |  {{name}}
-            +favoriteMenuBranch(nodes=children)
-        else if external
-          a.js-open-favorite-url(href=url title=url)
-            i.fa.fa-server
-            span= title
-        else
-          a(href="{{url}}")
-            i.fa.fa-star
-            span {{title}}
+  if favoriteToolsReady
+    +favoriteUrlForm

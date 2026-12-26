@@ -21,14 +21,15 @@ test('accepts named HTTP(S) sites, including local hosts, without embedded crede
 test('server checks the switch and writes only the signed-in profile', async () => {
   const src = read('server/models/users.js');
   const gate = src.slice(src.indexOf('async function favoriteProfile'), src.indexOf('Meteor.methods({'));
-  const methods = src.slice(src.indexOf('  async importBookmarks('), src.indexOf('  async toggleBoardStar('));
+  const methods = src.slice(src.indexOf('  async importBookmarks('), src.indexOf('  async toggleBoardStar(')).replaceAll("import('../lib/bookmarkFiles.js')", 'loadFiles()');
   const updates = [];
   const settings = {};
   const profile = { starredPages: [{ url: '/boards', title: 'Boards' }] };
+  let fileLoads = 0;
   const globals = {
     ...require('../models/lib/bookmarkTree'), ...require('../models/lib/workspacesTree'),
     ...require('../models/lib/starredPages'), favoriteUrl,
-    ...require('../server/lib/bookmarkExport'),
+    loadFiles: async () => { fileLoads++; return require('../server/lib/bookmarkFiles'); },
     Meteor: { Error, absoluteUrl: () => 'https://kanban.example/' }, Random: { id: () => 'folder1' },
     Users: {
       findOneAsync: async id => {
@@ -70,6 +71,7 @@ test('server checks the switch and writes only the signed-in profile', async () 
   await assert.rejects(user.exportBookmarks.call({}), /not-logged-in/);
   await assert.rejects(user.addFavoriteUrl('Home', 'file:///local'), /invalid-url/);
   assert.equal(updates.length, 0);
+  assert.equal(fileLoads, 0);
   await user.addFavoriteUrl('Home', url);
   assert.equal(updates[0][0]._id, 'owner');
   assert.deepEqual(updates[0][1], { $push: { 'profile.favoriteUrls': { title: 'Home', url } } });
@@ -115,16 +117,23 @@ test('server checks the switch and writes only the signed-in profile', async () 
 test('only the full page has removal controls, and cancellation leaves favorites untouched', async () => {
   const header = read('client/components/main/header.jade');
   assert.doesNotMatch(header, /removeFavoriteButton|js-remove-favorite/);
-  assert.match(header, /see-all-starred-items[\s\S]*if favoriteUrlsEnabled\s+hr\s+form.js-add-favorite-url/);
-  assert.match(header, /iframe.favorite-website\(src=url/);
-  const page = read('client/components/main/starredItems.jade');
+  assert.match(header, /see-all-starred-items[\s\S]*if favoriteToolsReady\s+\+favoriteUrlForm/);
+  const optional = read('client/components/main/favoriteBookmarks.jade');
+  assert.match(optional, /form.js-add-favorite-url/);
+  const frame = optional.match(/iframe\.favorite-website\(([^)]*)\)/)[1];
+  assert.match(frame, /src=url/);
+  assert.match(frame, /sandbox=""/);
+  assert.doesNotMatch(frame, /allow-/);
+  assert.match(frame, /credentialless="" referrerpolicy="no-referrer"/);
+  assert.match(optional, /target="_blank" rel="noopener noreferrer"/);
+  const page = read('client/components/main/starredItems.jade') + optional;
   for (const kind of ['board', 'page', 'card', 'swimlane', 'list', 'url']) {
     assert.ok(page.includes('+removeFavoriteButton(kind="' + kind + '"'));
   }
   const src = read('client/components/main/starredItems.js');
   let handler, confirmed = false;
   const calls = [];
-  Function('Template', 'window', 'Meteor', 'TAPi18n', src.slice(src.indexOf('Template.removeFavoriteButton.events'), src.indexOf('Template.favoriteLinkRow.onCreated')))(
+  Function('Template', 'window', 'Meteor', 'TAPi18n', src.slice(src.indexOf('Template.removeFavoriteButton.events'), src.length))(
     { removeFavoriteButton: { events: map => { handler = map['click .js-remove-favorite']; } } },
     { confirm: () => confirmed }, { callAsync: (...args) => calls.push(args) }, { __: key => key });
   const event = { preventDefault() {}, stopPropagation() {} };
@@ -162,7 +171,7 @@ test('only site admins can enable URL favorites and disabling hides saved links'
     }, value => assert.equal(typeof value, 'boolean'));
   const client = read('client/lib/favoriteUrls.js').replace(/^import .*$/gm, '').replaceAll('export function', 'function');
   const profile = { favoriteUrls: [{ title: 'Home', url: 'https://home/' }] };
-  const links = Function('ReactiveCache', 'favoriteUrl', client + 'return favoriteUrls')({
+  const links = Function('ReactiveCache', 'favoriteUrl', client.slice(0, client.indexOf('const ready =')) + 'return favoriteUrls')({
     getCurrentSetting: () => settings, getCurrentUser: () => ({ profile }),
   }, favoriteUrl);
   assert.deepEqual(links(), []);
@@ -176,15 +185,16 @@ test('only site admins can enable URL favorites and disabling hides saved links'
 });
 
 test('the menu saves a named URL and opens it in the shared popup', async () => {
-  const header = read('client/components/main/header.js');
-  const source = read('client/lib/favoriteUrls.js');
-  let events, opened;
+  const source = read('client/features/favoriteBookmarks.js');
+  const events = {};
+  let opened;
   const calls = [];
-  const open = source.slice(source.indexOf('function openFavoriteUrl'), source.indexOf('export function favoriteLinks'));
+  const open = source.slice(source.indexOf('function openFavoriteUrl'), source.indexOf('function favoriteLinks'));
   let enabled = false;
   Function('Template', 'Meteor', 'favoriteUrl', 'Popup', 'favoriteUrlsEnabled',
-    open + header.slice(header.indexOf('Template.starredBoardsPopup.events({')))(
-    { starredBoardsPopup: { events: map => { events = map; } } },
+    open + source.slice(source.indexOf('Template.favoriteUrlForm.events({'), source.indexOf('Template.favoriteBookmarkTools.events({')))(
+    { favoriteUrlForm: { events: map => Object.assign(events, map) },
+      favoriteMenuLinks: { events: map => Object.assign(events, map) } },
     { callAsync: (...args) => calls.push(args) }, favoriteUrl,
     { open: (name, options) => () => { opened = [name, options.dataContext]; } }, () => enabled);
   const form = {
@@ -207,18 +217,19 @@ test('the menu saves a named URL and opens it in the shared popup', async () => 
 
 test('only enabled instances render file controls and the bookmark editor', async () => {
   const jade = read('client/components/main/starredItems.jade');
-  const controls = jade.slice(jade.indexOf('      if favoriteUrlsEnabled'), jade.indexOf('      if favoriteLinks.length'));
+  const controls = read('client/components/main/favoriteBookmarks.jade');
+  assert.match(jade, /if favoriteToolsReady\s+\+favoriteBookmarkTools/);
   for (const name of ['js-import-bookmarks', 'js-bookmark-file', 'js-export-bookmarks', 'js-add-bookmark-folder']) {
     assert.ok(controls.includes(name));
   }
-  assert.match(jade, /if favoriteUrlsEnabled\s+\.js-favorite-links\s+\+favoriteBranch/);
-  assert.match(jade, /else\s+each favoriteLinks\s+\.favorite-row[\s\S]*href=url/);
-  const src = read('client/components/main/starredItems.js');
+  assert.match(controls, /if favoriteLinks.length\s+.*\n\s+\.js-favorite-links\s+\+favoriteBranch/);
+  assert.match(jade, /else if currentUser.starredPages.length[\s\S]*each currentUser.starredPages\s+\.favorite-row[\s\S]*href=url/);
+  const src = read('client/features/favoriteBookmarks.js');
   const calls = [];
   let handlers;
   Function('Template', 'Meteor', 'favoriteUrlsEnabled',
-    src.slice(src.indexOf('Template.starredItems.events({'), src.indexOf("  'click .js-open-favorite-url'")) + '});')(
-    { starredItems: { events: events => { handlers = events; } } },
+    src.slice(src.indexOf('Template.favoriteBookmarkTools.events({'), src.lastIndexOf("  'click .js-open-favorite-url'")) + '});')(
+    { favoriteBookmarkTools: { events: events => { handlers = events; } } },
     { callAsync: method => calls.push(method) }, () => false);
   handlers['click .js-import-bookmarks']();
   await handlers['change .js-bookmark-file']({ currentTarget: { files: [{}] } });
@@ -238,4 +249,51 @@ test('direct profile updates cannot write any bookmark collection', () => {
   }
   assert.ok(forbidden(['profile'], { $set: { profile: {} } }));
   assert.equal(forbidden(['profile'], { $set: { 'profile.fullname': 'Name' } }), false);
+});
+
+test('the optional bundle loads only on demand and a late response cannot reopen disabled tools', async () => {
+  const gate = read('client/lib/favoriteUrls.js');
+  const specifier = "import('../features/favoriteBookmarks.js')";
+  assert.ok(gate.includes(specifier));
+  const source = gate.replace(/^import .*$/gm, '').replaceAll('export function', 'function')
+    .replace(specifier, 'download()');
+  class ReactiveVar {
+    constructor(value) { this.value = value; }
+    get() { return this.value; }
+    set(value) { this.value = value; }
+  }
+  let setting, finish, downloads = 0;
+  const hooks = [];
+  const template = { autorun(fn) { hooks.push(fn); fn(); } };
+  const loader = Function('ReactiveCache', 'ReactiveVar', 'download',
+    source + 'return {loadFavoriteTools, favoriteToolsReady}')(
+    { getCurrentSetting: () => setting }, ReactiveVar, () => {
+      downloads++;
+      return new Promise(resolve => { finish = resolve; });
+    });
+  const switchTo = value => {
+    setting = { favoritesCustomUrlEnabled: value };
+    hooks.forEach(run => run());
+  };
+  loader.loadFavoriteTools.call(template);
+  switchTo(false);
+  assert.equal(downloads, 0);
+  switchTo(true);
+  loader.loadFavoriteTools.call(template);
+  assert.equal(downloads, 1);
+  assert.equal(loader.favoriteToolsReady(), false);
+  switchTo(false);
+  finish();
+  await Promise.resolve();
+  assert.equal(loader.favoriteToolsReady(), false);
+  switchTo(true);
+  assert.equal(loader.favoriteToolsReady(), true);
+  assert.equal(downloads, 1);
+  for (const file of ['header', 'starredItems']) {
+    const js = read('client/components/main/' + file + '.js');
+    assert.match(js, /onCreated\(loadFavoriteTools\)/);
+    assert.doesNotMatch(js, /bookmarkHtml|bookmarkTree|readBookmarks|writeBookmarks|importBookmarks|exportBookmarks/);
+  }
+  assert.doesNotMatch(read('client/imports.js') + read('client/features/main.js'), /favoriteBookmarks/);
+  assert.match(read('client/features/favoriteBookmarks.js'), /change .js-bookmark-file[\s\S]*?import\('.*bookmarkHtml.js'\)/);
 });
