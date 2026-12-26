@@ -5,6 +5,7 @@ import { boardViewMenuEntries } from '/models/lib/boardViewSettings';
 // cross-window messages or extra board credentials.
 const frame = typeof window !== 'undefined' && window.frameElement;
 const wall = frame?.classList?.contains('room-screen') ? frame : null;
+if (wall) document.documentElement.classList.add('room-wall-document');
 const override = new ReactiveVar(wall?.dataset.view);
 const destination = new ReactiveVar(null);
 export function enterRoom(id) { destination.set(id); }

@@ -144,3 +144,47 @@ test('3D can be disabled site-wide or with a feature profile', { tag: '@site-wid
     db.updateOne('settings', { _id: saved._id }, { $set, $unset });
   }
 });
+
+test('wall controls work at projected coordinates and the fourth wall shows Chat', async ({ boardPage: page }) => {
+  await selectBoardView(page, '.js-open-3d-view');
+  const screen = page.locator('.is-front .room-screen');
+  const wall = screen.contentFrame();
+  await expect(wall.locator('.js-minicard').first()).toBeVisible();
+  await expect(page.locator('[data-wall="3"] .room-screen')).toHaveAttribute('data-view', 'board-view-chat');
+  await expect(page.frameLocator('[data-wall="3"] .room-screen').locator('.chat-view')).toBeAttached();
+  // A short lane can put the height grip at exactly the same Y as a card.
+  const lane = wall.locator('.js-swimlane').first();
+  const grip = lane.locator('.js-swimlane-resize-handle');
+  await expect(grip).toBeVisible();
+  const offset = await lane.evaluate(el => {
+    const card = el.querySelector('.js-minicard').getBoundingClientRect();
+    const handle = el.querySelector('.js-swimlane-resize-handle').getBoundingClientRect();
+    const delta = card.y + card.height / 2 - handle.y - handle.height / 2;
+    const height = (parseFloat(getComputedStyle(el).height) + delta) + 'px';
+    for (const prop of ['height', 'min-height', 'max-height']) {
+      el.style.setProperty(prop, height, 'important');
+    }
+    const grip = el.querySelector('.js-swimlane-resize-handle').getBoundingClientRect();
+    return Math.abs(card.y + card.height / 2 - grip.y - grip.height / 2);
+  });
+  expect(offset).toBeLessThan(2);
+  // Click where the control is painted on the unexpanded, front-facing wall.
+  const [x, y] = await wall.locator('.js-minicard').first().evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return [(r.x + r.width / 2) / innerWidth, (r.y + r.height / 2) / innerHeight];
+  });
+  const box = await screen.boundingBox();
+  await page.mouse.click(box.x + x * box.width, box.y + y * box.height);
+  await expect(wall.locator('.js-card-details').first()).toBeVisible();
+});
+
+test('wall controls allow adding cards from the list menu', async ({ boardPage: page }) => {
+  await selectBoardView(page, '.js-open-3d-view');
+  const wall = page.frameLocator('.is-front .room-screen');
+  await wall.locator('.js-open-list-menu').first().click();
+  await expect(wall.locator('.js-pop-over')).toBeVisible();
+  await wall.locator('.js-pop-over .js-add-card.list-header-plus-bottom').click();
+  await wall.locator('.js-inlined-form textarea.js-card-title').first().fill('Added from the wall');
+  await wall.locator('.js-inlined-form button[type=submit]').first().click();
+  await expect(wall.locator('.js-minicard').filter({ hasText: 'Added from the wall' })).toBeVisible();
+});

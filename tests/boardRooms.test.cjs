@@ -23,9 +23,12 @@ test('movement is relative to the facing wall and bounded on both axes', () => {
   assert.equal(step(step(p, 'ArrowRight'), 'ArrowDown').x, LIMIT - 85);
 });
 test('wall defaults, saved choices and unavailable views never nest another room', () => {
-  const views = ['swimlanes', 'cal', 'gantt', 'table', '3d'].map(name => ({ view: 'board-view-' + name }));
+  const views = ['swimlanes', 'cal', 'gantt', 'chat', 'table', '3d'].map(name => ({ view: 'board-view-' + name }));
   assert.deepEqual(wallChoices(views).map(w => w.view), views.slice(0, 4).map(v => v.view));
-  const walls = wallChoices(views.slice(2), ['board-view-table', 'board-view-cal', 'board-view-3d']);
+  assert.equal(wallChoices(views, [null, null, null, 'board-view-table'])[3].view, 'board-view-table');
+  const noChat = views.filter(v => v.view !== 'board-view-chat');
+  assert.equal(wallChoices([{ view: 'board-view-lists' }, ...noChat])[3].view, 'board-view-table');
+  const walls = wallChoices(noChat.slice(2), ['board-view-table', 'board-view-cal', 'board-view-3d']);
   assert.equal(walls[0].view, 'board-view-table');
   assert.ok(walls.every(w => ['board-view-table', 'board-view-gantt'].includes(w.view)));
   assert.ok(wallChoices(views.slice(-1)).every(w => !w.view));

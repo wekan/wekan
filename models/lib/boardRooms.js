@@ -38,8 +38,9 @@ function building(profile, boards, remaining) {
 
 function wallChoices(views, saved = []) {
   const options = views.filter(v => v.view !== 'board-view-3d');
-  const defaults = ['swimlanes', 'cal', 'gantt', 'table'].map(v => 'board-view-' + v);
+  const defaults = ['swimlanes', 'cal', 'gantt', 'chat'].map(v => 'board-view-' + v);
   const available = key => options.some(o => o.view === key);
+  if (!available('board-view-chat')) defaults[3] = 'board-view-table';
   const used = new Set();
   return defaults.map((key, index) => {
     const view = available(saved[index]) ? saved[index] : available(key) ? key :

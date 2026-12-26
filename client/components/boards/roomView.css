@@ -55,8 +55,8 @@
 .room-stage select { width: 350px; font-size: 21px; }
 .room-trim button { font-size: 22px; }
 .room-screen {
-  display: block; width: 1300px; height: 670px; border: 0; background: #fff;
-  transform: scale(.8); transform-origin: top left;
+  /* Let the room projection handle scaling once, including pointer targets. */
+  display: block; width: 100%; height: 536px; border: 0; background: #fff;
 }
 .room-stage .room-preview {
   width: 100%; height: 535px; background: #146070; font-size: 28px; overflow: hidden;
