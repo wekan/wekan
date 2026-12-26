@@ -101,7 +101,7 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** Administrators can let members save **website links** in
-Favorites. Members can open sites in browser windows, organize
+Favorites. Members can preview sites in WeKan, organize
 bookmarks in **nested folders** and exchange browser bookmark files.
 These tools load only when enabled and opened. **Search** stays visible
 in Favorites and Starred Items. Long menus fill the screen with bookmark
@@ -159,8 +159,8 @@ The menu and Starred page load optional controls only when enabled. The
 HTML reader loads when a member chooses a file. The server loads its file
 handlers after checking access.
 
-Tests cover a setting change during loading. The original sandboxed
-preview has since been replaced by a separate browser window.
+Tests cover a setting change during loading. Website previews run in
+a sandbox inside the popup.
 
 </details>
 
@@ -250,8 +250,8 @@ tests cover tree lines while scrolling and deletion across nested folders.
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/0768e9d87b">Open a selected bookmark from the link icon on Starred Items</a>. Thanks to xet7.</summary>
 
-The link opens a WeKan page directly or a custom URL in a separate
-browser window. Browser tests cover both actions.
+The link opens a WeKan page directly or a custom URL in the WeKan
+popup. Browser tests cover both actions.
 
 </details>
 
@@ -290,14 +290,15 @@ and without the bookmark import controls.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/aef41fb290">Open bookmarked websites in a separate browser window</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/3b36255ce6">Run JavaScript in isolated website previews inside WeKan</a>. Thanks to xet7.</summary>
 
-Sites can run JavaScript and use their own sign-in cookies even if they
-block embedding. The browser opens them without a reference to the WeKan
-window or a referring address. Browser settings may open a tab instead.
+The movable preview replaces the <a href="https://github.com/wekan/wekan/commit/aef41fb290">separate browser window</a>.
+Use the link above the preview if the site blocks embedding or requires
+a separate tab to sign in.
 
-Tests cover both bookmark entry points, JavaScript execution, cookie
-persistence and the absence of an opener and referrer.
+WeKan filters window messages from opaque origins before application
+handlers run. Browser tests check script execution, parent page isolation,
+messages from the preview and nested frames, and local message delivery.
 
 </details>
 
