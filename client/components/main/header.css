@@ -521,6 +521,22 @@ body.mobile-mode #header-quick-access .allBoards {
 #header-quick-access[data-header-icons-collapsed="true"] .js-header-collapsible-icon {
   display: none !important;
 }
+/* Keep Home and the account controls together on a folded board.
+   The account link keeps its accessible name and its avatar. */
+#header-quick-access[data-board-page="true"][data-header-icons-collapsed="true"] .header-logo,
+#header-quick-access[data-board-page="true"][data-header-icons-collapsed="true"] .js-toggle-fullscreen,
+#header-quick-access[data-board-page="true"][data-header-icons-collapsed="true"] .header-account-name {
+  display: none !important;
+}
+/* Keep the page heading available to screen readers and reveal the rename
+   button if a keyboard user focuses it. */
+#header-quick-access[data-board-page="true"][data-header-icons-collapsed="true"] .header-page-title:not(:focus-within) {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
 #header-quick-access #header-user-bar,
 #header-quick-access #header-new-board-icon,
 #header-quick-access ul li {

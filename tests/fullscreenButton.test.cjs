@@ -87,16 +87,17 @@ test('the button is drawn only where supported, beside the logo, with the existi
   const block = jade.slice(jade.indexOf('if fullscreenSupported'));
   assert.match(block, /^if fullscreenSupported\n\s+a\.board-header-btn\.js-toggle-fullscreen\(href="#" role="button" title="\{\{#if isFullscreen\}\}\{\{_ 'minimize-window'\}\}\{\{else\}\}\{\{_ 'maximize-window'\}\}\{\{\/if\}\}" aria-label="\{\{#if isFullscreen\}\}\{\{_ 'minimize-window'\}\}\{\{else\}\}\{\{_ 'maximize-window'\}\}\{\{\/if\}\}" aria-pressed=/);
   assert.match(block, /i\.fa\.fa-compress[\s\S]{0,60}i\.fa\.fa-expand/);
-  // After the logo, before the first collapsible icon, so hiding the icons keeps it.
+  // The board-specific compact layout hides this button separately.
   assert.ok(jade.indexOf('div.header-logo') < jade.indexOf('js-toggle-fullscreen'), 'after the logo');
   assert.ok(jade.indexOf('js-toggle-fullscreen') < jade.indexOf('.mobile-mode-toggle.js-header-collapsible-icon'), 'before the collapsible icons');
-  assert.doesNotMatch(block.split('\n').slice(0, 2).join('\n'), /js-header-collapsible-icon/, 'not itself collapsible');
+  assert.doesNotMatch(block.split('\n').slice(0, 2).join('\n'), /js-header-collapsible-icon/, 'outside the shared icon group');
   // No new translation: the label is the key the popups already use.
   assert.doesNotMatch(jade, /_ 'fullscreen|_ 'full-screen/);
   const en = JSON.parse(read('imports/i18n/data/en.i18n.json'));
   assert.equal(en['maximize-window'], 'Maximize');
   assert.equal(en['minimize-window'], 'Minimize', 'the label while in full screen is the existing Minimize');
-  assert.ok(!Object.keys(en).some(k => /full-?screen/i.test(k)), 'no full screen key was added');
+  assert.ok(!Object.keys(en).some(k => !k.startsWith('wekan-fi-') && /full-?screen/i.test(k)),
+    'the app reuses its labels independently of website translations');
 });
 
 test('the header follows the browser\'s own events, in both spellings, and lets them go', () => {

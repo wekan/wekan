@@ -66,3 +66,24 @@ test('negative: no button where the page may not use full screen (iPhone, an ifr
   // The rest of the bar is there.
   await expect(page.locator('#header-quick-access .header-logo').first()).toBeVisible();
 });
+
+test('folding the board header keeps the avatar and sidebar menu on the Home row', async ({ boardPage: page }) => {
+  const bar = page.locator('#header-quick-access');
+  const fold = bar.locator('.js-toggle-header-icons-collapsed');
+  const extras = ['.header-logo', '.js-toggle-fullscreen', '.header-page-title', '.header-account-name'];
+  for (const selector of extras) await expect(bar.locator(selector)).toBeVisible();
+  await fold.click();
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  for (const selector of extras) await expect(bar.locator(selector)).toBeHidden();
+  for (const width of [320, 375, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(async () => {
+      const boxes = await Promise.all(['.header-home-link', '.header-user-bar-avatar', '.js-toggle-page-sidebar']
+        .map(selector => bar.locator(selector).boundingBox()));
+      return boxes.every(box => box && box.x >= 0 && box.x + box.width <= width) &&
+        Math.max(...boxes.map(box => box.y)) < Math.min(...boxes.map(box => box.y + box.height));
+    }).toBe(true);
+  }
+  await fold.click();
+  for (const selector of extras) await expect(bar.locator(selector)).toBeVisible();
+});

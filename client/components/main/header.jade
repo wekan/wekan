@@ -8,7 +8,7 @@ template(name="header")
     //- nodragscroll hands dragging on this bar to client/lib/headerDragscroll.js,
     //- which forwards it to whatever actually scrolls. Without it the page-level
     //- dragscroll on the body element would scroll the page at the same time.
-    #header-quick-access.nodragscroll(class="{{themeColorClass}}" data-header-icons-collapsed="{{headerIconsCollapsed}}" role="navigation" aria-label="{{_ 'all-boards'}}")
+    #header-quick-access.nodragscroll(class="{{themeColorClass}}" data-header-icons-collapsed="{{headerIconsCollapsed}}" data-board-page="{{isBoardPage}}" role="navigation" aria-label="{{_ 'all-boards'}}")
       //- Home icon - always at left side of logo. The house is the link to All
         Boards; the TEXT beside it is the page you are on, which on a board is
         the board's title. It used to say "All Boards" on every page, so the one
@@ -76,8 +76,8 @@ template(name="header")
       //- Full screen, to the right of the logo (iPad Safari, desktop and Android
         browsers). Only drawn where the browser has the Fullscreen API and the page
         may use it: not on iPhone, not in an iframe without allowfullscreen. The
-        label is the existing "Maximize" one. It stays before the first
-        .js-header-collapsible-icon, so "hide the icons" does not hide it.
+        label is the existing "Maximize" one. On a board the compact header hides
+        this button together with the logo.
         models/lib/fullscreen.js
       if fullscreenSupported
         a.board-header-btn.js-toggle-fullscreen(href="#" role="button" title="{{#if isFullscreen}}{{_ 'minimize-window'}}{{else}}{{_ 'maximize-window'}}{{/if}}" aria-label="{{#if isFullscreen}}{{_ 'minimize-window'}}{{else}}{{_ 'maximize-window'}}{{/if}}" aria-pressed="{{#if isFullscreen}}true{{else}}false{{/if}}")
