@@ -245,7 +245,8 @@ now follows the <a href="https://github.com/wekan/wekan/commit/e3bfab4b9a">green
 on <a href="https://github.com/wekan/wekan/commit/8228522ba9">each wall and the elevator button</a>.
 The wall number comes first and updates as you turn.
 The <a href="https://github.com/wekan/wekan/commit/c5a55a0bb5">clock above the door</a>
-shows the weekday, date and time in your chosen format. The board
+shows the <a href="https://github.com/wekan/wekan/commit/6a452fd5b7">board header logo above the weekday</a>,
+with the date and time in your chosen format. The board
 extends to the left and down to the bottom of the door.
 
 </details>
