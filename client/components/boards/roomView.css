@@ -230,6 +230,7 @@
   background: #102333; color: white; text-align: center; overflow-wrap: anywhere;
   font: 600 32px/1.35 system-ui, sans-serif; font-variant-numeric: tabular-nums;
 }
+.room-clock .room-brand-logo { width: 100%; height: 56px; }
 .room-clock strong { display: block; color: inherit; font-size: 27px; }
 .room-exit[data-door=right] { right: 26px; }
 .room-leaf {
@@ -321,7 +322,7 @@
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
   color: white; text-shadow: 0 2px 6px #102333;
 }
-.hall-logo {
+.room-brand-logo {
   display: block; width: 360px; height: 96px; margin: 0 auto 12px;
   object-fit: contain; filter: drop-shadow(0 3px 5px #10233399);
 }

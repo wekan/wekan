@@ -122,13 +122,16 @@ template(name="roomView")
                 each rooms
                   button.room-door(type="button" aria-current="{{isCurrentRoom}}") {{title}}
 
+template(name="roomBrandLogo")
+  unless currentSetting.hideLogo
+    if currentSetting.customTopLeftCornerLogoImageUrl
+      img.room-brand-logo(src=currentSetting.customTopLeftCornerLogoImageUrl alt=productName)
+    else
+      img.room-brand-logo(src="{{pathFor '/logo-header.png'}}" alt=productName)
+
 template(name="roomElevatorWall")
   .hall-end(data-end=end)
-    unless currentSetting.hideLogo
-      if currentSetting.customTopLeftCornerLogoImageUrl
-        img.hall-logo(src=currentSetting.customTopLeftCornerLogoImageUrl alt=productName)
-      else
-        img.hall-logo(src="{{pathFor '/logo-header.png'}}" alt=productName)
+    +roomBrandLogo
     strong(title=title dir="auto") {{title}}
     +roomElevator(letter="A")
     +roomElevator(letter="B")
@@ -141,6 +144,7 @@ template(name="roomElevator")
 
 template(name="roomClock")
   .room-clock
+    +roomBrandLogo
     with clock
       time(datetime=iso)
         strong {{weekday}}

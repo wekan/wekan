@@ -156,7 +156,7 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
   } finally { db.cleanup({ boardIds: [other.boardId, extra.boardId] }); }
 });
 
-test('both corridor ends follow the board header logo above the workspace', { tag: '@site-wide' }, async ({ page, user, board }) => {
+test('the room clock and both corridor ends follow the board header logo', { tag: '@site-wide' }, async ({ page, user, board }) => {
   const saved = db.findOne('settings', {});
   const selector = { _id: saved._id };
   try {
@@ -164,13 +164,20 @@ test('both corridor ends follow the board header logo above the workspace', { ta
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
     await selectBoardView(page, '.js-open-3d-view');
-    await page.locator('.room-exit').click();
-    const logos = page.locator('.hall-end .hall-logo');
+    const logos = page.locator('.room-brand-logo');
     const header = page.locator('#header-quick-access .header-logo img, #header-quick-access img.header-logo');
     const checkLogos = async expected => {
       await expect(header).toHaveAttribute('src', expected);
-      await expect(logos).toHaveCount(2);
       const src = await header.getAttribute('src');
+      await expect(logos).toHaveCount(1);
+      const clockLogo = page.locator('.room-clock .room-brand-logo');
+      await expect(clockLogo).toHaveAttribute('src', src);
+      await clockLogo.evaluate(img => img.decode());
+      const box = await clockLogo.boundingBox();
+      const weekday = await page.locator('.room-clock strong').boundingBox();
+      expect(box.y + box.height).toBeLessThan(weekday.y);
+      await page.locator('.room-exit').click();
+      await expect(logos).toHaveCount(2);
       for (const logo of await logos.all()) {
         await expect(logo).toHaveAttribute('src', src);
         await logo.evaluate(img => img.decode());
@@ -178,15 +185,19 @@ test('both corridor ends follow the board header logo above the workspace', { ta
     };
     await checkLogos(/\/logo-header\.png$/);
     const front = page.locator('.hall-end[data-end=front]');
-    const logo = await front.locator('.hall-logo').boundingBox();
+    const logo = await front.locator('.room-brand-logo').boundingBox();
     const workspace = await front.locator('strong').boundingBox();
     expect(logo.y + logo.height).toBeLessThan(workspace.y);
+    await page.locator('.room-home').click();
     const custom = '/android-chrome-192x192.png';
     db.updateOne('settings', selector, { $set: { customTopLeftCornerLogoImageUrl: custom } });
     await checkLogos(custom);
     db.updateOne('settings', selector, { $set: { hideLogo: true } });
     await expect(logos).toHaveCount(0);
     await expect(front.locator('strong')).toBeVisible();
+    await page.locator('.room-home').click();
+    await expect(page.locator('.room-clock strong')).toBeVisible();
+    await expect(logos).toHaveCount(0);
   } finally {
     const $set = {}, $unset = {};
     for (const key of ['hideLogo', 'customTopLeftCornerLogoImageUrl']) {

@@ -316,7 +316,7 @@ function currentRoomName() {
   return instance().hallFloorId.get() !== null ? null : board()?.title;
 }
 
-Template.roomElevatorWall.helpers({
+Template.roomBrandLogo.helpers({
   productName() {
     return productNameOrDefault(ReactiveCache.getCurrentSetting()?.productName);
   },
