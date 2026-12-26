@@ -116,6 +116,17 @@ test('folders and links can cross levels but cannot form cycles or nest in a lin
   assert.equal(removeNode(first, 'f2')[0].children[2].id, '/boards');
 });
 
+test('Starred Items puts row actions directly after Edit and before each name', () => {
+  const jade = fs.readFileSync(path.join(__dirname, '../client/components/main/favoriteBookmarks.jade'), 'utf8');
+  const row = jade.slice(jade.indexOf('template(name="favoriteLinkRow")'));
+  const actions = row.match(/^ +(?:button\.js-[\w-]+|\+removeFavoriteButton|a\.[\w.-]+)/gm).map(line => line.trim());
+  assert.deepEqual(actions.slice(actions.indexOf('button.js-edit-favorite')), [
+    'button.js-edit-favorite', 'button.js-add-bookmark-folder', 'button.js-remove-folder',
+    'a.js-toggle-bookmark-folder', '+removeFavoriteButton', 'a.my-attachments-card-title.js-open-favorite-url',
+    '+removeFavoriteButton', 'a.my-attachments-card-title',
+  ]);
+});
+
 test('drag handles gate the actual page handlers and the workspace drop zones show the destination', () => {
   const read = file => fs.readFileSync(path.join(__dirname, '../client/components/main', file), 'utf8');
   const jade = read('favoriteBookmarks.jade');

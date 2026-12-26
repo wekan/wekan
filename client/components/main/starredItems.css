@@ -9,11 +9,13 @@
 }
 .favorite-row > .js-remove-favorite {
   margin: 0;
-  margin-inline-start: auto;
   flex: none;
   padding: 8px;
   background: transparent;
   color: inherit;
+}
+.favorite-row > .js-remove-favorite:last-child {
+  margin-inline-start: auto;
 }
 .js-bookmark-viewport {
   overflow: auto;

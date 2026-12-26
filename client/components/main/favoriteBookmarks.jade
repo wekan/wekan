@@ -85,20 +85,20 @@ template(name="favoriteLinkRow")
       button.js-edit-favorite(type="button" title="{{_ 'edit'}}" aria-label="{{_ 'edit'}} {{displayName}}")
         i.fa.fa-pencil(aria-hidden="true")
       if name
-        a.js-toggle-bookmark-folder(href="#" draggable="false" aria-expanded="{{expanded}}")
-          i.fa.fa-folder-open
-          |  {{name}}
         button.js-add-bookmark-folder(type="button" title="{{_ 'add'}} {{_ 'webdav-folder'}}" aria-label="{{_ 'add'}} {{_ 'webdav-folder'}}")
           i.fa.fa-plus(aria-hidden="true")
         button.js-remove-folder(type="button" title="{{_ 'delete'}}" aria-label="{{_ 'delete'}} {{name}}")
           i.fa.fa-times(aria-hidden="true")
+        a.js-toggle-bookmark-folder(href="#" draggable="false" aria-expanded="{{expanded}}")
+          i.fa.fa-folder-open
+          |  {{name}}
       else if external
+        +removeFavoriteButton(kind="url" value=url title=title)
         a.my-attachments-card-title.js-open-favorite-url(href=url title=url draggable="false")
           i.fa.fa-server
           = title
-        +removeFavoriteButton(kind="url" value=url title=title)
       else
+        +removeFavoriteButton(kind="page" value=url title=title)
         a.my-attachments-card-title(href=url title=url draggable="false")
           i.fa.fa-star
           = title
-        +removeFavoriteButton(kind="page" value=url title=title)

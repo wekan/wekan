@@ -44,14 +44,11 @@
   cursor: grab;
 }
 .js-favorite-link > button {
+  flex: none;
   margin: 0;
   background: transparent;
   color: inherit;
   padding: 8px;
-}
-.js-favorite-link > .js-remove-favorite,
-.js-favorite-link > .js-add-bookmark-folder {
-  margin-inline-start: auto;
 }
 .js-favorite-link[data-drop='before'] {
   box-shadow: inset 0 3px var(--theme-accent, #3074ad);
