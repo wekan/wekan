@@ -38,14 +38,16 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(page).toHaveURL(new RegExp(other.boardId));
     await expect(page.locator('.is-front .room-trim strong')).toHaveText('Ylä');
     await expect(page.locator('.room-speech input')).toHaveValue('');
-    await expect(page.locator('.room-nav .room-door')).toHaveText(['Ylä']);
+    await expect(page.locator('.room-nav .room-lift')).toContainText('Yläkerta');
+    await expect(page.locator('.room-nav .room-door')).toHaveCount(0);
     await expect(frame.locator('.js-minicard').first()).toContainText('Upper card');
     await page.locator('.room-shaft[data-lift="A"]').click();
     await expect(page.locator('.room-floor[aria-current="true"]')).toContainText('Yläkerta');
     await expect(doors).toHaveText(['Ala', 'Ylä']);
     await doors.first().click();
     await expect(page).toHaveURL(new RegExp(board.boardId));
-    await expect(page.locator('.room-nav .room-door')).toHaveText(['Ala']);
+    await expect(page.locator('.room-nav .room-lift')).toContainText('Alakerta');
+    await expect(page.locator('.room-nav .room-door')).toHaveCount(0);
     await expect(page.locator('.is-front .room-trim strong')).toHaveText('Ala');
     await expect(frame.locator('.js-minicard').first()).toContainText('Alpha Card');
   } finally { db.cleanup({ boardIds: [other.boardId] }); }
