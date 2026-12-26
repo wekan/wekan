@@ -74,6 +74,7 @@
   padding-block: 6px;
 }
 .starred-items-page .bookmark-search {
+  background: var(--wekan-surface-muted);
   padding-block: 0;
   margin: 0;
 }

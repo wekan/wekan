@@ -36,6 +36,8 @@ test('search beyond the first window and exchange personal bookmark HTML', async
     await expect(viewport.getByText('Page 60', { exact: true })).toBeInViewport();
     await expect(search).toBeInViewport();
     await expect(search.locator('..')).toHaveCSS('position', 'sticky');
+    const pageBackground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await expect(search.locator('..')).toHaveCSS('background-color', pageBackground);
     await search.fill('/test/0');
     await search.press('Enter');
     await expect(viewport).toHaveText(/Page 0/);
@@ -45,6 +47,7 @@ test('search beyond the first window and exchange personal bookmark HTML', async
     await expect(page.locator('.js-import-bookmarks')).toBeVisible();
     await checkBottom();
     const field = await search.boundingBox();
+    await expect(page.locator('.favorite-file-actions')).toHaveCSS('background-color', pageBackground);
     const toolbar = await search.locator('..').boundingBox();
     expect(toolbar.height).toBeLessThanOrEqual(field.height + 2);
     for (const button of await page.locator('.favorite-file-actions button').all()) {
