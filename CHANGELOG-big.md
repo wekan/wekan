@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.00 2026-12-26 WeKan ® release
 
 **In short:** Full and continuous backups work with the updated MongoDB
 Node.js driver. Database migration keeps the source driver's handling of

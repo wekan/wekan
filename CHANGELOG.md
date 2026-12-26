@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.00 2026-12-26 WeKan ® release
 
 Full and continuous backups work with the updated MongoDB
 Node.js driver. Database migration keeps the source driver's handling of
 document types when copying records to the destination.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.00](CHANGELOG-big.md#v1400-2026-12-26-wekan--release)
 
 # v13.99 2026-12-26 WeKan ® release
 
@@ -46,13 +46,3 @@ After an interrupted start, you can retry or choose another board view.
 now run once in the first minute after the clocks move forward.
 
 [All changes in v13.96](CHANGELOG-big.md#v1396-2026-12-26-wekan--release)
-
-# v13.95 2026-12-26 WeKan ® release
-
-Scheduled **board actions** now run once per trigger, and
-recurring cards produce copies with recurrence turned off. Background
-jobs process cards in batches and skip unusually large creation runs.
-The **3D board view** loads one live wall at a time and offers a retry
-or another view after repeated reloads.
-
-[All changes in v13.95](CHANGELOG-big.md#v1395-2026-12-26-wekan--release)
