@@ -103,9 +103,9 @@ Which databases WeKan supports
 **In short:** Administrators can let members save **website links** in
 Favorites. Members can preview sites in an isolated popup, organize
 bookmarks in **nested folders** and exchange browser bookmark files.
-These tools load only when enabled and opened. **Search** finds saved
-pages by name or address. Internal page stars now load as you scroll
-and the 50-page limit is gone.
+These tools load only when enabled and opened. **Search** stays visible
+in Favorites and Starred Items. Long menus fill the screen with bookmark
+columns. Internal page stars load as you scroll without the 50-page limit.
 
 This release adds the following new features:
 
@@ -186,6 +186,19 @@ saved fields and streams it to the browser.
 
 Admin Panel → Features explains the switch. Tests cover 10,000 imported
 links, user isolation, search, folder order and blocked downloads.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/af79c7a2ef">Keep Search visible and expand long Favorites menus into columns</a>. Thanks to xet7.</summary>
+
+Search stays at the top while you scroll through Favorites or Starred
+Items. Enter part of a name or address and press Enter to find bookmarks
+even inside closed folders.
+
+Short menus fit their contents. When the menu overflows, it fills the
+screen and uses as many columns as fit. The browser requests rows as you
+scroll or resize. Chromium and WebKit tests cover both sizes and search.
 
 </details>
 
