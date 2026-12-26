@@ -260,8 +260,16 @@ popup. Browser tests cover both actions.
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/9712930cfb">Move the selected bookmark link to the left of the drag handle</a>. Thanks to xet7.</summary>
 
-Selecting a bookmark replaces its star or server icon with the link
-icon. Browser tests check its position beside the handle.
+Selecting a WeKan page replaces its star with a link icon. Browser
+tests check its position beside the handle.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a8e39c4f7b">Always show the link icon for website bookmarks on Starred Items</a>. Thanks to xet7.</summary>
+
+Click the link icon to open the website preview without selecting the
+row first. Browser tests cover both selected and unselected rows.
 
 </details>
 
