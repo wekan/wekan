@@ -17,7 +17,7 @@
 .favorite-row:not(.bookmark-selectable) > .js-remove-favorite:last-child {
   margin-inline-start: auto;
 }
-.js-bookmark-viewport {
+.js-bookmark-viewport.bookmark-tiles {
   overflow: auto;
   overflow-anchor: none;
   max-height: 55vh;
@@ -62,7 +62,8 @@
    groups, even where the shared mobile wrapper has a fixed height. */
 #content > .wrapper.starred-items-page {
   height: auto;
-  min-height: 100%;
+  padding-bottom: 0;
+  overflow-anchor: none;
   box-sizing: border-box;
 }
 .bookmark-search {

@@ -39,15 +39,16 @@ export function registerBookmarkWindow(template, load, tiles = false) {
   template.onRendered(function () {
     const box = this.find('.js-bookmark-viewport');
     const popup = this.data?.menu && box.closest('.pop-over');
-    const scroller = popup ? box.closest('.content-wrapper') : box;
-    const search = popup && popup.querySelector('.bookmark-search');
+    const page = box.closest('.starred-items-page');
+    const scroller = popup ? box.closest('.content-wrapper') : page ? page.closest('#content') : box;
+    const search = (popup || page)?.querySelector('.bookmark-search');
     let busy = false, requested, last;
     this.refresh = async (scroll = false) => {
       if (this.view.isDestroyed) return;
-      // The menu scrolls as one sheet, including the other starred groups and
-      // the form. Keep the header and search visible above the virtual grid.
+      // The page and popup scroll with the other starred groups. Only the
+      // tiles have their own scrollbar. Exclude the sticky search from the slice.
       const pinned = search?.offsetHeight || 0;
-      const y = popup ? scroller.getBoundingClientRect().top + pinned - box.getBoundingClientRect().top : box.scrollTop;
+      const y = scroller !== box ? scroller.getBoundingClientRect().top + pinned - box.getBoundingClientRect().top : box.scrollTop;
       const columns = popup ? Math.max(1, Math.floor(box.clientWidth / 280))
         : tiles ? Math.max(1, Math.min(10, Math.floor((box.clientWidth + 8) / 208))) : 1;
       const visible = Math.max(0, scroller.clientHeight - pinned + Math.min(y, 0));
@@ -97,10 +98,9 @@ export function registerBookmarkWindow(template, load, tiles = false) {
       });
     });
     this.observer.observe(box);
-    if (popup) {
-      this.observer.observe(scroller);
-      this.observer.observe(box.closest('.content'));
-    }
+    if (scroller !== box) this.observer.observe(scroller);
+    if (search) this.observer.observe(search);
+    if (popup) this.observer.observe(box.closest('.content'));
     const onScroll = () => this.refresh(true);
     scroller.addEventListener('scroll', onScroll, { passive: true });
     this.detach = () => scroller.removeEventListener('scroll', onScroll);

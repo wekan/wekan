@@ -19,8 +19,21 @@ test('search beyond the first window and exchange personal bookmark HTML', async
     await expect(viewport).toContainText('Page 0');
     await expect(viewport).not.toContainText('Page 60');
     await expect(page.locator('.js-import-bookmarks')).toHaveCount(0);
-    await viewport.evaluate(el => { el.scrollTop = el.scrollHeight; });
-    await expect(viewport).toContainText('Page 60');
+    const checkBottom = async () => {
+      await expect.poll(() => viewport.evaluate(el => {
+        const { left, width } = el.getBoundingClientRect();
+        const bottom = document.elementFromPoint(left + width / 2, window.innerHeight - 2);
+        return Boolean(bottom?.closest('.favorite-node'));
+      })).toBe(true);
+    };
+    const originalSize = page.viewportSize();
+    await checkBottom();
+    await page.setViewportSize({ width: 1280, height: 980 });
+    await checkBottom();
+    await page.setViewportSize(originalSize);
+    await checkBottom();
+    await page.locator('#content').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(viewport.getByText('Page 60', { exact: true })).toBeInViewport();
     await expect(search).toBeInViewport();
     await expect(search.locator('..')).toHaveCSS('position', 'sticky');
     await search.fill('/test/0');
@@ -30,6 +43,7 @@ test('search beyond the first window and exchange personal bookmark HTML', async
     await search.clear();
     await enable(true);
     await expect(page.locator('.js-import-bookmarks')).toBeVisible();
+    await checkBottom();
     const field = await search.boundingBox();
     const toolbar = await search.locator('..').boundingBox();
     expect(toolbar.height).toBeLessThanOrEqual(field.height + 2);
@@ -104,6 +118,8 @@ test('search beyond the first window and exchange personal bookmark HTML', async
     await navigateInApp(page, '/allboards/starred');
     const tiles = page.locator('.bookmark-tiles');
     await expect(tiles).toContainText('Page 0');
+    // Wait for the first measured grid after the initial single tile.
+    await expect(tiles.locator('.js-bookmark').nth(1)).toBeAttached();
     await tiles.evaluate(el => { el.scrollTop = el.scrollHeight; });
     await expect(tiles).toContainText('Page 60');
   } finally {

@@ -130,7 +130,7 @@ test('the viewport replaces its slice and resets the offset when the search chan
     calls.push([offset, limit, tpl.term]);
     return { total: 10000, rows: Array.from({ length: limit }, (_, i) => ({ id: offset + i })) };
   });
-  const box = { scrollTop: 0, clientHeight: 420, addEventListener() {} };
+  const box = { closest: () => null, scrollTop: 0, clientHeight: 420, addEventListener() {} };
   const instance = { view: {}, find: () => box, autorun(fn) { this.run = fn; } };
   hooks.create.call(instance);
   hooks.render.call(instance);
