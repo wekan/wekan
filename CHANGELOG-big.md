@@ -101,8 +101,9 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** Explore boards as **3D rooms** and work on a different
-view on each wall, including **Chat**. Walk through a door into the
-corridor or choose another board. Take an elevator between
+view on each wall, including **Chat**. Check the clock on the left or use
+the right-hand door to walk into the corridor. Turn in place to
+face another board. Take an elevator between
 workspaces and see other board members in the room. Send a temporary
 **speech bubble** above your avatar. **Notifications** stay readable
 across board themes.
@@ -227,6 +228,16 @@ The bottom row is floor 1 and the next row up is floor 2. Both
 elevators keep the workspace order from All Boards. The
 <a href="https://github.com/wekan/wekan/commit/23a9dc3394">workspace dialog</a>
 uses the same elevator icon as the doors and the message bar.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a5c328d623">Turn in 3D corridors and see the time in board rooms</a>. Thanks to xet7.</summary>
+
+Use the left and right arrows to turn in place. Walk forward to enter
+a room or click its door. Each board wall has one exit on the right.
+The display on the left shows the weekday, date and time using your
+language, calendar and date format.
 
 </details>
 
