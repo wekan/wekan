@@ -5,6 +5,8 @@ const root = path.resolve(__dirname, '..');
 const locale = code => JSON.parse(fs.readFileSync(path.join(root, 'imports/i18n/data/' + code + '.i18n.json'), 'utf8'));
 const tigre = locale('tig');
 const tigrinya = locale('ti');
+assert.equal(tigre['bookmarksPopup-title'], 'ምልክታት ክታብ');
+assert.notEqual(tigre['bookmarksPopup-title'], tigrinya['bookmarksPopup-title']);
 const reviewed = {
   "multi-selection-active": "ምዱዳት ንምምራጽ ሳጹናት ምልክት ጠውቕ",
   "no-boards-selected": "ዝመረጽካዮ ምዱድ የለን።",
@@ -16,7 +18,6 @@ const reviewed = {
   "board-public-info": "እዚ ምዱድ <strong>ህዝባዊ</strong> ክኸውን እዩ።",
   "boardChangeColorPopup-title": "ድሕረ ባይታ ምዱድ ቀይር",
   "board-view-multiboard-cal": "ዓውደ ኣዋርሕ (ኩሎም ምዱዳት)",
-  "bookmarksPopup-title": "ኮከብ ዝተገብረሎም ምዱዳት",
   "click-to-star": "ነዚ ምዱድ ኮከብ ንምግባር ጠውቕ።",
   "click-to-unstar": "ካብዚ ምዱድ ኮከብ ንምልዓል ጠውቕ።",
   "header-logo-title": "ናብ ገጽ ምዱዳትካ ተመለስ።",

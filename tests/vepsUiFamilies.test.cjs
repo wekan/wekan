@@ -127,7 +127,7 @@ const terms = {
   "rename-board": "Anda laudale uz’ nimi",
   "select-color": "Valiče muju",
   "select-board": "Valiče laud",
-  "starred-boards": "Tähtaižed laudad",
+  "starred-boards": "Kirjamerkid",
   "this-board": "nece laud",
   "this-card": "nece kart",
   "view-it": "Kacu sidä",

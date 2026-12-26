@@ -96,16 +96,52 @@ test('only the full page has removal controls, and cancellation leaves favorites
   assert.deepEqual(calls, [['removeFavorite', 'url', entry.value]]);
 });
 
-test('every locale preserves the favorite labels and placeholder inventory', () => {
+test('every locale preserves the bookmark labels and placeholder inventory', () => {
   const dir = 'imports/i18n/data/';
   const en = JSON.parse(read(dir + 'en.i18n.json'));
   const tokens = value => (value.match(/__\w+__|%(?:\d+\$)?[a-z]/gi) || []).sort();
   for (const file of fs.readdirSync(path.join(__dirname, '..', dir)).filter(f => f.endsWith('.i18n.json'))) {
     const data = JSON.parse(read(dir + file));
-    for (const key of ['favorite-embedding-note', 'bookmark-delete-folder-only', 'bookmark-delete-folder-tree', 'delete-all', 'import-bookmarks', 'export-bookmarks', 'favorite-custom-url', 'favorite-url-example', 'favorites-custom-url-setting', 'favorites-custom-url-desc']) {
+    const label = data['allboards.starred'];
+    const manage = data['see-all-starred-items'];
+    for (const key of ['bookmarksPopup-title', 'starred-pages', 'starred-boards']) {
+      assert.equal(data[key], label, file + ' ' + key);
+    }
+    const help = [
+      'help-all-boards-what-it-is-description',
+      'help-member-settings-what-it-is-description',
+      'help-bookmarks-how-it-works-description',
+    ];
+    for (const key of [...help, 'favorites-custom-url-setting']) {
+      assert.ok(data[key].includes(label), file + ' ' + key);
+    }
+    assert.ok(data['help-bookmarks-how-it-works-description'].includes(manage), file);
+    for (const key of [
+      ...help, 'allboards.starred', 'see-all-starred-items',
+      'favorite-embedding-note', 'bookmark-delete-folder-only',
+      'bookmark-delete-folder-tree', 'delete-all', 'import-bookmarks',
+      'export-bookmarks', 'favorite-custom-url', 'favorite-url-example',
+      'favorites-custom-url-setting', 'favorites-custom-url-desc',
+    ]) {
       assert.ok(data[key], file);
       assert.deepEqual(tokens(data[key]), tokens(en[key]), file);
     }
+  }
+});
+
+test('bookmark commands use localized browser terms and scripts', () => {
+  for (const [locale, title, manage] of [
+    ['fi', 'Kirjanmerkit', 'Hallitse kirjanmerkkejä'],
+    ['de', 'Lesezeichen', 'Lesezeichen verwalten'],
+    ['fr', 'Marque-pages', 'Organiser les marque-pages'],
+    ['ar', 'الإشارات المرجعية', 'إدارة الإشارات المرجعية'],
+    ['ja-HI', 'ぶっくまーく', 'ぶっくまーくを かんり'],
+    ['zh-Hans', '书签', '管理书签'],
+    ['zh-Hant', '書籤', '管理書籤'],
+  ]) {
+    const data = JSON.parse(read(`imports/i18n/data/${locale}.i18n.json`));
+    assert.equal(data['bookmarksPopup-title'], title, locale);
+    assert.equal(data['see-all-starred-items'], manage, locale);
   }
 });
 

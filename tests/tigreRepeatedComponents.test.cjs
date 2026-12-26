@@ -15,7 +15,7 @@ const reviewed = {
   "importDependenciesPopup-title": "ጽግዕተኛነታት አምጸአ",
   "trello-api-import": "ብመፍቲሕን tokenን API ብቐጥታ ካብ Trello አምጸአ",
   "import-source-heading": "ካብዚ አምጸአ፦",
-  "see-all-starred-items": "ክሎም ኮከብ ዝተገብረሎም ኣቕንዖት ርአ",
+  "see-all-starred-items": "ምልክታት ክታብ ኣዳርስ",
   "delete-all-notifications": "ክሎም ምልክታታት ደምስስ",
   "delete-duplicate-lists-confirm": "ርግጸኛ ዲኻ? እዚ ሓደ ስሜት ዘለዎምን ወረቀት ካርድ ዘይሓዙን ክሎም ተደጋገምቲ ዝርዝራት ክድምስስ እዩ።",
   "Node_memory_usage_rss": "ኣጠቓቕማ መዘክር Node፦ ቅያስ ነባሪ ስብስብ",

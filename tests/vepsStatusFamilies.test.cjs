@@ -8,7 +8,7 @@ const veps=read('ve-PP');
 const finnish=read('fi');
 const terms={
   "accept": "Ota",
-  "allboards.starred": "Tähtaižed",
+  "allboards.starred": "Kirjamerkid",
   "allboards.remaining": "Jäliž",
   "setSwimlaneHeightPopup-title": "Pane ujundšoidun korktuz’",
   "set-swimlane-height": "Pane ujundšoidun korktuz’",

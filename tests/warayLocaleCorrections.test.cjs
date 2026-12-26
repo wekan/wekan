@@ -1473,7 +1473,7 @@ test('Waray board controls replace Walloon prose while preserving source tokens'
   assert.match(waray['zoom-out'], /^Pagutiaya/);
   assert.match(waray['card-has-unread-comments'], /waray pa mabasa/);
   assert.match(waray['unstar-item'], /Kuhaa/);
-  assert.match(waray['see-all-starred-items'], /ngatanan/);
+  assert.equal(waray['see-all-starred-items'], 'Dumaraa an mga tigaman han pahina');
   for (const key of ['accounts-lockout-status', 'migration-progress-status']) assert.equal(waray[key], waray['status']);
   for (const prefix of ['myCardsViewChange', 'myCardsSortChange', 'dueCardsViewChange']) assert.equal(waray[prefix + '-title'], waray[prefix + 'Popup-title']);
   assert.equal(waray['checklist-reset-interval'], waray['checklistResetIntervalPopup-title']);
