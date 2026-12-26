@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Site administrators can review all duplicate card numbers,
+restore confirmed repairs from private backups and assign administrators
+to boards and templates that need one.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.00 2026-12-26 WeKan ® release
 
 Full and continuous backups work with the updated MongoDB

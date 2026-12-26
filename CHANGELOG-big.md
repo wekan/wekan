@@ -98,6 +98,26 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Site administrators can review all duplicate card numbers,
+restore confirmed repairs from private backups and assign administrators
+to boards and templates that need one.
+
+This release improves the Problems reports and repairs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3ea30de3c1">Review complete data health findings, recover repairs and assign missing board administrators</a>. Thanks to xet7 !</summary>
+
+The overall check streams findings into the ZIP, counts archived copies
+separately, runs a file audit and reports Node memory and error categories.
+Fix all can renumber open cards, convert broken links to ordinary cards,
+repair inconsistent fields and back up orphaned records before removal.
+Files that cannot be backed up stay in place. The new administrator table
+supports member avatars, user search and confirmed assignments by type.
+
+</details>
+
 # v14.00 2026-12-26 WeKan ® release
 
 **In short:** Full and continuous backups work with the updated MongoDB
