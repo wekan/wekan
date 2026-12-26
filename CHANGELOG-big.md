@@ -180,11 +180,13 @@ workspace. Selecting a board on another floor now opens that room.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/0ef40e1337">Remove board names from the 3D navigation bar</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/0ef40e1337">Remove the list of board buttons from the 3D navigation bar</a>. Thanks to xet7.</summary>
 
-The <a href="https://github.com/wekan/wekan/commit/d3cdec449b">↕ button</a>
-opens the elevator without showing the workspace name in the bar.
-Choose a board in either elevator.
+The <a href="https://github.com/wekan/wekan/commit/d3cdec449b">elevator button</a>
+beside the message field shows your workspace and
+<a href="https://github.com/wekan/wekan/commit/6a4ba63dd4">current board in green</a>.
+Both elevator doors show the board below the workspace, and the same
+green text marks the current board in the menu.
 
 </details>
 
