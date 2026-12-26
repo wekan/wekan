@@ -384,7 +384,6 @@
   position: absolute; z-index: 1; left: 0; bottom: calc(100% - 13px);
   width: 100%; height: auto;
 }
-.hall-window.rear .hall-plants { transform: scaleX(-1); }
 .hall-window::before {
   content: ''; position: absolute; inset: 0;
   background: linear-gradient(transparent 24%, #20384b 24% 28%, transparent 28%),

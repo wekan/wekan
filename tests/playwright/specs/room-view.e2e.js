@@ -637,6 +637,9 @@ test('flower pots stay in view when facing either corridor door', async ({ board
       await page.keyboard.press('ArrowLeft');
       if (side === 'right') await page.keyboard.press('ArrowLeft');
       const plants = hall.locator('.hall-side.' + side + ' .hall-plants:visible');
+      // Ladybird clips a mirrored image inside the 3D wall even when its
+      // bounding box is fully on screen.
+      await expect(plants).toHaveCSS('transform', 'none');
       await plants.evaluate(img => img.decode());
       await plants.evaluate(async img => {
         const wall = img.closest('.hall-side');
