@@ -187,6 +187,14 @@ to choose a board.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0ade615f85">Show boards beside the workspace in each 3D elevator row</a>. Thanks to xet7.</summary>
+
+Each floor groups its workspace and board buttons in one row. Long
+board names wrap within that row on narrow screens.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.93 2026-12-26 WeKan ® release
