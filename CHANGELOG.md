@@ -10,8 +10,8 @@ make changes there.
 Explore boards as **3D rooms** and work on a different
 view on each wall, including **Chat**. See the board and workspace
 above each view. Use the right-hand door to enter the corridor. Turn in place to
-face another board. Take an elevator between
-workspaces and see other board members in the room. Send a temporary
+face another board. Take the elevator to another
+workspace’s corridor or directly to a board room. Send a temporary
 **speech bubble** above your avatar. **Notifications** stay readable
 across board themes.
 

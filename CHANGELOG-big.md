@@ -103,8 +103,8 @@ Which databases WeKan supports
 **In short:** Explore boards as **3D rooms** and work on a different
 view on each wall, including **Chat**. See the board and workspace
 above each view. Use the right-hand door to enter the corridor. Turn in place to
-face another board. Take an elevator between
-workspaces and see other board members in the room. Send a temporary
+face another board. Take the elevator to another
+workspace’s corridor or directly to a board room. Send a temporary
 **speech bubble** above your avatar. **Notifications** stay readable
 across board themes.
 
@@ -143,7 +143,8 @@ and leave no chat history.
 Doors swing open as you approach and close when you back away. Pick
 a board along the corridor or use the elevators at the end. Choosing
 a <a href="https://github.com/wekan/wekan/commit/ac4abd6eb3">workspace</a>
-shows its boards on the walls. Room changes have no special effects.
+takes you <a href="https://github.com/wekan/wekan/commit/d1e0344118">directly to its corridor</a>.
+Choose a board in the elevator to enter its room directly.
 The server chooses a free spot beside another member when possible.
 
 Names appear on T-shirts. Speech bubbles stay above the avatar’s head.
