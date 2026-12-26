@@ -1,3 +1,4 @@
+import { Tracker } from 'meteor/tracker';
 import { Template } from 'meteor/templating';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
@@ -59,7 +60,44 @@ function keys(t, e) {
   e.stopPropagation();
 }
 
+function canSpeak(t) {
+  return !t.landing.get() && !!board()?.members?.some(m => m.userId === Meteor.userId() && m.isActive);
+}
+
+async function updateRoom(t, speech) {
+  const id = t.boardId;
+  const { x, z } = t.position.get();
+  const seq = ++t.sequence;
+  const players = speech
+    ? await Meteor.callAsync('roomPosition', id, x, z, speech)
+    : await Meteor.callAsync('roomPosition', id, x, z);
+  if (t.view.isDestroyed || t.boardId !== id || !canSpeak(t) || seq < t.received) return;
+  t.received = seq;
+  t.players.set(players);
+}
+
+async function speak(t, speech, input) {
+  if (!canSpeak(t) || t.sending.get()) return;
+  t.sending.set(true);
+  t.failed.set(false);
+  try {
+    await updateRoom(t, speech);
+    if (input && input.value.trim() === speech.text) {
+      input.value = '';
+      input.blur();
+    }
+  } catch {
+    t.failed.set(true);
+  } finally {
+    t.sending.set(false);
+  }
+}
+
 Template.roomView.onCreated(function () {
+  this.sequence = this.received = 0;
+  this.sending = new ReactiveVar(false);
+  this.failed = new ReactiveVar(false);
+  this.dismissed = new ReactiveVar(new Map());
   this.position = new ReactiveVar(start());
   this.walking = new ReactiveVar(false);
   this.zoom = new ReactiveVar(false);
@@ -73,6 +111,8 @@ Template.roomView.onCreated(function () {
     if (!b) return;
     if (this.boardId !== b._id) {
       this.boardId = b._id;
+      this.dismissed.set(new Map());
+      this.failed.set(false);
       this.players.set([]);
       this.position.set(start());
       this.lift.set(null);
@@ -93,7 +133,37 @@ Template.roomView.onCreated(function () {
 
 Template.roomView.onRendered(function () {
   const root = this.find('.room-stage');
+  // Put interactive bubbles outside the 3D iframe stack. Follow the
+  // projected name tags while the camera or an avatar is in motion.
+  let until = 0;
+  const align = () => {
+    this.animation = null;
+    const bubbles = root.querySelectorAll('.room-bubble');
+    if (!bubbles.length || this.view.isDestroyed) return;
+    const bounds = root.getBoundingClientRect();
+    const names = new Map(Array.from(root.querySelectorAll('.room-person'), node =>
+      [node.dataset.player, node.querySelector('.room-name').getBoundingClientRect()]));
+    for (const bubble of bubbles) {
+      const tag = names.get(bubble.dataset.player);
+      if (!tag) continue;
+      bubble.style.left = (tag.left + tag.width / 2 - bounds.left) + 'px';
+      bubble.style.top = (tag.top - bounds.top - 10) + 'px';
+    }
+    if (performance.now() < until) this.animation = requestAnimationFrame(align);
+  };
+  const follow = () => {
+    if (this.view.isDestroyed) return;
+    until = performance.now() + 520;
+    if (!this.animation) this.animation = requestAnimationFrame(align);
+  };
+  this.autorun(() => {
+    this.position.get();
+    this.zoom.get();
+    this.dismissed.get();
+    if (this.players.get().some(a => a.bubble)) Tracker.afterFlush(follow);
+  });
   const resize = new ResizeObserver(() => {
+    follow();
     root.style.setProperty('--fit', Math.min(root.clientWidth / 1320, root.clientHeight / 750));
   });
   resize.observe(root);
@@ -109,17 +179,14 @@ Template.roomView.onRendered(function () {
   };
   root.addEventListener('load', this.onLoad, true);
   const poll = async () => {
-    const id = this.boardId;
-    const b = board();
-    if (this.landing.get() || !b || b._id !== id || !b.members?.some(m => m.userId === Meteor.userId() && m.isActive)) {
+    if (!canSpeak(this)) {
       this.players.set([]);
-    } else if (!document.hidden) {
-      const { x, z } = this.position.get();
+    } else if (!document.hidden && !this.sending.get()) {
+      const seq = this.sequence + 1;
       try {
-        const players = await Meteor.callAsync('roomPosition', id, x, z);
-        if (!this.view.isDestroyed && this.boardId === id && !this.landing.get()) this.players.set(players);
+        await updateRoom(this);
       } catch {
-        this.players.set([]);
+        if (!this.view.isDestroyed && this.sequence === seq) this.players.set([]);
       }
     }
     if (!this.view.isDestroyed) this.timer = setTimeout(poll, 850);
@@ -130,6 +197,7 @@ Template.roomView.onRendered(function () {
 Template.roomView.onDestroyed(function () {
   window.removeEventListener('keydown', this.key, true);
   this.resize?.disconnect();
+  cancelAnimationFrame(this.animation);
   clearTimeout(this.timer);
   clearTimeout(this.stop);
 });
@@ -175,16 +243,26 @@ Template.roomView.helpers({
       }] : [],
     }));
   },
+  // Key the form by room so a draft cannot follow its author to another board.
+  speechRooms() { return canSpeak(instance()) ? [{ _id: board()._id }] : []; },
+  sending() { return instance().sending.get(); },
+  failed() { return instance().failed.get(); },
+  bubbles() {
+    const t = instance();
+    const dismissed = t.dismissed.get();
+    return t.players.get().filter(a => a.bubble && dismissed.get(a.userId) !== a.bubble.id)
+      .map(a => ({ _id: a.bubble.id, userId: a.userId, bubble: a.bubble }));
+  },
   avatars() {
     const t = instance();
     const p = t.position.get();
     const players = t.players.get();
     const me = Meteor.userId();
     const others = players.filter(a => a.userId !== me);
+    const adjacent = others.filter(o => Math.abs(o.x - p.x) < 190 && Math.abs(o.z - p.z) < 190);
     return [...others, { ...players.find(a => a.userId === me), userId: me, ...p }].map(a => {
       const u = a.userId && ReactiveCache.getUser(a.userId);
       // Separate people standing on the same spot, perpendicular to the camera.
-      const adjacent = others.filter(o => o.x === p.x && o.z === p.z);
       const n = adjacent.indexOf(a) + 1;
       const offset = Math.ceil(n / 2) * (n % 2 ? -190 : 190);
       const x = a.x + Math.round(Math.cos(p.turn * Math.PI / 2)) * offset;
@@ -200,6 +278,19 @@ Template.roomView.helpers({
 });
 
 Template.roomView.events({
+  'submit .room-speech'(e, t) {
+    e.preventDefault();
+    const input = e.currentTarget.querySelector('input');
+    const text = input.value.trim();
+    if (text) speak(t, { text }, input);
+  },
+  'click .room-dismiss'(e, t) {
+    if (this.userId === Meteor.userId()) {
+      speak(t, { close: this.bubble.id });
+    } else {
+      t.dismissed.set(new Map(t.dismissed.get()).set(this.userId, this.bubble.id));
+    }
+  },
   'click .room-arrow'(e, t) { move(t, e.currentTarget.dataset.key); },
   'click .room-face'(e, t) {
     const p = t.position.get();

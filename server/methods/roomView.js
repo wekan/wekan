@@ -1,5 +1,6 @@
 import { Meteor } from 'meteor/meteor';
-import { check } from 'meteor/check';
+import { Random } from 'meteor/random';
+import { check, Match } from 'meteor/check';
 import { DDPRateLimiter } from 'meteor/ddp-rate-limiter';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { canReadBoard } from '/models/lib/boardVisibility';
@@ -22,10 +23,14 @@ Meteor.setInterval(() => {
 }, 8000);
 
 Meteor.methods({
-  async roomPosition(boardId, x, z) {
+  async roomPosition(boardId, x, z, speech) {
     check(boardId, String);
     check(x, Number);
     check(z, Number);
+    check(speech, Match.Optional(Match.OneOf({ text: String }, { close: String })));
+    if (speech?.text !== undefined && (!speech.text.trim() || speech.text.length > 280)) {
+      throw new Meteor.Error('invalid-message');
+    }
     if (!this.userId || ![x, z].every(n => Number.isInteger(n) && Math.abs(n) <= LIMIT)) {
       throw new Meteor.Error('not-authorized');
     }
@@ -45,9 +50,14 @@ Meteor.methods({
       slot = 0;
       while (used.has(slot)) slot++;
     }
-    room.set(this.userId, { slot, x, z, time });
+    // Ordinary movement preserves the speaker's current bubble. A stale
+    // close from another tab must not erase a newer message.
+    let bubble = room.get(this.userId)?.bubble;
+    if (speech?.text) bubble = { id: Random.id(), text: speech.text.trim() };
+    else if (speech?.close === bubble?.id) bubble = undefined;
+    room.set(this.userId, { slot, x, z, time, bubble });
     return Array.from(room, ([userId, p]) => ({
-      userId, x: p.x, z: p.z, slot: p.slot,
+      userId, x: p.x, z: p.z, slot: p.slot, bubble: p.bubble,
       color: colors[p.slot] || 'hsl(' + (p.slot * 137.508 % 360) + ',66%,45%)',
     }));
   },

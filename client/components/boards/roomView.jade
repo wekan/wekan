@@ -28,7 +28,7 @@ template(name="roomView")
               +roomElevator(letter="A" floor=floor)
               +roomElevator(letter="B" floor=floor)
         each avatars
-          .room-person(style=style class="{{#if walking}}walking{{/if}}")
+          .room-person(data-player=_id style=style class="{{#if walking}}walking{{/if}}")
             .room-name {{name}}
             .room-head
               if userId
@@ -40,7 +40,18 @@ template(name="roomView")
             .room-pants
               .room-leg
               .room-leg
+    each bubbles
+      .room-bubble(data-player=userId)
+        span(dir="auto" role="status") {{bubble.text}}
+        button.room-dismiss(type="button" aria-label="{{_ 'close'}}") ×
     .room-nav
+      each speechRooms
+        form.room-speech(autocomplete="off")
+          input(type="text" maxlength="280" required placeholder="{{_ 'chat-view-message-placeholder'}}" aria-label="{{_ 'chat-view-message-placeholder'}}")
+          button(type="submit" disabled=sending title="{{_ 'chat-view-send'}}" aria-label="{{_ 'chat-view-send'}}")
+            i.fa.fa-paper-plane
+          if failed
+            span(role="alert") {{_ 'error'}}
       button.room-arrow(type="button" data-key="ArrowLeft") ↶
       button.room-arrow(type="button" data-key="ArrowUp") ↑
       button.room-home(type="button" title="{{_ 'board'}}")

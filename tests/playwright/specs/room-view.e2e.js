@@ -27,12 +27,14 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(page.locator('.is-front .room-screen')).toHaveAttribute('data-view', 'board-view-table');
     await page.keyboard.press('ArrowLeft');
     await expect(page.locator('.is-front .room-screen')).toHaveAttribute('data-view', 'board-view-swimlanes');
+    await page.locator('.room-speech input').fill('Private draft');
     await page.locator('.room-shaft[data-lift="B"]').click();
     await expect(page.locator('.room-floor span')).toHaveText(['Studio', 'Design']);
     await expect(page.locator('.room-floor[aria-current="true"]')).toContainText('Studio');
     await page.locator('.room-floor').last().click();
     await expect(page).toHaveURL(new RegExp(other.boardId));
     await expect(page.locator('.is-front .room-trim strong')).toHaveText('Upstairs');
+    await expect(page.locator('.room-speech input')).toHaveValue('');
     await page.locator('.room-shaft[data-lift="A"]').click();
     await expect(page.locator('.room-floor[aria-current="true"]')).toContainText('Design');
   } finally { db.cleanup({ boardIds: [other.boardId] }); }
@@ -59,6 +61,28 @@ test('two active members see distinct shirts, black pants and live cards', async
     expect(new Set(shirts).size).toBe(2);
     await expect(page.locator('.room-leg')).toHaveCount(4);
     await expect(page.locator('.room-name').first()).not.toBeEmpty();
+    const input = page.locator('.room-speech input');
+    const text = '<b>Terve!</b> 🙂';
+    await input.fill(text);
+    await input.press('Enter');
+    await expect(input).toHaveValue('');
+    const local = page.locator('.room-bubble');
+    const remote = guest.locator('.room-bubble');
+    await expect(remote.locator('span')).toHaveText(text);
+    await expect(remote.locator('b')).toHaveCount(0);
+    await page.keyboard.press('ArrowUp');
+    await expect(local.locator('span')).toHaveText(text);
+    await guest.locator('.room-dismiss').click();
+    await expect(remote).toHaveCount(0);
+    await expect(local).toHaveCount(1);
+    // Repeating the same text creates a new, independently dismissible bubble.
+    await input.fill(text);
+    await page.locator('.room-speech button').click();
+    await expect(remote.locator('span')).toHaveText(text);
+    await page.locator('.room-dismiss').click();
+    await expect(local).toHaveCount(0);
+    await expect(remote).toHaveCount(0);
+    await page.locator('.room-home').click();
     const screen = page.frameLocator('.is-front .room-screen');
     const card = screen.locator('.js-minicard').filter({ hasText: 'Alpha Card' }).first();
     await expect(card).toBeVisible();

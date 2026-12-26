@@ -35,22 +35,39 @@ test('room presence rejects nonmembers, revoked access, bad positions and disabl
   let method, now = 0;
   const board = { members: ['a','b','c'].map(userId => ({ userId, isActive: true })) };
   const Meteor = { Error, setInterval() {}, methods(obj) { method = obj.roomPosition; } };
-  Function('Meteor','ReactiveCache','check','canReadBoard','isBoardViewShown','LIMIT','Date','requireFeature',
+  let serial = 0;
+  const Match = { Optional() {}, OneOf() {} };
+  const Random = { id: () => String(++serial) };
+  Function('Match','Random','Meteor','ReactiveCache','check','canReadBoard','isBoardViewShown','LIMIT','Date','requireFeature',
     src.slice(src.indexOf('const rooms'), src.indexOf('DDPRateLimiter.addRule')))(
-    Meteor, { getBoard: async () => board }, () => {}, () => !board.revoked, () => !board.hidden, LIMIT, { now: () => now }, async () => { if (board.disabled) throw new Error('feature-disabled'); });
+    Match, Random, Meteor, { getBoard: async () => board }, () => {}, () => !board.revoked, () => !board.hidden, LIMIT, { now: () => now }, async () => { if (board.disabled) throw new Error('feature-disabled'); });
   const visit = (userId, x = 0) => method.call({ userId }, 'board', x, 0);
   for (const id of [null, 'd']) await assert.rejects(visit(id));
   for (const x of [NaN, Infinity, LIMIT + 1, 0.1]) await assert.rejects(visit('a', x));
   const first = (await visit('a'))[0];
   const pair = await visit('b');
   assert.notEqual(pair[0].color, pair[1].color);
+  const say = (userId, speech) => method.call({ userId }, 'board', 0, 0, speech);
+  await assert.rejects(say('d', { text: 'outside' }));
+  for (const text of ['   ', 'x'.repeat(281)]) await assert.rejects(say('a', { text }));
+  const bubble = (await say('a', { text: ' Hello ' }))[0].bubble;
+  assert.equal(bubble.text, 'Hello');
+  assert.deepEqual((await visit('a', 100))[0].bubble, bubble);
+  assert.deepEqual((await say('b', { close: bubble.id }))[0].bubble, bubble);
+  const updated = (await say('a', { text: 'Again' }))[0].bubble;
+  assert.notEqual(updated.id, bubble.id);
+  assert.deepEqual((await say('a', { close: bubble.id }))[0].bubble, updated);
+  assert.equal((await say('a', { close: updated.id }))[0].bubble, undefined);
+  await say('b', { text: 'Temporary' });
   board.members[0].isActive = false;
   await assert.rejects(visit('a'));
   const next = await visit('c');
   assert.deepEqual(next.map(p => p.userId), ['b','c']);
   assert.equal(next[1].color, first.color);
   now = 9000;
-  assert.equal((await visit('b')).length, 1);
+  const returned = await visit('b');
+  assert.equal(returned.length, 1);
+  assert.equal(returned[0].bubble, undefined);
   for (const key of ['archived', 'hidden', 'revoked', 'disabled']) {
     board[key] = true;
     await assert.rejects(visit('b'));
