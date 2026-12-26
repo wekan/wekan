@@ -31,6 +31,40 @@
     "4221c252d2f11ad658d60d2a0ab6147feb3d984e62e204a64c9ce8562e2410b0"
   ],
   "allowUrlPatternsByFile": {
+    "client/components/main/favoriteBookmarks.jade": [
+      "https://kanban\\.example\\.org"
+    ],
+    "client/components/settings/settingBody.jade": [
+      "https://tiles\\.openfreemap\\.org/styles/liberty"
+    ],
+    "client/features/favoriteBookmarks.js": [
+      "https://kanban\\.example\\.org"
+    ],
+    "client/features/bookmarkEmbed.js": [
+      "https://archive\\.org/embed/\\$1",
+      "https://clips\\.twitch\\.tv/embed\\?clip=",
+      "https://codepen\\.io/\\$1/embed/\\$2",
+      "https://embed\\.figma\\.com/",
+      "https://embed\\.ted\\.com/talks/\\$1",
+      "https://jsfiddle\\.net/\\$1/embedded/",
+      "https://player\\.twitch\\.tv/\\?video=v",
+      "https://player\\.vimeo\\.com/video/",
+      "https://www\\.canva\\.com/design/\\$1/view\\?embed",
+      "https://www\\.dailymotion\\.com/embed/video/\\$1",
+      "https://www\\.google\\.com/maps\\?output=embed&q=",
+      "https://www\\.loom\\.com/embed/\\$1",
+      "https://www\\.openstreetmap\\.org/export/embed\\.html",
+      "https://www\\.tiktok\\.com/player/v1/\\$1",
+      "https://www\\.youtube-nocookie\\.com/embed/\\$\\{id",
+      "https://www\\.youtube-nocookie\\.com/embed/videoseries\\?list="
+    ],
+    "models/lib/geographicMap.js": [
+      "http://www\\.topografix\\.com/GPX/1/1",
+      "https://tiles\\.openfreemap\\.org/styles/liberty"
+    ],
+    "server/methods/geographicMap.js": [
+      "https://api\\.openrouteservice\\.org/"
+    ],
     "packages/wekan-fullcalendar/.npm/package/npm-shrinkwrap.json": [
       "https://opencollective\\.com/preact"
     ],
@@ -95,6 +129,7 @@
       "https://api\\.github\\.com"
     ],
     "package-lock.json": [
+      "https://github\\.com/maplibre/maplibre-gl-js\\?sponsor=1",
       "https://github\\.com/sab-js/storage-abstraction",
       "https://github\\.com/sponsors/csstools",
       "https://github\\.com/inikulin/parse5\\?sponsor=1",

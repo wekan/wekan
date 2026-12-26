@@ -41,10 +41,37 @@ class RiskAudit(unittest.TestCase):
         self.policy['denyHashes']=[hashlib.sha256(self.file.read_bytes()).hexdigest()]
         with self.assertRaisesRegex(ValueError,'hash'):r.inspect(self.root,self.policy)
         with self.assertRaisesRegex(ValueError,'hash'):r.artifact(self.file,self.policy)
+    def test_map_and_bookmark_exceptions_are_exact_and_file_scoped(self):
+        policy = json.loads((ROOT/'releases/risk-baseline.json').read_text())
+        self.policy['allowUrlPatternsByFile'] = policy['allowUrlPatternsByFile']
+        known = {url for entry in policy['files'].values() for url in entry['urls']}
+        for name in ['client/components/main/favoriteBookmarks.jade',
+                     'client/components/settings/settingBody.jade',
+                     'client/features/favoriteBookmarks.js', 'client/features/bookmarkEmbed.js',
+                     'models/lib/geographicMap.js', 'server/methods/geographicMap.js']:
+            with self.subTest(name=name):
+                target = self.root/name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((ROOT/name).read_bytes())
+                urls = set(r.collect(self.root, self.policy)[name]['urls']) - known
+                self.assertTrue(urls)
+                target.write_text('\n'.join(sorted(urls)))
+                r.inspect(self.root, self.policy)
+                for url in urls:
+                    target.write_text(url + 'extra')
+                    with self.assertRaisesRegex(ValueError, 'new URL'):
+                        r.inspect(self.root, self.policy)
+                    target.write_text('')
+                    self.file.write_text(url)
+                    with self.assertRaisesRegex(ValueError, 'main.js: new URL'):
+                        r.inspect(self.root, self.policy)
+                    self.file.write_text('')
+
     def test_reviewed_lockfile_funding_urls_are_allowed_only_in_lockfile(self):
         policy = json.loads((ROOT/'releases/risk-baseline.json').read_text())
         self.policy['allowUrlPatternsByFile'] = policy['allowUrlPatternsByFile']
-        urls = ['https://github.com/sponsors/csstools',
+        urls = ['https://github.com/maplibre/maplibre-gl-js?sponsor=1',
+                'https://github.com/sponsors/csstools',
                 'https://github.com/inikulin/parse5?sponsor=1',
                 'https://opencollective.com/csstools']
         lock = self.root/'package-lock.json'
