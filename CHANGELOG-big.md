@@ -108,6 +108,15 @@ the avatar and sidebar menu on the top row on narrow screens.
 This release improves the board header, diagnostics and recovery:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/eaac240583">Remove extra space above the 3D board controls on iPad</a>. Thanks to xet7 !</summary>
+
+The 3D view keeps the header in the page layout in both mobile and desktop
+modes. The room still follows the visible window height when the browser
+toolbar changes size.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ae241376df">Save Problems reports and restore data after repairs</a>. Thanks to xet7 !</summary>
 
 Summary shows progress and the latest check and repair ZIPs. All logs
