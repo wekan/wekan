@@ -240,6 +240,8 @@ a room or click its door. Each board wall has one exit on the right.
 The display on the left shows the
 <a href="https://github.com/wekan/wekan/commit/cd7c2f5b8f">current workspace above the weekday</a>.
 The date and time follow your calendar and date format.
+The <a href="https://github.com/wekan/wekan/commit/e3bfab4b9a">board title appears in green</a>
+above the board, and the weekday appears in white.
 
 </details>
 
