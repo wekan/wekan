@@ -86,6 +86,8 @@
 }
 .room-head { height: 59px; display: grid; place-items: center; font-size: 42px; }
 .room-head .member { transform: scale(1.75); margin: 0; border-radius: 50%; background: #fafafa; color: #16344a; }
+/* Keep photos and initials centred on the head, independent of the fallback icon line height. */
+.room-head .member .avatar { position: absolute; inset: 0; }
 .room-arms {
   position: absolute; top: 114px; left: 57px; width: 52px; height: 37px;
   border-inline: 7px solid #bc8359; border-radius: 6px; box-sizing: content-box;

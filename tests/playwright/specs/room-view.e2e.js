@@ -41,6 +41,7 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
 });
 
 test('two active members see distinct shirts, black pants and live cards', async ({ browser, page, user, user2, board }) => {
+  db.updateOne('users', { _id: user.id }, { $set: { 'profile.avatarUrl': '/android-chrome-192x192.png' } });
   const guest = await browser.newPage();
   try {
     await loginWithToken(guest, user2.id, user2.token);
@@ -61,6 +62,15 @@ test('two active members see distinct shirts, black pants and live cards', async
     expect(new Set(shirts).size).toBe(2);
     await expect(page.locator('.room-leg')).toHaveCount(4);
     await expect(page.locator('.room-name').first()).not.toBeEmpty();
+    const photo = page.locator('.room-head img.avatar-image').first();
+    await expect(photo).toBeVisible();
+    await photo.evaluate(img => img.decode());
+    const offset = await photo.evaluate(img => {
+      const avatar = img.getBoundingClientRect();
+      const head = img.closest('.room-head').getBoundingClientRect();
+      return Math.abs(avatar.y + avatar.height / 2 - head.y - head.height / 2);
+    });
+    expect(offset).toBeLessThan(1);
     const input = page.locator('.room-speech input');
     const text = '<b>Terve!</b> 🙂';
     await input.fill(text);
