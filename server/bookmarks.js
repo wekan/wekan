@@ -169,12 +169,12 @@ Meteor.methods({
   },
 
   async updateBookmarkFolder(action, id, name) {
-    check(action, Match.OneOf('add', 'rename', 'remove'));
+    check(action, Match.OneOf('add', 'rename', 'remove', 'removeTree'));
     check(id, String);
     check(name, String);
     await authorize(this.userId);
     name = cleanName(name);
-    if (action !== 'remove' && !name) throw new Meteor.Error('invalid-name');
+    if ((action === 'add' || action === 'rename') && !name) throw new Meteor.Error('invalid-name');
     await withLibrary(this.userId, async (store, profile, save) => {
       const row = id && await store.node(id);
       if ((id && !row) || row?.url || (!id && action !== 'add')) throw new Meteor.Error('invalid-folder');
@@ -185,6 +185,9 @@ Meteor.methods({
       } else if (action === 'rename') {
         await store.db.updateOne(store.scope({ _id: id }), { $set: { name } });
         await save();
+      } else if (action === 'removeTree') {
+        const { count, sites, pages } = await store.removeSubtree(row._id);
+        await save(-count, -sites, -pages);
       } else {
         await store.removeFolder(row);
         await save(-1);

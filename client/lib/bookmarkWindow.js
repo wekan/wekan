@@ -22,10 +22,18 @@ export function registerBookmarkSearch(template) {
 export function registerBookmarkWindow(template, load, tiles = false) {
   const height = tiles ? 122 : 42;
   template.onCreated(function () {
+    this.selectedId = new ReactiveVar(null);
     this.term = '';
     this.page = new ReactiveVar({ rows: [], total: 0, offset: 0 });
     this.expanded = new Set();
     this.failed = new ReactiveVar(false);
+  });
+
+  if (!tiles) template.events({
+    'click .bookmark-selectable'(event, tpl) {
+      if (event.target.closest('a, button:not(.js-select-bookmark), .favorite-link-handle')) return;
+      tpl.selectedId.set(this.id);
+    },
   });
 
   template.onRendered(function () {
@@ -99,6 +107,7 @@ export function registerBookmarkWindow(template, load, tiles = false) {
     this.autorun(() => {
       const term = Template.currentData()?.search || '';
       if (term !== this.term) {
+        this.selectedId.set(null);
         this.term = term;
         scroller.scrollTop = 0;
       }
@@ -114,7 +123,11 @@ export function registerBookmarkWindow(template, load, tiles = false) {
   });
 
   template.helpers({
-    rows() { return Template.instance().page.get().rows.map(row => ({ ...row, _id: row.id })); },
+    rows() {
+      const tpl = Template.instance();
+      const selected = tpl.selectedId.get();
+      return tpl.page.get().rows.map(row => ({ ...row, _id: row.id, selected: row.id === selected }));
+    },
     topSpace() {
       const { offset, columns = 1 } = Template.instance().page.get();
       return Math.floor(offset / columns) * height;

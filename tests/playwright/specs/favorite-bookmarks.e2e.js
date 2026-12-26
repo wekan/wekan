@@ -30,6 +30,14 @@ test('search beyond the first window and exchange personal bookmark HTML', async
     await search.clear();
     await enable(true);
     await expect(page.locator('.js-import-bookmarks')).toBeVisible();
+    const field = await search.boundingBox();
+    const toolbar = await search.locator('..').boundingBox();
+    expect(toolbar.height).toBeLessThanOrEqual(field.height + 2);
+    for (const button of await page.locator('.favorite-file-actions button').all()) {
+      const box = await button.boundingBox();
+      expect(box.x).toBeGreaterThan(field.x + field.width);
+      expect(Math.abs(box.y - field.y)).toBeLessThan(2);
+    }
     await page.locator('.js-bookmark-file').setInputFiles({
       name: 'bookmarks.html', mimeType: 'text/html',
       buffer: Buffer.from('<DL><DT><H3>Work</H3><DL><DT><A HREF="https://test.example/">Remote</A></DL>' +
@@ -42,13 +50,26 @@ test('search beyond the first window and exchange personal bookmark HTML', async
     await expect(page.locator('.js-bookmark-status')).toContainText('place: — Not allowed (1)');
     const folders = viewport.locator('.js-toggle-bookmark-folder');
     await expect(folders).toHaveCount(1);
-    await expect(folders.first()).toHaveText(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}.* UTC/);
+    await expect(folders.first()).toHaveAttribute('title', /\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}.* UTC/);
     await expect(viewport.locator('.favorite-node').first()).toContainText('UTC');
     await expect(viewport.locator('.favorite-node').nth(1)).toContainText('Page 0');
     await folders.first().click();
-    await expect(folders.nth(1)).toContainText('Work');
+    await expect(folders.nth(1)).toHaveAttribute('title', 'Work');
     await folders.nth(1).click();
     await expect(viewport).toContainText('Remote');
+    await expect(viewport.locator('.favorite-link-handle, .js-edit-favorite')).toHaveCount(0);
+    const selected = viewport.locator('.js-favorite-link.is-selected');
+    await viewport.locator('.js-select-bookmark[title="Work"]').click();
+    await expect(selected.locator('.js-add-bookmark-folder')).toHaveCount(1);
+    await viewport.locator('.js-select-bookmark[title="Remote"]').click();
+    await expect(selected).toHaveCount(1);
+    await expect(selected.locator('.js-select-bookmark')).toHaveText('Remote');
+    await expect(viewport.locator('.js-edit-favorite')).toHaveCount(1);
+    await expect(viewport.locator('.favorite-link-handle')).toHaveCount(1);
+    await expect(viewport.locator('.js-add-bookmark-folder')).toHaveCount(0);
+    await expect(viewport.locator('.bookmark-branches .elbow').first()).toBeVisible();
+    await expect(selected.locator('.js-edit-favorite')).toBeVisible();
+    await expect(selected.locator('.js-remove-favorite')).toBeVisible();
     await folders.first().click();
     await page.locator('.js-open-starred-boards:visible').first().click();
     const menu = page.locator('.pop-over[data-popup="starredBoardsPopup"]');
@@ -129,5 +150,71 @@ test('Favorites fits a short list and scrolls a large grid under a pinned search
     await expect(search).toBeInViewport();
   } finally {
     db.deleteMany('userBookmarks', { userId: user.id });
+  }
+});
+
+test('selected rows support handle-only dragging and folder deletion choices', async ({ page, adminUser }) => {
+  const setting = db.findOne('settings', {});
+  await loginWithToken(page, adminUser.id, adminUser.token);
+  try {
+    await page.evaluate(async () => {
+      await Meteor.callAsync('saveFavoritesCustomUrlEnabled', true);
+      await Meteor.callAsync('importBookmarks', [
+        { folders: ['Parent', 'Child'], title: 'Preview', url: 'https://bookmark.test/' },
+        { folders: ['Parent', 'Child', 'Nested'], title: 'Local', url: '/local' },
+        { folders: [], title: 'Outside', url: '/outside' },
+      ]);
+    });
+    await navigateInApp(page, '/starred-items');
+    const view = page.locator('.js-bookmark-viewport:visible').first();
+    const select = title => view.locator('.js-select-bookmark[title="' + title + '"]').click();
+    const dialog = page.locator('.bookmark-delete-dialog');
+    const trash = view.locator('.js-remove-folder');
+    await expect(trash).toHaveCount(0);
+    await select('Parent');
+    await expect(trash.locator('.fa-trash')).toBeVisible();
+    await trash.click();
+    await expect(dialog).toContainText('Parent');
+    await dialog.locator('.js-cancel-folder-removal').click();
+    await expect(dialog).not.toBeVisible();
+    await expect(view).toContainText('Parent');
+    await trash.click();
+    await dialog.locator('.js-promote-bookmarks').click();
+    await expect(view).not.toContainText('Parent');
+    await expect(view.locator('.js-select-bookmark').first()).toHaveText('Child');
+    await view.locator('.js-toggle-bookmark-folder').first().click();
+    await select('Preview');
+    await expect(view.locator('.js-remove-favorite .fa-trash')).toBeVisible();
+    await page.route('https://bookmark.test/**', route => route.fulfill({ contentType: 'text/html', body: 'Preview' }));
+    await view.locator('.js-open-favorite-url').click();
+    const info = page.locator('.favorite-website-info');
+    await expect(info.locator('.favorite-embedding-note')).toContainText('allows embedding');
+    const link = await info.locator('a').boundingBox();
+    const note = await info.locator('.favorite-embedding-note').boundingBox();
+    expect(note.x).toBeGreaterThan(link.x);
+    await page.locator('.js-close-pop-over:visible').last().click();
+    const preview = view.locator('.js-select-bookmark[title="Preview"]');
+    const nested = view.locator('.js-select-bookmark[title="Nested"]');
+    const lookup = name => db.findOne('userBookmarks', { userId: adminUser.id, name });
+    const destination = lookup('Nested')._id;
+    const handle = view.locator('.favorite-link-handle');
+    await select('Preview');
+    await expect(handle).toBeVisible();
+    await preview.dragTo(nested);
+    expect(lookup('Preview').parent).toBe(lookup('Child')._id);
+    await handle.dragTo(nested);
+    await expect.poll(() => lookup('Preview').parent).toBe(destination);
+    await expect(preview).toBeVisible();
+    await select('Child');
+    await trash.click();
+    await dialog.locator('.js-delete-bookmark-tree').click();
+    await expect(view).not.toContainText('Child');
+    await expect(view.locator('.js-select-bookmark')).toHaveText('Outside');
+    expect(db.find('userBookmarks', { userId: adminUser.id }).map(item => item.url)).toEqual(['/outside']);
+  } finally {
+    db.updateOne('settings', { _id: setting._id }, setting.favoritesCustomUrlEnabled === undefined
+      ? { $unset: { favoritesCustomUrlEnabled: '' } }
+      : { $set: { favoritesCustomUrlEnabled: setting.favoritesCustomUrlEnabled } });
+    db.deleteMany('userBookmarks', { userId: adminUser.id });
   }
 });

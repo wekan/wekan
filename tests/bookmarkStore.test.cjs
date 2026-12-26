@@ -80,6 +80,25 @@ test('database windows, ownership, migration, ordering, search and streaming', {
     if (chunk.includes('<A HREF')) links++;
   }
   assert.equal(links, 10002);
+  const treeOwner = new BookmarkStore(db, 'tree', randomId);
+  await treeOwner.append([
+    { title: 'Child', folders: ['A', 'B'], url: '/one' },
+    { title: 'Sibling', folders: ['A'], url: '/two' },
+    { title: 'Last', folders: ['A', 'C'], url: '/three' },
+  ]);
+  const branches = (await treeOwner.ancestors((await treeOwner.node('/one')).parent)).map(row => row._id);
+  branches.push((await treeOwner.node('/three')).parent);
+  for (const [offset, expected] of [[1, ['tee']], [2, ['line', 'elbow']], [3, ['tee']],
+    [4, ['elbow']], [5, ['blank', 'elbow']]]) {
+    assert.deepEqual((await treeOwner.window(offset, 1, branches)).rows[0].guides, expected);
+  }
+  const top = branches[1];
+  await treeOwner.append([{ title: 'Site', folders: ['A', 'B'], url: 'https://remote.test/' },
+    { title: 'Keep', folders: [], url: '/keep' }]);
+  assert.deepEqual(await other.removeSubtree(top), { count: 0, sites: 0, pages: 0 });
+  assert.equal((await treeOwner.pages(0, 10)).total, 4);
+  assert.deepEqual(await treeOwner.removeSubtree(top), { count: 7, pages: 3, sites: 1 });
+  assert.deepEqual((await treeOwner.window(0, 5, [])).rows.map(row => row.url), ['/keep']);
   const dated = await store.importRoot();
   assert.match((await store.node(dated)).name, /^\d{4}-\d{2}-\d{2} .* UTC$/);
   for (const url of ['/new1', '/new2']) {
@@ -107,7 +126,7 @@ test('the viewport replaces its slice and resets the offset when the search chan
     src.replace(/^import .*$/gm, '').replaceAll('export function', 'function') + 'return registerBookmarkWindow;')(
     Variable, class { observe() {} }, { nonreactive: fn => fn() }, { getCurrentUser: () => ({}) }, { currentData: () => data });
   register({ onCreated(fn) { hooks.create = fn; }, onRendered(fn) { hooks.render = fn; },
-    onDestroyed() {}, helpers() {} }, async (offset, limit, tpl) => {
+    onDestroyed() {}, helpers() {}, events() {} }, async (offset, limit, tpl) => {
     calls.push([offset, limit, tpl.term]);
     return { total: 10000, rows: Array.from({ length: limit }, (_, i) => ({ id: offset + i })) };
   });

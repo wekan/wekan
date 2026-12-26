@@ -45,6 +45,7 @@ test('server checks the switch and writes only the signed-in profile', async () 
     await assert.rejects(user.importBookmarks([website]), /not-authorized/);
     await assert.rejects(user.exportBookmarks(), /not-authorized/);
     await assert.rejects(user.updateBookmarkFolder('add', '', 'Work'), /not-authorized/);
+    await assert.rejects(user.updateBookmarkFolder('removeTree', 'folder1', ''), /not-authorized/);
     await assert.rejects(user.editFavoriteLink('/boards', 'Other', url), /not-authorized/);
     await assert.rejects(user.moveFavoriteLink('/boards', url, 'before'), /not-authorized/);
   }
@@ -71,6 +72,7 @@ test('only the full page has removal controls, and cancellation leaves favorites
   assert.match(header, /see-all-starred-items[\s\S]*if favoriteToolsReady\s+\+favoriteUrlForm/);
   const optional = read('client/components/main/favoriteBookmarks.jade');
   assert.match(optional, /form.js-add-favorite-url/);
+  assert.match(optional, /a.favorite-external[\s\S]*span.favorite-embedding-note[\s\S]*iframe.favorite-website/);
   const frame = optional.match(/iframe\.favorite-website\(([^)]*)\)/)[1];
   assert.match(frame, /src=url/);
   assert.match(frame, /sandbox=""/);
@@ -102,7 +104,7 @@ test('every locale preserves the favorite labels and placeholder inventory', () 
   const tokens = value => (value.match(/__\w+__|%(?:\d+\$)?[a-z]/gi) || []).sort();
   for (const file of fs.readdirSync(path.join(__dirname, '..', dir)).filter(f => f.endsWith('.i18n.json'))) {
     const data = JSON.parse(read(dir + file));
-    for (const key of ['delete-all', 'import-bookmarks', 'export-bookmarks', 'favorite-custom-url', 'favorite-url-example', 'favorites-custom-url-setting', 'favorites-custom-url-desc']) {
+    for (const key of ['favorite-embedding-note', 'bookmark-delete-folder-only', 'bookmark-delete-folder-tree', 'delete-all', 'import-bookmarks', 'export-bookmarks', 'favorite-custom-url', 'favorite-url-example', 'favorites-custom-url-setting', 'favorites-custom-url-desc']) {
       assert.ok(data[key], file);
       assert.deepEqual(tokens(data[key]), tokens(en[key]), file);
     }

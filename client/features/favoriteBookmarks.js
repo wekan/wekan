@@ -3,7 +3,6 @@ import '/client/components/main/favoriteBookmarks.css';
 import { TAPi18n } from '/imports/i18n';
 import { Tracker } from 'meteor/tracker';
 import { ReactiveVar } from 'meteor/reactive-var';
-import { Utils } from '/client/lib/utils';
 import { favoriteUrl } from '/models/lib/favoriteUrls';
 import { isStarrablePageUrl } from '/models/lib/starredPages';
 import { dropPosition } from '/models/lib/workspacesTree';
@@ -20,9 +19,11 @@ Template.favoriteWebsitePopup.helpers({ favoriteUrlsEnabled });
 
 Template.favoriteBookmarkTools.onCreated(function () {
   this.bookmarkBusy = new ReactiveVar(false);
+  this.removing = new ReactiveVar(null);
 });
 
 Template.favoriteBookmarkTools.helpers({
+  folderToRemove() { return Template.instance().removing.get()?.name; },
   bookmarkBusy() { return Template.instance().bookmarkBusy.get(); },
 });
 
@@ -73,6 +74,22 @@ Template.favoriteMenuLinks.events({
 });
 
 Template.favoriteBookmarkTools.events({
+  'click .js-remove-folder'(event, tpl) {
+    tpl.removing.set({ id: this.id, name: this.name });
+    tpl.find('.bookmark-delete-dialog').showModal();
+  },
+  'click .js-cancel-folder-removal'(event, tpl) {
+    tpl.find('.bookmark-delete-dialog').close();
+    tpl.removing.set(null);
+  },
+  'click .js-promote-bookmarks, click .js-delete-bookmark-tree'(event, tpl) {
+    const folder = tpl.removing.get();
+    if (!folder) return;
+    tpl.find('.bookmark-delete-dialog').close();
+    tpl.removing.set(null);
+    const action = event.currentTarget.classList.contains('js-delete-bookmark-tree') ? 'removeTree' : 'remove';
+    updateFolder(action, folder.id, '');
+  },
   'click .js-add-bookmark-folder'(event) {
     const row = event.currentTarget.closest('.js-favorite-link');
     const name = window.prompt(TAPi18n.__('webdav-folder'))?.trim();
@@ -166,6 +183,9 @@ Template.favoriteBookmarkTools.events({
 
 Template.favoriteLinkRow.onCreated(function () {
   this.editing = new ReactiveVar(false);
+  this.autorun(() => {
+    if (!Template.currentData()?.selected) this.editing.set(false);
+  });
 });
 
 Template.favoriteLinkRow.helpers({
@@ -175,12 +195,7 @@ Template.favoriteLinkRow.helpers({
 });
 
 Template.favoriteLinkRow.events({
-  'click .js-remove-folder'() {
-    if (window.confirm(`${TAPi18n.__('delete')} “${this.name}”?`)) updateFolder('remove', this.id, '');
-  },
   'click .js-edit-favorite'(event, tpl) {
-    const row = event.currentTarget.closest('.js-favorite-link');
-    row.querySelector('[aria-expanded="false"]')?.click();
     tpl.editing.set(true);
     Tracker.afterFlush(() => {
       if (!tpl.view.isDestroyed) tpl.find('input')?.focus();
@@ -251,8 +266,8 @@ function endDrag(tpl, commit) {
 }
 
 function beginDrag(event, tpl) {
-  if (event.target.closest('button') ||
-      (Utils.showDragHandles() && !event.target.closest('.favorite-link-handle'))) return false;
+  if (!event.currentTarget.classList.contains('is-selected') ||
+      !event.target.closest('.favorite-link-handle')) return false;
   tpl.dragged = { id: event.currentTarget.dataset.id };
   return Boolean(tpl.dragged);
 }
@@ -281,8 +296,6 @@ Template.favoriteBookmarkTools.events({
   },
   'touchstart .js-favorite-link'(event, tpl) {
     if (!beginDrag(event, tpl)) return;
-    // Without handles a quick swipe scrolls. A long press picks up the row.
-    tpl.dragAfter = Utils.showDragHandles() ? 0 : Date.now() + 250;
     const touch = event.originalEvent.touches[0];
     tpl.touchStart = { x: touch.clientX, y: touch.clientY };
   },
@@ -290,7 +303,6 @@ Template.favoriteBookmarkTools.events({
     if (!tpl.dragged || !tpl.touchStart) return;
     const { clientX: x, clientY: y } = event.originalEvent.touches[0];
     if (Math.hypot(x - tpl.touchStart.x, y - tpl.touchStart.y) < 8) return;
-    if (Date.now() < tpl.dragAfter) return endDrag(tpl, false);
     event.preventDefault();
     markDrop(tpl, document.elementFromPoint(x, y)?.closest('.js-favorite-link'), y);
   },

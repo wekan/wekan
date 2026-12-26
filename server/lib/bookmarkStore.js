@@ -212,6 +212,23 @@ class BookmarkStore {
     return true;
   }
 
+  // Visit folders in bounded cursor batches. Delete links by parent so a
+  // large folder never has to be loaded into memory for removal.
+  async removeSubtree(parent) {
+    const totals = { count: 0, sites: 0, pages: 0 };
+    const visit = async id => {
+      const folders = this.db.find(this.scope({ parent: id, url: { $exists: false } }),
+        { projection: { _id: 1 } }).batchSize(32);
+      for await (const child of folders) await visit(child._id);
+      totals.pages += (await this.db.deleteMany(this.scope({ parent: id, pageOrder: { $exists: true } }))).deletedCount;
+      totals.sites += (await this.db.deleteMany(this.scope({ parent: id, url: { $exists: true } }))).deletedCount;
+      totals.count += (await this.db.deleteOne(this.scope({ _id: id, url: { $exists: false } }))).deletedCount;
+    };
+    await visit(parent);
+    totals.count += totals.pages + totals.sites;
+    return totals;
+  }
+
   async removeFolder(row) {
     // Preserve child order while promoting children to the deleted folder's slot.
     const last = await this.next(row._id);
@@ -239,8 +256,9 @@ class BookmarkStore {
     }
     const rows = [];
     let total = 0;
-    const visit = async (parent, ancestors) => {
+    const visit = async (parent, ancestors, guides) => {
       const query = this.scope({ parent });
+      const size = await this.db.countDocuments(query);
       let start = 0;
       const segment = async end => {
         const length = end - start;
@@ -248,8 +266,12 @@ class BookmarkStore {
         const take = Math.min(length - skip, limit - rows.length);
         if (take > 0) {
           const children = await this.db.find(query).sort(sort).skip(start + skip).limit(take).toArray();
-          for (const child of children) {
-            rows.push({ ...view(child), ancestors, expanded: expanded.includes(child._id) });
+          for (const [index, child] of children.entries()) {
+            // Include the branch shape even when the parent or next sibling
+            // lies outside this scroll window.
+            const last = start + skip + index + 1 === size;
+            rows.push({ ...view(child), ancestors, expanded: expanded.includes(child._id),
+              guides: parent ? [...guides, last ? 'elbow' : 'tee'] : [] });
           }
         }
         total += length;
@@ -258,11 +280,12 @@ class BookmarkStore {
       for (const folder of branches.get(parent) || []) {
         const preceding = await this.db.countDocuments({ ...query, position: { $lt: folder.position } });
         await segment(preceding + 1);
-        await visit(folder._id, [...ancestors, folder._id]);
+        const continuation = preceding + 1 < size ? 'line' : 'blank';
+        await visit(folder._id, [...ancestors, folder._id], parent ? [...guides, continuation] : []);
       }
-      await segment(await this.db.countDocuments(query));
+      await segment(size);
     };
-    await visit('', []);
+    await visit('', [], []);
     return { rows, total };
   }
 

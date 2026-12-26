@@ -1,11 +1,11 @@
 template(name="starredItems")
   if currentUser
     .wrapper.starred-items-page
-      .table-page-controls.bookmark-search
-        input.js-table-page-search(type="search" placeholder="{{_ 'search'}}" aria-label="{{_ 'search'}}" title="{{_ 'search-example'}}" maxlength="200")
       if favoriteToolsReady
         +favoriteBookmarkTools(search=bookmarkSearch)
       else
+        .table-page-controls.bookmark-search
+          +starredBookmarkSearch(search=bookmarkSearch)
         +pageStarWindow(menu=false search=bookmarkSearch)
       unless bookmarkSearch
         if hasNoStarredItems
@@ -47,7 +47,10 @@ template(name="starredItems")
                 +removeFavoriteButton(kind="card" value=_id title=title)
 template(name="removeFavoriteButton")
   button.js-remove-favorite(type="button" title="{{_ 'unstar-item'}}" aria-label="{{_ 'unstar-item'}} {{title}}")
-    i.fa.fa-times(aria-hidden="true")
+    if bookmarkRemoval
+      i.fa.fa-trash(aria-hidden="true")
+    else
+      i.fa.fa-times(aria-hidden="true")
 
 template(name="pageStarWindow")
   if hasRows
@@ -59,10 +62,19 @@ template(name="pageStarWindow")
   .js-bookmark-viewport(style="--bookmark-columns:{{gridColumns}}")
     div(style="height:{{topSpace}}px")
     each rows
-      .favorite-node.favorite-row
-        a(href="{{url}}" title=title)
-          i.fa.fa-star
-          span {{title}}
-        unless menuRow
-          +removeFavoriteButton(kind="page" value=url title=title)
+      if menuRow
+        .favorite-node.favorite-row
+          a(href="{{url}}" title=title)
+            i.fa.fa-star
+            span {{title}}
+      else
+        .favorite-node.favorite-row.bookmark-selectable(class="{{#if selected}}is-selected{{/if}}")
+          a(href=url title=url aria-label="{{_ 'open'}} {{title}}" draggable="false")
+            i.fa.fa-star
+          button.js-select-bookmark(type="button" aria-pressed="{{selected}}" title=title)= title
+          if selected
+            +removeFavoriteButton(kind="page" value=url title=title)
     div(style="height:{{bottomSpace}}px")
+
+template(name="starredBookmarkSearch")
+  input.js-table-page-search(type="search" value=search placeholder="{{_ 'search'}}" aria-label="{{_ 'search'}}" title="{{_ 'search-example'}}" maxlength="200")

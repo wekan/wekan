@@ -74,6 +74,10 @@ Template.starredItems.events({
   },
 });
 
+Template.removeFavoriteButton.helpers({
+  bookmarkRemoval() { return this.kind === 'page' || this.kind === 'url'; },
+});
+
 Template.removeFavoriteButton.events({
   async 'click .js-remove-favorite'(event) {
     event.preventDefault();

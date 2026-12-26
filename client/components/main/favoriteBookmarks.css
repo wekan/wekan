@@ -26,12 +26,8 @@
   width: 100%;
   box-sizing: border-box;
 }
-.favorite-file-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
+.favorite-file-actions .js-bookmark-status:empty {
+  display: none;
 }
 .favorite-file-actions .js-delete-all-bookmarks {
   margin-inline-start: auto;
@@ -47,8 +43,42 @@
   min-height: 38px;
   padding: 2px 6px;
 }
-.js-favorite-link[draggable='true'] {
-  cursor: grab;
+.bookmark-tree-node,
+.bookmark-branches {
+  display: flex;
+}
+.bookmark-branches {
+  flex: none;
+  pointer-events: none;
+  color: currentColor;
+  opacity: .55;
+}
+.bookmark-branches span {
+  position: relative;
+  width: 22px;
+}
+.bookmark-branches span:not(.blank)::before,
+.bookmark-branches :is(.elbow, .tee)::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 50%;
+}
+.bookmark-branches span:not(.blank)::before {
+  inset-block: 0;
+  border-inline-start: 1px solid;
+}
+.bookmark-branches span.elbow::before {
+  inset-block-end: 50%;
+}
+.bookmark-branches :is(.elbow, .tee)::after {
+  top: 50%;
+  width: 50%;
+  border-block-start: 1px solid;
+}
+.bookmark-tree-node > .js-favorite-link {
+  flex: 1;
+  min-width: min(250px, 100%);
+  gap: 2px;
 }
 .js-favorite-link > button {
   flex: none;
@@ -89,12 +119,47 @@
 .pop-over[data-popup='favoriteWebsitePopup'] .content.no-height {
   display: none !important;
 }
+.bookmark-delete-dialog {
+  max-width: min(440px, 85vw);
+  background: var(--wekan-surface);
+  color: inherit;
+  border: 1px solid var(--wekan-border);
+  border-radius: var(--wekan-radius-lg);
+  overflow-wrap: anywhere;
+}
+.bookmark-delete-dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+.bookmark-delete-dialog button {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  white-space: normal;
+  height: auto;
+  padding: 10px;
+}
+.bookmark-delete-dialog .js-delete-bookmark-tree {
+  background: #b42318;
+  color: white;
+}
+.favorite-website-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-block: 6px;
+  overflow-wrap: anywhere;
+}
+.favorite-embedding-note {
+  flex: 1 1 18rem;
+}
 .favorite-external {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  flex: none;
-  padding-block: 6px;
+  flex: 1 1 14rem;
+  max-width: 100%;
+  min-width: 0;
 }
 .favorite-website {
   width: 100%;

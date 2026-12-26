@@ -14,7 +14,7 @@
   background: transparent;
   color: inherit;
 }
-.favorite-row > .js-remove-favorite:last-child {
+.favorite-row:not(.bookmark-selectable) > .js-remove-favorite:last-child {
   margin-inline-start: auto;
 }
 .js-bookmark-viewport {
@@ -72,6 +72,17 @@
   background: var(--wekan-surface);
   padding-block: 6px;
 }
+.starred-items-page .bookmark-search {
+  padding-block: 0;
+  margin: 0;
+}
+.starred-items-page .bookmark-search input.js-table-page-search {
+  margin: 0;
+  box-sizing: border-box;
+  min-height: 34px;
+  height: 34px;
+  flex-basis: clamp(150px, 22vw, 320px);
+}
 .pop-over .bookmark-search input.js-table-page-search {
   flex: 1;
   margin: 0;
@@ -99,4 +110,31 @@
 }
 .favorite-node > a:hover {
   background: var(--wekan-border);
+}
+
+.bookmark-selectable {
+  cursor: pointer;
+}
+.bookmark-selectable.is-selected {
+  background: color-mix(in srgb, var(--theme-accent, #3074ad) 18%, transparent);
+  border-inline-start: 3px solid var(--theme-accent, #3074ad);
+}
+.js-bookmark-viewport .bookmark-selectable > a {
+  flex: none;
+  width: 22px;
+  padding-inline: 3px;
+  text-align: center;
+}
+.js-bookmark-viewport .bookmark-selectable > .js-select-bookmark {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 6px;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
 }

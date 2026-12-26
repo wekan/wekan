@@ -116,21 +116,20 @@ test('folders and links can cross levels but cannot form cycles or nest in a lin
   assert.equal(removeNode(first, 'f2')[0].children[2].id, '/boards');
 });
 
-test('Starred Items puts row actions directly after Edit and before each name', () => {
+test('only the selected row has a handle and actions after the name', () => {
   const jade = fs.readFileSync(path.join(__dirname, '../client/components/main/favoriteBookmarks.jade'), 'utf8');
   const row = jade.slice(jade.indexOf('template(name="favoriteLinkRow")'));
-  const actions = row.match(/^ +(?:button\.js-[\w-]+|\+removeFavoriteButton|a\.[\w.-]+)/gm).map(line => line.trim());
-  assert.deepEqual(actions.slice(actions.indexOf('button.js-edit-favorite')), [
-    'button.js-edit-favorite', 'button.js-add-bookmark-folder', 'button.js-remove-folder',
-    'a.js-toggle-bookmark-folder', '+removeFavoriteButton', 'a.my-attachments-card-title.js-open-favorite-url',
-    '+removeFavoriteButton', 'a.my-attachments-card-title',
-  ]);
+  assert.match(row, /if selected\s+span.fa.fa-arrows.favorite-link-handle/);
+  assert.match(row, /button.js-select-bookmark[^\n]*\s+if selected\s+button.js-edit-favorite/);
+  assert.match(row, /button.js-edit-favorite[\s\S]*button.js-add-bookmark-folder[\s\S]*button.js-remove-folder/);
+  assert.doesNotMatch(row, /isTouchScreenOrShowDesktopDragHandles/);
+  assert.equal(row.match(/draggable="true"/g).length, 1);
 });
 
 test('drag handles gate the actual page handlers and the workspace drop zones show the destination', () => {
   const read = file => fs.readFileSync(path.join(__dirname, '../client/components/main', file), 'utf8');
   const jade = read('favoriteBookmarks.jade');
-  assert.match(jade, /if isTouchScreenOrShowDesktopDragHandles\s+span.fa.fa-arrows.favorite-link-handle/);
+  assert.match(jade, /each guides/);
   assert.ok(jade.indexOf('js-import-bookmarks') < jade.indexOf('+bookmarkViewport(menu=false'));
   assert.match(jade, /button.js-edit-favorite[\s\S]*i.fa.fa-pencil/);
   const js = read('../../features/favoriteBookmarks.js');
@@ -153,6 +152,9 @@ test('drag handles gate the actual page handlers and the workspace drop zones sh
   const drag = target => handlers['dragstart .js-favorite-link']({
     target, currentTarget: row, preventDefault() {}, originalEvent: { dataTransfer: { setData() {} } },
   }, tpl);
+  drag(row.firstChild);
+  assert.ok(!tpl.dragged);
+  row.classList.add('is-selected');
   drag(row.lastChild);
   assert.ok(!tpl.dragged);
   drag(row.firstChild);
@@ -167,6 +169,10 @@ test('drag handles gate the actual page handlers and the workspace drop zones sh
   assert.deepEqual(calls, [['moveFavoriteLink', '/boards', 'f1', 'inside']]);
   handles = false;
   drag(row.lastChild);
+  assert.ok(!tpl.dragged);
+  handlers['touchstart .js-favorite-link']({ target: row.lastChild, currentTarget: row }, tpl);
+  assert.ok(!tpl.dragged);
+  drag(row.firstChild);
   assert.equal(tpl.dragged.id, '/boards');
 });
 
