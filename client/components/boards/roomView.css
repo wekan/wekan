@@ -142,6 +142,13 @@ body:has(.room-entry) #content { min-height: 0; }
 .room-head .member { width: 52px; height: 52px; margin: 0; border-radius: 50%; background: transparent; color: #16344a; }
 /* Keep photos and initials centred on the head, independent of the fallback icon line height. */
 .room-head .member .avatar { position: absolute; inset: 0; }
+/* Frame the top 80% of a portrait. After scaling, the oval still ends
+   at the shirt collar and tapers away from the photographed shoulders. */
+.room-head .member img.avatar-image {
+  transform-origin: top center;
+  transform: scale(1.25);
+  clip-path: ellipse(30% 40% at 50% 40%);
+}
 .room-arms {
   position: absolute; top: 80px; left: 49px; width: 82px; height: 37px;
   display: flex; justify-content: space-between;

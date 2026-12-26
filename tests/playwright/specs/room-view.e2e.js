@@ -298,7 +298,8 @@ test('two active members see distinct shirts, black pants and live cards', async
     await expect(photo).toBeVisible();
     await photo.evaluate(img => img.decode());
     // Check the visible photo and initials against the V-neck, not the head container.
-    const avatars = page.locator('.room-head .avatar');
+    // The portrait is zoomed and clipped within the visible head bounds.
+    const avatars = page.locator('.room-head .member');
     await expect(avatars).toHaveCount(2);
     const positions = await avatars.evaluateAll(nodes => nodes.map(node => {
       const avatar = node.getBoundingClientRect();

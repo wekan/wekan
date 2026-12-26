@@ -51,5 +51,12 @@ test('3D avatar images let the room show through while initials retain their col
   await page.locator('img').evaluate(img => img.decode());
   await expect(page.locator('.room-head .member').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(page.locator('.avatar-image')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const frame = await page.locator('.room-head .member').first().boundingBox();
+  const photo = await page.locator('.avatar-image').boundingBox();
+  expect(photo.y).toBeCloseTo(frame.y);
+  expect(photo.x + photo.width / 2).toBeCloseTo(frame.x + frame.width / 2);
+  expect(photo.height * 0.8).toBeCloseTo(frame.height);
+  await expect(page.locator('.avatar-image')).toHaveCSS('clip-path', 'ellipse(30% 40% at 50% 40%)');
+  await expect(page.locator('.avatar-initials')).toHaveCSS('transform', 'none');
   await expect(page.locator('.avatar-initials')).toHaveCSS('background-color', 'rgb(25, 117, 206)');
 });
