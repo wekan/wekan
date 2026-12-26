@@ -100,15 +100,30 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** Administrators can let members save **website links** in
-Bookmarks. Members can preview sites in WeKan, organize
-bookmarks in **nested folders** and exchange browser bookmark files.
-These tools load only when enabled and opened. **Search** stays visible
-in the Bookmarks menu and on the Bookmarks page. Long menus fill the
-screen with columns. Internal page bookmarks load as you scroll without
-the 50-page limit.
+**In short:** Administrators can enable a **geographic map** where
+members can save their location on a card and plan routes across a
+board. They can also enable **website bookmarks** with previews, nested
+folders and browser file exchange. Search stays visible as you scroll
+through bookmarks, and internal page bookmarks load without the
+50-page limit.
 
 This release adds the following new features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f1f9172b46">See card locations and plan visits on a geographic map</a>. Thanks to xet7.</summary>
+
+In Admin Panel → Settings → Features, enable Geographic map. Open the
+view to see matching card locations on OpenFreeMap or your configured
+map. Filter markers, move them or click the map to add a card.
+
+The crosshair centres the map on your current location. Choose Save
+on the card to record your position. Route connects the stops on one
+card or across the board. Exchange tracks and points as GPX or GeoJSON.
+
+Address search and directions by car, bicycle or foot each require
+openrouteservice configuration. The server keeps the API key.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/2e5751fde7">Save personal website links in Bookmarks</a>. Thanks to xet7.</summary>

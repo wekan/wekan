@@ -7,13 +7,12 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-Administrators can let members save **website links** in
-Bookmarks. Members can preview sites in WeKan, organize
-bookmarks in **nested folders** and exchange browser bookmark files.
-These tools load only when enabled and opened. **Search** stays visible
-in the Bookmarks menu and on the Bookmarks page. Long menus fill the
-screen with columns. Internal page bookmarks load as you scroll without
-the 50-page limit.
+Administrators can enable a **geographic map** where
+members can save their location on a card and plan routes across a
+board. They can also enable **website bookmarks** with previews, nested
+folders and browser file exchange. Search stays visible as you scroll
+through bookmarks, and internal page bookmarks load without the
+50-page limit.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
