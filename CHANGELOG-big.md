@@ -210,7 +210,9 @@ middle of the direction pad to return to the centre of the room.
 <summary><a href="https://github.com/wekan/wekan/commit/34050ccc17">Number 3D elevator floors from the bottom up</a>. Thanks to xet7.</summary>
 
 The bottom row is floor 1 and the next row up is floor 2. Both
-elevators keep the workspace order from All Boards.
+elevators keep the workspace order from All Boards. The
+<a href="https://github.com/wekan/wekan/commit/23a9dc3394">workspace dialog</a>
+uses the same elevator icon as the doors and the message bar.
 
 </details>
 
