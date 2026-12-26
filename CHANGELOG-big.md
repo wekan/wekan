@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.99 2026-12-26 WeKan ® release
 
 **In short:** Players in the 3D board view stand out against the wooden
 floor with black outlines and shoes that match their shirts. Walking

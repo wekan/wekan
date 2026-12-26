@@ -5,14 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.99 2026-12-26 WeKan ® release
 
 Players in the 3D board view stand out against the wooden
 floor with black outlines and shoes that match their shirts. Walking
 down a corridor now brings the entire scene closer with each step.
 Doors show the colours or background images of the boards behind them.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.99](CHANGELOG-big.md#v1399-2026-12-26-wekan--release)
 
 # v13.98 2026-12-26 WeKan ® release
 
@@ -48,15 +48,3 @@ The **3D board view** loads one live wall at a time and offers a retry
 or another view after repeated reloads.
 
 [All changes in v13.95](CHANGELOG-big.md#v1395-2026-12-26-wekan--release)
-
-# v13.94 2026-12-26 WeKan ® release
-
-Explore boards as **3D rooms** and work on a different
-view on each wall, including **Chat**. See the board and workspace
-above each view. Take the right-hand door to the corridor. Both
-ends have elevators that take you to another
-workspace’s corridor or directly to a board room. Send a temporary
-**speech bubble** above your avatar. **Notifications** stay readable
-across board themes.
-
-[All changes in v13.94](CHANGELOG-big.md#v1394-2026-12-26-wekan--release)
