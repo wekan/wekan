@@ -7,6 +7,13 @@ const frame = typeof window !== 'undefined' && window.frameElement;
 const wall = frame?.classList?.contains('room-screen') ? frame : null;
 if (wall) document.documentElement.classList.add('room-wall-document');
 const override = new ReactiveVar(wall?.dataset.view);
+// The parent reuses this same-origin document as the player turns.
+// Changes still go through the board's allowed views in roomViewFor.
+if (wall) {
+  const observer = new MutationObserver(() => override.set(wall.dataset.view));
+  observer.observe(wall, { attributes: true, attributeFilter: ['data-view'] });
+  window.addEventListener('pagehide', () => observer.disconnect(), { once: true });
+}
 const destination = new ReactiveVar(null);
 export function enterRoom(id) { destination.set(id); }
 export function selectWallView(view) {

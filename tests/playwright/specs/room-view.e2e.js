@@ -404,8 +404,7 @@ test('wall controls work at projected coordinates and the fourth wall shows Chat
   const screen = page.locator('.is-front .room-screen');
   const wall = screen.contentFrame();
   await expect(wall.locator('.js-minicard').first()).toBeVisible();
-  await expect(page.locator('[data-wall="3"] .room-screen')).toHaveAttribute('data-view', 'board-view-chat');
-  await expect(page.frameLocator('[data-wall="3"] .room-screen').locator('.chat-view')).toBeAttached();
+  await expect(page.locator('[data-wall="3"] .room-preview')).toContainText('Chat');
   // A short lane can put the height grip at exactly the same Y as a card.
   const lane = wall.locator('.js-swimlane').first();
   const grip = lane.locator('.js-swimlane-resize-handle');
@@ -653,4 +652,27 @@ test('flower pots stay in view when facing either corridor door', async ({ board
   } finally {
     db.cleanup({ boardIds: [other.boardId, third.boardId] });
   }
+});
+
+test('3D keeps one live wall across turns and reloads on a phone', async ({ boardPage: page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await selectBoardView(page, '.js-open-3d-view');
+  const screens = page.locator('.room-screen');
+  const active = page.frameLocator('.is-front .room-screen');
+  await expect(active.locator('.js-minicard').first()).toBeVisible();
+  await expect(screens).toHaveCount(1);
+  for (let reload = 0; reload < 2; reload++) {
+    await page.reload();
+    await expect(active.locator('.js-minicard').first()).toBeVisible();
+    await expect(screens).toHaveCount(1);
+    await expect(active.locator('.room-stage')).toHaveCount(0);
+  }
+  const originalBody = await active.locator('body').elementHandle();
+  await page.locator('.room-pad [data-key="ArrowLeft"]').click();
+  await expect(active.locator('.chat-view')).toBeAttached();
+  await expect(screens).toHaveCount(1);
+  expect(await originalBody.evaluate(el => el === document.body)).toBe(true);
+  await page.locator('.room-exit').click();
+  await expect(page.locator('.room-world.in-hall .hall-end[data-end=front]')).toBeVisible();
+  await expect(screens).toHaveCount(0);
 });

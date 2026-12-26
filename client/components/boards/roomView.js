@@ -419,15 +419,19 @@ Template.roomView.helpers({
   walls() {
     const t = instance();
     const b = board();
-    if (!b || t.hallFloorId.get() !== null) return [];
+    if (!b || t.hall.get() !== null) return [];
     const views = boardViewMenuEntries(b, null, allowBoardView, Meteor.userId());
     const front = side(t.position.get().turn);
-    return wallChoices(views, t.saved.get()).map(w => ({
-      ...w, _id: String(w.index), number: w.index + 1, front: w.index === front,
+    // Keep the live iframe in the same DOM slot. Moving an iframe between
+    // walls reloads Meteor and opens a new connection on every turn.
+    const choices = wallChoices(views, t.saved.get());
+    return choices.slice(front).concat(choices.slice(0, front)).map((w, slot) => ({
+      ...w, _id: String(slot), number: w.index + 1, front: slot === 0,
+      preview: w.options.find(option => option.selected),
       title: b.title,
       transform: 'transform:rotateY(' + -90 * w.index + 'deg) translateZ(-800px)',
-      screens: w.view ? [{
-        _id: JSON.stringify([b._id, w.view]), index: w.index, view: w.view,
+      screens: slot === 0 && w.view ? [{
+        _id: b._id, index: w.index, view: w.view,
         src: FlowRouter.path('board', { id: b._id, slug: b.slug || 'board' }),
       }] : [],
     }));

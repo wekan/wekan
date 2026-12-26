@@ -35,7 +35,11 @@ template(name="roomView")
                 iframe.room-screen(src=src data-view=view data-index=index title="{{_ 'board-view'}}")
               else
                 button.room-preview.room-face(type="button" data-index=index)
-                  strong {{_ 'no-results'}}
+                  if preview
+                    i.fa(class=preview.icon aria-hidden="true")
+                    strong {{_ preview.labelKey}}
+                  else
+                    strong {{_ 'no-results'}}
             if front
               unless inHall
                 +roomClock

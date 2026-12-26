@@ -69,6 +69,7 @@
 .room-stage .room-preview {
   width: 100%; height: calc(100% - 64px); background: #146070; font-size: 28px; overflow: hidden;
 }
+.room-preview .fa { display: block; font-size: 80px; margin-bottom: 20px; }
 .room-stage button.room-shaft {
   position: absolute; bottom: 0; width: 210px; height: 474px; background: #192e40;
   box-shadow: 0 0 0 8px #718696, 0 0 0 13px #122639; border-radius: 2px; padding: 8px;
