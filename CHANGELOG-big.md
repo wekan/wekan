@@ -116,7 +116,7 @@ In Admin Panel → Features, turn on Favorites Custom URL to let members
 save a name and a website address in their own profile. The switch is off
 by default. Turning it off hides the links and keeps them for later.
 
-Choose a server icon in Favorites to open the website. To remove a
+Choose a link icon in Favorites to open the website. To remove a
 favorite, choose See all starred items, select the bookmark, click
 the trash button and confirm.
 
@@ -299,6 +299,15 @@ a separate tab to sign in.
 WeKan filters window messages from opaque origins before application
 handlers run. Browser tests check script execution, parent page isolation,
 messages from the preview and nested frames, and local message delivery.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5a4ef2b8cf">Show a link icon for websites in the Favorites popup</a>. Thanks to xet7.</summary>
+
+Website bookmarks now use the same link icon as on Starred Items.
+Browser tests check that internal pages keep their stars and folders
+keep their folder icons.
 
 </details>
 
