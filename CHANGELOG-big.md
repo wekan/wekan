@@ -196,6 +196,14 @@ board names wrap within that row on narrow screens.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b63ab669da">Group the 3D movement arrows around a centred cube</a>. Thanks to xet7.</summary>
+
+Tap up or down to walk and left or right to turn. Tap the cube in the
+middle of the direction pad to return to the centre of the room.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.93 2026-12-26 WeKan ® release
