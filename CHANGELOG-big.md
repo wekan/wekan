@@ -141,8 +141,10 @@ and leave no chat history.
 <summary><a href="https://github.com/wekan/wekan/commit/ffcd79a286">Walk through automatic doors to a corridor in 3D</a>. Thanks to xet7.</summary>
 
 Doors swing open as you approach and close when you back away. Pick
-a board along the corridor. Both ends have two elevators below the
-workspace name. Press Escape or tap the cube to return. Choosing
+a board along the corridor. At both ends,
+<a href="https://github.com/wekan/wekan/commit/0feaca1636">windows look out on blue sky and clouds</a>.
+The board header logo appears above the workspace name over each pair of
+elevators. Press Escape or tap the cube to return. Choosing
 a <a href="https://github.com/wekan/wekan/commit/ac4abd6eb3">workspace</a>
 takes you <a href="https://github.com/wekan/wekan/commit/d1e0344118">directly to its corridor</a>.
 Choose a board in the elevator to enter its room directly.
