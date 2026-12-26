@@ -129,6 +129,7 @@ template(name="roomView")
                   button.room-door(type="button" aria-current="{{isCurrentRoom}}") {{title}}
 
 template(name="hallPlantTable")
+  span.hall-sun
   .hall-plant-table
     img.hall-plants(src="{{pathFor '/room-plants.svg'}}" alt="" draggable="false")
 

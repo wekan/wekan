@@ -20,6 +20,10 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await openBoard(page, board.boardId, board.slug);
     await selectBoardView(page, '.js-open-3d-view');
     await expect(page.locator('.room-wall')).toHaveCount(4);
+    const sunlitWalls = () => page.locator('.room-palm-window').evaluateAll(panes =>
+      panes.filter(pane => getComputedStyle(pane, '::before').content !== 'none')
+        .map(pane => pane.closest('.room-wall').dataset.wall));
+    await expect.poll(sunlitWalls).toEqual(['0']);
     const lift = page.locator('.room-nav .room-lift');
     const location = lift.locator('.room-location span');
     const trim = page.locator('.is-front .room-trim');
@@ -45,10 +49,12 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(page.locator('.room-world')).toHaveAttribute('style', /63.75px/);
     await page.keyboard.press('ArrowRight');
     await checkLocation('02', 'Ala', 'Alakerta');
+    await expect.poll(sunlitWalls).toEqual(['1']);
     await expect(page.locator('.is-front .room-screen')).toHaveAttribute('data-view', 'board-view-cal');
     await page.locator('.is-front .room-choice').selectOption('board-view-table');
     await expect(page.locator('.is-front .room-screen')).toHaveAttribute('data-view', 'board-view-table');
     await page.keyboard.press('ArrowLeft');
+    await expect.poll(sunlitWalls).toEqual(['0']);
     await expect(page.locator('.is-front .room-screen')).toHaveAttribute('data-view', 'board-view-swimlanes');
     await page.locator('.room-speech input').fill('Private draft');
     await page.locator('.room-exit[data-door="right"]').click();
@@ -523,6 +529,15 @@ test('corridor doors respond to distance and entering a board leaves space for a
     await expect(page.locator('.hall-door')).toHaveCount(5);
     const windows = world.locator('.hall-window');
     await expect(windows).toHaveCount(4);
+    const checkLeftSun = async () => {
+      const sun = windows.locator('.hall-sun:visible');
+      await expect(sun).toHaveCount(1);
+      await expect.poll(async () => {
+        const box = await sun.boundingBox();
+        return box && box.x >= 0 && box.x + box.width < page.viewportSize().width / 2;
+      }).toBe(true);
+    };
+    await checkLeftSun();
     const tables = windows.locator('.hall-plant-table');
     await expect(tables).toHaveCount(4);
     for (const table of await tables.all()) {
@@ -558,6 +573,7 @@ test('corridor doors respond to distance and entering a board leaves space for a
     await turn('Left');
     await expect(world).toHaveAttribute('style', /rotateY\(-90deg\)/);
     await expect(world.locator('.hall-side.left .hall-window.front')).toBeVisible();
+    await checkLeftSun();
     await expect(world).toHaveClass(/in-hall/);
     await page.keyboard.press('ArrowRight');
     await expect(world).toHaveAttribute('style', /rotateY\(0deg\)/);
@@ -565,8 +581,10 @@ test('corridor doors respond to distance and entering a board leaves space for a
     await expect(page.locator('.hall-door').nth(2)).toHaveAttribute('style', /--depth:0px/);
     expect(await windowWidth('left')).toBeGreaterThan(leftWidth);
     await turn('Right');
+    await checkLeftSun();
     await turn('Right');
     await expect(world).toHaveAttribute('style', /rotateY\(180deg\)/);
+    await checkLeftSun();
     await walk(1);
     await expect(page.locator('.hall-door').first()).toHaveAttribute('style', /--depth:0px/);
     await expect(world).toHaveClass(/in-hall/);

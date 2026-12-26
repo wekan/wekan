@@ -317,9 +317,22 @@
   background-size: 100% 30%, 100% 30%, 100% 30%, 100% 30%,
     100% 30%, 100% 30%, 100% 30%, 100% 100%;
 }
-.room-palm-window::before {
-  content: ''; position: absolute; top: 24px; right: 24px;
-  width: 58px; height: 58px; border-radius: 50%;
+/* The window on the viewer's left depends on which wall they face.
+   The right-hand wall runs in the opposite direction to the left one. */
+.hall-sun { display: none; top: 7px; }
+.in-hall[data-facing="0"] .left .front .hall-sun,
+.in-hall[data-facing="2"] .right .rear .hall-sun {
+  display: block; left: min(110px, 35%);
+}
+.in-hall[data-facing="1"] .right .front .hall-sun,
+.in-hall[data-facing="3"] .left .rear .hall-sun {
+  display: block; right: min(110px, 35%);
+}
+.room-wall.is-front .room-palm-window::before {
+  content: ''; top: 24px; right: 24px;
+}
+.room-wall.is-front .room-palm-window::before, .hall-sun {
+  position: absolute; width: 58px; height: 58px; border-radius: 50%;
   background: radial-gradient(circle at 42% 38%, #fffbd4, #ffdb55 65%, #ffb72b);
   box-shadow: 0 0 18px 5px #ffe995c9, 0 0 52px 18px #ffdc755c;
 }
