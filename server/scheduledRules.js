@@ -144,10 +144,24 @@ async function runDueTrigger(trigger, slotKey, now) {
   });
 }
 
+// Include skipped local times only in the first minute after a forward
+// clock change. Compare adjacent instants so a late job on an ordinary
+// day cannot replay earlier rules. Offset changes can be less than an hour.
+function matchingLocalTimes(now, hhmm) {
+  const times = new Set([hhmm]);
+  const previous = new Date(now.getTime() - 60000);
+  const skipped = previous.getTimezoneOffset() - now.getTimezoneOffset();
+  const current = now.getHours() * 60 + now.getMinutes();
+  for (let minute = Math.max(0, current - skipped); minute < current; minute++) {
+    times.add(`${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`);
+  }
+  return times;
+}
 
 // Evaluate every scheduled trigger once per minute.
 export async function scanScheduledRules(now = new Date()) {
   const hhmm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const localTimes = matchingLocalTimes(now, hhmm);
   const slotKey = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(
     now.getDate(),
   )} ${hhmm}`;
@@ -164,7 +178,7 @@ export async function scanScheduledRules(now = new Date()) {
         await runDueTrigger(trigger, slotKey, now);
         continue;
       }
-      if (trigger.atTime && trigger.atTime !== hhmm) continue; // not the chosen time
+      if (trigger.atTime && !localTimes.has(trigger.atTime)) continue;
       if (trigger.scheduleKind === 'calendar' && !calendarDue(trigger, now)) continue;
       // 'due' and 'aging' fire daily at atTime; card-level filtering is in selectCards.
       // eslint-disable-next-line no-await-in-loop

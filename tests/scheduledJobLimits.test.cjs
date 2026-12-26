@@ -29,6 +29,7 @@ function schedule(actions, rows, extra = {}) {
   const fixture = load('scheduledRules', {
     ...require('../models/lib/boardActor'), ...require('../models/lib/ruleParts'),
     ...require('../models/lib/scheduledDueFilter'),
+    ...require('../models/lib/cronSchedule'),
     Triggers: {
       rawCollection: () => ({ find: () => [trigger] }),
       updateAsync: async (id, update) => Object.assign(trigger, update.$set),
@@ -62,6 +63,56 @@ function schedule(actions, rows, extra = {}) {
   });
   return { ...fixture, events, calls, trigger, run: () => fixture.context.scanScheduledRules(now) };
 }
+
+function setTestTimezone(t, zone) {
+  const previous = process.env.TZ;
+  process.env.TZ = zone;
+  t.after(() => {
+    if (previous === undefined) delete process.env.TZ;
+    else process.env.TZ = previous;
+  });
+}
+
+test('a skipped New York time runs once at 03:00 and returns to 02:30 the next day', async t => {
+  setTestTimezone(t, 'America/New_York');
+  const f = schedule(['createCard'], null, { atTime: '02:30' });
+  const scan = f.context.scanScheduledRules;
+  await scan(new Date('2027-03-13T03:00:00-05:00'));
+  await scan(new Date('2027-03-14T01:59:39-05:00'));
+  assert.equal(f.calls.length, 0);
+  await scan(new Date('2027-03-14T03:00:12-04:00'));
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.trigger.lastRunKey, '2027-03-14 03:00');
+  await scan(new Date('2027-03-14T03:00:50-04:00'));
+  await scan(new Date('2027-03-14T03:01:00-04:00'));
+  assert.equal(f.calls.length, 1);
+  await scan(new Date('2027-03-15T02:30:00-04:00'));
+  assert.equal(f.calls.length, 2);
+});
+
+test('only skipped and current times on the scheduled day match a half-hour jump', async t => {
+  setTestTimezone(t, 'Australia/Lord_Howe');
+  const tick = new Date('2027-10-03T02:30:00+11:00');
+  for (const [atTime, count] of [['01:59', 0], ['02:00', 1], ['02:29', 1], ['02:30', 1], ['02:31', 0]]) {
+    const f = schedule(['createCard'], null, { atTime });
+    await f.context.scanScheduledRules(tick);
+    assert.equal(f.calls.length, count, atTime);
+  }
+  for (const extra of [{ scheduleType: 'weekday' }, { scheduleKind: 'cron', cron: '15 2 * * *' }]) {
+    const f = schedule(['createCard'], null, { atTime: '02:15', ...extra });
+    await f.context.scanScheduledRules(tick);
+    assert.deepEqual(f.errors, []);
+    assert.equal(f.calls.length, 0);
+  }
+});
+
+test('both occurrences of 01:30 in autumn share one run', async t => {
+  setTestTimezone(t, 'America/New_York');
+  const f = schedule(['createCard'], null, { atTime: '01:30' });
+  await f.context.scanScheduledRules(new Date('2027-11-07T01:30:00-04:00'));
+  await f.context.scanScheduledRules(new Date('2027-11-07T01:30:00-05:00'));
+  assert.equal(f.calls.length, 1);
+});
 
 test('calendar board actions run once without requesting a single card, including a repeated tick', async () => {
   const f = schedule(['createCard', 'addSwimlane', 'moveAllCardsInList'], null, { listName: 'large' });
