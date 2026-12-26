@@ -188,9 +188,15 @@ test('selected rows support handle-only dragging and folder deletion choices', a
     await expect(view).not.toContainText('Parent');
     await expect(view.locator('.js-select-bookmark').first()).toHaveText('Child');
     await view.locator('.js-toggle-bookmark-folder').first().click();
+    await page.route('https://bookmark.test/**', route => route.fulfill({ contentType: 'text/html', body: 'Preview' }));
+    const unselectedLink = view.locator('.bookmark-selectable:not(.is-selected) > .js-open-favorite-url');
+    await expect(unselectedLink.locator('.fa-link')).toBeVisible();
+    await expect(view.locator('.fa-server')).toHaveCount(0);
+    await unselectedLink.click();
+    await expect(page.locator('.favorite-website-info')).toBeVisible();
+    await page.locator('.js-close-pop-over:visible').last().click();
     await select('Preview');
     await expect(view.locator('.js-remove-favorite .fa-trash')).toBeVisible();
-    await page.route('https://bookmark.test/**', route => route.fulfill({ contentType: 'text/html', body: 'Preview' }));
     await expect(openLink.locator('.fa-link')).toBeVisible();
     await expect(view.locator('.is-selected > a + .favorite-link-handle')).toBeVisible();
     await expect(view.locator('.is-selected .fa-server')).toHaveCount(0);

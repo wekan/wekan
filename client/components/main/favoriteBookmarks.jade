@@ -100,7 +100,7 @@ template(name="favoriteLinkRow")
           i.fa(class="{{#if expanded}}fa-folder-open{{else}}fa-folder{{/if}}")
       else if external
         a.js-open-favorite-url(href=url title=url aria-label="{{_ 'open'}} {{title}}" draggable="false")
-          i.fa(class="{{#if selected}}fa-link{{else}}fa-server{{/if}}" aria-hidden="true")
+          i.fa.fa-link(aria-hidden="true")
       else
         +openStarredPageLink
       if selected
