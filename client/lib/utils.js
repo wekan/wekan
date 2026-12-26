@@ -1,3 +1,4 @@
+import { roomViewFor, selectWallView } from '/client/lib/roomWall';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { currentUserWith } from '/client/lib/currentUserWith';
 import { headerPathVar } from '/client/lib/headerPathVar';
@@ -296,6 +297,7 @@ export const Utils = {
     window.location.reload();
   },
   setBoardView(view) {
+    if (selectWallView(view)) return;
     const currentUser = ReactiveCache.getCurrentUser();
 
     if (currentUser) {
@@ -338,10 +340,9 @@ export const Utils = {
   boardView() {
     const board = Utils.getCurrentBoard();
     if (!board) return Utils.storedBoardView();
-    // Somebody who never chose a view on this board - a visitor of a public
-    // board above all - gets the board's own default (Board Settings / Board
-    // View), not Swimlanes passed off as their choice: that made "Default on
-    // Public Board" do nothing for everybody who had not picked a view.
+    const room = roomViewFor(board, allowBoardView, Meteor.userId());
+    if (room) return room;
+    // With no personal choice, respect the board's public or private default.
     return resolveBoardView(board, Utils.storedBoardView({ chosenOnly: true }), allowBoardView, Meteor.userId());
   },
 

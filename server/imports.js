@@ -294,6 +294,7 @@ import '/server/methods/similarCards';
 import '/server/methods/ruleSuggestions';
 import '/server/methods/boardSummary';
 import '/server/methods/geographicMap';
+import './methods/roomView.js';
 import '/server/methods/sinceLastVisit';
 import '/server/methods/cardForecast';
 import '/server/methods/openCardAvailability';

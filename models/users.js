@@ -1103,6 +1103,7 @@ Users.attachSchema(
         'board-view-website',
         'board-view-shop',
         'board-view-geographic-map',
+        'board-view-3d',
       ],
     },
     'profile.listSortBy': {

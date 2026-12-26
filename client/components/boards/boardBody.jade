@@ -142,6 +142,10 @@ template(name="boardBody")
           +mapView
         else if isViewGeographicMap
           +geographicMapView
+        else if unavailableWall
+          +message(label="no-results")
+        else if isView3D
+          +roomView
         else if isViewEmail
           +emailView
         else if isViewChat

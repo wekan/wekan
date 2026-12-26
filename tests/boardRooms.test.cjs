@@ -1,0 +1,73 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { building, step, side, wallChoices, LIMIT } = require('../models/lib/boardRooms');
+
+test('workspace tree order, including empty floors, orphan assignments and remaining boards', () => {
+  const floors = building({
+    boardWorkspacesTree: [{ id: 'B', children: [{ id: 'C' }] }, { id: 'A' }],
+    boardWorkspaceAssignments: { b: 'C', gone: 'C', c: 'removed' },
+  }, [{ _id: 'c' }, { _id: 'b' }, { _id: 'a' }], 'Remaining');
+  assert.deepEqual(floors.map(f => [f.id, f.depth, f.rooms.map(r => r.id)]),
+    [['B', 0, []], ['C', 1, ['b']], ['A', 0, []], ['', 0, ['c', 'a']]]);
+});
+test('movement is relative to the facing wall and bounded on both axes', () => {
+  let p = { x: 0, z: 0, turn: 0 };
+  for (const [x, z] of [[0, -LIMIT], [-LIMIT, -LIMIT], [-LIMIT, LIMIT], [LIMIT, LIMIT]]) {
+    for (let i = 0; i < 14; i++) p = step(p, 'ArrowUp');
+    assert.deepEqual([p.x, p.z], [x, z]);
+    p = step(p, 'ArrowLeft');
+  }
+  assert.equal(side(p.turn), 0);
+  assert.equal(step(step(p, 'ArrowRight'), 'ArrowDown').x, LIMIT - 85);
+});
+test('wall defaults, saved choices and unavailable views never nest another room', () => {
+  const views = ['swimlanes', 'cal', 'gantt', 'table', '3d'].map(name => ({ view: 'board-view-' + name }));
+  assert.deepEqual(wallChoices(views).map(w => w.view), views.slice(0, 4).map(v => v.view));
+  const walls = wallChoices(views.slice(2), ['board-view-table', 'board-view-cal', 'board-view-3d']);
+  assert.equal(walls[0].view, 'board-view-table');
+  assert.ok(walls.every(w => ['board-view-table', 'board-view-gantt'].includes(w.view)));
+  assert.ok(wallChoices(views.slice(-1)).every(w => !w.view));
+});
+test('room presence rejects nonmembers, revoked access, bad positions and disabled rooms', async () => {
+  const src = fs.readFileSync(require.resolve('../server/methods/roomView.js'), 'utf8');
+  let method, now = 0;
+  const board = { members: ['a','b','c'].map(userId => ({ userId, isActive: true })) };
+  const Meteor = { Error, setInterval() {}, methods(obj) { method = obj.roomPosition; } };
+  Function('Meteor','ReactiveCache','check','canReadBoard','isBoardViewShown','LIMIT','Date','requireFeature',
+    src.slice(src.indexOf('const rooms'), src.indexOf('DDPRateLimiter.addRule')))(
+    Meteor, { getBoard: async () => board }, () => {}, () => !board.revoked, () => !board.hidden, LIMIT, { now: () => now }, async () => { if (board.disabled) throw new Error('feature-disabled'); });
+  const visit = (userId, x = 0) => method.call({ userId }, 'board', x, 0);
+  for (const id of [null, 'd']) await assert.rejects(visit(id));
+  for (const x of [NaN, Infinity, LIMIT + 1, 0.1]) await assert.rejects(visit('a', x));
+  const first = (await visit('a'))[0];
+  const pair = await visit('b');
+  assert.notEqual(pair[0].color, pair[1].color);
+  board.members[0].isActive = false;
+  await assert.rejects(visit('a'));
+  const next = await visit('c');
+  assert.deepEqual(next.map(p => p.userId), ['b','c']);
+  assert.equal(next[1].color, first.color);
+  now = 9000;
+  assert.equal((await visit('b')).length, 1);
+  for (const key of ['archived', 'hidden', 'revoked', 'disabled']) {
+    board[key] = true;
+    await assert.rejects(visit('b'));
+    board[key] = false;
+  }
+});
+
+test('3D is on by default and respects the instance, profile and board controls', () => {
+  const { isBoardViewAvailable } = require('../models/lib/instanceFeatures');
+  const { resolveBoardView } = require('../models/lib/boardViewSettings');
+  const view = 'board-view-3d';
+  const user = { featureProfileId: 'limited' };
+  const features = { featureProfiles: [{ _id: 'limited', hidden: ['views-3d'] }] };
+  assert.ok(isBoardViewAvailable({}, user, view));
+  assert.ok(!isBoardViewAvailable({ featureStates: { 'views-3d': false } }, user, view));
+  assert.ok(!isBoardViewAvailable(features, user, view));
+  assert.ok(!isBoardViewAvailable(features, { ...user, featurePreview: true }, view));
+  assert.ok(isBoardViewAvailable(features, {}, view));
+  assert.notEqual(resolveBoardView({ boardViewSettings: { [view]: { showOnPrivate: false } } }, view), view);
+});

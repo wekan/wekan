@@ -21,6 +21,7 @@
 // Pure CommonJS, no Meteor.
 
 const SERVER_PATHS = [
+  { key: 'views-3d', file: 'server/methods/roomView.js' },
   { key: 'views-geographic-map', file: 'server/methods/geographicMap.js' },
   { key: 'views-chat', file: 'server/chatView.js' },
   { key: 'views-email', file: 'server/emailView.js' },

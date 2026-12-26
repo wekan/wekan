@@ -337,7 +337,7 @@ test('moveBoardView moves one step, and the first up / last down / unknown are n
   // Column sets (#211) views followed it, and the reports of 2026-11-20 after
   // those, Website after the Activity Heatmap, and Shop after Website, so it
   // is the last row now.
-  assert.deepStrictEqual(bvs.moveBoardView(undefined, 'board-view-geographic-map', 'down'), all, 'last item down');
+  assert.deepStrictEqual(bvs.moveBoardView(undefined, 'board-view-3d', 'down'), all, 'last item down');
   assert.notDeepStrictEqual(bvs.moveBoardView(undefined, 'board-view-website', 'down'), all, 'Website is no longer last');
   assert.notDeepStrictEqual(bvs.moveBoardView(undefined, 'board-view-chat', 'down'), all, 'Chat is no longer last');
   assert.notDeepStrictEqual(bvs.moveBoardView(undefined, 'board-view-map', 'down'), all, 'Map is no longer last');
@@ -462,6 +462,7 @@ const PRE_FEATURE_MENU = [
   // Appended after Website: the products on the cards as a web shop.
   'board-view-shop',
   'board-view-geographic-map',
+  'board-view-3d',
 ];
 const bvsSrc = read('models/lib/boardViewSettings.js');
 const PRE_FEATURE_ORDER = PRE_FEATURE_MENU.filter(k => k !== 'hr');
@@ -487,7 +488,7 @@ test('the default order is the pre-feature menu order (525bcab1b), literally', (
   // (#3194), 36 before Email (#794) and Chat, 38 before Version Control,
   // 39 before Column sets (#211), 40 before the twelve reports of 2026-11-20,
   // 52 before Website, 53 before Shop, 55 before Geographic map.
-  assert.strictEqual(PRE_FEATURE_ORDER.length, 56);
+  assert.strictEqual(PRE_FEATURE_ORDER.length, 57);
   // The literal in the model is a list of its own, not a slice of the table
   // (negative: re-sorting BOARD_VIEWS must not be able to change the default).
   assert.match(bvsSrc, /const DEFAULT_BOARD_VIEW_ORDER = \[\n\s*'board-view-swimlanes',/);

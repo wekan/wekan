@@ -1038,6 +1038,12 @@ Template.boardBody.helpers({
     return Utils.boardView() === 'board-view-activity-heatmap';
   },
 
+  unavailableWall() {
+    return Utils.boardView() === 'room-unavailable';
+  },
+  isView3D() {
+    return Utils.boardView() === 'board-view-3d';
+  },
   isViewGeographicMap() {
     return Utils.boardView() === 'board-view-geographic-map';
   },

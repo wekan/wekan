@@ -1,0 +1,76 @@
+template(name="roomView")
+  .room-stage.nodragscroll(class="{{#if zoom}}is-zoom{{/if}}")
+    .room-camera
+      .room-world(style=camera)
+        .room-ground
+        .room-ceiling
+        each walls
+          section.room-wall(style=transform class="{{#if front}}is-front{{/if}}" data-wall=index)
+            .room-strip
+            .room-panel
+              .room-trim
+                button.room-face(type="button" data-index=index) 0{{number}}
+                strong {{title}}
+                unless landing
+                  if view
+                    select.room-choice(aria-label="{{_ 'board-view'}} {{number}}")
+                      each options
+                        option(value=view selected=selected) {{_ labelKey}}
+                  if front
+                    button.room-zoom(type="button" title="{{_ 'maximize-window'}}")
+                      i.fa.fa-expand
+              each screens
+                iframe.room-screen(src=src data-view=view data-index=index title="{{_ 'board-view'}}")
+              else
+                button.room-preview.room-face(type="button" data-index=index)
+                  strong {{_ 'no-results'}}
+            if front
+              +roomElevator(letter="A" floor=floor)
+              +roomElevator(letter="B" floor=floor)
+        each avatars
+          .room-person(style=style class="{{#if walking}}walking{{/if}}")
+            .room-name {{name}}
+            .room-head
+              if userId
+                +userAvatar(userId=userId noRemove=true)
+              else
+                i.fa.fa-user
+            .room-arms
+            .room-shirt
+            .room-pants
+              .room-leg
+              .room-leg
+    .room-nav
+      button.room-arrow(type="button" data-key="ArrowLeft") ↶
+      button.room-arrow(type="button" data-key="ArrowUp") ↑
+      button.room-home(type="button" title="{{_ 'board'}}")
+        i.fa.fa-cube
+      button.room-arrow(type="button" data-key="ArrowDown") ↓
+      button.room-arrow(type="button" data-key="ArrowRight") ↷
+      button.room-lift(type="button" data-lift="A") ↕ {{floor.title}}
+      each rooms
+        button.room-door(type="button" aria-current="{{current}}") {{title}}
+    if zoom
+      button.room-zoom.room-back(type="button") ← 3D
+    if lift
+      .room-elevator-panel(role="dialog" aria-label="{{_ 'allboards.workspaces'}}")
+        header
+          strong ↕ {{lift}} · {{_ 'allboards.workspaces'}}
+          button.room-close(type="button" aria-label="{{_ 'close'}}") ×
+        .room-levels
+          each floors
+            button.room-floor(type="button" aria-current="{{current}}" style=indent)
+              b {{number}}
+              span {{title}}
+              if current
+                i.fa.fa-map-marker
+              small {{rooms.length}}
+            each rooms
+              button.room-door(type="button") {{title}}
+
+template(name="roomElevator")
+  button.room-lift.room-shaft(type="button" data-lift=letter aria-label="{{_ 'allboards.workspaces'}} {{letter}}")
+    .room-sign ▲ {{letter}} · {{floor.number}} ▼
+    .room-steel
+      span {{floor.title}}
+      i.fa.fa-sort

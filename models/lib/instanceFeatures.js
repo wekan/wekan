@@ -66,6 +66,8 @@ const FEATURES = [
     ] },
   { key: 'views-map', labelKey: 'feature-views-map', descKey: 'feature-views-map-desc',
     views: ['board-view-map'] },
+  { key: 'views-3d', labelKey: 'board-view-3d', descKey: 'help-board-view-3d-what-it-is-description',
+    views: ['board-view-3d'] },
   { key: 'views-geographic-map', labelKey: 'board-view-geographic-map', descKey: 'feature-geographic-map-desc',
     views: ['board-view-geographic-map'] },
   { key: 'views-email', labelKey: 'feature-views-email', descKey: 'feature-views-email-desc',

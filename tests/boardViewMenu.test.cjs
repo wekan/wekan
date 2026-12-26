@@ -93,6 +93,7 @@ const VIEWS = [
   // Appended after Website: the products on the cards as a web shop (models/lib/shop.js).
   { view: 'board-view-shop', jsClass: 'js-open-shop-view', icon: 'fa-shopping-cart', template: 'shopView', helper: 'isViewShop' },
   { view: 'board-view-geographic-map', jsClass: 'js-open-geographic-map-view', icon: 'fa-map', template: 'geographicMapView', helper: 'isViewGeographicMap' },
+  { view: 'board-view-3d', jsClass: 'js-open-3d-view', icon: 'fa-cube', template: 'roomView', helper: 'isView3D' },
 ];
 
 // Between Table and Calendar, between Timeline and Statistics, between
