@@ -13,6 +13,8 @@ template(name="roomView")
         each walls
           section.room-wall(style=transform class="{{#if front}}is-front{{/if}}" data-wall=index)
             .room-strip
+            .room-palm-window(aria-hidden="true")
+            img.room-palm(src="{{pathFor '/room-palm.svg'}}" alt="" draggable="false")
             .room-panel
               .room-trim
                 button.room-face(type="button" data-index=index) 0{{number}}
@@ -152,9 +154,9 @@ template(name="roomElevator")
 
 template(name="roomClock")
   .room-above-door
-    .room-window(aria-hidden="true")
     .room-clock
       with clock
         time(datetime=iso)
           strong {{weekday}}
           span {{dateTime}}
+    .room-window(aria-hidden="true")

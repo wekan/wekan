@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 260 590">
+  <defs>
+    <linearGradient id="clay">
+      <stop stop-color="#903d27"/>
+      <stop offset=".32" stop-color="#f99860"/>
+      <stop offset=".65" stop-color="#df7041"/>
+      <stop offset="1" stop-color="#783524"/>
+    </linearGradient>
+    <linearGradient id="bark">
+      <stop stop-color="#724327"/>
+      <stop offset=".45" stop-color="#d6aa59"/>
+      <stop offset="1" stop-color="#775027"/>
+    </linearGradient>
+    <pattern id="rings" width="42" height="23" patternUnits="userSpaceOnUse">
+      <path d="M0 5Q21 15 42 5" stroke="#57391c" stroke-width="5" fill="none" opacity=".6"/>
+    </pattern>
+    <path id="stem" d="M108 493Q148 326 122 131L137 131Q165 319 147 493Z"/>
+    <g id="frond">
+      <path fill="currentColor" d="M0 0Q35-71 83-42Q115-24 124 43L109 9L111 28L94-3L97 21L77-13L78 15L61-18L57 11L43-16L31 7L28-11Z"/>
+      <path fill="none" stroke="#d7ec75" stroke-width="3" opacity=".65" d="M0 0Q75-72 118 24"/>
+    </g>
+    <g id="crown">
+      <use xlink:href="#frond" transform="rotate(-63) scale(.93)" color="#1e7841"/>
+      <use xlink:href="#frond" transform="scale(-1 1) rotate(-52) scale(.86)" color="#22854b"/>
+      <use xlink:href="#frond" transform="rotate(-31) scale(.88)" color="#79be3c"/>
+      <use xlink:href="#frond" transform="scale(-1 1) rotate(-22) scale(.94)" color="#63b543"/>
+      <use xlink:href="#frond" transform="rotate(6) scale(.98)" color="#138353"/>
+      <use xlink:href="#frond" transform="scale(-1 1) rotate(16)" color="#076445"/>
+      <use xlink:href="#frond" transform="rotate(39) scale(1.05)" color="#2a9c49"/>
+      <use xlink:href="#frond" transform="scale(-1 1) rotate(52) scale(.91)" color="#52af39"/>
+      <use xlink:href="#frond" transform="rotate(67) scale(.77)" color="#106e45"/>
+    </g>
+  </defs>
+  <ellipse cx="130" cy="579" rx="95" ry="10" fill="#091e30" opacity=".6"/>
+  <path d="M60 482H200L181 574Q130 588 79 574Z" fill="url(#clay)"/>
+  <path d="M69 514Q130 526 191 514M71 526Q130 538 189 526" fill="none" stroke="#ffd394" stroke-width="5"/>
+  <rect x="54" y="475" width="152" height="24" rx="6" fill="url(#clay)"/>
+  <ellipse cx="130" cy="477" rx="72" ry="10" fill="#452f24" stroke="#ed9963" stroke-width="6"/>
+  <g transform="translate(0 -10)">
+    <use xlink:href="#stem" fill="url(#bark)"/>
+    <use xlink:href="#stem" fill="url(#rings)"/>
+    <path d="M121 492Q94 387 76 331M138 492Q175 401 185 277" fill="none" stroke="#55732c" stroke-width="10"/>
+    <use xlink:href="#crown" transform="translate(130 149)"/>
+    <use xlink:href="#crown" transform="translate(185 280) scale(-.59 .66)"/>
+    <use xlink:href="#crown" transform="translate(76 338) scale(.58 .61)"/>
+  </g>
+</svg>

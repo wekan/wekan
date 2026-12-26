@@ -156,7 +156,7 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
   } finally { db.cleanup({ boardIds: [other.boardId, extra.boardId] }); }
 });
 
-test('the room window stays above the clock while corridor logos follow the header', { tag: '@site-wide' }, async ({ page, user, board }) => {
+test('the room window stays below the clock while corridor logos follow the header', { tag: '@site-wide' }, async ({ page, user, board }) => {
   const saved = db.findOne('settings', {});
   const selector = { _id: saved._id };
   try {
@@ -175,7 +175,9 @@ test('the room window stays above the clock while corridor logos follow the head
       await expect(sky).toHaveCSS('background-image', /radial-gradient/);
       const box = await sky.boundingBox();
       const clock = await page.locator('.room-clock').boundingBox();
-      expect(box.y + box.height).toBeLessThan(clock.y);
+      expect(clock.y + clock.height).toBeLessThan(box.y);
+      const door = await page.locator('.room-exit').boundingBox();
+      expect(box.y + box.height).toBeLessThan(door.y);
       expect(Math.abs(box.x - clock.x)).toBeLessThan(2);
       await page.locator('.room-exit').click();
       await expect(logos).toHaveCount(2);
@@ -330,6 +332,7 @@ test('two active members see distinct shirts, black pants and live cards', async
     await expect(screen.locator('.js-card-details').first()).toBeVisible();
     await page.locator('.is-front .room-zoom').click();
     await expect(page.locator('.room-window')).toBeHidden();
+    await expect(page.locator('.room-palm-window:visible, .room-palm:visible')).toHaveCount(0);
     await expect(page.locator('.room-clock')).toBeHidden();
     await expect(page.locator('.room-exit')).toBeHidden();
     await expect(screen.locator('.js-card-details').first()).toBeVisible();
@@ -461,8 +464,23 @@ test('corridor doors respond to distance and entering a board leaves space for a
     const clockBox = await clock.boundingBox();
     const panel = await wall.locator('.room-panel').boundingBox();
     const exit = await door.boundingBox();
-    expect(panel.x - wallBox.x).toBeLessThan(wallBox.width * 0.03);
-    expect(panel.width).toBeGreaterThan(wallBox.width * 0.8);
+    const sky = wall.locator('.room-palm-window');
+    await expect(sky).toHaveCSS('background-image', /radial-gradient/);
+    const palm = wall.locator('.room-palm');
+    await palm.evaluate(img => img.decode());
+    const pane = await sky.boundingBox();
+    const plant = await palm.boundingBox();
+    expect(pane.height).toBeGreaterThan(wallBox.height * 0.85);
+    expect(pane.x + pane.width).toBeLessThan(panel.x);
+    expect(plant.x).toBeGreaterThan(wallBox.x);
+    expect(plant.x + plant.width).toBeLessThan(panel.x);
+    expect(plant.y).toBeLessThan(pane.y + pane.height / 2);
+    // The bottom of the pot, excluding its shadow, meets the floor
+    // just in front of the wall, below the door and baseboard.
+    const base = plant.y + plant.height * (581 / 590);
+    expect(base).toBeGreaterThanOrEqual(wallBox.y + wallBox.height);
+    expect(base).toBeLessThan(wallBox.y + wallBox.height * 1.03);
+    expect(panel.width).toBeGreaterThan(wallBox.width * 0.65);
     expect(panel.x + panel.width).toBeLessThan(clockBox.x);
     expect(Math.abs(panel.y + panel.height - exit.y - exit.height)).toBeLessThan(2);
     const screen = await wall.locator('.room-screen').boundingBox();

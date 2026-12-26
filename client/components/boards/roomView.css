@@ -17,7 +17,8 @@
   height: 850px; top: -520px; box-sizing: border-box;
   background: linear-gradient(90deg,#081c3066,transparent 11% 89%,#081c3066),
     linear-gradient(#1b394e,#52748a 16%,#284b64 80%,#102839 80%);
-  border-block: 18px solid #102333;
+  --wall-trim: 18px;
+  border-block: var(--wall-trim) solid #102333;
   box-shadow: inset 0 3px #7694a2, inset 0 -7px #79949d;
 }
 .room-ground, .room-ceiling { height: 1600px; top: -800px; }
@@ -42,7 +43,7 @@
   background: #fffceb; box-shadow: 0 0 28px 8px #fff3cc99; border-radius: 12px;
 }
 .room-panel {
-  position: absolute; top: 76px; left: 26px; right: 267px; bottom: 0;
+  position: absolute; top: 76px; left: 267px; right: 267px; bottom: 0;
   border: 13px solid #0d2131; border-radius: 19px; background: #0d2131;
   box-shadow: 0 0 0 3px #8da6b6, 0 20px 50px #00111daa;
 }
@@ -179,7 +180,7 @@
   position: absolute; inset: 0; width: 100%; height: 100%; transform: none !important;
   perspective: none; transition: none; border: none; box-shadow: none;
 }
-.room-stage.is-zoom :is(.room-wall:not(.is-front),.room-trim,.room-ground,.room-ceiling,.room-nav,.room-person,.room-shaft,.room-above-door,.room-exit) { display:none; }
+.room-stage.is-zoom :is(.room-wall:not(.is-front),.room-trim,.room-ground,.room-ceiling,.room-nav,.room-person,.room-shaft,.room-above-door,.room-palm-window,.room-palm,.room-exit) { display:none; }
 .room-stage.is-zoom .room-panel { top: 46px; height: calc(100% - 46px); }
 .room-stage .room-back { position: absolute; left: 8px; top: 4px; }
 @media (prefers-reduced-motion: reduce) {
@@ -295,7 +296,7 @@
 .room-window {
   position: relative; flex: 1; max-height: 160px; pointer-events: none;
 }
-.room-window, .hall-window {
+.room-palm-window, .room-window, .hall-window {
   border: 15px solid #20384b; border-radius: 8px;
   box-shadow: 0 0 0 5px #b1c8d3, 0 15px 20px #0e294666, inset 0 8px 18px #12518b66;
   background:
@@ -309,8 +310,21 @@
     linear-gradient(#237dce, #69c5fc 60%, #cdf1ff);
   background-size: min(100%, 630px) 100%;
 }
-.room-window { border-width: 9px; }
-.room-window::after {
+.room-palm-window {
+  position: absolute; top: 40px; bottom: 32px; left: 19px; width: 224px;
+  box-sizing: border-box; pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: 100% 30%, 100% 30%, 100% 30%, 100% 30%,
+    100% 30%, 100% 30%, 100% 30%, 100% 100%;
+}
+.room-palm {
+  /* The pot base is 9 SVG units above the shadow's lower edge. */
+  position: absolute; left: 26px; bottom: calc(-1 * var(--wall-trim) - 9px);
+  width: 242px; max-width: none; height: auto; pointer-events: none;
+  transform: translateZ(42px);
+}
+.room-palm-window, .room-window { border-width: 9px; }
+.room-palm-window::after, .room-window::after {
   content: ''; position: absolute; bottom: -17px; left: -16px; right: -16px;
   height: 8px; border-top: 4px solid #e8f4fc; background: #89a9bc; border-radius: 3px;
 }
