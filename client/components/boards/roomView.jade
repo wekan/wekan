@@ -72,7 +72,9 @@ template(name="roomView")
     if lift
       .room-elevator-panel(role="dialog" aria-label="{{_ 'allboards.workspaces'}}")
         header
-          strong ↕ {{lift}} · {{_ 'allboards.workspaces'}}
+          strong
+            i.fa.fa-sort(aria-hidden="true")
+            |  {{lift}} · {{_ 'allboards.workspaces'}}
           button.room-close(type="button" aria-label="{{_ 'close'}}") ×
         .room-levels
           each floors
