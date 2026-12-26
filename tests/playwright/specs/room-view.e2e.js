@@ -433,7 +433,9 @@ test('wall controls allow adding cards from the list menu', async ({ boardPage: 
 
 test('corridor doors respond to distance and entering a board leaves space for active members', async ({ browser, page, user, user2, board }) => {
   const other = db.seedBoard({ ownerId: user.id, title: 'Destination' });
-  const extra = db.seedBoard({ ownerId: user.id, title: 'Third room' });
+  // Five doors give the smallest window on the left and a wider one on the right.
+  const extras = ['Third', 'Fourth', 'Fifth'].map(title =>
+    db.seedBoard({ ownerId: user.id, title: title + ' room' }));
   const guest = await browser.newPage();
   try {
     db.addBoardMember({ boardId: other.boardId, userId: user2.id, isAdmin: false });
@@ -488,28 +490,36 @@ test('corridor doors respond to distance and entering a board leaves space for a
     const world = page.locator('.room-world');
     const destination = page.locator('.hall-door', { hasText: 'Destination' });
     const turn = dir => page.locator(`.room-pad [data-key="Arrow${dir}"]`).click();
-    await expect(page.locator('.hall-door')).toHaveCount(3);
+    await expect(page.locator('.hall-door')).toHaveCount(5);
     const windows = world.locator('.hall-window');
     await expect(windows).toHaveCount(4);
-    const plants = windows.locator('.hall-plants');
-    await expect(plants).toHaveCount(4);
-    for (const plant of await plants.all()) {
-      await plant.evaluate(img => img.decode());
-      // Measure on the side wall before perspective projects its two ends
-      // at different scales, including the windows behind the camera.
-      const bounds = await plant.evaluate(img => ({
-        top: img.offsetTop,
-        width: img.offsetWidth,
-        paneHeight: img.parentElement.clientHeight,
-        paneWidth: img.parentElement.clientWidth,
-      }));
-      expect(bounds.top).toBeGreaterThan(bounds.paneHeight);
-      expect(bounds.width).toBe(bounds.paneWidth);
+    const tables = windows.locator('.hall-plant-table');
+    await expect(tables).toHaveCount(4);
+    for (const table of await tables.all()) {
+      await table.locator('.hall-plants').evaluate(img => img.decode());
+      // Measure on the side wall before the perspective transform.
+      const bounds = await table.evaluate(el => {
+        const plants = el.querySelector('.hall-plants');
+        return {
+          glassBottom: el.parentElement.clientHeight,
+          paneWidth: el.parentElement.clientWidth,
+          tableTop: el.offsetTop,
+          tableWidth: el.offsetWidth,
+          foliageTop: el.offsetTop + plants.offsetTop,
+          potBase: plants.offsetTop + plants.offsetHeight,
+          surfaceHeight: parseFloat(getComputedStyle(el, '::after').height),
+        };
+      });
+      expect(bounds.tableWidth).toBeLessThanOrEqual(bounds.paneWidth);
+      expect(bounds.tableTop).toBeGreaterThan(bounds.glassBottom);
+      expect(bounds.foliageTop).toBeLessThan(bounds.glassBottom);
+      expect(bounds.potBase).toBeGreaterThan(0);
+      expect(bounds.potBase).toBeLessThan(bounds.surfaceHeight);
     }
     const windowWidth = side => world.locator('.hall-side.' + side + ' .hall-window.front')
       .evaluate(el => el.offsetWidth);
     const leftWidth = await windowWidth('left');
-    // The unpaired third door occupies space only on the left.
+    // The unpaired fifth door occupies space only on the left.
     expect(leftWidth).toBeGreaterThan(0);
     expect(await windowWidth('right')).toBeGreaterThan(leftWidth);
     await expect(windows.first()).toHaveCSS('pointer-events', 'none');
@@ -522,7 +532,7 @@ test('corridor doors respond to distance and entering a board leaves space for a
     await page.keyboard.press('ArrowRight');
     await expect(world).toHaveAttribute('style', /rotateY\(0deg\)/);
     await walk(1);
-    await expect(page.locator('.hall-door').last()).toHaveAttribute('style', /--depth:0px/);
+    await expect(page.locator('.hall-door').nth(2)).toHaveAttribute('style', /--depth:0px/);
     expect(await windowWidth('left')).toBeGreaterThan(leftWidth);
     await turn('Right');
     await turn('Right');
@@ -535,7 +545,7 @@ test('corridor doors respond to distance and entering a board leaves space for a
     await turn('Left');
     const row = await page.locator('.hall-door').evaluateAll(nodes =>
       nodes.findIndex(node => node.textContent.includes('Destination')));
-    if (row >= 2) await walk(1);
+    await walk(Math.floor(row / 2));
     await turn(row % 2 ? 'Right' : 'Left');
     await expect(destination).toHaveAttribute('style', /--depth:0px/);
     await destination.click({ trial: true, position: { x: 90, y: 120 } });
@@ -549,6 +559,6 @@ test('corridor doors respond to distance and entering a board leaves space for a
     await expect(guest.locator('.room-person[data-player="' + user.id + '"]')).toHaveAttribute('style', /190px/);
   } finally {
     await guest.close();
-    db.cleanup({ boardIds: [other.boardId, extra.boardId] });
+    db.cleanup({ boardIds: [other.boardId, ...extras.map(b => b.boardId)] });
   }
 });

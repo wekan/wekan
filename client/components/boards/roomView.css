@@ -317,9 +317,25 @@
 .hall-window.rear { width: calc(50% - 330px - var(--rear-doors)); }
 .left > .hall-window.front, .right > .hall-window.rear { right: 80px; }
 .right > .hall-window.front, .left > .hall-window.rear { left: 80px; }
+/* The sill ends 27px below the glass. Keep the table in front of it. */
+.hall-plant-table {
+  position: absolute; z-index: 1; inset-inline: 0; margin: auto;
+  top: calc(100% + 30px); width: min(100%, 620px); height: 210px;
+  pointer-events: none; filter: drop-shadow(0 6px 6px #08182766);
+}
+.hall-plant-table::before {
+  content: ''; position: absolute; inset: 20px 6% 0;
+  border-inline: 22px solid #995331;
+  background: linear-gradient(#61361f 0 18px, transparent 18px 78%, #c47a45 78% 84%, transparent 84%);
+  box-shadow: inset 5px 0 #673821, inset -5px 0 #673821;
+}
+.hall-plant-table::after {
+  content: ''; position: absolute; inset: 0 0 auto; height: 26px; border-radius: 5px;
+  background: linear-gradient(#ffe1a6, #e6a262 45%, #b86937 46%, #8f4825);
+}
 .hall-plants {
-  position: absolute; left: 0; bottom: -232px; width: 100%; height: 200px;
-  object-fit: contain; object-position: center bottom; pointer-events: none;
+  position: absolute; z-index: 1; left: 0; bottom: calc(100% - 13px);
+  width: 100%; height: auto;
 }
 .hall-window.rear .hall-plants { transform: scaleX(-1); }
 .hall-window::before {

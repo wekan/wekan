@@ -43,14 +43,14 @@ template(name="roomView")
         if inHall
           .hall-side.left(style="{{hallWindowStyle 0}}" aria-hidden="true")
             .hall-window.front
-              img.hall-plants(src="{{pathFor '/room-plants.svg'}}" alt="" draggable="false")
+              +hallPlantTable
             .hall-window.rear
-              img.hall-plants(src="{{pathFor '/room-plants.svg'}}" alt="" draggable="false")
+              +hallPlantTable
           .hall-side.right(style="{{hallWindowStyle 1}}" aria-hidden="true")
             .hall-window.front
-              img.hall-plants(src="{{pathFor '/room-plants.svg'}}" alt="" draggable="false")
+              +hallPlantTable
             .hall-window.rear
-              img.hall-plants(src="{{pathFor '/room-plants.svg'}}" alt="" draggable="false")
+              +hallPlantTable
           +roomElevatorWall(title=floor.title end="front")
           +roomElevatorWall(title=floor.title end="rear")
           each hallRooms
@@ -125,6 +125,10 @@ template(name="roomView")
               .room-doors
                 each rooms
                   button.room-door(type="button" aria-current="{{isCurrentRoom}}") {{title}}
+
+template(name="hallPlantTable")
+  .hall-plant-table
+    img.hall-plants(src="{{pathFor '/room-plants.svg'}}" alt="" draggable="false")
 
 template(name="roomBrandLogo")
   unless currentSetting.hideLogo
