@@ -143,6 +143,7 @@ and leave no chat history.
 Doors swing open as you approach and close when you back away. Pick
 a board along the corridor. At both ends,
 <a href="https://github.com/wekan/wekan/commit/0feaca1636">windows look out on blue sky and clouds</a>.
+As you turn, only the window on your left shows the sun.
 Potted flowers and houseplants sit on
 <a href="https://github.com/wekan/wekan/commit/c76c536b3d">wooden tables in front of the windows</a>.
 The <a href="https://github.com/wekan/wekan/commit/6a452fd5b7">board header logo</a>
