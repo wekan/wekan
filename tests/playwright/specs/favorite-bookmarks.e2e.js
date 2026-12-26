@@ -90,11 +90,15 @@ test('search beyond the first window and exchange personal bookmark HTML', async
     await folders.first().click();
     await page.locator('.js-open-starred-boards:visible').first().click();
     const menu = page.locator('.pop-over[data-popup="starredBoardsPopup"]');
+    await expect(menu.locator('.js-toggle-bookmark-folder .fa-folder').first()).toBeVisible();
+    await expect(menu.locator('.favorite-node .fa-star').first()).toBeVisible();
     const menuSearch = menu.locator('.js-table-page-search');
     await menuSearch.fill('test.example');
     await menuSearch.press('Enter');
     const remote = menu.locator('.js-open-favorite-url');
     await expect(remote).toHaveText('Remote');
+    await expect(remote.locator('.fa-link')).toBeVisible();
+    await expect(remote.locator('.fa-server')).toHaveCount(0);
     await page.context().route('https://test.example/**', route => route.fulfill({
       contentType: 'text/html', body: '<body>Remote</body>',
     }));
