@@ -36,7 +36,7 @@ function leaveHall(t) {
 }
 
 function enterHall(t, door) {
-  if (t.opening.get() || t.phase.get() || t.lift.get()) return;
+  if (t.opening.get() || t.changingBoard || t.lift.get()) return;
   t.opening.set(door);
   t.doorTimer = setTimeout(() => {
     t.opening.set(null);
@@ -46,21 +46,19 @@ function enterHall(t, door) {
 }
 
 async function travel(t, id) {
-  if (t.phase.get()) return;
+  if (t.changingBoard) return;
   t.lift.set(null);
-  if (t.hall.get() !== null) leaveHall(t);
   if (!id || id === t.boardId) {
+    leaveHall(t);
     t.landing.set(null);
     t.travelFailed.set(false);
     return;
   }
   const from = t.boardId;
   t.travelFailed.set(false);
-  t.phase.set('depart');
+  t.changingBoard = true;
 
   try {
-    await new Promise(resolve => setTimeout(resolve, 750));
-    if (t.view.isDestroyed || t.boardId !== from) return;
     let position = start();
     if (ReactiveCache.getBoard(id)?.members?.some(m => m.userId === Meteor.userId() && m.isActive)) {
       const players = await Meteor.callAsync('roomPosition', id, 0, 0, { arrive: true });
@@ -73,14 +71,14 @@ async function travel(t, id) {
     Utils.goBoardId(id);
   } catch {
     if (!t.view.isDestroyed && t.boardId === from) {
-      t.phase.set(null);
+      t.changingBoard = false;
       t.travelFailed.set(true);
     }
   }
 }
 
 function move(t, key) {
-  if (t.lift.get() || t.zoom.get() || t.phase.get()) return;
+  if (t.lift.get() || t.zoom.get() || t.changingBoard) return;
   if (t.opening.get()) {
     if (key !== 'ArrowDown') return;
     clearTimeout(t.doorTimer);
@@ -131,7 +129,7 @@ function keys(t, e) {
 }
 
 function canSpeak(t) {
-  return t.hall.get() === null && !t.landing.get() && !!board()?.members?.some(m => m.userId === Meteor.userId() && m.isActive);
+  return t.hall.get() === null && t.landing.get() === null && !!board()?.members?.some(m => m.userId === Meteor.userId() && m.isActive);
 }
 
 async function updateRoom(t, speech) {
@@ -174,7 +172,6 @@ Template.roomView.onCreated(function () {
   this.lift = new ReactiveVar(null);
   this.hall = new ReactiveVar(null);
   this.opening = new ReactiveVar(null);
-  this.phase = new ReactiveVar(null);
   this.travelFailed = new ReactiveVar(false);
   this.landing = new ReactiveVar(null);
   this.saved = new ReactiveVar([]);
@@ -185,18 +182,16 @@ Template.roomView.onCreated(function () {
     if (!b) return;
     if (this.boardId !== b._id) {
       this.boardId = b._id;
+      this.changingBoard = false;
       this.dismissed.set(new Map());
       this.failed.set(false);
       this.players.set([]);
       clearTimeout(this.doorTimer);
-      clearTimeout(this.phaseTimer);
       this.hall.set(null);
       this.opening.set(null);
       const arrival = pendingArrival?.id === b._id && pendingArrival.until > Date.now() && pendingArrival;
       pendingArrival = null;
       this.position.set(arrival ? arrival.position : start());
-      this.phase.set(arrival ? 'arrive' : null);
-      if (arrival) this.phaseTimer = setTimeout(() => this.phase.set(null), 1050);
       this.travelFailed.set(false);
       this.lift.set(null);
       this.landing.set(null);
@@ -283,7 +278,6 @@ Template.roomView.onDestroyed(function () {
   this.resize?.disconnect();
   cancelAnimationFrame(this.animation);
   clearTimeout(this.doorTimer);
-  clearTimeout(this.phaseTimer);
   clearTimeout(this.timer);
   clearTimeout(this.stop);
 });
@@ -294,12 +288,11 @@ function currentFloor(t) {
 }
 
 function currentRoomName() {
-  return instance().landing.get() ? null : board()?.title;
+  return instance().landing.get() !== null ? null : board()?.title;
 }
 
 Template.roomView.helpers({
   currentRoomName,
-  phase() { return instance().phase.get(); },
   travelFailed() { return instance().travelFailed.get(); },
   inHall() { return instance().hall.get() !== null; },
   openDoor(letter) {
@@ -322,7 +315,7 @@ Template.roomView.helpers({
     return [workspace, currentRoomName()].filter(Boolean).join(' · ');
   },
   isCurrentRoom() {
-    return !instance().landing.get() && this.id === board()?._id;
+    return instance().landing.get() === null && this.id === board()?._id;
   },
   floors() {
     const t = instance();
@@ -331,7 +324,7 @@ Template.roomView.helpers({
       ...f, current: f.id === current?.id, indent: 'padding-inline-start:min(20%,' + (8 + f.depth * 14) + 'px)',
     }));
   },
-  landing() { return instance().landing.get(); },
+  landing() { return instance().landing.get() !== null; },
   lift() { return instance().lift.get(); },
   zoom() { return instance().zoom.get(); },
   camera() {
@@ -346,9 +339,9 @@ Template.roomView.helpers({
     const front = side(t.position.get().turn);
     return wallChoices(views, t.saved.get()).map(w => ({
       ...w, _id: String(w.index), number: w.index + 1, front: w.index === front,
-      title: t.landing.get() ? currentFloor(t)?.title : b.title,
+      title: t.landing.get() !== null ? currentFloor(t)?.title : b.title,
       transform: 'transform:rotateY(' + -90 * w.index + 'deg) translateZ(-800px)',
-      screens: w.view && !t.landing.get() ? [{
+      screens: w.view && t.landing.get() === null ? [{
         _id: JSON.stringify([b._id, w.view]), index: w.index, view: w.view,
         src: FlowRouter.path('board', { id: b._id, slug: b.slug || 'board' }),
       }] : [],
@@ -417,13 +410,13 @@ Template.roomView.events({
   'click .room-zoom'(e, t) { t.zoom.set(!t.zoom.get()); },
   'click .room-exit'(e, t) { enterHall(t, e.currentTarget.dataset.door); },
   'click .room-lift'(e, t) {
-    if (t.phase.get() || t.opening.get()) return;
+    if (t.changingBoard || t.opening.get()) return;
     t.travelFailed.set(false);
     t.lift.set(e.currentTarget.dataset.lift);
   },
   'click .room-close'(e, t) { t.lift.set(null); },
   'click .room-floor-select'(e, t) {
-    if (this.rooms.length) return travel(t, this.rooms[0].id);
+    if (t.changingBoard) return;
     leaveHall(t);
     t.landing.set(this.id);
     t.players.set([]);

@@ -67,9 +67,13 @@
 }
 .room-shaft[data-lift=A] { left: 26px; }
 .room-shaft[data-lift=B] { right: 26px; }
-.room-sign { font: bold 23px/44px monospace; color: #ffcd67; }
+.room-workspace-boards {
+  display: flex; flex-wrap: wrap; align-content: start; gap: 16px;
+  max-height: 500px; overflow-y: auto; padding: 8px; font-size: 30px;
+}
+.room-workspace-boards button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .room-steel {
-  height: 405px; display: grid; align-content: center; justify-items: center;
+  height: 100%; display: grid; align-content: center; justify-items: center;
   background: linear-gradient(90deg,#768692,#cedce1 35%,#a4b4bc 49%,#192e40 49% 51%,#bfccd1 51%,#718494);
 }
 .room-shaft:hover .room-steel { box-shadow: inset 0 0 0 6px #74f2d4; }
@@ -271,24 +275,6 @@
 .hall-door span:first-child { margin-bottom: 140px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .room-stage .hall-back, .room-travel-error { position: absolute; top: 12px; left: 12px; }
 .room-travel-error { padding: 8px; background: #902c29; }
-.room-transit {
-  position: absolute; inset: 0; z-index: 10; overflow: hidden; background: #00130933;
-  animation: transit-fade .75s ease-out both;
-}
-.room-transit[data-phase=arrive] { animation: transit-fade 1.05s ease-in reverse both; }
-.room-transit::before, .room-transit::after {
-  content: ''; position: absolute; inset: -100% 0 0;
-  background: linear-gradient(transparent, #00ff7555 64%, #92ffc6 99%, transparent) 0 0 / 2px 37% repeat;
-  mask: repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 31px);
-  animation: transit-fall .6s linear infinite;
-}
-.room-transit::after {
-  mask: repeating-linear-gradient(90deg,transparent 0 17px,#000 17px 18px);
-  animation-duration: .93s; animation-delay: -.34s;
-}
-@keyframes transit-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes transit-fall { to { background-position: 0 117.46%; } }
 @media (prefers-reduced-motion: reduce) {
   .room-leaf, .room-stage button.hall-door { transition: none; }
-  .room-transit::before, .room-transit::after { animation: none; }
 }

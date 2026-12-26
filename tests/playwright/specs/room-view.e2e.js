@@ -39,8 +39,8 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(heading).toHaveText(/^\s*B · /);
     await expect(page.locator('.room-floor span')).toHaveText(['Yläkerta', 'Alakerta']);
     await expect(page.locator('.room-floor b')).toHaveText(['2', '1']);
-    const signs = page.locator('.room-sign');
-    await expect(signs).toHaveText(['▲ A · 1 ▼', '▲ B · 1 ▼']);
+    const shafts = page.locator('.room-shaft');
+    await expect(shafts).toHaveText(['Workspaces', 'Workspaces']);
     await expect(page.locator('.room-floor[aria-current="true"]')).toContainText('Alakerta');
     const lower = page.getByRole('group', { name: 'Alakerta', exact: true });
     const upper = page.getByRole('group', { name: 'Yläkerta', exact: true });
@@ -57,29 +57,25 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     expect(door.x).toBeGreaterThanOrEqual(workspace.x + workspace.width);
     await page.setViewportSize(viewport);
     await upper.locator('.room-floor-select').click();
-    await expect(page.locator('.room-transit[data-phase="depart"]')).toBeAttached();
+    await expect(page.locator('.is-front .room-trim strong')).toHaveText('Yläkerta');
+    await expect(page.locator('.room-screen')).toHaveCount(0);
+    const workspaceBoard = page.locator('.is-front .room-workspace-boards .room-door');
+    await expect(workspaceBoard).toHaveText(['Ylä']);
+    await workspaceBoard.click();
     await expect(page).toHaveURL(new RegExp(other.boardId));
-    await expect(page.locator('.room-transit[data-phase="arrive"]')).toBeAttached();
     await expect(page.locator('.room-transit')).toHaveCount(0);
     await expect(page.locator('.is-front .room-trim strong')).toHaveText('Ylä');
     await expect(page.locator('.room-speech input')).toHaveValue('');
     const lift = page.locator('.room-nav .room-lift');
     await expect(frame.locator('.js-minicard').first()).toContainText('Upper card');
     await page.locator('.room-exit[data-door="left"]').click();
-    await expect(signs).toHaveText(['▲ A · 2 ▼', '▲ B · 2 ▼']);
+    await expect(shafts).toHaveText(['Workspaces', 'Workspaces']);
     await expect(lift.locator('i.fa-sort')).toBeVisible();
     await expect(lift).toHaveAccessibleName('Yläkerta · Ylä');
     const location = lift.locator('.room-location span');
-    const doorNames = page.locator('.room-steel .room-board-name');
     await expect(location).toHaveText(['Yläkerta', 'Ylä']);
     await expect(location.last()).toHaveCSS('color', 'rgb(113, 245, 161)');
     await expect(location.first()).not.toHaveCSS('color', 'rgb(113, 245, 161)');
-    await expect(doorNames).toHaveText(['Ylä', 'Ylä']);
-    for (const shaft of await page.locator('.room-shaft').all()) {
-      const workspace = await shaft.locator('.room-workspace').boundingBox();
-      const name = await shaft.locator('.room-board-name').boundingBox();
-      expect(name.y).toBeGreaterThanOrEqual(workspace.y + workspace.height - 1);
-    }
     await expect(page.locator('.room-nav .room-door')).toHaveCount(0);
     await page.locator('.room-shaft[data-lift="A"]').click();
     await expect(heading.locator('i.fa-sort')).toBeVisible();
@@ -92,7 +88,7 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await lowerDoor.click();
     await expect(page).toHaveURL(new RegExp(board.boardId));
     await expect(location).toHaveText(['Alakerta', 'Ala']);
-    await expect(doorNames).toHaveCount(0);
+    await expect(shafts).toHaveCount(0);
     await expect(page.locator('.room-nav .room-door')).toHaveCount(0);
     await expect(page.locator('.is-front .room-trim strong')).toHaveText('Ala');
     await expect(frame.locator('.js-minicard').first()).toContainText('Alpha Card');
@@ -106,9 +102,9 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await lower.getByRole('button', { name: longName }).click();
     await expect(location).toHaveText(['Alakerta', longName]);
     await page.locator('.room-exit[data-door="left"]').click();
-    await expect(doorNames).toHaveText([longName, longName]);
+    await expect(shafts).toHaveText(['Workspaces', 'Workspaces']);
     await page.locator('.hall-back').click();
-    await expect(doorNames).toHaveCount(0);
+    await expect(shafts).toHaveCount(0);
     await lift.click();
     await expect(activeBoard).toHaveText([longName]);
     await expect(lowerDoor).not.toHaveCSS('color', 'rgb(113, 245, 161)');
@@ -333,7 +329,7 @@ test('wall controls allow adding cards from the list menu', async ({ boardPage: 
   await expect(wall.locator('.js-minicard').filter({ hasText: 'Added from the wall' })).toBeVisible();
 });
 
-test('corridor doors respond to distance and teleport beside an active member', async ({ browser, page, user, user2, board }) => {
+test('corridor doors respond to distance and entering a board leaves space for active members', async ({ browser, page, user, user2, board }) => {
   const other = db.seedBoard({ ownerId: user.id, title: 'Destination' });
   const extra = db.seedBoard({ ownerId: user.id, title: 'Third room' });
   const guest = await browser.newPage();
@@ -371,7 +367,7 @@ test('corridor doors respond to distance and teleport beside an active member', 
     await page.keyboard.press('ArrowDown');
     await expect(page.locator('.hall-door')).toHaveCount(3);
     await page.locator('.hall-door', { hasText: 'Destination' }).click();
-    await expect(page.locator('[data-phase=depart]')).toBeAttached();
+    await expect(page.locator('.room-transit')).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(other.boardId));
     await expect(page.locator('.room-transit')).toHaveCount(0);
     await expect(page.locator('.room-world')).toHaveAttribute('style', /-142.5px/);
