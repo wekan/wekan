@@ -45,7 +45,7 @@ template(name="roomView")
                     span.room-handle
               else
                 unless inHall
-                  +roomClock
+                  +roomClock(workspace=floor.title)
               button.room-exit(type="button" data-door="right" class="{{#if openDoor 'right'}}is-open{{/if}}" aria-label="{{_ 'blockly-SHORTCUTS_ESCAPE'}}")
                 span.room-leaf
                   i.fa.fa-sign-out
@@ -136,7 +136,10 @@ template(name="roomElevator")
       i.fa.fa-sort(aria-hidden="true")
 
 template(name="roomClock")
-  with clock
-    time.room-clock(datetime=iso)
-      strong {{weekday}}
-      span {{dateTime}}
+  .room-clock
+    if workspace
+      .room-clock-workspace(title=workspace) {{workspace}}
+    with clock
+      time(datetime=iso)
+        strong {{weekday}}
+        span {{dateTime}}

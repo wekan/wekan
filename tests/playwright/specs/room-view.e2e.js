@@ -20,11 +20,15 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await openBoard(page, board.boardId, board.slug);
     await selectBoardView(page, '.js-open-3d-view');
     await expect(page.locator('.room-wall')).toHaveCount(4);
+    const clockWorkspace = page.locator('.room-clock-workspace');
+    await expect(clockWorkspace).toHaveText('Alakerta');
     await expect(page.locator('.room-clock span')).toHaveText(/^\d{2}-\d{2}-\d{4}$/);
     await expect(page.locator('.room-person .room-pants')).toHaveCount(1);
     const frame = page.frameLocator('.is-front .room-screen');
     await expect(frame.locator('.js-minicard').first()).toBeVisible({ timeout: 15000 });
     await expect(frame.locator('.room-stage')).toHaveCount(0);
+    const label = await clockWorkspace.boundingBox();
+    expect(label.y + label.height).toBeLessThan((await page.locator('.room-clock strong').boundingBox()).y);
     await page.keyboard.press('ArrowUp');
     await expect(page.locator('.room-world')).toHaveAttribute('style', /63.75px/);
     await page.keyboard.press('ArrowRight');
@@ -68,6 +72,7 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(page).toHaveURL(new RegExp(other.boardId));
     await expect(page.locator('.room-transit')).toHaveCount(0);
     await expect(page.locator('.is-front .room-trim strong')).toHaveText('Ylä');
+    await expect(clockWorkspace).toHaveText('Yläkerta');
     await expect(page.locator('.room-speech input')).toHaveValue('');
     const lift = page.locator('.room-nav .room-lift');
     await expect(frame.locator('.js-minicard').first()).toContainText('Upper card');
@@ -91,6 +96,7 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await lowerDoor.click();
     await expect(page).toHaveURL(new RegExp(board.boardId));
     await expect(location).toHaveText(['Alakerta', 'Ala']);
+    await expect(clockWorkspace).toHaveText('Alakerta');
     await expect(shafts).toHaveCount(0);
     await expect(page.locator('.room-nav .room-door')).toHaveCount(0);
     await expect(page.locator('.is-front .room-trim strong')).toHaveText('Ala');
@@ -350,7 +356,7 @@ test('corridor doors respond to distance and entering a board leaves space for a
     await expect(page.locator('.room-exit')).toHaveCount(1);
     const clock = page.locator('.room-clock');
     await expect(clock).toBeVisible();
-    const weekday = await clock.evaluate(el =>
+    const weekday = await clock.locator('time').evaluate(el =>
       new Date(el.dateTime).toLocaleDateString('en', { weekday: 'long' }));
     await expect(clock.locator('strong')).toHaveText(weekday);
     await expect(clock.locator('span')).toHaveText(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
