@@ -8,8 +8,8 @@ make changes there.
 # Upcoming WeKan ® release
 
 Administrators can let members save **website links** in
-Favorites. Members can open a site in a movable, resizable popup and
-manage all their favorites on the **See all starred items** page.
+Favorites. Open a site in a movable, resizable popup, organize bookmarks
+in **nested folders** and exchange bookmark files with web browsers.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

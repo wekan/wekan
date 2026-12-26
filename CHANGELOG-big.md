@@ -101,10 +101,10 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** Administrators can let members save **website links** in
-Favorites. Members can open a site in a movable, resizable popup and
-manage all their favorites on the **See all starred items** page.
+Favorites. Open a site in a movable, resizable popup, organize bookmarks
+in **nested folders** and exchange bookmark files with web browsers.
 
-This release adds the following new feature:
+This release adds the following new features:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/2e5751fde7">Save personal website links in Favorites</a>. Thanks to xet7.</summary>
@@ -119,6 +119,24 @@ choose See all starred items, click the X beside the item and confirm.
 
 Tests cover the switch, profile updates, URL validation, opening a website
 and confirming or cancelling removal.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a512cbcfdf">Organize bookmarks in folders and import or export browser bookmarks</a>. Thanks to xet7.</summary>
+
+On See all starred items, click the pencil to edit a bookmark. Drag a
+bookmark or folder onto the middle of a folder to put it inside, or to the
+top or bottom edge to place it before or after the folder. When drag
+handles are enabled, start the drag on the handle. Removing a folder moves
+its contents up one level.
+
+The Favorites menu shows the same folders and order. Import Bookmarks and
+Export Bookmarks use browser bookmark HTML. Import skips duplicate links
+and skips external sites when custom URLs are disabled.
+
+Tests cover nested HTML files, editing, handle preferences, profile updates
+and preventing a folder from being moved into its own descendants.
 
 </details>
 
