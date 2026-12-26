@@ -423,13 +423,8 @@ Template.header.events({
 
   // The starred boards, by name. They were listed inline in this bar; the bar
   // is one row now and the names are in the popup. docs/Features/Header-Bar/Header.md
-  // Titled "Starred Boards", from the key the app already has for that phrase,
-  // rather than a `starredBoardsPopup-title` of its own: the convention key
-  // would be a second copy of one phrase in all 147 language files, English in
-  // every one of them at first, so most languages would show English for
-  // something they have already translated. A title also gives the popup its
-  // header, and with it the close button - without one it renders as a
-  // `no-title` pop-over with nothing to shut it but clicking away.
+  // Reuse the All Boards label for the Bookmarks popup title and tooltip.
+  // A titled popup also gets a close button.
   'click .js-open-starred-boards': Popup.open('starredBoards', { titleKey: 'allboards.starred' }),
 
   // Rename the board by clicking its name. The popup is the EXISTING

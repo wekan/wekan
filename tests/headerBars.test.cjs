@@ -262,9 +262,7 @@ test('starred boards are a dropdown, not a row of links', () => {
   assert.ok(!/fa-star/.test(head), 'no star on this button - its neighbour is the star');
   assert.ok(head.indexOf('fa-caret-down') < head.indexOf('board-star-counter'),
     'the caret is to the left of the count');
-  // "Starred", not "Starred Boards": the dropdown lists bookmarks too now, and
-  // a button named after one of the two kinds under it is a button that names
-  // half of what it opens. docs/Features/Pages/Starred.md
+  // Use the same Bookmarks label as the All Boards menu.
   assert.ok(/title="\{\{_ 'allboards.starred'\}\}"/.test(head), 'named by a tooltip');
   // The count is the button's only label now, so it is shown even at zero -
   // otherwise the button is a bare caret with nothing to say what it opens.
@@ -343,7 +341,7 @@ test('starred boards are a dropdown, not a row of links', () => {
   // phrase in all 147 language files - English in every one at first, so most
   // languages would show English for something already translated.
   const en = JSON.parse(read('imports/i18n/data/en.i18n.json'));
-  assert.strictEqual(en['starred-boards'], 'Starred Boards', 'the existing key');
+  assert.strictEqual(en['allboards.starred'], 'Bookmarks', 'the shared popup title');
   assert.ok(!('starredBoardsPopup-title' in en),
     'and no duplicate of it under the convention name');
   // Sort Boards is titled the same way, and for the same reason.

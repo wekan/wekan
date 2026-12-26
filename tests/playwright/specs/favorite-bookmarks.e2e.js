@@ -17,6 +17,7 @@ test('search beyond the first window and exchange personal bookmark HTML', async
     const search = page.locator('.js-table-page-search:visible').first();
     const viewport = page.locator('.js-bookmark-viewport:visible').first();
     await expect(viewport).toContainText('Page 0');
+    await expect(page.locator('.starred-items-page .pop-over-list-title')).toHaveText('Bookmarks');
     await expect(viewport).not.toContainText('Page 60');
     await expect(page.locator('.js-import-bookmarks')).toHaveCount(0);
     const checkBottom = async () => {
@@ -92,6 +93,8 @@ test('search beyond the first window and exchange personal bookmark HTML', async
     const menu = page.locator('.pop-over[data-popup="starredBoardsPopup"]');
     await expect(menu.locator('.js-toggle-bookmark-folder .fa-folder').first()).toBeVisible();
     await expect(menu.locator('.favorite-node .fa-star').first()).toBeVisible();
+    await expect(menu.locator('a[href$="/starred-items"]')).toHaveText('Manage bookmarks');
+    await expect(page.locator('.js-open-starred-boards:visible').first()).toHaveAttribute('title', 'Bookmarks');
     const menuSearch = menu.locator('.js-table-page-search');
     await menuSearch.fill('test.example');
     await menuSearch.press('Enter');
@@ -130,6 +133,7 @@ test('search beyond the first window and exchange personal bookmark HTML', async
     await viewport.locator('.js-select-bookmark[title="Page 0"]').click();
     await expect(viewport.locator('.bookmark-selectable > a:has(.fa-link)')).toHaveAttribute('href', '/test/0');
     await navigateInApp(page, '/allboards/starred');
+    await expect(page).toHaveTitle(/All Boards \/ Bookmarks/);
     const tiles = page.locator('.bookmark-tiles');
     await expect(tiles).toContainText('Page 0');
     // Wait for the first measured grid after the initial single tile.

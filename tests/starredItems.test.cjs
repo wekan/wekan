@@ -188,6 +188,23 @@ test('star-item/unstar-item are used by every one of the three new menu entries'
   }
 });
 
+test('English and Finnish bookmark navigation and help use the same labels', () => {
+  const dir = 'imports/i18n/data';
+  for (const file of fs.readdirSync(path.join(ROOT, dir)).filter(f => /^(?:en(?:[-_]\w+)?|fi)\.i18n\.json$/.test(f))) {
+    const data = JSON.parse(read(dir + '/' + file));
+    const fi = file.startsWith('fi.');
+    const name = fi ? 'Kirjanmerkit' : 'Bookmarks';
+    const action = fi ? 'Hallitse kirjanmerkkejä' : 'Manage bookmarks';
+    for (const key of ['allboards.starred', 'bookmarksPopup-title', 'starred-pages']) {
+      assert.strictEqual(data[key], name, file + ' ' + key);
+    }
+    assert.strictEqual(data['see-all-starred-items'], action, file);
+    assert.ok(data['help-bookmarks-how-it-works-description'].includes(action), file);
+    assert.ok(data['help-all-boards-what-it-is-description'].includes(name), file);
+    assert.ok(data['help-member-settings-what-it-is-description'].includes(name), file);
+  }
+});
+
 // --- run ---
 for (const [name, fn] of tests) {
   try {
