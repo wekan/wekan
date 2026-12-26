@@ -100,11 +100,25 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The **3D board view** now uses one WeKan instance for all
+**In short:** **History** now checks current permission to move a card
+back to another board. The **3D board view** uses one WeKan instance for all
 four walls. The controls fit the visible window on phones and tablets.
 After an interrupted start, you can retry or choose another board view.
 
-This release improves the 3D board view:
+This release fixes the following CRITICAL SECURITY ISSUE of [HistoryScopeBleed](https://wekan.fi/hall-of-fame/historyscopebleed/):
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0b432d0ad5">Check destination access when History moves a card</a>. Thanks to kats1123 and xet7 !</summary>
+
+After losing write access to a board, a member could still undo a move
+and send a card back there. Undo, redo and restore now check the destination
+in the same saved position they apply. A denied move leaves the card and
+the undo stack unchanged. A permission change can happen during normal
+use, so this refusal does not trigger an attack alert.
+
+</details>
+
+and improves the 3D board view:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/05b256a08e">Share the board across walls and keep the door and controls visible</a>. Thanks to xet7 !</summary>

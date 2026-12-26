@@ -7,7 +7,8 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The **3D board view** now uses one WeKan instance for all
+**History** now checks current permission to move a card
+back to another board. The **3D board view** uses one WeKan instance for all
 four walls. The controls fit the visible window on phones and tablets.
 After an interrupted start, you can retry or choose another board view.
 
