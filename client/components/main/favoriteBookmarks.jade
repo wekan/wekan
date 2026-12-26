@@ -52,13 +52,16 @@ template(name="bookmarkViewport")
 template(name="favoriteBookmarkTools")
   .favorite-file-actions
     unless importDisabled
-      button.js-import-bookmarks(type="button") {{_ 'import-bookmarks'}}
+      button.js-import-bookmarks(type="button" disabled=bookmarkBusy) {{_ 'import-bookmarks'}}
       input.js-bookmark-file(type="file" accept=".html,.htm,text/html" hidden)
     unless exportDisabled
       button.js-export-bookmarks(type="button") {{_ 'export-bookmarks'}}
     button.js-add-bookmark-folder(type="button")
       i.fa.fa-folder
       |  + {{_ 'webdav-folder'}}
+    button.js-delete-all-bookmarks(type="button" disabled=bookmarkBusy)
+      i.fa.fa-trash(aria-hidden="true")
+      |  {{_ 'delete-all'}}
     span.js-bookmark-status(role="status")
   +bookmarkViewport(menu=false search=search)
 

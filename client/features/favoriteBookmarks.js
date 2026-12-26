@@ -18,6 +18,14 @@ function openFavoriteUrl(event) {
 
 Template.favoriteWebsitePopup.helpers({ favoriteUrlsEnabled });
 
+Template.favoriteBookmarkTools.onCreated(function () {
+  this.bookmarkBusy = new ReactiveVar(false);
+});
+
+Template.favoriteBookmarkTools.helpers({
+  bookmarkBusy() { return Template.instance().bookmarkBusy.get(); },
+});
+
 registerBookmarkWindow(Template.bookmarkViewport, (offset, limit, tpl) => {
   if (!favoriteUrlsEnabled()) throw new Error('Disabled');
   return Meteor.callAsync('bookmarkWindow', offset, limit, [...tpl.expanded], tpl.term);
@@ -74,13 +82,28 @@ Template.favoriteBookmarkTools.events({
       updateFolder('add', row?.dataset.id || '', name);
     }
   },
+  async 'click .js-delete-all-bookmarks'(event, tpl) {
+    if (!favoriteUrlsEnabled() || tpl.bookmarkBusy.get()) return;
+    const scope = ['starred-pages', 'favorite-custom-url', 'webdav-folder'].map(key => TAPi18n.__(key));
+    if (!window.confirm(TAPi18n.__('delete-all') + '?\n\n' + scope.join(' · '))) return;
+    tpl.bookmarkBusy.set(true);
+    try {
+      await Meteor.callAsync('deleteAllBookmarks');
+      if (!tpl.view.isDestroyed) tpl.find('.js-bookmark-status').textContent = '';
+    } catch (error) {
+      window.alert(TAPi18n.__('error'));
+    } finally {
+      tpl.bookmarkBusy.set(false);
+    }
+  },
   'click .js-import-bookmarks'(event, tpl) {
     if (!favoriteUrlsEnabled()) return;
     tpl.find('.js-bookmark-file').click();
   },
   async 'change .js-bookmark-file'(event, tpl) {
     const file = event.currentTarget.files[0];
-    if (!file || !favoriteUrlsEnabled()) return;
+    if (!file || !favoriteUrlsEnabled() || tpl.bookmarkBusy.get()) return;
+    tpl.bookmarkBusy.set(true);
     event.currentTarget.value = '';
     const status = tpl.find('.js-bookmark-status');
     status.textContent = '';
@@ -117,6 +140,8 @@ Template.favoriteBookmarkTools.events({
       }
     } catch (error) {
       status.textContent = TAPi18n.__('error') + ' — ' + file.name;
+    } finally {
+      tpl.bookmarkBusy.set(false);
     }
   },
   async 'click .js-export-bookmarks'(event, tpl) {

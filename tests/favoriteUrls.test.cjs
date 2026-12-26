@@ -37,6 +37,7 @@ test('server checks the switch and writes only the signed-in profile', async () 
   const website = { folders: [], title: 'Home', url };
   for (const value of [undefined, false, 'true']) {
     settings.favoritesCustomUrlEnabled = value;
+    await assert.rejects(user.deleteAllBookmarks(), /not-authorized/);
     await assert.rejects(user.bookmarkWindow(0, 20, []), /not-authorized/);
     await assert.rejects(remove('owner', 'url', url), /not-authorized/);
     await assert.rejects(user.addFavoriteUrl('Home', url), /not-authorized/);
@@ -51,6 +52,7 @@ test('server checks the switch and writes only the signed-in profile', async () 
   await assert.rejects(user.addFavoriteUrl.call({}, 'Home', url), /not-logged-in/);
   await assert.rejects(user.importBookmarks.call({}, [internal]), /not-logged-in/);
   await assert.rejects(user.exportBookmarks.call({}), /not-logged-in/);
+  await assert.rejects(user.deleteAllBookmarks.call({}), /not-logged-in/);
   await assert.rejects(user.addFavoriteUrl('Home', 'file:///local'), /invalid-url/);
   await assert.rejects(user.bookmarkWindow(0, 101, []), /invalid-window/);
   await assert.rejects(user.importBookmarks(Array(65).fill(website)), /invalid-bookmarks/);
@@ -100,7 +102,7 @@ test('every locale preserves the favorite labels and placeholder inventory', () 
   const tokens = value => (value.match(/__\w+__|%(?:\d+\$)?[a-z]/gi) || []).sort();
   for (const file of fs.readdirSync(path.join(__dirname, '..', dir)).filter(f => f.endsWith('.i18n.json'))) {
     const data = JSON.parse(read(dir + file));
-    for (const key of ['import-bookmarks', 'export-bookmarks', 'favorite-custom-url', 'favorite-url-example', 'favorites-custom-url-setting', 'favorites-custom-url-desc']) {
+    for (const key of ['delete-all', 'import-bookmarks', 'export-bookmarks', 'favorite-custom-url', 'favorite-url-example', 'favorites-custom-url-setting', 'favorites-custom-url-desc']) {
       assert.ok(data[key], file);
       assert.deepEqual(tokens(data[key]), tokens(en[key]), file);
     }
@@ -184,6 +186,7 @@ test('only enabled instances render file controls and the bookmark editor', asyn
     src.slice(src.indexOf('Template.favoriteBookmarkTools.events({'), src.lastIndexOf("  'click .js-open-favorite-url'")) + '});')(
     { favoriteBookmarkTools: { events: events => { handlers = events; } } },
     { callAsync: method => calls.push(method) }, () => false);
+  await handlers['click .js-delete-all-bookmarks']();
   handlers['click .js-import-bookmarks']();
   await handlers['change .js-bookmark-file']({ currentTarget: { files: [{}] } });
   await handlers['click .js-export-bookmarks']();
@@ -249,4 +252,52 @@ test('the optional bundle loads only on demand and a late response cannot reopen
   }
   assert.doesNotMatch(read('client/imports.js') + read('client/features/main.js'), /favoriteBookmarks/);
   assert.match(read('client/features/favoriteBookmarks.js'), /change .js-bookmark-file[\s\S]*?import\('.*bookmarkHtml.js'\)/);
+});
+
+test('Delete all confirms the whole bookmark library and leaves other stars and users alone', async () => {
+  const jade = read('client/components/main/favoriteBookmarks.jade');
+  assert.match(jade, /button.js-delete-all-bookmarks[\s\S]*?{{_ 'delete-all'}}/);
+  assert.doesNotMatch(jade.slice(0, jade.indexOf('template(name="favoriteBookmarkTools")')), /js-delete-all-bookmarks/);
+  const server = read('server/bookmarks.js');
+  const profile = { bookmarkLibrary: { count: 15, sites: 9, pages: 4 }, starredBoards: ['board'] };
+  const writes = [];
+  const user = { userId: 'owner' };
+  const globals = {
+    ...require('../server/lib/bookmarkStore'),
+    Settings: { findOneAsync: async () => ({ favoritesCustomUrlEnabled: true }) },
+    Random: { id: () => 'new' },
+    collection: () => ({ deleteMany: async selector => writes.push(selector) }),
+    Meteor: { Error, methods: map => Object.assign(user, map), users: {
+      findOneAsync: async () => ({ profile }),
+      updateAsync: async (id, changes) => writes.push([id, changes]),
+    } },
+  };
+  Function(...Object.keys(globals), server.slice(server.indexOf('async function authorize'),
+    server.indexOf('const ticketHash')).replaceAll('export async', 'async'))(...Object.values(globals));
+  const src = read('client/features/favoriteBookmarks.js');
+  let handler, confirmed = false, busy = false;
+  const status = { textContent: 'stale' };
+  const tpl = { bookmarkBusy: { get: () => busy, set: value => { busy = value; } },
+    view: {}, find: () => status };
+  Function('Template', 'Meteor', 'favoriteUrlsEnabled', 'window', 'TAPi18n',
+    src.slice(src.indexOf('Template.favoriteBookmarkTools.events({'), src.lastIndexOf("  'click .js-open-favorite-url'")) + '});')(
+    { favoriteBookmarkTools: { events: map => { handler = map['click .js-delete-all-bookmarks']; } } },
+    { callAsync: name => user[name]() }, () => true,
+    { confirm(message) {
+      assert.match(message, /delete-all[\s\S]*starred-pages.*favorite-custom-url.*webdav-folder/);
+      return confirmed;
+    } }, { __: key => key });
+  await handler({}, tpl);
+  assert.deepEqual(writes, []);
+  confirmed = true;
+  busy = true;
+  await handler({}, tpl);
+  assert.deepEqual(writes, []);
+  busy = false;
+  await handler({}, tpl);
+  assert.deepEqual(writes, [{ userId: 'owner' }, ['owner', { $set: {
+    'profile.bookmarkLibrary': { count: 0, sites: 0, pages: 0, revision: 'new' },
+  } }]]);
+  assert.equal(status.textContent, '');
+  assert.equal(busy, false);
 });

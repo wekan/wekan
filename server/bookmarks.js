@@ -141,6 +141,16 @@ Meteor.methods({
     return withLibrary(this.userId, store => term ? store.search(offset, limit, term, false) : store.window(offset, limit, expanded));
   },
 
+  async deleteAllBookmarks() {
+    await authorize(this.userId);
+    await withLibrary(this.userId, async (store, profile, save) => {
+      // Clear the entire library regardless of the visible window or search.
+      await store.db.deleteMany(store.scope({}));
+      const { count, sites, pages } = profile.bookmarkLibrary;
+      await save(-count, -sites, -pages);
+    });
+  },
+
   async importBookmarks(entries, destination = null) {
     check(destination, Match.OneOf(String, null));
     check(entries, [{ folders: [String], title: String, url: String }]);

@@ -33,6 +33,13 @@
   gap: 8px;
   margin-bottom: 12px;
 }
+.favorite-file-actions .js-delete-all-bookmarks {
+  margin-inline-start: auto;
+  border: 1px solid #b42318;
+}
+.favorite-file-actions .js-bookmark-status:not(:empty) {
+  flex-basis: 100%;
+}
 .favorite-file-actions input[hidden] {
   display: none;
 }
