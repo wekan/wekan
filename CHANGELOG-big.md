@@ -98,6 +98,24 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The **3D board view** now loads one live wall at a time.
+Turn towards a side wall to work on its view. Entering the corridor
+releases the board frame.
+
+This release improves 3D board performance:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/405d4a4de3">Reuse one board frame across all four walls</a>. Thanks to xet7.</summary>
+
+Previously each wall loaded a full copy of WeKan, even behind the
+player. Side walls now show the selected view name and icon. Turning
+switches views within the same document, reducing browser memory
+pressure and the number of simultaneous server connections.
+
+</details>
+
 # v13.94 2026-12-26 WeKan ® release
 
 **In short:** Explore boards as **3D rooms** and work on a different

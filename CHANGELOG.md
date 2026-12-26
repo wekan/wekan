@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The **3D board view** now loads one live wall at a time.
+Turn towards a side wall to work on its view. Entering the corridor
+releases the board frame.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.94 2026-12-26 WeKan ® release
 
 Explore boards as **3D rooms** and work on a different
