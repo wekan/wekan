@@ -10,7 +10,9 @@ make changes there.
 Administrators can let members save **website links** in
 Favorites. Members can preview sites in an isolated popup, organize
 bookmarks in **nested folders** and exchange browser bookmark files.
-These tools load only when enabled and opened.
+These tools load only when enabled and opened. **Search** finds saved
+pages by name or address. Internal page stars now load as you scroll
+and the 50-page limit is gone.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

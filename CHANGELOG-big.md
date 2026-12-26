@@ -103,7 +103,9 @@ Which databases WeKan supports
 **In short:** Administrators can let members save **website links** in
 Favorites. Members can preview sites in an isolated popup, organize
 bookmarks in **nested folders** and exchange browser bookmark files.
-These tools load only when enabled and opened.
+These tools load only when enabled and opened. **Search** finds saved
+pages by name or address. Internal page stars now load as you scroll
+and the 50-page limit is gone.
 
 This release adds the following new features:
 
@@ -162,6 +164,28 @@ handlers after checking access.
 The popup previews websites in a sandbox without scripts, forms or access
 to the parent page. Use its direct link to open an interactive site in a
 separate tab. Tests check the sandbox and a setting change during loading.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2b40c9ed8d">Search and scroll through personal bookmarks and stream browser files</a>. Thanks to xet7.</summary>
+
+On Starred Items, type a name or address and press Enter. Search includes
+links in closed folders. Clear the search to return to the tree. Internal
+pages remain searchable with custom URLs disabled.
+
+Favorites, Starred Items and All Boards fetch visible bookmarks as you
+scroll. Starring another internal page keeps the oldest stars. The profile
+holds counts and each bookmark has a private record for its name, address,
+folder and order.
+
+Import reads small batches and discards scripts, icons and other markup.
+When bookmarks already exist, each file gets a new top-level folder named
+with the UTC date and time. Export builds fresh browser HTML from the
+saved fields and streams it to the browser.
+
+Admin Panel → Features explains the switch. Tests cover 10,000 imported
+links, user isolation, search, folder order and blocked downloads.
 
 </details>
 
