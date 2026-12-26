@@ -16,7 +16,12 @@ template(name="roomView")
             .room-panel
               .room-trim
                 button.room-face(type="button" data-index=index) 0{{number}}
-                strong(class="{{#unless landing}}room-board-name{{/unless}}") {{title}}
+                .room-titles
+                  strong(class="{{#unless landing}}room-board-name{{/unless}}" title=title) {{title}}
+                  unless landing
+                    if floor.title
+                      |  ·
+                      span.room-workspace-name(title=floor.title) {{floor.title}}
                 unless landing
                   if view
                     select.room-choice(aria-label="{{_ 'board-view'}} {{number}}")
@@ -45,7 +50,7 @@ template(name="roomView")
                     span.room-handle
               else
                 unless inHall
-                  +roomClock(workspace=floor.title)
+                  +roomClock
               button.room-exit(type="button" data-door="right" class="{{#if openDoor 'right'}}is-open{{/if}}" aria-label="{{_ 'blockly-SHORTCUTS_ESCAPE'}}")
                 span.room-leaf
                   i.fa.fa-sign-out
@@ -103,10 +108,15 @@ template(name="roomView")
         button.room-lift(type="button" data-lift="A" title="{{locationLabel}}" aria-haspopup="dialog")
           i.fa.fa-sort(aria-hidden="true")
           span.room-location
-            span {{floor.title}}
-            if currentRoomName
+            if wallNumber
+              span.room-wall-number {{wallNumber}}
               |  ·
+            if currentRoomName
               span.room-board-name {{currentRoomName}}
+              if floor.title
+                |  ·
+            if floor.title
+              span.room-workspace-name {{floor.title}}
     if zoom
       button.room-zoom.room-back(type="button") ← 3D
     if lift
@@ -137,8 +147,6 @@ template(name="roomElevator")
 
 template(name="roomClock")
   .room-clock
-    if workspace
-      .room-clock-workspace(title=workspace) {{workspace}}
     with clock
       time(datetime=iso)
         strong {{weekday}}

@@ -302,6 +302,11 @@ function currentFloor(t) {
     t.floors.get().find(f => f.rooms.some(r => r.id === t.boardId));
 }
 
+function wallNumber() {
+  const t = instance();
+  return t.hall.get() === null ? '0' + (side(t.position.get().turn) + 1) : null;
+}
+
 function currentRoomName() {
   return instance().landing.get() !== null ? null : board()?.title;
 }
@@ -334,6 +339,7 @@ Template.roomClock.helpers({
 Template.roomView.helpers({
   facing() { return side(instance().position.get().turn); },
   currentRoomName,
+  wallNumber,
   travelFailed() { return instance().travelFailed.get(); },
   inHall() { return instance().hall.get() !== null; },
   openDoor(letter) {
@@ -355,7 +361,7 @@ Template.roomView.helpers({
   locationLabel() {
     const t = instance();
     const workspace = currentFloor(t)?.title;
-    return [workspace, currentRoomName()].filter(Boolean).join(' · ');
+    return [wallNumber(), currentRoomName(), workspace].filter(Boolean).join(' · ');
   },
   isCurrentRoom() {
     return instance().landing.get() === null && this.id === board()?._id;
