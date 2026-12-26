@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.93 2026-12-26 WeKan ® release
 
 Administrators can enable a **geographic map** where
 members can save their location on a card and plan routes across a
@@ -14,7 +14,7 @@ folders and browser file exchange. Search stays visible as you scroll
 through bookmarks, and internal page bookmarks load without the
 50-page limit.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.93](CHANGELOG-big.md#v1393-2026-12-26-wekan--release)
 
 # v13.92 2026-12-25 WeKan ® release
 
@@ -59,12 +59,3 @@ they are ready. Full releases and missing-build recovery include **Bun AOT**.
 Mac disk image packaging and Windows Bun startup checks also have fixes.
 
 [All changes in v13.89](CHANGELOG-big.md#v1389-2026-12-25-wekan--release)
-
-# v13.88 2026-12-24 WeKan ® release
-
-This release fixes four **board security** issues and upgrades
-to **Meteor 3.6.4** with **Node.js 26.15.1**. On macOS, zsh can follow the
-Node version selected by setup. Experimental **Bun AOT** builds now include
-Meteor's MongoDB driver and test database subscriptions on Linux.
-
-[All changes in v13.88](CHANGELOG-big.md#v1388-2026-12-24-wekan--release)

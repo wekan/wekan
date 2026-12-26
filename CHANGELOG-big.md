@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.93 2026-12-26 WeKan ® release
 
 **In short:** Administrators can enable a **geographic map** where
 members can save their location on a card and plan routes across a
