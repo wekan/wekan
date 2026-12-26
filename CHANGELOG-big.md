@@ -215,6 +215,15 @@ mixed files, repeated links across batches and the browser import result.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/05eb8ba7bf">Group bookmark actions beside Edit on Starred Items</a>. Thanks to xet7.</summary>
+
+Folder rows show Edit, Add and Remove before the folder name. Bookmark
+rows show Edit and Remove before the link. Drag handles stay first when
+enabled. Tests check the row order and confirmation before removal.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.92 2026-12-25 WeKan ® release
