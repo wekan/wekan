@@ -11,10 +11,13 @@ import { boardViewMenuEntries } from '/models/lib/boardViewSettings';
 import { notHelperBoardTitle } from '/models/lib/helperBoards';
 import { building, step, side, doorway, wallChoices } from '/models/lib/boardRooms';
 import { formatDateForDisplay } from '/client/lib/dateDisplay';
+import { productNameOrDefault } from '/models/lib/productName';
 import { intlLocaleFor } from '/client/lib/ganttLocale';
 import './roomView.jade';
 import './roomView.css';
 
+// Leave room for windows beyond the two visible rows in either direction.
+const HALL_ROW_SPACING = 500;
 const start = () => ({ x: 0, z: 0, turn: 0 });
 const instance = () => Template.instance();
 const board = () => Utils.getCurrentBoard();
@@ -313,6 +316,12 @@ function currentRoomName() {
   return instance().hallFloorId.get() !== null ? null : board()?.title;
 }
 
+Template.roomElevatorWall.helpers({
+  productName() {
+    return productNameOrDefault(ReactiveCache.getCurrentSetting()?.productName);
+  },
+});
+
 Template.roomClock.onCreated(function() {
   this.now = new ReactiveVar(null);
   const tick = () => {
@@ -348,6 +357,15 @@ Template.roomView.helpers({
     const t = instance();
     return (t.opening.get() || doorway(t.position.get())) === letter;
   },
+  hallWindowStyle(sideIndex) {
+    const t = instance();
+    const row = t.hall.get();
+    const count = currentFloor(t)?.rooms.length || 0;
+    // Doors alternate left and right, so the last pair can be incomplete.
+    const last = Math.ceil((count - sideIndex) / 2) - 1;
+    const inset = rows => HALL_ROW_SPACING * Math.min(2, Math.max(0, rows));
+    return '--front-doors:' + inset(last - row) + 'px;--rear-doors:' + inset(row) + 'px';
+  },
   hallRooms() {
     const t = instance();
     const row = t.hall.get();
@@ -356,7 +374,7 @@ Template.roomView.helpers({
     const first = Math.max(0, row - 2);
     return rooms.slice(first * 2, (row + 3) * 2).map((r, i) => ({
       ...r, _id: r.id, direction: i % 2 ? 'right' : 'left',
-      style: '--depth:' + (600 * (row - first - Math.floor(i / 2))) + 'px',
+      style: '--depth:' + (HALL_ROW_SPACING * (row - first - Math.floor(i / 2))) + 'px',
     }));
   },
   floor() { return currentFloor(instance()); },

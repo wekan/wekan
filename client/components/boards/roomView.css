@@ -282,12 +282,49 @@
 }
 .hall-side.left { transform: var(--hall-view) translateX(-440px) rotateY(90deg); }
 .hall-side.right { transform: var(--hall-view) translateX(440px) rotateY(-90deg); }
+/* Each window stops 250px short of the outermost door centre. The two
+   side walls face opposite ways, so their front windows are mirrored. */
+.hall-window {
+  position: absolute; top: 295px; height: 330px; box-sizing: border-box;
+  width: calc(50% - 330px - var(--front-doors)); pointer-events: none;
+  border: 15px solid #20384b; border-radius: 8px;
+  box-shadow: 0 0 0 5px #b1c8d3, 0 15px 20px #0e294666, inset 0 8px 18px #12518b66;
+  background:
+    radial-gradient(ellipse 10% 16% at 35% 36%, #fff 60%, #f5fbff 96%, transparent),
+    radial-gradient(ellipse 8% 12% at 24% 43%, white 70%, #f3faff 96%, transparent),
+    radial-gradient(ellipse 9% 13% at 45% 45%, white 65%, #e1f1ff 97%, transparent),
+    radial-gradient(ellipse 26% 10% at 34% 50%, #fff 33%, #d2e8fc 97%, transparent),
+    radial-gradient(ellipse 13% 20% at 83% 68%, white 55%, #e8f5ff 97%, transparent),
+    radial-gradient(ellipse 10% 13% at 68% 74%, white 65%, #e1f1ff 97%, transparent),
+    radial-gradient(ellipse 24% 12% at 75% 81%, #fff 35%, #cbe4fa 97%, transparent),
+    linear-gradient(#237dce, #69c5fc 60%, #cdf1ff);
+  background-size: min(100%, 630px) 100%;
+}
+.hall-window.rear { width: calc(50% - 330px - var(--rear-doors)); }
+.left > .hall-window.front, .right > .hall-window.rear { right: 80px; }
+.right > .hall-window.front, .left > .hall-window.rear { left: 80px; }
+.hall-window::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(transparent 24%, #20384b 24% 28%, transparent 28%),
+    repeating-linear-gradient(90deg, transparent 0 292px, #20384b 292px 304px);
+}
+.hall-window::after {
+  content: ''; position: absolute; bottom: -27px; left: -32px; right: -32px;
+  height: 16px; border-top: 6px solid #e8f4fc; background: #89a9bc; border-radius: 3px;
+}
 .hall-end {
   transform: var(--hall-view) translateZ(-1600px); width: 880px; left: -440px; text-align: center;
-  font-size: 46px; padding: 160px 70px 0; box-sizing: border-box; overflow-wrap: anywhere;
+  font-size: 46px; line-height: 1.15; padding: 88px 70px 0; box-sizing: border-box; overflow-wrap: anywhere;
 }
 .hall-end[data-end=rear] { transform: var(--hall-view) translateZ(1600px) rotateY(180deg); }
-.hall-end strong { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hall-end strong {
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  color: white; text-shadow: 0 2px 6px #102333;
+}
+.hall-logo {
+  display: block; width: 360px; height: 96px; margin: 0 auto 12px;
+  object-fit: contain; filter: drop-shadow(0 3px 5px #10233399);
+}
 .hall-end .room-shaft { font-size: 16px; }
 .room-stage button.hall-door {
   position: absolute; top: -110px; left: -185px; width: 370px; height: 440px;

@@ -156,6 +156,47 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
   } finally { db.cleanup({ boardIds: [other.boardId, extra.boardId] }); }
 });
 
+test('both corridor ends follow the board header logo above the workspace', { tag: '@site-wide' }, async ({ page, user, board }) => {
+  const saved = db.findOne('settings', {});
+  const selector = { _id: saved._id };
+  try {
+    db.updateOne('settings', selector, { $set: { hideLogo: false, customTopLeftCornerLogoImageUrl: '' } });
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await selectBoardView(page, '.js-open-3d-view');
+    await page.locator('.room-exit').click();
+    const logos = page.locator('.hall-end .hall-logo');
+    const header = page.locator('#header-quick-access .header-logo img, #header-quick-access img.header-logo');
+    const checkLogos = async expected => {
+      await expect(header).toHaveAttribute('src', expected);
+      await expect(logos).toHaveCount(2);
+      const src = await header.getAttribute('src');
+      for (const logo of await logos.all()) {
+        await expect(logo).toHaveAttribute('src', src);
+        await logo.evaluate(img => img.decode());
+      }
+    };
+    await checkLogos(/\/logo-header\.png$/);
+    const front = page.locator('.hall-end[data-end=front]');
+    const logo = await front.locator('.hall-logo').boundingBox();
+    const workspace = await front.locator('strong').boundingBox();
+    expect(logo.y + logo.height).toBeLessThan(workspace.y);
+    const custom = '/android-chrome-192x192.png';
+    db.updateOne('settings', selector, { $set: { customTopLeftCornerLogoImageUrl: custom } });
+    await checkLogos(custom);
+    db.updateOne('settings', selector, { $set: { hideLogo: true } });
+    await expect(logos).toHaveCount(0);
+    await expect(front.locator('strong')).toBeVisible();
+  } finally {
+    const $set = {}, $unset = {};
+    for (const key of ['hideLogo', 'customTopLeftCornerLogoImageUrl']) {
+      if (saved[key] === undefined) $unset[key] = '';
+      else $set[key] = saved[key];
+    }
+    db.updateOne('settings', selector, { $set, $unset });
+  }
+});
+
 test('3D direction pad keeps the cube between the four movement buttons', async ({ boardPage: page }) => {
   await selectBoardView(page, '.js-open-3d-view');
   const pad = page.locator('.room-pad');
@@ -434,15 +475,26 @@ test('corridor doors respond to distance and entering a board leaves space for a
     const destination = page.locator('.hall-door', { hasText: 'Destination' });
     const turn = dir => page.locator(`.room-pad [data-key="Arrow${dir}"]`).click();
     await expect(page.locator('.hall-door')).toHaveCount(3);
+    const windows = world.locator('.hall-window');
+    await expect(windows).toHaveCount(4);
+    const windowWidth = side => world.locator('.hall-side.' + side + ' .hall-window.front')
+      .evaluate(el => el.offsetWidth);
+    const leftWidth = await windowWidth('left');
+    // The unpaired third door occupies space only on the left.
+    expect(leftWidth).toBeGreaterThan(0);
+    expect(await windowWidth('right')).toBeGreaterThan(leftWidth);
+    await expect(windows.first()).toHaveCSS('pointer-events', 'none');
     await page.keyboard.press('ArrowDown');
     await expect(world).toHaveClass(/in-hall/);
     await turn('Left');
     await expect(world).toHaveAttribute('style', /rotateY\(-90deg\)/);
+    await expect(world.locator('.hall-side.left .hall-window.front')).toBeVisible();
     await expect(world).toHaveClass(/in-hall/);
     await page.keyboard.press('ArrowRight');
     await expect(world).toHaveAttribute('style', /rotateY\(0deg\)/);
     await walk(1);
     await expect(page.locator('.hall-door').last()).toHaveAttribute('style', /--depth:0px/);
+    expect(await windowWidth('left')).toBeGreaterThan(leftWidth);
     await turn('Right');
     await turn('Right');
     await expect(world).toHaveAttribute('style', /rotateY\(180deg\)/);

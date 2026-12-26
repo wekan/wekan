@@ -41,8 +41,12 @@ template(name="roomView")
                   i.fa.fa-sign-out
                   span.room-handle
         if inHall
-          .hall-side.left
-          .hall-side.right
+          .hall-side.left(style="{{hallWindowStyle 0}}" aria-hidden="true")
+            .hall-window.front
+            .hall-window.rear
+          .hall-side.right(style="{{hallWindowStyle 1}}" aria-hidden="true")
+            .hall-window.front
+            .hall-window.rear
           +roomElevatorWall(title=floor.title end="front")
           +roomElevatorWall(title=floor.title end="rear")
           each hallRooms
@@ -120,7 +124,12 @@ template(name="roomView")
 
 template(name="roomElevatorWall")
   .hall-end(data-end=end)
-    strong {{title}}
+    unless currentSetting.hideLogo
+      if currentSetting.customTopLeftCornerLogoImageUrl
+        img.hall-logo(src=currentSetting.customTopLeftCornerLogoImageUrl alt=productName)
+      else
+        img.hall-logo(src="{{pathFor '/logo-header.png'}}" alt=productName)
+    strong(title=title dir="auto") {{title}}
     +roomElevator(letter="A")
     +roomElevator(letter="B")
 
