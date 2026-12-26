@@ -510,6 +510,10 @@ Template.boardChangeViewPopup.events({
     Utils.setBoardView('board-view-map');
     Popup.back();
   },
+  'click .js-open-geographic-map-view'() {
+    Utils.setBoardView('board-view-geographic-map');
+    Popup.back();
+  },
   'click .js-open-email-view'() {
     Utils.setBoardView('board-view-email');
     Popup.back();
@@ -1001,6 +1005,7 @@ Template.boardViewMenu.helpers({
       'board-view-process-behavior': 'board-view-process-behavior',
       'board-view-size-cycle-time': 'board-view-size-cycle-time',
       'board-view-map': 'board-view-map',
+      'board-view-geographic-map': 'board-view-geographic-map',
       'board-view-email': 'board-view-email',
       'board-view-chat': 'board-view-chat',
       'board-view-website': 'board-view-website',

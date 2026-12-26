@@ -362,6 +362,16 @@ template(name='tableVisibilityModeSettings')
               if awaitingApproval
                 span.feature-awaiting-approval  {{_ 'feature-awaiting-approval'}}
             .feature-desc {{_ descKey}}
+            if $eq key 'views-geographic-map'
+              label(for="geo-style") MapLibre {{_ 'settings-group-url'}}
+              input#geo-style.wekan-form-control(type="url" maxlength="2048" placeholder="https://tiles.openfreemap.org/styles/liberty" value=currentSetting.geographicMap.style)
+              label
+                input#geo-search(type="checkbox" checked=currentSetting.geographicMap.search)
+                |  OpenRouteService · {{_ 'search'}} · {{_ 'location-address'}}
+              label
+                input#geo-routing(type="checkbox" checked=currentSetting.geographicMap.routing)
+                |  OpenRouteService · {{_ 'geo-route'}}
+              p.quiet OPENROUTESERVICE_API_KEY
         li.tableVisibilityMode-form
           a.flex.js-toggle-feature
             .materialCheckBox#feature-approval-required(class="{{#if currentSetting.featureApprovalRequired}}is-checked{{/if}}")

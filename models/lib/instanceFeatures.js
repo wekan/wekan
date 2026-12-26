@@ -66,6 +66,8 @@ const FEATURES = [
     ] },
   { key: 'views-map', labelKey: 'feature-views-map', descKey: 'feature-views-map-desc',
     views: ['board-view-map'] },
+  { key: 'views-geographic-map', labelKey: 'board-view-geographic-map', descKey: 'feature-geographic-map-desc',
+    views: ['board-view-geographic-map'] },
   { key: 'views-email', labelKey: 'feature-views-email', descKey: 'feature-views-email-desc',
     views: ['board-view-email'] },
   { key: 'views-chat', labelKey: 'feature-views-chat', descKey: 'feature-views-chat-desc',
@@ -148,6 +150,8 @@ function isFeatureEnabled(setting, key) {
   if (!isFeatureKey(key)) return true;
   const state = storedStates(setting)[key];
   if (typeof state === 'boolean') return state;
+  // Third-party map tiles must be enabled deliberately.
+  if (key === 'views-geographic-map') return false;
   return !isAwaitingApproval(setting, key);
 }
 

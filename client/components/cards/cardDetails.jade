@@ -330,6 +330,8 @@ template(name="cardFieldSectionLabels")
                 unless currentUser.isWorker
                   a.card-label.add-label.js-add-location(title="{{_ 'add-location'}}")
                     i.fa.fa-plus
+              if allowFeature 'views-geographic-map'
+                +cardGeographicTools
 
 template(name="cardFieldSectionDate")
   +cardSectionHeader(section="date" icon="fa-calendar" label="date")

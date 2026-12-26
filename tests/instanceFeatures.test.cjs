@@ -37,8 +37,10 @@ test('the catalog groups known views, each once, and never the core views', () =
   for (const feature of features.FEATURES) assert.ok(en[feature.labelKey] && en[feature.descKey], feature.key);
 });
 
-test('with nothing stored, every feature is on, as before', () => {
-  for (const key of features.FEATURE_KEYS) assert.equal(features.isFeatureEnabled({}, key), true);
+test('existing features default on, external map tiles require opt-in', () => {
+  for (const key of features.FEATURE_KEYS) assert.equal(features.isFeatureEnabled({}, key), key !== 'views-geographic-map');
+  assert.equal(features.isBoardViewAvailable({}, member, 'board-view-geographic-map'), false);
+  assert.equal(features.isBoardViewAvailable({ featureStates: allOn }, member, 'board-view-geographic-map'), true);
   assert.equal(features.isFeatureEnabled(undefined, 'views-gantt'), true);
   assert.equal(features.isBoardViewAvailable(undefined, member, 'board-view-gantt'), true);
 });

@@ -91,6 +91,7 @@ const BOARD_VIEWS = [
   // as a web shop; as a public board's view, what visitors see at its address
   // (client/components/boards/shopView.*, models/lib/shop.js).
   { view: 'board-view-shop', labelKey: 'board-view-shop', icon: 'fa-shopping-cart', group: 'communication' },
+  { view: 'board-view-geographic-map', labelKey: 'board-view-geographic-map', icon: 'fa-map', group: 'board' },
 ];
 
 // The menu's groups, in the order they are drawn, each under its heading
@@ -176,6 +177,7 @@ const DEFAULT_BOARD_VIEW_ORDER = [
   'board-view-activity-heatmap',
   'board-view-website',
   'board-view-shop',
+  'board-view-geographic-map',
 ];
 
 // Views added to the default order after a board could save an order of its
@@ -198,6 +200,7 @@ const VIEWS_ADDED_LATER = ['board-view-calendar-mode', 'board-view-email', 'boar
   'board-view-activity-heatmap',
   'board-view-website',
   'board-view-shop',
+  'board-view-geographic-map',
 ];
 
 // After which entries the menu draws a separator - the same six `hr`s the
@@ -344,6 +347,7 @@ function boardViewAudience(board, userId) {
 }
 
 function isBoardViewShown(board, view, visibility) {
+  if (view === 'board-view-geographic-map' && board?.allowsLocation === false) return false;
   const settings = (board && board.boardViewSettings) || {};
   const entry = settings[view];
   if (!entry || typeof entry !== 'object') return true;

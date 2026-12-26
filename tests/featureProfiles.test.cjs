@@ -1,6 +1,6 @@
 'use strict';
 // #6837 (decided 2026-11-18): feature profiles, opt-in. A user with no profile
-// sees everything; a profile hides only catalog features, for the users, teams
+// sees the instance defaults; a profile hides only catalog features, for the users, teams
 // and organizations it is assigned to, and the user is told so.
 // Run: node --test tests/featureProfiles.test.cjs
 const test = require('node:test');
@@ -38,7 +38,7 @@ test('a profile hides its features from its users, through the one availability 
 
 test('negative: nobody without a profile is affected, and nothing is said to them', () => {
   for (const user of [{}, { teams: [{ teamId: 'other' }] }, { featureProfileId: 'gone' }, null]) {
-    for (const key of FEATURE_KEYS) assert.strictEqual(isFeatureAvailable(setting, user, key), true, key);
+    for (const key of FEATURE_KEYS) assert.strictEqual(isFeatureAvailable(setting, user, key), isFeatureAvailable({}, user, key), key);
     assert.strictEqual(P.featureProfileNotice(setting, user), null);
   }
   for (const empty of [{}, { featureProfiles: 'x' }, null]) {

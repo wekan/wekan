@@ -51,6 +51,7 @@ import '/client/components/boards/charts/exportChart.js';
 import '/client/components/boards/chartPlaceholderViews.js';
 import '/client/components/boards/bigboardView.js';
 import '/client/components/boards/mapView.js';
+import '/client/components/boards/geographicMapView.js';
 import '/client/components/boards/emailView.js';
 import '/client/components/boards/chatView.js';
 import '/client/components/boards/websiteView.js';

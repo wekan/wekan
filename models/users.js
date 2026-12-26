@@ -1102,6 +1102,7 @@ Users.attachSchema(
         'board-view-activity-heatmap',
         'board-view-website',
         'board-view-shop',
+        'board-view-geographic-map',
       ],
     },
     'profile.listSortBy': {

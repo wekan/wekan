@@ -92,6 +92,7 @@ const VIEWS = [
   { view: 'board-view-website', jsClass: 'js-open-website-view', icon: 'fa-globe', template: 'websiteView', helper: 'isViewWebsite' },
   // Appended after Website: the products on the cards as a web shop (models/lib/shop.js).
   { view: 'board-view-shop', jsClass: 'js-open-shop-view', icon: 'fa-shopping-cart', template: 'shopView', helper: 'isViewShop' },
+  { view: 'board-view-geographic-map', jsClass: 'js-open-geographic-map-view', icon: 'fa-map', template: 'geographicMapView', helper: 'isViewGeographicMap' },
 ];
 
 // Between Table and Calendar, between Timeline and Statistics, between

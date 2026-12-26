@@ -72,6 +72,7 @@ const SETTING_FIELDS = {
   // #6736: which optional features the instance offers. Every client needs
   // them to hide what is disabled; they hold no secret.
   featureStates: 1,
+  geographicMap: 1,
   featureApprovalRequired: 1,
   featureKnownKeys: 1,
   featurePreviewAdmins: 1,

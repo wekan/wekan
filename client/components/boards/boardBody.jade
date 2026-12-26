@@ -140,6 +140,8 @@ template(name="boardBody")
           +pulseView
         else if isViewMap
           +mapView
+        else if isViewGeographicMap
+          +geographicMapView
         else if isViewEmail
           +emailView
         else if isViewChat

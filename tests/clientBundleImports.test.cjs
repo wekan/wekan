@@ -40,7 +40,7 @@ const rel = p => path.relative(root, p).split(path.sep).join('/');
 // `require('…')` WeKan still uses in a few places. Only specifiers that name a
 // file in this repo matter; a Meteor package or an npm module is not ours to
 // check.
-const SPECIFIER = /(?:\bimport\s[^;]*?from\s*|\bimport\s*|\bexport\s[^;]*?from\s*|\brequire\s*\()\s*['"]([^'"]+)['"]/g;
+const SPECIFIER = /(?:\bimport\s[^;]*?from\s*|\bimport\s*|\bexport\s[^;]*?from\s*|\b(?:require|import)\s*\()\s*['"]([^'"]+)['"]/g;
 const EXTENSIONS = ['', '.js', '.jsx', '.ts', '.cjs', '.mjs', '.json', '.jade', '.css', '.styl'];
 
 function resolve(spec, fromFile) {

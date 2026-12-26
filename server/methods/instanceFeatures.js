@@ -61,6 +61,7 @@ Meteor.methods({
   async saveInstanceFeatures(input) {
     await requireSiteAdmin();
     check(input, {
+      geographicMap: Match.Optional({ style: String, search: Boolean, routing: Boolean }),
       states: Object,
       approvalRequired: Boolean,
       previewAdmins: Boolean,
@@ -68,9 +69,14 @@ Meteor.methods({
       // The card fields every board shows (models/lib/cardFieldVisibility.js).
       cardFields: Match.Optional(Object),
     });
-    const { pilotUsernames, cardFields, ...decisions } = input;
+    const { pilotUsernames, cardFields, geographicMap, ...decisions } = input;
     const modifier = featureSettingsModifier(decisions);
     if (modifier.error) throw new Meteor.Error('invalid-features', modifier.error);
+    if (geographicMap) {
+      const { validStyle } = require('/models/lib/geographicMap');
+      if (!validStyle(geographicMap.style)) throw new Meteor.Error('invalid-url');
+      modifier.$set.geographicMap = geographicMap;
+    }
     if (cardFields !== undefined) {
       const value = cardFieldStatesValue(cardFields);
       if (value.error) throw new Meteor.Error('invalid-card-fields', value.error);

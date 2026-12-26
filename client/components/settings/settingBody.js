@@ -879,6 +879,11 @@ Template.tableVisibilityModeSettings.events({
     const status = instance.$('.js-visibility-features-status');
     try {
       const result = await Meteor.callAsync('saveInstanceFeatures', {
+        geographicMap: {
+          style: instance.$('#geo-style').val().trim(),
+          search: instance.$('#geo-search').is(':checked'),
+          routing: instance.$('#geo-routing').is(':checked'),
+        },
         states,
         approvalRequired: instance.$('#feature-approval-required').hasClass('is-checked'),
         previewAdmins: instance.$('#feature-preview-admins').hasClass('is-checked'),

@@ -360,6 +360,11 @@ Settings.attachSchema(
       type: Boolean,
       optional: true,
     },
+    geographicMap: {
+      type: Object,
+      optional: true,
+      blackbox: true,
+    },
     favoritesCustomUrlEnabled: {
       type: Boolean,
       optional: true,

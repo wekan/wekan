@@ -1,0 +1,104 @@
+template(name="geographicMapView")
+  .geo-view.nodragscroll
+    .geo-toolbar
+      unless routeCardId
+        input.geo-filter(type="search" data-filter="search" placeholder="{{_ 'filter-cards'}}" aria-label="{{_ 'filter-cards'}}")
+        each filters
+          select.geo-filter(data-filter=key aria-label=title)
+            option(value="") {{title}}
+            each choices
+              option(value=_id) {{title}}
+      button.geo-fit(type="button")
+        i.fa.fa-crosshairs
+        if routeCardId
+          |  {{_ 'location'}}
+        else
+          |  {{_ 'chat-view-all-cards'}}
+      button.geo-route(type="button" aria-pressed=showRoute)
+        i.fa.fa-road
+        |  {{_ 'geo-route'}}
+      if externalRouting
+        select.geo-mode(aria-label="{{_ 'geo-route'}}")
+          option(value="driving-car") 🚗
+          option(value="cycling-regular") 🚲
+          option(value="foot-walking") 🚶
+        button.geo-calculate(type="button" disabled=cannotRoute title="2–50") OpenRouteService
+      if canImport
+        input.geo-file(type="file" accept=".gpx,.geojson,.json" hidden)
+        button.geo-import(type="button") {{_ 'import'}} GPX / GeoJSON
+      if canExport
+        select.geo-format(aria-label="{{_ 'export'}}")
+          option(value="geojson") GeoJSON
+          option(value="gpx") GPX
+        button.geo-export(type="button") {{_ 'export'}}
+      if overlay
+        button.geo-clear(type="button") {{_ 'theme-category-clear'}} GPX / GeoJSON
+      if routeCardId
+        button.geo-close-route(type="button" aria-label="{{_ 'close'}}")
+          i.fa.fa-times
+      else
+        button.geo-full(type="button" title="{{_ 'maximize-window'}}" aria-label="{{_ 'maximize-window'}}")
+          i.fa.fa-expand
+    .geo-body
+      .geo-canvas
+      aside.geo-panel
+        if status
+          p.geo-status(role="status") {{status}}
+        if externalSearch
+          form.geo-address
+            input(type="search" required maxlength="200" placeholder="{{_ 'location-address'}}" aria-label="{{_ 'location-address'}}")
+            button(type="submit") {{_ 'search'}} · OpenRouteService
+          each results
+            button.geo-result(type="button") {{name}}
+        if editing
+          form.geo-create
+            input(type="text" name="title" placeholder="{{_ 'title'}}" aria-label="{{_ 'title'}}" required maxlength="300")
+            select(name="list" aria-label="{{_ 'list'}}" required)
+              each writableLists
+                option(value=_id) {{title}}
+            select(name="lane" aria-label="{{_ 'swimlane'}}")
+              each lanes
+                option(value=_id) {{title}}
+            p {{coordinates}}
+            button.primary(type="submit" disabled=busy) {{_ 'add-card'}}
+            button.geo-cancel(type="button") {{_ 'cancel'}}
+        else if placing
+          p {{_ 'map-view-place-hint'}}
+          button.geo-cancel(type="button") {{_ 'cancel'}}
+        else if writableLists.length
+          button.geo-new(type="button")
+            i.fa.fa-plus
+            |  {{_ 'add-card'}}
+        h3 {{_ 'location'}} ({{pointCount}})
+        each points
+          .geo-row
+            button.geo-locate(type="button" title="{{_ 'location-open-map'}}" aria-label="{{_ 'location-open-map'}}")
+              i.fa.fa-crosshairs
+            if cardId
+              button.geo-open(type="button") {{name}}
+            else
+              button.geo-locate(type="button") {{name}}
+        if unplaced.length
+          h3 {{_ 'map-view-unplaced'}}
+          each unplaced
+            button.geo-place(draggable="true" type="button" data-id=_id) {{title}}
+        if more
+          button.geo-more(type="button") {{_ 'card-comments-more'}}
+        if externalServices
+          small © openrouteservice.org by HeiGIT | © OpenStreetMap contributors
+
+template(name="cardGeographicTools")
+  .geo-card-tools
+    if maySave
+      button.geo-save-current(type="button" disabled=locating)
+        i.fa.fa-crosshairs
+        |  {{_ 'save'}} · {{_ 'geo-current'}}
+    if hasRoute
+      button.geo-card-route(type="button")
+        i.fa.fa-road
+        |  {{_ 'geo-route'}}
+    if status
+      span(role="status") {{status}}
+    if showingRoute
+      dialog.geo-dialog(aria-label="{{_ 'geo-route'}}")
+        +geographicMapView(routeCardId=_id)

@@ -1038,6 +1038,9 @@ Template.boardBody.helpers({
     return Utils.boardView() === 'board-view-activity-heatmap';
   },
 
+  isViewGeographicMap() {
+    return Utils.boardView() === 'board-view-geographic-map';
+  },
   isViewMap() {
     return Utils.boardView() === 'board-view-map';
   },
