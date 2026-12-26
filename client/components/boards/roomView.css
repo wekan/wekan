@@ -317,6 +317,12 @@
   background-size: 100% 30%, 100% 30%, 100% 30%, 100% 30%,
     100% 30%, 100% 30%, 100% 30%, 100% 100%;
 }
+.room-palm-window::before {
+  content: ''; position: absolute; top: 24px; right: 24px;
+  width: 58px; height: 58px; border-radius: 50%;
+  background: radial-gradient(circle at 42% 38%, #fffbd4, #ffdb55 65%, #ffb72b);
+  box-shadow: 0 0 18px 5px #ffe995c9, 0 0 52px 18px #ffdc755c;
+}
 .room-palm {
   /* The pot base is 9 SVG units above the shadow's lower edge. */
   position: absolute; left: 26px; bottom: calc(-1 * var(--wall-trim) - 9px);

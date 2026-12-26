@@ -466,6 +466,18 @@ test('corridor doors respond to distance and entering a board leaves space for a
     const exit = await door.boundingBox();
     const sky = wall.locator('.room-palm-window');
     await expect(sky).toHaveCSS('background-image', /radial-gradient/);
+    const sun = await sky.evaluate(el => {
+      const disc = getComputedStyle(el, '::before');
+      return {
+        width: parseFloat(disc.width),
+        height: parseFloat(disc.height),
+        bottom: parseFloat(disc.top) + parseFloat(disc.height),
+        paneHeight: el.clientHeight,
+      };
+    });
+    expect(sun.width).toBeGreaterThan(0);
+    expect(sun.height).toBe(sun.width);
+    expect(sun.bottom).toBeLessThan(sun.paneHeight / 4);
     const palm = wall.locator('.room-palm');
     await palm.evaluate(img => img.decode());
     const pane = await sky.boundingBox();
