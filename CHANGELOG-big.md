@@ -100,12 +100,27 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** Administrators can now inspect broken links and records
-whose cards are missing directly in **Problems** and export each finding
-type separately. Folding the board header keeps the avatar and sidebar
-menu on the top row on narrow screens.
+**In short:** Administrators can check data health, inspect broken links,
+run repairs and download diagnostic ZIPs in **Problems**. Private restore
+points protect records removed by repairs. Folding the board header keeps
+the avatar and sidebar menu on the top row on narrow screens.
 
-This release improves the board header and diagnostics in Admin Panel / Problems:
+This release improves the board header, diagnostics and recovery:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ae241376df">Save Problems reports and restore data after repairs</a>. Thanks to xet7 !</summary>
+
+Summary shows progress and the latest check and repair ZIPs. All logs
+lists older runs, failures and private backups. Diagnostic reports omit
+personal details. Private backups retain the original data and downloads
+are logged. Repairs that remove records require separate confirmation.
+
+Administrators can back up a board with and without marked archived
+duplicates, remove verified copies and restore either version. Restoring
+first saves the current board. Permanent Delete controls ZIP removal.
+The Attachments panel also offers compaction for FerretDB with SQLite.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/a1cb18dc8b">Fit the folded board header on one row</a>. Thanks to xet7 !</summary>

@@ -7,10 +7,10 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-Administrators can now inspect broken links and records
-whose cards are missing directly in **Problems** and export each finding
-type separately. Folding the board header keeps the avatar and sidebar
-menu on the top row on narrow screens.
+Administrators can check data health, inspect broken links,
+run repairs and download diagnostic ZIPs in **Problems**. Private restore
+points protect records removed by repairs. Folding the board header keeps
+the avatar and sidebar menu on the top row on narrow screens.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
