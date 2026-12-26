@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Opraviť · Posledné spustenie",
   "problem-fix-all": "Opraviť · Všetky",
   "problem-all-logs": "Všetky · Protokoly",
+  "boards-without-admin": "Tabule · Administrátor nástenky × 0",
+  "problem-additional-repairs": "Opraviť · Všetky · Nový Číslo karty, Pripojiť → Karta, Zoradiť, Archivovať, Nástenka. Siroty → ZIP → Zmazať · Checklisty, Komentáre, Textové poznámky, Prílohy.",
   "problem-confirm-removal": "Potvrdiť · Zmazať · Vlastné polia · Checklisty / Opraviť · Podúlohy?",
   "last-run": "Posledné spustenie",
   "max-concurrent": "Max. súbežných",

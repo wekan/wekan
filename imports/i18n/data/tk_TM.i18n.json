@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Bejer · Iň soňky ylga",
   "problem-fix-all": "Bejer · Ählisi",
   "problem-all-logs": "Ählisi · Žurnallar",
+  "boards-without-admin": "Tagtalar · Tagta admini × 0",
+  "problem-additional-repairs": "Bejer · Ählisi · Täze Karta belgisi, Baglanyşyk → Kart, Tertiple, Arhiwe geç, Geňeş. Ýetimler → ZIP → Öçür · Gözegçilik sanawlary, Teswirler, Tekst Bellikleri, Goşundylar.",
   "problem-confirm-removal": "Tassykla · Öçür · Omörite meýdanlar · Gözegçilik sanawlary / Bejer · Kiçi meseleler?",
   "last-run": "Iň soňky ylga",
   "max-concurrent": "Maks ylalaşyk",

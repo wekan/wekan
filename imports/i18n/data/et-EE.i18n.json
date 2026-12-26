@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Paranda · Viimane käivitus",
   "problem-fix-all": "Paranda · Kõik",
   "problem-all-logs": "Kõik · Logid",
+  "boards-without-admin": "Lauad · Tahvli administraator × 0",
+  "problem-additional-repairs": "Paranda · Kõik · Uus Kaardi number, Viide → Kaart, Sorteeri, Liiguta arhiivi, Tahvel. Orvud → ZIP → Kustuta · Kontrollnimekirjad, Kommentaarid, Tekstimärkmed, Lisad.",
   "problem-confirm-removal": "Kinnitage · Kustuta · Kohandatud väljad · Kontrollnimekirjad / Paranda · Alaülesanded?",
   "last-run": "Viimane käivitus",
   "max-concurrent": "Maks samaaegselt",

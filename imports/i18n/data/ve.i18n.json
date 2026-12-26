@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Lugisa · U shuma ha u fhedza",
   "problem-fix-all": "Lugisa · Zwoṱhe",
   "problem-all-logs": "Zwoṱhe · Rekhodo dza mishumo",
+  "boards-without-admin": "Bodo · Mulanguli wa Bodo × 0",
+  "problem-additional-repairs": "Lugisa · Zwoṱhe · Ntswa Nomboro ya khadi, Vhuṱumani → Khadi, Dzudzanya, Isa fhethu ha u vhulunga, Bodo. Zwiswiswana → ZIP → Bvisa · Mitevhe ya u sedza, Mahumbulwa, Zwiṱódzi zwa Mafhungo, Zwiṱumetshedzwa.",
   "problem-confirm-removal": "Khwaṱhisedza · Bvisa · Fhethu ha data ho dzudzanywaho · Mitevhe ya u sedza / Lugisa · Mishumo miṱuku?",
   "last-run": "U shuma ha u fhedza",
   "max-concurrent": "Tshivhalo tshihulwanesa tshi shumaho nga tshifhinga tshithihi",

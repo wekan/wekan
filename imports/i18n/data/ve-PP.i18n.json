@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Kohenda · Jäl’gmäine käivituz",
   "problem-fix-all": "Kohenda · Kaik",
   "problem-all-logs": "Kaik · Žurnalad",
+  "boards-without-admin": "Laudad · Laudan administrator × 0",
+  "problem-additional-repairs": "Kohenda · Kaik · Uzʹ Kartan nomer, Ühtenzoita → Kart, Sortirui, Sirdä arhivaha, Laud. Orpod → ZIP → Heitä · Kodvindlugetišed, Sel’genzoitused, Tekstzametkad, Tartutadud failad.",
   "problem-confirm-removal": "Vahvištoita · Heitä · Kävutajan märitud pöudod · Kodvindlugetišed / Kohenda · Alategendad?",
   "last-run": "Jäl’gmäine käivituz",
   "max-concurrent": "Enin ühtaigad",

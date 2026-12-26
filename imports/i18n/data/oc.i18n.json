@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Reparar · Dèrrièr lancement",
   "problem-fix-all": "Reparar · Totes",
   "problem-all-logs": "Totes · Jornals",
+  "boards-without-admin": "Tablèus · Administrator del tablèu × 0",
+  "problem-additional-repairs": "Reparar · Totes · Novèl Numèro de carta, Ligar → Carta, Triar, Desplaçar cap a Archius, Tablèu. Orfanèls → ZIP → Suprimir · Listas de verificacion, Comentaris, Nòtas de tèxte, Pèças jonchas.",
   "problem-confirm-removal": "Confirmar · Suprimir · Camps personalizats · Listas de verificacion / Reparar · Jos-tasca?",
   "last-run": "Dèrrièr lancement",
   "max-concurrent": "Maximum concurrent",

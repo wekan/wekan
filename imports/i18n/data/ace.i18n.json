@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Peugèt · Jak Akhé",
   "problem-fix-all": "Peugèt · Mandum",
   "problem-all-logs": "Mandum · Catatan",
+  "boards-without-admin": "Panel · Admin Papan × 0",
+  "problem-additional-repairs": "Peugèt · Mandum · Barô Nomor kad, Peunawôt → Kad, Atô, Pinah u Arsip, Papan. Yatim → ZIP → Hapus · Dapeuta peureksa, Komen, Catatan Teks, Mandum Lampiran.",
   "problem-confirm-removal": "Peukong · Hapus · Ruang Khusuih · Dapeuta peureksa / Peugèt · Subtugas?",
   "last-run": "Jak Akhé",
   "max-concurrent": "Paléng Le Sajan",

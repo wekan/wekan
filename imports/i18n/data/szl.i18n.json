@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Napraw · Ostatnie uruchomienie",
   "problem-fix-all": "Napraw · Wszyjske",
   "problem-all-logs": "Wszyjske · Logi",
+  "boards-without-admin": "Tabule · Administrator tabule × 0",
+  "problem-additional-repairs": "Napraw · Wszyjske · Nowy Numer karty, Podłącz → Karta, Sortować, Przeniyś do archiwum, Tabula. Sieroty → ZIP → Wyciepnōńć · Listy kōntrole, Kōmyntŏrze, Tekstowe notatki, Przidŏwki.",
   "problem-confirm-removal": "Potwierdź · Wyciepnōńć · Włŏsne pola · Listy kōntrole / Napraw · Podzadania?",
   "last-run": "Ostatnie uruchomienie",
   "max-concurrent": "Maks. równoczesnych",

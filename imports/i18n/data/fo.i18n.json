@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Bøt · Seinast koyrt",
   "problem-fix-all": "Bøt · Øll",
   "problem-all-logs": "Øll · Loggar",
+  "boards-without-admin": "Talvur · Talvuumsitari × 0",
+  "problem-additional-repairs": "Bøt · Øll · Nýtt Kortnummar, Leinkja → Kort, Raða, Flyt í goymslu, Talva. Foreldraleysir → ZIP → Strika · Kanningarlistar, Viðmerkingar, Tekstnotatir, Viðheft.",
   "problem-confirm-removal": "Vátta · Strika · Egin øki · Kanningarlistar / Bøt · Undiruppgávur?",
   "last-run": "Seinast koyrt",
   "max-concurrent": "Mest samstundis",

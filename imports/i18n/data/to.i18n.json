@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Fakaleleiʻi · Lele fakaʻosi",
   "problem-fix-all": "Fakaleleiʻi · Kotoa",
   "problem-all-logs": "Kotoa · Ngaahi lekooti",
+  "boards-without-admin": "Ngaahi papa · Pule ʻo e Papa × 0",
+  "problem-additional-repairs": "Fakaleleiʻi · Kotoa · Foʻou Fika ʻo e kaati, Fehokotakiʻanga → Kaati, Fakahokohoko, Hiki ki he tukuʻanga, Papa. Ngaahi paeʻa → ZIP → Tāmateʻi · Ngaahi lisi sivi, Ngaahi fakamatala, Ngaahi Fakamatala Konga Tohi, Ngaahi meʻa fakapipiki.",
   "problem-confirm-removal": "Fakapapauʻi · Tāmateʻi · Ngaahi malaʻe fakatāutaha · Ngaahi lisi sivi / Fakaleleiʻi · Ngaahi ngāue iiki?",
   "last-run": "Lele fakaʻosi",
   "max-concurrent": "Lahi taha ʻi he taimi tatau",

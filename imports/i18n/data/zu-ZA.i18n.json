@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Lungisa · Ukugijima Kokugcina",
   "problem-fix-all": "Lungisa · Konke",
   "problem-all-logs": "Konke · Imibhalo yomlando",
+  "boards-without-admin": "Amabhodi · Umphathi Webhodi × 0",
+  "problem-additional-repairs": "Lungisa · Konke · Okusha Inombolo yekhadi, Isixhumanisi → Ikhadi, Hlunga, Hambisa kungobo yomlando, Ibhodi. Izintandane → ZIP → Susa · Izinhla zokuhlola, Amazwana, Amanothi ombhalo, Okunamathiselwe.",
   "problem-confirm-removal": "Qinisekisa · Susa · Izinkambu zangokwezifiso · Izinhla zokuhlola / Lungisa · Imisebenzi engaphansi?",
   "last-run": "Ukugijima Kokugcina",
   "max-concurrent": "Ubuningi obuhambisanayo",

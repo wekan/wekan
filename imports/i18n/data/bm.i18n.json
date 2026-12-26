@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Ka labɛn · Boli laban",
   "problem-fix-all": "Ka labɛn · Bɛɛ",
   "problem-all-logs": "Bɛɛ · Baara sɛbɛnw",
+  "boards-without-admin": "Walanw · Tabali baarakɛla kuntigi × 0",
+  "problem-additional-repairs": "Ka labɛn · Bɛɛ · Kura Karti nimɔrɔ, Jɛɲɔgɔnya → Karti, A ɲɛnabɔ, A bila marayɔrɔ la, Walan. Falentɔw → ZIP → A jɔsi · Sɛgɛsɛgɛli sɛbɛnw, Hakilinaw, Sɛbɛnni fɔlɔw, Nɔrɔlenw.",
   "problem-confirm-removal": "A tiɲɛ · A jɔsi · I yɛrɛ ka fɔrɔw · Sɛgɛsɛgɛli sɛbɛnw / Ka labɛn · Baara fitiniw?",
   "last-run": "Boli laban",
   "max-concurrent": "Boli ɲɔgɔn fɛ hakɛ caman",

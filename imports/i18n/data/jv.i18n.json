@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Ndandani · Pungkasan Dilakokake",
   "problem-fix-all": "Ndandani · Kabeh",
   "problem-all-logs": "Kabeh · Log cathetan",
+  "boards-without-admin": "Papan-papan · Admin Papan × 0",
+  "problem-additional-repairs": "Ndandani · Kabeh · Anyar Nomer kertu, Pranala → Kertu, Urutake, Pindhah menyang arsip, Papan. Yatim → ZIP → Busak · Dhaptar priksa, Komentar, Cathetan Teks, Lampiran.",
   "problem-confirm-removal": "Konfirmasi · Busak · Kolom khusus · Dhaptar priksa / Ndandani · Subtugas?",
   "last-run": "Pungkasan Dilakokake",
   "max-concurrent": "Bebarengan Maksimal",

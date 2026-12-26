@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Repara · Última execució",
   "problem-fix-all": "Repara · Totes",
   "problem-all-logs": "Totes · Registres",
+  "boards-without-admin": "Taulers · Administrador del tauler × 0",
+  "problem-additional-repairs": "Repara · Totes · Nou Número de targeta, Enllaç → Fitxa, Ordena, Moure a l'arxiu, Tauler. Òrfens → ZIP → Esborra · Llistes de verificació, Comentaris, Notes de text, Adjunts.",
   "problem-confirm-removal": "Confirmeu · Esborra · Camps Personalitzats · Llistes de verificació / Repara · Subtasca?",
   "last-run": "Última execució",
   "max-concurrent": "Màxim concurrent",

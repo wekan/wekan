@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Amboary · Fampandehanana farany",
   "problem-fix-all": "Amboary · Rehetra",
   "problem-all-logs": "Rehetra · Diarin'ny rafitra",
+  "boards-without-admin": "Solaitra · Mpitantana solaitra × 0",
+  "problem-additional-repairs": "Amboary · Rehetra · Vaovao Laharan'ny karatra, Rohy → Karatra, Alahatra, Alefaso any amin'ny arisiva, Solaitra. Kamboty → ZIP → Hamafa · Lisitra fanamarinana, Fanamarihana, Naoty Soratra, Rakitra miaraka.",
   "problem-confirm-removal": "Hamafiso · Hamafa · Saha manokana · Lisitra fanamarinana / Amboary · Zana-asa?",
   "last-run": "Fampandehanana farany",
   "max-concurrent": "Isan'ny mandeha miaraka ambony indrindra",

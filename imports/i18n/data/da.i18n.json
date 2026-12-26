@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Reparér · Seneste kørsel",
   "problem-fix-all": "Reparér · Alle",
   "problem-all-logs": "Alle · Logfiler",
+  "boards-without-admin": "Tavler · Tavle administrator × 0",
+  "problem-additional-repairs": "Reparér · Alle · Ny Kortnummer, Henvisning → Kort, Sorter, Flyt til arkiv, Tavle. Forældreløse → ZIP → Slet · Tjeklister, Kommentarer, Tekstnoter, Vedhæftninger.",
   "problem-confirm-removal": "Bekræft · Slet · Brugerdefinerede felter · Tjeklister / Reparér · Delopgaver?",
   "last-run": "Seneste kørsel",
   "max-concurrent": "Maks. samtidige",

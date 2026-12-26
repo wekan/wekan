@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Javítás · Utolsó futtatás",
   "problem-fix-all": "Javítás · Mind",
   "problem-all-logs": "Mind · Naplók",
+  "boards-without-admin": "Táblák · Tábla adminisztrátor × 0",
+  "problem-additional-repairs": "Javítás · Mind · Új Kártyaszám, Hivatkozás → Kártya, Rendezés, Mozgasd az archívumba, Tábla. Árvák → ZIP → Törlés · Ellenőrző-listák, Megjegyzések, Szöveges jegyzetek, Mellékletek.",
   "problem-confirm-removal": "Megerősítés · Törlés · Egyéni mezők · Ellenőrző-listák / Javítás · Rész-feladatok?",
   "last-run": "Utolsó futtatás",
   "max-concurrent": "Max. egyidejű",

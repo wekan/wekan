@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Lungisa · Kusebenta kwekugcina",
   "problem-fix-all": "Lungisa · Konkhe",
   "problem-all-logs": "Konkhe · Emarekhodi",
+  "boards-without-admin": "Emabhodi · Umphatsi Welibhodi × 0",
+  "problem-additional-repairs": "Lungisa · Konkhe · Lokusha Inombolo yelikhadi, Sichumanisi → Likhadi, Hlela, Yisa esigcinweni, Libhodi. Tintsandzane → ZIP → Susa · Tinhla tekuhlola, Imibono, Emanothi eMbhalo, Lokunamatsiselwe.",
   "problem-confirm-removal": "Cinisekisa · Susa · Tikhala takho · Tinhla tekuhlola / Lungisa · Imisebenti Lemincane?",
   "last-run": "Kusebenta kwekugcina",
   "max-concurrent": "Lokunyenti lokungasebenta kanye",

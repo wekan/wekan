@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Rekebisha · Mbio za Mwisho",
   "problem-fix-all": "Rekebisha · Zote",
   "problem-all-logs": "Zote · Kumbukumbu",
+  "boards-without-admin": "Bodi · Msimamizi wa Bodi × 0",
+  "problem-additional-repairs": "Rekebisha · Zote · Mpya Nambari ya kadi, Kiungo → Kadi, Panga, Nenda kwenye Kumbukumbu, Bodi. Yatima → ZIP → Futa · Orodha za ukaguzi, Maoni, Dokezo za Maandishi, Viambatisho.",
   "problem-confirm-removal": "Thibitisha · Futa · Viwanja Maalum · Orodha za ukaguzi / Rekebisha · Kazi ndogo?",
   "last-run": "Mbio za Mwisho",
   "max-concurrent": "Max Sanjari",

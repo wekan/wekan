@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Onar · Son Çalışma",
   "problem-fix-all": "Onar · Tümü",
   "problem-all-logs": "Tümü · Günlükler",
+  "boards-without-admin": "Panolar · Pano Yöneticisi × 0",
+  "problem-additional-repairs": "Onar · Tümü · Yeni Kart numarası, Bağlantı → Kart, Sırala, Arşive Taşı, Pano. Sahipsiz öğeler → ZIP → Sil · Yapılacak Listeleri, Yorumlar, Metin Notları, Ekler.",
   "problem-confirm-removal": "Onayla · Sil · Özel alanlar · Yapılacak Listeleri / Onar · Alt Görevler?",
   "last-run": "Son Çalışma",
   "max-concurrent": "Maksimum Eşzamanlı",

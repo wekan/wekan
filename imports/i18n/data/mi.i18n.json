@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Whakatika · Whakahaerenga Whakamutunga",
   "problem-fix-all": "Whakatika · Katoa",
   "problem-all-logs": "Katoa · Ngā rangitaki",
+  "boards-without-admin": "Ngā papa · Kaiwhakahaere Papa × 0",
+  "problem-additional-repairs": "Whakatika · Katoa · Hou Tau kāri, Hono → Kāri, Kōmaka, Nekehia ki te pūranga, Papa. Ngā pani → ZIP → Muku · Ngā rārangi arowhai, Ngā kōrero, Ngā Tuhinga Kuputuhi, Ngā āpitihanga.",
   "problem-confirm-removal": "Whakaū · Muku · Ngā āpure ritenga · Ngā rārangi arowhai / Whakatika · Ngā Tūmahi-iti?",
   "last-run": "Whakahaerenga Whakamutunga",
   "max-concurrent": "Mōrahi Ngātahi",

@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Ɖɔ ɖo · Dɔwɔwɔ mamlɛtɔ",
   "problem-fix-all": "Ɖɔ ɖo · Katã",
   "problem-all-logs": "Katã · Dɔwɔwɔ ƒe nuŋɔŋlɔwo",
+  "boards-without-admin": "Ŋɔŋlɔkpewo · Kpekpeɖeŋu ƒe dziɖula × 0",
+  "problem-additional-repairs": "Ɖɔ ɖo · Katã · Yeye Agbalẽvi ƒe xexlẽdzesi, Kadodo → Agbalẽvi, Ɖo wo ɖe ɖoɖo nu, Ʋu yi dzraɖoƒe, Ŋɔŋlɔkpe. Tsyɔ̃eviwo → ZIP → Tutui · Dodokpɔ xexlẽdzesiwo, Nuŋɔŋlɔwo, Nuŋlɔɖi Nyawo, Nu siwo wotsɔ kpe ɖe eŋu.",
   "problem-confirm-removal": "Ðo kpe edzi · Tutui · Wò ŋutɔ wò teƒewo · Dodokpɔ xexlẽdzesiwo / Ɖɔ ɖo · Dɔviwo?",
   "last-run": "Dɔwɔwɔ mamlɛtɔ",
   "max-concurrent": "Nusiwo geɖe woate ŋu awɔ ɖekae",

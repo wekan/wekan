@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Perbaiki · Terakhir Dijalankan",
   "problem-fix-all": "Perbaiki · Semua",
   "problem-all-logs": "Semua · Log aktivitas",
+  "boards-without-admin": "Panel · Admin Papan × 0",
+  "problem-additional-repairs": "Perbaiki · Semua · Baru Nomor kartu, Tautan → Kartu, Urutkan, Pindahkan ke Arsip, Papan. Yatim → ZIP → Hapus · Daftar Periksa, Komentar, Catatan Teks, Daftar Lampiran.",
   "problem-confirm-removal": "Sahkan · Hapus · Kolom Khusus · Daftar Periksa / Perbaiki · Subtugas?",
   "last-run": "Terakhir Dijalankan",
   "max-concurrent": "Maks Bersamaan",

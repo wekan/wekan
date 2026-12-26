@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Ultima riparazione",
   "problem-fix-all": "Ripara tutto",
   "problem-all-logs": "Tutti i registri",
+  "boards-without-admin": "Bacheche senza amministratore",
+  "problem-additional-repairs": "Ripara tutto · Nuovo Numero della scheda, Collegamento → Scheda, Ordina, Sposta nell'archivio, Bacheca. Orfani → ZIP → Elimina · Checklist, Commenti, Note di testo, Allegati.",
   "problem-confirm-removal": "Conferma · Elimina · Campi personalizzati · Checklist / Ripara · Sotto-compiti?",
   "last-run": "Ultima esecuzione",
   "max-concurrent": "Massimo concorrenti",

@@ -3378,6 +3378,8 @@
   "problem-last-repair": "前回の修復",
   "problem-fix-all": "すべて修復",
   "problem-all-logs": "すべてのログ",
+  "boards-without-admin": "管理者のいないボード",
+  "problem-additional-repairs": "すべて修復 · 新規作成 カード番号, リンク → カード, 並べ替え, アーカイブする, ボード. 孤立データ → ZIP → 削除 · チェックリスト, コメント, テキストメモ, 添付ファイル.",
   "problem-confirm-removal": "確認 · 削除 · カスタムフィールド · チェックリスト / 修復 · サブタスク?",
   "last-run": "前回の実行",
   "max-concurrent": "最大同時実行数",

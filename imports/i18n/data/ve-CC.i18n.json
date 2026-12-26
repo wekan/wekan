@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Justa · Ultima esecusion",
   "problem-fix-all": "Justa · Tuti",
   "problem-all-logs": "Tuti · Registri",
+  "boards-without-admin": "Quadri · Amministrador de la bacheca × 0",
+  "problem-additional-repairs": "Justa · Tuti · Novo Nùmaro de la scheda, Cołegamento → Scheda, Ordina, Sposta inte el archivio, Quadro. Orfani → ZIP → Scancela · Checklist, Comenti, Note de testo, Ałegati.",
   "problem-confirm-removal": "Conferma · Scancela · Campi personalizzati · Checklist / Justa · Sotocompiti?",
   "last-run": "Ultima esecusion",
   "max-concurrent": "Massimo concorenti",

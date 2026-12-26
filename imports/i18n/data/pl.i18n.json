@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Napraw · Ostatnie uruchomienie",
   "problem-fix-all": "Napraw · Wszystkie",
   "problem-all-logs": "Wszystkie · Dzienniki",
+  "boards-without-admin": "Tablice · Administrator tablicy × 0",
+  "problem-additional-repairs": "Napraw · Wszystkie · Nowy Numer karty, Podłącz → karty, Sortuj, Zarchiwizuj, Tablica. Sieroty → ZIP → Usuń · Czeklisty, Komentarze, Notatki tekstowe, Załączniki.",
   "problem-confirm-removal": "Potwierdź · Usuń · Niestandardowe pola · Czeklisty / Napraw · Podzadania?",
   "last-run": "Ostatnie uruchomienie",
   "max-concurrent": "Maks. równoczesnych",

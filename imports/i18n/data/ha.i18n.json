@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Gyara · Gudanarwa ta ƙarshe",
   "problem-fix-all": "Gyara · Duka",
   "problem-all-logs": "Duka · Rajistoci",
+  "boards-without-admin": "Alluna · Mai gudanar da allo × 0",
+  "problem-additional-repairs": "Gyara · Duka · Sabo Lambar kati, Mahaɗi → Kati, Tsara, Matsar zuwa ma'ajiya, Allo. Marayu → ZIP → Share · Jerin dubawa, Sharhuna, Rubutun Bayani, Abubuwan haɗawa.",
   "problem-confirm-removal": "Tabbatar · Share · Filayen keɓaɓɓu · Jerin dubawa / Gyara · Ƙananan ayyuka?",
   "last-run": "Gudanarwa ta ƙarshe",
   "max-concurrent": "Mafi yawan masu gudana lokaci guda",

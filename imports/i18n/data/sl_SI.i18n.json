@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Popravi · Zadnji zagon",
   "problem-fix-all": "Popravi · Vse",
   "problem-all-logs": "Vse · Dnevniki",
+  "boards-without-admin": "Table · Administrator table × 0",
+  "problem-additional-repairs": "Popravi · Vse · Novo Številka kartice, Poveži → Kartica, Sortiraj, premaknjena v arhiv, Tabla. Sirote → ZIP → Briši · Kontrolni seznami, Komentarji, Besedilne opombe, Priponke.",
   "problem-confirm-removal": "Potrdi · Briši · Poljubna polja · Kontrolni seznami / Popravi · Podopravila?",
   "last-run": "Zadnji zagon",
   "max-concurrent": "Največ sočasnih",

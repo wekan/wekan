@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Kosora · Igihe cyaherukaga gukora",
   "problem-fix-all": "Kosora · Byose",
   "problem-all-logs": "Byose · Inyandiko z'ibyabaye",
+  "boards-without-admin": "Ibibaho · Umuyobozi w'Ikibaho × 0",
+  "problem-additional-repairs": "Kosora · Byose · Gishya Nomero y'ikarita, Ihuza → Ikarita, Shyira ku murongo, Jyana mu bubiko, Ikibaho. Impfubyi → ZIP → Siba · Intonde zo kugenzura, Ibitekerezo, Inyandiko z'Umwandiko, Imigereka.",
   "problem-confirm-removal": "Emeza · Siba · Imyanya yihariye · Intonde zo kugenzura / Kosora · Ibikorwa bito?",
   "last-run": "Igihe cyaherukaga gukora",
   "max-concurrent": "Umubare ntarengwa ukorera icyarimwe",

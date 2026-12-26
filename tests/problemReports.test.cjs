@@ -65,7 +65,7 @@ test('SQLite compaction runs once only on a recognized SQLite backend', async ()
 test('problem and SQLite labels preserve placeholders across catalogs', () => {
   const dir = path.join(__dirname, '../imports/i18n/data');
   const en = require(path.join(dir, 'en.i18n.json'));
-  const keys = Object.keys(en).filter(k => /^(problem-|sqlite-compact)/.test(k));
+  const keys = Object.keys(en).filter(k => /^(problem-|sqlite-compact|boards-without-admin)/.test(k));
   const tokens = value => (value.match(/__\w+?__|%(?:\d+\$)?[a-z]/gi) || []).sort();
   for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.i18n.json'))) {
     const locale = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
@@ -74,4 +74,52 @@ test('problem and SQLite labels preserve placeholders across catalogs', () => {
       assert.deepEqual(tokens(locale[key]), tokens(en[key]), file + ' ' + key);
     }
   }
+});
+
+test('all duplicate groups and every card stream into valid anonymized JSON even when a cursor fails', async () => {
+  const { detailJson } = require('../server/lib/problemDetails');
+  async function* rows() {
+    for (let i = 1; i <= 1002; i++) {
+      for (let j = 0; j < (i === 1 ? 103 : 2); j++) {
+        yield { _id: 'private-' + i + '-' + j, boardId: 'private-board', cardNumber: i };
+      }
+    }
+    throw Object.assign(new Error('private-error'), { code: 50 });
+  }
+  let failed = false, json = '';
+  const db = { collection: () => ({ find: rows }) };
+  for await (const chunk of detailJson(db, 'card-duplicate-number', anonymizer(), finding, () => { failed = true; })) {
+    json += chunk;
+  }
+  const parsed = JSON.parse(json);
+  assert.equal(parsed.rows.length, 1002);
+  assert.equal(parsed.rows[0].cards.length, 103);
+  assert.equal(parsed.truncated, true);
+  assert.equal(parsed.reason, 'database-timeout');
+  assert.equal(failed, true);
+  assert.doesNotMatch(json, /private/);
+});
+
+test('instrumentation keeps classified error counts and timestamps only', () => {
+  const { createInstrumentationSummary } = require('../server/lib/instrumentationSummary.cjs');
+  const summary = createInstrumentationSummary({ now: () => 55 });
+  for (const error of [{ error: 403 }, { code: 'ENOSPC' }, { message: 'private' }]) {
+    summary.record({ type: 'method.error', name: 'read', error });
+  }
+  const [row] = summary.snapshot().operations;
+  assert.equal(row.lastErrorAt, 55);
+  assert.deepEqual(row.reasons, { 'Meteor-403': 1, ENOSPC: 1, 'unknown-error': 1 });
+  assert.doesNotMatch(JSON.stringify(row), /private/);
+});
+
+test('a built-in board admin replaces restrictions and keeps other members unchanged', () => {
+  const { promoted } = require('../server/lib/missingBoardAdmins');
+  const old = [{ userId: 'a', isReadOnly: true, customRoleId: 'role' }, { userId: 'b' }];
+  const updated = promoted(old, 'a');
+  assert.equal(updated.length, 2);
+  assert.equal(updated[0].isAdmin && updated[0].isActive, true);
+  assert.equal(updated[0].isReadOnly, false);
+  assert.equal(updated[0].customRoleId, undefined);
+  assert.deepEqual(updated[1], old[1]);
+  assert.equal(promoted([], 'new')[0].isAdmin, true);
 });

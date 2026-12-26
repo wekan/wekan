@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Drecha · Última ehecushon",
   "problem-fix-all": "Drecha · Tur",
   "problem-all-logs": "Tur · Registronan",
+  "boards-without-admin": "Tablanan · Atministradó di e tabla × 0",
+  "problem-additional-repairs": "Drecha · Tur · Nobo Number di karchi, Enlace → Karchi, Ordená, Move pa archivo, Tabla. Wérfanonan → ZIP → Kita · Listanan di chèk, Komentarionan, Nota di Teksto, Adhuntonan.",
   "problem-confirm-removal": "Confirmar · Kita · Kamponan personalisá · Listanan di chèk / Drecha · Subtareas?",
   "last-run": "Última ehecushon",
   "max-concurrent": "Máximo concurrente",

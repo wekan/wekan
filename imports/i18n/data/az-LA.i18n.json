@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Düzəlt · Son Qaçış",
   "problem-fix-all": "Düzəlt · Hamısı",
   "problem-all-logs": "Hamısı · Jurnallar",
+  "boards-without-admin": "Lövhələr · Lövhə Admini × 0",
+  "problem-additional-repairs": "Düzəlt · Hamısı · Yeni Kart nömrəsi, Keçid → Kart, Sırala, Arxivə köçürün, Lövhə. Yetimlər → ZIP → Sil · Yoxlama siyahıları, Şərhlər, Mətn Qeydləri, Qoşmalar.",
   "problem-confirm-removal": "Təsdiq edin · Sil · Fərdi Sahələr · Yoxlama siyahıları / Düzəlt · Alt tapşırıqlar?",
   "last-run": "Son Qaçış",
   "max-concurrent": "Maks Paralel",

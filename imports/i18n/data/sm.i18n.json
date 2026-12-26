@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Toe faʻaleleia · Faagaoioiga Mulimuli",
   "problem-fix-all": "Toe faʻaleleia · Uma",
   "problem-all-logs": "Uma · Faamaumauga o galuega",
+  "boards-without-admin": "Laupapa · Pule o le Laupapa × 0",
+  "problem-additional-repairs": "Toe faʻaleleia · Uma · Fou Numera o le pepa, Sootaga → Pepa, Faavasega, Sii i le teuina, Laupapa. Mea matuaoti → ZIP → Soloi · Lisi siaki, Faamatalaga, Fa'amaumauga Tusitusiga, Faapipiiga.",
   "problem-confirm-removal": "Faamaonia · Soloi · Fanua patino · Lisi siaki / Toe faʻaleleia · Galuega Laiti?",
   "last-run": "Faagaoioiga Mulimuli",
   "max-concurrent": "Aofaiga Maualuga e Faatino Faatasi",

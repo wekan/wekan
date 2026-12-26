@@ -13,7 +13,7 @@ template(name="problemRuns")
           if run.repair
             label
               input.js-include-removals(type="checkbox" disabled=busy)
-              | {{_ 'problem-confirm-removal'}}
+              | {{_ 'problem-additional-repairs'}} {{_ 'problem-confirm-removal'}}
         if run.progress
           .problem-progress(role="status")
             progress(max=run.progress.total value=run.progress.done aria-label="{{_ run.button}}")
@@ -89,3 +89,43 @@ template(name="problemLogRow")
             button.js-archive-action(type="button" data-action="without") {{_ 'problem-restore-without'}}
           if changeBackup
             button.js-archive-action(type="button" data-action="recover") {{_ 'restore'}}
+
+template(name="missingBoardAdmins")
+  .missing-board-admins
+    .problem-board-form
+      label
+        | {{_ 'type'}}
+        select.js-board-type(disabled=busy)
+          option(value="board") {{_ 'board'}}
+          option(value="template") {{_ 'template'}}
+          option(value="templateContainer") {{_ 'template-container'}}
+      label
+        | {{_ 'username'}}
+        input.js-admin-query(type="search" placeholder="{{_ 'search'}}" maxlength="120" disabled=busy)
+      if selected
+        strong {{selected.name}} (@{{selected.username}})
+        if canBulk
+          button.js-promote-all(type="button" disabled=busy) {{_ 'board-admin'}} · {{_ 'all-boards'}} ({{table.total}})
+    each candidates
+      button.js-select-admin(type="button" disabled=busy) {{name}} (@{{username}})
+    if error
+      p.error(role="alert") {{error}}
+    if table
+      +tablePage(table)
+    else
+      unless error
+        +spinner
+
+template(name="missingAdminRow")
+  tr
+    td {{title}}
+    td
+      each users
+        button.js-promote-member(type="button" title="{{name}} (@{{username}})" aria-label="{{name}} (@{{username}})")
+          if avatar
+            img(src="{{avatarSrc avatar}}" alt="{{name}}" width="32" height="32")
+          else
+            span {{initials}}
+    td
+      if selected
+        button.js-promote-selected(type="button") {{selected.name}} → {{_ 'board-admin'}}

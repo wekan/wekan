@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Tún ṣe · Ṣiṣe kẹhin",
   "problem-fix-all": "Tún ṣe · Gbogbo",
   "problem-all-logs": "Gbogbo · Awọn àkọọlẹ",
+  "boards-without-admin": "Awọn igbimọ · Alakoso Igbimọ × 0",
+  "problem-additional-repairs": "Tún ṣe · Gbogbo · Tuntun Nọ́mbà kaadi, Ọna asopọ → Kaadi, Too, Gbe lọ si Ifipamọ, Pátákó. Àwọn ọmọ òrukàn → ZIP → Paarẹ · Awọn akojọ ayẹwo, Awọn ọrọìwòye, Àwọn Àkọsílẹ̀ Ọ̀rọ̀, Awọn asomọ.",
   "problem-confirm-removal": "Jẹrisi · Paarẹ · Aṣa Awọn aaye · Awọn akojọ ayẹwo / Tún ṣe · Awọn iṣẹ-ṣiṣe?",
   "last-run": "Ṣiṣe kẹhin",
   "max-concurrent": "Max ni igbakanna",

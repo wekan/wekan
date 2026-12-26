@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Taisyti · Paskutinis bėgimas",
   "problem-fix-all": "Taisyti · Visi",
   "problem-all-logs": "Visi · Žurnalai",
+  "boards-without-admin": "Lentos · Lentos administratorius × 0",
+  "problem-additional-repairs": "Taisyti · Visi · Nauja Kortelės numeris, Nuoroda → Kortelė, Rūšiuoti, Perkelti į archyvą, lenta. Našlaičiai → ZIP → Ištrinti · Kontroliniai sąrašai, komentarai, Tekstinės pastabos, Priedai.",
   "problem-confirm-removal": "Patvirtinti · Ištrinti · Pasirinktiniai laukai · Kontroliniai sąrašai / Taisyti · Subužduotys?",
   "last-run": "Paskutinis bėgimas",
   "max-concurrent": "Maksimalus vienu metu",

@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Kaikki korjattu viimeksi",
   "problem-fix-all": "Korjaa kaikki",
   "problem-all-logs": "Kaikki logit",
+  "boards-without-admin": "Taulut ilman ylläpitäjää",
+  "problem-additional-repairs": "Numeroi samannumeroisista avoimista korteista uudemmat uudelleen, muuta rikkinäiset linkit tavallisiksi korteiksi ja korjaa järjestys-, arkistointi- ja taulutiedot. Varmuuskopioi ja poista puuttuvien korttien tarkistuslistat kohtineen, kommentit ja tekstimuistiinpanot. Varmuuskopioi ja siirrä niiden liitteet roskakoriin.",
   "problem-confirm-removal": "Korjataanko myös alitehtävien ja tarkistuslistojen virheelliset viittaukset ja poistetaanko pysyvästi irralliset tarkistuslistakohdat, poistettujen taulujen mukautetut kentät ja taululle kuulumattomat kenttäarvot?",
   "last-run": "Viimeksi ajettu",
   "max-concurrent": "Maksimi samanaikainen",

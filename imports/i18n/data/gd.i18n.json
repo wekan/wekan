@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Càraich · Ruith mu dheireadh",
   "problem-fix-all": "Càraich · Na h-uile",
   "problem-all-logs": "Na h-uile · Logaichean",
+  "boards-without-admin": "Bùird · Rianaire Bùird × 0",
+  "problem-additional-repairs": "Càraich · Na h-uile · Ùr Àireamh na cairte, Ceangal → Cairt, Seòrsaich, Gluais dhan tasglann, Bòrd. Dìlleachdain → ZIP → Sguab às · Liostaichean-cromaig, Beachdan, Notaichean Teacsa, Ceanglachain.",
   "problem-confirm-removal": "Dearbhaich · Sguab às · Raointean gnàthaichte · Liostaichean-cromaig / Càraich · Fo-ghnìomhan?",
   "last-run": "Ruith mu dheireadh",
   "max-concurrent": "Co-ruithean as motha",

@@ -3378,6 +3378,8 @@
   "problem-last-repair": "ኣዕሪ · ዝሓለፈ ምፍጻም",
   "problem-fix-all": "ኣዕሪ · ኩሉ",
   "problem-all-logs": "ኩሉ · መዝገባት",
+  "boards-without-admin": "ሰሌዳታት · ኣመሓዳሪ ሰሌዳ × 0",
+  "problem-additional-repairs": "ኣዕሪ · ኩሉ · ሓድሽ ቁጽሪ ካርድ, መላግቦ → ካርድ, ስርዓት ኣትሓዝ, ናብ መዝገብ ኣግዕዝ, ሰሌዳ. ዘኽታማት → ZIP → ደምስስ · ናይ ምርመራ ዝርዝራት, ርእይቶታት, ናይ ጽሑፍ ማስታወሻታት, መተሓሓዝቲ.",
   "problem-confirm-removal": "ኣረጋግጽ · ደምስስ · ብሕታዊ ሜዳታት · ናይ ምርመራ ዝርዝራት / ኣዕሪ · ንኡሳት ዕማማት?",
   "last-run": "ዝሓለፈ ምፍጻም",
   "max-concurrent": "ዝለዓለ ተመሳሳሊ ምፍጻም",

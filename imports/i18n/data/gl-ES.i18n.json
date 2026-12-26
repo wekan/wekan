@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Reparar · Última execución",
   "problem-fix-all": "Reparar · Todos",
   "problem-all-logs": "Todos · Rexistros",
+  "boards-without-admin": "Taboleiros · Administrador do taboleiro × 0",
+  "problem-additional-repairs": "Reparar · Todos · Novo Número da tarxeta, Ligazón → Tarxeta, Ordenar, Mover ao Arquivo, Taboleiro. Orfos → ZIP → Eliminar · Listas de verificación, Comentarios, Notas de texto, Anexos.",
   "problem-confirm-removal": "Confirmar · Eliminar · Campos personalizados · Listas de verificación / Reparar · Subtarefas?",
   "last-run": "Última execución",
   "max-concurrent": "Máximo simultáneo",

@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Reparar · Última execución",
   "problem-fix-all": "Reparar · Too",
   "problem-all-logs": "Too · Rexistros",
+  "boards-without-admin": "Tableros · Alministrador del tablero × 0",
+  "problem-additional-repairs": "Reparar · Too · Nuevo Númberu de tarxeta, Enlace → Tarxeta, Ordenar, Archivar, Tableru. Güérfanos → ZIP → Eliminar · Lista de verificación, Comentarios, Notes de testu, Adjuntos.",
   "problem-confirm-removal": "Confirmar · Eliminar · Campos personalizados · Lista de verificación / Reparar · Subtareas?",
   "last-run": "Última execución",
   "max-concurrent": "Máx. concurrentes",

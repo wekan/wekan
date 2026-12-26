@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Lunghisa · wo hetelela mhaka",
   "problem-fix-all": "Lunghisa · Hinkwaswo",
   "problem-all-logs": "Hinkwaswo · Tirhekhodo",
+  "boards-without-admin": "Tibodo · bodo mulawuri × 0",
+  "problem-additional-repairs": "Lunghisa · Hinkwaswo · ntshwa Nomboro ya khadi, Nhlanganiso → Khadi, Longoloxa, Yisa eka vuhlayiselo bya swa khale, Bodo. Swisiwana → ZIP → Susa · Minxaxamelo yo kambela, Mimbulavulo, Tinhla ta Matsalwa, Swihlanganisi.",
   "problem-confirm-removal": "tiyisisa · Susa · Masimu yo hlawuleka · Minxaxamelo yo kambela / Lunghisa · Swintirhwana?",
   "last-run": "wo hetelela mhaka",
   "max-concurrent": "Nhlayo ya le henhla leyi tirhaka hi nkarhi wun'we",

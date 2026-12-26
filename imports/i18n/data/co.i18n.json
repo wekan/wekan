@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Riparà · Ultima esecuzione",
   "problem-fix-all": "Riparà · Tutti",
   "problem-all-logs": "Tutti · Registri",
+  "boards-without-admin": "Tavule · Amministratore di a tavula × 0",
+  "problem-additional-repairs": "Riparà · Tutti · Novu Numeru di a carta, Ligame → Carta, Ordinà, Spustà versu l'archiviu, Tavula. Orfani → ZIP → Squassà · Liste di cuntrollu, Cummenti, Note di testu, Alligati.",
   "problem-confirm-removal": "Cunfirmà · Squassà · Campi persunalizati · Liste di cuntrollu / Riparà · Sottucompiti?",
   "last-run": "Ultima esecuzione",
   "max-concurrent": "Massimu à tempu",

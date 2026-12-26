@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Askichaña · Qhipïr sarantawi",
   "problem-fix-all": "Askichaña · Taqi",
   "problem-all-logs": "Taqi · Lurawi qillqatanaka",
+  "boards-without-admin": "Pirqanaka · pirqa Admin × 0",
+  "problem-additional-repairs": "Askichaña · Taqi · machaqa Karta jakhu, Chinuwi → Karta, Wakichaña, Imañaru apaña, Pirqa. Wajchanaka → ZIP → Chhaqtayaña · Uñakipaña sutinaka, Arxatanaka, Qillqata Amtanaka, Chikachatanaka.",
   "problem-confirm-removal": "Chiqanchaña · Chhaqtayaña · Sapa yänaka · Uñakipaña sutinaka / Askichaña · Jisk'a luräwinaka?",
   "last-run": "Qhipïr sarantawi",
   "max-concurrent": "Mä pachan jilïr jakhu",

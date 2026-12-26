@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Giigissa · Wurssetta oosissuwaa",
   "problem-fix-all": "Giigissa · Ubbaa",
   "problem-all-logs": "Ubbaa · Mazgabata",
+  "boards-without-admin": "Bookkiyata · Bookkiyaa halaqaa × 0",
+  "problem-additional-repairs": "Giigissa · Ubbaa · Ooratha Kaardiyaa payduwaa, Gattiyaabaa → Kaardiya, Maaran wotha, Naago sohuwaa efa, Bookkiya. Aawaa bayinnaaba → ZIP → Xayssa · Paaciyaa mazgabata, Qofata, Xaafo Wogaa, Gattidobata.",
   "problem-confirm-removal": "Geeshshidi era · Xayssa · Ne dumma sohuwaa · Paaciyaa mazgabata / Giigissa · Guutta oosota?",
   "last-run": "Wurssetta oosissuwaa",
   "max-concurrent": "Issi wode oosettiya ubbaappe darotettaa",

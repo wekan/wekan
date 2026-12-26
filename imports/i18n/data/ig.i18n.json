@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Dozie · Agba ikpeazụ",
   "problem-fix-all": "Dozie · Niile",
   "problem-all-logs": "Niile · Ndekọ",
+  "boards-without-admin": "bọọdụ · Admin Bọọdụ × 0",
+  "problem-additional-repairs": "Dozie · Niile · Ọhụrụ Nọmba kaadị, Njikọ → Kaadị, Hazie, Gaa na ebe nchekwa, bọọdụ. Ihe na-enweghị nne na nna → ZIP → Hichapụ · Ndepụta ndetu, Okwu, Ndetu Ederede, Mgbakwụnye.",
   "problem-confirm-removal": "Kwenye · Hichapụ · Oghere ahaziri · Ndepụta ndetu / Dozie · Sub ọrụ?",
   "last-run": "Agba ikpeazụ",
   "max-concurrent": "Max na-adakọ",

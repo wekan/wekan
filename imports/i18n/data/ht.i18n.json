@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Repare · Dènye egzekisyon",
   "problem-fix-all": "Repare · Tout",
   "problem-all-logs": "Tout · Jounal",
+  "boards-without-admin": "Tablo yo · Administratè tablo × 0",
+  "problem-additional-repairs": "Repare · Tout · Nouvo Nimewo kat la, Lyen → Kat, Klase, Deplase nan achiv, Tablo. Òfelen → ZIP → Efase · Lis verifikasyon, Kòmantè yo, Nòt Tèks, Pyès atache.",
   "problem-confirm-removal": "Konfime · Efase · Chan pèsonalize · Lis verifikasyon / Repare · Sou-travay?",
   "last-run": "Dènye egzekisyon",
   "max-concurrent": "Maksimòm anmenmtan",

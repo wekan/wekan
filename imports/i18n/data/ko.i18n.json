@@ -3378,6 +3378,8 @@
   "problem-last-repair": "복구 · 마지막 실행",
   "problem-fix-all": "복구 · 전체",
   "problem-all-logs": "전체 · 로그",
+  "boards-without-admin": "보드 · 보드 관리자 × 0",
+  "problem-additional-repairs": "복구 · 전체 · 새로 만들기 카드 번호, 링크 → 카드, 분류, 보관으로 이동, 보드. 고아 항목 → ZIP → 삭제 · 체크리스트, 댓글, 텍스트 메모, 첨부 파일.",
   "problem-confirm-removal": "확인 · 삭제 · 사용자정의 항목 · 체크리스트 / 복구 · 하위태스크?",
   "last-run": "마지막 실행",
   "max-concurrent": "최대 동시 실행",

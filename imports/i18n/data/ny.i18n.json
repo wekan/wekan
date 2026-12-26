@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Konza · Kuyendetsa komaliza",
   "problem-fix-all": "Konza · Zonse",
   "problem-all-logs": "Zonse · Zolemba za zochitika",
+  "boards-without-admin": "Mabolodi · Woyang'anira bolodi × 0",
+  "problem-additional-repairs": "Konza · Zonse · Chatsopano Nambala ya khadi, Ulalo → Khadi, Konzani, Sunthirani ku malo osungira, Bolodi. Ana amasiye → ZIP → Chotsani · Mindandanda yoyang'anira, Ndemanga, Zolemba za Malemba, Zolumikizidwa.",
   "problem-confirm-removal": "Tsimikizani · Chotsani · Minda yapadera · Mindandanda yoyang'anira / Konza · Tizigawo ta Ntchito?",
   "last-run": "Kuyendetsa komaliza",
   "max-concurrent": "Zochuluka zomwe zingayende nthawi imodzi",

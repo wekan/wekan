@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Reparer · Sist kjørt",
   "problem-fix-all": "Reparer · Alle",
   "problem-all-logs": "Alle · Logger",
+  "boards-without-admin": "Tavler · Tavleadministrator × 0",
+  "problem-additional-repairs": "Reparer · Alle · Ny Kortnummer, Lenke → Kort, Sorter, Flytt til Arkiv, Tavle. Foreldreløse → ZIP → Slett · Sjekklister, Kommentarer, Tekstnotater, Vedlegg.",
   "problem-confirm-removal": "Bekreft · Slett · Tilpassede felt · Sjekklister / Reparer · Underoppgaver?",
   "last-run": "Sist kjørt",
   "max-concurrent": "Maks samtidige",

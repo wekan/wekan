@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Repair · Last Run",
   "problem-fix-all": "Repair · All",
   "problem-all-logs": "All · Logs",
+  "boards-without-admin": "Boards · Board Admin × 0",
+  "problem-additional-repairs": "Repair · All · New Card number, Link → Card, Sort, Move to Archive, Board. Orphans → ZIP → Delete · Checklists, Comments, Text Notes, Attachments.",
   "problem-confirm-removal": "Confirm · Delete · Custom Fields · Checklists / Repair · Subtasks?",
   "last-run": "Last Run",
   "max-concurrent": "Max Concurrent",

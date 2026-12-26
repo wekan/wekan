@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Laatste herstel",
   "problem-fix-all": "Alles herstellen",
   "problem-all-logs": "Alle logboeken",
+  "boards-without-admin": "Borden zonder beheerder",
+  "problem-additional-repairs": "Alles herstellen · Nieuw Kaartnummer, Koppeling → Kaart, Sorteer, Verplaats naar Archief, Bord. Wezen → ZIP → Verwijderen · Controlelijsten, Aantekeningen, Tekstnotities, Bijlagen.",
   "problem-confirm-removal": "Bevestig · Verwijderen · Maatwerkvelden · Controlelijsten / Repareren · Subtaken?",
   "last-run": "Laatst Uitgevoerd",
   "max-concurrent": "Max. gelijktijdig",

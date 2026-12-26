@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Trwsio · Rhedeg Olaf",
   "problem-fix-all": "Trwsio · Y cyfan",
   "problem-all-logs": "Y cyfan · Logiau",
+  "boards-without-admin": "Byrddau · Gweinyddwr Bwrdd × 0",
+  "problem-additional-repairs": "Trwsio · Y cyfan · Newydd Rhif y cerdyn, Cyswllt → Cerdyn, Trefnu, Symud i'r Archif, Bwrdd. Amddifaid → ZIP → Dileu · Rhestrau gwirio, Sylwadau, Nodiadau Testun, Ymlyniadau.",
   "problem-confirm-removal": "Cadarnhau · Dileu · Maes Custom · Rhestrau gwirio / Trwsio · Is-dasgau?",
   "last-run": "Rhedeg Olaf",
   "max-concurrent": "Max Cydamserol",

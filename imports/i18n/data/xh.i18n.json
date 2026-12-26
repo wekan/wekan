@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Lungisa · Okokugqibela",
   "problem-fix-all": "Lungisa · Konke",
   "problem-all-logs": "Konke · Iirekhodi",
+  "boards-without-admin": "Iibhodi · uMlawuli weBhodi × 0",
+  "problem-additional-repairs": "Lungisa · Konke · Entsha Inombolo yekhadi, Ikhonkco → Ikhadi, Hlela, Hambisa kwindawo yokugcina, Ibhodi. Iinkedama → ZIP → Cima · Uluhlu lokutshekisha, Amagqabantshintshi, Amanqaku ombhalo, Iziqhoboshelo.",
   "problem-confirm-removal": "Qinisekisa · Cima · Imimandla elungiselelweyo · Uluhlu lokutshekisha / Lungisa · Imisebenzi engaphantsi?",
   "last-run": "Okokugqibela",
   "max-concurrent": "Max Ngaxeshanye",

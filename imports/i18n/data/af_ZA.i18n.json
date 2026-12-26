@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Herstel · Laaste hardloop",
   "problem-fix-all": "Herstel · Almal",
   "problem-all-logs": "Almal · Logboeke",
+  "boards-without-admin": "Borde · Bordadministrateur × 0",
+  "problem-additional-repairs": "Herstel · Almal · Nuut Kaartnommer, Skakel → Kaart, Sorteer, Skuif na Argief, Raad. Weeskinders → ZIP → Vee uit · Kontrolelyste, Kommentaar, Teksnotas, Aanhangsels.",
   "problem-confirm-removal": "Bevestig · Vee uit · Pasgemaakte velde · Kontrolelyste / Herstel · Subtake?",
   "last-run": "Laaste hardloop",
   "max-concurrent": "Maksimum gelyktydig",

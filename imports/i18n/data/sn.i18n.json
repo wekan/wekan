@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Gadzirisa · Kumhanya kwekupedzisira",
   "problem-fix-all": "Gadzirisa · Zvose",
   "problem-all-logs": "Zvose · Zvinyorwa zvezviitiko",
+  "boards-without-admin": "Mabhodhi · bhodhi mukuru × 0",
+  "problem-additional-repairs": "Gadzirisa · Zvose · itsva Nhamba yekadhi, Chinongedzo → Kadhi, Ronga, Endesa kudura, Bhodhi. Nherera → ZIP → Dzima · Marondedzero ekuongorora, Mhinduro, Zvinyorwa Zvemashoko, Zvakabatanidzwa.",
   "problem-confirm-removal": "simbisa · Dzima · Minda yakagadzirwa · Marondedzero ekuongorora / Gadzirisa · Mabasa madiki?",
   "last-run": "Kumhanya kwekupedzisira",
   "max-concurrent": "Huwandu hwepamusoro hunoshanda panguva imwe",

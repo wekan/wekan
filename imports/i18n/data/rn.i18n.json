@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Kosora · Igihe Vyaheruka Gukora",
   "problem-fix-all": "Kosora · Vyose",
   "problem-all-logs": "Vyose · Inyandiko z'ibikorwa",
+  "boards-without-admin": "Ibicapa · Umuyobozi w'Icapa × 0",
+  "problem-additional-repairs": "Kosora · Vyose · Gishasha Inomero y'ikarata, Ihuza → Ikarata, Shira ku murongo, Jana mu bubiko, Icapa. Impfuvyi → ZIP → Futa · Intonde zo kugenzura, Ivyiyumviro, Utujambo tw'Inyandiko, Ivyometse.",
   "problem-confirm-removal": "Emeza · Futa · Uduce twawe · Intonde zo kugenzura / Kosora · Ibikorwa bitoyi?",
   "last-run": "Igihe Vyaheruka Gukora",
   "max-concurrent": "Ibitigiri Ntarengwa Bikorera Icarimwe",

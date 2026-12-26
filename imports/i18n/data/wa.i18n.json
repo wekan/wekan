@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Rapontyî · Dierin enondaedje",
   "problem-fix-all": "Rapontyî · Tos",
   "problem-all-logs": "Tos · Djournås",
+  "boards-without-admin": "Tåvleas · Manaedjeu do tåvlea × 0",
+  "problem-additional-repairs": "Rapontyî · Tos · Novea Limero del cåte, Loyén → Cåte, Rindjî, Mete el årtchive, Tåvlea. Orfulins → ZIP → Disfacer · Djivêyes di verifiaedje, Rimåkes, Notes di tecse, Pîces djondowes.",
   "problem-confirm-removal": "Acertiner · Disfacer · Tchamps da vosse · Djivêyes di verifiaedje / Rapontyî · Dzo-tåches?",
   "last-run": "Dierin enondaedje",
   "max-concurrent": "Macsimom a l' minme moumint",

@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Adreadzi · Ahurhirea dit soni",
   "problem-fix-all": "Adreadzi · Tuti",
   "problem-all-logs": "Tuti · Registre",
+  "boards-without-admin": "Tabeli · Administrator di tabelã × 0",
+  "problem-additional-repairs": "Adreadzi · Tuti · Nou Numirlu a cãrtsãljei, Ligãturã → Cartã, Ordonedz, Mutã tu arhivã, Tabelã. Orfanj → ZIP → Ashteardzi · Listi di verificari, Comentarii, Ãnsimnãri di text, Atashamenti.",
   "problem-confirm-removal": "Adiverea · Ashteardzi · Cãmpuri personalizati · Listi di verificari / Adreadzi · Sub-huzmets?",
   "last-run": "Ahurhirea dit soni",
   "max-concurrent": "Ma multi deadun",

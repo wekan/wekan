@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Iluarsiguk · Kingullermik ingerlanneqarpoq",
   "problem-fix-all": "Iluarsiguk · Tamaasa",
   "problem-all-logs": "Tamaasa · Log-it",
+  "boards-without-admin": "Ilisarnaatit · Ilisarnaatip aqutsisua × 0",
+  "problem-additional-repairs": "Iluarsiguk · Tamaasa · Nutaaq Kortsip normua, Attaveq → Kortsi, Aaqqissuguk, Toqqorsivimmut nuuguk, Ilisarnaat. Angajoqqaaqanngitsut → ZIP → Peerlugu · Misissuiffiit, Oqaaseqaatit, Allaaserisami Nassuiaat, Ilanngussat.",
   "problem-confirm-removal": "Uppernarsaruk · Peerlugu · Nammineq immersuiffiit · Misissuiffiit / Iluarsiguk · Suliassat immikkoortut?",
   "last-run": "Kingullermik ingerlanneqarpoq",
   "max-concurrent": "Ataatsikkut amerlanerpaamik",

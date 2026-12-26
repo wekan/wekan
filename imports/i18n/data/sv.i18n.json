@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Senaste reparation",
   "problem-fix-all": "Reparera allt",
   "problem-all-logs": "Alla loggar",
+  "boards-without-admin": "Tavlor utan administratör",
+  "problem-additional-repairs": "Reparera allt · Ny Kortnummer, Länk → Kort, Sortera, Flytta till Arkiv, Tavla. Föräldralösa → ZIP → Ta bort · Checklistor, Kommentarer, Textanteckningar, Bilagor.",
   "problem-confirm-removal": "Bekräfta · Ta bort · Anpassade fält · Checklistor / Reparera · Deluppgifter?",
   "last-run": "Senaste körning",
   "max-concurrent": "Max samtidigt",

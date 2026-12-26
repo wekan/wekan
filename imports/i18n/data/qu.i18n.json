@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Allichay · Qhipa purichiy",
   "problem-fix-all": "Allichay · Llapan",
   "problem-all-logs": "Llapan · Llamkay qillqakuna",
+  "boards-without-admin": "Pirqakuna · Pirqap kamachiqnin × 0",
+  "problem-additional-repairs": "Allichay · Llapan · Musuq Karta yupay, Watay → Karta, Allichay, Waqaychanaman apay, Pirqa. Wakchakuna → ZIP → Pichay · Qhaway sutisuyukuna, Rimaykuna, Qillqasqa Yuyariykuna, Watasqakuna.",
   "problem-confirm-removal": "Takyachiy · Pichay · Sapaq pampakuna · Qhaway sutisuyukuna / Allichay · Uchuy llamkaykuna?",
   "last-run": "Qhipa purichiy",
   "max-concurrent": "Kuskalla aswan achka",

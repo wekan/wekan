@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Rripara · Ultima esecuzzzioni",
   "problem-fix-all": "Rripara · Tutti",
   "problem-all-logs": "Tutti · Riggistri",
+  "boards-without-admin": "Tavuli · Amministraturi dâ tàvula × 0",
+  "problem-additional-repairs": "Rripara · Tutti · Novu Nùmmuru dâ carta, Culligamentu → Carta, Urdinari, Spusta nta l'archiviu, Tavula. Òrfani → ZIP → Cancillari · Listi di cuntrollu, Cummenti, Note di testu, Alligati.",
   "problem-confirm-removal": "Cunferma · Cancillari · Campi pirsunalizzati · Listi di cuntrollu / Rripara · Sutta-cumpiti?",
   "last-run": "Ultima esecuzzzioni",
   "max-concurrent": "Màssimu cuncurrenti",

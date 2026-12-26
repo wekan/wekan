@@ -193,3 +193,18 @@ button.instrumentation-area.is-active {
   margin: .2rem;
   white-space: normal;
 }
+
+.missing-board-admins .js-promote-member {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  margin: 2px;
+  padding: 0;
+  overflow: hidden;
+}
+.missing-board-admins .js-promote-member img {
+  object-fit: cover;
+}

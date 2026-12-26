@@ -3378,6 +3378,8 @@
   "problem-last-repair": "ዐረ · መወዳእታ ዝተሰርሐ",
   "problem-fix-all": "ዐረ · ኩሉ",
   "problem-all-logs": "ኩሉ · መዝገባት",
+  "boards-without-admin": "ምዱዳት · ሓክም ምዱድ × 0",
+  "problem-additional-repairs": "ዐረ · ኩሉ · ሐዲስ ናይ ወረቀት ካርድ ቁጽሪ, መራኸቢ → ወረቀት ካርድ, ስርዓት, ናብ መዕቀቢ ውስድ, ምዱድ. የቲማት → ZIP → ምሳሕ · ናይ ምርመራ ዝርዝራት, ርእይታት, ናይ ጽሑፍ መዘኻኸሪ, ተለጠፍቲ.",
   "problem-confirm-removal": "ኣክድ · ምሳሕ · ናይ ገዛእ ርእስኻ ሜዳታት · ናይ ምርመራ ዝርዝራት / ዐረ · ንኡሳት ዕዮታት?",
   "last-run": "መወዳእታ ዝተሰርሐ",
   "max-concurrent": "ዝለዓለ ብሓንሳብ",

@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Divo · Maŋimus vuodjin",
   "problem-fix-all": "Divo · Buot",
   "problem-all-logs": "Buot · Loggat",
+  "boards-without-admin": "Távvalat · Távvala hálddašeaddji × 0",
+  "problem-additional-repairs": "Divo · Buot · Ođđa Goartta nummir, Liŋka → Goartta, Sortere, Sirdde vuorkái, Távval. Orbmosat → ZIP → Sihko · Dárkkistanlisttut, Kommeanttat, Teakstačállosat, Mildosat.",
   "problem-confirm-removal": "Nanne · Sihko · Iežat gieddit · Dárkkistanlisttut / Divo · Oassebarggut?",
   "last-run": "Maŋimus vuodjin",
   "max-concurrent": "Eanemus oktanis",

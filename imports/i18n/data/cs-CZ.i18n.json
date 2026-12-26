@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Opravit · Poslední spuštění",
   "problem-fix-all": "Opravit · Vše",
   "problem-all-logs": "Vše · Protokoly",
+  "boards-without-admin": "Tabla · Administrátor tabla × 0",
+  "problem-additional-repairs": "Opravit · Vše · Nový Číslo karty, Propojit → Karta, řadit, Přesunout do archivu, Tablo. Sirotci → ZIP → Smazat · Checklisty, Komentáře, Textové poznámky, Přílohy.",
   "problem-confirm-removal": "Potvrdit · Smazat · Vlastní pole · Checklisty / Opravit · Podúkol?",
   "last-run": "Poslední spuštění",
   "max-concurrent": "Max. souběžných",

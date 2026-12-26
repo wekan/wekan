@@ -311,6 +311,7 @@ const PROBLEMS_MENU = [
   { id: 'features-backup', icon: 'fa-archive', labelKey: 'backup' },
   { separator: true },
   { heading: true, labelKey: 'reports' },
+  { id: 'report-missing-admins', icon: 'fa-user-plus', labelKey: 'boards-without-admin' },
   { id: 'report-all-logs', icon: 'fa-file-archive-o', labelKey: 'problem-all-logs' },
   // "Security Report", not "Security": the Features pane above is also called
   // Security, and the two sit in the same menu.
@@ -532,7 +533,7 @@ function switchMenu(event, tmpl) {
 // The panes that need no subscription: they fetch through methods or have
 // nothing to fetch. Everything else falls through to loadReport().
 const SELF_LOADING_PANES = [
-  'report-summary', 'report-all-logs',
+  'report-summary', 'report-all-logs', 'report-missing-admins',
   // complianceReport.js asks getComplianceChecks itself.
   'report-compliance',
   'features-performance',

@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Stretim · Las taim wok i ron",
   "problem-fix-all": "Stretim · Olgeta",
   "problem-all-logs": "Olgeta · Ol rekot",
+  "boards-without-admin": "Ol bot · Bot Admin × 0",
+  "problem-additional-repairs": "Stretim · Olgeta · Nupela Namba bilong kat, Link bilong web → Kat, Lainim, Muvim i go long stua, Bot. Ol wanpis → ZIP → Rausim · Ol seklis, Ol tok, Rait-Daun Nots, Ol samting i pas.",
   "problem-confirm-removal": "Oraitim · Rausim · Ol fil bilong yu yet · Ol seklis / Stretim · Ol liklik wok?",
   "last-run": "Las taim wok i ron",
   "max-concurrent": "Bikpela tru namba bilong ol wok long wankain taim",

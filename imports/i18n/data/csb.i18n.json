@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Napraw · Ostatnié uruchomienié",
   "problem-fix-all": "Napraw · Wszëtczé",
   "problem-all-logs": "Wszëtczé · Dzénniczi",
+  "boards-without-admin": "Tôfle · Administrator tôblëcë × 0",
+  "problem-additional-repairs": "Napraw · Wszëtczé · Nowi Numer kôrtë, Lënk → Kôrta, Zortowac, Przeniesc do archiwù, Tôfla. Sërotë → ZIP → Rëmac · Lëstë kòntrolë, Kòmentôrze, Tekstowé nototczi, Załączniczi.",
   "problem-confirm-removal": "Pòcwierdzë · Rëmac · Włôsné pòla · Lëstë kòntrolë / Napraw · Pòdzadania?",
   "last-run": "Ostatnié uruchomienié",
   "max-concurrent": "Maks. ròwnoczesnych",

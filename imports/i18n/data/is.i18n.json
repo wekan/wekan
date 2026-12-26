@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Lagfæra · Síðasta keyrsla",
   "problem-fix-all": "Lagfæra · Öll",
   "problem-all-logs": "Öll · Annálar",
+  "boards-without-admin": "Töflur · Stjórnandi töflu × 0",
+  "problem-additional-repairs": "Lagfæra · Öll · Nýtt Spjaldnúmer, Tengill → Spjald, Raða, Færa í safn, Tafla. Munaðarleysingjar → ZIP → Eyða · Gátlistar, Athugasemdir, Textaminnismiðar, Viðhengi.",
   "problem-confirm-removal": "Staðfesta · Eyða · Sérsniðnir reitir · Gátlistar / Lagfæra · Undirverkefni?",
   "last-run": "Síðasta keyrsla",
   "max-concurrent": "Hámarksfjöldi samtímis",

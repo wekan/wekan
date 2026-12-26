@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Defar · Gis ko mujj",
   "problem-fix-all": "Defar · Yépp",
   "problem-all-logs": "Yépp · Bindu liggéey yi",
+  "boards-without-admin": "Tablo yi · Adminu tablo × 0",
+  "problem-additional-repairs": "Defar · Yépp · Bees Nimero karta, Lëkkalekaay → Karta, Tànn, Yóbbu ci àrsiw bi, Tablo. Jirim yi → ZIP → Far · Limu yu seetlu yi, Xalaat yi, Nootu Bind, Takkaay yi.",
   "problem-confirm-removal": "Dëggal · Far · Wàll yu dugal yi ñu def ci soxla · Limu yu seetlu yi / Defar · Liggéey yu ndaw yi?",
   "last-run": "Gis ko mujj",
   "max-concurrent": "Ñu ëpp yu ànd",

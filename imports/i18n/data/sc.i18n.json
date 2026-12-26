@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Acontza · Ùrtima esecutzione",
   "problem-fix-all": "Acontza · Totus",
   "problem-all-logs": "Totus · Registros",
+  "boards-without-admin": "Tàulas · Amministradore de sa tàula × 0",
+  "problem-additional-repairs": "Acontza · Totus · Nou Nùmeru de sa carta, Ligàmene → Carta, Ordinare, Move a s'archìviu, Tàula. Òrfanos → ZIP → Cantzella · Listas de controllu, Cummentos, Notas de testu, Alligados.",
   "problem-confirm-removal": "Cunfirma · Cantzella · Campos personalizados · Listas de controllu / Acontza · Suta-atividades?",
   "last-run": "Ùrtima esecutzione",
   "max-concurrent": "Màssimu cuncurrentes",

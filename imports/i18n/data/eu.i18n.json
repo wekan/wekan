@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Konpondu · Azken exekuzioa",
   "problem-fix-all": "Konpondu · Guztiak",
   "problem-all-logs": "Guztiak · Egunkariak",
+  "boards-without-admin": "Arbelak · Arbeleko administratzailea × 0",
+  "problem-additional-repairs": "Konpondu · Guztiak · Berria Txartel-zenbakia, Esteka → Txartela, Ordenatu, Eraman biltegira, Arbela. Umezurtzak → ZIP → Ezabatu · Kontrol-zerrendak, Iruzkinak, Testu-oharrak, Eranskinak.",
   "problem-confirm-removal": "Berretsi · Ezabatu · Eremu pertsonalizatuak · Kontrol-zerrendak / Konpondu · Azpiatazak?",
   "last-run": "Azken exekuzioa",
   "max-concurrent": "Gehieneko aldiberekoak",

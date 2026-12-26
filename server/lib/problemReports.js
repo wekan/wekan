@@ -3,13 +3,16 @@
 // ZIP contents are a separate allowlist. Never serialize the admin CSV rows,
 // exception messages, user-supplied labels, paths or arbitrary event metadata.
 const { createHmac, randomBytes } = require('node:crypto');
-const { CHECKS, dataHealthDetailRows, scanDataHealth } = require('../../models/lib/dataHealth');
+const { CHECKS, scanDataHealth } = require('../../models/lib/dataHealth');
+const { actions: additional } = require('./problemRepairs');
+const { detailJson } = require('./problemDetails');
+const { getHeapStatistics } = require('node:v8');
 const { REASONS, sourceFor } = require('../../models/lib/loginRefusals');
 
 const { brokenCardsSelector } = require('../../models/lib/brokenCardsRepair');
 const states = new Set(['ok', 'success', 'failed', 'error', 'running', 'completed', 'pending',
   'cancelled', 'paused', 'retrying', 'discarded', 'partial', 'interrupted', 'stuck', 'done', 'queued']);
-const details = ['board-no-admin', 'card-duplicate-number', 'orphan-records',
+const details = ['archived-cards', 'board-no-admin', 'card-duplicate-number', 'orphan-records',
   'broken-references', 'card-placement', 'board-membership', 'custom-fields',
   'board-structure', 'duplicate-email'];
 const reasons = new Set(Object.keys(REASONS).map(sourceFor));
@@ -54,6 +57,7 @@ function finding(row, alias) {
   }
   if (['card', 'board', 'checklist'].includes(row.targetType)) out.targetType = row.targetType;
   if (row.cards) out.cards = row.cards.map(card => alias(card._id));
+  if (['card', 'list', 'swimlane'].includes(row.type)) out.type = row.type;
   if (row.members) out.members = row.members.length;
   return out;
 }
@@ -70,7 +74,9 @@ function reportSteps(db, kind, confirmed, services) {
     await services.saveScan(next);
     scan = next;
     return { at: scan.at, durationMs: scan.durationMs, checks: scan.results.map(row => ({
-      id: row.id, count: row.count, examples: row.examples.map(alias),
+      id: row.id, count: row.count,
+      action: additional[row.id] || CHECKS.find(c => c.id === row.id)?.repair || 'manual-review',
+      examples: row.examples.map(alias),
     })) };
   }
   async function status() {
@@ -96,24 +102,20 @@ function reportSteps(db, kind, confirmed, services) {
       add('repair/' + id, async () => {
         if (!scan) return { state: 'scan-failed' };
         const before = scan.results.find(row => row.id === id).count;
+        if (before == null) return { state: 'scan-failed' };
         if (!before) return { state: 'clear' };
-        if (!repair) return { before, state: 'manual-review' };
-        if (repair === 'confirm' && !confirmed) return { before, state: 'confirmation-required' };
-        return { before, state: 'ran', fixed: number(await services.repair(id, options)) };
+        if (!repair && !additional[id]) return { before, state: 'manual-review' };
+        if ((repair === 'confirm' || additional[id]) && !confirmed) return { before, state: 'confirmation-required' };
+        const result = await services.repair(id, options);
+        return { before, action: additional[id], state: result?.skipped ? 'partial' : 'ran',
+          fixed: number(result?.fixed ?? result), skipped: result?.skipped, reasons: result?.reasons };
       });
     }
     add('after/data-health', check);
     add('after/overview', status);
   }
   for (const id of details) {
-    add('findings/' + id, async () => {
-      const rows = [];
-      // Bounded samples in addition to the complete scan counts.
-      for await (const row of dataHealthDetailRows(db, id, 0, 1001, 101)) {
-        rows.push(finding(row, alias));
-      }
-      return { truncated: rows.length > 1000, cardSampleLimit: 101, rows: rows.slice(0, 1000) };
-    });
+    steps.push({ name: 'findings/' + id, stream: fail => detailJson(db, id, alias, finding, fail) });
   }
   for (const stream of services.streams) {
     add('events/' + stream, async () => {
@@ -127,6 +129,8 @@ function reportSteps(db, kind, confirmed, services) {
   add('current-resources', () => {
     const cpu = services.cpu();
     return {
+      node: { ...process.memoryUsage(), heapLimit: getHeapStatistics().heap_size_limit,
+        uptimeSeconds: process.uptime(), version: process.version },
       cpu: metrics(cpu, ['percent', 'cores']),
       statistics: metrics(cpu.statistics, ['minimum', 'average', 'maximum', 'samples']),
       memory: metrics(services.memory(), ['ramPct', 'ramUsed', 'ramTotal', 'swapPct', 'swapUsed', 'swapTotal']),
@@ -189,14 +193,27 @@ function reportSteps(db, kind, confirmed, services) {
   add('compliance', async () => (await services.compliance()).map(({ id, status }) => ({ id, status })));
   add('instrumentation', () => {
     const snapshot = services.instrumentation();
-    return snapshot.operations.map(row => ({ operation: alias(row.name),
+    return snapshot.operations.map(row => ({ operation: alias(row.name), kind: row.kind,
+      lastAt: row.lastAt, lastErrorAt: row.lastErrorAt, reasons: row.reasons,
       ...metrics(row, ['calls', 'completed', 'errors', 'averageMs', 'maxMs']) }));
   });
-  add('file-status', () => {
-    const report = services.files();
+  add('file-status', async () => {
+    const report = await services.files();
     if (!report) return { state: 'unavailable' };
-    return { at: date(report.finishedAt), scanned: report.filesystemScanned === true,
+    if (report.state === 'failed') throw new Error(report.reason || 'file-audit-failed');
+    return { state: states.has(report.state) ? report.state : 'unknown',
+      limitations: report.limitations?.length, roots: report.roots?.length,
+      accessibleRoots: report.roots?.filter(root => root.status === 'accessible').length,
+      startedAt: date(report.startedAt), at: date(report.finishedAt), scanned: report.filesystemScanned === true,
       counts: metrics(report.counts, ['records', 'versions', 'diskFiles', 'historyRows', 'bytesRead']),
+      omittedFindings: number(report.omittedFindings),
+      samples: (report.findings || []).map(row => ({
+        metric: row.kind,
+        collection: ['attachments', 'avatars'].includes(row.collection) ? row.collection : undefined,
+        recordId: alias(row.id), parentId: alias(row.parentId), file: alias(row.path),
+        storage: ['fs', 'gridfs', 'azure', 's3', 'gcs'].includes(row.storage) ? row.storage : undefined,
+        ...metrics(row, ['size', 'expectedSize', 'actualSize']),
+      })),
       // File audit kinds are fixed codes defined in fileStatusAudit.js.
       findings: Object.entries(report.totals || {}).map(([id, count]) => ({ metric: id, count: number(count) })) };
   });

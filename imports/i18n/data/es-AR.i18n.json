@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Última reparación",
   "problem-fix-all": "Reparar todo",
   "problem-all-logs": "Todos los registros",
+  "boards-without-admin": "Tableros sin administrador",
+  "problem-additional-repairs": "Reparar todo · Nuevo Número de tarjeta, Enlace → Tarjeta, Ordenar, Mover al Archivo, Tablero. Huérfanos → ZIP → Borrar · Listas de ítems, Comentarios, Notas de texto, Adjuntos.",
   "problem-confirm-removal": "Confirmar · Borrar · Campos personalizados · Listas de ítems / Reparar · Subtareas?",
   "last-run": "Última ejecución",
   "max-concurrent": "Máximo concurrente",

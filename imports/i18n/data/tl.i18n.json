@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Kumpunihin · Huli Patakbuhin",
   "problem-fix-all": "Kumpunihin · Lahat",
   "problem-all-logs": "Lahat · Mga tala",
+  "boards-without-admin": "Mga pisara · pisara Tagapangasiwa × 0",
+  "problem-additional-repairs": "Kumpunihin · Lahat · Bago Numero ng kard, Ugnay → Kard, Ayusin, Ilipat sa archive, Pisara. Mga ulila → ZIP → Burahin · Mga tsek-listahan, Mga komento, Mga Tala sa Teksto, Mga kalakip.",
   "problem-confirm-removal": "Kumpirmahin · Burahin · Mga pasadyang field · Mga tsek-listahan / Kumpunihin · subtasks?",
   "last-run": "Huli Patakbuhin",
   "max-concurrent": "Pinakamataas Sabay-sabay",

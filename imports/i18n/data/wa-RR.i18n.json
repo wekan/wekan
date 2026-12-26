@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Ayda · Ultimo nga Pagdalagan",
   "problem-fix-all": "Ayda · Ngatanan",
   "problem-all-logs": "Ngatanan · Mga rekord",
+  "boards-without-admin": "Mga Board · Admin han Board × 0",
+  "problem-additional-repairs": "Ayda · Ngatanan · Bag-o Numero han kard, Dugtong → Kard, Ayusa, Ibalhin ngadto ha Arkibo, Pisara. Mga ilo → ZIP → Pagpara · Mga Checklist, Mga Komento, Mga nota nga teksto, Mga Attachment.",
   "problem-confirm-removal": "Kumpirmaha · Pagpara · Mga Custom Field · Mga Checklist / Ayda · Mga Subtask?",
   "last-run": "Ultimo nga Pagdalagan",
   "max-concurrent": "Pinakadamu nga Concurrent",

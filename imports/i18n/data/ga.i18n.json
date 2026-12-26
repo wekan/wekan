@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Deisigh · Rith Deireanach",
   "problem-fix-all": "Deisigh · Gach ceann",
   "problem-all-logs": "Gach ceann · Logaí",
+  "boards-without-admin": "Cláir · Riarthóir an Chláir × 0",
+  "problem-additional-repairs": "Deisigh · Gach ceann · Nua Uimhir an chárta, Nasc → Cárta, Sórtáil, Bog go dtí an chartlann, Clár. Dílleachtaí → ZIP → Scrios · Seicliostaí, Nótaí tráchta, Nótaí Téacs, Ceangaltáin.",
   "problem-confirm-removal": "Deimhnigh · Scrios · Réimsí saincheaptha · Seicliostaí / Deisigh · Fothascanna?",
   "last-run": "Rith Deireanach",
   "max-concurrent": "Uasmhéid Comhuaineach",

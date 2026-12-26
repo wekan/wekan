@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Porjedźić · Posledni běh",
   "problem-fix-all": "Porjedźić · Wšě",
   "problem-all-logs": "Wšě · Protokole",
+  "boards-without-admin": "Tafle · Administrator tafle × 0",
+  "problem-additional-repairs": "Porjedźić · Wšě · Nowy Čisło karty, Wotkaz → Karta, Sortěrować, Do archiwa přesunyć, Tafla. Syroty → ZIP → Zhašeć · Kontrolne lisćiny, Komentary, Tekstowe přispomnjenki, Přiwěški.",
   "problem-confirm-removal": "Wobkrućić · Zhašeć · Swójske pola · Kontrolne lisćiny / Porjedźić · Podnadawki?",
   "last-run": "Posledni běh",
   "max-concurrent": "Maks. sobučasnych",

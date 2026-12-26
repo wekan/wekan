@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Lokisa · Ho sebetsa ha ho qetela",
   "problem-fix-all": "Lokisa · Tsohle",
   "problem-all-logs": "Tsohle · Direkoto",
+  "boards-without-admin": "Diboto · Molaodi wa boto × 0",
+  "problem-additional-repairs": "Lokisa · Tsohle · Ntjha Nomoro ea karete, Sehokelo → Karete, Hlophisa, Isa polokelong, Boto. Dikhutsana → ZIP → Hlakola · Manane a ho hlahloba, Maikutlo, Dintlha tsa Sengoloa, Tse kopantsoeng.",
   "problem-confirm-removal": "Netefatsa · Hlakola · Dikarolo tse ikgethileng · Manane a ho hlahloba / Lokisa · Mesebetsi e menyenyane?",
   "last-run": "Ho sebetsa ha ho qetela",
   "max-concurrent": "Boholo bo sebetsang ka nako e le nngwe",

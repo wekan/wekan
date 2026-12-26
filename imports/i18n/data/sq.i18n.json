@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Riparo · Ekzekutimi i fundit",
   "problem-fix-all": "Riparo · Të gjitha",
   "problem-all-logs": "Të gjitha · Regjistrat",
+  "boards-without-admin": "Tabela · Administratori i tabelës × 0",
+  "problem-additional-repairs": "Riparo · Të gjitha · E re Numri i kartës, Lidhje → Kartë, Rendit, Zhvendos në arkiv, Tabelë. Jetimë → ZIP → Fshi · Lista kontrolli, Komente, Shënime Teksti, Bashkëngjitjet.",
   "problem-confirm-removal": "Konfirmo · Fshi · Fusha të personalizuara · Lista kontrolli / Riparo · Nëndetyrat?",
   "last-run": "Ekzekutimi i fundit",
   "max-concurrent": "Maksimumi njëkohësisht",

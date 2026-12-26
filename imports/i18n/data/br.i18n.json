@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Ratreañ · Erounezadur diwezhañ",
   "problem-fix-all": "Ratreañ · An holl",
   "problem-all-logs": "An holl · Marilhoù",
+  "boards-without-admin": "Taolennoù · Merour an daolenn × 0",
+  "problem-additional-repairs": "Ratreañ · An holl · Nevez Niverenn ar gartenn, Liamm → Kartenn, Urzhiañ, Diellañ, Taolenn. Emzivaded → ZIP → Dilemel · Liskadurien, Evezhiadennoù, Notennoù testenn, Stagadennoù.",
   "problem-confirm-removal": "Kadarnaat · Dilemel · Maeziennoù personelaet · Liskadurien / Ratreañ · Is-trevelloù?",
   "last-run": "Erounezadur diwezhañ",
   "max-concurrent": "Niver uc'hek kenamzeriek",

@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Last repair run",
   "problem-fix-all": "Fix all",
   "problem-all-logs": "All logs",
+  "boards-without-admin": "Boards without BoardAdmin",
+  "problem-additional-repairs": "Renumber later open cards with duplicate numbers, convert broken links to normal cards and correct sort, archive and board fields. Back up and delete checklists, their items, comments and text notes whose card is missing. Back up and move their attachments to the trash.",
   "problem-confirm-removal": "Include changes to broken links between subtasks and checklists and permanently delete orphaned checklist items, unused custom fields on deleted boards and invalid field values?",
   "last-run": "Last Run",
   "max-concurrent": "Max Concurrent",

@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Tuzatish · Oxirgi yugurish",
   "problem-fix-all": "Tuzatish · Hammasi",
   "problem-all-logs": "Hammasi · Jurnallar",
+  "boards-without-admin": "Taxtalar · Taxta admini × 0",
+  "problem-additional-repairs": "Tuzatish · Hammasi · Yangi Karta raqami, Havola → Karta, Saralash, Arxivga o'ting, Taxta. Yetimlar → ZIP → Oʻchirish · Tekshirish ro'yxatlari, Fikrlar, Matn eslatmalari, Qo'shimchalar.",
   "problem-confirm-removal": "Tasdiqlang · Oʻchirish · Maxsus maydonlar · Tekshirish ro'yxatlari / Tuzatish · Quyi vazifalar?",
   "last-run": "Oxirgi yugurish",
   "max-concurrent": "Maks bir vaqtda",

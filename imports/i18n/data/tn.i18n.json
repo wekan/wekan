@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Baakanya · Bofelo Tsamaisa",
   "problem-fix-all": "Baakanya · Tsotlhe",
   "problem-all-logs": "Tsotlhe · Direkoto",
+  "boards-without-admin": "Diboto · Boto Molaodi × 0",
+  "problem-additional-repairs": "Baakanya · Tsotlhe · Ntšhwa Nomoro ya karata, Kgolagano → Karata, Rulaganya, Isa kwa polokelong, Boto. Dikhutsana → ZIP → Phimola · Manaane a tlhatlhobo, Dikakgelo, Dintlha tsa Mokwalo, Tse di tshwaraganeng.",
   "problem-confirm-removal": "Tlhomamisa · Phimola · Masimo a a ikgethileng · Manaane a tlhatlhobo / Baakanya · Ditiro-potlana?",
   "last-run": "Bofelo Tsamaisa",
   "max-concurrent": "Bontsi jo bo dirang mmogo",

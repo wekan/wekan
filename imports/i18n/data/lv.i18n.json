@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Labot · Pēdējā palaišana",
   "problem-fix-all": "Labot · Visi",
   "problem-all-logs": "Visi · Žurnāli",
+  "boards-without-admin": "Dēļi · Dēļa administrators × 0",
+  "problem-additional-repairs": "Labot · Visi · Jauns Kartītes numurs, Saite → Kartiņa, Kārtot, Pārvietot uz arhīvu, Dēlis. Bāreņi → ZIP → Dzēst · Kontrolsaraksti, Komentāri, Teksta piezīmes, Faili.",
   "problem-confirm-removal": "Apstiprināt · Dzēst · Lauki · Kontrolsaraksti / Labot · Apakšuzdevumi?",
   "last-run": "Pēdējā palaišana",
   "max-concurrent": "Maksimāli vienlaicīgi",

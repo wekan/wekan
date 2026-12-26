@@ -369,6 +369,7 @@ async function auditFiles({ db, roots, writablePath, detect, remoteRead, mode = 
     note('Remote reads inspect at most 64 KiB; full remote checksums and GridFS chunk payloads are not verified (chunk counts/sequences are checked). Unknown/encrypted formats and truncated headers may prevent definitive type detection.');
     report.state = report.limitations.some(x => /limit|partial/i.test(x)) ? 'partial' : 'completed';
   } catch (error) {
+    report.reason = require('./problemFailure').failureReason(error);
     report.state = error.code === 'CANCELLED' ? 'cancelled' : error.code === 'LIMIT' ? 'partial' : 'failed';
     note(error.code === 'LIMIT' || error.code === 'CANCELLED' ? error.message : `Scan failed: ${errorCode(error)}. No repair was performed.`);
   }

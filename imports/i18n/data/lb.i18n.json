@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Reparéieren · Leschte Laf",
   "problem-fix-all": "Reparéieren · Alles",
   "problem-all-logs": "Alles · Protokoller",
+  "boards-without-admin": "Tafelen · Board-Administrateur × 0",
+  "problem-additional-repairs": "Reparéieren · Alles · Nei Kaartennummer, Verknüpfung → Kaart, Zortéieren, An d'Archiv réckelen, Tafel. Weesen → ZIP → Läschen · Checklëschten, Kommentaren, Textnotizen, Unhäng.",
   "problem-confirm-removal": "Bestätegen · Läschen · Eege Felder · Checklëschten / Reparéieren · Ënneraufgaben?",
   "last-run": "Leschte Laf",
   "max-concurrent": "Max. gläichzäiteg",

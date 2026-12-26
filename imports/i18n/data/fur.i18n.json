@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Ripare · Ultime esecuzion",
   "problem-fix-all": "Ripare · Ducj",
   "problem-all-logs": "Ducj · Regjistris",
+  "boards-without-admin": "Taulis · Aministradôr de taule × 0",
+  "problem-additional-repairs": "Ripare · Ducj · Gnûf Numar de cjarte, Colegament → Cjarte, Ordene, Sposte tal archivi, Taule. Orfins → ZIP → Elimine · Listis di control, Coments, Notis di test, Alegâts.",
   "problem-confirm-removal": "Conferme · Elimine · Cjamps personalizâts · Listis di control / Ripare · Sot-ativitâts?",
   "last-run": "Ultime esecuzion",
   "max-concurrent": "Massim in concorince",

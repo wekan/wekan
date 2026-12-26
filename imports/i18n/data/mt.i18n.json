@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Irranġa · L-aħħar tħaddim",
   "problem-fix-all": "Irranġa · Kollha",
   "problem-all-logs": "Kollha · Reġistri",
+  "boards-without-admin": "Bordijiet · Bord Amministratur × 0",
+  "problem-additional-repairs": "Irranġa · Kollha · Ġdid Numru tal-karta, Ħolqa → Karta, Issortja, Mexxi fl-arkivju, Bord. Orfni → ZIP → Ħassar · Listi ta' verifika, Kummenti, Noti tat-Test, Mehmużin.",
   "problem-confirm-removal": "Ikkonferma · Ħassar · Kampi personalizzati · Listi ta' verifika / Irranġa · Sottokompiti?",
   "last-run": "L-aħħar tħaddim",
   "max-concurrent": "Numru massimu fl-istess ħin",

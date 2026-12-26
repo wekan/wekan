@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Wellitin · Hurmingol sakkitiingol",
   "problem-fix-all": "Wellitin · Fof",
   "problem-all-logs": "Fof · Loge",
+  "boards-without-admin": "Alluuje · Jiiloowo alluwal × 0",
+  "problem-additional-repairs": "Wellitin · Fof · Keso Limngal kartal, Ceŋorgal → Kartal, Fentu, Eggin e mooftirde, Alluwal. Baanɗi → ZIP → Momtu · Doggi ƴeewndo, Yowe, Winndannde Ceerno, Ceŋaaɗi.",
   "problem-confirm-removal": "Teeŋtin · Momtu · Ngesa keeriiɗi · Doggi ƴeewndo / Wellitin · Golle pamare?",
   "last-run": "Hurmingol sakkitiingol",
   "max-concurrent": "Ɓurɗum jogondiral",

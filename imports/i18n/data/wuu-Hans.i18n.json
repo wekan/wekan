@@ -3378,6 +3378,8 @@
   "problem-last-repair": "修复 · 上一趟运行",
   "problem-fix-all": "修复 · 全部",
   "problem-all-logs": "全部 · 日志",
+  "boards-without-admin": "看板 · 看板管理员 × 0",
+  "problem-additional-repairs": "修复 · 全部 · 新的 卡片编号, 关联 → 卡片, 排序, 移到归档里向, 看板. 孤儿 → ZIP → 删除 · 清单, 评论, 文字笔记, 附件.",
   "problem-confirm-removal": "确认 · 删除 · 自定义字段 · 清单 / 修复 · 子任务?",
   "last-run": "上一趟运行",
   "max-concurrent": "最大并发数",

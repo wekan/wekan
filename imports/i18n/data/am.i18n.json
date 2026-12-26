@@ -3378,6 +3378,8 @@
   "problem-last-repair": "ጠግን · የመጨረሻ አሂድ",
   "problem-fix-all": "ጠግን · ሁሉም",
   "problem-all-logs": "ሁሉም · መዝገቦች",
+  "boards-without-admin": "ሰሌዳዎች · የሰሌዳ አስተዳዳሪ × 0",
+  "problem-additional-repairs": "ጠግን · ሁሉም · አዲስ የካርድ ቁጥር, አገናኝ → ካርድ, ደርድር, ወደ መዝገብ አንቀሳቅስ, ሰሌዳ. ወላጅ አልባዎች → ZIP → ሰርዝ · የማረጋገጫ ዝርዝሮች, አስተያየቶች, የጽሁፍ ማስታወሻዎች, አባሪዎች.",
   "problem-confirm-removal": "አረጋግጥ · ሰርዝ · ብጁ መስኮች · የማረጋገጫ ዝርዝሮች / ጠግን · ንዑስ ተግባራት?",
   "last-run": "የመጨረሻ አሂድ",
   "max-concurrent": "ከፍተኛው በአንድ ጊዜ",

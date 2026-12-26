@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Sửa chữa · Lần chạy cuối",
   "problem-fix-all": "Sửa chữa · Tất cả",
   "problem-all-logs": "Tất cả · Nhật ký",
+  "boards-without-admin": "Bảng · Quản trị viên bảng × 0",
+  "problem-additional-repairs": "Sửa chữa · Tất cả · Mới Số thẻ, Liên kết → Thẻ, Sắp xếp, Di chuyển đến Lưu trữ, Bảng. Mục mồ côi → ZIP → Xoá · Danh sách việc cần hoàn thành, Bình luận, Ghi chú văn bản, Tệp Đính Kèm.",
   "problem-confirm-removal": "Xác nhận · Xoá · Trường tùy chỉnh · Danh sách việc cần hoàn thành / Sửa chữa · Nhiệm vụ phụ?",
   "last-run": "Lần chạy cuối",
   "max-concurrent": "Tối đa đồng thời",

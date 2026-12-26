@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Reparar · Ultima execuziun",
   "problem-fix-all": "Reparar · Tuts",
   "problem-all-logs": "Tuts · Protocols",
+  "boards-without-admin": "Tabellas · Administratur da la tabella × 0",
+  "problem-additional-repairs": "Reparar · Tuts · Nov Numer da la carta, Colliaziun → Carta, Zavrar, Spustar en l'archiv, Tabella. Orfens → ZIP → Stizzar · Glistas da controlla, Commentaris, Notizchas da text, Agiuntas.",
   "problem-confirm-removal": "Confermar · Stizzar · Champs persunalisads · Glistas da controlla / Reparar · Sutincumbensas?",
   "last-run": "Ultima execuziun",
   "max-concurrent": "Maximum simultan",

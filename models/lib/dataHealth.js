@@ -45,7 +45,7 @@ const CHECKS = [
     todo: 'Repair removes those entries from the member lists.', repair: 'safe' },
   { id: 'board-no-admin', title: 'Open boards without an active board admin',
     means: 'Nobody can change the board settings or its members.',
-    todo: 'Make a member board admin (Admin Panel / People, or the board\'s member menu).', repair: null },
+    todo: 'Choose a board admin in Admin Panel / Problems / Boards without BoardAdmin.', repair: null },
   { id: 'swimlane-no-board', title: 'Swimlanes on a board that does not exist',
     means: 'Left over from a deleted board; not shown anywhere.', todo: 'Nothing urgent.', repair: null },
   { id: 'list-no-board', title: 'Lists on a board that does not exist',
@@ -232,9 +232,17 @@ const duplicateCardNumberStages = [
   { $match: { c: { $gt: 1 } } },
 ];
 
+async function activeMemberIds(db) {
+  const members = new Set();
+  for await (const user of db.collection('users').find({}, { projection: { loginDisabled: 1, deletedAt: 1 } })) {
+    if (!user.loginDisabled && !user.deletedAt) members.add(str(user._id));
+  }
+  return members;
+}
+
 function lacksBoardAdmin(board, users) {
   const members = Array.isArray(board.members) ? board.members : [];
-  return !board.archived && (board.type || 'board') === 'board' && members.length > 0 &&
+  return !board.archived && !board.deletedAt && (board.type || 'board') === 'board' &&
     !members.some(m => m && m.isAdmin === true && m.isActive === true && users.has(str(m.userId)));
 }
 
@@ -488,9 +496,9 @@ async function* dataHealthDetailRows(db, checkId, offset, limit, cardLimit = 0) 
     return;
   }
   if (checkId === 'board-no-admin') {
-    const users = new Set((await db.collection('users').distinct('_id')).map(str));
+    const users = await activeMemberIds(db);
     const cursor = db.collection('boards').find({}, {
-      projection: { title: 1, slug: 1, archived: 1, type: 1, members: 1 },
+      projection: { title: 1, slug: 1, archived: 1, deletedAt: 1, type: 1, members: 1 },
       sort: { _id: 1 },
     });
     let seen = 0;
@@ -550,12 +558,13 @@ async function scanDataHealth(db, { pause = async () => {} } = {}) {
   const { boards, swimlanes, lists, fieldBoards, badSort } = await loadParents(db);
   const users = new Set((await db.collection('users').distinct('_id')).map(str));
 
+  const activeUsers = await activeMemberIds(db);
   // ---- boards --------------------------------------------------------------
-  for await (const b of db.collection('boards').find({}, { projection: { members: 1, archived: 1, type: 1 } })) {
+  for await (const b of db.collection('boards').find({}, { projection: { members: 1, archived: 1, deletedAt: 1, type: 1 } })) {
     const members = Array.isArray(b.members) ? b.members : [];
     if (dedupeMembers(members)) t.add('board-duplicate-member', b._id);
     if (members.some(m => m && m.userId && !users.has(str(m.userId)))) t.add('board-ghost-member', b._id);
-    if (lacksBoardAdmin(b, users)) t.add('board-no-admin', b._id);
+    if (lacksBoardAdmin(b, activeUsers)) t.add('board-no-admin', b._id);
   }
   await pause();
 
@@ -611,8 +620,13 @@ async function scanDataHealth(db, { pause = async () => {} } = {}) {
   // Duplicate card numbers: grouped by the database. Skipped (count null) where
   // aggregate() is not available.
   try {
-    const groups = await db.collection('cards').aggregate(duplicateCardNumberStages, { allowDiskUse: true }).toArray();
-    t.set('card-duplicate-number', groups.length, groups.map(g => g._id && g._id.b));
+    const examples = [];
+    let count = 0;
+    for await (const group of db.collection('cards').aggregate(duplicateCardNumberStages, { allowDiskUse: true })) {
+      count++;
+      if (examples.length < EXAMPLES) examples.push(group._id.b);
+    }
+    t.set('card-duplicate-number', count, examples);
   } catch (_) {
     t.set('card-duplicate-number', null, []);
   }

@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Accunceia · Urdema esecuzzione",
   "problem-fix-all": "Accunceia · Tutte",
   "problem-all-logs": "Tutte · Registre",
+  "boards-without-admin": "Tavule · Ammenistratore d' 'a tavula × 0",
+  "problem-additional-repairs": "Accunceia · Tutte · Nuovo Nummero d''a carta, Culleamento → Carta, Urdinà, Sposta int'a ll'archivio, Tavula. Orfane → ZIP → Scancellà · Liste 'e cuntrollo, Commiente, Note 'e testo, Allegate.",
   "problem-confirm-removal": "Cunferma · Scancellà · Campe pirsunalizzate · Liste 'e cuntrollo / Accunceia · Sotto-cumpite?",
   "last-run": "Urdema esecuzzione",
   "max-concurrent": "Massimo concorrenti",

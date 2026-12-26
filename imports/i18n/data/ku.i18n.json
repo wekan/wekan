@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Tamîr bike · Xebitandina dawî",
   "problem-fix-all": "Tamîr bike · Hemû",
   "problem-all-logs": "Hemû · Tomar",
+  "boards-without-admin": "Depo · Rêveberê depoyê × 0",
+  "problem-additional-repairs": "Tamîr bike · Hemû · Nû Hejmara kartê, Girêdan → Kart, Rêz bike, Bibe arşîvê, Depo. Sêwî → ZIP → Jê bibe · Lîsteyên kontrolê, Şîrove, Notên Nivîskî, Pêvek.",
   "problem-confirm-removal": "Piştrast bike · Jê bibe · Qadên taybet · Lîsteyên kontrolê / Tamîr bike · Erkên biçûk?",
   "last-run": "Xebitandina dawî",
   "max-concurrent": "Herî zêde hevdem",

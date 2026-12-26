@@ -3378,6 +3378,8 @@
   "problem-last-repair": "上次修复时间",
   "problem-fix-all": "全部修复",
   "problem-all-logs": "所有日志",
+  "boards-without-admin": "没有管理员的看板",
+  "problem-additional-repairs": "全部修复 · 新 卡片编号, 链接 → 卡片, 排序, 归档, 看板. 孤立项 → ZIP → 删除 · 清单, 评论, 文字笔记, 附件.",
   "problem-confirm-removal": "确认 · 删除 · 自定义字段 · 清单 / 修复 · 子任务?",
   "last-run": "上次运行",
   "max-concurrent": "最大并发",

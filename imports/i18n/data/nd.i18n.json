@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Lungisa · Ukusetshenziswa kokucina",
   "problem-fix-all": "Lungisa · Konke",
   "problem-all-logs": "Konke · Amarekhodi",
+  "boards-without-admin": "Amabhodi · Umphathi webhodi × 0",
+  "problem-additional-repairs": "Lungisa · Konke · Okutsha Inombolo yekhadi, Isixhumanisi → Ikhadi, Hlela ngokulandelana, Yisa esiphaleni, Ibhodi. Izintandane → ZIP → Susa · Izinhlu zokuhlola, Imibono, Amazwana Ombhalo, Okunamathiselweyo.",
   "problem-confirm-removal": "Qinisekisa · Susa · Izikhala zakho · Izinhlu zokuhlola / Lungisa · Imisebenzi emincane?",
   "last-run": "Ukusetshenziswa kokucina",
   "max-concurrent": "Inani eliphezulu elisebenza ngesikhathi sinye",

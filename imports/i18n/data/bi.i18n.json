@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Stretem · Las taem we i ron",
   "problem-fix-all": "Stretem · Olgeta",
   "problem-all-logs": "Olgeta · Ol rekod blong wok",
+  "boards-without-admin": "Ol bod · Admin blong Bod × 0",
+  "problem-additional-repairs": "Stretem · Olgeta · Niu Namba blong kad, Link blong joenem → Kad, Sotem, Muvum i go long stoa, Bod. Ol samting we i no gat papa → ZIP → Diletem · Ol jeklis, Ol toktok, Ol Raet-Daon Not, Ol atajmen.",
   "problem-confirm-removal": "Konfemem · Diletem · Ol fil blong yu · Ol jeklis / Stretem · Ol smol wok?",
   "last-run": "Las taem we i ron",
   "max-concurrent": "Hae limit blong ol wok long semtaem",

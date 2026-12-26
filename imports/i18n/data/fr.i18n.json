@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Dernière réparation",
   "problem-fix-all": "Tout réparer",
   "problem-all-logs": "Tous les journaux",
+  "boards-without-admin": "Tableaux sans administrateur",
+  "problem-additional-repairs": "Tout réparer · Nouveau Numéro de carte, Lien → Carte, Tri, Archiver, Tableau. Orphelins → ZIP → Supprimer · Check-lists, Commentaires, Notes textuelles, Pièces jointes.",
   "problem-confirm-removal": "Confirmer · Supprimer · Champs personnalisés · Check-lists / Réparer · Sous-tâches?",
   "last-run": "Dernière exécution",
   "max-concurrent": "Concurrence maximale",

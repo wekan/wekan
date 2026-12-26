@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Baiki · Larian Terakhir",
   "problem-fix-all": "Baiki · Semua",
   "problem-all-logs": "Semua · Log aktiviti",
+  "boards-without-admin": "Papan · Admin Papan × 0",
+  "problem-additional-repairs": "Baiki · Semua · Baharu Nombor kad, Pautan → Kad, Susun, Pindah ke arkib, Papan. Yatim → ZIP → Hapus · Senarai semak, Komen, Nota Teks, Semua Lampiran.",
   "problem-confirm-removal": "Sahkan · Hapus · Ruangan Khas · Senarai semak / Baiki · Subtugas?",
   "last-run": "Larian Terakhir",
   "max-concurrent": "Maksimum Serentak",

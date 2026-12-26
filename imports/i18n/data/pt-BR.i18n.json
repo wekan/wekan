@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Última reparação",
   "problem-fix-all": "Reparar tudo",
   "problem-all-logs": "Todos os registos",
+  "boards-without-admin": "Quadros sem administrador",
+  "problem-additional-repairs": "Reparar tudo · Novo Número do cartão, Ligação → Cartão, Ordenar, Mover para Arquivo morto, Quadro. Órfãos → ZIP → Excluir · Listas de verificação, Comentários, Notas de texto, Anexos.",
   "problem-confirm-removal": "Confirmar · Excluir · Campos customizados · Listas de verificação / Reparar · Subtarefas?",
   "last-run": "Última Execução",
   "max-concurrent": "Concorrência Máxima",

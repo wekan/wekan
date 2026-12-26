@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Ripari · Lasta rulo",
   "problem-fix-all": "Ripari · Ĉiuj",
   "problem-all-logs": "Ĉiuj · Protokoloj",
+  "boards-without-admin": "Tabuloj · Tabuladministranto × 0",
+  "problem-additional-repairs": "Ripari · Ĉiuj · Nova Numero de la karto, Ligilo → Karto, Ordigi, Movi al Arkivo, Tabulo. Orfoj → ZIP → Forigi · Kontrollistoj, Komentoj, Tekstaj Notoj, Aldonaĵoj.",
   "problem-confirm-removal": "Konfirmi · Forigi · Propraj kampoj · Kontrollistoj / Ripari · Subtaskoj?",
   "last-run": "Lasta rulo",
   "max-concurrent": "Maks. samtempaj",

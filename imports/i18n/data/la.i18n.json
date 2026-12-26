@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Repara · Ultima exsecutio",
   "problem-fix-all": "Repara · Omnia",
   "problem-all-logs": "Omnia · Diaria",
+  "boards-without-admin": "Tabulae · Administrator tabulae × 0",
+  "problem-additional-repairs": "Repara · Omnia · Novum Numerus chartae, Nexus → Charta, Ordina, In tabularium move, Tabula. Orba → ZIP → Dele · Indices probationis, Commentaria, Notae Textuum, Adiuncta.",
   "problem-confirm-removal": "Confirma · Dele · Campi proprii · Indices probationis / Repara · Submunera?",
   "last-run": "Ultima exsecutio",
   "max-concurrent": "Maximus numerus simul exsequendorum",

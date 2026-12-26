@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Reparieren · Letzte Ausführung",
   "problem-fix-all": "Reparieren · Alle",
   "problem-all-logs": "Alle · Protokolle",
+  "boards-without-admin": "Tafeln · Board-Administrator × 0",
+  "problem-additional-repairs": "Reparieren · Alle · Neu Kartennummer, Verknüpfung → Karte, Sortieren, Ins Archiv verschieben, Arbeitstafel. Waisen → ZIP → Löschen · Checklisten, Kommentare, Textnotizen, Anhänge.",
   "problem-confirm-removal": "Bestätigen · Löschen · Benutzerdefinierte Felder · Checklisten / Reparieren · Teilaufgaben?",
   "last-run": "Letzte Ausführung",
   "max-concurrent": "Max. gleichzeitig",

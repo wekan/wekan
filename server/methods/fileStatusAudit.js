@@ -54,6 +54,29 @@ export function latestFileStatusAudit() {
   return job;
 }
 
+let runningAudit;
+function launchAudit(mode) {
+  cancelRequested = false;
+  const current = job = { id: randomUUID(), mode, state: 'running', startedAt: new Date(), phase: 'starting' };
+  const db = MongoInternals.defaultRemoteCollectionDriver().mongo.db;
+  const paths = computeStoragePaths(process.env.WRITABLE_PATH);
+  // The promise owns its errors; a disconnect does not leave an unhandled
+  // rejection or start a second inventory on another pane.
+  runningAudit = auditFiles({ db, mode, roots: { attachments: attachments.storagePath, avatars: avatars.storagePath },
+    writablePath: paths.writablePath, detect, remoteRead, report: current,
+    cancelled: () => cancelRequested }).catch(() => { current.state = 'failed'; }).then(() => current);
+  return runningAudit;
+}
+
+export async function reportFileStatusAudit() {
+  while (job?.state === 'running') {
+    const current = job;
+    const result = await runningAudit;
+    if (current.mode === 'all') return result;
+  }
+  return launchAudit('all');
+}
+
 Meteor.methods({
   async startFileStatusAudit(mode) {
     check(mode, String);
@@ -61,15 +84,7 @@ Meteor.methods({
     if (!['all', 'types', 'inventory'].includes(mode)) throw new Meteor.Error('invalid-mode');
     if (job?.state === 'running') return { id: job.id, reused: true };
     if (job && Date.now() - job.startedAt.getTime() < 30000) throw new Meteor.Error('scan-cooldown', 'Wait 30 seconds between scans.');
-    cancelRequested = false;
-    job = { id: randomUUID(), state: 'running', startedAt: new Date(), phase: 'starting' };
-    const db = MongoInternals.defaultRemoteCollectionDriver().mongo.db;
-    const paths = computeStoragePaths(process.env.WRITABLE_PATH);
-    // The promise owns its errors; a disconnect does not leave an unhandled
-    // rejection or start a second inventory on another pane.
-    void auditFiles({ db, mode, roots: { attachments: attachments.storagePath, avatars: avatars.storagePath },
-      writablePath: paths.writablePath, detect, remoteRead, report: job,
-      cancelled: () => cancelRequested }).catch(() => { job.state = 'failed'; });
+    launchAudit(mode);
     return { id: job.id, reused: false };
   },
   async getFileStatusAudit() {

@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Lokiša · Go Sepedišwa ga Mafelelo",
   "problem-fix-all": "Lokiša · Ka moka",
   "problem-all-logs": "Ka moka · Direkhoto",
+  "boards-without-admin": "Dipoto · Molaodi wa Boto × 0",
+  "problem-additional-repairs": "Lokiša · Ka moka · Ye mpsha Nomoro ya karata, Kgokagano → Karata, Hlopha, Iša polokelong, Poto. Ditšhiwana → ZIP → Phumula · Malokelelo a tlhahlobo, Ditshwaotshwao, Dintlha tša Sengwalwa, Ditlaleletšo.",
   "problem-confirm-removal": "Netefatša · Phumula · Mašemo a gago · Malokelelo a tlhahlobo / Lokiša · Mešomo-potlana?",
   "last-run": "Go Sepedišwa ga Mafelelo",
   "max-concurrent": "Tše di Sepelago Mmogo tše di Fetago",

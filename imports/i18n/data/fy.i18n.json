@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Reparearje · Lêste Run",
   "problem-fix-all": "Reparearje · Alle",
   "problem-all-logs": "Alle · Lochboeken",
+  "boards-without-admin": "Boerden · Boardadmin × 0",
+  "problem-additional-repairs": "Reparearje · Alle · Nij Kaartnûmer, Keppeling → Kaart, Sortearje, Ferpleats nei Argyf, Boerd. Wezen → ZIP → Wiskje · Kontrôlelisten, Opmerkings, Tekstnotysjes, Taheaksels.",
   "problem-confirm-removal": "Befêstigje · Wiskje · Oanpaste fjilden · Kontrôlelisten / Reparearje · Subtaken?",
   "last-run": "Lêste Run",
   "max-concurrent": "Maks. tagelyk",

@@ -3378,6 +3378,8 @@
   "problem-last-repair": "Repară · Ultima rulare",
   "problem-fix-all": "Repară · Toate",
   "problem-all-logs": "Toate · Jurnale",
+  "boards-without-admin": "Table · Administrator de panou × 0",
+  "problem-additional-repairs": "Repară · Toate · Nou Numărul cardului, Legătură → Card, Sortează, Mută în arhivă, Panou. Orfani → ZIP → Șterge · Liste de verificare, Comentarii, Notițe text, Atașamente.",
   "problem-confirm-removal": "Confirmă · Șterge · Câmpuri personalizate · Liste de verificare / Repară · Subsarcini?",
   "last-run": "Ultima rulare",
   "max-concurrent": "Maxim simultan",

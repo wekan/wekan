@@ -11,6 +11,8 @@ import { assertExportEnabled, refuseDisabledExport } from '/models/lib/importExp
 import { Random } from 'meteor/random';
 import { WebApp } from 'meteor/webapp';
 import { ZipArchive } from 'archiver';
+import { Readable } from 'node:stream';
+const { append } = require('/server/lib/fullBackup');
 import { pipeline } from 'node:stream/promises';
 import { EVENT_STREAMS } from '/models/eventLog';
 import { pageInfo } from '/models/lib/tablePage';
@@ -27,7 +29,7 @@ import { restoreListSwimlanes } from '/server/lib/restoreListSwimlanes';
 import { runBrokenCardRepair } from './repairBrokenCards';
 import { latestHistoryIntegrityScan } from '/server/lib/historyIntegrityScan';
 import { readComplianceChecks } from './complianceChecks';
-import { latestFileStatusAudit } from './fileStatusAudit';
+import { reportFileStatusAudit } from './fileStatusAudit';
 import { instrumentationSnapshot } from './instrumentationReport';
 
 const { reportSteps, filename } = require('/server/lib/problemReports');
@@ -58,7 +60,7 @@ async function generate(job, steps) {
     const upload = bucket().openUploadStreamWithId(_id, job.filename);
     writing = pipeline(archive, upload).catch(error => { storageError = error; });
     const manifest = [];
-    for (const { name, run } of steps) {
+    for (const { name, run, stream } of steps) {
       if (storageError) throw storageError;
       phase = name;
       const owner = await DataHealth.rawCollection().findOne({ _id: 'scan', runningSince: startedAt }, { projection: { _id: 1 } });
@@ -66,20 +68,25 @@ async function generate(job, steps) {
       if (name.startsWith('repair/')) await admin(job.adminId);
       let result;
       let failed = false;
-      try {
-        result = await run();
-        if (name === 'after/data-health') {
-          remaining = result.checks.reduce((sum, check) => sum + check.count, 0);
-        }
-      } catch (error) {
-        // A driver exception can contain actual values, selectors or credentials.
+      function fail(error) {
         result = { state: 'failed', phase, reason: failureReason(error) };
         if (!firstFailure) firstFailure = { phase, reason: result.reason };
         failures++;
         failed = true;
       }
-      archive.append(JSON.stringify(result, null, 2), { name: name + '.json' });
-      manifest.push({ name, failed, reason: failed ? result.reason : undefined });
+      if (stream) {
+        await append(archive, name + '.json', Readable.from(stream(fail)));
+      } else {
+        try {
+          result = await run();
+          if (name === 'after/data-health') {
+            remaining = result.checks.reduce((sum, check) => sum + check.count, 0);
+          }
+        } catch (error) { fail(error); }
+        archive.append(JSON.stringify(result, null, 2), { name: name + '.json' });
+      }
+      manifest.push({ name, failed, state: result?.state, skipped: result?.skipped,
+        reason: failed ? result.reason : undefined });
       await reports().updateOne({ _id }, { $set: { done: manifest.length, failures } });
     }
     archive.append(JSON.stringify({ kind: job.kind, startedAt, finishedAt: new Date(),
@@ -119,7 +126,35 @@ function literal(search) {
   return new RegExp(search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
 }
 
+const missingAdmins = require('/server/lib/missingBoardAdmins');
+const boardType = Match.OneOf('board', 'template', 'templateContainer');
+
 Meteor.methods({
+  async missingBoardAdmins(type, page, search) {
+    check(type, boardType);
+    check(page, validPage);
+    check(search, validSearch);
+    await admin(this.userId);
+    return missingAdmins.boardPage(getRawDb(), type, page, search, pageInfo);
+  },
+  async boardAdminCandidates(search) {
+    check(search, validSearch);
+    await admin(this.userId);
+    return missingAdmins.searchPeople(getRawDb(), search);
+  },
+  async assignMissingBoardAdmin(type, userId, boardId, digest, confirmed) {
+    check(type, boardType);
+    check(userId, String);
+    check(boardId, Match.OneOf(null, String));
+    check(digest, String);
+    check(confirmed, Boolean);
+    const actor = await admin(this.userId);
+    if (!confirmed || !userId || (!boardId && (boardId !== null || !digest))) throw new Meteor.Error('confirmation-required');
+    const args = [type, userId, boardId || 'all', digest];
+    await recordAdminRouteAction(actor, 'assignMissingBoardAdmin', args, this.connection?.clientAddress);
+    return missingAdmins.assign(getRawDb(), type, userId, boardId, digest, () => admin(actor._id));
+  },
+
   async purgeProblemArchives(confirmed) {
     check(confirmed, Boolean);
     const user = await activeUserById(this.userId, 'problemReports');
@@ -226,7 +261,7 @@ Meteor.methods({
         cpu: getCurrentCpu, memory: getCurrentMemory, disks: getCurrentDisks,
         recovery: recoverySources(getRawDb(), 500),
         overview: getProblemsOverview, history: latestHistoryIntegrityScan,
-        compliance: readComplianceChecks, files: latestFileStatusAudit,
+        compliance: readComplianceChecks, files: reportFileStatusAudit,
         instrumentation: instrumentationSnapshot, broken: runBrokenCardRepair, lists: restoreListSwimlanes,
         saveScan: async scan => {
           const saved = await DataHealth.rawCollection().updateOne({ _id: 'scan', runningSince: startedAt },
