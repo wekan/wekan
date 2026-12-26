@@ -37,3 +37,19 @@ test('3D player outlines and front-facing shoes stay aligned while walking', asy
     expect(shoe).toEqual([styles.color, '0px', '0px', '0px', 'rgb(0, 0, 0)', 'solid']);
   }
 });
+
+test('3D avatar images let the room show through while initials retain their colour', async ({ page }) => {
+  await page.setContent(`<div class="room-head"><a class="member">
+    <img class="avatar avatar-image" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='52'%3E%3Ccircle cx='26' cy='26' r='12'/%3E%3C/svg%3E">
+  </a></div>
+  <div class="room-head"><a class="member">
+    <span class="avatar avatar-initials" style="background-color:#1975ce">AL</span>
+  </a></div>`);
+  for (const sheet of ['users/userAvatar', 'boards/roomView']) {
+    await page.addStyleTag({ path: path.resolve(__dirname, '../../../client/components', sheet + '.css') });
+  }
+  await page.locator('img').evaluate(img => img.decode());
+  await expect(page.locator('.room-head .member').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(page.locator('.avatar-image')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(page.locator('.avatar-initials')).toHaveCSS('background-color', 'rgb(25, 117, 206)');
+});

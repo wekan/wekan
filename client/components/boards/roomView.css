@@ -139,7 +139,7 @@ body:has(.room-entry) #content { min-height: 0; }
    without moving the shirt, arms or feet. */
 .room-head { height: 59px; display: grid; place-items: end center; font-size: 52px; line-height: 1; }
 .room-head > :is(.member, .fa) { position: relative; top: 7px; z-index: 1; }
-.room-head .member { width: 52px; height: 52px; margin: 0; border-radius: 50%; background: #fafafa; color: #16344a; }
+.room-head .member { width: 52px; height: 52px; margin: 0; border-radius: 50%; background: transparent; color: #16344a; }
 /* Keep photos and initials centred on the head, independent of the fallback icon line height. */
 .room-head .member .avatar { position: absolute; inset: 0; }
 .room-arms {
