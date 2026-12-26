@@ -321,6 +321,15 @@ still work. Tests cover both languages and the browser navigation.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f4cb1245af">Translate Bookmarks and Manage bookmarks in all languages</a>. Thanks to xet7.</summary>
+
+The Bookmarks menu, All Boards, account settings and help now use the
+same name in each language. The instructions for managing bookmarks
+use the exact command shown in the menu.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.92 2026-12-25 WeKan ® release
