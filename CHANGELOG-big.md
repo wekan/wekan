@@ -341,6 +341,16 @@ Signing out or disabling website bookmarks closes all previews.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7dd866bd8a">Preview videos, maps and shared documents in Bookmarks</a>. Thanks to xet7.</summary>
+
+Open a supported sharing link to see an embedded player or viewer.
+YouTube links keep their start time. The link above the preview and
+the exported bookmark keep the original address. Site permissions
+and sign-in requirements still apply.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.92 2026-12-25 WeKan ® release
