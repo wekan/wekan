@@ -734,3 +734,36 @@ test('3D reload loop stops before mounting, permits one retry and offers ordinar
   await expect(page.locator('.js-minicard').first()).toBeVisible();
   await expect(page.locator('.room-entry')).toHaveCount(0);
 });
+
+test('corridor door colours and images follow each destination board', async ({ boardPage: page, user }) => {
+  const boards = [];
+  const seed = (title, theme) => {
+    const { boardId } = db.seedBoard({ ownerId: user.id, title });
+    boards.push(boardId);
+    db.updateOne('boards', { _id: boardId }, { $set: theme });
+  };
+  try {
+    seed('Light door', { color: 'cleanlight' });
+    seed('Gradient door', { color: 'clearblue' });
+    seed('Custom door', { color: 'belize', customThemeColors: ['#440055'] });
+    seed('Photo door', { color: 'pomegranate', backgroundImageURL: '/android-chrome-192x192.png' });
+    seed('Fallback door', { color: 'nephritis', backgroundImageURL: "bad');color:red;" });
+    await selectBoardView(page, '.js-open-3d-view');
+    await page.locator('.room-exit').click();
+    const door = title => page.locator('.hall-door').filter({ hasText: title });
+    await expect(door('Light door')).toHaveCSS('background-color', 'rgb(190, 190, 190)');
+    await expect(door('Light door').locator('span').first()).toHaveCSS('color', 'rgb(0, 0, 0)');
+    await expect(door('Gradient door')).toHaveCSS('background-image', /linear-gradient/);
+    await expect(door('Custom door')).toHaveCSS('background-color', 'rgb(68, 0, 85)');
+    await expect(door('Custom door')).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect(door('Photo door')).toHaveCSS('background-image', /android-chrome-192x192/);
+    await expect(door('Photo door')).toHaveCSS('background-size', 'cover');
+    const label = door('Photo door').locator('span').first();
+    await expect(label).toHaveCSS('background-color', 'rgb(192, 57, 43)');
+    await expect(label).toHaveCSS('-webkit-text-stroke-color', 'rgb(0, 0, 0)');
+    await expect(door('Fallback door')).toHaveCSS('background-image', 'none');
+    await expect(door('Fallback door')).toHaveCSS('background-color', 'rgb(33, 125, 73)');
+  } finally {
+    db.cleanup({ boardIds: boards });
+  }
+});

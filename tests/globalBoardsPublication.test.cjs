@@ -39,7 +39,7 @@ test('All Boards publishes relationships, not every public board on the instance
 test('the projection retains appearance, access, ordering and sharing fields', () => {
   const fields = block('const BOARD_LIST_FIELDS', "publishComposite('boards'");
   for (const field of [
-    'title', 'slug', 'color', 'backgroundImageURL', 'description', 'type',
+    'title', 'slug', 'color', 'customThemeColors', 'backgroundImageURL', 'description', 'type',
     'permission', 'members', 'orgs', 'teams', 'domains', 'sort',
   ]) assert.match(fields, new RegExp(`\\b${field}: 1`), `${field} is projected`);
 });

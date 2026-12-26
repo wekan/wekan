@@ -496,7 +496,15 @@ body:has(.room-entry) #content { min-height: 0; }
 .room-stage button.hall-door[data-side=right] {
   transform: var(--hall-view) translate3d(435px,0,var(--depth)) rotateY(-90deg);
 }
-.hall-door span:first-child { margin-bottom: 140px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+/* Highlight the door frame without replacing the destination theme. */
+.room-stage button.hall-door[aria-current=true] { border-color: #0c776a; }
+.room-stage button.hall-door:hover { border-color: #74f2d4; }
+.hall-door span:first-child {
+  margin: 0 8px 140px; padding: 6px; border-radius: 6px;
+  background: var(--door-label, transparent); color: inherit;
+  font-weight: bold; -webkit-text-stroke: 2px #000; paint-order: stroke fill;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
 .room-travel-error { position: absolute; top: 12px; left: 12px; padding: 8px; background: #902c29; }
 @media (prefers-reduced-motion: reduce) {
   .room-leaf, .room-exit::before, .room-stage button.hall-door, .in-hall > * { transition: none; }

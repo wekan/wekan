@@ -10,6 +10,10 @@ import { enterRoom, activeWall } from '/client/lib/roomWall';
 import { allowBoardView } from '/client/lib/instanceFeatures';
 import { boardViewMenuEntries } from '/models/lib/boardViewSettings';
 import { notHelperBoardTitle } from '/models/lib/helperBoards';
+import { boardBackgroundStyle } from '/models/lib/boardBackground';
+import { activeAccent, activeFill } from '/models/lib/themeAccents';
+import { isKnownThemeColor, isValidCustomColors } from '/models/lib/themeCategories';
+import { contrastText } from '/models/lib/contrastColor';
 import { building, corridor, step, side, doorway, wallChoices } from '/models/lib/boardRooms';
 import { formatDateForDisplay } from '/client/lib/dateDisplay';
 import { productNameOrDefault } from '/models/lib/productName';
@@ -408,6 +412,19 @@ Template.roomScene.onDestroyed(function () {
   clearTimeout(this.stop);
 });
 
+// Resolve only the nearby doors. Each represents its destination, even
+// when the viewer has a different theme on the currently open board.
+function doorTheme(id) {
+  const b = ReactiveCache.getBoard(id);
+  const color = isKnownThemeColor(b?.color) ? b.color : 'belize';
+  const custom = isValidCustomColors(color, b?.customThemeColors) ? b.customThemeColors : null;
+  const accent = activeAccent(color, custom);
+  const image = boardBackgroundStyle(b?.backgroundImageURL);
+  const fill = image ? accent : activeFill(color, custom);
+  return 'background:' + fill + ' center / cover no-repeat;' + image +
+    'color:' + contrastText(accent) + ';' + (image ? '--door-label:' + accent + ';' : '');
+}
+
 function currentFloor(t) {
   return t.floors.get().find(f => f.id === t.hallFloorId.get()) ||
     t.floors.get().find(f => f.rooms.some(r => r.id === t.boardId));
@@ -472,7 +489,7 @@ Template.roomScene.helpers({
     const { depth } = corridor(rooms.length, row);
     return rooms.slice(first * 2, (row + 3) * 2).map((r, i) => ({
       ...r, _id: r.id, direction: i % 2 ? 'right' : 'left',
-      style: '--depth:' + depth(first + Math.floor(i / 2)) + 'px',
+      style: '--depth:' + depth(first + Math.floor(i / 2)) + 'px;' + doorTheme(r.id),
     }));
   },
   floor() { return currentFloor(instance()); },

@@ -66,6 +66,7 @@ const BOARD_LIST_FIELDS = {
   title: 1,
   slug: 1,
   color: 1,
+  customThemeColors: 1,
   backgroundImageURL: 1,
   description: 1,
   type: 1,
