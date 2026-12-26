@@ -154,6 +154,13 @@ of the fallback icon could push them down over the shirt.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4cbd2eafbe">Close the gap between the avatar and the T-shirt in 3D</a>. Thanks to xet7.</summary>
+
+Both profile photos and initials now meet the shirt collar.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.93 2026-12-26 WeKan ® release
