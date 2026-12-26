@@ -206,6 +206,14 @@ middle of the direction pad to return to the centre of the room.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/34050ccc17">Number 3D elevator floors from the bottom up</a>. Thanks to xet7.</summary>
+
+The bottom row is floor 1 and the next row up is floor 2. Both
+elevators keep the workspace order from All Boards.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.93 2026-12-26 WeKan ® release
