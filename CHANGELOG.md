@@ -8,7 +8,8 @@ make changes there.
 # Upcoming WeKan ® release
 
 Explore boards as **3D rooms** and work on a different
-view on each wall. Take an elevator between workspaces and see other
+view on each wall, including **Chat**. Take an elevator between
+workspaces and see other
 board members in the room. Send a temporary **speech bubble** above
 your avatar.
 

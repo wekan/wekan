@@ -101,7 +101,8 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** Explore boards as **3D rooms** and work on a different
-view on each wall. Take an elevator between workspaces and see other
+view on each wall, including **Chat**. Take an elevator between
+workspaces and see other
 board members in the room. Send a temporary **speech bubble** above
 your avatar.
 
@@ -131,6 +132,17 @@ Type a message and press Enter. Close your bubble to clear it for
 everyone or dismiss another person's message on your screen. A new
 message replaces the previous one. Bubbles expire with the avatar
 and leave no chat history.
+
+</details>
+
+This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/15bf45f695">Keep cards clickable on the Swimlanes wall in 3D</a>. Thanks to xet7.</summary>
+
+A short, visible height grip replaces the transparent strip that could
+intercept clicks across a short swimlane. Wall controls are larger.
+The fourth wall now opens Chat by default and respects saved choices.
 
 </details>
 
