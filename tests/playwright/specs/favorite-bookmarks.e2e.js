@@ -99,6 +99,8 @@ test('search beyond the first window and exchange personal bookmark HTML', async
     await expect(page.locator('.js-bookmark-viewport .favorite-node')).toHaveCount(0);
     await search.clear();
     await expect(viewport).toContainText('Page 0');
+    await viewport.locator('.js-select-bookmark[title="Page 0"]').click();
+    await expect(viewport.locator('.bookmark-open-link')).toHaveAttribute('href', '/test/0');
     await navigateInApp(page, '/allboards/starred');
     const tiles = page.locator('.bookmark-tiles');
     await expect(tiles).toContainText('Page 0');
@@ -162,7 +164,7 @@ test('selected rows support handle-only dragging and folder deletion choices', a
       await Meteor.callAsync('importBookmarks', [
         { folders: ['Parent', 'Child'], title: 'Preview', url: 'https://bookmark.test/' },
         { folders: ['Parent', 'Child', 'Nested'], title: 'Local', url: '/local' },
-        { folders: [], title: 'Outside', url: '/outside' },
+        { folders: [], title: 'Outside', url: '/allboards/starred' },
       ]);
     });
     await navigateInApp(page, '/starred-items');
@@ -171,7 +173,10 @@ test('selected rows support handle-only dragging and folder deletion choices', a
     const dialog = page.locator('.bookmark-delete-dialog');
     const trash = view.locator('.js-remove-folder');
     await expect(trash).toHaveCount(0);
+    const openLink = view.locator('.bookmark-open-link');
+    await expect(openLink).toHaveCount(0);
     await select('Parent');
+    await expect(openLink).toHaveCount(0);
     await expect(trash.locator('.fa-trash')).toBeVisible();
     await trash.click();
     await expect(dialog).toContainText('Parent');
@@ -186,7 +191,10 @@ test('selected rows support handle-only dragging and folder deletion choices', a
     await select('Preview');
     await expect(view.locator('.js-remove-favorite .fa-trash')).toBeVisible();
     await page.route('https://bookmark.test/**', route => route.fulfill({ contentType: 'text/html', body: 'Preview' }));
-    await view.locator('.js-open-favorite-url').click();
+    await expect(openLink.locator('.fa-link')).toBeVisible();
+    const remove = await view.locator('.js-remove-favorite').boundingBox();
+    expect((await openLink.boundingBox()).x - remove.x - remove.width).toBeGreaterThanOrEqual(24);
+    await openLink.click();
     const info = page.locator('.favorite-website-info');
     await expect(info.locator('.favorite-embedding-note')).toContainText('allows embedding');
     const link = await info.locator('a').boundingBox();
@@ -210,7 +218,11 @@ test('selected rows support handle-only dragging and folder deletion choices', a
     await dialog.locator('.js-delete-bookmark-tree').click();
     await expect(view).not.toContainText('Child');
     await expect(view.locator('.js-select-bookmark')).toHaveText('Outside');
-    expect(db.find('userBookmarks', { userId: adminUser.id }).map(item => item.url)).toEqual(['/outside']);
+    expect(db.find('userBookmarks', { userId: adminUser.id }).map(item => item.url)).toEqual(['/allboards/starred']);
+    await select('Outside');
+    await openLink.click();
+    await expect(page).toHaveURL(/\/allboards\/starred$/);
+    await expect(page.locator('.bookmark-tiles')).toContainText('Outside');
   } finally {
     db.updateOne('settings', { _id: setting._id }, setting.favoritesCustomUrlEnabled === undefined
       ? { $unset: { favoritesCustomUrlEnabled: '' } }

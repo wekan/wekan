@@ -74,7 +74,12 @@ template(name="pageStarWindow")
           button.js-select-bookmark(type="button" aria-pressed="{{selected}}" title=title)= title
           if selected
             +removeFavoriteButton(kind="page" value=url title=title)
+            +openStarredPageLink
     div(style="height:{{bottomSpace}}px")
 
 template(name="starredBookmarkSearch")
   input.js-table-page-search(type="search" value=search placeholder="{{_ 'search'}}" aria-label="{{_ 'search'}}" title="{{_ 'search-example'}}" maxlength="200")
+
+template(name="openStarredPageLink")
+  a.bookmark-open-link(href=url title="{{_ 'open'}} {{title}}" aria-label="{{_ 'open'}} {{title}}" draggable="false")
+    i.fa.fa-link(aria-hidden="true")
