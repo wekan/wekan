@@ -224,6 +224,16 @@ enabled. Tests check the row order and confirmation before removal.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/345bb6b066">Delete all personal bookmarks from Starred Items after confirmation</a>. Thanks to xet7.</summary>
+
+Delete all appears at the right of the bookmark tools. It clears the
+member's own page bookmarks, custom URLs and folders across all search
+results. Other starred items stay in place. Tests cover confirmation,
+cancellation, the feature switch and the owner restriction.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.92 2026-12-25 WeKan ® release
