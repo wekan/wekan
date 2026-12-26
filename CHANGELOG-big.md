@@ -366,6 +366,17 @@ and sign-in requirements still apply.
 
 </details>
 
+This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/415d65592b">Let the release audit recognize bookmark and map URLs</a>. Thanks to xet7.</summary>
+
+The source check accepts the reviewed preview links, map service URLs,
+GPX namespace and MapLibre funding link in their respective files.
+It still flags changed URLs and unexpected uses in other files.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.92 2026-12-25 WeKan ® release
