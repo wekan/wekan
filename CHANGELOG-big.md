@@ -105,7 +105,7 @@ floor with black outlines and shoes that match their shirts. Walking
 down a corridor now brings the entire scene closer with each step.
 Doors show the colours or background images of the boards behind them.
 
-This release improves player visibility and walking in 3D:
+This release improves the 3D board view:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/08667f5785">Recognise boards by their 3D corridor doors</a>. Thanks to xet7 !</summary>
