@@ -179,6 +179,14 @@ workspace. Selecting a board on another floor now opens that room.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0ef40e1337">Remove board names from the 3D navigation bar</a>. Thanks to xet7.</summary>
+
+Click the workspace name in the bottom bar or open either elevator
+to choose a board.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.93 2026-12-26 WeKan ® release
