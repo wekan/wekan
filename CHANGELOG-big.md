@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.97 2026-12-26 WeKan ® release
 
 **In short:** **History** now checks current permission to move a card
 back to another board. The **3D board view** uses one WeKan instance for all

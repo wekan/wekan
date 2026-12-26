@@ -5,14 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.97 2026-12-26 WeKan ® release
 
 **History** now checks current permission to move a card
 back to another board. The **3D board view** uses one WeKan instance for all
 four walls. The controls fit the visible window on phones and tablets.
 After an interrupted start, you can retry or choose another board view.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.97](CHANGELOG-big.md#v1397-2026-12-26-wekan--release)
 
 # v13.96 2026-12-26 WeKan ® release
 
@@ -53,13 +53,3 @@ through bookmarks, and internal page bookmarks load without the
 50-page limit.
 
 [All changes in v13.93](CHANGELOG-big.md#v1393-2026-12-26-wekan--release)
-
-# v13.92 2026-12-25 WeKan ® release
-
-**Currency custom fields** once again save whole and
-fractional amounts. WeKan now packages **Intel Mac installers** on Apple Silicon
-to avoid disk eject timeouts. Release recovery can also reconnect to a
-single cancelled **Launchpad** snap build. Finnish documentation now
-covers browser compatibility, account security and accessibility.
-
-[All changes in v13.92](CHANGELOG-big.md#v1392-2026-12-25-wekan--release)
