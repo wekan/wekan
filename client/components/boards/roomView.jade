@@ -63,12 +63,12 @@ template(name="roomScene")
                   i.fa.fa-sign-out
                   span.room-handle
         if inHall
-          .hall-side.left(style="{{hallWindowStyle 0}}" aria-hidden="true")
+          .hall-side.left(aria-hidden="true")
             .hall-window.front
               +hallWindowContents
             .hall-window.rear
               +hallWindowContents
-          .hall-side.right(style="{{hallWindowStyle 1}}" aria-hidden="true")
+          .hall-side.right(aria-hidden="true")
             .hall-window.front
               +hallWindowContents
             .hall-window.rear

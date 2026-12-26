@@ -20,6 +20,24 @@ function doorway(p) {
   return dx * p.x + dz * p.z >= 340 && across >= 340 ? 'right' : null;
 }
 
+// Centre the corridor between the first and last door pairs. Both
+// perspective layers use this same origin, including when walking backwards.
+function corridor(count, row) {
+  const spacing = 500;
+  const last = Math.max(0, Math.ceil(count / 2) - 1);
+  const middle = last * spacing / 2;
+  const half = 1600 + middle;
+  const depth = index => middle - index * spacing;
+  return {
+    depth,
+    style: '--hall-half:' + half + 'px;--hall-offset:' + -depth(row) +
+      'px;--unpaired:' + (last && count % 2 ? spacing : 0) + 'px',
+    // Project the outer edge of the window tables onto the side view.
+    // Cap the zoom-out so doors remain usable in long corridors.
+    sideWidth: 1680 + 690 * Math.min(2, Math.max(row, last - row)),
+  };
+}
+
 function building(profile, boards, remaining) {
   const floors = [];
   const byId = new Map();
@@ -57,4 +75,4 @@ function wallChoices(views, saved = []) {
     return { index, view, options: options.map(o => ({ ...o, selected: o.view === view })) };
   });
 }
-module.exports = { step, side, doorway, building, wallChoices, LIMIT };
+module.exports = { corridor, step, side, doorway, building, wallChoices, LIMIT };

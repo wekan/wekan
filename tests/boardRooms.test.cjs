@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { building, step, side, doorway, wallChoices, LIMIT } = require('../models/lib/boardRooms');
+const { building, corridor, step, side, doorway, wallChoices, LIMIT } = require('../models/lib/boardRooms');
 
 test('workspace tree order, including empty floors, orphan assignments and remaining boards', () => {
   const floors = building({
@@ -152,6 +152,23 @@ test('all locales include the 3D recovery message and retry button with matching
     for (const key of ['room-load-failed', 'room-retry']) {
       assert.ok(locale[key]?.includes('3D'), file + ' ' + key);
       assert.deepEqual(tokens(locale[key]), tokens(english[key]), file + ' ' + key);
+    }
+  }
+});
+
+test('corridor door positions are fixed as the camera travels through long and unpaired floors', () => {
+  for (const count of [0, 1, 2, 3, 5, 10, 201]) {
+    const last = Math.max(0, Math.ceil(count / 2) - 1);
+    const start = corridor(count, 0);
+    for (let row = 0; row <= last; row++) {
+      const hall = corridor(count, row);
+      const half = 1600 + last * 250;
+      assert.ok(hall.style.includes('--hall-half:' + half + 'px'));
+      assert.ok(hall.style.includes('--hall-offset:' + -start.depth(row) + 'px'));
+      assert.equal(hall.depth(0), start.depth(0));
+      assert.equal(hall.depth(last), start.depth(last));
+      assert.equal(half + hall.depth(row), 1600 + (last - row) * 500);
+      assert.equal(half - hall.depth(row), 1600 + row * 500);
     }
   }
 });

@@ -601,16 +601,28 @@ test('corridor doors respond to distance and entering a board leaves space for a
     await expect(world).toHaveClass(/in-hall/);
     await page.keyboard.press('ArrowRight');
     await expect(world).toHaveAttribute('style', /rotateY\(0deg\)/);
+    const positions = () => page.locator('.room-stage').evaluate(stage => {
+      const depth = selector => {
+        const transform = getComputedStyle(stage.querySelector(selector)).transform;
+        return new DOMMatrixReadOnly(transform).m43;
+      };
+      return ['.room-ground', '.room-ceiling', '.hall-side.left', '.hall-side.right',
+        '.hall-end[data-end=front]', '.hall-end[data-end=rear]', '.hall-door', '.room-person'].map(depth);
+    });
+    await expect.poll(positions).toEqual([-500, -500, -500, -500, -2600, 1600, 0, 0]);
+    const frontLift = world.locator('.hall-end[data-end=front]');
+    const before = await frontLift.boundingBox();
     await walk(1);
-    await expect(page.locator('.hall-door').nth(2)).toHaveAttribute('style', /--depth:0px/);
-    expect(await windowWidth('left')).toBeGreaterThan(leftWidth);
+    await expect.poll(positions).toEqual([0, 0, 0, 0, -2100, 2100, 500, 0]);
+    expect((await frontLift.boundingBox()).width).toBeGreaterThan(before.width);
+    expect(await windowWidth('left')).toBe(leftWidth);
     await turn('Right');
     await checkLeftWindow();
     await turn('Right');
     await expect(world).toHaveAttribute('style', /rotateY\(180deg\)/);
     await checkLeftWindow();
     await walk(1);
-    await expect(page.locator('.hall-door').first()).toHaveAttribute('style', /--depth:0px/);
+    await expect(world).toHaveAttribute('style', /--hall-offset:-500px/);
     await expect(world).toHaveClass(/in-hall/);
     await expect(page).toHaveURL(new RegExp(board.boardId));
     await turn('Left');
@@ -619,8 +631,11 @@ test('corridor doors respond to distance and entering a board leaves space for a
       nodes.findIndex(node => node.textContent.includes('Destination')));
     await walk(Math.floor(row / 2));
     await turn(row % 2 ? 'Right' : 'Left');
-    await expect(destination).toHaveAttribute('style', /--depth:0px/);
-    await destination.click({ trial: true, position: { x: 90, y: 120 } });
+    await expect.poll(() => destination.evaluate(el => {
+      const offset = getComputedStyle(el).getPropertyValue('--hall-offset');
+      return parseFloat(el.style.getPropertyValue('--depth')) + parseFloat(offset);
+    })).toBe(0);
+    await destination.click({ trial: true });
     await walk(1);
     await expect(world).toHaveClass(/in-hall/);
     await expect(page).toHaveURL(new RegExp(board.boardId));
@@ -651,10 +666,9 @@ test('flower pots stay in view when facing either corridor door', async ({ board
       // bounding box is fully on screen.
       await expect(plants).toHaveCSS('transform', 'none');
       await plants.evaluate(img => img.decode());
-      await plants.evaluate(async img => {
-        const wall = img.closest('.hall-side');
-        await Promise.all(wall.getAnimations().map(animation => animation.finished));
-      });
+      // Two quick turns can replace a running transition.
+      await expect.poll(() => plants.evaluate(img =>
+        img.closest('.hall-side').getAnimations().length)).toBe(0);
       const stage = await page.locator('.room-stage').boundingBox();
       const box = await plants.boundingBox();
       expect(box.x).toBeGreaterThan(stage.x + stage.width / 2);
