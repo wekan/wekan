@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "حذف المجلد وجميع محتوياته",
   "favorite-url-example": "حاسوب خدمة شبكة WeKan مستضاف ذاتيا",
   "favorites-custom-url-setting": "المميزة بنجمة – عنوان URL مخصص (حاسوب خدمة شبكة WeKan مستضاف ذاتيا)",
-  "favorites-custom-url-desc": "ملف شخصي → حفظ (اسم, عنوان URL مخصص · HTTP/HTTPS) · معاينة (🔒) · الصفحات المميزة → تعديل · اسحب للتحريك (المجلد / المجلد) · استيراد الإشارات المرجعية / تصدير الإشارات المرجعية (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "ملف شخصي → حفظ (اسم, عنوان URL مخصص · HTTP/HTTPS) · مفتوح (↗ JavaScript) · الصفحات المميزة → تعديل · اسحب للتحريك (المجلد / المجلد) · استيراد الإشارات المرجعية / تصدير الإشارات المرجعية (Firefox, Chrome, HTML)",
   "unstar-item": "إلغاء التمييز",
   "starred-swimlanes": "المسارات المميزة بنجمة",
   "starred-lists": "القوائم المميزة بنجمة",

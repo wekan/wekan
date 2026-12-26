@@ -93,7 +93,18 @@ test('search beyond the first window and exchange personal bookmark HTML', async
     const menuSearch = menu.locator('.js-table-page-search');
     await menuSearch.fill('test.example');
     await menuSearch.press('Enter');
-    await expect(menu.locator('.js-open-favorite-url')).toHaveText('Remote');
+    const remote = menu.locator('.js-open-favorite-url');
+    await expect(remote).toHaveText('Remote');
+    await page.context().route('https://test.example/**', route => route.fulfill({
+      contentType: 'text/html', body: '<title>Remote</title>',
+    }));
+    const [opened] = await Promise.all([page.context().waitForEvent('page'), remote.click()]);
+    try {
+      await expect(opened).toHaveTitle('Remote');
+      expect(await opened.evaluate(() => window.opener === null)).toBe(true);
+    } finally {
+      await opened.close();
+    }
     await menu.locator('.js-close-pop-over').click();
     await search.fill('remote');
     await search.press('Enter');
@@ -207,13 +218,33 @@ test('selected rows support handle-only dragging and folder deletion choices', a
     await expect(view).not.toContainText('Parent');
     await expect(view.locator('.js-select-bookmark').first()).toHaveText('Child');
     await view.locator('.js-toggle-bookmark-folder').first().click();
-    await page.route('https://bookmark.test/**', route => route.fulfill({ contentType: 'text/html', body: 'Preview' }));
+    const context = page.context();
+    await context.route('https://bookmark.test/**', route => route.fulfill({
+      contentType: 'text/html',
+      headers: { 'X-Frame-Options': 'DENY' },
+      body: `<body><script>
+        document.body.textContent = document.cookie.includes('session=active') ? 'Returning' : 'First';
+        document.cookie = 'session=active; Secure; SameSite=Lax';
+      </script></body>`,
+    }));
+    const checkPopup = async (target, text) => {
+      const [site] = await Promise.all([context.waitForEvent('page'), target.click()]);
+      try {
+        await expect(site).toHaveURL('https://bookmark.test/');
+        await expect(site.locator('body')).toHaveText(text);
+        expect(await site.evaluate(() => ({
+          detached: window.opener === null && window.parent === window,
+          referrer: document.referrer,
+        }))).toEqual({ detached: true, referrer: '' });
+        await expect(page).toHaveURL(/\/starred-items$/);
+      } finally {
+        await site.close();
+      }
+    };
     const unselectedLink = view.locator('.bookmark-selectable:not(.is-selected) > .js-open-favorite-url');
     await expect(unselectedLink.locator('.fa-link')).toBeVisible();
     await expect(view.locator('.fa-server')).toHaveCount(0);
-    await unselectedLink.click();
-    await expect(page.locator('.favorite-website-info')).toBeVisible();
-    await page.locator('.js-close-pop-over:visible').last().click();
+    await checkPopup(unselectedLink, 'First');
     await select('Preview');
     await expect(view.locator('.js-remove-favorite .fa-trash')).toBeVisible();
     await expect(openLink.locator('.fa-link')).toBeVisible();
@@ -222,13 +253,7 @@ test('selected rows support handle-only dragging and folder deletion choices', a
     const icon = await openLink.boundingBox();
     const grip = await view.locator('.favorite-link-handle').boundingBox();
     expect(icon.x + icon.width).toBeLessThanOrEqual(grip.x);
-    await openLink.click();
-    const info = page.locator('.favorite-website-info');
-    await expect(info.locator('.favorite-embedding-note')).toContainText('allows embedding');
-    const link = await info.locator('a').boundingBox();
-    const note = await info.locator('.favorite-embedding-note').boundingBox();
-    expect(note.x).toBeGreaterThan(link.x);
-    await page.locator('.js-close-pop-over:visible').last().click();
+    await checkPopup(openLink, 'Returning');
     const preview = view.locator('.js-select-bookmark[title="Preview"]');
     const nested = view.locator('.js-select-bookmark[title="Nested"]');
     const lookup = name => db.findOne('userBookmarks', { userId: adminUser.id, name });

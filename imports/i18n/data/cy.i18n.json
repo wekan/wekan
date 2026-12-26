@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Dileu popeth (Ffolder + Cynnwys)",
   "favorite-url-example": "Gweinydd WeKan hunan-westeiedig",
   "favorites-custom-url-setting": "Serennog – URL personol (Gweinydd WeKan hunan-westeiedig)",
-  "favorites-custom-url-desc": "Proffil → Arbed (Enw, URL personol · HTTP/HTTPS) · Rhagolwg (🔒) · Tudalennau â seren → Golygu · Llusgwch i symud (Ffolder / Ffolder) · Mewnforio Nodau tudalen / Allforio Nodau tudalen (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Proffil → Arbed (Enw, URL personol · HTTP/HTTPS) · Agor (↗ JavaScript) · Tudalennau â seren → Golygu · Llusgwch i symud (Ffolder / Ffolder) · Mewnforio Nodau tudalen / Allforio Nodau tudalen (Firefox, Chrome, HTML)",
   "unstar-item": "Dad-serennu",
   "starred-swimlanes": "Lonydd Nofio wedi eu Serennu",
   "starred-lists": "Rhestrau wedi eu Serennu",

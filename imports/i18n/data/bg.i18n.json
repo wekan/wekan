@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Изтрий всичко (Папка + Съдържание)",
   "favorite-url-example": "Самостоятелно хостиране на WeKan Server",
   "favorites-custom-url-setting": "Истакнути – Персонализиран URL (Самостоятелно хостиране на WeKan Server)",
-  "favorites-custom-url-desc": "Профил → Запази (Име, Персонализиран URL · HTTP/HTTPS) · Преглед (🔒) · Отбелязани страници → Промени · Плъзнете, за да преместите (Папка / Папка) · Импорт Отметки / Експортиране Отметки (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Профил → Запази (Име, Персонализиран URL · HTTP/HTTPS) · Отворен (↗ JavaScript) · Отбелязани страници → Промени · Плъзнете, за да преместите (Папка / Папка) · Импорт Отметки / Експортиране Отметки (Firefox, Chrome, HTML)",
   "unstar-item": "Премахване на звезда",
   "starred-swimlanes": "Отбелязани пътеки",
   "starred-lists": "Отбелязани списъци",

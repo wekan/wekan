@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "حذف الكل (الدوسي + المحتويات)",
   "favorite-url-example": "خادم WeKan المستضاف ذاتياً",
   "favorites-custom-url-setting": "المميزة بنجمة – رابط مخصص (خادم WeKan المستضاف ذاتياً)",
-  "favorites-custom-url-desc": "ملف شخصي → حفظ (اسم, رابط مخصص · HTTP/HTTPS) · معاينة (🔒) · الصفحات المميزة → تعديل · جرّ باش تحرّك (الدوسي / الدوسي) · استورد العلامات المرجعية / تصدير العلامات المرجعية (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "ملف شخصي → حفظ (اسم, رابط مخصص · HTTP/HTTPS) · مفتوح (↗ JavaScript) · الصفحات المميزة → تعديل · جرّ باش تحرّك (الدوسي / الدوسي) · استورد العلامات المرجعية / تصدير العلامات المرجعية (Firefox, Chrome, HTML)",
   "unstar-item": "حيد النجمة",
   "starred-swimlanes": "المسارات لي فيهم نجمة",
   "starred-lists": "اللوايح لي فيهم نجمة",

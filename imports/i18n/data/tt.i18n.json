@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Барысын да бетерү (Папка + Мазмунга)",
   "favorite-url-example": "үз-үзен тоташтыручы WeKan серверы",
   "favorites-custom-url-setting": "Йолдызлы – Үз URL-ың (үз-үзен тоташтыручы WeKan серверы)",
-  "favorites-custom-url-desc": "Профиль → Саклау (Исем, Үз URL-ың · HTTP/HTTPS) · Алдан карау (🔒) · Йолдызлы битләр → Үзгәртү · Күчерү өчен тартыгыз (Папка / Папка) · кыстыргычлар Импортлау / кыстыргычлар Экспортлау (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Профиль → Саклау (Исем, Үз URL-ың · HTTP/HTTPS) · ачык (↗ JavaScript) · Йолдызлы битләр → Үзгәртү · Күчерү өчен тартыгыз (Папка / Папка) · кыстыргычлар Импортлау / кыстыргычлар Экспортлау (Firefox, Chrome, HTML)",
   "unstar-item": "Йолдызны ал",
   "starred-swimlanes": "Йолдызлы йөзү юллары",
   "starred-lists": "Йолдызлы исемлекләр",

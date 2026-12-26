@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Hapus semua (Direktori + Kandungan)",
   "favorite-url-example": "Pelayan WeKan sendiri-dihost",
   "favorites-custom-url-setting": "Bertanda – URL tersuai (Pelayan WeKan sendiri-dihost)",
-  "favorites-custom-url-desc": "Profail → Simpan (Nama, URL tersuai · HTTP/HTTPS) · Semakan (🔒) · Halaman berbintang → Ubah Suai · Seret untuk alih (Direktori / Direktori) · Import data penanda buku / Eksport penanda buku (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profail → Simpan (Nama, URL tersuai · HTTP/HTTPS) · Dibuka (↗ JavaScript) · Halaman berbintang → Ubah Suai · Seret untuk alih (Direktori / Direktori) · Import data penanda buku / Eksport penanda buku (Firefox, Chrome, HTML)",
   "unstar-item": "Nyahbintang",
   "starred-swimlanes": "Swimlane Berbintang",
   "starred-lists": "Senarai Berbintang",

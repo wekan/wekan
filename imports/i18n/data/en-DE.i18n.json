@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Delete the folder and everything inside it",
   "favorite-url-example": "Self-Hosted kanban",
   "favorites-custom-url-setting": "Favorites Custom URL, like Self-Hosted kanban",
-  "favorites-custom-url-desc": "Each user can save HTTP and HTTPS links in their profile and preview sites in movable, resizable popups with scripts blocked. In Starred Items they can edit links, drag bookmarks into nested folders, and import or export Firefox and Chrome bookmarks as HTML. Site-wide import and export restrictions still apply.",
+  "favorites-custom-url-desc": "Each user can save HTTP and HTTPS links in their profile and open sites in separate browser windows. Sites can run JavaScript and use their own sign-in cookies. They get no reference to the WeKan window. In Starred Items they can edit links, drag bookmarks into nested folders, and import or export Firefox and Chrome bookmarks as HTML. Site-wide import and export restrictions still apply.",
   "unstar-item": "Unstar",
   "starred-swimlanes": "Starred Swimlanes",
   "starred-lists": "Starred Lists",

@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Eyða öllu (Mappa + Innihald)",
   "favorite-url-example": "sjálfstætt hýst WeKan miðlari",
   "favorites-custom-url-setting": "Stjörnumerkt – Sérsniðin vefslóð (sjálfstætt hýst WeKan miðlari)",
-  "favorites-custom-url-desc": "Notandasnið → Vista (Nafn, Sérsniðin vefslóð · HTTP/HTTPS) · Forskoðun (🔒) · Stjörnumerktar síður → Breyta · Dragðu til að færa (Mappa / Mappa) · Flytja inn bókamerki / Flytja út bókamerki (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Notandasnið → Vista (Nafn, Sérsniðin vefslóð · HTTP/HTTPS) · Opið (↗ JavaScript) · Stjörnumerktar síður → Breyta · Dragðu til að færa (Mappa / Mappa) · Flytja inn bókamerki / Flytja út bókamerki (Firefox, Chrome, HTML)",
   "unstar-item": "Fjarlægja stjörnu",
   "starred-swimlanes": "Stjörnumerktar rásir",
   "starred-lists": "Stjörnumerktir listar",

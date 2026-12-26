@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "حذف همه (پوشه + محتوا)",
   "favorite-url-example": "کارساز WeKan خودمیزبان",
   "favorites-custom-url-setting": "ستاره‌دار – نشانی سفارشی (کارساز WeKan خودمیزبان)",
-  "favorites-custom-url-desc": "حساب کاربری → ذخیره (نام, نشانی سفارشی · HTTP/HTTPS) · پیش‌نمایش (🔒) · صفحه‌های ستاره‌دار → ویرایش · برای جابه‌جایی بکشید (پوشه / پوشه) · نشانک‌ها وارد کردن / نشانک‌ها برون‌بری (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "حساب کاربری → ذخیره (نام, نشانی سفارشی · HTTP/HTTPS) · مفتوح (↗ JavaScript) · صفحه‌های ستاره‌دار → ویرایش · برای جابه‌جایی بکشید (پوشه / پوشه) · نشانک‌ها وارد کردن / نشانک‌ها برون‌بری (Firefox, Chrome, HTML)",
   "unstar-item": "حذف ستاره",
   "starred-swimlanes": "مسیرهای ستاره‌دار",
   "starred-lists": "لیست‌های ستاره‌دار",

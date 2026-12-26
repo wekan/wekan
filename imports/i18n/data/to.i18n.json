@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Tāmateʻi kotoa (Kato + Contents)",
   "favorite-url-example": "WeKan Server",
   "favorites-custom-url-setting": "Fakafetuʻuʻi – Ko hoʻo URL (WeKan Server)",
-  "favorites-custom-url-desc": "Fakamatala fakatāutaha → Tauhi (Hingoa, Ko hoʻo URL · HTTP/HTTPS) · Vakai tomuʻa (🔒) · Ngaahi peesi manako → Fakatonutonu · Toho ke hiki (Kato / Kato) · ʻOmi ki loto Ngaahi peesi manako / ʻAve Ngaahi peesi manako (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Fakamatala fakatāutaha → Tauhi (Hingoa, Ko hoʻo URL · HTTP/HTTPS) · Ava (↗ JavaScript) · Ngaahi peesi manako → Fakatonutonu · Toho ke hiki (Kato / Kato) · ʻOmi ki loto Ngaahi peesi manako / ʻAve Ngaahi peesi manako (Firefox, Chrome, HTML)",
   "unstar-item": "Toʻo e fetuʻu",
   "starred-swimlanes": "Ngaahi laini kaukau kuo faʻu fetuʻu",
   "starred-lists": "Ngaahi lisi kuo faʻu fetuʻu",

@@ -12,10 +12,11 @@ import { registerBookmarkWindow } from '/client/lib/bookmarkWindow';
 function openFavoriteUrl(event) {
   event.preventDefault();
   if (!favoriteUrlsEnabled()) return;
-  Popup.open('favoriteWebsite', { titleKey: 'favorite-custom-url', dataContext: this })(event);
+  const site = favoriteUrl(this.title, this.url);
+  if (!site) return;
+  // Open synchronously during the click. No frame, opener or referrer.
+  window.open(site.url, '_blank', 'popup,noopener,noreferrer,width=900,height=680,resizable=yes,scrollbars=yes');
 }
-
-Template.favoriteWebsitePopup.helpers({ favoriteUrlsEnabled });
 
 Template.favoriteBookmarkTools.onCreated(function () {
   this.bookmarkBusy = new ReactiveVar(false);

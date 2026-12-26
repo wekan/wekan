@@ -12,17 +12,6 @@ template(name="favoriteUrlForm")
       input(type="url" name="address" placeholder="https://kanban.example.org" required maxlength="2048" dir="ltr")
     button.primary(type="submit") {{_ 'save'}}
 
-template(name="favoriteWebsitePopup")
-  if favoriteUrlsEnabled
-    .favorite-website-info
-      a.favorite-external(href=url target="_blank" rel="noopener noreferrer" title=url)
-        i.fa.fa-external-link
-        |  {{title}} ({{url}})
-      span.favorite-embedding-note {{_ 'favorite-embedding-note'}}
-    //- Scripts can post messages even from an opaque origin. Keep the
-      preview fully sandboxed and use the isolated tab above for web apps.
-    iframe.favorite-website(sandbox="" credentialless="" referrerpolicy="no-referrer" title=title src=url)
-
 template(name="bookmarkViewport")
   if hasRows
     .pop-over-list-title {{_ 'starred-pages'}}
@@ -40,7 +29,7 @@ template(name="bookmarkViewport")
               i.fa.fa-folder
               |  {{name}}
           else if external
-            a.js-open-favorite-url(href=url title=url)
+            a.js-open-favorite-url(href=url target="_blank" rel="noopener noreferrer" title=url)
               i.fa.fa-server
               |  {{title}}
           else
@@ -99,7 +88,7 @@ template(name="favoriteLinkRow")
         a.js-toggle-bookmark-folder(href="#" draggable="false" aria-expanded="{{#if expanded}}true{{else}}false{{/if}}" aria-label=name title=name)
           i.fa(class="{{#if expanded}}fa-folder-open{{else}}fa-folder{{/if}}")
       else if external
-        a.js-open-favorite-url(href=url title=url aria-label="{{_ 'open'}} {{title}}" draggable="false")
+        a.js-open-favorite-url(href=url target="_blank" rel="noopener noreferrer" title=url aria-label="{{_ 'open'}} {{title}}" draggable="false")
           i.fa.fa-link(aria-hidden="true")
       else
         +openStarredPageLink

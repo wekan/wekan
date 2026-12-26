@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Odstrániť všetko (Priečinok + Obsah)",
   "favorite-url-example": "Vlastný server WeKan",
   "favorites-custom-url-setting": "S hviezdičkou – Vlastná URL (Vlastný server WeKan)",
-  "favorites-custom-url-desc": "Profil → Uložiť (Meno, Vlastná URL · HTTP/HTTPS) · Náhľad (🔒) · Stránky s hviezdičkou → Upraviť · Presuňte potiahnutím (Priečinok / Priečinok) · Importuj záložky / Exportovať záložky (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profil → Uložiť (Meno, Vlastná URL · HTTP/HTTPS) · Otvorené (↗ JavaScript) · Stránky s hviezdičkou → Upraviť · Presuňte potiahnutím (Priečinok / Priečinok) · Importuj záložky / Exportovať záložky (Firefox, Chrome, HTML)",
   "unstar-item": "Zrušiť hviezdičku",
   "starred-swimlanes": "Obľúbené dráhy",
   "starred-lists": "Obľúbené zoznamy",

@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "ลบทั้งหมด (โฟลเดอร์ + เนื้อหา)",
   "favorite-url-example": "เซิร์ฟเวอร์ WeKan ที่โฮสต์เอง",
   "favorites-custom-url-setting": "ติดดาว – URL ที่กำหนดเอง (เซิร์ฟเวอร์ WeKan ที่โฮสต์เอง)",
-  "favorites-custom-url-desc": "โปรไฟล์ → บันทึก (ชื่อ, URL ที่กำหนดเอง · HTTP/HTTPS) · ตัวอย่าง (🔒) · หน้าที่ติดดาว → แก้ไข · ลากเพื่อย้าย (โฟลเดอร์ / โฟลเดอร์) · นำเข้า บุ๊กมาร์ก / ส่งออก บุ๊กมาร์ก (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "โปรไฟล์ → บันทึก (ชื่อ, URL ที่กำหนดเอง · HTTP/HTTPS) · เปิด (↗ JavaScript) · หน้าที่ติดดาว → แก้ไข · ลากเพื่อย้าย (โฟลเดอร์ / โฟลเดอร์) · นำเข้า บุ๊กมาร์ก / ส่งออก บุ๊กมาร์ก (Firefox, Chrome, HTML)",
   "unstar-item": "ยกเลิกติดดาว",
   "starred-swimlanes": "เลนว่ายน้ำที่ติดดาว",
   "starred-lists": "รายการที่ติดดาว",

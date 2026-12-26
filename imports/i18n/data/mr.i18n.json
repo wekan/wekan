@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "सर्व हटवा (फोल्डर + अनुक्रमणिका)",
   "favorite-url-example": "स्वयं- यजमान WeKan सर्वर",
   "favorites-custom-url-setting": "तारांकित – स्वतःचा URL (स्वयं- यजमान WeKan सर्वर)",
-  "favorites-custom-url-desc": "प्रोफाइल → जतन करा (नाव, स्वतःचा URL · HTTP/HTTPS) · पूर्वावलोकन (🔒) · तारांकित पृष्ठे → संपादित करा · हलवण्यासाठी ओढा (फोल्डर / फोल्डर) · बुकमार्क आयात / बुकमार्क निर्यात करा (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "प्रोफाइल → जतन करा (नाव, स्वतःचा URL · HTTP/HTTPS) · उघडे (↗ JavaScript) · तारांकित पृष्ठे → संपादित करा · हलवण्यासाठी ओढा (फोल्डर / फोल्डर) · बुकमार्क आयात / बुकमार्क निर्यात करा (Firefox, Chrome, HTML)",
   "unstar-item": "तारांकन काढा",
   "starred-swimlanes": "तारांकित स्विमलेन",
   "starred-lists": "तारांकित याद्या",

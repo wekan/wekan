@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "सभ मेटाईं (फोल्डर + विषयवस्तु)",
   "favorite-url-example": "स्व-होस्ट WeKan सर्वर",
   "favorites-custom-url-setting": "तारांकित – आपन URL (स्व-होस्ट WeKan सर्वर)",
-  "favorites-custom-url-desc": "प्रोफाइल → सहेजीं (नाम, आपन URL · HTTP/HTTPS) · झलक (🔒) · पसंदीदा पन्ना → बदलीं · खिसकावे खातिर खींचीं (फोल्डर / फोल्डर) · आयात पसंदीदा पन्ना / निर्यात करीं पसंदीदा पन्ना (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "प्रोफाइल → सहेजीं (नाम, आपन URL · HTTP/HTTPS) · खुलल (↗ JavaScript) · पसंदीदा पन्ना → बदलीं · खिसकावे खातिर खींचीं (फोल्डर / फोल्डर) · आयात पसंदीदा पन्ना / निर्यात करीं पसंदीदा पन्ना (Firefox, Chrome, HTML)",
   "unstar-item": "स्टार हटाईं",
   "starred-swimlanes": "स्टार कइल स्विमलेन",
   "starred-lists": "स्टार कइल सूची",

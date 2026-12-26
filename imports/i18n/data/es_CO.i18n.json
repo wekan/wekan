@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Eliminar la carpeta y todo su contenido",
   "favorite-url-example": "Servidor WeKan auto-hospedado",
   "favorites-custom-url-setting": "Destacados – URL personalizada (Servidor WeKan auto-hospedado)",
-  "favorites-custom-url-desc": "Perfil → Guardar (Nombre, URL personalizada · HTTP/HTTPS) · Previsualizar (🔒) · Páginas destacadas → Editar · Arrastrar para mover (Carpeta / Carpeta) · Importar marcadores / Exportar marcadores (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Perfil → Guardar (Nombre, URL personalizada · HTTP/HTTPS) · Abrir (↗ JavaScript) · Páginas destacadas → Editar · Arrastrar para mover (Carpeta / Carpeta) · Importar marcadores / Exportar marcadores (Firefox, Chrome, HTML)",
   "unstar-item": "Quitar estrella",
   "starred-swimlanes": "Carriles destacados",
   "starred-lists": "Listas destacadas",

@@ -72,13 +72,10 @@ test('only the full page has removal controls, and cancellation leaves favorites
   assert.match(header, /see-all-starred-items[\s\S]*if favoriteToolsReady\s+\+favoriteUrlForm/);
   const optional = read('client/components/main/favoriteBookmarks.jade');
   assert.match(optional, /form.js-add-favorite-url/);
-  assert.match(optional, /a.favorite-external[\s\S]*span.favorite-embedding-note[\s\S]*iframe.favorite-website/);
-  const frame = optional.match(/iframe\.favorite-website\(([^)]*)\)/)[1];
-  assert.match(frame, /src=url/);
-  assert.match(frame, /sandbox=""/);
-  assert.doesNotMatch(frame, /allow-/);
-  assert.match(frame, /credentialless="" referrerpolicy="no-referrer"/);
-  assert.match(optional, /target="_blank" rel="noopener noreferrer"/);
+  assert.doesNotMatch(optional, /iframe|favoriteWebsitePopup/);
+  const links = optional.split('\n').filter(line => line.includes('a.js-open-favorite-url('));
+  assert.equal(links.length, 2);
+  for (const link of links) assert.match(link, /target="_blank" rel="noopener noreferrer"/);
   const page = read('client/components/main/starredItems.jade') + optional;
   for (const kind of ['board', 'page', 'card', 'swimlane', 'list', 'url']) {
     assert.ok(page.includes('+removeFavoriteButton(kind="' + kind + '"'));
@@ -139,19 +136,19 @@ test('only site admins can enable URL favorites and disabling hides saved links'
   assert.equal(profile.favoriteUrls.length, 1);
 });
 
-test('the menu saves a named URL and opens it in the shared popup', async () => {
+test('the menu saves a named URL and opens it in a browser popup without an opener', async () => {
   const source = read('client/features/favoriteBookmarks.js');
   const events = {};
   let opened;
   const calls = [];
-  const open = source.slice(source.indexOf('function openFavoriteUrl'), source.indexOf('Template.favoriteWebsitePopup.helpers'));
+  const open = source.slice(source.indexOf('function openFavoriteUrl'), source.indexOf('Template.favoriteBookmarkTools.onCreated'));
   let enabled = false;
-  Function('Template', 'Meteor', 'favoriteUrl', 'Popup', 'favoriteUrlsEnabled',
+  Function('Template', 'Meteor', 'favoriteUrl', 'window', 'favoriteUrlsEnabled',
     open + source.slice(source.indexOf('Template.favoriteUrlForm.events({'), source.indexOf('Template.favoriteBookmarkTools.events({')))(
     { favoriteUrlForm: { events: map => Object.assign(events, map) },
       favoriteMenuLinks: { events: map => Object.assign(events, map) } },
     { callAsync: (...args) => calls.push(args) }, favoriteUrl,
-    { open: (name, options) => () => { opened = [name, options.dataContext]; } }, () => enabled);
+    { open: (...args) => { opened = args; } }, () => enabled);
   const form = {
     elements: { favoriteName: { value: ' Home ' }, address: { value: 'https://home' } },
     reset() { this.saved = true; },
@@ -165,9 +162,12 @@ test('the menu saves a named URL and opens it in the shared popup', async () => 
   await events['submit .js-add-favorite-url'](event);
   assert.equal(form.saved, true);
   assert.deepEqual(calls, [['addFavoriteUrl', 'Home', 'https://home/']]);
+  events['click .js-open-favorite-url'].call({ title: 'Invalid', url: 'javascript:void(0)' }, event);
+  assert.equal(opened, undefined);
   const entry = { title: 'Home', url: 'https://home/' };
   events['click .js-open-favorite-url'].call(entry, event);
-  assert.deepEqual(opened, ['favoriteWebsite', entry]);
+  assert.deepEqual(opened.slice(0, 2), [entry.url, '_blank']);
+  for (const flag of ['popup', 'noopener', 'noreferrer']) assert.ok(opened[2].split(',').includes(flag));
 });
 
 test('only enabled instances render file controls and the bookmark editor', async () => {

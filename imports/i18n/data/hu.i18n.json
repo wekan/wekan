@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "A mappa és teljes tartalmának törlése",
   "favorite-url-example": "Saját tárhelyű WeKan szerver",
   "favorites-custom-url-setting": "Csillagozott – Egyéni URL (Saját tárhelyű WeKan szerver)",
-  "favorites-custom-url-desc": "Profil → Mentés (Név, Egyéni URL · HTTP/HTTPS) · Előnézet (🔒) · Csillagozott oldalak → Szerkesztés · Húzza az áthelyezéshez (Mappa / Mappa) · Könyvjelzők importálása / Könyvjelzők exportálása (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profil → Mentés (Név, Egyéni URL · HTTP/HTTPS) · Nyitva (↗ JavaScript) · Csillagozott oldalak → Szerkesztés · Húzza az áthelyezéshez (Mappa / Mappa) · Könyvjelzők importálása / Könyvjelzők exportálása (Firefox, Chrome, HTML)",
   "unstar-item": "Csillagozás visszavonása",
   "starred-swimlanes": "Csillagozott sávok",
   "starred-lists": "Csillagozott listák",

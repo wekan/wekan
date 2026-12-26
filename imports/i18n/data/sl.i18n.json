@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Izbriši vse (Mapa + Vsebina)",
   "favorite-url-example": "Samostojno gostovanje WeKan strežnika",
   "favorites-custom-url-setting": "Z zvezdico – URL po meri (Samostojno gostovanje WeKan strežnika)",
-  "favorites-custom-url-desc": "Profil → Shrani (Ime, URL po meri · HTTP/HTTPS) · Predogled (🔒) · Označene strani → Uredi · Povlecite za premik (Mapa / Mapa) · Uvozi zaznamke / Izvozi zaznamke (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profil → Shrani (Ime, URL po meri · HTTP/HTTPS) · Odprto (↗ JavaScript) · Označene strani → Uredi · Povlecite za premik (Mapa / Mapa) · Uvozi zaznamke / Izvozi zaznamke (Firefox, Chrome, HTML)",
   "unstar-item": "Odstrani zvezdico",
   "starred-swimlanes": "Označeni plavalni pasovi",
   "starred-lists": "Označeni seznami",

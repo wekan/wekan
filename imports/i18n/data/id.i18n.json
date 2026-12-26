@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Hapus folder beserta seluruh isinya",
   "favorite-url-example": "Server WeKan yang dihost sendiri",
   "favorites-custom-url-setting": "Bertanda – URL khusus (Server WeKan yang dihost sendiri)",
-  "favorites-custom-url-desc": "Profil → Simpan (Nama, URL khusus · HTTP/HTTPS) · Pratinjau (🔒) · Halaman berbintang → Sunting · Seret untuk memindahkan (Map / Map) · Impor markah / Ekspor markah (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profil → Simpan (Nama, URL khusus · HTTP/HTTPS) · Buka (↗ JavaScript) · Halaman berbintang → Sunting · Seret untuk memindahkan (Map / Map) · Impor markah / Ekspor markah (Firefox, Chrome, HTML)",
   "unstar-item": "Batalkan bintang",
   "starred-swimlanes": "Jalur Renang Berbintang",
   "starred-lists": "Daftar Berbintang",

@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Stizzar tut (Ordinatur + Cuntegn)",
   "favorite-url-example": "Servider WeKan",
   "favorites-custom-url-setting": "Cun staila – URL persunalisada (Servider WeKan)",
-  "favorites-custom-url-desc": "Profil → Memorisar (Num, URL persunalisada · HTTP/HTTPS) · Prevista (🔒) · Paginas preferidas → Modifitgar · Trair per spustar (Ordinatur / Ordinatur) · Importar segnapaginas / Exportar segnapaginas (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profil → Memorisar (Num, URL persunalisada · HTTP/HTTPS) · Avert (↗ JavaScript) · Paginas preferidas → Modifitgar · Trair per spustar (Ordinatur / Ordinatur) · Importar segnapaginas / Exportar segnapaginas (Firefox, Chrome, HTML)",
   "unstar-item": "Allontanar la staila",
   "starred-swimlanes": "Swimlanes marcadas",
   "starred-lists": "Glistas marcadas",

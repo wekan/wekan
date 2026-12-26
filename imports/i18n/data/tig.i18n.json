@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "ኵሉ ደምስስ (ፎልደር + Contents)",
   "favorite-url-example": "WeKan ናይካ",
   "favorites-custom-url-setting": "ኮከብ ዝተገብረሎም – URL ናይካ (WeKan ናይካ)",
-  "favorites-custom-url-desc": "ዋስፎ ስብ → ዕቀብ (ስሜት, URL ናይካ · HTTP/HTTPS) · ርእየት-ሰልፍ (🔒) · ፍቱያት ገጻት → አስነ · ለትንቀሳቀስ ስሐብ (ፎልደር / ፎልደር) · አምጸአ ፍቱያት ገጻት / አግዕዞ ፍቱያት ገጻት (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "ዋስፎ ስብ → ዕቀብ (ስሜት, URL ናይካ · HTTP/HTTPS) · ክፉት (↗ JavaScript) · ፍቱያት ገጻት → አስነ · ለትንቀሳቀስ ስሐብ (ፎልደር / ፎልደር) · አምጸአ ፍቱያት ገጻት / አግዕዞ ፍቱያት ገጻት (Firefox, Chrome, HTML)",
   "unstar-item": "ኮከብ ኣወግድ",
   "starred-swimlanes": "ኮከብ ዝተገብረሎም Swimlane",
   "starred-lists": "ኮከብ ዝተገብረሎም ዝርዝራት",

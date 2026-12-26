@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "সব মুছুন (ফোল্ডার + বিষয়বস্তু)",
   "favorite-url-example": "স্ব-হোস্ট WeKan সার্ভার",
   "favorites-custom-url-setting": "তারকাচিহ্নিত – নিজস্ব URL (স্ব-হোস্ট WeKan সার্ভার)",
-  "favorites-custom-url-desc": "প্রোফাইল → সংরক্ষণ (নাম, নিজস্ব URL · HTTP/HTTPS) · পূর্বরূপ (🔒) · তারকাচিহ্নিত পাতা → সম্পাদনা · সরাতে টেনে আনুন (ফোল্ডার / ফোল্ডার) · বুকমার্ক আমদানি / বুকমার্ক রপ্তানি (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "প্রোফাইল → সংরক্ষণ (নাম, নিজস্ব URL · HTTP/HTTPS) · খোলা (↗ JavaScript) · তারকাচিহ্নিত পাতা → সম্পাদনা · সরাতে টেনে আনুন (ফোল্ডার / ফোল্ডার) · বুকমার্ক আমদানি / বুকমার্ক রপ্তানি (Firefox, Chrome, HTML)",
   "unstar-item": "তারকাচিহ্ন সরান",
   "starred-swimlanes": "তারকাচিহ্নিত সুইমলেন",
   "starred-lists": "তারকাচিহ্নিত তালিকা",

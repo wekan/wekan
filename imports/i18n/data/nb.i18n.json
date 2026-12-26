@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Slett mappen og alt innholdet",
   "favorite-url-example": "WeKan-tjener med egen vert",
   "favorites-custom-url-setting": "Stjernemerket – Egendefinert URL (WeKan-tjener med egen vert)",
-  "favorites-custom-url-desc": "Profil → Lagre (Navn, Egendefinert URL · HTTP/HTTPS) · Forhåndsvisning (🔒) · Stjernemerkede sider → Rediger · Dra for å flytte (Mappe / Mappe) · Importer bokmerker / Eksporter bokmerker (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profil → Lagre (Navn, Egendefinert URL · HTTP/HTTPS) · Åpen (↗ JavaScript) · Stjernemerkede sider → Rediger · Dra for å flytte (Mappe / Mappe) · Importer bokmerker / Eksporter bokmerker (Firefox, Chrome, HTML)",
   "unstar-item": "Fjern stjernemerking",
   "starred-swimlanes": "Stjernemerkede svømmebaner",
   "starred-lists": "Stjernemerkede lister",

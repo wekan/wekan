@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "全部刪除 (資料夾 + 內容)",
   "favorite-url-example": "自主的 WeKan 伺服器",
   "favorites-custom-url-setting": "已加星標 – 自訂網址 (自主的 WeKan 伺服器)",
-  "favorites-custom-url-desc": "輪廓 → 儲存 (姓名, 自訂網址 · HTTP/HTTPS) · 預覽 (🔒) · 已加星號的頁面 → 編輯 · 拖动以移动 (資料夾 / 資料夾) · 進口書籤 / 匯出書籤 (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "輪廓 → 儲存 (姓名, 自訂網址 · HTTP/HTTPS) · 打開 (↗ JavaScript) · 已加星號的頁面 → 編輯 · 拖动以移动 (資料夾 / 資料夾) · 進口書籤 / 匯出書籤 (Firefox, Chrome, HTML)",
   "unstar-item": "取消星標",
   "starred-swimlanes": "已加星標嘅泳道",
   "starred-lists": "已加星標嘅清單",

@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "سب حذف کریں (فولڈر + مواد)",
   "favorite-url-example": "خود مہمان WeKan سرور",
   "favorites-custom-url-setting": "ستارہ زدہ – اپنا URL (خود مہمان WeKan سرور)",
-  "favorites-custom-url-desc": "پروفائل → محفوظ کریں (نام, اپنا URL · HTTP/HTTPS) · پیش نظارہ (🔒) · ستارہ لگے صفحات → ترمیم کریں · منتقل کرنے کے لیے گھسیٹیں (فولڈر / فولڈر) · بک مارکس درآمد / بک مارکس برآمد کریں (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "پروفائل → محفوظ کریں (نام, اپنا URL · HTTP/HTTPS) · کھولیں (↗ JavaScript) · ستارہ لگے صفحات → ترمیم کریں · منتقل کرنے کے لیے گھسیٹیں (فولڈر / فولڈر) · بک مارکس درآمد / بک مارکس برآمد کریں (Firefox, Chrome, HTML)",
   "unstar-item": "ستارہ ہٹائیں",
   "starred-swimlanes": "ستارہ لگی سویم لینیں",
   "starred-lists": "ستارہ لگی فہرستیں",

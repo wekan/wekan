@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "Forigi ĉiujn (Dosierujo + Enhavo)",
   "favorite-url-example": "mem-gastigita WeKan-servilo",
   "favorites-custom-url-setting": "Steligitaj – Propra URL (mem-gastigita WeKan-servilo)",
-  "favorites-custom-url-desc": "Profilo → Savi (Nomo, Propra URL · HTTP/HTTPS) · Antaŭrigardo (🔒) · Steligitaj paĝoj → Redakti · Trenu por movi (Dosierujo / Dosierujo) · Importi Legosignojn / Eksporti Legosignojn (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "Profilo → Savi (Nomo, Propra URL · HTTP/HTTPS) · Malferma (↗ JavaScript) · Steligitaj paĝoj → Redakti · Trenu por movi (Dosierujo / Dosierujo) · Importi Legosignojn / Eksporti Legosignojn (Firefox, Chrome, HTML)",
   "unstar-item": "Malsteligi",
   "starred-swimlanes": "Steligitaj Naĝkorojoj",
   "starred-lists": "Steligitaj Listoj",

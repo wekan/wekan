@@ -1371,7 +1371,7 @@
   "bookmark-delete-folder-tree": "למחוק הכול (תיקייה + תוכן)",
   "favorite-url-example": "שרת WeKan מארח עצמאי",
   "favorites-custom-url-setting": "סומן בכוכב – כתובת מותאמת אישית (שרת WeKan מארח עצמאי)",
-  "favorites-custom-url-desc": "פרופיל → שמירה (שם, כתובת מותאמת אישית · HTTP/HTTPS) · תצוגה מקדימה (🔒) · דפים מסומנים → עריכה · יש לגרור כדי להזיז (תיקייה / תיקייה) · יבוא סימניות / ייצוא סימניות (Firefox, Chrome, HTML)",
+  "favorites-custom-url-desc": "פרופיל → שמירה (שם, כתובת מותאמת אישית · HTTP/HTTPS) · פתו (↗ JavaScript) · דפים מסומנים → עריכה · יש לגרור כדי להזיז (תיקייה / תיקייה) · יבוא סימניות / ייצוא סימניות (Firefox, Chrome, HTML)",
   "unstar-item": "הסר כוכב",
   "starred-swimlanes": "מסלולים מסומנים בכוכב",
   "starred-lists": "רשימות מסומנות בכוכב",
