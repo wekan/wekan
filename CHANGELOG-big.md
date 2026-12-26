@@ -252,9 +252,16 @@ tests cover tree lines while scrolling and deletion across nested folders.
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/0768e9d87b">Open a selected bookmark from the link icon on Starred Items</a>. Thanks to xet7.</summary>
 
-The link icon sits to the right of the trash button with space between
-them. It opens a WeKan page directly or a custom URL in the preview
-popup. Browser tests cover both actions and check the spacing.
+The link opens a WeKan page directly or a custom URL in the preview
+popup. Browser tests cover both actions.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9712930cfb">Move the selected bookmark link to the left of the drag handle</a>. Thanks to xet7.</summary>
+
+Selecting a bookmark replaces its star or server icon with the link
+icon. Browser tests check its position beside the handle.
 
 </details>
 
