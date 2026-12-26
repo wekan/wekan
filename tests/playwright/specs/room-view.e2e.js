@@ -52,7 +52,9 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(page).toHaveURL(new RegExp(other.boardId));
     await expect(page.locator('.is-front .room-trim strong')).toHaveText('Ylä');
     await expect(page.locator('.room-speech input')).toHaveValue('');
-    await expect(page.locator('.room-nav .room-lift')).toContainText('Yläkerta');
+    const lift = page.locator('.room-nav .room-lift');
+    await expect(lift).toHaveText('↕');
+    await expect(lift).toHaveAccessibleName(/.+/);
     await expect(page.locator('.room-nav .room-door')).toHaveCount(0);
     await expect(frame.locator('.js-minicard').first()).toContainText('Upper card');
     await page.locator('.room-shaft[data-lift="A"]').click();
@@ -60,10 +62,13 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(upper.locator('.room-door')).toHaveText(['Ylä']);
     await lowerDoor.click();
     await expect(page).toHaveURL(new RegExp(board.boardId));
-    await expect(page.locator('.room-nav .room-lift')).toContainText('Alakerta');
+    await expect(lift).toHaveText('↕');
     await expect(page.locator('.room-nav .room-door')).toHaveCount(0);
     await expect(page.locator('.is-front .room-trim strong')).toHaveText('Ala');
     await expect(frame.locator('.js-minicard').first()).toContainText('Alpha Card');
+    await lift.click();
+    await expect(lower).toHaveAttribute('aria-current', 'true');
+    await expect(lowerDoor).toBeVisible();
   } finally { db.cleanup({ boardIds: [other.boardId, extra.boardId] }); }
 });
 

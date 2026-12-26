@@ -58,7 +58,7 @@ template(name="roomView")
         i.fa.fa-cube
       button.room-arrow(type="button" data-key="ArrowDown") ↓
       button.room-arrow(type="button" data-key="ArrowRight") ↷
-      button.room-lift(type="button" data-lift="A") ↕ {{floor.title}}
+      button.room-lift(type="button" data-lift="A" aria-label="{{_ 'allboards.workspaces'}}" title="{{_ 'allboards.workspaces'}}") ↕
     if zoom
       button.room-zoom.room-back(type="button") ← 3D
     if lift
