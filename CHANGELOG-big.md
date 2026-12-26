@@ -100,11 +100,38 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The **3D board view** now loads one live wall at a time.
-Turn towards a side wall to work on its view. Entering the corridor
-releases the board frame.
+**In short:** Scheduled **board actions** now run once per trigger, and
+recurring cards produce copies with recurrence turned off. Background
+jobs process cards in batches and skip unusually large creation runs.
+The **3D board view** loads one live wall at a time and offers a retry
+or another view after repeated reloads.
 
-This release improves 3D board performance:
+This release improves scheduled rules and card recurrence:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d3543fba33">Limit scheduled card creation and memory use on large boards</a>. Thanks to xet7.</summary>
+
+A daily Create card rule previously read every card in the list and
+could create a new card for each one. Board actions now run once.
+Card actions process one card at a time. A scheduled rule that would
+copy or link more than 1,000 cards skips the run and logs a warning.
+
+Only the original card schedules future copies. The hourly job skips
+boards with more than 1,000 active recurring cards and checks again
+next hour. Existing cards and their settings are preserved.
+
+</details>
+
+This release improves the 3D board view:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d6df90bad7">Recover from repeated 3D reloads</a>. Thanks to xet7.</summary>
+
+On the fourth load of the same room in a minute, the tab offers
+another permitted view or a single retry. If the retry fails to
+open the board in 30 seconds, the choices return.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/405d4a4de3">Reuse one board frame across all four walls</a>. Thanks to xet7.</summary>

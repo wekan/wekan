@@ -7,9 +7,11 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The **3D board view** now loads one live wall at a time.
-Turn towards a side wall to work on its view. Entering the corridor
-releases the board frame.
+Scheduled **board actions** now run once per trigger, and
+recurring cards produce copies with recurrence turned off. Background
+jobs process cards in batches and skip unusually large creation runs.
+The **3D board view** loads one live wall at a time and offers a retry
+or another view after repeated reloads.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
