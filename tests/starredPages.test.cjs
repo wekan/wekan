@@ -197,10 +197,10 @@ test('the dropdown lists both kinds, and the count counts both', () => {
   // only when the instance enables custom URLs.
   const optionalMenu = read('client/components/main/favoriteBookmarks.jade');
   const internalMenu = read('client/components/main/starredItems.jade');
-  assert.match(popup, /\+pageStarWindow\(menu=true\)/);
+  assert.match(popup, /\+pageStarWindow\(menu=true search=bookmarkSearch\)/);
   assert.match(internalMenu, /each rows/);
   assert.match(popup, /if favoriteToolsReady\s+\+favoriteMenuLinks/);
-  assert.ok(/bookmarkViewport\(menu=true\)/.test(optionalMenu) && /each rows/.test(optionalMenu), 'and the bookmarks');
+  assert.ok(/bookmarkViewport\(menu=true search=search\)/.test(optionalMenu) && /each rows/.test(optionalMenu), 'and the bookmarks');
   assert.ok(popup.indexOf('starredBoards') < popup.indexOf('pageStarWindow'),
     'boards first');
   assert.ok(/\{\{_ 'starred-pages'\}\}/.test(internalMenu),

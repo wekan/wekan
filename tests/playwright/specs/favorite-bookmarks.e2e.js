@@ -21,6 +21,8 @@ test('search beyond the first window and exchange personal bookmark HTML', async
     await expect(page.locator('.js-import-bookmarks')).toHaveCount(0);
     await viewport.evaluate(el => { el.scrollTop = el.scrollHeight; });
     await expect(viewport).toContainText('Page 60');
+    await expect(search).toBeInViewport();
+    await expect(search.locator('..')).toHaveCSS('position', 'sticky');
     await search.fill('/test/0');
     await search.press('Enter');
     await expect(viewport).toHaveText(/Page 0/);
@@ -45,6 +47,13 @@ test('search beyond the first window and exchange personal bookmark HTML', async
     await folders.nth(1).click();
     await expect(viewport).toContainText('Remote');
     await folders.first().click();
+    await page.locator('.js-open-starred-boards:visible').first().click();
+    const menu = page.locator('.pop-over[data-popup="starredBoardsPopup"]');
+    const menuSearch = menu.locator('.js-table-page-search');
+    await menuSearch.fill('test.example');
+    await menuSearch.press('Enter');
+    await expect(menu.locator('.js-open-favorite-url')).toHaveText('Remote');
+    await menu.locator('.js-close-pop-over').click();
     await search.fill('remote');
     await search.press('Enter');
     await expect(viewport).toContainText('Remote');
@@ -76,5 +85,46 @@ test('search beyond the first window and exchange personal bookmark HTML', async
       ? { $unset: { favoritesCustomUrlEnabled: '' } }
       : { $set: { favoritesCustomUrlEnabled: setting.favoritesCustomUrlEnabled } });
     db.deleteMany('userBookmarks', { userId: adminUser.id });
+  }
+});
+
+test('Favorites fits a short list and scrolls a large grid under a pinned search', async ({ page, user }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await loginWithToken(page, user.id, user.token);
+  const open = page.locator('.js-open-starred-boards:visible').first();
+  const popup = page.locator('.pop-over[data-popup="starredBoardsPopup"]');
+  const grid = popup.locator('.js-bookmark-viewport');
+  const add = (start, end) => page.evaluate(async ([first, last]) => {
+    for (let i = first; i < last; i++) await Meteor.callAsync('toggleStarredPage', '/test/' + i, 'Page ' + i);
+  }, [start, end]);
+  try {
+    await add(0, 3);
+    await open.click();
+    await expect(grid).toContainText('Page 2');
+    await expect(popup).not.toHaveClass(/favorites-full/);
+    await popup.locator('.js-close-pop-over').click();
+    await add(3, 110);
+    await open.click();
+    await expect(popup).toHaveClass(/favorites-full/);
+    await expect.poll(() => grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(4);
+    await expect(grid).not.toContainText('Page 109');
+    const scroller = popup.locator('.content-wrapper');
+    await scroller.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(grid).toContainText('Page 109');
+    const search = popup.locator('.js-table-page-search');
+    await expect(search).toBeInViewport();
+    await search.fill('/test/108');
+    await search.press('Enter');
+    await expect(grid.locator('.favorite-node')).toHaveCount(1);
+    await expect(grid).toContainText('Page 108');
+    await search.clear();
+    await expect(grid).toContainText('Page 0');
+    await expect(popup.locator('.js-remove-favorite')).toHaveCount(0);
+    // A wide screen can display more items than a single server window.
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await expect(grid.locator('.favorite-node')).toHaveCount(110);
+    await expect(search).toBeInViewport();
+  } finally {
+    db.deleteMany('userBookmarks', { userId: user.id });
   }
 });

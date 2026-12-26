@@ -1,5 +1,5 @@
 template(name="favoriteMenuLinks")
-  +bookmarkViewport(menu=true)
+  +bookmarkViewport(menu=true search=search)
 
 template(name="favoriteUrlForm")
   hr
@@ -28,7 +28,7 @@ template(name="bookmarkViewport")
     span(role="status") {{_ 'no-results'}}
   if failed
     span(role="alert") {{_ 'error'}}
-  .js-bookmark-viewport
+  .js-bookmark-viewport(style="--bookmark-columns:{{gridColumns}}")
     div(style="height:{{topSpace}}px")
     each rows
       .favorite-node(style="padding-inline-start:{{indent}}px")

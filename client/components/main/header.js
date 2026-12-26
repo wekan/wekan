@@ -1,3 +1,4 @@
+import { registerBookmarkSearch } from '/client/lib/bookmarkWindow';
 import { Meteor } from 'meteor/meteor';
 import { Session } from 'meteor/session';
 import { Tracker } from 'meteor/tracker';
@@ -592,6 +593,7 @@ Template.starredBoardsPopup.helpers({
   },
 });
 
+registerBookmarkSearch(Template.starredBoardsPopup);
 Template.starredBoardsPopup.onCreated(loadFavoriteTools);
 Template.starredBoardsPopup.onCreated(function () {
   this.hasAnyNewStarred = () => {

@@ -2,6 +2,21 @@ import { Tracker } from 'meteor/tracker';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { ReactiveCache } from '/imports/reactiveCache';
 
+export function registerBookmarkSearch(template) {
+  template.onCreated(function () { this.search = new ReactiveVar(''); });
+  template.helpers({ bookmarkSearch() { return Template.instance().search.get(); } });
+  template.events({
+    'keydown .js-table-page-search'(event, tpl) {
+      if (event.keyCode !== 13 || event.shiftKey) return;
+      event.preventDefault();
+      tpl.search.set(event.currentTarget.value.trim());
+    },
+    'input .js-table-page-search'(event, tpl) {
+      if (!event.currentTarget.value) tpl.search.set('');
+    },
+  });
+}
+
 // Keep just one visible slice. Serialize requests so fast scrolling cannot
 // queue up a copy of every intervening page on the client or the server.
 export function registerBookmarkWindow(template, load, tiles = false) {
@@ -15,21 +30,41 @@ export function registerBookmarkWindow(template, load, tiles = false) {
 
   template.onRendered(function () {
     const box = this.find('.js-bookmark-viewport');
-    let busy = false, requested;
-    this.refresh = async () => {
-      const columns = tiles ? Math.max(1, Math.min(10, Math.floor((box.clientWidth + 8) / 208))) : 1;
-      requested = {
+    const popup = this.data?.menu && box.closest('.pop-over');
+    const scroller = popup ? box.closest('.content-wrapper') : box;
+    const search = popup && popup.querySelector('.bookmark-search');
+    let busy = false, requested, last;
+    this.refresh = async (scroll = false) => {
+      if (this.view.isDestroyed) return;
+      // The menu scrolls as one sheet, including the other starred groups and
+      // the form. Keep the header and search visible above the virtual grid.
+      const pinned = search?.offsetHeight || 0;
+      const y = popup ? scroller.getBoundingClientRect().top + pinned - box.getBoundingClientRect().top : box.scrollTop;
+      const columns = popup ? Math.max(1, Math.floor(box.clientWidth / 280))
+        : tiles ? Math.max(1, Math.min(10, Math.floor((box.clientWidth + 8) / 208))) : 1;
+      const visible = Math.max(0, scroller.clientHeight - pinned + Math.min(y, 0));
+      const range = {
         columns,
-        offset: Math.floor(Math.max(0, box.scrollTop) / height) * columns,
-        limit: columns * Math.min(Math.floor(100 / columns), Math.ceil(box.clientHeight / height) + 1),
+        offset: Math.floor(Math.max(0, y) / height) * columns,
+        limit: columns * (Math.ceil(visible / height) + 1),
       };
+      if (scroll === true && last && range.offset === last.offset &&
+          range.limit === last.limit && range.columns === last.columns) return;
+      last = requested = range;
       if (busy) return;
       busy = true;
       try {
         while (requested && !this.view.isDestroyed) {
           const { offset, limit, columns } = requested;
           requested = null;
-          const result = await load(offset, limit, this);
+          const result = await load(offset, Math.min(100, limit), this);
+          // Wide displays can fit more than one bounded server response.
+          while (!requested && !this.view.isDestroyed && result.rows.length < limit &&
+              offset + result.rows.length < result.total) {
+            const next = await load(offset + result.rows.length, Math.min(100, limit - result.rows.length), this);
+            if (!next.rows.length) break;
+            result.rows.push(...next.rows);
+          }
           if (this.view.isDestroyed || requested) continue;
           this.failed.set(false);
           this.page.set({ ...result, columns, offset: Math.min(offset, result.total) });
@@ -40,14 +75,32 @@ export function registerBookmarkWindow(template, load, tiles = false) {
         busy = false;
       }
     };
-    this.observer = new ResizeObserver(this.refresh);
+    // Changing the popup size from its observer callback would invalidate
+    // the same layout pass. Coalesce changes and measure on the next frame.
+    this.observer = new ResizeObserver(() => {
+      if (this.layoutFrame) return;
+      this.layoutFrame = requestAnimationFrame(() => {
+        this.layoutFrame = null;
+        if (popup && popup.dataset.popup === 'starredBoardsPopup' && !popup.dataset.userResized &&
+            !popup.dataset.userMoved && scroller.scrollHeight > scroller.clientHeight + 1) {
+          popup.classList.add('favorites-full');
+        }
+        this.refresh();
+      });
+    });
     this.observer.observe(box);
-    box.addEventListener('scroll', this.refresh, { passive: true });
+    if (popup) {
+      this.observer.observe(scroller);
+      this.observer.observe(box.closest('.content'));
+    }
+    const onScroll = () => this.refresh(true);
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    this.detach = () => scroller.removeEventListener('scroll', onScroll);
     this.autorun(() => {
       const term = Template.currentData()?.search || '';
       if (term !== this.term) {
         this.term = term;
-        box.scrollTop = 0;
+        scroller.scrollTop = 0;
       }
       ReactiveCache.getCurrentUser()?.profile?.bookmarkLibrary?.revision;
       Tracker.nonreactive(this.refresh);
@@ -56,6 +109,8 @@ export function registerBookmarkWindow(template, load, tiles = false) {
 
   template.onDestroyed(function () {
     this.observer?.disconnect();
+    if (this.layoutFrame) cancelAnimationFrame(this.layoutFrame);
+    this.detach?.();
   });
 
   template.helpers({

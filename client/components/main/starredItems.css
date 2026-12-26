@@ -20,8 +20,59 @@
   overflow-anchor: none;
   max-height: 55vh;
 }
-.pop-over .js-bookmark-viewport {
-  max-height: 32vh;
+/* Short menus grow with their rows. If the contents overflow, use the
+   language picker's column width and one scroll area for the entire menu. */
+.pop-over[data-popup='starredBoardsPopup'] .content-wrapper {
+  overflow-anchor: none;
+  max-height: none !important;
+}
+.pop-over[data-popup='starredBoardsPopup'] .content-container,
+.pop-over[data-popup='starredBoardsPopup'] .content:not(.no-height) {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  flex: none !important;
+}
+.pop-over[data-popup='starredBoardsPopup'].favorites-full:not([data-user-resized]):not([data-user-moved]) {
+  position: fixed !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+  width: 100vw !important;
+  max-width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+}
+.pop-over[data-popup='starredBoardsPopup'] .js-bookmark-viewport {
+  display: grid;
+  grid-template-columns: repeat(var(--bookmark-columns, 1), minmax(0, 1fr));
+  overflow: visible;
+  max-height: none;
+}
+.pop-over[data-popup='starredBoardsPopup'] .js-bookmark-viewport > :not(.favorite-node) {
+  grid-column: 1 / -1;
+}
+.pop-over[data-popup='starredBoardsPopup'] .pop-over-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+}
+/* The sticky search must follow the full page, including its other starred
+   groups, even where the shared mobile wrapper has a fixed height. */
+#content > .wrapper.starred-items-page {
+  height: auto;
+  min-height: 100%;
+  box-sizing: border-box;
+}
+.bookmark-search {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--wekan-surface);
+  padding-block: 6px;
+}
+.pop-over .bookmark-search input.js-table-page-search {
+  flex: 1;
+  margin: 0;
 }
 .js-bookmark-viewport .favorite-node,
 .js-bookmark-viewport .js-favorite-link {

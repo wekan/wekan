@@ -1,7 +1,7 @@
 template(name="starredItems")
   if currentUser
-    .wrapper
-      .table-page-controls
+    .wrapper.starred-items-page
+      .table-page-controls.bookmark-search
         input.js-table-page-search(type="search" placeholder="{{_ 'search'}}" aria-label="{{_ 'search'}}" title="{{_ 'search-example'}}" maxlength="200")
       if favoriteToolsReady
         +favoriteBookmarkTools(search=bookmarkSearch)
@@ -56,7 +56,7 @@ template(name="pageStarWindow")
     span(role="status") {{_ 'no-results'}}
   if failed
     span(role="alert") {{_ 'error'}}
-  .js-bookmark-viewport
+  .js-bookmark-viewport(style="--bookmark-columns:{{gridColumns}}")
     div(style="height:{{topSpace}}px")
     each rows
       .favorite-node.favorite-row

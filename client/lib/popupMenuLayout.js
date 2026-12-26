@@ -10,7 +10,7 @@ export function updatePopupMenuColumns(popup) {
   const keepSearchLayout = hasSearch && content.classList.contains('popup-menu-columns');
   const hasWidget = !!content?.querySelector(`form, input:not(${searchFields}), textarea, select, table, .palette-colors`);
   // The language picker has its own fullscreen, regional-column layout.
-  const specialized = popup.dataset?.popup === 'changeLanguagePopup';
+  const specialized = popup.dataset?.popup === 'changeLanguagePopup' || popup.dataset?.popup === 'starredBoardsPopup';
   const eligible = (count >= 8 || keepSearchLayout) && !hasWidget && !specialized;
   for (const entry of popup.querySelectorAll('.content-container > .content')) {
     const wanted = eligible && entry === content;
