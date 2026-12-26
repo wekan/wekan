@@ -102,9 +102,9 @@ Which databases WeKan supports
 
 **In short:** Explore boards as **3D rooms** and work on a different
 view on each wall, including **Chat**. Take an elevator between
-workspaces and see other
-board members in the room. Send a temporary **speech bubble** above
-your avatar.
+workspaces and see other board members in the room. Send a temporary
+**speech bubble** above your avatar. **Notifications** stay readable
+across board themes.
 
 This release adds the following new features:
 
@@ -158,6 +158,16 @@ of the fallback icon could push them down over the shirt.
 <summary><a href="https://github.com/wekan/wekan/commit/4cbd2eafbe">Close the gap between the avatar and the T-shirt in 3D</a>. Thanks to xet7.</summary>
 
 Both profile photos and initials now meet the shirt collar.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4e88a92498">Keep notifications readable in every board theme</a>. Thanks to xet7.</summary>
+
+The light drawer now uses dark text and blue links even when the
+header uses white lettering. Dates and the unread alert have stronger
+contrast. Browser tests cover both notification layouts in all 25
+themes.
 
 </details>
 
