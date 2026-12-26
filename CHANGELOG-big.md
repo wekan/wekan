@@ -102,8 +102,8 @@ Which databases WeKan supports
 
 **In short:** Explore boards as **3D rooms** and work on a different
 view on each wall, including **Chat**. See the board and workspace
-above each view. Use the right-hand door to enter the corridor. Turn in place to
-face another board. Take the elevator to another
+above each view. Take the right-hand door to the corridor. Both
+ends have elevators that take you to another
 workspace’s corridor or directly to a board room. Send a temporary
 **speech bubble** above your avatar. **Notifications** stay readable
 across board themes.
@@ -141,7 +141,8 @@ and leave no chat history.
 <summary><a href="https://github.com/wekan/wekan/commit/ffcd79a286">Walk through automatic doors to a corridor in 3D</a>. Thanks to xet7.</summary>
 
 Doors swing open as you approach and close when you back away. Pick
-a board along the corridor or use the elevators at the end. Choosing
+a board along the corridor. Both ends have two elevators below the
+workspace name. Press Escape or tap the cube to return. Choosing
 a <a href="https://github.com/wekan/wekan/commit/ac4abd6eb3">workspace</a>
 takes you <a href="https://github.com/wekan/wekan/commit/d1e0344118">directly to its corridor</a>.
 Choose a board in the elevator to enter its room directly.
@@ -240,8 +241,10 @@ a room or click its door. Each board wall has one exit on the right.
 The <a href="https://github.com/wekan/wekan/commit/cd7c2f5b8f">workspace name</a>
 now follows the <a href="https://github.com/wekan/wekan/commit/e3bfab4b9a">green board title</a>
 on <a href="https://github.com/wekan/wekan/commit/8228522ba9">each wall and the elevator button</a>.
-The wall number comes first and updates as you turn. The clock on the
-left shows the weekday, date and time in your chosen format.
+The wall number comes first and updates as you turn.
+The <a href="https://github.com/wekan/wekan/commit/c5a55a0bb5">clock above the door</a>
+shows the weekday, date and time in your chosen format. The board
+extends to the left and down to the bottom of the door.
 
 </details>
 
