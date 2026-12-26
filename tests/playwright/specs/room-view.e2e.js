@@ -79,11 +79,18 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(lower.getByRole('button', { name: longName })).toBeVisible();
     await expect(upper.locator('.room-door')).toHaveText(['Ylä']);
     const viewport = page.viewportSize();
-    await page.setViewportSize({ width: 360, height: 720 });
-    await expect.poll(() => lower.evaluate(row => row.scrollWidth <= row.clientWidth)).toBe(true);
-    const workspace = await lower.locator('.room-floor-select').boundingBox();
-    const door = await lowerDoor.boundingBox();
-    expect(door.x).toBeGreaterThanOrEqual(workspace.x + workspace.width);
+    for (const size of [viewport, { width: 360, height: 720 }]) {
+      await page.setViewportSize(size);
+      await expect.poll(() => lower.evaluate(row => row.scrollWidth <= row.clientWidth)).toBe(true);
+      const count = lower.locator('.room-floor-select small');
+      await expect(count).toBeVisible();
+      await expect(count).toHaveText('2');
+      const workspace = await lower.locator('.room-floor-select').boundingBox();
+      const rooms = await lower.locator('.room-doors').boundingBox();
+      expect(rooms.y).toBeGreaterThanOrEqual(workspace.y + workspace.height);
+      expect(rooms.x).toBeCloseTo(workspace.x, 0);
+      expect(rooms.width).toBeCloseTo(workspace.width, 0);
+    }
     await page.setViewportSize(viewport);
     await upper.locator('.room-floor-select').click();
     const hall = page.locator('.room-world.in-hall');
