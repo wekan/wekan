@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Explore boards as **3D rooms** and work on a different
+view on each wall. Take an elevator between workspaces and see other
+board members in the room.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.93 2026-12-26 WeKan ® release
 
 Administrators can enable a **geographic map** where

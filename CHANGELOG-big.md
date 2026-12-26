@@ -98,6 +98,33 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Explore boards as **3D rooms** and work on a different
+view on each wall. Take an elevator between workspaces and see other
+board members in the room.
+
+This release adds the following new features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/72661b0a2e">Visit boards as rooms in the 3D view</a>. Thanks to xet7.</summary>
+
+Use arrow keys to walk and turn. Pick a view for each wall and click
+a card to work on it. Two elevators show the current workspace and
+list floors in your All Boards order.
+
+Board members in the room see one another’s names, avatar heads,
+coloured T-shirts and black trousers. The 3D view is on by default.
+Administrators can turn it off in Features or hide it for selected
+users through Feature profiles.
+
+Tests cover switching floors, opening wall cards, two members using
+the same room and server checks when 3D is disabled.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v13.93 2026-12-26 WeKan ® release
 
 **In short:** Administrators can enable a **geographic map** where
