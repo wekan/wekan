@@ -98,6 +98,32 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Administrators can let members save **website links** in
+Favorites. Members can open a site in a movable, resizable popup and
+manage all their favorites on the **See all starred items** page.
+
+This release adds the following new feature:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2e5751fde7">Save personal website links in Favorites</a>. Thanks to xet7.</summary>
+
+In Admin Panel → Features, turn on Favorites Custom URL to let members
+save a name and a website address in their own profile. The switch is off
+by default. Turning it off hides the links and keeps them for later.
+
+Choose a server icon in Favorites to open the website. The popup includes
+a direct link for websites that block embedding. To remove a favorite,
+choose See all starred items, click the X beside the item and confirm.
+
+Tests cover the switch, profile updates, URL validation, opening a website
+and confirming or cancelling removal.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v13.92 2026-12-25 WeKan ® release
 
 **In short:** **Currency custom fields** once again save whole and

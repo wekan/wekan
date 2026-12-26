@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Administrators can let members save **website links** in
+Favorites. Members can open a site in a movable, resizable popup and
+manage all their favorites on the **See all starred items** page.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.92 2026-12-25 WeKan ® release
 
 **Currency custom fields** once again save whole and
