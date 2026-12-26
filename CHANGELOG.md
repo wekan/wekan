@@ -8,7 +8,8 @@ make changes there.
 # Upcoming WeKan ® release
 
 Explore boards as **3D rooms** and work on a different
-view on each wall, including **Chat**. Check the clock on the left or use
+view on each wall, including **Chat**. Check your workspace and the
+clock on the left or use
 the right-hand door to walk into the corridor. Turn in place to
 face another board. Take an elevator between
 workspaces and see other board members in the room. Send a temporary
