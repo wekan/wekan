@@ -16,7 +16,7 @@ template(name="roomView")
             .room-panel
               .room-trim
                 button.room-face(type="button" data-index=index) 0{{number}}
-                strong {{title}}
+                strong(class="{{#unless landing}}room-board-name{{/unless}}") {{title}}
                 unless landing
                   if view
                     select.room-choice(aria-label="{{_ 'board-view'}} {{number}}")

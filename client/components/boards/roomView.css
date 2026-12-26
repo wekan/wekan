@@ -232,7 +232,7 @@
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
   overflow: hidden; font-size: 28px; margin-bottom: 8px;
 }
-.room-clock strong { display: block; color: #8ff5c1; font-size: 27px; }
+.room-clock strong { display: block; color: inherit; font-size: 27px; }
 .room-exit[data-door=left] { left: 26px; }
 .room-exit[data-door=right] { right: 26px; }
 .room-leaf {

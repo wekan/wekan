@@ -22,6 +22,10 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(page.locator('.room-wall')).toHaveCount(4);
     const clockWorkspace = page.locator('.room-clock-workspace');
     await expect(clockWorkspace).toHaveText('Alakerta');
+    await expect(clockWorkspace).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect(page.locator('.room-clock strong')).toHaveCSS('color', 'rgb(255, 255, 255)');
+    const wallTitle = page.locator('.is-front .room-trim strong');
+    await expect(wallTitle).toHaveCSS('color', 'rgb(113, 245, 161)');
     await expect(page.locator('.room-clock span')).toHaveText(/^\d{2}-\d{2}-\d{4}$/);
     await expect(page.locator('.room-person .room-pants')).toHaveCount(1);
     const frame = page.frameLocator('.is-front .room-screen');
@@ -64,14 +68,16 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     expect(door.x).toBeGreaterThanOrEqual(workspace.x + workspace.width);
     await page.setViewportSize(viewport);
     await upper.locator('.room-floor-select').click();
-    await expect(page.locator('.is-front .room-trim strong')).toHaveText('Yläkerta');
+    await expect(wallTitle).toHaveText('Yläkerta');
+    await expect(wallTitle).not.toHaveCSS('color', 'rgb(113, 245, 161)');
     await expect(page.locator('.room-screen')).toHaveCount(0);
     const workspaceBoard = page.locator('.is-front .room-workspace-boards .room-door');
     await expect(workspaceBoard).toHaveText(['Ylä']);
     await workspaceBoard.click();
     await expect(page).toHaveURL(new RegExp(other.boardId));
     await expect(page.locator('.room-transit')).toHaveCount(0);
-    await expect(page.locator('.is-front .room-trim strong')).toHaveText('Ylä');
+    await expect(wallTitle).toHaveText('Ylä');
+    await expect(wallTitle).toHaveCSS('color', 'rgb(113, 245, 161)');
     await expect(clockWorkspace).toHaveText('Yläkerta');
     await expect(page.locator('.room-speech input')).toHaveValue('');
     const lift = page.locator('.room-nav .room-lift');
@@ -99,7 +105,7 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(clockWorkspace).toHaveText('Alakerta');
     await expect(shafts).toHaveCount(0);
     await expect(page.locator('.room-nav .room-door')).toHaveCount(0);
-    await expect(page.locator('.is-front .room-trim strong')).toHaveText('Ala');
+    await expect(wallTitle).toHaveText('Ala');
     await expect(frame.locator('.js-minicard').first()).toContainText('Alpha Card');
     await lift.click();
     await expect(lower).toHaveAttribute('aria-current', 'true');
