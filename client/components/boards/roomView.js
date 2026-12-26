@@ -261,9 +261,25 @@ Template.roomView.onRendered(function () {
     this.dismissed.get();
     if (this.players.get().some(a => a.bubble)) Tracker.afterFlush(follow);
   });
+  const fitCamera = () => {
+    const row = this.hall.get();
+    const facing = side(this.position.get().turn);
+    let width = 1320;
+    if (row !== null && facing % 2) {
+      // Looking across the hall, fit both window tables without moving them.
+      // Their outer edges are 1195, 1445 or 1505 units from the door,
+      // projected at 950 / (950 + 440) from the centre of the corridor.
+      const count = currentFloor(this)?.rooms.length || 0;
+      const last = Math.ceil((count - (facing === 1 ? 1 : 0)) / 2) - 1;
+      const neighbours = Math.min(2, Math.max(row, last - row));
+      width = [1680, 2010, 2100][neighbours];
+    }
+    root.style.setProperty('--fit', Math.min(root.clientWidth / width, root.clientHeight / 750));
+  };
+  this.autorun(fitCamera);
   const resize = new ResizeObserver(() => {
     follow();
-    root.style.setProperty('--fit', Math.min(root.clientWidth / 1320, root.clientHeight / 750));
+    fitCamera();
   });
   resize.observe(root);
   this.resize = resize;

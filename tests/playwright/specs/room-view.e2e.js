@@ -624,3 +624,30 @@ test('corridor doors respond to distance and entering a board leaves space for a
     db.cleanup({ boardIds: [other.boardId, ...extras.map(b => b.boardId)] });
   }
 });
+
+test('flower pots stay in view when facing either corridor door', async ({ boardPage: page, user }) => {
+  const other = db.seedBoard({ ownerId: user.id, title: 'Opposite room' });
+  const third = db.seedBoard({ ownerId: user.id, title: 'Next room' });
+  try {
+    await selectBoardView(page, '.js-open-3d-view');
+    await page.locator('.room-exit[data-door="right"]').click();
+    const hall = page.locator('.room-world.in-hall');
+    await expect(hall.locator('.hall-door')).toHaveCount(3);
+    for (const side of ['left', 'right']) {
+      await page.keyboard.press('ArrowLeft');
+      if (side === 'right') await page.keyboard.press('ArrowLeft');
+      const plants = hall.locator('.hall-side.' + side + ' .hall-plants:visible');
+      await plants.evaluate(img => img.decode());
+      await plants.evaluate(async img => {
+        const wall = img.closest('.hall-side');
+        await Promise.all(wall.getAnimations().map(animation => animation.finished));
+      });
+      const stage = await page.locator('.room-stage').boundingBox();
+      const box = await plants.boundingBox();
+      expect(box.x).toBeGreaterThan(stage.x + stage.width / 2);
+      expect(box.x + box.width).toBeLessThanOrEqual(stage.x + stage.width);
+    }
+  } finally {
+    db.cleanup({ boardIds: [other.boardId, third.boardId] });
+  }
+});
