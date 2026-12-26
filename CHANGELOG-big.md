@@ -145,7 +145,9 @@ a board along the corridor. At both ends,
 <a href="https://github.com/wekan/wekan/commit/0feaca1636">windows look out on blue sky and clouds</a>.
 As you turn, only the window on your left shows the sun.
 Potted flowers and houseplants sit on
-<a href="https://github.com/wekan/wekan/commit/c76c536b3d">wooden tables in front of the windows</a>.
+<a href="https://github.com/wekan/wekan/commit/c76c536b3d">wooden tables</a> on the right.
+On the left, a kitchen counter has a wall-mounted tap, a sink,
+a pitcher and two glasses of water.
 The <a href="https://github.com/wekan/wekan/commit/6a452fd5b7">board header logo</a>
 appears above the workspace name over each pair of
 elevators. Press Escape or tap the cube to return. Choosing
@@ -249,13 +251,16 @@ now follows the <a href="https://github.com/wekan/wekan/commit/e3bfab4b9a">green
 on <a href="https://github.com/wekan/wekan/commit/8228522ba9">each wall and the elevator button</a>.
 The wall number comes first and updates as you turn.
 The <a href="https://github.com/wekan/wekan/commit/c5a55a0bb5">clock above the door</a>
-shows the weekday, date and time above a
+shows the weekday, date and time on a wooden sign above a
 <a href="https://github.com/wekan/wekan/commit/03ef28e304">window overlooking blue sky and clouds</a>.
 The board extends down to the bottom of the door. A
-<a href="https://github.com/wekan/wekan/commit/60c46e3365">tall window and potted palm</a>
-stand to the left of the board. The
-<a href="https://github.com/wekan/wekan/commit/7cb381fe73">sun shines above the palm</a>
+<a href="https://github.com/wekan/wekan/commit/60c46e3365">tall window</a>
+stands to the left of the board. The
+<a href="https://github.com/wekan/wekan/commit/7cb381fe73">sun shines through the tall window</a>
 <a href="https://github.com/wekan/wekan/commit/9f64282be9">only on the wall you face</a>.
+Beside the board you face, a
+<a href="https://github.com/wekan/wekan/commit/36faa07fd5">glass table</a>
+holds a pitcher of water, two glasses and a rose in a vase.
 
 </details>
 
