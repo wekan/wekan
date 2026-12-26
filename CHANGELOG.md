@@ -8,8 +8,9 @@ make changes there.
 # Upcoming WeKan ® release
 
 Administrators can let members save **website links** in
-Favorites. Open a site in a movable, resizable popup, organize bookmarks
-in **nested folders** and exchange bookmark files with web browsers.
+Favorites. Members can preview sites in an isolated popup, organize
+bookmarks in **nested folders** and exchange browser bookmark files.
+These tools load only when enabled and opened.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

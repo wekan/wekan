@@ -101,8 +101,9 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** Administrators can let members save **website links** in
-Favorites. Open a site in a movable, resizable popup, organize bookmarks
-in **nested folders** and exchange bookmark files with web browsers.
+Favorites. Members can preview sites in an isolated popup, organize
+bookmarks in **nested folders** and exchange browser bookmark files.
+These tools load only when enabled and opened.
 
 This release adds the following new features:
 
@@ -132,11 +133,35 @@ handles are enabled, start the drag on the handle. Removing a folder moves
 its contents up one level.
 
 The Favorites menu shows the same folders and order. Import Bookmarks and
-Export Bookmarks use browser bookmark HTML. Import skips duplicate links
-and skips external sites when custom URLs are disabled.
+Export Bookmarks use browser bookmark HTML. Import skips duplicate links.
+Both operations require Favorites Custom URL to be enabled.
 
 Tests cover nested HTML files, editing, handle preferences, profile updates
 and preventing a folder from being moved into its own descendants.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d1b023f9fc">Apply the Favorites Custom URL switch to bookmark tools and transfers</a>. Thanks to xet7.</summary>
+
+With the switch off, members can still star internal pages. The extra
+controls disappear and the server refuses custom links, bookmark editing,
+folder changes, imports and exports. The server generates exports from the
+signed-in member's bookmarks. Tests cover disabled and missing settings,
+direct profile updates and turning the feature back on.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/925eefb068">Load bookmark tools on demand and isolate website previews</a>. Thanks to xet7.</summary>
+
+The menu and Starred page load optional controls only when enabled. The
+HTML reader loads when a member chooses a file. The server loads its file
+handlers after checking access.
+
+The popup previews websites in a sandbox without scripts, forms or access
+to the parent page. Use its direct link to open an interactive site in a
+separate tab. Tests check the sandbox and a setting change during loading.
 
 </details>
 
