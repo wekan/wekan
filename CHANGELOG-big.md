@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.96 2026-12-26 WeKan ® release
 
 **In short:** **Scheduled rules** set for a time that the clocks skip
 now run once in the first minute after the clocks move forward.

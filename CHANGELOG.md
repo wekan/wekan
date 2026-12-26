@@ -5,12 +5,12 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.96 2026-12-26 WeKan ® release
 
 **Scheduled rules** set for a time that the clocks skip
 now run once in the first minute after the clocks move forward.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.96](CHANGELOG-big.md#v1396-2026-12-26-wekan--release)
 
 # v13.95 2026-12-26 WeKan ® release
 
@@ -54,17 +54,3 @@ single cancelled **Launchpad** snap build. Finnish documentation now
 covers browser compatibility, account security and accessibility.
 
 [All changes in v13.92](CHANGELOG-big.md#v1392-2026-12-25-wekan--release)
-
-# v13.91 2026-12-25 WeKan ® release
-
-OIDC profile updates now require provider confirmation
-before marking an email address as verified. Number and Currency custom
-fields now keep decimal precision when edited and summed. Mac installer builds
-recover from stalled ejects, and release recovery can retry pending
-Launchpad snaps. **WeKan documentation** now lives on wekan.fi. Release
-builds update the Windows offline installation guide there alongside
-the main installation page. The API overview and archive link to the
-same current reference. The website and app now share translation
-catalogs maintained in WeKan.
-
-[All changes in v13.91](CHANGELOG-big.md#v1391-2026-12-25-wekan--release)
