@@ -65,12 +65,22 @@ test('two active members see distinct shirts, black pants and live cards', async
     const photo = page.locator('.room-head img.avatar-image').first();
     await expect(photo).toBeVisible();
     await photo.evaluate(img => img.decode());
-    const offset = await photo.evaluate(img => {
-      const avatar = img.getBoundingClientRect();
-      const head = img.closest('.room-head').getBoundingClientRect();
-      return Math.abs(avatar.y + avatar.height / 2 - head.y - head.height / 2);
-    });
-    expect(offset).toBeLessThan(1);
+    // Check the visible photo and initials against the V-neck, not the head container.
+    const avatars = page.locator('.room-head .avatar');
+    await expect(avatars).toHaveCount(2);
+    const positions = await avatars.evaluateAll(nodes => nodes.map(node => {
+      const avatar = node.getBoundingClientRect();
+      const shirt = node.closest('.room-person').querySelector('.room-shirt').getBoundingClientRect();
+      return {
+        centre: Math.abs(avatar.x + avatar.width / 2 - shirt.x - shirt.width / 2),
+        overlap: (avatar.bottom - shirt.top) / shirt.height,
+      };
+    }));
+    for (const { centre, overlap } of positions) {
+      expect(centre).toBeLessThan(1);
+      expect(overlap).toBeGreaterThanOrEqual(0.09);
+      expect(overlap).toBeLessThan(0.15);
+    }
     const input = page.locator('.room-speech input');
     const text = '<b>Terve!</b> 🙂';
     await input.fill(text);

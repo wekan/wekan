@@ -84,8 +84,11 @@
   background: #102236ed; color: #fff; padding: 3px 11px; border-radius: 20px;
   font-size: 16px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
 }
-.room-head { height: 59px; display: grid; place-items: center; font-size: 42px; }
-.room-head .member { transform: scale(1.75); margin: 0; border-radius: 50%; background: #fafafa; color: #16344a; }
+/* The V-neck dips 5.4px below the shoulders. Sit the head just inside it
+   without moving the shirt, arms or feet. */
+.room-head { height: 59px; display: grid; place-items: end center; font-size: 52px; line-height: 1; }
+.room-head > :is(.member, .fa) { position: relative; top: 7px; z-index: 1; }
+.room-head .member { width: 52px; height: 52px; margin: 0; border-radius: 50%; background: #fafafa; color: #16344a; }
 /* Keep photos and initials centred on the head, independent of the fallback icon line height. */
 .room-head .member .avatar { position: absolute; inset: 0; }
 .room-arms {
