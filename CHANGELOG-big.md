@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.98 2026-12-26 WeKan ® release
 
 **In short:** Administrators can check data health, inspect broken links,
 run repairs and download diagnostic ZIPs in **Problems**. Private restore

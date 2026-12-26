@@ -5,14 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.98 2026-12-26 WeKan ® release
 
 Administrators can check data health, inspect broken links,
 run repairs and download diagnostic ZIPs in **Problems**. Private restore
 points protect records removed by repairs. Folding the board header keeps
 the avatar and sidebar menu on the top row on narrow screens.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.98](CHANGELOG-big.md#v1398-2026-12-26-wekan--release)
 
 # v13.97 2026-12-26 WeKan ® release
 
@@ -51,14 +51,3 @@ workspace’s corridor or directly to a board room. Send a temporary
 across board themes.
 
 [All changes in v13.94](CHANGELOG-big.md#v1394-2026-12-26-wekan--release)
-
-# v13.93 2026-12-26 WeKan ® release
-
-Administrators can enable a **geographic map** where
-members can save their location on a card and plan routes across a
-board. They can also enable **website bookmarks** with previews, nested
-folders and browser file exchange. Search stays visible as you scroll
-through bookmarks, and internal page bookmarks load without the
-50-page limit.
-
-[All changes in v13.93](CHANGELOG-big.md#v1393-2026-12-26-wekan--release)
