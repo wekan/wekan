@@ -252,7 +252,8 @@ shows the weekday, date and time above a
 <a href="https://github.com/wekan/wekan/commit/03ef28e304">window overlooking blue sky and clouds</a>.
 The board extends down to the bottom of the door. A
 <a href="https://github.com/wekan/wekan/commit/60c46e3365">tall window and potted palm</a>
-stand to the left of the board.
+stand to the left of the board. The
+<a href="https://github.com/wekan/wekan/commit/7cb381fe73">sun shines above the palm</a>.
 
 </details>
 
