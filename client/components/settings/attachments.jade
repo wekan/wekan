@@ -169,23 +169,36 @@ template(name="attachments")
                         td {{_ 'avatars'}}
                         td {{gridFsStats.avatars.collectionFs}}
                         td {{gridFsStats.avatars.mongoFiles}}
-                .form-group
-                  .compact-block
-                    h4 {{_ 'mongodb-compact'}}
-                    p.form-text {{_ 'mongodb-compact-description'}}
-                    p.form-text.text-muted {{_ 'mongodb-compact-warning'}}
-                    button.js-compact-mongodb-gridfs.btn.btn-warning(type="button") {{_ 'mongodb-compact-run'}}
-                    if compactLoading
-                      p.form-text.text-muted {{_ 'mongodb-compact-running'}}
-                    if compactError
-                      p.form-text.text-danger {{_ 'mongodb-compact-error'}} {{compactError}}
-                    if compactResult
-                      p.form-text.text-success {{_ 'mongodb-compact-success'}}
-                      ul.compact-result-list
-                        each item in compactResultItems
-                          li
-                            strong {{cleanFilename item.name}}
-                            | : {{item.status}}
+                if sqliteAvailable
+                  .form-group
+                    .compact-block
+                      h4 {{_ 'sqlite-compact'}}
+                      p.form-text {{_ 'sqlite-compact-warning'}}
+                      button.js-compact-sqlite.btn.btn-warning(type="button" disabled=compactLoading) {{_ 'sqlite-compact'}}
+                      if compactLoading
+                        p(role="status") {{_ 'mongodb-compact-running'}}
+                      if compactError
+                        p.error(role="alert") {{_ 'mongodb-compact-error'}} {{compactError}}
+                      if compactResult
+                        p(role="status") {{_ 'mongodb-compact-success'}} SQLite
+                else
+                  .form-group
+                    .compact-block
+                      h4 {{_ 'mongodb-compact'}}
+                      p.form-text {{_ 'mongodb-compact-description'}}
+                      p.form-text.text-muted {{_ 'mongodb-compact-warning'}}
+                      button.js-compact-mongodb-gridfs.btn.btn-warning(type="button") {{_ 'mongodb-compact-run'}}
+                      if compactLoading
+                        p.form-text.text-muted {{_ 'mongodb-compact-running'}}
+                      if compactError
+                        p.form-text.text-danger {{_ 'mongodb-compact-error'}} {{compactError}}
+                      if compactResult
+                        p.form-text.text-success {{_ 'mongodb-compact-success'}}
+                        ul.compact-result-list
+                          each item in compactResultItems
+                            li
+                              strong {{cleanFilename item.name}}
+                              | : {{item.status}}
 
           else if isS3Active
             ul#attachment-s3-setting.setting-detail
@@ -537,6 +550,9 @@ template(name="attachments")
                       p.form-text.text-success {{_ 'database-migration-done'}}
 
           else if isBackupActive
+            unless currentUser.isAdmin
+              h2 {{_ 'problem-all-logs'}}
+              +problemLogs
             ul#attachment-backup-setting.setting-detail
               li
                 //- Multitenancy option D (D.8): WHAT is being backed up. The whole

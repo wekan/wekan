@@ -29,6 +29,8 @@ template(name="adminProblems")
             +featuresPerformance
           else if isPane 'features-backup'
             +backupRunsStatus(settingsLink=true)
+          else if isPane 'report-all-logs'
+            +problemLogs
           else if isPane 'report-security'
             +eventStreamReport(stream="security")
           else if isPane 'report-speed'

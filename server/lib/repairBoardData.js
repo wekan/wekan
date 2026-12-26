@@ -18,7 +18,10 @@ async function loadBoardData(boardId) {
   const [swimlanes, lists, cards] = await Promise.all([
     Swimlanes.find({ boardId }).fetchAsync(),
     Lists.find({ boardId }).fetchAsync(),
-    Cards.find({ boardId }).fetchAsync(),
+    // The planner reads only these fields. A marked archive can hold
+    // millions of copies and must stay untouched until explicitly restored.
+    Cards.find({ boardId, $nor: [{ archived: true, _wekanSalgArchiveRun: { $exists: true } }] },
+      { fields: { _id: 1, swimlaneId: 1 } }).fetchAsync(),
   ]);
   return { swimlanes, lists, cards };
 }

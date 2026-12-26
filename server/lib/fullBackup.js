@@ -282,6 +282,7 @@ async function restoreInstanceBackup({ inspected, db, filesRoot, mode, progress 
   }
   return { collections: manifest.collections.length, files: manifest.files.length };
 }
-return { appendInstanceBackup, inspectInstanceBackup, restoreInstanceBackup, collectionName };
+return { appendInstanceBackup, inspectInstanceBackup, restoreInstanceBackup, collectionName,
+  append, documents, readDocuments, digest, readManifest, fileName, idKey, relocate, prepareDestination };
 }
 module.exports = { ...createBackupTools(require('bson').EJSON), createBackupTools };

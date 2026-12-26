@@ -176,65 +176,65 @@ Meteor.methods({
     }
     this.unblock();
 
-    await setBoardRepairStatus({
-      running: true,
-      phase: 'repairing',
-      boardsDone: 0, boardsTotal: 0,
-      kind: 'admin-broken-cards',
-      startedAt: new Date().toISOString(),
-      success: null,
-      error: '',
-    });
-
-    try {
-      // Fix the reported rows before walking every board. Await progress
-      // writes so a late update cannot overwrite the completion status.
-      const { listsAssigned, swimlanesAssigned, typesAssigned } = await repairCardsMissingListOrSwimlane();
-      const archivedCardsFixed = await repairArchivedBoards();
-      const boards = await repairAllBoards(async (boardsDone, boardsTotal) => {
-        if (boardsDone === 1 || boardsDone % 100 === 0 || boardsDone === boardsTotal) {
-          await setBoardRepairStatus({ boardsDone, boardsTotal });
-        }
-      });
-
-      // What is left: cards with no boardId cannot be placed on any board.
-      // `remaining` uses the SAME selector the Summary counts with, so the
-      // number reported back matches what the page shows after reloading.
-      const unfixable = await Cards.find(unfixableCardsSelector()).countAsync();
-      const remaining = await Cards.find(brokenCardsSelector()).countAsync();
-
-      const summary = {
-        boardsScanned: boards.boardsScanned,
-        cardsAssigned: boards.cardsAssigned,
-        cardsRescued: boards.cardsRescued,
-        archivedCardsFixed,
-        listsAssigned,
-        swimlanesAssigned,
-        typesAssigned,
-        unfixable,
-        remaining,
-      };
-
-      await setBoardRepairStatus({
-        running: false,
-        phase: 'completed',
-        kind: 'admin-broken-cards',
-        finishedAt: new Date().toISOString(),
-        success: true,
-        repaired: summary,
-      });
-      console.log('[repairBrokenCards] done', summary);
-      return summary;
-    } catch (error) {
-      await setBoardRepairStatus({
-        running: false,
-        phase: 'error',
-        kind: 'admin-broken-cards',
-        success: false,
-        error: String(error && error.message ? error.message : error).slice(0, 500),
-      });
-      console.error('[repairBrokenCards]', error);
-      throw new Meteor.Error('repair-failed', String(error && error.message ? error.message : error));
-    }
+    return runBrokenCardRepair();
   },
 });
+
+export async function runBrokenCardRepair() {
+  await setBoardRepairStatus({
+    running: true,
+    phase: 'repairing',
+    boardsDone: 0, boardsTotal: 0,
+    kind: 'admin-broken-cards',
+    startedAt: new Date().toISOString(),
+    success: null,
+    error: '',
+  });
+  try {
+    // Fix the reported rows before walking every board. Await progress
+    // writes so a late update cannot overwrite the completion status.
+    const { listsAssigned, swimlanesAssigned, typesAssigned } = await repairCardsMissingListOrSwimlane();
+    const archivedCardsFixed = await repairArchivedBoards();
+    const boards = await repairAllBoards(async (boardsDone, boardsTotal) => {
+      if (boardsDone === 1 || boardsDone % 100 === 0 || boardsDone === boardsTotal) {
+        await setBoardRepairStatus({ boardsDone, boardsTotal });
+      }
+    });
+    // What is left: cards with no boardId cannot be placed on any board.
+    // `remaining` uses the SAME selector the Summary counts with, so the
+    // number reported back matches what the page shows after reloading.
+    const unfixable = await Cards.find(unfixableCardsSelector()).countAsync();
+    const remaining = await Cards.find(brokenCardsSelector()).countAsync();
+    const summary = {
+      boardsScanned: boards.boardsScanned,
+      cardsAssigned: boards.cardsAssigned,
+      cardsRescued: boards.cardsRescued,
+      archivedCardsFixed,
+      listsAssigned,
+      swimlanesAssigned,
+      typesAssigned,
+      unfixable,
+      remaining,
+    };
+    await setBoardRepairStatus({
+      running: false,
+      phase: 'completed',
+      kind: 'admin-broken-cards',
+      finishedAt: new Date().toISOString(),
+      success: true,
+      repaired: summary,
+    });
+    console.log('[repairBrokenCards] done', summary);
+    return summary;
+  } catch (error) {
+    await setBoardRepairStatus({
+      running: false,
+      phase: 'error',
+      kind: 'admin-broken-cards',
+      success: false,
+      error: String(error && error.message ? error.message : error).slice(0, 500),
+    });
+    console.error('[repairBrokenCards]', error);
+    throw new Meteor.Error('repair-failed', String(error && error.message ? error.message : error));
+  }
+}

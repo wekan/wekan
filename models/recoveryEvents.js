@@ -27,6 +27,7 @@ RecoveryEvents.types = {
   MANUAL_REQUIRED: 'manual-required',
   HISTORY_INTEGRITY_FAILED: 'history-integrity-failed',
   PERMANENT_DELETE_SETTING_CHANGED: 'permanent-delete-setting-changed',
+  PROBLEM_ARCHIVES_DELETED: 'problem-archives-deleted',
   BOARD_PERMANENTLY_DELETED: 'board-permanently-deleted',
   ATTACHMENT_PERMANENTLY_DELETED: 'attachment-permanently-deleted',
   // Detail lists what an import could not bring over (models/lib/importLossReport.js).

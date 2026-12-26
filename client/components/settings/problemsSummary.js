@@ -229,6 +229,10 @@ Template.problemsSummary.helpers({
 });
 
 Template.problemsSummary.events({
+  'reportsfinished .problem-runs'(event, t) {
+    t.healthDetails.set(null);
+    t.reload();
+  },
   'click .js-health-renumber'(event, template) {
     const button = event.currentTarget;
     const { board, card, number } = button.dataset;

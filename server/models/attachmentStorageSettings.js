@@ -480,6 +480,33 @@ Meteor.methods({
     return { attachments, avatars, calculatedAt: new Date() };
   },
 
+  async sqliteCompactAvailable() {
+    if (!this.userId || (await ReactiveCache.getUser(this.userId))?.isAdmin !== true) {
+      throw new Meteor.Error('not-authorized');
+    }
+    const { usesSqlite } = require('/server/lib/compactSqlite');
+    return usesSqlite(MongoInternals.defaultRemoteCollectionDriver().mongo.db);
+  },
+
+  async compactSqliteDatabase() {
+    if (!this.userId || (await ReactiveCache.getUser(this.userId))?.isAdmin !== true) {
+      throw new Meteor.Error('not-authorized');
+    }
+    this.unblock();
+    const { compactSqlite } = require('/server/lib/compactSqlite');
+    const { claim, release } = require('/server/lib/dataHealthScan');
+    const owner = await claim();
+    if (!owner) throw new Meteor.Error('already-running');
+    try {
+      await compactSqlite(MongoInternals.defaultRemoteCollectionDriver().mongo.db);
+      return true;
+    } catch (_) {
+      throw new Meteor.Error('compact-failed');
+    } finally {
+      await release(owner);
+    }
+  },
+
   async compactMongoGridFs() {
     if (!this.userId) {
       throw new Meteor.Error('not-authorized', 'Must be logged in');

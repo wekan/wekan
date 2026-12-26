@@ -52,6 +52,8 @@ import '/client/components/settings/sharedLabelsSettings.js';
 import '/client/components/settings/settingHeader.js';
 import '/client/components/settings/problemsSummary.jade';
 import '/client/components/settings/problemsSummary.js';
+import '/client/components/settings/problemReports.jade';
+import '/client/components/settings/problemReports.js';
 import '/client/components/settings/passwordLengthReport.jade';
 import '/client/components/settings/passwordLengthReport.js';
 import '/client/components/settings/complianceReport.jade';

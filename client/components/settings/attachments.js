@@ -320,6 +320,13 @@ Template.attachments.onCreated(function () {
   this.gcsStats = new ReactiveVar(null);
   this.gcsStatsLoading = new ReactiveVar(false);
   this.gcsStatsError = new ReactiveVar('');
+  this.sqliteAvailable = new ReactiveVar(false);
+  this.autorun(() => {
+    if (this.activeSection.get() !== 'gridfs') return;
+    Meteor.call('sqliteCompactAvailable', (error, available) => {
+      if (!this.view.isDestroyed) this.sqliteAvailable.set(!error && available === true);
+    });
+  });
   this.compactLoading = new ReactiveVar(false);
   this.compactResult = new ReactiveVar(null);
   this.compactError = new ReactiveVar('');
@@ -982,6 +989,9 @@ Template.attachments.helpers({
   s3Read() {
     return process.env.S3_ENABLED === 'true';
   },
+  sqliteAvailable() {
+    return Template.instance().sqliteAvailable.get();
+  },
   compactLoading() {
     return Template.instance().compactLoading.get();
   },
@@ -1517,6 +1527,18 @@ Template.attachments.events({
         return;
       }
       tpl.gcsStats.set(result || null);
+    });
+  },
+  'click button.js-compact-sqlite'(event, tpl) {
+    event.preventDefault();
+    if (tpl.compactLoading.get() || !window.confirm(TAPi18n.__('sqlite-compact-warning'))) return;
+    tpl.compactLoading.set(true);
+    tpl.compactResult.set(null);
+    tpl.compactError.set('');
+    Meteor.apply('compactSqliteDatabase', [], { noRetry: true }, (error, result) => {
+      tpl.compactLoading.set(false);
+      if (error) tpl.compactError.set(error.error);
+      else tpl.compactResult.set(result);
     });
   },
   'click button.js-compact-mongodb-gridfs'(event, tpl) {

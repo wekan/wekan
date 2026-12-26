@@ -37,7 +37,7 @@ const status = () => DataHealth.rawCollection();
 
 // Returns the claim's timestamp, or null when another pod holds the claim (or,
 // nightly, when the last scan is recent).
-async function claim({ nightly = false } = {}) {
+export async function claim({ nightly = false } = {}) {
   const now = new Date();
   const filter = {
     _id: SCAN_ID,
@@ -56,7 +56,7 @@ async function claim({ nightly = false } = {}) {
 }
 
 // Only the holder's own claim is cleared.
-const release = (claimedAt, set = {}) =>
+export const release = (claimedAt, set = {}) =>
   status().updateOne({ _id: SCAN_ID, runningSince: claimedAt }, { $set: { ...set, runningSince: null } });
 
 export async function runDataHealthScan({ nightly = false } = {}) {

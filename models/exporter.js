@@ -520,7 +520,11 @@ export class Exporter {
   // build() produces (same `_format`, same keys), so import round-trips.
   // A single attachment uses the same writer without the board wrapper.
   async buildStream(res) {
-    await require('/server/lib/adminOnlyCustomFields').assertFieldExport(this._boardId, this._customFieldViewerId);
+    if (!this._archivedCopies) {
+      await require('/server/lib/adminOnlyCustomFields').assertFieldExport(this._boardId, this._customFieldViewerId);
+    } else {
+      await this._archivedCopies.authorize(this._boardId);
+    }
     await assertExportEnabled();
     const fs = Npm.require('fs');
     const { secureTransfer } = require('/server/lib/secureTransfer');
@@ -567,7 +571,17 @@ export class Exporter {
     const userIds = new Set();
     const cardIds = [];
 
+    // A verified, server-only incident backup partitions the board. The
+    // archived copies have no children or Scrum records. Stream them outside
+    // the ID arrays used for the ordinary board and its related records.
+    const copies = this._archivedCopies;
+    const ordinary = selector => copies?.selector ? { ...selector, $nor: [copies.selector] } : selector;
+
     const security = await getImportExportSecuritySettings();
+    // A site and board administrator's private restore point must retain
+    // names. This server-only writer is never set from export request options.
+    if (copies) security.anonymizeExportUsers = false;
+
 
     // Anonymization pre-scan: card/comment text is streamed BEFORE the users[]
     // array, so to rewrite @username mentions we must know the anonymized labels
@@ -577,7 +591,7 @@ export class Exporter {
     const { exportScrumTransfer, scrumTransferUserIds } = require('/server/lib/scrumTransferExport');
     let scrumExport = null;
     if (this.hasField('scrum')) {
-      const selectedCards = await cardsRaw.find(await this._scopedCardSelector(boardId), { projection: { _id: 1, listId: 1, swimlaneId: 1 } }).toArray();
+      const selectedCards = await cardsRaw.find(ordinary(await this._scopedCardSelector(boardId)), { projection: { _id: 1, listId: 1, swimlaneId: 1 } }).toArray();
       const selectContainers = (ids, scopeId) => this._liveOnly(this.hasScope() ? { boardId, _id: { $in: [...new Set([...ids, scopeId].filter(Boolean))] } } : { boardId });
       const [selectedLists, selectedLanes] = await Promise.all([
         listsRaw.find(selectContainers(selectedCards.map(c => c.listId), this._scope.listId), { projection: { _id: 1 } }).toArray(),
@@ -593,7 +607,7 @@ export class Exporter {
       const board0 = await ReactiveCache.getBoard(boardId, { fields: { members: 1 } });
       (board0.members || []).forEach(m => preUserIds.add(m.userId));
       const preCardIds = [];
-      for await (const d of cardsRaw.find({ boardId, linkedId: { $in: ['', null] } }, {
+      for await (const d of cardsRaw.find(ordinary({ boardId, linkedId: { $in: ['', null] } }), {
         projection: {
           _id: 1, userId: 1, members: 1, requesters: 1, assigners: 1,
         },
@@ -620,10 +634,20 @@ export class Exporter {
       const cursor = rawColl.find(selector, options);
       let i = 0;
       for await (const doc of cursor) {
+        if (key === 'activities' && copies?.omit && copies.contains(doc.cardId)) continue;
         if (onDoc) onDoc(doc);
         await w((i++ ? ',' : '') + JSON.stringify(
           secureExportDoc(doc, `export:wekan-stream:${key}`),
         ));
+      }
+      if (key === 'cards' && copies && !copies.omit) {
+        for await (const doc of copies.rows()) {
+          delete doc.boardId;
+          if (anonMap) anonymizeBoardTextInPlace({ cards: [doc] }, anonMap.byUsername);
+          if (hiddenImportedPeople) redactImportedPersonFields(doc, hiddenImportedPeople);
+          const safe = secureExportDoc(doc, 'export:wekan-stream:cards');
+          await w((i++ ? ',' : '') + JSON.stringify(safe));
+        }
       }
       await w(']');
       return i;
@@ -632,7 +656,7 @@ export class Exporter {
     // #1173: which cards this export is about, resolved BEFORE anything keyed off
     // them is written - the attachments array is emitted first and has to be the
     // scope's attachments, not the whole board's.
-    const cardSelector = await this._scopedCardSelector(boardId);
+    const cardSelector = ordinary(await this._scopedCardSelector(boardId));
     const scoped = this.hasScope();
     let scopedCardIds = null;
     if (scoped) {

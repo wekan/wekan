@@ -116,6 +116,7 @@ const ADMIN_PAGES = {
       compliance: 'report-compliance',
       // The Admin Panel backup's status and history (backupRunsStatus.jade).
       backup: 'features-backup',
+      'all-logs': 'report-all-logs',
       'security-report': 'report-security',
       impersonation: 'report-impersonation',
       // Who signs in with a password shorter than PASSWORD_MIN_LENGTH.
@@ -224,6 +225,7 @@ const ADMIN_PANE_TITLES = {
     summary: { titleKey: 'summary' },
     compliance: { titleKey: 'compliance' },
     backup: { titleKey: 'backup' },
+    'all-logs': { titleKey: 'problem-all-logs' },
     'security-report': { titleKey: 'securityReportTitle' },
     impersonation: { titleKey: 'impersonationReportTitle' },
     'password-length': { titleKey: 'password-length-report-title' },

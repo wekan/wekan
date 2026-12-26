@@ -1,0 +1,91 @@
+template(name="problemRuns")
+  section.problem-runs
+    each run in runs
+      .problem-run
+        strong {{_ run.label}}:
+        if run.latest
+          span {{run.time}}
+          +problemZip(run.latest)
+        else
+          span {{_ 'data-health-never-run'}}
+        div
+          button.js-start-report(type="button" disabled=busy data-kind=run.kind) {{_ run.button}}
+          if run.repair
+            label
+              input.js-include-removals(type="checkbox" disabled=busy)
+              | {{_ 'problem-confirm-removal'}}
+        if run.progress
+          .problem-progress(role="status")
+            progress(max=run.progress.total value=run.progress.done aria-label="{{_ run.button}}")
+            span {{run.progress.done}} / {{run.progress.total}}
+    if error
+      p.error(role="alert") {{error}}
+    a.js-all-problem-logs(href="{{logsUrl}}") {{_ 'problem-all-logs'}}
+
+template(name="problemZip")
+  a.js-problem-zip(href="{{archiveUrl}}" download=filename)
+    i.fa.fa-download
+    |  {{filename}}
+  if remaining
+    span {{_ 'data-health'}} · {{_ 'report-remaining'}} {{remaining}}
+  if failures
+    span.error {{_ 'problems-filter-failed'}} ({{failures}})
+
+template(name="problemLogs")
+  if currentUser.isAdmin
+    form.problem-board-form
+      label
+        | {{_ 'board-id'}}
+        input.js-archive-board-id(type="text" required maxlength="128")
+      button(type="submit" disabled=busy) {{_ 'problem-backup-board'}}
+      if allowPurge
+        button.js-purge-reports.negate(type="button" disabled=busy) {{_ 'delete-all'}} (.zip)
+    if operation
+      .problem-progress(role="status")
+        progress(max=operation.total value=operation.done aria-label="{{_ 'progress'}}")
+        span {{operation.done}} / {{operation.total}}
+  if error
+    p.error(role="alert") {{error}}
+  if table
+    +tablePage(table)
+  else
+    unless error
+      +spinner
+  dialog.problem-downloads
+    button.js-close-downloads(type="button") {{_ 'close'}}
+    h2 {{_ 'problem-download-history'}}
+    p {{selectedFile}}
+    if history
+      +tablePage(history)
+
+template(name="problemLogRow")
+  tr
+    td
+      if ready
+        +problemZip
+      else
+        strong {{_ 'problems-filter-failed'}}
+        span  {{filename}} {{action}}
+      if reason
+        p.error {{phase}} · {{failureText}}
+      if boardId
+        div {{_ 'board-id'}} {{boardId}}
+      if sensitive
+        div
+          i.fa.fa-lock
+          |  {{_ 'private'}} · {{_ 'backup'}} · {{count}}
+    td {{time}}
+    td {{username}}
+    td
+      if ready
+        button.js-view-downloads(type="button") {{_ 'problem-download-history'}}
+        if currentUser.isAdmin
+          if boardBackup
+            if canRemove
+              button.js-archive-action(type="button" data-action="remove") {{_ 'problem-remove-copies'}} ({{count}})
+            if removed
+              span {{_ 'problems-filter-deleted'}} {{removed}}
+            button.js-archive-action(type="button" data-action="with") {{_ 'problem-restore-with'}}
+            button.js-archive-action(type="button" data-action="without") {{_ 'problem-restore-without'}}
+          if changeBackup
+            button.js-archive-action(type="button" data-action="recover") {{_ 'restore'}}

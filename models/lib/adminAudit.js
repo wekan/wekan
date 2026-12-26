@@ -43,7 +43,7 @@ const AUDITED_METHODS = [
   'reloadAccountsLockout', 'saveAdminPanelAllowedAddresses',
   // Attachments, backups and data
   'updateAttachmentStorageSettings', 'setDefaultAttachmentStorage', 'startBulkAttachmentMove',
-  'compactMongoGridFs', 'saveBackupSchedule', 'restoreBackup', 'runBackup',
+  'compactMongoGridFs', 'compactSqliteDatabase', 'saveBackupSchedule', 'restoreBackup', 'runBackup',
   'migrateTextDatabase', 'repairBrokenCards', 'repairDataHealth', 'permanentlyDeleteArchivedBoards',
   'cleanupUnusedTemplateContainers', 'sandstormDeleteRawMongo', 'setRecoveryMaintenance',
   // Personal data (docs/Compliance/README.md WP-1)
