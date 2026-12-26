@@ -103,8 +103,18 @@ Which databases WeKan supports
 **In short:** Players in the 3D board view stand out against the wooden
 floor with black outlines and shoes that match their shirts. Walking
 down a corridor now brings the entire scene closer with each step.
+Doors show the colours or background images of the boards behind them.
 
 This release improves player visibility and walking in 3D:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/08667f5785">Recognise boards by their 3D corridor doors</a>. Thanks to xet7 !</summary>
+
+Doors use the destination board's theme, including custom colours and
+gradients. On image backgrounds, a theme-coloured label behind the
+outlined board name keeps it readable.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/4723fc03c0">Walk through the whole 3D corridor</a>. Thanks to xet7 !</summary>

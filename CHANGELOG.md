@@ -10,6 +10,7 @@ make changes there.
 Players in the 3D board view stand out against the wooden
 floor with black outlines and shoes that match their shirts. Walking
 down a corridor now brings the entire scene closer with each step.
+Doors show the colours or background images of the boards behind them.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
