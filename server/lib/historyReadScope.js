@@ -23,11 +23,11 @@ export async function filterReadableHistoryRows(rows, userId) {
   return rows.filter(row => readableHistoryRow(row, scopes.get(row.boardId)));
 }
 
-export async function requireHistoryRowAccess(row, userId) {
+export async function requireHistoryRowAccess(row, userId, content) {
   if ((await filterReadableHistoryRows([row], userId)).length !== 1) {
     throw new Meteor.Error('not-authorized', 'This history entry is outside your current access.');
   }
-  const cardId = row.cardId || (row.entityType === 'card' ? row.entityId : null);
+  const cardId = row.entityType === 'card' ? row.entityId : row.cardId;
   if (cardId) {
     const card = await Cards.findOneAsync(cardId);
     const board = card && await Boards.findOneAsync(card.boardId);
@@ -54,8 +54,13 @@ export async function requireHistoryRowAccess(row, userId) {
       throw new Meteor.Error('not-authorized', 'This history entry is outside your current access.');
     }
   }
-  const destination = row.content && typeof row.content.boardId === 'string' ? row.content.boardId : null;
-  if (destination && destination !== row.boardId && !(await writable(destination))) {
-    throw new Meteor.Error('not-authorized', 'This history entry is outside your current access.');
+  // The recorded board and the live card's board may both differ from
+  // the target. Authorize the same snapshot that applyCardContent will use.
+  if (row.entityType === 'card' && row.group === 'position') {
+    const destination = content?.boardId;
+    if (destination != null && (typeof destination !== 'string' || !destination ||
+        (destination !== row.boardId && !(await writable(destination))))) {
+      throw new Meteor.Error('not-authorized', 'This history entry is outside your current access.');
+    }
   }
 }

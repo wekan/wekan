@@ -77,3 +77,31 @@ test('History scans multiple batches before paging readable search matches',asyn
  expect(last.page).toBe(6);expect(last.total).toBe(54);
  expect(last.rows.map(row=>row._id)).toEqual([12,8,4,0].map(i=>`${marker}-${i}`));
 });
+
+test('History undo requires current write access on the destination board', async ({page, user, user2, board}) => {
+  const card = db.find('cards', {boardId: board.boardId})[0];
+  const target = db.seedBoard({ownerId: user2.id, title: 'Private destination'});
+  try {
+    const id = db.uid('hist');
+    db.insertOne('changeHistory', {
+      _id: id, boardId: board.boardId, entityType: 'card', entityId: card._id, cardId: card._id,
+      group: 'position', changeType: 'moved', userId: user.id, createdAt: new Date(), undone: false,
+      previousContent: {boardId: target.boardId, listId: target.listIds[0], swimlaneId: target.swimlaneId, sort: 0},
+      newContent: {boardId: card.boardId, listId: card.listId, swimlaneId: card.swimlaneId, sort: card.sort},
+    });
+    await loginWithToken(page, user.id, user.token);
+    const undo = () => page.evaluate(async boardId => {
+      try { return await Meteor.callAsync('changeHistory.undoLast', boardId); }
+      catch (error) { return {error: error.error}; }
+    }, board.boardId);
+    for (const member of [null, {userId: user.id, isActive: true, isReadOnly: true}]) {
+      if (member) db.updateOne('boards', {_id: target.boardId}, {$push: {members: member}});
+      expect(await undo()).toEqual({error: 'not-authorized'});
+      expect(db.findOne('cards', {_id: card._id}).boardId).toBe(board.boardId);
+      expect(db.findOne('changeHistory', {_id: id}).undone).toBe(false);
+    }
+    db.updateOne('boards', {_id: target.boardId, 'members.userId': user.id}, {$set: {'members.$.isReadOnly': false}});
+    expect((await undo()).undone).toBe(true);
+    expect(db.findOne('cards', {_id: card._id}).boardId).toBe(target.boardId);
+  } finally { db.cleanup({boardIds: [target.boardId]}); }
+});

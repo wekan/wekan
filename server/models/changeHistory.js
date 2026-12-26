@@ -131,11 +131,12 @@ async function requestedScrumRow(context, boardId, direction, requestId, batchId
       throw new Meteor.Error('scrum-history-request-conflict', 'The saved History source is missing or changed.');
     }
     await requireHistoryIntegrity(row, context);
-    await requireHistoryRowAccess(row, context.userId);
+    const content = contentForDirection(row, direction);
+    await requireHistoryRowAccess(row, context.userId, content);
     await assertAccess();
-    await applyScrumHistory(row, contentForDirection(row, direction), direction, request);
+    await applyScrumHistory(row, content, direction, request);
     await assertAccess();
-    await requireHistoryRowAccess(row, context.userId);
+    await requireHistoryRowAccess(row, context.userId, content);
     return { row, result: { [resultKey]: true, entityType: row.entityType, entityId: row.entityId, group: row.group } };
   } catch (error) {
     if (error instanceof Meteor.Error) throw error;
@@ -457,7 +458,7 @@ async function currentContentOf(row) {
 // the Cards allow/deny rules. Lists and swimlanes are board structure and keep
 // the board's own rule.
 const CARD_ROW_TYPES = new Set(['card', 'checklist', 'checklistItem', 'comment', 'attachment']);
-async function assertRowListsWritable(row, direction, userId) {
+async function assertRowListsWritable(row, content, userId) {
   if (!CARD_ROW_TYPES.has(row.entityType)) return;
   const cardId = row.entityType === 'card' ? row.entityId : row.cardId;
   const card = cardId ? await Cards.findOneAsync(cardId, { fields: { boardId: 1, listId: 1 } }) : null;
@@ -465,7 +466,6 @@ async function assertRowListsWritable(row, direction, userId) {
   const { assertListsWritable } = require('/server/lib/listPermissionGate');
   await assertListsWritable(userId, await Boards.findOneAsync(card.boardId), [card.listId],
     row.entityType === 'comment' ? 'comment' : 'write');
-  const content = contentForDirection(row, direction);
   if (row.entityType === 'card' && row.group === 'position' && content && typeof content.listId === 'string') {
     // A move back may cross boards: the list is judged on its own board.
     const boardId = content.boardId || card.boardId;
@@ -474,21 +474,21 @@ async function assertRowListsWritable(row, direction, userId) {
 }
 
 async function applyRow(row, direction) {
-  await requireHistoryRowAccess(row, Meteor.userId());
-  await assertRowListsWritable(row, direction, Meteor.userId());
+  const content = contentForDirection(row, direction);
+  await requireHistoryRowAccess(row, Meteor.userId(), content);
+  await assertRowListsWritable(row, content, Meteor.userId());
   if (row.entityType === 'board' && row.group === 'labels') {
     await Authentication.checkBoardAdmin(Meteor.userId(), row.boardId);
-    return withoutRecording(() => applyBoardLabelHistory(row, contentForDirection(row, direction)));
+    return withoutRecording(() => applyBoardLabelHistory(row, content));
   }
   if (row.entityType === 'scrum') {
-    return applyScrumHistory(row, contentForDirection(row, direction), direction);
+    return applyScrumHistory(row, content, direction);
   }
   if (row.entityType === 'rule') {
-    return withoutRecording(() => applyRuleHistory(row, contentForDirection(row, direction), direction));
+    return withoutRecording(() => applyRuleHistory(row, content, direction));
   }
   const applier = APPLIERS[row.entityType];
   if (!applier) return false;
-  const content = contentForDirection(row, direction);
   if (content === null || content === undefined) return false;
   try {
     // The applier's own writes must not be recorded again: the caller writes the

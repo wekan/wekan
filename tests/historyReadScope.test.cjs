@@ -19,7 +19,7 @@ test('assigned-only history excludes hidden cards and broad container snapshots'
 test('all universal history reversal paths share the scope guard and paging filters before search',()=>{
  const fs=require('node:fs');const path=require('node:path');
  const source=fs.readFileSync(path.join(__dirname,'../server/models/changeHistory.js'),'utf8');
- assert.match(source,/async function applyRow\(row, direction\) \{\s*await requireHistoryRowAccess\(row, Meteor\.userId\(\)\);/);
+ assert.match(source,/async function applyRow\(row, direction\) \{\s*const content = contentForDirection\(row, direction\);\s*await requireHistoryRowAccess\(row, Meteor\.userId\(\), content\);\s*await assertRowListsWritable\(row, content,/);
  // Undo/redo go through applyClaimed (it claims the row first), which calls
  // applyRow with the same direction, so they share the scope guard too.
  assert.ok(source.includes(`applyRow(row, 'restore')`));
@@ -45,19 +45,40 @@ test('history access follows a list or swimlane to its current board, and any de
   const fs = require('node:fs');
   const path = require('node:path');
   const src = fs.readFileSync(path.join(__dirname, '..', 'server/lib/historyReadScope.js'), 'utf8');
-  const start = src.indexOf('  // HistoryScopeBleed sibling (2026-10-02)');
-  const tail = src.slice(start, src.lastIndexOf('}'));
-  const boards = { old: { members: [{ userId: 'u', isActive: true }] }, moved: { members: [{ userId: 'x', isActive: true }] } };
+  assert.doesNotMatch(src, /row\.content\b/);
+  const { contentForDirection } = require('../models/lib/changeHistoryGroups');
+  const boards = { old: { members: [{ userId: 'u', isActive: true }] }, moved: { members: [] } };
   const docs = { list1: { boardId: 'moved' }, list2: { boardId: 'old' } };
   const Meteor = { Error: class extends Error { constructor(e) { super(e); this.error = e; } } };
   const fakeRequire = name => (name === '/models/lib/boardRoleCapabilities'
     ? require('../models/lib/boardRoleCapabilities')
     : { default: { findOneAsync: async id => docs[id] } });
-  // eslint-disable-next-line no-new-func
-  const check = new Function('row', 'userId', 'Boards', 'Meteor', 'require', `return (async () => {${tail}})();`);
   const Boards = { findOneAsync: async id => boards[id] };
-  await assert.rejects(check({ entityType: 'list', entityId: 'list1', boardId: 'old' }, 'u', Boards, Meteor, fakeRequire), { error: 'not-authorized' });
-  await check({ entityType: 'list', entityId: 'list2', boardId: 'old' }, 'u', Boards, Meteor, fakeRequire);
-  await assert.rejects(check({ entityType: 'card', entityId: 'c', boardId: 'old', content: { boardId: 'moved' } }, 'u', Boards, Meteor, fakeRequire), { error: 'not-authorized' });
-  await check({ entityType: 'card', entityId: 'c', boardId: 'old', content: { boardId: 'old' } }, 'u', Boards, Meteor, fakeRequire);
+  const Cards = { findOneAsync: async id => ({ _id: id, boardId: 'old' }) };
+  const check = new Function('Boards', 'Cards', 'Meteor', 'require', 'filterReadableHistoryRows',
+    'canEditCardOrLinkedCard', src.slice(src.indexOf('export async function requireHistoryRowAccess'))
+      .replace('export ', 'return '))(Boards, Cards, Meteor, fakeRequire, async rows => rows, async () => true);
+  const denied = { error: 'not-authorized' };
+  await assert.rejects(check({ entityType: 'list', entityId: 'list1', boardId: 'old' }, 'u'), denied);
+  await check({ entityType: 'list', entityId: 'list2', boardId: 'old' }, 'u');
+  const row = { entityType: 'card', entityId: 'c', boardId: 'old', group: 'position',
+    previousContent: { boardId: 'moved' }, newContent: { boardId: 'old' } };
+  const apply = direction => check(row, 'u', contentForDirection(row, direction));
+  for (const members of [[], [{ userId: 'u', isActive: false }],
+    [{ userId: 'u', isActive: true, isReadOnly: true }]]) {
+    boards.moved.members = members;
+    await assert.rejects(apply('undo'), denied);
+    await apply('redo');
+  }
+  row.newContent = null;
+  await assert.rejects(apply('restore'), denied);
+  row.newContent = row.previousContent;
+  await assert.rejects(apply('redo'), denied);
+  await assert.rejects(apply('restore'), denied);
+  boards.moved.members = boards.old.members;
+  for (const direction of ['undo', 'redo', 'restore']) await apply(direction);
+  row.previousContent = { boardId: 'missing' };
+  await assert.rejects(apply('undo'), denied);
+  row.previousContent = { boardId: {} };
+  await assert.rejects(apply('undo'), denied);
 });
