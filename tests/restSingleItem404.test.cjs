@@ -137,6 +137,13 @@ test('negative, anywhere in server/models: no single-item GET route answers 200 
     for (const m of source.matchAll(/WebApp\.handlers\.get\(\s*'([^']+:\w+)'/g)) {
       if (EXEMPT.has(m[1])) continue;
       const handler = routeSource(source, m[1]);
+      // Download grants deliberately give the same refusal for a missing
+      // resource and a caller without access. Verify both refusal paths.
+      if (m[1] === '/bookmarks/download/:token' &&
+          /if \(!owner \|\| .*?\) return res\.status\(403\)\.end\(\)/.test(handler)) continue;
+      if (m[1] === '/admin-download/problem-logs/:id' && handler.endsWith(', download)') &&
+          /if \(!actor \|\| !job \|\| job.state !== 'ready'\) return false/.test(source) &&
+          /if \(!await canRead\(actor, job\) .*?return res\.writeHead\(403\)/.test(source)) continue;
       // These location parameters scope a collection response.
       if (rel === 'server/routes/attachmentApi.js' && m[1].startsWith('/api/attachment/list/') &&
           handler === `WebApp.handlers.get('${m[1]}', handleAttachmentList)`) continue;
