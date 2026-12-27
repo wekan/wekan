@@ -101,7 +101,9 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** Tall avatar photos in 3D rooms now show the mouth above the
-shirt collar. Square photos keep their existing crop.
+shirt collar. Square photos keep their existing crop. Board admins can
+open public boards in read-only 3D or hide the room. Visitors can choose
+among the views available to them.
 
 This release improves the 3D board view:
 
@@ -110,6 +112,16 @@ This release improves the 3D board view:
 
 The avatar fits the portrait width to the head and draws the face in
 front of the shirt. The head stays connected to the collar.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5f28ed0407">Let visitors choose public board views and admins hide a default 3D room</a>. Thanks to xet7 !</summary>
+
+Signed-out visitors get a view menu when more than one view is available.
+When an admin hides a public 3D default in Board Settings, WeKan chooses
+Swimlanes or another visible view in the same update. If 3D is the only
+public view, enable another first. Members keep their own settings.
 
 </details>
 

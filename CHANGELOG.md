@@ -8,7 +8,9 @@ make changes there.
 # Upcoming WeKan ® release
 
 Tall avatar photos in 3D rooms now show the mouth above the
-shirt collar. Square photos keep their existing crop.
+shirt collar. Square photos keep their existing crop. Board admins can
+open public boards in read-only 3D or hide the room. Visitors can choose
+among the views available to them.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
