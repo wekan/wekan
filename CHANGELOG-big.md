@@ -98,6 +98,23 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The Kanban application loads smaller language files. Website
+translations now live in wekan.fi, which still receives shared labels
+from WeKan.
+
+This release improves translations:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d1ba7f6501">Keep website translations out of the Kanban language files</a>. Thanks to xet7 !</summary>
+
+Each application catalog drops 1,598 website entries. Releases refresh
+shared labels without overwriting the website’s own translations.
+Translation imports also skip old copies of the website entries.
+
+</details>
+
 # v14.05 2026-12-27 WeKan ® release
 
 **In short:** Converting HTML to Markdown now keeps bold, italic and

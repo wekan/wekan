@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The Kanban application loads smaller language files. Website
+translations now live in wekan.fi, which still receives shared labels
+from WeKan.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.05 2026-12-27 WeKan ® release
 
 Converting HTML to Markdown now keeps bold, italic and
