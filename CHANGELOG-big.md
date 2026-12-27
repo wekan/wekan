@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.04 2026-12-27 WeKan ® release
 
 **In short:** Incomplete HTML no longer stalls the editor during Markdown
 conversion. The 3D elevator shows the active light and attendance beside
