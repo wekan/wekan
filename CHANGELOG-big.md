@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.02 2026-12-27 WeKan ® release
 
 **In short:** Removing a shared custom field from one board keeps the
 field and its values on other boards. Editing the shared definition or

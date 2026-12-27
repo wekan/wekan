@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.02 2026-12-27 WeKan ® release
 
 Removing a shared custom field from one board keeps the
 field and its values on other boards. Editing the shared definition or
 its dropdown options requires write access on every linked board.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.02](CHANGELOG-big.md#v1402-2026-12-27-wekan--release)
 
 # v14.01 2026-12-27 WeKan ® release
 
@@ -46,12 +46,3 @@ points protect records removed by repairs. Folding the board header keeps
 the avatar and sidebar menu on the top row on narrow screens.
 
 [All changes in v13.98](CHANGELOG-big.md#v1398-2026-12-26-wekan--release)
-
-# v13.97 2026-12-26 WeKan ® release
-
-**History** now checks current permission to move a card
-back to another board. The **3D board view** uses one WeKan instance for all
-four walls. The controls fit the visible window on phones and tablets.
-After an interrupted start, you can retry or choose another board view.
-
-[All changes in v13.97](CHANGELOG-big.md#v1397-2026-12-26-wekan--release)
