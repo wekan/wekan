@@ -189,7 +189,10 @@ template(name="roomScene")
                 small {{rooms.length}}
               .room-doors
                 each rooms
-                  button.room-door(type="button" aria-current="{{isCurrentRoom}}") {{title}}
+                  button.room-door(type="button" data-board-id=id aria-label=title aria-description=liftMeeting.description aria-current="{{isCurrentRoom}}")
+                    bdi {{title}}
+                    with liftMeeting
+                      span.room-lift-signal(data-signal=signal title=description aria-hidden="true") {{count}}
 
 template(name="hallWindowContents")
   span.hall-sun

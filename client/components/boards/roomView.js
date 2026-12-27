@@ -324,6 +324,10 @@ Template.roomScene.onCreated(function () {
   this.saved = new ReactiveVar([]);
   this.players = new ReactiveVar([]);
   this.meetings = new ReactiveVar(new Map());
+  this.liftMeetings = new ReactiveVar(new Map());
+  this.autorun(() => {
+    if (!this.lift.get()) this.liftMeetings.set(new Map());
+  });
   this.floors = new ReactiveVar([]);
   this.autorun(() => {
     const b = board();
@@ -446,8 +450,31 @@ Template.roomScene.onRendered(function () {
   this.resize = resize;
   this.key = event => keys(this, event);
   window.addEventListener('keydown', this.key, true);
+  // Read only the elevator buttons in or near its scrolling viewport.
+  // Keep the room heartbeat running while its occupants browse other floors.
+  const pollLift = async () => {
+    const levels = this.find('.room-levels');
+    if (!levels) return;
+    const viewport = levels.getBoundingClientRect();
+    const ids = [];
+    for (const door of levels.querySelectorAll('.room-door')) {
+      const rect = door.getBoundingClientRect();
+      if (rect.bottom < viewport.top - 80) continue;
+      if (rect.top > viewport.bottom + 80 || ids.length >= 200) break;
+      ids.push(door.dataset.boardId);
+    }
+    try {
+      const meetings = ids.length ? await Meteor.callAsync('roomMeetings', ids) : [];
+      if (this.view.isDestroyed || !levels.isConnected) return;
+      this.liftMeetings.set(new Map(meetings.filter(m => m.count > 0).map(m => [m.boardId, {
+        ...m, description: [TAPi18n.__('color-' + m.signal), m.count, TAPi18n.__('room-at-meeting')].join(' '),
+      }])));
+    } catch {
+      if (!this.view.isDestroyed) this.liftMeetings.set(new Map());
+    }
+  };
   const poll = async () => {
-    if (!this.publicDoor.get() && this.hall.get() !== null && Meteor.userId() && !document.hidden) {
+    if (!this.publicDoor.get() && !this.lift.get() && this.hall.get() !== null && Meteor.userId() && !document.hidden) {
       const floor = currentFloor(this);
       const rooms = floor?.rooms || [];
       const { firstDoor, endDoor } = corridor(rooms.length, this.hall.get());
@@ -473,6 +500,7 @@ Template.roomScene.onRendered(function () {
         }
       }
     }
+    if (!this.view.isDestroyed && this.lift.get() && Meteor.userId() && !document.hidden) await pollLift();
     if (!this.view.isDestroyed) this.timer = setTimeout(poll, 850);
   };
   poll();
@@ -574,6 +602,7 @@ Template.roomScene.helpers({
       depth: depth(Math.floor((firstDoor + i) / 2)),
     }));
   },
+  liftMeeting() { return instance().liftMeetings.get().get(this.id); },
   doorMeeting() { return instance().meetings.get().get(this.id); },
   attendance() {
     const players = instance().players.get();

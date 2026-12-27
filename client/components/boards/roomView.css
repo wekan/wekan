@@ -251,7 +251,17 @@ body:has(.room-entry) #content { min-height: 0; }
 .room-floor-select span { flex: 1; min-width: 0; }
 .room-floor-select b { border: 1px solid #e8bc67; color: #ffdc97; padding: 4px; min-width: 24px; border-radius: 50%; text-align: center; }
 .room-doors { display: flex; flex-wrap: wrap; gap: 5px; }
-.room-doors .room-door { max-width: 100%; padding: 6px 10px; font-size: 14px; background: #10273a; }
+.room-doors .room-door {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 100%;
+  padding: 6px 10px; font-size: 14px; background: #10273a;
+}
+.room-doors .room-door bdi { min-width: 0; overflow-wrap: anywhere; }
+.room-lift-signal {
+  flex: none; display: grid; place-items: center; min-width: 26px; aspect-ratio: 1;
+  box-sizing: border-box; padding: 3px; border-radius: 50%; border: 1px solid #fff9;
+  color: #071723; background: var(--signal); font: bold 13px/1 sans-serif;
+  font-variant-numeric: tabular-nums;
+}
 .room-doors .room-door[aria-current=true] {
   color: #71f5a1; background: #10273a; font-weight: bold;
 }
@@ -472,9 +482,9 @@ body:has(.room-entry) #content { min-height: 0; }
 }
 .room-meeting strong { padding: 8px; min-width: 62px; font: bold 44px/1.2 sans-serif; color: white; }
 .room-lights { display: grid; gap: 7px; padding: 8px; }
-.room-light[data-signal=red], .hall-meeting[data-signal=red] { --signal: #ff6262; }
-.room-light[data-signal=yellow], .hall-meeting[data-signal=yellow] { --signal: #ffe34b; }
-.room-light[data-signal=green], .hall-meeting[data-signal=green] { --signal: #50ed92; }
+:is(.room-light,.hall-meeting,.room-lift-signal)[data-signal=red] { --signal: #ff6262; }
+:is(.room-light,.hall-meeting,.room-lift-signal)[data-signal=yellow] { --signal: #ffe34b; }
+:is(.room-light,.hall-meeting,.room-lift-signal)[data-signal=green] { --signal: #50ed92; }
 .room-stage button.room-light {
   width: 46px; height: 46px; padding: 0; border-radius: 50%; border: 3px solid #020d16;
   background: var(--signal); filter: brightness(.32); box-shadow: inset 0 4px 8px #0006;

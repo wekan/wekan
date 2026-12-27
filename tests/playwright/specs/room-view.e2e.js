@@ -66,7 +66,7 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     const heading = page.locator('.room-elevator-panel header strong');
     await expect(heading.locator('i.fa-sort')).toBeVisible();
     await expect(heading).toHaveText(/^\s*B · /);
-    await expect(page.locator('.room-floor span')).toHaveText(['Yläkerta', 'Alakerta']);
+    await expect(page.locator('.room-floor-select span')).toHaveText(['Yläkerta', 'Alakerta']);
     await expect(page.locator('.room-floor b')).toHaveText(['2', '1']);
     const shafts = page.locator('.hall-end[data-end=front] .room-shaft');
     await expect(shafts).toHaveText(['Workspaces', 'Workspaces']);
@@ -77,7 +77,9 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(lowerDoor).toBeVisible();
     await expect(lower.locator('.room-door')).toHaveCount(2);
     await expect(lower.getByRole('button', { name: longName })).toBeVisible();
-    await expect(upper.locator('.room-door')).toHaveText(['Ylä']);
+    await expect(upper.locator('.room-door bdi')).toHaveText(['Ylä']);
+    await expect(upper.locator('.room-lift-signal')).toHaveCount(0);
+    await expect(lowerDoor.locator('.room-lift-signal')).toHaveCount(0);
     const viewport = page.viewportSize();
     for (const size of [viewport, { width: 360, height: 720 }]) {
       await page.setViewportSize(size);
@@ -142,9 +144,9 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(heading.locator('i.fa-sort')).toBeVisible();
     await expect(heading).toHaveText(/^\s*A · /);
     await expect(page.locator('.room-floor[aria-current="true"]')).toContainText('Yläkerta');
-    await expect(upper.locator('.room-door')).toHaveText(['Ylä']);
+    await expect(upper.locator('.room-door bdi')).toHaveText(['Ylä']);
     const activeBoard = page.locator('.room-levels .room-door[aria-current="true"]');
-    await expect(activeBoard).toHaveText(['Ylä']);
+    await expect(activeBoard.locator('bdi')).toHaveText(['Ylä']);
     await expect(activeBoard).toHaveCSS('color', 'rgb(113, 245, 161)');
     await lowerDoor.click();
     await expect(page).toHaveURL(new RegExp(board.boardId));
@@ -157,7 +159,9 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await expect(lower).toHaveAttribute('aria-current', 'true');
     await expect(lower.locator('b')).toHaveText('1');
     await expect(upper.locator('b')).toHaveText('2');
-    await expect(activeBoard).toHaveText(['Ala']);
+    await expect(activeBoard.locator('bdi')).toHaveText(['Ala']);
+    await expect(activeBoard.locator('.room-lift-signal')).toHaveText('1');
+    await expect(upper.locator('.room-lift-signal')).toHaveCount(0);
     await expect(lowerDoor).toHaveCSS('color', 'rgb(113, 245, 161)');
     await expect(upper.locator('.room-door')).not.toHaveCSS('color', 'rgb(113, 245, 161)');
     await lower.getByRole('button', { name: longName }).click();
@@ -167,7 +171,7 @@ test('3D walls, walking, elevator order and private board rooms', async ({ page,
     await page.locator('.room-home').click();
     await expect(shafts).toHaveCount(0);
     await lift.click();
-    await expect(activeBoard).toHaveText([longName]);
+    await expect(activeBoard.locator('bdi')).toHaveText([longName]);
     await expect(lowerDoor).not.toHaveCSS('color', 'rgb(113, 245, 161)');
   } finally { db.cleanup({ boardIds: [other.boardId, extra.boardId] }); }
 });
@@ -848,6 +852,22 @@ test('meeting signal and attendance follow members between the room and corridor
     await expect(page.locator('.room-visibility')).toContainText('Private');
     await expect(count(page)).toHaveText('2');
     await expect(count(other)).toHaveText('2');
+    await page.locator('.room-nav .room-lift').click();
+    const indicator = page.locator('.room-doors .room-lift-signal');
+    await expect(indicator).toHaveCount(1);
+    await expect(indicator).toHaveText('2');
+    await expect(indicator).toHaveCSS('background-color', 'rgb(80, 237, 146)');
+    await expect(page.locator('.room-doors .room-door')).toHaveAccessibleDescription('green 2 at meeting');
+    const name = await page.locator('.room-doors bdi').boundingBox();
+    const circle = await indicator.boundingBox();
+    expect(circle.x).toBeGreaterThan(name.x + name.width);
+    expect(circle.width).toBeCloseTo(circle.height, 0);
+    await light(other, 'yellow').click();
+    await expect(indicator).toHaveCSS('background-color', 'rgb(255, 227, 75)');
+    await light(other, 'red').click();
+    await expect(indicator).toHaveCSS('background-color', 'rgb(255, 98, 98)');
+    await expect(indicator).toHaveText('2');
+    await page.locator('.room-close').click();
     await light(page, 'red').click();
     await expect(light(other, 'red')).toHaveAttribute('aria-pressed', 'true');
     await page.locator('.room-exit').click();
@@ -867,7 +887,12 @@ test('meeting signal and attendance follow members between the room and corridor
     await expect(label).toHaveCSS('color', 'rgb(80, 237, 146)');
     await light(other, 'red').click();
     await expect(label).toHaveAttribute('data-signal', 'red');
+    await page.locator('.room-nav .room-lift').click();
+    await expect(indicator).toHaveText('1');
     await other.locator('.room-exit').click();
+    await expect(indicator).toHaveCount(0);
+    await expect(page.locator('.room-doors .room-door')).toHaveText(await page.locator('.room-doors bdi').innerText());
+    await page.locator('.room-close').click();
     await expect(label).toHaveCount(0);
     await page.locator('.room-home').click();
     await expect(count(page)).toHaveText('1');
