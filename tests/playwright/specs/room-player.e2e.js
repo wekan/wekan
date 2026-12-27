@@ -56,7 +56,34 @@ test('3D avatar images let the room show through while initials retain their col
   expect(photo.y).toBeCloseTo(frame.y);
   expect(photo.x + photo.width / 2).toBeCloseTo(frame.x + frame.width / 2);
   expect(photo.height * 0.8).toBeCloseTo(frame.height);
-  await expect(page.locator('.avatar-image')).toHaveCSS('clip-path', 'ellipse(30% 40% at 50% 40%)');
+  expect(photo.width).toBeCloseTo(photo.height);
   await expect(page.locator('.avatar-initials')).toHaveCSS('transform', 'none');
   await expect(page.locator('.avatar-initials')).toHaveCSS('background-color', 'rgb(25, 117, 206)');
+});
+
+test('3D portrait keeps both mouth corners above the shirt and clips shoulders', async ({ page }) => {
+  await page.setContent(`<div class="room-person" style="left:0;top:0;pointer-events:auto">
+    <div class="room-head"><a class="member"><img class="avatar avatar-image" alt=""
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='640'%3E%3Crect width='480' height='640' fill='white'/%3E%3C/svg%3E">
+    </a></div>
+    <div class="room-shirt"></div>
+  </div>`);
+  for (const sheet of ['users/userAvatar', 'boards/roomView']) {
+    await page.addStyleTag({ path: path.resolve(__dirname, '../../../client/components', sheet + '.css') });
+  }
+  const visible = await page.locator('img').evaluate(async img => {
+    await img.decode();
+    const box = img.getBoundingClientRect();
+    // Map landmarks on the 480 × 640 portrait through object-fit: cover.
+    // Hit testing checks the actual clip and stacking against the collar.
+    const scale = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
+    function onFace(x, y) {
+      return document.elementFromPoint(
+        box.left + box.width / 2 + (x - img.naturalWidth / 2) * scale,
+        box.top + (box.height - img.naturalHeight * scale) * 0.75 + y * scale,
+      ) === img;
+    }
+    return [onFace(202, 442), onFace(294, 442), onFace(245, 462), onFace(240, 535)];
+  });
+  expect(visible).toEqual([true, true, true, false]);
 });

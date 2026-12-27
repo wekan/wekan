@@ -145,16 +145,22 @@ body:has(.room-entry) #content { min-height: 0; }
 /* The V-neck dips 5.4px below the shoulders. Sit the head just inside it
    without moving the shirt, arms or feet. */
 .room-head { height: 59px; display: grid; place-items: end center; font-size: 52px; line-height: 1; }
-.room-head > :is(.member, .fa) { position: relative; top: 7px; z-index: 1; }
+.room-head > :is(.member, .fa) { position: relative; top: 7px; z-index: 2; }
 .room-head .member { width: 52px; height: 52px; margin: 0; border-radius: 50%; background: transparent; color: #16344a; }
 /* Keep photos and initials centred on the head, independent of the fallback icon line height. */
 .room-head .member .avatar { position: absolute; inset: 0; }
-/* Frame the top 80% of a portrait. After scaling, the oval still ends
-   at the shirt collar and tapers away from the photographed shoulders. */
+/* Keep the upper 80% of square photos, but let tall portraits narrow
+   to the head width instead of zooming a second time after square cropping.
+   The same oval meets the collar for both shapes. */
 .room-head .member img.avatar-image {
-  transform-origin: top center;
-  transform: scale(1.25);
-  clip-path: ellipse(30% 40% at 50% 40%);
+  height: 125%;
+  width: auto;
+  min-width: 100%;
+  max-width: 125%;
+  left: 50%;
+  transform: translateX(-50%);
+  object-position: center 75%;
+  clip-path: ellipse(19.5px 26px at 50% 26px);
 }
 .room-arms {
   position: absolute; top: 80px; left: 49px; width: 82px; height: 37px;
