@@ -5,12 +5,12 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.05 2026-12-27 WeKan ® release
 
 Converting HTML to Markdown now keeps bold, italic and
 span text on the same line as the surrounding words.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.05](CHANGELOG-big.md#v1405-2026-12-27-wekan--release)
 
 # v14.04 2026-12-27 WeKan ® release
 
@@ -49,11 +49,3 @@ restore confirmed repairs from private backups and assign administrators
 to boards and templates that need one.
 
 [All changes in v14.01](CHANGELOG-big.md#v1401-2026-12-27-wekan--release)
-
-# v14.00 2026-12-26 WeKan ® release
-
-Full and continuous backups work with the updated MongoDB
-Node.js driver. Database migration keeps the source driver's handling of
-document types when copying records to the destination.
-
-[All changes in v14.00](CHANGELOG-big.md#v1400-2026-12-26-wekan--release)

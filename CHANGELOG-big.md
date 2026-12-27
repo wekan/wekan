@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.05 2026-12-27 WeKan ® release
 
 **In short:** Converting HTML to Markdown now keeps bold, italic and
 span text on the same line as the surrounding words.
