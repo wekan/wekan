@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Tall avatar photos in 3D rooms now show the mouth above the
+shirt collar. Square photos keep their existing crop.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.02 2026-12-27 WeKan ® release
 
 Removing a shared custom field from one board keeps the

@@ -98,6 +98,21 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Tall avatar photos in 3D rooms now show the mouth above the
+shirt collar. Square photos keep their existing crop.
+
+This release improves the 3D board view:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d02c91d7a2">Keep the lower face visible on tall portraits in 3D rooms</a>. Thanks to xet7 !</summary>
+
+The avatar fits the portrait width to the head and draws the face in
+front of the shirt. The head stays connected to the collar.
+
+</details>
+
 # v14.02 2026-12-27 WeKan ® release
 
 **In short:** Removing a shared custom field from one board keeps the
