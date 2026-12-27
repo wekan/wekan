@@ -102,7 +102,8 @@ Which databases WeKan supports
 
 **In short:** The Kanban application loads smaller language files. Website
 translations now live in wekan.fi, which still receives shared labels
-from WeKan.
+from WeKan. You can also choose the website and search language by its
+native name.
 
 This release improves translations:
 
@@ -112,6 +113,15 @@ This release improves translations:
 Each application catalog drops 1,598 website entries. Releases refresh
 shared labels without overwriting the website’s own translations.
 Translation imports also skip old copies of the website entries.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0d9b51a8b4">Share native language names with the website</a>. Thanks to xet7 !</summary>
+
+The release script includes each language’s own name in the website
+language registry. Visitors can choose a language even when the browser
+reports a different one. This choice leaves their Kanban profile unchanged.
 
 </details>
 

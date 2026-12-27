@@ -9,7 +9,8 @@ make changes there.
 
 The Kanban application loads smaller language files. Website
 translations now live in wekan.fi, which still receives shared labels
-from WeKan.
+from WeKan. You can also choose the website and search language by its
+native name.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
