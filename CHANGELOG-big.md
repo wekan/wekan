@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.03 2026-12-27 WeKan ® release
 
 **In short:** Tall avatar photos in 3D rooms now show the mouth above the
 shirt collar. Square photos keep their existing crop. Board admins can
