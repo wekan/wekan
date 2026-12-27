@@ -10,7 +10,9 @@ make changes there.
 Tall avatar photos in 3D rooms now show the mouth above the
 shirt collar. Square photos keep their existing crop. Board admins can
 open public boards in read-only 3D or hide the room. Visitors can choose
-among the views available to them.
+among the views available to them. Distant corridor doors stay visible
+while walking. File checks can finish large inventories and show which
+reads failed.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

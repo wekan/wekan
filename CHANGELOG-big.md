@@ -103,9 +103,11 @@ Which databases WeKan supports
 **In short:** Tall avatar photos in 3D rooms now show the mouth above the
 shirt collar. Square photos keep their existing crop. Board admins can
 open public boards in read-only 3D or hide the room. Visitors can choose
-among the views available to them.
+among the views available to them. Distant corridor doors stay visible
+while walking. File checks can finish large inventories and show which
+reads failed.
 
-This release improves the 3D board view:
+This release improves file reports and the 3D board view:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/d02c91d7a2">Keep the lower face visible on tall portraits in 3D rooms</a>. Thanks to xet7 !</summary>
@@ -122,6 +124,24 @@ Signed-out visitors get a view menu when more than one view is available.
 When an admin hides a public 3D default in Board Settings, WeKan chooses
 Swimlanes or another visible view in the same update. If 3D is the only
 public view, enable another first. Members keep their own settings.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/146be38f4e">Keep distant 3D corridor doors visible while walking and turning</a>. Thanks to xet7 !</summary>
+
+Doors beyond the nearest two rows stay in view. Very large workspaces
+keep a limited number of doors mounted in each direction.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/114ea6dceb">Stream file checks and report incomplete coverage</a>. Thanks to xet7 !</summary>
+
+The full file audit reads local files in chunks and uses a temporary
+SQLite index. It can continue beyond two minutes and 256 MiB of reads.
+Admins can see how many files and checksums completed. Individual read
+failures leave the other checks running and appear in the report.
 
 </details>
 
