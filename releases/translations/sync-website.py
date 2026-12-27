@@ -21,14 +21,14 @@ def sync(source, website):
 
     locales = {}
     counts = Counter(row[1] for row in metadata)
-    for key, code, tag, _, rtl in metadata:
+    for key, code, tag, native_name, rtl in metadata:
         name = loaders[key]
         if f'{name}.i18n.json' not in files:
             raise ValueError(f'Missing {name} catalog')
         for alias in (key, tag):
-            locales.setdefault(alias.replace('_', '-').lower(), [name, rtl])
+            locales.setdefault(alias.replace('_', '-').lower(), [name, rtl, native_name])
         if counts[code] == 1:
-            locales.setdefault(code, [name, rtl])
+            locales.setdefault(code, [name, rtl, native_name])
 
     # Validate all sources, including aliases, before updating any label.
     for path in files.values():

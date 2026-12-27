@@ -37,9 +37,12 @@ class WebsiteTranslations(unittest.TestCase):
             self.assertEqual((docs / 'fi.json').read_text(), '{"*":{"Guide":"Opas"}}')
             self.assertFalse(list((source / 'docs').glob('*.json')))
             aliases = json.loads((website / 'i18n/locales.json').read_text())
-            self.assertEqual(aliases['ar'], ['ar', True])
-            self.assertEqual(aliases['zh-sg'], ['zh_SG', False])
-            self.assertEqual(aliases['ca-valencia'], ['ca@valencia', False])
+            self.assertTrue(all(entry[2].strip() for entry in aliases.values()))
+            self.assertEqual(aliases['ve-pp'], ['ve-PP', False, 'Vepsän kelʹ'])
+            self.assertEqual(aliases['fi'][2], 'Suomi')
+            self.assertEqual(aliases['ar'][:2], ['ar', True])
+            self.assertEqual(aliases['zh-sg'][:2], ['zh_SG', False])
+            self.assertEqual(aliases['ca-valencia'][:2], ['ca@valencia', False])
 
     def test_incomplete_source_keeps_previous_snapshot(self):
         with tempfile.TemporaryDirectory() as tmp:
