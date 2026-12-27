@@ -3588,6 +3588,7 @@
   "board-view-map": "ས་ཁྲ།",
   "board-view-geographic-map": "ས་ཁྲ། · ས་གནས།",
   "room-load-failed": "3D — པད་ཤིང་འདི་ མངོན་གསལ་འབད་མ་ཚུགས།",
+  "room-entry-rule": "ནང་འཛུལ། – ལྗང་ཁུ། ཡང་ན། སེརཔོ།",
   "room-at-meeting": "ཞལ་འཛོམས་ནང་",
   "room-retry": "སླར་ལོག་འབད་བལྟ། (3D)",
   "board-view-3d": "3D",

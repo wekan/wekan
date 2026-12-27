@@ -3588,6 +3588,7 @@
   "board-view-map": "ካርታ",
   "board-view-geographic-map": "ካርታ · ቦታ",
   "room-load-failed": "3D — እዚ ሰሌዳ ክጽዓን ኣይከኣለን።",
+  "room-entry-rule": "መእተዊ – ቀጠልያ ወይ ብጫ",
   "room-at-meeting": "ኣብ ኣኼባ",
   "room-retry": "ደጊምካ ፈትን (3D)",
   "board-view-3d": "3D",

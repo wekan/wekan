@@ -3588,6 +3588,7 @@
   "board-view-map": "Map lleoli",
   "board-view-geographic-map": "Map lleoli · Lleoliad",
   "room-load-failed": "3D — Nid oedd modd llwytho'r bwrdd hwn.",
+  "room-entry-rule": "Mynediad – gwyrdd neu melyn",
   "room-at-meeting": "yn y cyfarfod",
   "room-retry": "Rhoi cynnig arall arni (3D)",
   "board-view-3d": "3D",

@@ -6,6 +6,7 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import { canReadBoard } from '/models/lib/boardVisibility';
 import { isBoardViewShown } from '/models/lib/boardViewSettings';
 import { requireFeature } from '/server/lib/assistGate';
+import { isFeatureAvailable } from '/models/lib/instanceFeatures';
 import { LIMIT } from '/models/lib/boardRooms';
 
 // Ephemeral, per server process. Never publish workspaces, profile fields,
@@ -20,6 +21,18 @@ function prune(meeting, now, members) {
     if (!player.connections.size || (members && !members.has(id))) meeting.players.delete(id);
   }
   if (!meeting.players.size) meeting.signal = 'green';
+  for (const [id, at] of meeting.knocks) {
+    if (now - at > 30000 || (id && members && !members.has(id))) meeting.knocks.delete(id);
+  }
+  if (meeting.signal !== 'red') meeting.knocks.clear();
+}
+
+// Check and claim a place synchronously. A rejected arrival must never
+// return the room's member list, even via a normal position heartbeat.
+function checkDoor(meeting, userId, knock) {
+  if (meeting.signal !== 'red' || meeting.players.has(userId)) return;
+  if (knock) meeting.knocks.set(userId, Date.now());
+  throw new Meteor.Error('room-closed');
 }
 function activeMembers(board, userId) {
   const members = new Set(board?.members?.filter(m => m.isActive).map(m => m.userId));
@@ -76,6 +89,26 @@ Meteor.methods({
     }
     return result;
   },
+  // Read-only public visitors have no player and cannot change the light.
+  async roomVisitor(boardId, knock) {
+    check(boardId, String);
+    check(knock, Boolean);
+    await requireFeature(this.userId, 'views-3d', 'ddp:roomVisitor');
+    if (!this.userId && !isFeatureAvailable(await ReactiveCache.getCurrentSetting(), null, 'views-3d')) {
+      throw new Meteor.Error('feature-disabled');
+    }
+    const board = await ReactiveCache.getBoard(boardId);
+    if (!board || board.archived || !canReadBoard(this.userId, board) ||
+        board.members?.some(m => m.isActive && m.userId === this.userId) ||
+        !isBoardViewShown(board, 'board-view-3d', board.permission === 'public' ? 'public' : 'private')) {
+      throw new Meteor.Error('not-authorized');
+    }
+    const meeting = rooms.get(boardId);
+    if (meeting) {
+      prune(meeting, Date.now(), new Set(board.members?.filter(m => m.isActive).map(m => m.userId)));
+      checkDoor(meeting, null, knock);
+    }
+  },
   roomLeave(boardId) {
     check(boardId, String);
     if (!this.userId) throw new Meteor.Error('not-authorized');
@@ -89,7 +122,7 @@ Meteor.methods({
     check(boardId, String);
     check(x, Number);
     check(z, Number);
-    check(speech, Match.Optional(Match.OneOf({ text: String }, { close: String }, { arrive: Boolean }, { signal: String })));
+    check(speech, Match.Optional(Match.OneOf({ text: String }, { close: String }, { arrive: Boolean, knock: Match.Optional(Boolean) }, { signal: String })));
     if (speech?.text !== undefined && (!speech.text.trim() || speech.text.length > 280)) {
       throw new Meteor.Error('invalid-message');
     }
@@ -100,7 +133,7 @@ Meteor.methods({
     const board = await ReactiveCache.getBoard(boardId);
     const members = activeMembers(board, this.userId);
     if (!members) throw new Meteor.Error('not-authorized');
-    const meeting = rooms.get(boardId) || { players: new Map(), signal: 'green' };
+    const meeting = rooms.get(boardId) || { players: new Map(), signal: 'green', knocks: new Map() };
     const room = meeting.players;
     const time = Date.now();
     prune(meeting, time, members);
@@ -109,6 +142,8 @@ Meteor.methods({
       if (!room.get(this.userId)?.connections.has(this.connection?.id)) throw new Meteor.Error('not-authorized');
       meeting.signal = speech.signal;
     }
+    checkDoor(meeting, this.userId, speech?.arrive && speech.knock !== false);
+    if (meeting.signal !== 'red') meeting.knocks.clear();
     rooms.set(boardId, meeting);
     if (speech?.arrive) ({ x, z } = arrival(room, this.userId));
     let slot = room.get(this.userId)?.slot;
@@ -126,6 +161,7 @@ Meteor.methods({
     connections.set(this.connection?.id, time);
     room.set(this.userId, { slot, x, z, connections, bubble });
     return Array.from(room, ([userId, p]) => ({
+      knocks: userId === this.userId && meeting.knocks.size ? [...meeting.knocks.keys()] : undefined,
       userId, signal: meeting.signal, x: p.x, z: p.z, slot: p.slot, bubble: p.bubble,
       color: colors[p.slot] || 'hsl(' + (p.slot * 137.508 % 360) + ',66%,45%)',
     }));
@@ -136,3 +172,4 @@ DDPRateLimiter.addRule({ type: 'method', name: 'roomPosition', userId: id => !!i
 for (const name of ['roomMeetings', 'roomLeave']) {
   DDPRateLimiter.addRule({ type: 'method', name, userId: id => !!id }, 20, 10000);
 }
+DDPRateLimiter.addRule({ type: 'method', name: 'roomVisitor', connectionId: () => true }, 20, 10000);

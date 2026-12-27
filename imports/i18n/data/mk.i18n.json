@@ -3588,6 +3588,7 @@
   "board-view-map": "Мапа",
   "board-view-geographic-map": "Мапа · Локација",
   "room-load-failed": "3D — Ова табло не можеше да се вчита.",
+  "room-entry-rule": "Влез – зелено или жолта",
   "room-at-meeting": "на состанокот",
   "room-retry": "Обиди се повторно (3D)",
   "board-view-3d": "3D",

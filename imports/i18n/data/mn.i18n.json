@@ -3588,6 +3588,7 @@
   "board-view-map": "Газрын зураг",
   "board-view-geographic-map": "Газрын зураг · Байршил",
   "room-load-failed": "3D — Энэ самбарыг ачаалж чадсангүй.",
+  "room-entry-rule": "Орох – ногоон эсвэл шар",
   "room-at-meeting": "уулзалтад",
   "room-retry": "Дахин оролдох (3D)",
   "board-view-3d": "3D",

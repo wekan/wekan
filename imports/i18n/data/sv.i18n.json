@@ -3588,6 +3588,7 @@
   "board-view-map": "Karta",
   "board-view-geographic-map": "Geografisk karta",
   "room-load-failed": "Det gick inte att läsa in 3D-vyn.",
+  "room-entry-rule": "Tillträde – grön eller gul",
   "room-at-meeting": "i möte",
   "room-retry": "Försök läsa in 3D-vyn igen ändå",
   "board-view-3d": "3D",

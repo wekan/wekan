@@ -3588,6 +3588,7 @@
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa geograficzna",
   "room-load-failed": "Nie udało się wczytać widoku 3D.",
+  "room-entry-rule": "Wejście – zielona lub żółta",
   "room-at-meeting": "na spotkaniu",
   "room-retry": "Mimo to spróbuj ponownie wczytać widok 3D",
   "board-view-3d": "3D",

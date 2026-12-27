@@ -3588,6 +3588,7 @@
   "board-view-map": "नक्शा",
   "board-view-geographic-map": "नक्शा · स्थान",
   "room-load-failed": "3D — ई बोर्ड लोड नहि भ' सकल।",
+  "room-entry-rule": "प्रवेश – हरियर वा पीयर",
   "room-at-meeting": "बैसारमे",
   "room-retry": "फेर प्रयास करू (3D)",
   "board-view-3d": "3D",

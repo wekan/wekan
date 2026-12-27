@@ -3588,6 +3588,7 @@
   "board-view-map": "Karta",
   "board-view-geographic-map": "Karta · Lokacija",
   "room-load-failed": "3D — Ova ploča nije se mogla učitati.",
+  "room-entry-rule": "Ulaz – zelena ili žuta",
   "room-at-meeting": "na sastanku",
   "room-retry": "Pokušaj ponovno (3D)",
   "board-view-3d": "3D",

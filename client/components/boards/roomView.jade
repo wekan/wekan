@@ -29,6 +29,12 @@ template(name="roomScene")
             .room-strip
             .room-tall-window(aria-hidden="true")
             if front
+              if waitingAtDoor
+                .room-knock(role="status")
+                  strong
+                    i.fa.fa-bell(aria-hidden="true")
+                    bdi {{waitingAtDoor}}
+                  span {{_ 'room-entry-rule'}}
               with attendance
                 .room-meeting
                   strong(title="{{count}} {{_ 'room-at-meeting'}}") {{count}}

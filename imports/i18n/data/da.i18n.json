@@ -3588,6 +3588,7 @@
   "board-view-map": "Kort",
   "board-view-geographic-map": "Geografisk kort",
   "room-load-failed": "3D-visningen kunne ikke indlæses.",
+  "room-entry-rule": "Adgang – grøn eller gul",
   "room-at-meeting": "til møde",
   "room-retry": "Prøv alligevel at genindlæse 3D-visningen",
   "board-view-3d": "3D",

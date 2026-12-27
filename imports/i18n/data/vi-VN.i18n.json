@@ -3588,6 +3588,7 @@
   "board-view-map": "Bản đồ",
   "board-view-geographic-map": "Bản đồ · Vị trí",
   "room-load-failed": "3D — Không thể tải bảng này.",
+  "room-entry-rule": "Vào phòng – xanh lá hoặc vàng",
   "room-at-meeting": "trong cuộc họp",
   "room-retry": "Thử lại (3D)",
   "board-view-3d": "3D",

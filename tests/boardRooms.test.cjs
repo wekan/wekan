@@ -94,12 +94,27 @@ test('room presence rejects nonmembers, revoked access, bad positions and disabl
   board.disabled = false;
   const arrive = userId => method.call({ userId }, 'board', 0, 0, { arrive: true });
   await assert.rejects(arrive('d'));
+  await assert.rejects(visit('b'), /room-closed/);
+  await assert.rejects(method.call({ userId: 'b' }, 'board', 0, 0, { text: 'outside' }), /room-closed/);
+  await assert.rejects(method.call({ userId: 'b' }, 'board', 0, 0, { arrive: true, knock: false }), /room-closed/);
+  assert.equal((await visit('a'))[0].knocks, undefined);
+  await assert.rejects(arrive('b'), /room-closed/);
+  await assert.rejects(arrive('b'), /room-closed/);
+  await assert.rejects(arrive('c'), /room-closed/);
+  assert.deepEqual((await visit('a'))[0].knocks, ['b', 'c']);
+  assert.deepEqual(await summary('b'), [{ boardId: 'board', count: 1, signal: 'red' }]);
+  for (now = 6000; now <= 36000; now += 6000) await visit('a');
+  assert.equal((await visit('a'))[0].knocks, undefined);
+  await assert.rejects(arrive('c'), /room-closed/);
+  assert.equal((await signal('a', 'yellow'))[0].knocks, undefined);
   const [pair, trio] = await Promise.all([arrive('b'), arrive('c')]);
   assert.deepEqual(pair.map(p => p.x), [0, 190]);
   assert.deepEqual(trio.map(p => p.x), [0, 190, -190]);
   assert.equal((await arrive('b'))[1].x, 190);
+  await signal('a', 'red');
+  assert.equal((await visit('b')).length, 3);
   assert.deepEqual(await summary('a'), [{ boardId: 'board', count: 3, signal: 'red' }]);
-  now = 9000;
+  now += 9000;
   assert.deepEqual(await summary('a'), []);
   await visit('a');
   await visit('b');
@@ -175,6 +190,8 @@ test('all locales include the 3D recovery message and retry button with matching
   const tokens = value => (value.match(/__[^\s]+?__|%(?:\d+\$)?[a-z]/gi) || []).sort();
   for (const file of fs.readdirSync(root).filter(name => name.endsWith('.i18n.json'))) {
     const locale = JSON.parse(fs.readFileSync(root + '/' + file, 'utf8'));
+    assert.ok(locale['room-entry-rule']?.trim(), file);
+    assert.deepEqual(tokens(locale['room-entry-rule']), tokens(english['room-entry-rule']), file);
     assert.ok(locale['room-at-meeting']?.trim(), file);
     assert.deepEqual(tokens(locale['room-at-meeting']), tokens(english['room-at-meeting']), file);
     for (const key of ['room-load-failed', 'room-retry']) {

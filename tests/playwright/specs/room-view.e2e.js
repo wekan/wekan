@@ -873,3 +873,72 @@ test('meeting signal and attendance follow members between the room and corridor
     await expect(light(page, 'green')).toHaveAttribute('aria-pressed', 'true');
   } finally { await other.close(); }
 });
+
+test('red light keeps new members facing the door and yellow admits them directly', async ({ browser, page, user, user2, board }) => {
+  const entrant = await browser.newPage();
+  const lamp = color => page.locator('.room-light[data-signal="' + color + '"]');
+  const notice = page.locator('.room-knock');
+  const count = page.locator('.room-meeting strong');
+  const hall = entrant.locator('.room-world.in-hall');
+  const door = hall.locator('.hall-door');
+  try {
+    db.addBoardMember({ boardId: board.boardId, userId: user2.id, isAdmin: false });
+    db.updateOne('users', { _id: user2.id }, { $set: { 'profile.fullname': 'Taylor Visitor' } });
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await selectBoardView(page, '.js-open-3d-view');
+    await lamp('red').click();
+    await expect(lamp('red')).toHaveAttribute('aria-pressed', 'true');
+    await loginWithToken(entrant, user2.id, user2.token);
+    await openBoard(entrant, board.boardId, board.slug);
+    await selectBoardView(entrant, '.js-open-3d-view');
+    await expect(hall).toHaveAttribute('data-facing', '3');
+    await expect(door).toHaveAttribute('data-side', 'left');
+    await expect(door.locator('.hall-meeting')).toHaveAttribute('data-signal', 'red');
+    await expect(entrant.locator('.room-wall, .room-speech')).toHaveCount(0);
+    await expect(notice).toHaveCount(0);
+    await door.click();
+    await expect(notice).toContainText('Taylor Visitor');
+    await expect(notice).toContainText('Enter on green or yellow.');
+    await expect(count).toHaveText('1');
+    await expect(hall).toBeAttached();
+    await lamp('yellow').click();
+    await expect(notice).toHaveCount(0);
+    await door.click();
+    await expect(count).toHaveText('2');
+    await lamp('red').click();
+    await expect(entrant.locator('.room-light[data-signal="red"]')).toHaveAttribute('aria-pressed', 'true');
+    await selectBoardView(entrant, '.js-open-table-view');
+    await expect(count).toHaveText('1');
+    await lamp('yellow').click();
+    await expect(lamp('yellow')).toHaveAttribute('aria-pressed', 'true');
+    await selectBoardView(entrant, '.js-open-3d-view');
+    await expect(entrant.locator('.room-wall')).toHaveCount(4);
+    await expect(count).toHaveText('2');
+    await expect(hall).toHaveCount(0);
+  } finally { await entrant.close(); }
+});
+
+test('the red door also applies to a public 3D default without exposing attendees', async ({ boardPage: page, browser, board }) => {
+  const guest = await browser.newPage();
+  try {
+    db.updateOne('boards', { _id: board.boardId }, { $set: {
+      permission: 'public', defaultPublicBoardView: 'board-view-3d',
+    } });
+    await selectBoardView(page, '.js-open-3d-view');
+    const red = page.locator('.room-light[data-signal="red"]');
+    await red.click();
+    await expect(red).toHaveAttribute('aria-pressed', 'true');
+    await guest.goto(page.url(), { waitUntil: 'commit' });
+    await expect(guest.locator('.room-world.in-hall')).toBeAttached();
+    await expect(guest.locator('.room-wall, .hall-meeting, .room-speech')).toHaveCount(0);
+    await guest.locator('.hall-door').click();
+    await expect(page.locator('.room-knock')).toContainText('Public');
+    await expect(guest.locator('.room-wall')).toHaveCount(0);
+    await page.locator('.room-light[data-signal="green"]').click();
+    await expect(page.locator('.room-knock')).toHaveCount(0);
+    await guest.locator('.room-home').click();
+    await expect(guest.locator('.room-wall')).toHaveCount(4);
+    await expect(guest.locator('.room-meeting, .room-speech')).toHaveCount(0);
+  } finally { await guest.close(); }
+});

@@ -37,17 +37,26 @@ function saveWall(t, index, view) {
 // across that boundary, never persist a position or a destination.
 let pendingArrival;
 function leaveHall(t) {
+  if (t.hall.get() !== null) return travel(t, t.boardId);
   clearTimeout(t.doorTimer);
   t.opening.set(null);
-  t.hall.set(null);
-  t.hallFloorId.set(null);
   t.position.set(start());
+}
+
+function faceDoor(t, id) {
+  const floor = t.floors.get().find(f => f.rooms.some(r => r.id === id));
+  const index = floor?.rooms.findIndex(r => r.id === id) ?? -1;
+  startHall(t, floor?.id ?? null);
+  t.zoom.set(false);
+  t.hall.set(Math.max(0, Math.floor(index / 2)));
+  t.position.set({ ...start(), turn: index % 2 ? 1 : -1 });
 }
 
 function leaveMeeting(t) {
   if (t.boardId && Meteor.userId() && t.hall.get() === null) {
     Meteor.call('roomLeave', t.boardId, () => {});
   }
+  t.admitted.set(false);
   t.players.set([]);
   t.meetings.set(new Map());
 }
@@ -66,33 +75,45 @@ function enterHall(t, door) {
   t.doorTimer = setTimeout(() => startHall(t), 420);
 }
 
-async function travel(t, id) {
-  if (t.changingBoard) return;
+// Initial loads are silent. Only a deliberate entry attempt rings the bell.
+async function travel(t, id, initial = false) {
+  if (t.changingBoard || !id) return;
   t.lift.set(null);
-  if (!id || id === t.boardId) {
+  if (!initial && id === t.boardId && t.admitted.get()) {
     leaveHall(t);
-    t.travelFailed.set(false);
     return;
   }
   const from = t.boardId;
   t.travelFailed.set(false);
   t.changingBoard = true;
-
   try {
+    let players = [];
     let position = start();
     if (ReactiveCache.getBoard(id)?.members?.some(m => m.userId === Meteor.userId() && m.isActive)) {
-      const players = await Meteor.callAsync('roomPosition', id, 0, 0, { arrive: true });
+      players = await Meteor.callAsync('roomPosition', id, 0, 0, { arrive: true, knock: !initial });
       const me = players.find(p => p.userId === Meteor.userId());
       position = { x: me.x, z: me.z, turn: 0 };
+    } else {
+      await Meteor.callAsync('roomVisitor', id, !initial);
     }
     if (t.view.isDestroyed || t.boardId !== from) return;
+    if (id === from) {
+      t.changingBoard = false;
+      t.hall.set(null);
+      t.hallFloorId.set(null);
+      t.position.set(position);
+      t.players.set(players);
+      t.admitted.set(true);
+      return;
+    }
     pendingArrival = { id, position, until: Date.now() + 10000 };
     enterRoom(id);
     Utils.goBoardId(id);
-  } catch {
+  } catch (error) {
     if (!t.view.isDestroyed && t.boardId === from) {
       t.changingBoard = false;
-      t.travelFailed.set(true);
+      if (error.error === 'room-closed' || initial) faceDoor(t, id);
+      t.travelFailed.set(error.error !== 'room-closed');
     }
   }
 }
@@ -161,7 +182,7 @@ function keys(t, e) {
 }
 
 function canSpeak(t) {
-  return t.hall.get() === null && !!board()?.members?.some(m => m.userId === Meteor.userId() && m.isActive);
+  return t.admitted.get() && t.hall.get() === null && !!board()?.members?.some(m => m.userId === Meteor.userId() && m.isActive);
 }
 
 async function updateRoom(t, speech) {
@@ -268,6 +289,7 @@ Template.roomScene.onCreated(function () {
   this.zoom = new ReactiveVar(false);
   this.lift = new ReactiveVar(null);
   this.hall = new ReactiveVar(null);
+  this.admitted = new ReactiveVar(false);
   this.opening = new ReactiveVar(null);
   this.travelFailed = new ReactiveVar(false);
   this.hallFloorId = new ReactiveVar(null);
@@ -290,6 +312,8 @@ Template.roomScene.onCreated(function () {
       const arrival = pendingArrival?.id === b._id && pendingArrival.until > Date.now() && pendingArrival;
       pendingArrival = null;
       this.position.set(arrival ? arrival.position : start());
+      if (arrival) this.admitted.set(true);
+      else Tracker.nonreactive(() => travel(this, b._id, true));
       this.travelFailed.set(false);
       this.lift.set(null);
       this.hallFloorId.set(null);
@@ -308,7 +332,7 @@ Template.roomScene.onCreated(function () {
   this.choices = new ReactiveVar([]);
   this.autorun(() => {
     const b = board();
-    const choices = b && this.hall.get() === null
+    const choices = b && this.admitted.get() && this.hall.get() === null
       ? wallChoices(boardViewMenuEntries(b, null, allowBoardView, Meteor.userId()), this.saved.get())
       : [];
     this.choices.set(choices);
@@ -413,8 +437,11 @@ Template.roomScene.onRendered(function () {
       const seq = this.sequence + 1;
       try {
         await updateRoom(this);
-      } catch {
-        if (!this.view.isDestroyed && this.sequence === seq) this.players.set([]);
+      } catch (error) {
+        if (!this.view.isDestroyed && this.sequence === seq && canSpeak(this)) {
+          this.players.set([]);
+          if (error.error === 'room-closed') faceDoor(this, this.boardId);
+        }
       }
     }
     if (!this.view.isDestroyed) this.timer = setTimeout(poll, 850);
@@ -518,6 +545,13 @@ Template.roomScene.helpers({
   attendance() {
     const players = instance().players.get();
     return players.length ? { count: players.length, signal: players[0].signal } : null;
+  },
+  waitingAtDoor() {
+    const ids = instance().players.get().find(player => player.userId === Meteor.userId())?.knocks;
+    return ids?.map(id => {
+      const person = id && ReactiveCache.getUser(id);
+      return person?.profile?.fullname || person?.username || TAPi18n.__(id ? 'r-member' : 'public');
+    }).join(', ');
   },
   signals() {
     return ['red', 'yellow', 'green'].map(color => ({

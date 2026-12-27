@@ -3588,6 +3588,7 @@
   "board-view-map": "マップ",
   "board-view-geographic-map": "ちず",
   "room-load-failed": "3Dビューを読み込めませんでした。",
+  "room-entry-rule": "にゅうしつ – 緑 または 黄",
   "room-at-meeting": "にんがかいぎちゅう",
   "room-retry": "それでも3Dビューの再読み込みを試す",
   "board-view-3d": "3D",

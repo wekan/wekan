@@ -3588,6 +3588,7 @@
   "board-view-map": "Мапа",
   "board-view-geographic-map": "Географічна карта",
   "room-load-failed": "3D — Не вдалося завантажити цю дошку.",
+  "room-entry-rule": "Вхід – зелений або жовтий",
   "room-at-meeting": "на зустрічі",
   "room-retry": "Спробувати ще раз (3D)",
   "board-view-3d": "3D",

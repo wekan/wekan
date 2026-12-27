@@ -3588,6 +3588,7 @@
   "board-view-map": "Mappa",
   "board-view-geographic-map": "Mappa · Locus",
   "room-load-failed": "3D — Haec tabula onerari non potuit.",
+  "room-entry-rule": "Introitus – viridis vel flavus",
   "room-at-meeting": "in conventu",
   "room-retry": "Iterum conare (3D)",
   "board-view-3d": "3D",

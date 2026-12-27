@@ -3588,6 +3588,7 @@
   "board-view-map": "Карта",
   "board-view-geographic-map": "Карта · Жайгашкан жер",
   "room-load-failed": "3D — Бул тактаны жүктөө мүмкүн болгон жок.",
+  "room-entry-rule": "Кирүү – жашыл же сары",
   "room-at-meeting": "жыйында",
   "room-retry": "Кайра аракет кылуу (3D)",
   "board-view-3d": "3D",

@@ -3588,6 +3588,7 @@
   "board-view-map": "Карта",
   "board-view-geographic-map": "Карта · Местоположение",
   "room-load-failed": "3D — Това табло не можа да бъде заредено.",
+  "room-entry-rule": "Вход – зелено или жълто",
   "room-at-meeting": "на срещата",
   "room-retry": "Опитайте отново (3D)",
   "board-view-3d": "3D",

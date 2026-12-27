@@ -3588,6 +3588,7 @@
   "board-view-map": "नकाशा",
   "board-view-geographic-map": "नकाशा · स्थान",
   "room-load-failed": "3D — हा फलक लोड होऊ शकला नाही.",
+  "room-entry-rule": "प्रवेश – हिरवा किंवा पिवळा",
   "room-at-meeting": "बैठकीत",
   "room-retry": "पुन्हा प्रयत्न करा (3D)",
   "board-view-3d": "3D",

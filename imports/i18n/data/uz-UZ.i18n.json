@@ -3588,6 +3588,7 @@
   "board-view-map": "Xarita",
   "board-view-geographic-map": "Xarita · Joylashuv",
   "room-load-failed": "3D — Bu taxtani yuklab bo‘lmadi.",
+  "room-entry-rule": "Kirish – yashil yoki sariq",
   "room-at-meeting": "yig‘ilishda",
   "room-retry": "Qayta urinish (3D)",
   "board-view-3d": "3D",

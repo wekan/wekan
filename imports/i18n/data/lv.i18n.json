@@ -3588,6 +3588,7 @@
   "board-view-map": "Karte",
   "board-view-geographic-map": "Karte · Atrašanās vieta",
   "room-load-failed": "3D — Šo dēli neizdevās ielādēt.",
+  "room-entry-rule": "Ieeja – zaļš vai dzeltens",
   "room-at-meeting": "sapulcē",
   "room-retry": "Mēģināt vēlreiz (3D)",
   "board-view-3d": "3D",

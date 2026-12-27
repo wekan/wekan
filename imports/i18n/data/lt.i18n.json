@@ -3588,6 +3588,7 @@
   "board-view-map": "Žemėlapis",
   "board-view-geographic-map": "Žemėlapis · Vieta",
   "room-load-failed": "3D — Šios lentos nepavyko įkelti.",
+  "room-entry-rule": "Įėjimas – žalias arba geltona",
   "room-at-meeting": "susitikime",
   "room-retry": "Bandyti dar kartą (3D)",
   "board-view-3d": "3D",

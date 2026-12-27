@@ -3588,6 +3588,7 @@
   "board-view-map": "ካርታ",
   "board-view-geographic-map": "ካርታ · አካባቢ",
   "room-load-failed": "3D — ይህ ሰሌዳ ሊጫን አልቻለም።",
+  "room-entry-rule": "መግቢያ – አረንጓዴ ወይም ቢጫ",
   "room-at-meeting": "በስብሰባ ላይ",
   "room-retry": "እንደገና ሞክር (3D)",
   "board-view-3d": "3D",

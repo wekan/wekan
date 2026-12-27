@@ -3588,6 +3588,7 @@
   "board-view-map": "Քարտեզ",
   "board-view-geographic-map": "Քարտեզ · Գտնվելու վայր",
   "room-load-failed": "3D — Այս տախտակը հնարավոր չեղավ բեռնել: Սերվերի մատյանում նշված է պատճառը.",
+  "room-entry-rule": "Մուտք – կանաչ կամ դեղին",
   "room-at-meeting": "հանդիպմանը",
   "room-retry": "Կրկին փորձել (3D)",
   "board-view-3d": "3D",

@@ -3588,6 +3588,7 @@
   "board-view-map": "Hartă",
   "board-view-geographic-map": "Hartă · Locație",
   "room-load-failed": "3D — Această tablă nu a putut fi încărcată.",
+  "room-entry-rule": "Intrare – verde sau galben",
   "room-at-meeting": "în ședință",
   "room-retry": "Încearcă din nou (3D)",
   "board-view-3d": "3D",

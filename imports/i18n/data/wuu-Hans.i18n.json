@@ -3588,6 +3588,7 @@
   "board-view-map": "地图视图",
   "board-view-geographic-map": "地图视图 · 位置",
   "room-load-failed": "3D — 搿只看板载入勿出。",
+  "room-entry-rule": "进门 – 绿色的 或者 黄色的",
   "room-at-meeting": "人辣开会",
   "room-retry": "再试一趟 (3D)",
   "board-view-3d": "3D",

@@ -3588,6 +3588,7 @@
   "board-view-map": "မြေပုံ",
   "board-view-geographic-map": "မြေပုံ · တည်နေရာ",
   "room-load-failed": "3D — ဤဘုတ်ကို ဖွင့်၍မရပါ။",
+  "room-entry-rule": "ဝင်ခွင့် – အစိမ်း သို့မဟုတ် အဝါ",
   "room-at-meeting": "အစည်းအဝေးတွင်",
   "room-retry": "ပြန်ကြိုးစားရန် (3D)",
   "board-view-3d": "3D",
