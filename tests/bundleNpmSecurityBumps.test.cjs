@@ -43,7 +43,7 @@ test('the manifest lists the packages the scan found, at fixed versions', () => 
   const expected = {
     'nodemailer': '10.3', 'openpgp': '5.11', 'svgo': '2.8.4', 'postcss': '8.5',
     'nanoid': '3.3', 'lodash': '4.18', 'qs': '6.16.1', 'body-parser': '1.20.9', 'body-parser@2': '2.4',
-    'uuid': '11.1.1', 'postcss-selector-parser': '6.1.5',
+    'uuid': '11.1.1', 'domutils': '4.1.2', 'postcss-selector-parser': '6.1.6',
     'cookie': '0.7', 'on-headers': '1.1', 'tmp': '0.2', 'diff': '3.5',
     'semver@5': '5.7.3', 'semver@6': '6.3.2', 'semver@7': '7.8.6',
     '@babel/runtime': '7.', 'underscore': '1.13.8',
@@ -62,6 +62,7 @@ test('the manifest lists the packages the scan found, at fixed versions', () => 
 
 test('css-what is bumped after svgo installs its selector dependencies', () => {
   const order = Object.keys(manifest.minimums);
+  assert.ok(order.indexOf('domutils') > order.indexOf('svgo'));
   assert.ok(order.indexOf('css-what') > order.indexOf('svgo'));
 });
 
@@ -214,7 +215,7 @@ test('dependency checks leave no install workspace after a preview, a failed npm
 test('a fix that needs a new major its dependents cannot take is recorded in notFixable (negative)', () => {
   const reason = (manifest.notFixable['postcss-selector-parser'] || []).join(' ');
   assert.ok(/major/.test(reason) && /CVE-2026-104844/.test(reason));
-  assert.ok(manifest.minimums['postcss-selector-parser'] === '6.1.5',
+  assert.ok(manifest.minimums['postcss-selector-parser'] === '6.1.6',
     'but the same-major fix that exists is taken');
   assert.ok(!('lodash.template' in manifest.notFixable));
   for (const [name, version] of Object.entries(manifest.minimums)) {

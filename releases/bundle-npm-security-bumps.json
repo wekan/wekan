@@ -28,7 +28,7 @@
     "lib/<name> directory its exports map lists to dist/cjs.",
     "",
     "The Meteor MongoDB 6.x driver advances to 7.10.0 for the SRV fix.",
-    "Apply css-what after svgo so it covers every nested selector dependency.",
+    "Apply domutils and css-what after svgo so it covers every nested selector dependency.",
     "",
     "Applied by releases/bump-bundle-npm-deps.mjs, pinned by",
     "tests/bundleNpmSecurityBumps.test.cjs. A package NOT listed here is a package",
@@ -55,13 +55,14 @@
     "openpgp": "5.11.3",
     "picomatch": "4.0.5",
     "postcss": "8.5.26",
-    "postcss-selector-parser": "6.1.5",
+    "postcss-selector-parser": "6.1.6",
     "qs": "6.16.1",
     "semver@5": "5.7.3",
     "semver@6": "6.3.2",
     "semver@7": "7.8.6",
     "source-map-js": "1.2.2",
     "svgo": "2.8.4",
+    "domutils": "4.1.2",
     "css-what": "8.1.0",
     "tmp": "0.2.7",
     "underscore": "1.13.8",
@@ -70,7 +71,7 @@
   },
   "notFixable": {
     "postcss-selector-parser": [
-      "6.1.5 fixes GHSA-rj75-hqrm-r3gf and is taken. CVE-2026-104844 in the copy",
+      "6.1.6 covers CVE-2026-144684 and GHSA-rj75-hqrm-r3gf. CVE-2026-104844 in the copy",
       "meteor/minifier-css brings (through cssnano) is fixed only in 7.1.6, a new major",
       "its dependents are not written against. minifier-css runs at build time; it",
       "moves when Meteor's minifier-css moves."
