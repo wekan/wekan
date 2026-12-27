@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.01 2026-12-27 WeKan ® release
 
 Site administrators can review all duplicate card numbers,
 restore confirmed repairs from private backups and assign administrators
 to boards and templates that need one.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.01](CHANGELOG-big.md#v1401-2026-12-27-wekan--release)
 
 # v14.00 2026-12-26 WeKan ® release
 
@@ -47,10 +47,3 @@ four walls. The controls fit the visible window on phones and tablets.
 After an interrupted start, you can retry or choose another board view.
 
 [All changes in v13.97](CHANGELOG-big.md#v1397-2026-12-26-wekan--release)
-
-# v13.96 2026-12-26 WeKan ® release
-
-**Scheduled rules** set for a time that the clocks skip
-now run once in the first minute after the clocks move forward.
-
-[All changes in v13.96](CHANGELOG-big.md#v1396-2026-12-26-wekan--release)

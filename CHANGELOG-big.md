@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.01 2026-12-27 WeKan ® release
 
 **In short:** Site administrators can review all duplicate card numbers,
 restore confirmed repairs from private backups and assign administrators
