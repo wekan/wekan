@@ -12,7 +12,8 @@ shirt collar. Square photos keep their existing crop. Board admins can
 open public boards in read-only 3D or hide the room. Visitors can choose
 among the views available to them. Distant corridor doors stay visible
 while walking. Occupied rooms show a count above the door in the colour
-members choose on the traffic light. File checks can finish large
+members choose on the traffic light. Red keeps newcomers at the door.
+Green and yellow let them enter directly. File checks can finish large
 inventories and show which reads failed.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)

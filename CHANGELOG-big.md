@@ -105,7 +105,8 @@ shirt collar. Square photos keep their existing crop. Board admins can
 open public boards in read-only 3D or hide the room. Visitors can choose
 among the views available to them. Distant corridor doors stay visible
 while walking. Occupied rooms show a count above the door in the colour
-members choose on the traffic light. File checks can finish large
+members choose on the traffic light. Red keeps newcomers at the door.
+Green and yellow let them enter directly. File checks can finish large
 inventories and show which reads failed.
 
 This release improves file reports and the 3D board view:
@@ -153,6 +154,16 @@ Click the red, yellow or green lamp beside the count in the window.
 The sign above the corridor door follows the selected colour. Each
 member counts once across tabs. When the last member leaves, the sign
 disappears and the next meeting starts green.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d4879910b4">Keep new arrivals outside red 3D rooms and show who knocks</a>. Thanks to xet7 !</summary>
+
+When the light is red, selecting 3D places newcomers in the corridor
+facing the board’s door. A click on the door shows a temporary notice
+above the vase inside. Choose yellow or green to let people enter.
+Board permissions and access to other views stay the same.
 
 </details>
 
