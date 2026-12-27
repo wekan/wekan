@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Removing a shared custom field from one board keeps the
+field and its values on other boards. Editing the shared definition or
+its dropdown options requires write access on every linked board.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.01 2026-12-27 WeKan ® release
 
 Site administrators can review all duplicate card numbers,

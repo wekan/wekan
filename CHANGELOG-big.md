@@ -98,6 +98,35 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Removing a shared custom field from one board keeps the
+field and its values on other boards. Editing the shared definition or
+its dropdown options requires write access on every linked board.
+
+This release fixes the following CRITICAL SECURITY ISSUE of [SharedFieldBleed](https://wekan.fi/hall-of-fame/sharedfieldbleed/):
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a35891f837">Protect shared custom fields across boards</a>. Thanks to carfeii and xet7 !</summary>
+
+A board member could change a shared field on another board without
+permission. Board removal now detaches the field locally. The server
+checks all affected boards before editing a shared definition and logs
+refused shared edits in Admin Panel → Problems → Security.
+
+</details>
+
+and updates the following bundled dependencies:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2662f483fa">Update the CSS minifier dependencies shipped in release bundles</a>. Thanks to xet7 !</summary>
+
+The release build installs domutils 4.1.2 after svgo and updates
+postcss-selector-parser to 6.1.6. This covers the six package findings
+in the Artifact Hub report for the v13.99 image.
+
+</details>
+
 # v14.01 2026-12-27 WeKan ® release
 
 **In short:** Site administrators can review all duplicate card numbers,
