@@ -3588,6 +3588,7 @@
   "board-view-map": "Peta",
   "board-view-geographic-map": "Peta · Lokasi",
   "room-load-failed": "3D — Panel ini tidak dapat dimuat.",
+  "room-at-meeting": "dalam rapat",
   "room-retry": "Coba lagi (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Peta · Lokasi · Daftar Kartu · Lintang / Bujur · Rute · OpenFreeMap",

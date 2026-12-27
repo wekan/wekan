@@ -3588,6 +3588,7 @@
   "board-view-map": "Hartë",
   "board-view-geographic-map": "Hartë · Vendndodhja",
   "room-load-failed": "3D — Kjo tabelë nuk mund të ngarkohej.",
+  "room-at-meeting": "në takim",
   "room-retry": "Provo sërish (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Hartë · Vendndodhja · Karta · Gjerësia gjeografike / Gjatësia gjeografike · Itinerari · OpenFreeMap",

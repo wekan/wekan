@@ -3588,6 +3588,7 @@
   "board-view-map": "Lânkaart",
   "board-view-geographic-map": "Lânkaart · Lokaasje",
   "room-load-failed": "3D — Dit boerd koe net laden wurde.",
+  "room-at-meeting": "yn gearkomste",
   "room-retry": "Besykje opnij (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Lânkaart · Lokaasje · Kaarten · Breedtegraad / Lingtegraad · Rûte · OpenFreeMap",

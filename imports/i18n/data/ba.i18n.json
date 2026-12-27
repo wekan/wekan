@@ -3588,6 +3588,7 @@
   "board-view-map": "Карта",
   "board-view-geographic-map": "Карта · Урын",
   "room-load-failed": "3D — Был такта йөкләнмәне.",
+  "room-at-meeting": "осрашыуҙа",
   "room-retry": "Ҡабатлап ҡарарға (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Карта · Урын · Карточкалар · Киңлек / Оҙонлоҡ · Маршрут · OpenFreeMap",

@@ -3588,6 +3588,7 @@
   "board-view-map": "Karte",
   "board-view-geographic-map": "Karte · Atrašanās vieta",
   "room-load-failed": "3D — Šo dēli neizdevās ielādēt.",
+  "room-at-meeting": "sapulcē",
   "room-retry": "Mēģināt vēlreiz (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Karte · Atrašanās vieta · Kartiņas · Ģeogrāfiskais platums / Ģeogrāfiskais garums · Maršruts · OpenFreeMap",

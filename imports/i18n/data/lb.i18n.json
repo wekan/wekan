@@ -3588,6 +3588,7 @@
   "board-view-map": "Kaartesiicht",
   "board-view-geographic-map": "Kaartesiicht · Standuert",
   "room-load-failed": "3D — Dëst Board konnt net geluede ginn.",
+  "room-at-meeting": "an der Reunioun",
   "room-retry": "Nach eng Kéier probéieren (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Kaartesiicht · Standuert · Kaarten · Breedegrad / Längegrad · Streck · OpenFreeMap",

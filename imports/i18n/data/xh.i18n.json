@@ -3588,6 +3588,7 @@
   "board-view-map": "Imephu",
   "board-view-geographic-map": "Imephu · Indawo",
   "room-load-failed": "3D — Le bhodi ayikwazanga ukulayishwa.",
+  "room-at-meeting": "entlanganisweni",
   "room-retry": "Zama kwakhona (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Imephu · Indawo · Amakhadi · I-latitude / I-longitude · Indlela · OpenFreeMap",

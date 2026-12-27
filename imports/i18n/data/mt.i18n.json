@@ -3588,6 +3588,7 @@
   "board-view-map": "Mappa",
   "board-view-geographic-map": "Mappa · Post",
   "room-load-failed": "3D — Dan il-bord ma setax jitgħabba.",
+  "room-at-meeting": "fil-laqgħa",
   "room-retry": "Erġa’ pprova (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mappa · Post · Karti · Latitudni / Lonġitudni · Rotta · OpenFreeMap",

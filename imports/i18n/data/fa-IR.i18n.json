@@ -3588,6 +3588,7 @@
   "board-view-map": "نقشه",
   "board-view-geographic-map": "نقشه · موقعیت مکانی",
   "room-load-failed": "3D — این برد بارگذاری نشد.",
+  "room-at-meeting": "در جلسه",
   "room-retry": "تلاش دوباره (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "نقشه · موقعیت مکانی · کارت‌ها · عرض جغرافیایی / طول جغرافیایی · مسیر · OpenFreeMap",

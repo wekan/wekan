@@ -3588,6 +3588,7 @@
   "board-view-map": "Léarscáil",
   "board-view-geographic-map": "Léarscáil · Suíomh",
   "room-load-failed": "3D — Níorbh fhéidir an clár seo a lódáil.",
+  "room-at-meeting": "sa chruinniú",
   "room-retry": "Bain triail eile as (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Léarscáil · Suíomh · Cártaí · Domhanleithead / Domhanfhad · Bealach · OpenFreeMap",

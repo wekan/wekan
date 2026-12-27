@@ -3588,6 +3588,7 @@
   "board-view-map": "Landkaart",
   "board-view-geographic-map": "Landkaart · Ligging",
   "room-load-failed": "3D — Hierdie bord kon nie gelaai word nie.",
+  "room-at-meeting": "in vergadering",
   "room-retry": "Probeer weer (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Landkaart · Ligging · Kaarte · Breedtegraad / Lengtegraad · Roete · OpenFreeMap",

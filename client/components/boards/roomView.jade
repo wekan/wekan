@@ -29,6 +29,12 @@ template(name="roomScene")
             .room-strip
             .room-tall-window(aria-hidden="true")
             if front
+              with attendance
+                .room-meeting
+                  strong(title="{{count}} {{_ 'room-at-meeting'}}") {{count}}
+                  .room-lights
+                    each signals
+                      button.room-light(type="button" data-signal=color aria-pressed=pressed aria-label=label title=label)
               img.room-glass-table(src="{{pathFor '/room-glass-table.svg'}}" alt="" draggable="false")
             .room-panel
               .room-trim
@@ -79,6 +85,8 @@ template(name="roomScene")
             button.hall-door.room-door(type="button" data-side=direction style=hallDoorStyle aria-current="{{isCurrentRoom}}")
               span {{title}}
               span.room-handle
+              with doorMeeting
+                strong.hall-meeting(data-signal=signal) {{count}} {{_ 'room-at-meeting'}}
         each avatars
           .room-person(data-player=_id style=style class="{{#if walking}}walking{{/if}}")
             .room-head

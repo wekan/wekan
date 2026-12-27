@@ -3588,6 +3588,7 @@
   "board-view-map": "نقشہ",
   "board-view-geographic-map": "نقشہ · مقام",
   "room-load-failed": "3D — یہ بورڈ لوڈ نہیں ہو سکا۔",
+  "room-at-meeting": "اجلاس میں",
   "room-retry": "دوبارہ کوشش کریں (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "نقشہ · مقام · کارڈز · عرض بلد / طول بلد · راستہ · OpenFreeMap",

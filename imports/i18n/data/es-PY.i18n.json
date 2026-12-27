@@ -3588,6 +3588,7 @@
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa geográfico",
   "room-load-failed": "No se pudo cargar la vista 3D.",
+  "room-at-meeting": "en la reunión",
   "room-retry": "Intentar recargar la vista 3D de todos modos",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa geográfico · Tarjetas · Latitud / Longitud · Ruta · OpenFreeMap",

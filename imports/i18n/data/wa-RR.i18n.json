@@ -3588,6 +3588,7 @@
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Lugar",
   "room-load-failed": "3D — Diri ma-load ini nga pisara.",
+  "room-at-meeting": "ha katirok",
   "room-retry": "Sari utro (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa · Lugar · Mga Card · Latitud / Longhitud · Voye · OpenFreeMap",

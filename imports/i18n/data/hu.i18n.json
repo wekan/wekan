@@ -3588,6 +3588,7 @@
   "board-view-map": "Térkép",
   "board-view-geographic-map": "Térkép · Hely",
   "room-load-failed": "3D — Ezt a táblát nem sikerült betölteni.",
+  "room-at-meeting": "a megbeszélésen",
   "room-retry": "Újrapróbálkozás (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Térkép · Hely · Kártyák · Szélesség / Hosszúság · Útvonal · OpenFreeMap",

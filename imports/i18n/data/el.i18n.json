@@ -3588,6 +3588,7 @@
   "board-view-map": "Χάρτης",
   "board-view-geographic-map": "Χάρτης · Τοποθεσία",
   "room-load-failed": "3D — Δεν ήταν δυνατή η φόρτωση αυτού του πίνακα.",
+  "room-at-meeting": "στη συνάντηση",
   "room-retry": "Δοκιμή ξανά (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Χάρτης · Τοποθεσία · Κάρτες · Γεωγραφικό πλάτος / Γεωγραφικό μήκος · Διαδρομή · OpenFreeMap",

@@ -56,26 +56,51 @@ test('wall defaults, saved choices and unavailable views never nest another room
 });
 test('room presence rejects nonmembers, revoked access, bad positions and disabled rooms', async () => {
   const src = fs.readFileSync(require.resolve('../server/methods/roomView.js'), 'utf8');
-  let method, now = 0;
-  const board = { members: ['a','b','c'].map(userId => ({ userId, isActive: true })) };
-  const Meteor = { Error, setInterval() {}, methods(obj) { method = obj.roomPosition; } };
+  let method, methods, now = 0;
+  const board = { _id: 'board', members: ['a','b','c'].map(userId => ({ userId, isActive: true })) };
+  const Meteor = { Error, setInterval() {}, methods(obj) { methods = obj; method = obj.roomPosition; } };
   let serial = 0;
   const Match = { Optional() {}, OneOf() {} };
   const Random = { id: () => String(++serial) };
   Function('Match','Random','Meteor','ReactiveCache','check','canReadBoard','isBoardViewShown','LIMIT','Date','requireFeature',
     src.slice(src.indexOf('const rooms'), src.indexOf('DDPRateLimiter.addRule')))(
-    Match, Random, Meteor, { getBoard: async () => board }, () => {}, () => !board.revoked, () => !board.hidden, LIMIT, { now: () => now }, async () => { if (board.disabled) throw new Error('feature-disabled'); });
+    Match, Random, Meteor, { getBoard: async () => board, getBoards: async () => [board] }, () => {}, () => !board.revoked, () => !board.hidden, LIMIT, { now: () => now }, async () => { if (board.disabled) throw new Error('feature-disabled'); });
   const visit = (userId, x = 0) => method.call({ userId }, 'board', x, 0);
   for (const id of [null, 'd']) await assert.rejects(visit(id));
   for (const x of [NaN, Infinity, LIMIT + 1, 0.1]) await assert.rejects(visit('a', x));
   const first = (await visit('a'))[0];
+  const summary = userId => methods.roomMeetings.call({ userId }, ['board']);
+  const signal = (userId, value) => method.call({ userId }, 'board', 0, 0, { signal: value });
+  assert.equal(first.signal, 'green');
+  await assert.rejects(summary(null));
+  await assert.rejects(methods.roomMeetings.call({ userId: 'a' }, Array(201).fill('board')));
+  assert.deepEqual(await summary('d'), []);
+  await assert.rejects(signal('b', 'yellow'), /not-authorized/);
+  await assert.rejects(signal('a', 'purple'), /invalid-signal/);
+  await signal('a', 'red');
+  const secondTab = { userId: 'a', connection: { id: 'tab2' } };
+  await method.call(secondTab, 'board', 0, 0);
+  assert.deepEqual(await summary('b'), [{ boardId: 'board', count: 1, signal: 'red' }]);
+  methods.roomLeave.call(secondTab, 'board');
+  assert.equal((await summary('b'))[0].count, 1);
+  await assert.rejects(method.call(secondTab, 'board', 0, 0, { signal: 'green' }));
+  for (const key of ['archived', 'hidden', 'revoked']) {
+    board[key] = true;
+    assert.deepEqual(await summary('b'), []);
+    board[key] = false;
+  }
+  board.disabled = true;
+  await assert.rejects(summary('b'), /feature-disabled/);
+  board.disabled = false;
   const arrive = userId => method.call({ userId }, 'board', 0, 0, { arrive: true });
   await assert.rejects(arrive('d'));
   const [pair, trio] = await Promise.all([arrive('b'), arrive('c')]);
   assert.deepEqual(pair.map(p => p.x), [0, 190]);
   assert.deepEqual(trio.map(p => p.x), [0, 190, -190]);
   assert.equal((await arrive('b'))[1].x, 190);
+  assert.deepEqual(await summary('a'), [{ boardId: 'board', count: 3, signal: 'red' }]);
   now = 9000;
+  assert.deepEqual(await summary('a'), []);
   await visit('a');
   await visit('b');
   assert.notEqual(pair[0].color, pair[1].color);
@@ -99,6 +124,7 @@ test('room presence rejects nonmembers, revoked access, bad positions and disabl
   now += 9000;
   const returned = await visit('b');
   assert.equal(returned.length, 1);
+  assert.equal(returned[0].signal, 'green');
   assert.equal(returned[0].bubble, undefined);
   for (const key of ['archived', 'hidden', 'revoked', 'disabled']) {
     board[key] = true;
@@ -149,6 +175,8 @@ test('all locales include the 3D recovery message and retry button with matching
   const tokens = value => (value.match(/__[^\s]+?__|%(?:\d+\$)?[a-z]/gi) || []).sort();
   for (const file of fs.readdirSync(root).filter(name => name.endsWith('.i18n.json'))) {
     const locale = JSON.parse(fs.readFileSync(root + '/' + file, 'utf8'));
+    assert.ok(locale['room-at-meeting']?.trim(), file);
+    assert.deepEqual(tokens(locale['room-at-meeting']), tokens(english['room-at-meeting']), file);
     for (const key of ['room-load-failed', 'room-retry']) {
       assert.ok(locale[key]?.includes('3D'), file + ' ' + key);
       assert.deepEqual(tokens(locale[key]), tokens(english[key]), file + ' ' + key);

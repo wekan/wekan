@@ -44,7 +44,16 @@ function leaveHall(t) {
   t.position.set(start());
 }
 
+function leaveMeeting(t) {
+  if (t.boardId && Meteor.userId() && t.hall.get() === null) {
+    Meteor.call('roomLeave', t.boardId, () => {});
+  }
+  t.players.set([]);
+  t.meetings.set(new Map());
+}
+
 function startHall(t, floorId = null) {
+  leaveMeeting(t);
   t.opening.set(null);
   t.hallFloorId.set(floorId);
   t.hall.set(0);
@@ -264,16 +273,17 @@ Template.roomScene.onCreated(function () {
   this.hallFloorId = new ReactiveVar(null);
   this.saved = new ReactiveVar([]);
   this.players = new ReactiveVar([]);
+  this.meetings = new ReactiveVar(new Map());
   this.floors = new ReactiveVar([]);
   this.autorun(() => {
     const b = board();
     if (!b) return;
     if (this.boardId !== b._id) {
+      leaveMeeting(this);
       this.boardId = b._id;
       this.changingBoard = false;
       this.dismissed.set(new Map());
       this.failed.set(false);
-      this.players.set([]);
       clearTimeout(this.doorTimer);
       this.hall.set(null);
       this.opening.set(null);
@@ -384,7 +394,20 @@ Template.roomScene.onRendered(function () {
   this.key = event => keys(this, event);
   window.addEventListener('keydown', this.key, true);
   const poll = async () => {
-    if (!canSpeak(this)) {
+    if (this.hall.get() !== null && Meteor.userId() && !document.hidden) {
+      const floor = currentFloor(this);
+      const rooms = floor?.rooms || [];
+      const { firstDoor, endDoor } = corridor(rooms.length, this.hall.get());
+      const ids = rooms.slice(firstDoor, endDoor).map(r => r.id);
+      try {
+        const meetings = ids.length ? await Meteor.callAsync('roomMeetings', ids) : [];
+        if (!this.view.isDestroyed && this.hall.get() !== null && currentFloor(this)?.id === floor?.id) {
+          this.meetings.set(new Map(meetings.map(m => [m.boardId, m])));
+        }
+      } catch {
+        if (!this.view.isDestroyed) this.meetings.set(new Map());
+      }
+    } else if (!canSpeak(this)) {
       this.players.set([]);
     } else if (!document.hidden && !this.sending.get()) {
       const seq = this.sequence + 1;
@@ -400,6 +423,7 @@ Template.roomScene.onRendered(function () {
 });
 
 Template.roomScene.onDestroyed(function () {
+  leaveMeeting(this);
   window.removeEventListener('keydown', this.key, true);
   activeWall.set(null);
   this.resize?.disconnect();
@@ -488,6 +512,16 @@ Template.roomScene.helpers({
     return rooms.slice(firstDoor, endDoor).map((r, i) => ({
       ...r, _id: r.id, direction: i % 2 ? 'right' : 'left',
       depth: depth(Math.floor((firstDoor + i) / 2)),
+    }));
+  },
+  doorMeeting() { return instance().meetings.get().get(this.id); },
+  attendance() {
+    const players = instance().players.get();
+    return players.length ? { count: players.length, signal: players[0].signal } : null;
+  },
+  signals() {
+    return ['red', 'yellow', 'green'].map(color => ({
+      color, label: TAPi18n.__('color-' + color), pressed: String(color === this.signal),
     }));
   },
   hallDoorStyle() {
@@ -588,6 +622,7 @@ Template.roomScene.events({
       t.dismissed.set(new Map(t.dismissed.get()).set(this.userId, this.bubble.id));
     }
   },
+  'click .room-light'(e, t) { speak(t, { signal: e.currentTarget.dataset.signal }); },
   'click .room-arrow'(e, t) { move(t, e.currentTarget.dataset.key); },
   'click .room-face'(e, t) {
     const p = t.position.get();
@@ -607,7 +642,6 @@ Template.roomScene.events({
   'click .room-floor-select'(e, t) {
     if (t.changingBoard) return;
     startHall(t, this.id);
-    t.players.set([]);
     t.lift.set(null);
   },
   'click .room-door'(e, t) { travel(t, this.id); },

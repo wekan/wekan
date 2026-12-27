@@ -3588,6 +3588,7 @@
   "board-view-map": "Hartã",
   "board-view-geographic-map": "Hartã · Loc",
   "room-load-failed": "3D — Aesta tabelã nu putu s-hibã ncãrcatã.",
+  "room-at-meeting": "la adunari",
   "room-retry": "Probeadzã iara (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Hartã · Loc · Cãrtsã · Latitudini / Longitudini · Cale · OpenFreeMap",

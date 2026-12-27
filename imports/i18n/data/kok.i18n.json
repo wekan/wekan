@@ -3588,6 +3588,7 @@
   "board-view-map": "नकसो",
   "board-view-geographic-map": "नकसो · सुवात",
   "room-load-failed": "3D — हो फळो लोड जावंक शकलो ना.",
+  "room-at-meeting": "बसकेंत",
   "room-retry": "परत यत्न करचो (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "नकसो · सुवात · कार्डां · अक्षांश / रेखांश · मार्ग · OpenFreeMap",

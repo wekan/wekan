@@ -3588,6 +3588,7 @@
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Zeměpisná mapa",
   "room-load-failed": "3D — Tuto tabli se nepodařilo načíst.",
+  "room-at-meeting": "na schůzce",
   "room-retry": "Zkusit znovu (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Zeměpisná mapa · Karty · Zeměpisná šířka / Zeměpisná délka · Trasa · OpenFreeMap",

@@ -3588,6 +3588,7 @@
   "board-view-map": "Mappa",
   "board-view-geographic-map": "Mappa · Pusizione",
   "room-load-failed": "3D — Ùn s'hè micca pussutu caricà sta tavula.",
+  "room-at-meeting": "in riunione",
   "room-retry": "Pruvà torna (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mappa · Pusizione · Carte · Latitudine / Longitudine · Percorsu · OpenFreeMap",

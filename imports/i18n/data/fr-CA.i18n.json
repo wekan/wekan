@@ -3588,6 +3588,7 @@
   "board-view-map": "Carte",
   "board-view-geographic-map": "Carte géographique",
   "room-load-failed": "Impossible de charger la vue 3D.",
+  "room-at-meeting": "en réunion",
   "room-retry": "Réessayer de charger la vue 3D quand même",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Carte géographique · Cartes · Coordonnée nord-sud / Coordonnée est-ouest · Itinéraire · OpenFreeMap",

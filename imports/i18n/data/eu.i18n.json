@@ -3588,6 +3588,7 @@
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Kokapena",
   "room-load-failed": "3D — Ezin izan da arbel hau kargatu.",
+  "room-at-meeting": "bileran",
   "room-retry": "Saiatu berriro (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "Mapa · Kokapena · Txartelak · Latitudea / Longitudea · Ibilbidea · OpenFreeMap",

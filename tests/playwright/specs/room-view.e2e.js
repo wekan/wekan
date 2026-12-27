@@ -832,3 +832,44 @@ test('a long corridor keeps distant doors while walking and turning', async ({ b
     db.cleanup({ boardIds: boards });
   }
 });
+
+test('meeting signal and attendance follow members between the room and corridor', async ({ browser, page, user, user2, board }) => {
+  const other = await browser.newPage();
+  const count = p => p.locator('.room-meeting strong');
+  const light = (p, color) => p.locator('.room-light[data-signal="' + color + '"]');
+  try {
+    db.addBoardMember({ boardId: board.boardId, userId: user2.id, isAdmin: false });
+    for (const [tab, person] of [[page, user], [other, user2]]) {
+      await loginWithToken(tab, person.id, person.token);
+      await openBoard(tab, board.boardId, board.slug);
+      await selectBoardView(tab, '.js-open-3d-view');
+      await expect(light(tab, 'green')).toHaveAttribute('aria-pressed', 'true');
+    }
+    await expect(count(page)).toHaveText('2');
+    await expect(count(other)).toHaveText('2');
+    await light(page, 'red').click();
+    await expect(light(other, 'red')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('.room-exit').click();
+    const label = page.locator('.hall-door .hall-meeting');
+    await expect(count(other)).toHaveText('1');
+    await expect(label).toHaveText('1 at meeting');
+    await expect(label).toHaveCSS('color', 'rgb(255, 98, 98)');
+    const door = await page.locator('.hall-door').boundingBox();
+    const sign = await label.boundingBox();
+    expect(sign.y + sign.height / 2).toBeLessThan(door.y);
+    const lights = await other.locator('.room-lights').boundingBox();
+    const table = await other.locator('.room-glass-table').boundingBox();
+    expect(lights.y + lights.height).toBeLessThan(table.y);
+    await light(other, 'yellow').click();
+    await expect(label).toHaveCSS('color', 'rgb(255, 227, 75)');
+    await light(other, 'green').click();
+    await expect(label).toHaveCSS('color', 'rgb(80, 237, 146)');
+    await light(other, 'red').click();
+    await expect(label).toHaveAttribute('data-signal', 'red');
+    await other.locator('.room-exit').click();
+    await expect(label).toHaveCount(0);
+    await page.locator('.room-home').click();
+    await expect(count(page)).toHaveText('1');
+    await expect(light(page, 'green')).toHaveAttribute('aria-pressed', 'true');
+  } finally { await other.close(); }
+});

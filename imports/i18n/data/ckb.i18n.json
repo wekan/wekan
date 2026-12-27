@@ -3588,6 +3588,7 @@
   "board-view-map": "نەخشە",
   "board-view-geographic-map": "نەخشە · شوێن",
   "room-load-failed": "3D — ئەم تەختەیە نەتوانرا باربکرێت.",
+  "room-at-meeting": "لە کۆبوونەوەدا",
   "room-retry": "دووبارە هەوڵ بدەوە (3D)",
   "board-view-3d": "3D",
   "feature-geographic-map-desc": "نەخشە · شوێن · کارتەکان · پانی جوگرافی / درێژی جوگرافی · ڕێڕەو · OpenFreeMap",
