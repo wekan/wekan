@@ -3588,6 +3588,7 @@
   "board-view-map": "Landakort",
   "board-view-geographic-map": "Landakort · Stað",
   "room-load-failed": "3D — Hendan talvan kundi ikki verða innlisin.",
+  "room-door-only": "Bert hurðin",
   "room-entry-rule": "Atgongd – grønt ella gult",
   "room-at-meeting": "á fundi",
   "room-retry": "Royn aftur (3D)",

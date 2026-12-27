@@ -3588,6 +3588,7 @@
   "board-view-map": "සිතියම",
   "board-view-geographic-map": "සිතියම · ස්ථානය",
   "room-load-failed": "3D — මෙම පුවරුව පූරණය කළ නොහැකි විය.",
+  "room-door-only": "දොර පමණයි",
   "room-entry-rule": "ඇතුළුවීම – කොළ හෝ කහ",
   "room-at-meeting": "රැස්වීමේ",
   "room-retry": "නැවත උත්සාහ කරන්න (3D)",

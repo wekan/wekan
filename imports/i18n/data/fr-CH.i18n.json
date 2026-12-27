@@ -3588,6 +3588,7 @@
   "board-view-map": "Carte",
   "board-view-geographic-map": "Carte géographique",
   "room-load-failed": "Impossible de charger la vue 3D.",
+  "room-door-only": "Porte uniquement",
   "room-entry-rule": "Entrée – vert ou jaune",
   "room-at-meeting": "en réunion",
   "room-retry": "Réessayer de charger la vue 3D quand même",

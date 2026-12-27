@@ -3588,6 +3588,7 @@
   "board-view-map": "Mapu",
   "board-view-geographic-map": "Mapu · Malo",
   "room-load-failed": "3D — Bolodi ili silinathe kutsegulidwa.",
+  "room-door-only": "Chitseko chokha",
   "room-entry-rule": "Kulowa – wobiriwira kapena wachikasu",
   "room-at-meeting": "pa msonkhano",
   "room-retry": "Yesaninso (3D)",

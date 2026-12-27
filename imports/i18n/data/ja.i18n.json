@@ -3588,6 +3588,7 @@
   "board-view-map": "マップ",
   "board-view-geographic-map": "地理地図",
   "room-load-failed": "3Dビューを読み込めませんでした。",
+  "room-door-only": "ドアのみ",
   "room-entry-rule": "入室 – 緑 または 黄",
   "room-at-meeting": "人が会議中",
   "room-retry": "それでも3Dビューの再読み込みを試す",

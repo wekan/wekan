@@ -3588,6 +3588,7 @@
   "board-view-map": "地图",
   "board-view-geographic-map": "地图 · 位置",
   "room-load-failed": "3D — 无法加载此看板。",
+  "room-door-only": "仅显示房门",
   "room-entry-rule": "进入 – 绿色的 或者 黄色的",
   "room-at-meeting": "人在开会",
   "room-retry": "重试 (3D)",

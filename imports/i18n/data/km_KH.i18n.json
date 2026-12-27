@@ -3606,6 +3606,7 @@
   "board-view-map": "ផែនទី",
   "board-view-geographic-map": "ផែនទី · ទីតាំង",
   "room-load-failed": "3D — មិនអាចផ្ទុកបន្ទះនេះបានទេ។",
+  "room-door-only": "តែទ្វារប៉ុណ្ណោះ",
   "room-entry-rule": "ចូល – បៃតង ឬ លឿង",
   "room-at-meeting": "ក្នុងកិច្ចប្រជុំ",
   "room-retry": "ព្យាយាមម្តងទៀត (3D)",

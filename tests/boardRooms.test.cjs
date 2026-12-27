@@ -190,6 +190,8 @@ test('all locales include the 3D recovery message and retry button with matching
   const tokens = value => (value.match(/__[^\s]+?__|%(?:\d+\$)?[a-z]/gi) || []).sort();
   for (const file of fs.readdirSync(root).filter(name => name.endsWith('.i18n.json'))) {
     const locale = JSON.parse(fs.readFileSync(root + '/' + file, 'utf8'));
+    assert.ok(locale['room-door-only']?.trim(), file);
+    assert.deepEqual(tokens(locale['room-door-only']), tokens(english['room-door-only']), file);
     assert.ok(locale['room-entry-rule']?.trim(), file);
     assert.deepEqual(tokens(locale['room-entry-rule']), tokens(english['room-entry-rule']), file);
     assert.ok(locale['room-at-meeting']?.trim(), file);

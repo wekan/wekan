@@ -29,6 +29,13 @@ template(name="roomScene")
             .room-strip
             .room-tall-window(aria-hidden="true")
             if front
+              with visibilityInfo
+                button.room-visibility(type="button" aria-haspopup="dialog" title="{{_ 'visibility'}}")
+                  strong
+                    i.fa(class=icon aria-hidden="true")
+                    |  {{_ permission}}
+                  if status
+                    span 3D · {{_ status}}
               if waitingAtDoor
                 .room-knock(role="status")
                   strong
@@ -85,8 +92,12 @@ template(name="roomScene")
               +hallWindowContents
             .hall-window.rear
               +hallWindowContents
-          +roomElevatorWall(title=floor.title end="front")
-          +roomElevatorWall(title=floor.title end="rear")
+          if publicDoor
+            .hall-end(data-end="front")
+            .hall-end(data-end="rear")
+          else
+            +roomElevatorWall(title=floor.title end="front")
+            +roomElevatorWall(title=floor.title end="rear")
           each hallRooms
             button.hall-door.room-door(type="button" data-side=direction style=hallDoorStyle aria-current="{{isCurrentRoom}}")
               span {{title}}
@@ -112,36 +123,54 @@ template(name="roomScene")
       .room-bubble(data-player=userId)
         span(dir="auto" role="status") {{bubble.text}}
         button.room-dismiss(type="button" aria-label="{{_ 'close'}}") ×
-    .room-nav
-      .room-pad(dir="ltr")
-        button.room-arrow(type="button" data-key="ArrowUp") ↑
-        button.room-arrow(type="button" data-key="ArrowLeft") ←
-        button.room-home(type="button" title="{{_ 'board'}}")
-          i.fa.fa-cube
-        button.room-arrow(type="button" data-key="ArrowRight") →
-        button.room-arrow(type="button" data-key="ArrowDown") ↓
-      .room-tools
-        each speechRooms
-          form.room-speech(autocomplete="off")
-            input(type="text" maxlength="280" required placeholder="{{_ 'chat-view-message-placeholder'}}" aria-label="{{_ 'chat-view-message-placeholder'}}")
-            button(type="submit" disabled=sending title="{{_ 'chat-view-send'}}" aria-label="{{_ 'chat-view-send'}}")
-              i.fa.fa-paper-plane
-            if failed
-              span(role="alert") {{_ 'error'}}
-        button.room-lift(type="button" data-lift="A" title="{{locationLabel}}" aria-haspopup="dialog")
-          i.fa.fa-sort(aria-hidden="true")
-          span.room-location
-            if wallNumber
-              span.room-wall-number {{wallNumber}}
-              |  ·
-            if currentRoomName
-              span.room-board-name {{currentRoomName}}
-              if floor.title
+    if showControls
+      .room-nav
+        .room-pad(dir="ltr")
+          button.room-arrow(type="button" data-key="ArrowUp") ↑
+          button.room-arrow(type="button" data-key="ArrowLeft") ←
+          button.room-home(type="button" title="{{_ 'board'}}")
+            i.fa.fa-cube
+          button.room-arrow(type="button" data-key="ArrowRight") →
+          button.room-arrow(type="button" data-key="ArrowDown") ↓
+        .room-tools
+          each speechRooms
+            form.room-speech(autocomplete="off")
+              input(type="text" maxlength="280" required placeholder="{{_ 'chat-view-message-placeholder'}}" aria-label="{{_ 'chat-view-message-placeholder'}}")
+              button(type="submit" disabled=sending title="{{_ 'chat-view-send'}}" aria-label="{{_ 'chat-view-send'}}")
+                i.fa.fa-paper-plane
+              if failed
+                span(role="alert") {{_ 'error'}}
+          button.room-lift(type="button" data-lift="A" title="{{locationLabel}}" aria-haspopup="dialog")
+            i.fa.fa-sort(aria-hidden="true")
+            span.room-location
+              if wallNumber
+                span.room-wall-number {{wallNumber}}
                 |  ·
-            if floor.title
-              span.room-workspace-name {{floor.title}}
+              if currentRoomName
+                span.room-board-name {{currentRoomName}}
+                if floor.title
+                  |  ·
+              if floor.title
+                span.room-workspace-name {{floor.title}}
     if zoom
       button.room-zoom.room-back(type="button") ← 3D
+    if visibilityOpen
+      with visibilityInfo
+        .room-elevator-panel.room-public-views(role="dialog" aria-label="{{_ 'visibility'}}")
+          header
+            strong {{_ 'visibility'}} · {{_ permission}}
+            button.room-visibility-close(type="button" aria-label="{{_ 'close'}}") ×
+          p {{_ description}}
+          if status
+            strong 3D · {{_ status}}
+            if defaultLabel
+              p {{_ 'default-on-public-board'}} · {{_ defaultLabel}}
+            strong {{_ 'show-on-public-board'}}
+            ul
+              each views
+                li(data-view=view)
+                  i.fa(class=icon aria-hidden="true")
+                  |  {{_ labelKey}}
     if lift
       .room-elevator-panel(role="dialog" aria-label="{{_ 'allboards.workspaces'}}")
         header

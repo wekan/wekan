@@ -3588,6 +3588,7 @@
   "board-view-map": "Térkép",
   "board-view-geographic-map": "Térkép · Hely",
   "room-load-failed": "3D — Ezt a táblát nem sikerült betölteni.",
+  "room-door-only": "Csak az ajtó",
   "room-entry-rule": "Belépés – zöld vagy sárga",
   "room-at-meeting": "a megbeszélésen",
   "room-retry": "Újrapróbálkozás (3D)",

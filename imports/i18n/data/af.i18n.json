@@ -3588,6 +3588,7 @@
   "board-view-map": "Landkaart",
   "board-view-geographic-map": "Landkaart · Ligging",
   "room-load-failed": "3D — Hierdie bord kon nie gelaai word nie.",
+  "room-door-only": "Net die deur",
   "room-entry-rule": "Toegang – groen of geel",
   "room-at-meeting": "in vergadering",
   "room-retry": "Probeer weer (3D)",

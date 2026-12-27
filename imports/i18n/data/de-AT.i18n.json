@@ -3588,6 +3588,7 @@
   "board-view-map": "Karte",
   "board-view-geographic-map": "Geografische Karte",
   "room-load-failed": "Die 3D-Ansicht konnte nicht geladen werden.",
+  "room-door-only": "Nur die Tür",
   "room-entry-rule": "Zutritt – grün oder gelb",
   "room-at-meeting": "im Meeting",
   "room-retry": "3D-Ansicht trotzdem erneut laden",

@@ -3588,6 +3588,7 @@
   "board-view-map": "แผนที่",
   "board-view-geographic-map": "แผนที่ · ตำแหน่ง",
   "room-load-failed": "ไม่สามารถโหลดมุมมอง 3D ได้",
+  "room-door-only": "เฉพาะประตู",
   "room-entry-rule": "การเข้า – เขียว หรือ เหลือง",
   "room-at-meeting": "คนในการประชุม",
   "room-retry": "ลองโหลดมุมมอง 3D อีกครั้ง",

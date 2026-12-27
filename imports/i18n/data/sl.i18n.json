@@ -3588,6 +3588,7 @@
   "board-view-map": "Zemljevid",
   "board-view-geographic-map": "Zemljevid · Mesto nahajanja",
   "room-load-failed": "3D — Te table ni bilo mogoče naložiti.",
+  "room-door-only": "Samo vrata",
   "room-entry-rule": "Vstop – zelena ali rumena",
   "room-at-meeting": "na sestanku",
   "room-retry": "Poskusi znova (3D)",

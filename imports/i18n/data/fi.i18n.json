@@ -3588,6 +3588,7 @@
   "board-view-map": "Kartta",
   "board-view-geographic-map": "Maantieteellinen kartta",
   "room-load-failed": "3D-näkymää ei voitu ladata.",
+  "room-door-only": "Vain käytävä ja ovi",
   "room-entry-rule": "Sisään pääsee vihreällä tai keltaisella.",
   "room-at-meeting": "kokouksessa",
   "room-retry": "Yritä silti ladata 3D-näkymä uudelleen",

@@ -3588,6 +3588,7 @@
   "board-view-map": "Харита",
   "board-view-geographic-map": "Харита · Ҷойгоҳ",
   "room-load-failed": "3D — Ин тахтаро бор кардан ғайриимкон шуд.",
+  "room-door-only": "Танҳо дар",
   "room-entry-rule": "Воридшавӣ – сабз ё зард",
   "room-at-meeting": "дар маҷлис",
   "room-retry": "Дубора кӯшиш кунед (3D)",

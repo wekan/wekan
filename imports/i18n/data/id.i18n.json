@@ -3588,6 +3588,7 @@
   "board-view-map": "Peta",
   "board-view-geographic-map": "Peta · Lokasi",
   "room-load-failed": "3D — Panel ini tidak dapat dimuat.",
+  "room-door-only": "Hanya pintu",
   "room-entry-rule": "Masuk – hijau atau kuning",
   "room-at-meeting": "dalam rapat",
   "room-retry": "Coba lagi (3D)",

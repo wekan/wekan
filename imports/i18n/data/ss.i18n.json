@@ -3588,6 +3588,7 @@
   "board-view-map": "Libalave",
   "board-view-geographic-map": "Libalave · Indzawo",
   "room-load-failed": "3D — Lelibhodi alikhonanga kulayishwa.",
+  "room-door-only": "Umnyango kuphela",
   "room-entry-rule": "Kungena – luhlata nobe phuti",
   "room-at-meeting": "emhlanganweni",
   "room-retry": "Yetama futsi (3D)",

@@ -3588,6 +3588,7 @@
   "board-view-map": "Plattegrond",
   "board-view-geographic-map": "Plattegrond · Locatie",
   "room-load-failed": "3D — Da bord kon nie geladen worden.",
+  "room-door-only": "Alleen de deur",
   "room-entry-rule": "Toegang – groen of geel",
   "room-at-meeting": "in vergadering",
   "room-retry": "Opnieuw proberen (3D)",

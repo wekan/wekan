@@ -3588,6 +3588,7 @@
   "board-view-map": "რუკა",
   "board-view-geographic-map": "რუკა · მდებარეობა",
   "room-load-failed": "3D — ამ დაფის ჩატვირთვა ვერ მოხერხდა.",
+  "room-door-only": "მხოლოდ კარი",
   "room-entry-rule": "შესვლა – მწვანე ან ყვითელი",
   "room-at-meeting": "შეხვედრაზე",
   "room-retry": "ხელახლა ცდა (3D)",

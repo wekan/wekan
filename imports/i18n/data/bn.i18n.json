@@ -3588,6 +3588,7 @@
   "board-view-map": "মানচিত্র",
   "board-view-geographic-map": "মানচিত্র · অবস্থান",
   "room-load-failed": "3D — এই বোর্ডটি লোড করা যায়নি।",
+  "room-door-only": "শুধু দরজা",
   "room-entry-rule": "প্রবেশ – সবুজ অথবা হলুদ",
   "room-at-meeting": "সভায়",
   "room-retry": "আবার চেষ্টা করুন (3D)",

@@ -3588,6 +3588,7 @@
   "board-view-map": "ഭൂപടം",
   "board-view-geographic-map": "ഭൂപടം · സ്ഥലം",
   "room-load-failed": "3D — ഈ ബോർഡ് ലോഡ് ചെയ്യാൻ കഴിഞ്ഞില്ല.",
+  "room-door-only": "വാതിൽ മാത്രം",
   "room-entry-rule": "പ്രവേശനം – പച്ച അല്ലെങ്കിൽ മഞ്ഞ",
   "room-at-meeting": "യോഗത്തിൽ",
   "room-retry": "വീണ്ടും ശ്രമിക്കുക (3D)",

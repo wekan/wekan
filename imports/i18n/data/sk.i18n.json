@@ -3588,6 +3588,7 @@
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Poloha",
   "room-load-failed": "3D — Túto nástenku sa nepodarilo načítať.",
+  "room-door-only": "Iba dvere",
   "room-entry-rule": "Vstup – zelená alebo žltá",
   "room-at-meeting": "na stretnutí",
   "room-retry": "Skúsiť znova (3D)",

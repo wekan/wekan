@@ -3588,6 +3588,7 @@
   "board-view-map": "Xəritə",
   "board-view-geographic-map": "Xəritə · Məkan",
   "room-load-failed": "3D — Bu lövhə yüklənə bilmədi.",
+  "room-door-only": "Yalnız qapı",
   "room-entry-rule": "Giriş – yaşıl və ya sarı",
   "room-at-meeting": "görüşdə",
   "room-retry": "Yenidən cəhd et (3D)",

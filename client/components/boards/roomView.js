@@ -8,7 +8,8 @@ import { TAPi18n } from '/imports/i18n';
 import { Utils } from '/client/lib/utils';
 import { enterRoom, activeWall } from '/client/lib/roomWall';
 import { allowBoardView } from '/client/lib/instanceFeatures';
-import { boardViewMenuEntries } from '/models/lib/boardViewSettings';
+import { isBoardViewAvailable } from '/models/lib/instanceFeatures';
+import { resolveBoardView, boardViewMenuEntries } from '/models/lib/boardViewSettings';
 import { notHelperBoardTitle } from '/models/lib/helperBoards';
 import { boardBackgroundStyle } from '/models/lib/boardBackground';
 import { activeAccent, activeFill } from '/models/lib/themeAccents';
@@ -44,6 +45,16 @@ function leaveHall(t) {
 }
 
 function faceDoor(t, id) {
+  // A denied public visit shows one door head-on, independently of the
+  // viewer's workspace assignments and the board's normal corridor row.
+  if (ReactiveCache.getBoard(id)?.permission === 'public') {
+    startHall(t);
+    t.publicDoor.set(id);
+    t.zoom.set(false);
+    t.lift.set(null);
+    t.position.set({ ...start(), turn: -1 });
+    return;
+  }
   const floor = t.floors.get().find(f => f.rooms.some(r => r.id === id));
   const index = floor?.rooms.findIndex(r => r.id === id) ?? -1;
   startHall(t, floor?.id ?? null);
@@ -56,6 +67,7 @@ function leaveMeeting(t) {
   if (t.boardId && Meteor.userId() && t.hall.get() === null) {
     Meteor.call('roomLeave', t.boardId, () => {});
   }
+  t.visibilityOpen.set(false);
   t.admitted.set(false);
   t.players.set([]);
   t.meetings.set(new Map());
@@ -77,7 +89,7 @@ function enterHall(t, door) {
 
 // Initial loads are silent. Only a deliberate entry attempt rings the bell.
 async function travel(t, id, initial = false) {
-  if (t.changingBoard || !id) return;
+  if (t.changingBoard || !id || (t.publicDoor.get() && t.publicDoor.get() !== id)) return;
   t.lift.set(null);
   if (!initial && id === t.boardId && t.admitted.get()) {
     leaveHall(t);
@@ -99,6 +111,7 @@ async function travel(t, id, initial = false) {
     if (t.view.isDestroyed || t.boardId !== from) return;
     if (id === from) {
       t.changingBoard = false;
+      t.publicDoor.set(null);
       t.hall.set(null);
       t.hallFloorId.set(null);
       t.position.set(position);
@@ -165,7 +178,20 @@ function move(t, key) {
   t.stop = setTimeout(() => t.walking.set(false), 350);
 }
 
+function showControls(t) {
+  return !t.publicDoor.get() && (t.admitted.get() || t.hall.get() !== null);
+}
+
 function keys(t, e) {
+  if (!showControls(t)) return;
+  if (t.visibilityOpen.get()) {
+    if (e.key === 'Escape') {
+      t.visibilityOpen.set(false);
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    return;
+  }
   if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented ||
       e.target.isContentEditable || e.target.closest?.('input,textarea,select,[role="textbox"],.pop-over,.card-details')) return;
   if (e.key === 'Escape' && (t.zoom.get() || t.lift.get())) {
@@ -290,6 +316,8 @@ Template.roomScene.onCreated(function () {
   this.lift = new ReactiveVar(null);
   this.hall = new ReactiveVar(null);
   this.admitted = new ReactiveVar(false);
+  this.publicDoor = new ReactiveVar(null);
+  this.visibilityOpen = new ReactiveVar(false);
   this.opening = new ReactiveVar(null);
   this.travelFailed = new ReactiveVar(false);
   this.hallFloorId = new ReactiveVar(null);
@@ -302,6 +330,7 @@ Template.roomScene.onCreated(function () {
     if (!b) return;
     if (this.boardId !== b._id) {
       leaveMeeting(this);
+      this.publicDoor.set(null);
       this.boardId = b._id;
       this.changingBoard = false;
       this.dismissed.set(new Map());
@@ -418,7 +447,7 @@ Template.roomScene.onRendered(function () {
   this.key = event => keys(this, event);
   window.addEventListener('keydown', this.key, true);
   const poll = async () => {
-    if (this.hall.get() !== null && Meteor.userId() && !document.hidden) {
+    if (!this.publicDoor.get() && this.hall.get() !== null && Meteor.userId() && !document.hidden) {
       const floor = currentFloor(this);
       const rooms = floor?.rooms || [];
       const { firstDoor, endDoor } = corridor(rooms.length, this.hall.get());
@@ -477,6 +506,8 @@ function doorTheme(id) {
 }
 
 function currentFloor(t) {
+  const id = t.publicDoor.get();
+  if (id) return { rooms: [{ id, title: ReactiveCache.getBoard(id)?.title }] };
   return t.floors.get().find(f => f.id === t.hallFloorId.get()) ||
     t.floors.get().find(f => f.rooms.some(r => r.id === t.boardId));
 }
@@ -527,6 +558,8 @@ Template.roomScene.helpers({
   wallNumber,
   travelFailed() { return instance().travelFailed.get(); },
   inHall() { return instance().hall.get() !== null; },
+  publicDoor() { return instance().publicDoor.get(); },
+  showControls() { return showControls(instance()); },
   openDoor(letter) {
     const t = instance();
     return (t.opening.get() || doorway(t.position.get())) === letter;
@@ -545,6 +578,25 @@ Template.roomScene.helpers({
   attendance() {
     const players = instance().players.get();
     return players.length ? { count: players.length, signal: players[0].signal } : null;
+  },
+  visibilityOpen() { return instance().visibilityOpen.get(); },
+  visibilityInfo() {
+    const b = board();
+    if (!b || !canSpeak(instance())) return null;
+    const permission = b.permission || 'private';
+    const info = { permission, icon: b.visibilityIcon(), description: permission + '-desc' };
+    if (permission !== 'public') return info;
+    // The operator may have feature previews or profile restrictions that
+    // do not apply to a signed-out reader.
+    const setting = ReactiveCache.getCurrentSetting();
+    const allowed = view => isBoardViewAvailable(setting, null, view);
+    const initial = resolveBoardView(b, null, allowed, null);
+    info.views = boardViewMenuEntries(b, initial, allowed, null);
+    info.defaultLabel = info.views.find(v => v.isCurrent)?.labelKey;
+    const visible = info.views.some(v => v.view === 'board-view-3d');
+    info.status = !visible ? 'no' : instance().players.get()[0]?.signal === 'red'
+      ? 'room-door-only' : 'read-only';
+    return info;
   },
   waitingAtDoor() {
     const ids = instance().players.get().find(player => player.userId === Meteor.userId())?.knocks;
@@ -618,6 +670,7 @@ Template.roomScene.helpers({
   },
   avatars() {
     const t = instance();
+    if (!showControls(t)) return [];
     const p = t.position.get();
     const players = t.players.get();
     const me = Meteor.userId();
@@ -656,6 +709,11 @@ Template.roomScene.events({
       t.dismissed.set(new Map(t.dismissed.get()).set(this.userId, this.bubble.id));
     }
   },
+  'click .room-visibility'(e, t) {
+    t.lift.set(null);
+    t.visibilityOpen.set(true);
+  },
+  'click .room-visibility-close'(e, t) { t.visibilityOpen.set(false); },
   'click .room-light'(e, t) { speak(t, { signal: e.currentTarget.dataset.signal }); },
   'click .room-arrow'(e, t) { move(t, e.currentTarget.dataset.key); },
   'click .room-face'(e, t) {
@@ -670,6 +728,7 @@ Template.roomScene.events({
   'click .room-lift'(e, t) {
     if (t.changingBoard || t.opening.get()) return;
     t.travelFailed.set(false);
+    t.visibilityOpen.set(false);
     t.lift.set(e.currentTarget.dataset.lift);
   },
   'click .room-close'(e, t) { t.lift.set(null); },

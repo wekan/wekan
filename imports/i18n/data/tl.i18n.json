@@ -3588,6 +3588,7 @@
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Lokasyon",
   "room-load-failed": "3D — Hindi ma-load ang pisarang ito.",
+  "room-door-only": "Pinto lamang",
   "room-entry-rule": "Pagpasok – berde o dilaw",
   "room-at-meeting": "nasa pulong",
   "room-retry": "Subukang muli (3D)",

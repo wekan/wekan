@@ -3588,6 +3588,7 @@
   "board-view-map": "地圖",
   "board-view-geographic-map": "地理地圖",
   "room-load-failed": "3D — 無法載入此看板。",
+  "room-door-only": "僅顯示房門",
   "room-entry-rule": "進入 – 綠色 或 黃色",
   "room-at-meeting": "人在開會",
   "room-retry": "重試 (3D)",

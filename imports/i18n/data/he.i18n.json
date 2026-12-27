@@ -3588,6 +3588,7 @@
   "board-view-map": "מפה",
   "board-view-geographic-map": "מפה · מקום",
   "room-load-failed": "3D — לא ניתן היה לטעון את הלוח הזה.",
+  "room-door-only": "הדלת בלבד",
   "room-entry-rule": "כניסה – ירוק או צהוב",
   "room-at-meeting": "בפגישה",
   "room-retry": "ניסיון נוסף (3D)",

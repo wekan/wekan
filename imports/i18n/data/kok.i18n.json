@@ -3588,6 +3588,7 @@
   "board-view-map": "नकसो",
   "board-view-geographic-map": "नकसो · सुवात",
   "room-load-failed": "3D — हो फळो लोड जावंक शकलो ना.",
+  "room-door-only": "फकत दार",
   "room-entry-rule": "प्रवेश – पाचवो वा हळदुवो",
   "room-at-meeting": "बसकेंत",
   "room-retry": "परत यत्न करचो (3D)",

@@ -3588,6 +3588,7 @@
   "board-view-map": "Карта",
   "board-view-geographic-map": "Карта · Урын",
   "room-load-failed": "3D — Бу тактаны йөкләп булмады.",
+  "room-door-only": "Ишек кенә",
   "room-entry-rule": "Керү – яшел яки сары",
   "room-at-meeting": "җыелышта",
   "room-retry": "Кабат сынап карарга (3D)",

@@ -3588,6 +3588,7 @@
   "board-view-map": "Газарай зураг",
   "board-view-geographic-map": "Газарай зураг · Газар",
   "room-load-failed": "3D — Энэ самбар ачаалагдаагүй.",
+  "room-door-only": "Үүдэн лэ",
   "room-entry-rule": "Оролго – ногоон гү, али шара",
   "room-at-meeting": "суглаанда",
   "room-retry": "Дахин туршаха (3D)",

@@ -3588,6 +3588,7 @@
   "board-view-map": "Harita",
   "board-view-geographic-map": "Coğrafi harita",
   "room-load-failed": "3D — Bu pano yüklenemedi.",
+  "room-door-only": "Yalnızca kapı",
   "room-entry-rule": "Giriş – yeşil veya sarı",
   "room-at-meeting": "toplantıda",
   "room-retry": "Yeniden dene (3D)",

@@ -3588,6 +3588,7 @@
   "board-view-map": "नक्सा",
   "board-view-geographic-map": "नक्सा · स्थान",
   "room-load-failed": "3D — यो बोर्ड लोड गर्न सकिएन।",
+  "room-door-only": "ढोका मात्र",
   "room-entry-rule": "प्रवेश – हरियो वा पहेंलो",
   "room-at-meeting": "बैठकमा",
   "room-retry": "फेरि प्रयास गर्नुहोस् (3D)",

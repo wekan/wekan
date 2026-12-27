@@ -3588,6 +3588,7 @@
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Ubicació",
   "room-load-failed": "3D — No s'ha pogut carregar aquest tauler.",
+  "room-door-only": "Només la porta",
   "room-entry-rule": "Entrada – verd o groc",
   "room-at-meeting": "a la reunió",
   "room-retry": "Torna-ho a provar (3D)",

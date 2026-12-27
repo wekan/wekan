@@ -3588,6 +3588,7 @@
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Allugamientu",
   "room-load-failed": "3D — Nun se pudo cargar esti tableru.",
+  "room-door-only": "Namái la puerta",
   "room-entry-rule": "Entrada – verde o amarilla",
   "room-at-meeting": "na xunta",
   "room-retry": "Volver intentalo (3D)",

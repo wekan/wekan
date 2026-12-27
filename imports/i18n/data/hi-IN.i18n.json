@@ -3588,6 +3588,7 @@
   "board-view-map": "नक्शा",
   "board-view-geographic-map": "भौगोलिक मानचित्र",
   "room-load-failed": "3D — यह बोर्ड लोड नहीं हो सका।",
+  "room-door-only": "केवल दरवाज़ा",
   "room-entry-rule": "प्रवेश – हरा या पीला",
   "room-at-meeting": "बैठक में",
   "room-retry": "फिर प्रयास करें (3D)",

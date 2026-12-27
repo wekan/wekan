@@ -3588,6 +3588,7 @@
   "board-view-map": "ਨਕਸ਼ਾ",
   "board-view-geographic-map": "ਨਕਸ਼ਾ · ਟਿਕਾਣਾ",
   "room-load-failed": "3D — ਇਹ ਬੋਰਡ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕਿਆ।",
+  "room-door-only": "ਸਿਰਫ਼ ਦਰਵਾਜ਼ਾ",
   "room-entry-rule": "ਪ੍ਰਵੇਸ਼ – ਹਰਾ ਜਾਂ ਪੀਲਾ",
   "room-at-meeting": "ਮੀਟਿੰਗ ਵਿੱਚ",
   "room-retry": "ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ (3D)",

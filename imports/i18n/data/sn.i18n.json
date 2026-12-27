@@ -3588,6 +3588,7 @@
   "board-view-map": "Mepu",
   "board-view-geographic-map": "Mepu · Nzvimbo",
   "room-load-failed": "3D — Bhodhi iyi haina kukwanisa kuvhurwa.",
+  "room-door-only": "Gonhi chete",
   "room-entry-rule": "Kupinda – girini kana yero",
   "room-at-meeting": "pamusangano",
   "room-retry": "Edzazve (3D)",

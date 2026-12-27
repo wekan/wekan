@@ -3588,6 +3588,7 @@
   "board-view-map": "Mapa",
   "board-view-geographic-map": "Mapa · Ubicación",
   "room-load-failed": "3D — No s'ha puesto cargar iste tablero.",
+  "room-door-only": "Nomás a puerta",
   "room-entry-rule": "Entrada – verde u amarilla",
   "room-at-meeting": "en a reunión",
   "room-retry": "Tornar a intentar (3D)",

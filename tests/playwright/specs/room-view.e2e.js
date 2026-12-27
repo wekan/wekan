@@ -845,6 +845,7 @@ test('meeting signal and attendance follow members between the room and corridor
       await selectBoardView(tab, '.js-open-3d-view');
       await expect(light(tab, 'green')).toHaveAttribute('aria-pressed', 'true');
     }
+    await expect(page.locator('.room-visibility')).toContainText('Private');
     await expect(count(page)).toHaveText('2');
     await expect(count(other)).toHaveText('2');
     await light(page, 'red').click();
@@ -929,16 +930,45 @@ test('the red door also applies to a public 3D default without exposing attendee
     const red = page.locator('.room-light[data-signal="red"]');
     await red.click();
     await expect(red).toHaveAttribute('aria-pressed', 'true');
+    const sign = page.locator('.room-visibility');
+    await expect(sign).toContainText('Public');
+    await expect(sign).toContainText('Corridor and door only');
+    await sign.click();
+    const details = page.locator('.room-public-views');
+    await expect(details).toContainText('Default on Public Board · 3D');
+    await expect(details.locator('[data-view="board-view-3d"]')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(details).toHaveCount(0);
     await guest.goto(page.url(), { waitUntil: 'commit' });
-    await expect(guest.locator('.room-world.in-hall')).toBeAttached();
-    await expect(guest.locator('.room-wall, .hall-meeting, .room-speech')).toHaveCount(0);
+    const hall = guest.locator('.room-world.in-hall');
+    await expect(hall).toHaveAttribute('data-facing', '3');
+    await expect(hall.locator('.hall-door')).toHaveCount(1);
+    await expect(hall.locator('.hall-door')).toHaveAttribute('data-side', 'left');
+    await expect(guest.locator('.room-wall, .hall-meeting, .room-nav, .room-person, .room-lift, .room-elevator-panel')).toHaveCount(0);
+    for (const key of ['ArrowRight', 'ArrowUp', 'ArrowLeft', 'Escape']) await guest.keyboard.press(key);
+    await expect(hall).toHaveAttribute('data-facing', '3');
+    await expect(page.locator('.room-knock')).toHaveCount(0);
     await guest.locator('.hall-door').click();
     await expect(page.locator('.room-knock')).toContainText('Public');
+    const notice = await page.locator('.room-knock').boundingBox();
+    const plaque = await sign.boundingBox();
+    const lamps = await page.locator('.room-lights').boundingBox();
+    expect(notice.y + notice.height).toBeLessThan(plaque.y);
+    expect(plaque.y + plaque.height).toBeLessThan(lamps.y);
     await expect(guest.locator('.room-wall')).toHaveCount(0);
     await page.locator('.room-light[data-signal="green"]').click();
     await expect(page.locator('.room-knock')).toHaveCount(0);
-    await guest.locator('.room-home').click();
+    await expect(sign).toContainText('Read Only');
+    await guest.locator('.hall-door').click();
     await expect(guest.locator('.room-wall')).toHaveCount(4);
+    await expect(guest.locator('.room-nav')).toBeVisible();
     await expect(guest.locator('.room-meeting, .room-speech')).toHaveCount(0);
+    db.updateOne('boards', { _id: board.boardId }, { $set: {
+      defaultPublicBoardView: 'board-view-swimlanes', 'boardViewSettings.board-view-3d.showOnPublic': false,
+    } });
+    await expect(sign).toContainText('3D · No');
+    await sign.click();
+    await expect(details).toContainText('Default on Public Board · Swimlanes');
+    await expect(details.locator('[data-view="board-view-3d"]')).toHaveCount(0);
   } finally { await guest.close(); }
 });
