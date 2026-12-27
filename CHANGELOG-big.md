@@ -106,8 +106,9 @@ open public boards in read-only 3D or hide the room. Visitors can choose
 among the views available to them. Distant corridor doors stay visible
 while walking. Occupied rooms show a count above the door in the colour
 members choose on the traffic light. Red keeps newcomers at the door.
-Green and yellow let them enter directly. File checks can finish large
-inventories and show which reads failed.
+Green and yellow let them enter directly. A sign above the vase tells
+members what public visitors see. File checks can finish large inventories
+and show which reads failed.
 
 This release improves file reports and the 3D board view:
 
@@ -164,6 +165,16 @@ When the light is red, selecting 3D places newcomers in the corridor
 facing the board’s door. A click on the door shows a temporary notice
 above the vase inside. Choose yellow or green to let people enter.
 Board permissions and access to other views stay the same.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/33209cce39">Show a single door for closed public rooms and explain visitor access above the vase</a>. Thanks to xet7 !</summary>
+
+On a public board, a red light leaves a newcomer facing the door
+without 3D navigation controls. Click the door to knock or enter once
+the light changes. Inside, members can click the visibility sign to see
+the default and available views for signed-out visitors.
 
 </details>
 
