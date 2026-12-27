@@ -104,8 +104,9 @@ Which databases WeKan supports
 shirt collar. Square photos keep their existing crop. Board admins can
 open public boards in read-only 3D or hide the room. Visitors can choose
 among the views available to them. Distant corridor doors stay visible
-while walking. File checks can finish large inventories and show which
-reads failed.
+while walking. Occupied rooms show a count above the door in the colour
+members choose on the traffic light. File checks can finish large
+inventories and show which reads failed.
 
 This release improves file reports and the 3D board view:
 
@@ -142,6 +143,16 @@ The full file audit reads local files in chunks and uses a temporary
 SQLite index. It can continue beyond two minutes and 256 MiB of reads.
 Admins can see how many files and checksums completed. Individual read
 failures leave the other checks running and appear in the report.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e1214030e7">Show meeting attendance and shared traffic lights in 3D rooms</a>. Thanks to xet7 !</summary>
+
+Click the red, yellow or green lamp beside the count in the window.
+The sign above the corridor door follows the selected colour. Each
+member counts once across tabs. When the last member leaves, the sign
+disappears and the next meeting starts green.
 
 </details>
 
