@@ -65,8 +65,6 @@ function database(data) {
   assert.equal(tooManyRecords.counts.diskFiles, 0, 'a truncated record set must not produce false orphan-file findings');
   assert.equal(tooManyRecords.filesystemScanned, false);
   assert.ok(!tooManyRecords.totals['file-without-live-reference']);
-  assert.ok(require('../server/lib/fileStatusAudit').LIMITS.versions > require('../server/lib/fileStatusAudit').LIMITS.records,
-    'version cap must allow multiple versions per record');
   const bounded = await auditFiles({ ...options, limits: { findings: 1, bytes: 1 } });
   assert.equal(bounded.findings.length, 1); assert.ok(bounded.omittedFindings > 0); assert.equal(bounded.state, 'partial');
   // The listed rows are shared between the kinds: one kind that comes first in
@@ -93,8 +91,10 @@ function database(data) {
   const inventory = await auditFiles({ ...options, mode: 'inventory', detect: () => { throw Error('inventory must not sniff'); } });
   assert.equal(inventory.counts.bytesRead, 0);
   const missingRoot = await auditFiles({ ...options, roots: { ...roots, avatars: path.join(root, 'unmounted') } });
+  assert.equal(missingRoot.state, 'partial');
   assert.ok(missingRoot.totals['storage-root-unavailable']);
   const remoteFailure = await auditFiles({ ...options, remoteRead: async () => { throw Object.assign(new Error(), { code: 'ACCESS_DENIED' }); } });
+  assert.equal(remoteFailure.state, 'partial');
   assert.ok(remoteFailure.findings.some(row => row.kind === 'remote-read-unverified' && row.detail === 'ACCESS_DENIED'));
   const large = path.join(roots.attachments, 'large-file.bin');
   fs.writeFileSync(large, Buffer.alloc(96000, 1));

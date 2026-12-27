@@ -5,8 +5,15 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { ObjectId } = require('bson');
 const { isPathInsideBase } = require('../../models/lib/storagePathContainment');
-const LIMITS = { records: 100000, versions: 250000, entries: 50000, history: 20000, findings: 500,
-  milliseconds: 120000, bytes: 256 * 1024 * 1024, fileBytes: 32 * 1024 * 1024 };
+const { fileAuditIndex } = require('./fileAuditIndex');
+const { failureReason } = require('./problemFailure');
+// Optional per-run ceilings remain useful in tests. Production bounds working
+// memory and the sample list, not the amount of storage that can be audited.
+const LIMITS = {
+  findings: 500, records: Infinity, versions: Infinity, history: Infinity,
+  entries: Infinity, milliseconds: Infinity, bytes: Infinity, fileBytes: Infinity,
+};
+const HEADER = 65536;
 const errorCode = e => String(e?.code || e?.name || 'read-failed').slice(0, 80);
 function canonicalMime(value) {
   const mime = String(value || '').split(';')[0].trim().toLowerCase();
@@ -19,7 +26,7 @@ async function auditFiles({ db, roots, writablePath, detect, remoteRead, mode = 
   limits = {}, report = {}, cancelled = () => false }) {
   const cap = { ...LIMITS, ...limits }, start = Date.now();
   Object.assign(report, { state: 'running', mode, startedAt: new Date(), phase: 'metadata',
-    counts: { records: 0, versions: 0, diskFiles: 0, historyRows: 0, bytesRead: 0 },
+    counts: { records: 0, versions: 0, diskFiles: 0, historyRows: 0, bytesRead: 0, filesChecked: 0, checksums: 0, errors: 0 },
     totals: {}, findings: [], limitations: [], roots: [], omittedFindings: 0,
     filesystemScanned: false });
   const note = text => { if (!report.limitations.includes(text)) report.limitations.push(text); };
@@ -47,25 +54,64 @@ async function auditFiles({ db, roots, writablePath, detect, remoteRead, mode = 
     }
     report.omittedFindings++;
   };
+  let incomplete = false;
+  const partial = text => { incomplete = true; note(text); };
+  const problem = (kind, data, error) => {
+    // A broken scratch index invalidates reconciliation. Never treat missing
+    // index rows as proof of missing or orphaned records.
+    if (error?.code === 'ERR_SQLITE_ERROR') throw error;
+    report.counts.errors++;
+    const reason = failureReason(error);
+    finding(kind, { ...data, detail: errorCode(error), reason });
+    partial('Some checks failed. See the findings for details.');
+  };
   const check = () => {
     if (cancelled()) throw Object.assign(new Error('Scan cancelled'), { code: 'CANCELLED' });
     if (Date.now() - start > cap.milliseconds) throw Object.assign(new Error('Time limit reached'), { code: 'LIMIT' });
   };
+  const pause = async () => {
+    await new Promise(resolve => setImmediate(resolve));
+    check();
+  };
   async function rows(collection, filter, projection, limit, visit) {
-    const cursor = db.collection(collection).find(filter, { projection, limit: limit + 1, maxTimeMS: 10000 });
+    const options = { projection, batchSize: 128 };
+    if (Number.isFinite(limit)) options.limit = limit + 1;
+    const cursor = db.collection(collection).find(filter, options);
     let count = 0;
     try {
       for await (const row of cursor) {
         check();
-        if (++count > limit) throw Object.assign(new Error(`${collection}: record limit reached`), { code: 'LIMIT' });
+        if (++count % 128 === 0) await pause();
+        if (count > limit) throw Object.assign(new Error(`${collection}: record limit reached`), { code: 'LIMIT' });
         await visit(row);
       }
-    } finally { await cursor.close(); }
+    } finally {
+      try { await cursor.close(); }
+      catch (error) { problem('cursor-close-failed', { collection }, error); }
+    }
   }
-  const refs = [], docs = new Map(), history = new Map(), files = new Map(), referenced = new Set();
-  const historyPaths = new Map(), historyNames = new Map();
-  const parentCache = new Map();
+  let index;
   try {
+    index = fileAuditIndex();
+    // Preserve BSON identifiers for remote storage readers. Keep only one
+    // copy of a document, including all its versions, in the temporary index.
+    const docs = index.table(require('bson'));
+    const history = index.table(), files = index.table(), referenced = index.table();
+    const historyPaths = index.pairs(), historyNames = index.pairs();
+    const parentCache = index.table();
+    let versions = 0;
+    function* refs() {
+      for (const [key, doc] of docs) {
+        const coll = key.split('/')[0];
+        if (!doc.versions || typeof doc.versions !== 'object' || !Object.keys(doc.versions).length) {
+          yield { coll, doc, version: { path: doc.path, storage: 'fs', size: doc.size }, versionName: '(top-level only)' };
+          continue;
+        }
+        for (const [versionName, version] of Object.entries(doc.versions)) {
+          if (version && typeof version === 'object') yield { coll, doc, version, versionName };
+        }
+      }
+    }
     for (const coll of ['attachments', 'avatars']) {
       await rows(coll, {}, { name: 1, extension: 1, type: 1, size: 1, path: 1, versions: 1, meta: 1, sha256: 1 }, cap.records, async doc => {
         report.counts.records++;
@@ -73,7 +119,15 @@ async function auditFiles({ db, roots, writablePath, detect, remoteRead, mode = 
           const parentId = doc.meta?.[field];
           if (!parentId) { if (coll === 'attachments') finding('missing-owner-metadata', { collection: coll, id: String(doc._id), fields: field }); continue; }
           const key = `${parent}/${parentId}`;
-          if (!parentCache.has(key)) parentCache.set(key, !!(await db.collection(parent).findOne({ _id: parentId }, { projection: { _id: 1 }, maxTimeMS: 5000 })));
+          if (!parentCache.has(key)) {
+            try {
+              const found = await db.collection(parent).findOne({ _id: parentId }, { projection: { _id: 1 }, maxTimeMS: 5000 });
+              parentCache.set(key, !!found);
+            } catch (error) {
+              problem('parent-lookup-failed', { collection: coll, id: String(doc._id), fields: field }, error);
+              continue;
+            }
+          }
           if (!parentCache.get(key)) finding('missing-parent-record', { collection: coll, id: String(doc._id), fields: field, parentId: String(parentId) });
         }
         const id = String(doc._id), key = `${coll}/${id}`;
@@ -82,15 +136,14 @@ async function auditFiles({ db, roots, writablePath, detect, remoteRead, mode = 
         if (missing.length) finding('incomplete-metadata', { collection: coll, id, fields: missing.join(', '), name: doc.name || '' });
         if (!doc.versions || typeof doc.versions !== 'object' || !Object.keys(doc.versions).length) {
           finding('missing-versions', { collection: coll, id, name: doc.name || '', detail: 'Upload/finalization may be incomplete; cause is not established.' });
-          refs.push({ coll, doc, version: { path: doc.path, storage: 'fs', size: doc.size }, versionName: '(top-level only)' });
+          return;
         }
         for (const [versionName, version] of Object.entries(doc.versions || {})) {
-          if (refs.length >= cap.versions) throw Object.assign(new Error('Version limit reached'), { code: 'LIMIT' });
+          if (++versions > cap.versions) throw Object.assign(new Error('Version limit reached'), { code: 'LIMIT' });
           report.counts.versions++;
           if (!version || typeof version !== 'object') { finding('invalid-version', { collection: coll, id, version: versionName }); continue; }
           const missing = ['size', 'type', 'extension'].filter(field => version[field] === undefined || version[field] === null || version[field] === '');
           if (missing.length) finding('incomplete-version', { collection: coll, id, version: versionName, fields: missing.join(', ') });
-          refs.push({ coll, doc, version, versionName });
         }
       });
     }
@@ -105,11 +158,10 @@ async function auditFiles({ db, roots, writablePath, detect, remoteRead, mode = 
       function extract(value, depth = 0) {
         if (!value || typeof value !== 'object' || depth > 5) return;
         for (const [key, field] of Object.entries(value)) {
-          if (++inspectedFields > 2000) { note('Some large history snapshots were truncated.'); return; }
+          if (++inspectedFields > 2000) { partial('Some large history snapshots were truncated.'); return; }
           if (['path', 'name'].includes(key) && typeof field === 'string') {
-            const b = basename(field), ids = historyPaths.get(b) || new Set();
-            if (b && historyPaths.size >= cap.entries && !historyPaths.has(b)) { note('History evidence entry limit reached; results are partial.'); return; }
-            if (b) { ids.add(id); historyPaths.set(b, ids); const names = historyNames.get(id) || new Set(); names.add(b); historyNames.set(id, names); }
+            const b = basename(field);
+            if (b) { historyPaths.add(b, id); historyNames.add(id, b); }
           } else if (field && typeof field === 'object') extract(field, depth + 1);
         }
       }
@@ -123,7 +175,7 @@ async function auditFiles({ db, roots, writablePath, detect, remoteRead, mode = 
       if (events.length < 10) events.push({ change: row.activityType, at: row.createdAt, source: 'activities' });
       history.set(id, events);
     });
-    await rows('recoveryEvents', { type: { $in: ['attachment-permanently-deleted', 'board-permanently-deleted', 'restore-backup', 'remigrate', 'restore-failed'] } }, { type: 1, createdAt: 1 }, 100, async row => {
+    await rows('recoveryEvents', { type: { $in: ['attachment-permanently-deleted', 'board-permanently-deleted', 'restore-backup', 'remigrate', 'restore-failed'] } }, { type: 1, createdAt: 1 }, cap.history, async row => {
       finding('recovery-event-context', { detail: `${row.type}; may be relevant but is not proof of a specific file change.`, at: row.createdAt });
     });
     report.phase = 'filesystem';
@@ -134,34 +186,49 @@ async function auditFiles({ db, roots, writablePath, detect, remoteRead, mode = 
       scanRoots.add(path.resolve(writablePath, 'uploads', coll));
     }
     const realRoots = [];
-    let entries = 0;
-    async function walk(directory, depth = 0) {
-      check();
-      if (depth > 12) { note('Directory depth limit reached; deeper files were not checked.'); return; }
-      let dir;
-      try { dir = await fs.promises.opendir(directory); }
-      catch (error) { finding('directory-unreadable', { path: directory, detail: errorCode(error) }); return; }
-      for await (const entry of dir) {
-        check();
-        if (++entries > cap.entries) throw Object.assign(new Error('Filesystem entry limit reached'), { code: 'LIMIT' });
-        const filename = path.join(directory, entry.name);
-        if (entry.isSymbolicLink()) { finding('symlink-not-followed', { path: filename }); continue; }
-        if (entry.isDirectory()) await walk(filename, depth + 1);
-        else if (entry.isFile()) {
-          try { const stat = await fs.promises.lstat(filename); files.set(filename, { path: filename, stat }); }
-          catch (error) { finding('file-changed-during-scan', { path: filename, detail: errorCode(error) }); }
-        } else finding('non-regular-file', { path: filename });
+    // Queue subdirectories on disk. A deep tree only needs one open
+    // directory at a time. Recheck paths before opening queued entries.
+    const directories = index.table();
+    let entries = 0, queued = 0;
+    for (const root of scanRoots) {
+      let real;
+      try { real = await fs.promises.realpath(root); }
+      catch (error) {
+        report.roots.push({ path: root, status: errorCode(error) });
+        if (error.code !== 'ENOENT' || Object.values(roots).map(p => path.resolve(p)).includes(root)) {
+          problem('storage-root-unavailable', { path: root }, error);
+        }
+        continue;
+      }
+      report.roots.push({ path: root, resolved: real, status: 'accessible' });
+      if (!realRoots.includes(real)) {
+        realRoots.push(real);
+        directories.set(queued++, real);
       }
     }
-    for (const root of scanRoots) {
+    for (let i = 0; i < queued; i++) {
+      check();
+      const directory = directories.get(i);
       try {
-        const real = await fs.promises.realpath(root);
-        report.roots.push({ path: root, resolved: real, status: 'accessible' });
-        if (!realRoots.includes(real)) { realRoots.push(real); await walk(real); }
+        if (await fs.promises.realpath(directory) !== directory) {
+          problem('directory-changed-during-scan', { path: directory }, { code: 'CHANGED' });
+          continue;
+        }
+        const dir = await fs.promises.opendir(directory);
+        for await (const entry of dir) {
+          check();
+          if (++entries > cap.entries) throw Object.assign(new Error('Filesystem entry limit reached'), { code: 'LIMIT' });
+          const filename = path.join(directory, entry.name);
+          if (entry.isSymbolicLink()) { finding('symlink-not-followed', { path: filename }); continue; }
+          if (entry.isDirectory()) directories.set(queued++, filename);
+          else if (entry.isFile()) {
+            try { files.set(filename, { path: filename, stat: await fs.promises.lstat(filename) }); }
+            catch (error) { problem('file-changed-during-scan', { path: filename }, error); }
+          } else finding('non-regular-file', { path: filename });
+        }
       } catch (error) {
-        if (error.code === 'LIMIT' || error.code === 'CANCELLED') throw error;
-        report.roots.push({ path: root, status: errorCode(error) });
-        if (Object.values(roots).map(p => path.resolve(p)).includes(root)) finding('storage-root-unavailable', { path: root, detail: errorCode(error) });
+        if (['LIMIT', 'CANCELLED', 'ERR_SQLITE_ERROR'].includes(error.code)) throw error;
+        problem('directory-unreadable', { path: directory }, error);
       }
     }
     // Old CFS migrations also left <id>-<name> directly in WRITABLE_PATH.
@@ -180,87 +247,119 @@ async function auditFiles({ db, roots, writablePath, detect, remoteRead, mode = 
           prefix += (i ? entry.name[prefix.length] : '') + part;
           return docs.has(`attachments/${prefix}`) || docs.has(`avatars/${prefix}`);
         });
-        if (!known && !historyPaths.has(entry.name)) continue;
+        if (!known && !historyPaths.stats(entry.name).n) continue;
         const filename = path.join(root, entry.name);
-        files.set(filename, { path: filename, stat: await fs.promises.lstat(filename) });
+        try { files.set(filename, { path: filename, stat: await fs.promises.lstat(filename) }); }
+        catch (error) { problem('file-changed-during-scan', { path: filename }, error); }
       }
     } catch (error) {
-      if (error.code === 'LIMIT' || error.code === 'CANCELLED') throw error;
-      note(`Legacy writable-directory check unavailable: ${errorCode(error)}.`);
+      if (['LIMIT', 'CANCELLED', 'ERR_SQLITE_ERROR'].includes(error.code)) throw error;
+      problem('legacy-directory-unreadable', { path: writablePath }, error);
     }
     report.counts.diskFiles = files.size;
     report.filesystemScanned = true;
-    const byBase = new Map(), byHash = new Map(), byIdentifier = new Map();
+    const byBase = index.pairs(), byHash = index.pairs(), byIdentifier = index.pairs();
+    const contents = index.table();
+    const lookup = filename => {
+      const file = files.get(filename);
+      return file && { ...file, ...contents.get(filename) };
+    };
+    let processed = 0;
     for (const file of files.values()) {
-      const b = basename(file.path), list = byBase.get(b) || []; list.push(file); byBase.set(b, list);
+      if (++processed % 128 === 0) await pause();
+      const b = basename(file.path);
+      byBase.add(b, file.path);
       const prefixes = [b];
       for (let i = 0; i < b.length; i++) if ('-_.'.includes(b[i])) prefixes.push(b.slice(0, i));
       for (const prefix of prefixes) if (docs.has(`attachments/${prefix}`) || docs.has(`avatars/${prefix}`)) {
-        const matches = byIdentifier.get(prefix) || []; matches.push(file); byIdentifier.set(prefix, matches);
+        byIdentifier.add(prefix, file.path);
       }
     }
-    async function inspect(file, full = false) {
-      if (full ? file.complete : file.checked) return file;
-      file.checked = true; check();
-      const wanted = full ? file.stat.size : Math.min(file.stat.size, 65536);
-      if ((full && file.stat.size > cap.fileBytes) || report.counts.bytesRead + wanted > cap.bytes) {
-        finding(full ? 'checksum-not-checked' : 'content-not-checked', { path: file.path, detail: 'File-size or total-byte limit reached.' }); note('Some file contents/checksums were not read due to size/byte limits.'); return file;
+    // Hash incrementally and retain just the first 64 KiB for type detection.
+    // One descriptor and one reusable buffer bound RAM independently of size.
+    const buffer = Buffer.alloc(256 * 1024);
+    if (mode !== 'inventory') report.phase = 'content';
+    if (mode !== 'inventory') for (const file of files.values()) {
+      check();
+      const { size } = file.stat;
+      const full = mode === 'all' && size <= cap.fileBytes && report.counts.bytesRead + size <= cap.bytes;
+      const wanted = full ? size : Math.min(size, HEADER);
+      if (report.counts.bytesRead + wanted > cap.bytes || (mode === 'all' && !full)) {
+        const skipped = report.counts.bytesRead + wanted > cap.bytes;
+        finding(skipped ? 'content-not-checked' : 'checksum-not-checked', { path: file.path, detail: 'Explicit read limit reached.' });
+        partial('Some content was skipped due to an explicit read limit.');
+        if (skipped) continue;
       }
-      let handle;
+      let handle, header, sha256;
       try {
-        // Recheck canonical containment and use O_NOFOLLOW where available.
         const real = await fs.promises.realpath(file.path);
         if (!realRoots.some(root => isPathInsideBase(root, real))) throw Object.assign(new Error(), { code: 'OUTSIDE_ROOT' });
-        handle = await fs.promises.open(file.path, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
-        const before = await handle.stat();
-        if (!before.isFile() || before.size !== file.stat.size || before.ino !== file.stat.ino) throw Object.assign(new Error(), { code: 'CHANGED' });
-        const buffer = Buffer.alloc(Math.min(before.size, wanted));
-        let bytesRead = 0;
-        while (bytesRead < buffer.length) {
+        handle = await fs.promises.open(file.path, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+        const unchanged = stat => stat.isFile() && ['dev', 'ino', 'size', 'mtimeMs', 'ctimeMs'].every(k => stat[k] === file.stat[k]);
+        const changed = () => Object.assign(new Error(), { code: 'CHANGED' });
+        if (!unchanged(await handle.stat())) throw changed();
+        const hash = wanted === size && (mode !== 'all' || full) ? crypto.createHash('sha256') : null;
+        header = Buffer.alloc(Math.min(wanted, HEADER));
+        let offset = 0;
+        while (offset < wanted) {
           check();
-          const next = await handle.read(buffer, bytesRead, buffer.length - bytesRead, bytesRead);
-          if (!next.bytesRead) break;
-          bytesRead += next.bytesRead;
+          const { bytesRead } = await handle.read(buffer, 0, Math.min(buffer.length, wanted - offset), offset);
+          if (!bytesRead) throw changed();
+          report.counts.bytesRead += bytesRead;
+          if (offset < header.length) buffer.copy(header, offset, 0, bytesRead);
+          hash?.update(buffer.subarray(0, bytesRead));
+          offset += bytesRead;
         }
-        report.counts.bytesRead += bytesRead;
-        const after = await handle.stat();
-        if (bytesRead !== wanted || after.size !== before.size || after.mtimeMs !== before.mtimeMs) throw Object.assign(new Error(), { code: 'CHANGED' });
-        const data = buffer.subarray(0, bytesRead);
-        file.complete = bytesRead === before.size;
-        if (file.complete) {
-          file.sha256 = crypto.createHash('sha256').update(data).digest('hex');
-          const duplicates = byHash.get(file.sha256) || []; duplicates.push(file.path); byHash.set(file.sha256, duplicates);
-        }
-        file.detected = await detect(data);
-        file.readSuccessful = true;
-        if (!bytesRead) finding('empty-file', { path: file.path });
-      } catch (error) { finding('content-read-failed', { path: file.path, detail: errorCode(error) }); }
-      finally { if (handle) await handle.close(); }
-      return file;
+        check();
+        if (!unchanged(await handle.stat()) || !unchanged(await fs.promises.lstat(file.path))) throw changed();
+        sha256 = hash?.digest('hex');
+      } catch (error) {
+        if (['LIMIT', 'CANCELLED', 'ERR_SQLITE_ERROR'].includes(error.code)) throw error;
+        problem('content-read-failed', { path: file.path }, error);
+        continue;
+      } finally {
+        try { await handle?.close(); }
+        catch (error) { problem('content-close-failed', { path: file.path }, error); }
+      }
+      report.counts.filesChecked++;
+      if (sha256) {
+        byHash.add(sha256, file.path);
+        report.counts.checksums++;
+      }
+      let detected;
+      if (!size) finding('empty-file', { path: file.path });
+      else {
+        try {
+          detected = await detect(header);
+          if (!detected?.mime || detected.mime === 'application/octet-stream') finding('type-unknown', { path: file.path });
+        } catch (error) { problem('type-detection-failed', { path: file.path }, error); }
+      }
+      contents.set(file.path, { sha256, detected });
     }
-    // Content inspection also covers files not yet represented in the database.
-    if (mode !== 'inventory') for (const file of files.values()) await inspect(file);
-    // Detect types across the inventory before spending the remaining budget on
-    // full hashes, so one large upload cannot consume every later file's check.
-    if (mode === 'all') for (const file of files.values()) await inspect(file, true);
-    for (const file of files.values()) if (file.readSuccessful && (!file.detected?.mime || file.detected.mime === 'application/octet-stream')) finding('type-unknown', { path: file.path });
     if (mode === 'types') note('Type checks use up to 64 KiB per file; large-file checksums are not verified in this mode.');
     report.phase = 'reconciliation';
-    const baselines = new Map();
+    const baselines = index.table();
     await rows('fileIntegrity', {}, { path: 1, size: 1, mtimeMs: 1, digests: 1, at: 1 }, cap.records, async row => {
       const filename = row.path || String(row._id);
       baselines.set(filename, row);
-      const file = files.get(filename);
+      const file = lookup(filename);
       if (file && (Number(row.size) !== file.stat.size || (file.sha256 && row.digests?.sha256 && row.digests.sha256 !== file.sha256))) {
         finding('integrity-baseline-differs', { path: filename, detail: 'Current size or SHA-256 differs from the saved baseline; review integrity history.', at: row.at });
       }
-      if (!file && row.digests?.sha256) for (const moved of byHash.get(row.digests.sha256) || []) {
+      if (!file && row.digests?.sha256) for (const moved of byHash.get(row.digests.sha256)) {
+        if (++processed % 128 === 0) await pause();
         finding('baseline-move-candidate', { path: moved, previousPath: filename, detail: 'Matches baseline SHA-256. Baseline signature is not verified by this read-only scan.' });
       }
     });
-    const gridRefs = { attachments: new Set(), avatars: new Set() };
-    const missingRefs = [];
-    for (const { coll, doc, version, versionName } of refs) {
+    const gridRefs = { attachments: index.table(), avatars: index.table() };
+    const missingRefs = index.table();
+    let missingCount = 0;
+    function missingRef(context, doc, version) {
+      missingRefs.set(++missingCount, { context, doc: { name: doc.name, sha256: doc.sha256 },
+        version: { path: version.path, sha256: version.sha256 } });
+    }
+    for (const { coll, doc, version, versionName } of refs()) {
+      if (++processed % 128 === 0) await pause();
       check();
       const id = String(doc._id), context = { collection: coll, id, version: versionName, name: doc.name || '' };
       const storage = version.storage || (version.meta?.gridFsFileId || doc.meta?.source === 'import' ? 'gridfs' : 'fs');
@@ -276,11 +375,11 @@ async function auditFiles({ db, roots, writablePath, detect, remoteRead, mode = 
           // Do not open arbitrary database-provided paths outside configured roots.
           if (!scanRoots.has(resolved) && ![...scanRoots].some(root => isPathInsideBase(root, resolved))) finding('path-outside-storage-roots', { ...context, path: version.path });
           else {
-            try { const real = await fs.promises.realpath(resolved); file = files.get(real); }
-            catch (error) { if (error.code !== 'ENOENT') finding('record-path-unreadable', { ...context, path: version.path, detail: errorCode(error) }); }
+            try { const real = await fs.promises.realpath(resolved); file = lookup(real); }
+            catch (error) { if (error.code !== 'ENOENT') problem('record-path-unreadable', { ...context, path: version.path }, error); }
           }
         }
-        if (!file) { missingRefs.push({ context, doc, version }); finding('missing-or-unverified-file', { ...context, path: version.path || '', history: history.get(id) || [] }); }
+        if (!file) { missingRef(context, doc, version); finding('missing-or-unverified-file', { ...context, path: version.path || '', history: history.get(id) || [] }); }
         else {
           if (referenced.has(file.path)) finding('duplicate-file-reference', { ...context, path: file.path });
           referenced.add(file.path);
@@ -290,23 +389,31 @@ async function auditFiles({ db, roots, writablePath, detect, remoteRead, mode = 
         }
       } else if (storage === 'gridfs') {
         const gridId = version.meta?.gridFsFileId;
-        if (!gridId) { finding('missing-storage-reference', { ...context, storage }); missingRefs.push({ context, doc, version }); }
+        if (!gridId) { finding('missing-storage-reference', { ...context, storage }); missingRef(context, doc, version); }
         else {
           gridRefs[coll].add(String(gridId));
           const storedId = typeof gridId === 'string' && /^[0-9a-f]{24}$/i.test(gridId) ? new ObjectId(gridId) : gridId;
-          const stored = await db.collection(`${coll}.files`).findOne({ _id: storedId }, { maxTimeMS: 5000 });
-          if (!stored) { finding('missing-gridfs-file', { ...context, storage, history: history.get(id) || [] }); missingRefs.push({ context, doc, version }); }
+          let stored;
+          try {
+            stored = await db.collection(`${coll}.files`).findOne({ _id: storedId }, { projection: { length: 1 }, maxTimeMS: 5000 });
+          } catch (error) {
+            problem('gridfs-lookup-failed', context, error);
+            continue;
+          }
+          if (!stored) { finding('missing-gridfs-file', { ...context, storage, history: history.get(id) || [] }); missingRef(context, doc, version); }
           else if (Number.isFinite(version.size) && Number(stored.length) !== version.size) finding('size-mismatch', { ...context, expected: version.size, actual: Number(stored.length) });
         }
       }
       if (storage !== 'fs') {
         if (remoteRead && mode !== 'inventory') {
           try {
-            if (report.counts.bytesRead + 65536 > cap.bytes) throw Object.assign(new Error(), { code: 'BYTE_LIMIT' });
+            if (report.counts.bytesRead + HEADER > cap.bytes) throw Object.assign(new Error(), { code: 'BYTE_LIMIT' });
             const buffer = await remoteRead(coll, doc, versionName, storage);
             report.counts.bytesRead += buffer.length;
             file = { detected: await detect(buffer) };
-          } catch (error) { if (error.code === 'BYTE_LIMIT') note('Remote content byte limit reached; results are partial.'); finding('remote-read-unverified', { ...context, storage, detail: errorCode(error) }); }
+          } catch (error) {
+            problem('remote-read-unverified', { ...context, storage }, error);
+          }
         } else finding('remote-content-not-checked', { ...context, storage });
       }
       if (file?.detected?.mime) {
@@ -328,50 +435,89 @@ async function auditFiles({ db, roots, writablePath, detect, remoteRead, mode = 
         if (ext && version.extension && !(aliases[ext] || [ext]).includes(String(version.extension).toLowerCase())) finding('version-extension-mismatch', { ...context, detected: ext, stored: version.extension });
       }
     }
-    for (const { context, doc, version } of missingRefs) {
-      const candidates = new Map();
-      for (const file of byIdentifier.get(context.id) || []) candidates.set(file.path, 'identifier in stored filename (candidate, not proof)');
-      for (const name of [basename(version.path), basename(doc.name), ...(historyNames.get(context.id) || [])]) for (const file of byBase.get(name) || []) candidates.set(file.path, 'matching filename (ambiguous)');
-      for (const filename of byHash.get(String(version.sha256 || doc.sha256 || baselines.get(version.path)?.digests?.sha256 || '').toLowerCase()) || []) candidates.set(filename, 'matching recorded SHA-256');
-      for (const [filename, reason] of candidates) finding('possible-moved-or-renamed-file', { ...context, path: filename, detail: reason, detected: files.get(filename)?.detected?.mime || '', extension: files.get(filename)?.detected?.ext || '' });
+    const candidates = index.table();
+    for (const { context, doc, version } of missingRefs.values()) {
+      if (++processed % 128 === 0) await pause();
+      candidates.clear();
+      for (const filename of byIdentifier.get(context.id)) {
+        candidates.set(filename, 'identifier in stored filename (candidate, not proof)');
+      }
+      function* names() {
+        yield basename(version.path);
+        yield basename(doc.name);
+        yield* historyNames.get(context.id);
+      }
+      for (const name of names()) {
+        for (const filename of byBase.get(name)) candidates.set(filename, 'matching filename (ambiguous)');
+      }
+      const hash = version.sha256 || doc.sha256 || baselines.get(version.path)?.digests?.sha256 || '';
+      for (const filename of byHash.get(String(hash).toLowerCase())) {
+        if (++processed % 128 === 0) await pause();
+        candidates.set(filename, 'matching recorded SHA-256');
+      }
+      for (const [filename, reason] of candidates) {
+        if (++processed % 128 === 0) await pause();
+        const type = contents.get(filename)?.detected;
+        finding('possible-moved-or-renamed-file', { ...context, path: filename, detail: reason,
+          detected: type?.mime || '', extension: type?.ext || '' });
+      }
       if (!candidates.size) finding('no-recovery-candidate', context);
     }
-    for (const file of files.values()) if (!referenced.has(file.path)) {
-      const b = basename(file.path), ids = [...(historyPaths.get(b) || [])];
+    for (const file of files.values()) {
+      if (++processed % 128 === 0) await pause();
+      if (referenced.has(file.path)) continue;
+      file.detected = contents.get(file.path)?.detected;
+      const ids = [...historyPaths.get(basename(file.path), 10)];
       finding('file-without-live-reference', { path: file.path, size: file.stat.size,
         detected: file.detected?.mime || '', extension: file.detected?.ext || '', historyIds: ids.slice(0, 10),
         history: ids.slice(0, 3).map(id => ({ id, events: history.get(id) || [] })),
         detail: file.stat.mtimeMs > start - 3600000 ? 'Recently modified: upload or migration may still be in progress.' : 'May be a moved file, deleted record, incomplete upload or lost metadata; not safe to delete based on this scan.' });
     }
-    for (const [hash, duplicates] of byHash) if (duplicates.length > 1) finding('duplicate-content', { sha256: hash, paths: duplicates.slice(0, 10), count: duplicates.length });
+    for (const { k, n } of byHash.groups()) {
+      if (++processed % 128 === 0) await pause();
+      if (n > 1) finding('duplicate-content', { sha256: k, paths: [...byHash.get(k, 10)], count: n });
+    }
     for (const coll of ['attachments', 'avatars']) {
-      const stored = new Map(), chunks = new Map();
+      const stored = index.table(), chunks = index.pairs();
       await rows(`${coll}.files`, {}, { length: 1, filename: 1, chunkSize: 1 }, cap.records, async row => {
         const id = String(row._id); stored.set(id, row);
         if (!gridRefs[coll].has(id)) finding('gridfs-without-live-reference', { collection: coll, id, name: row.filename || '' });
       });
       await rows(`${coll}.chunks`, {}, { files_id: 1, n: 1 }, cap.entries, async row => {
-        const id = String(row.files_id), seen = chunks.get(id) || new Set();
-        if (!Number.isInteger(row.n) || row.n < 0 || seen.has(row.n)) finding('gridfs-invalid-chunk-sequence', { collection: coll, id });
-        seen.add(row.n); chunks.set(id, seen);
+        const id = String(row.files_id);
+        if (!Number.isInteger(row.n) || row.n < 0 || !chunks.add(id, row.n)) finding('gridfs-invalid-chunk-sequence', { collection: coll, id });
       });
       for (const [id, row] of stored) {
-        const seen = chunks.get(id) || new Set();
+        if (++processed % 128 === 0) await pause();
+        const { n, last } = chunks.stats(id);
         const expected = row.chunkSize > 0 ? Math.ceil(Number(row.length) / row.chunkSize) : NaN;
-        if (!Number.isFinite(expected) || seen.size !== expected || [...seen].some(n => n >= expected)) finding('gridfs-chunk-count-mismatch', { collection: coll, id, expected: Number.isFinite(expected) ? expected : 'invalid metadata', actual: seen.size });
+        if (!Number.isFinite(expected) || n !== expected || (n && last >= expected)) finding('gridfs-chunk-count-mismatch', { collection: coll, id, expected: Number.isFinite(expected) ? expected : 'invalid metadata', actual: n });
       }
-      for (const id of chunks.keys()) if (!stored.has(id)) finding('gridfs-chunks-without-file-record', { collection: coll, id, detail: 'Candidate orphan; inventory may be partial.' });
+      for (const { k: id } of chunks.groups()) {
+        if (++processed % 128 === 0) await pause();
+        if (!stored.has(id)) finding('gridfs-chunks-without-file-record', { collection: coll, id, detail: 'Candidate orphan; inventory may be partial.' });
+      }
     }
-    note('Local type checks inspect headers first. Full hashes and duplicate-content checks only include files fully read within the remaining byte budget.');
+    check();
     note('Read-only snapshot, not a transaction: uploads, deletion or migration during a scan can change results. Repeat after activity stops.');
     note('Integrity baselines are comparison evidence only here; this scan does not replace the signed baseline verification in Filesystem integrity.');
     note('Unreferenced cloud objects, legacy CollectionFS buckets, external/unmounted directories, backups, filesystem journal and deleted history are not exhaustively inventoried.');
     note('Remote reads inspect at most 64 KiB; full remote checksums and GridFS chunk payloads are not verified (chunk counts/sequences are checked). Unknown/encrypted formats and truncated headers may prevent definitive type detection.');
-    report.state = report.limitations.some(x => /limit|partial/i.test(x)) ? 'partial' : 'completed';
+    report.state = incomplete ? 'partial' : 'completed';
   } catch (error) {
-    report.reason = require('./problemFailure').failureReason(error);
+    report.reason = failureReason(error);
+    if (error.code !== 'CANCELLED' && error.code !== 'LIMIT') report.counts.errors++;
+    report.stoppedAtPhase = report.phase;
     report.state = error.code === 'CANCELLED' ? 'cancelled' : error.code === 'LIMIT' ? 'partial' : 'failed';
     note(error.code === 'LIMIT' || error.code === 'CANCELLED' ? error.message : `Scan failed: ${errorCode(error)}. No repair was performed.`);
+  } finally {
+    try { index?.close(); }
+    catch (error) {
+      report.counts.errors++;
+      finding('index-close-failed', { reason: failureReason(error) });
+      note('Could not close the temporary file index.');
+      if (report.state === 'completed') report.state = 'partial';
+    }
   }
   report.finishedAt = new Date(); report.phase = 'finished';
   return report;

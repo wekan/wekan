@@ -1540,12 +1540,14 @@ Template.fileStatusAudit.helpers({
   findings() { return (Template.instance().result.get()?.findings || []).map(row => JSON.stringify(row, null, 2)); },
   statusText() {
     const result = Template.instance().result.get();
-    return result ? `${result.state} — ${result.phase} — ${new Date(result.startedAt).toLocaleString()}` : '';
+    if (!result) return '';
+    const reason = result.state === 'failed' ? ' — ' + result.reason : '';
+    return `${result.state} — ${result.stoppedAtPhase || result.phase} — ${new Date(result.startedAt).toLocaleString()}${reason}`;
   },
   countText() {
     const result = Template.instance().result.get();
     const c = result?.counts;
-    return c ? `Records: ${c.records}; versions: ${c.versions}; disk files: ${result.filesystemScanned ? c.diskFiles : 'not scanned'}; history rows: ${c.historyRows}; bytes inspected: ${c.bytesRead}` : '';
+    return c ? `Records: ${c.records}; versions: ${c.versions}; disk files: ${result.filesystemScanned ? c.diskFiles : 'not scanned'}; history rows: ${c.historyRows}; files checked: ${c.filesChecked}; checksums: ${c.checksums}; errors: ${c.errors}; bytes inspected: ${c.bytesRead}` : '';
   },
   coverageText() {
     const result = Template.instance().result.get();

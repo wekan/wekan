@@ -5,6 +5,7 @@
 const { createHmac, randomBytes } = require('node:crypto');
 const { CHECKS, scanDataHealth } = require('../../models/lib/dataHealth');
 const { actions: additional } = require('./problemRepairs');
+const { failureReason } = require('./problemFailure');
 const { detailJson } = require('./problemDetails');
 const { getHeapStatistics } = require('node:v8');
 const { REASONS, sourceFor } = require('../../models/lib/loginRefusals');
@@ -205,10 +206,11 @@ function reportSteps(db, kind, confirmed, services) {
       limitations: report.limitations?.length, roots: report.roots?.length,
       accessibleRoots: report.roots?.filter(root => root.status === 'accessible').length,
       startedAt: date(report.startedAt), at: date(report.finishedAt), scanned: report.filesystemScanned === true,
-      counts: metrics(report.counts, ['records', 'versions', 'diskFiles', 'historyRows', 'bytesRead']),
+      counts: metrics(report.counts, ['records', 'versions', 'diskFiles', 'historyRows', 'bytesRead', 'filesChecked', 'checksums', 'errors']),
       omittedFindings: number(report.omittedFindings),
       samples: (report.findings || []).map(row => ({
         metric: row.kind,
+        reason: row.reason ? failureReason({ code: row.reason }) : undefined,
         collection: ['attachments', 'avatars'].includes(row.collection) ? row.collection : undefined,
         recordId: alias(row.id), parentId: alias(row.parentId), file: alias(row.path),
         storage: ['fs', 'gridfs', 'azure', 's3', 'gcs'].includes(row.storage) ? row.storage : undefined,

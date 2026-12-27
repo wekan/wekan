@@ -4,7 +4,10 @@ const codes = new Set(['file-audit-failed', 'archive-changed', 'archive-referenc
   'ordinary-board-too-large', 'attachment-unavailable', 'wrong-board', 'not-authorized', 'already-running',
   'export-disabled', 'import-disabled', 'lost-claim', 'restore-conflict', 'ENOENT', 'EACCES', 'EPERM',
   'ETIMEDOUT', 'ECONNRESET', 'ECONNREFUSED', 'EIO', 'EMFILE', 'EROFS', 'ENOMEM', 'SQLITE_BUSY',
-  'ERR_STREAM_PREMATURE_CLOSE', 'ERR_BUFFER_TOO_LARGE', 'ERR_STRING_TOO_LONG', 'ERR_UNKNOWN_BUILTIN_MODULE']);
+  'CHANGED', 'OUTSIDE_ROOT', 'UNSUPPORTED_STORAGE', 'STORAGE_NOT_CONFIGURED', 'NO_READ_STREAM',
+  'STREAM_CLOSED', 'READ_TIMEOUT', 'ELOOP', 'ENOTDIR', 'EISDIR', 'ENFILE', 'ESTALE', 'ACCESS_DENIED',
+  'database-timeout', 'database-access-denied', 'database-unavailable', 'database-network',
+  'ERR_SQLITE_ERROR', 'ERR_STREAM_PREMATURE_CLOSE', 'ERR_BUFFER_TOO_LARGE', 'ERR_STRING_TOO_LONG', 'ERR_UNKNOWN_BUILTIN_MODULE']);
 
 // Error strings often contain documents, filenames or full connection URLs.
 // Inspect them locally but only return a known classification to the reports.

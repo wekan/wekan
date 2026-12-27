@@ -7,6 +7,7 @@ import { fileStoreStrategyFactory as avatars } from '/models/avatars.server';
 import { isCloudConfigured } from '/models/lib/cloudStorage';
 import { randomUUID } from 'node:crypto';
 const { detectMimeBuffer } = require('/models/lib/mimeDetection');
+const { failureReason } = require('/server/lib/problemFailure');
 const { auditFiles } = require('/server/lib/fileStatusAudit');
 const { computeStoragePaths } = require('/models/lib/attachmentStoragePath');
 const { extension } = require('mime-types');
@@ -33,18 +34,29 @@ function remoteRead(coll, doc, version, storage) {
   // Explicit backend prevents an unavailable cloud provider silently falling
   // back to a local file and being reported as a healthy remote object.
   const stream = factory.getFileStrategy(doc, version, storage)?.getReadStream();
-  if (!stream) throw Object.assign(new Error(), { code: 'NO_READ_STREAM' });
+  if (!stream?.on || !stream.destroy) throw Object.assign(new Error(), { code: 'NO_READ_STREAM' });
   return new Promise((resolve, reject) => {
-    const parts = []; let bytes = 0, done = false;
+    const header = Buffer.alloc(65536);
+    let bytes = 0, done = false;
     function finish(error) {
-      if (done) return; done = true; clearTimeout(timer); stream.destroy();
-      if (error) reject(error); else resolve(Buffer.concat(parts, bytes));
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try { stream.destroy(); }
+      catch (closeError) { reject(error || closeError); return; }
+      if (error) reject(error);
+      else resolve(header.subarray(0, bytes));
     }
     const timer = setTimeout(() => finish(Object.assign(new Error(), { code: 'READ_TIMEOUT' })), 5000);
     stream.on('error', finish);
     stream.on('data', chunk => {
-      const part = Buffer.from(chunk).subarray(0, 65536 - bytes); parts.push(part); bytes += part.length;
-      if (bytes >= 65536) finish();
+      if (done) return;
+      try {
+        const part = chunk.subarray(0, header.length - bytes);
+        header.set(part, bytes);
+        bytes += part.length;
+        if (bytes === header.length) finish();
+      } catch (error) { finish(error); }
     });
     stream.on('end', () => finish());
     stream.on('close', () => { if (!done) finish(Object.assign(new Error(), { code: 'STREAM_CLOSED' })); });
@@ -57,14 +69,17 @@ export function latestFileStatusAudit() {
 let runningAudit;
 function launchAudit(mode) {
   cancelRequested = false;
-  const current = job = { id: randomUUID(), mode, state: 'running', startedAt: new Date(), phase: 'starting' };
+  const current = { id: randomUUID(), mode, state: 'running', startedAt: new Date(), phase: 'starting' };
   const db = MongoInternals.defaultRemoteCollectionDriver().mongo.db;
   const paths = computeStoragePaths(process.env.WRITABLE_PATH);
+  job = current;
   // The promise owns its errors; a disconnect does not leave an unhandled
   // rejection or start a second inventory on another pane.
   runningAudit = auditFiles({ db, mode, roots: { attachments: attachments.storagePath, avatars: avatars.storagePath },
     writablePath: paths.writablePath, detect, remoteRead, report: current,
-    cancelled: () => cancelRequested }).catch(() => { current.state = 'failed'; }).then(() => current);
+    cancelled: () => cancelRequested }).catch(error => {
+      Object.assign(current, { state: 'failed', reason: failureReason(error), finishedAt: new Date() });
+    }).then(() => current);
   return runningAudit;
 }
 
