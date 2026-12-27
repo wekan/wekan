@@ -53,8 +53,8 @@ function pairs(doc, names, render) {
   return output.join('');
 }
 
-function text(names, before = '', after = '') {
-  return doc => pairs(doc, names, body => before + body.trim() + '\n' + after);
+function text(names, before = '', after = '\n') {
+  return doc => pairs(doc, names, body => before + body.trim() + after);
 }
 
 function list(doc, name) {
@@ -68,12 +68,12 @@ function list(doc, name) {
 module.exports = [
   doc => pairs(doc, ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
     (body, name) => '#'.repeat(Number(name[1])) + ' ' + body + '\n'),
-  text(['p'], '', '\n\n'),
-  text(['pre'], '`', '`'),
+  text(['p'], '', '\n\n\n'),
+  text(['pre'], '`', '\n`'),
   doc => pairs(doc, ['ul'], list),
   doc => pairs(doc, ['ol'], list),
   text(['b', 'strong'], '**', '**'),
   text(['i', 'em'], '*', '*'),
   text(['blockquote'], '> '),
-  text(['span'])
+  text(['span'], '', '')
 ];

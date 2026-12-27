@@ -14,14 +14,16 @@ test('converts headings, lists, blocks, attributes and inline tags', () => {
   assert.equal(convert('<pre> code </pre><blockquote>quote</blockquote>'),
     '`code\n`> quote\n');
   assert.equal(convert('<b>bold</b><em>i</em><span>plain</span>'),
-    '**bold\n***i\n*plain\n');
-  assert.equal(convert('<p><strong>x</strong></p>'), '**x\n**\n\n\n');
+    '**bold***i*plain');
+  assert.equal(convert('<p><strong>x</strong></p>'), '**x**\n\n\n');
+  assert.equal(convert('A <strong>bold</strong> <i>word</i> <span>here</span>.'),
+    'A **bold** *word* here.');
   assert.equal(convert('<p>ok</p><p>unfinished'), 'ok\n\n\n<p>unfinished');
 });
 
 test('preserves literal replacement tokens and unsupported or mismatched tags', () => {
   const literal = "$& $' $` $$";
-  assert.equal(converter.convert('<i>' + literal + '</i>'), '*' + literal + '\n*');
+  assert.equal(converter.convert('<i>' + literal + '</i>'), '*' + literal + '*');
   for (const html of ['<h7>x</h7>', '<h2>x</h3>',
     '<p></p>', '<button>ok</button>', '<b>x</strong>', '<p title="unfinished>']) {
     assert.equal(converter.convert(html), html);
