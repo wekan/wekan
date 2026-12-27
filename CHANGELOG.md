@@ -7,9 +7,9 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The 3D elevator shows a coloured circle beside each occupied
-room. The number inside counts the people there. Empty rooms show only
-their names.
+Incomplete HTML no longer stalls the editor during Markdown
+conversion. The 3D elevator shows the active light and attendance beside
+each occupied room. Empty rooms show only their names.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
