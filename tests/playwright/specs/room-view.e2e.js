@@ -800,3 +800,35 @@ test('3D calendar width follows the wall after turns, navigation and resizing', 
   await expect(screen.locator('.multiboard-calendar-view')).toBeVisible();
   await checkWidth();
 });
+
+test('a long corridor keeps distant doors while walking and turning', async ({ boardPage: page, user }) => {
+  const boards = [];
+  try {
+    for (let i = 0; i < 20; i++) {
+      boards.push(db.seedBoard({ ownerId: user.id, title: 'Door ' + i, listCount: 0 }).boardId);
+    }
+    await selectBoardView(page, '.js-open-3d-view');
+    await page.locator('.room-exit').click();
+    const hall = page.locator('.room-world.in-hall');
+    const doors = hall.locator('.hall-door');
+    await expect(doors).toHaveCount(21);
+    const original = await doors.elementHandles();
+    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowUp');
+    await expect(hall).toHaveAttribute('style', /--hall-offset:0px/);
+    for (const facing of [1, 2, 3, 0]) {
+      await page.keyboard.press('ArrowRight');
+      await expect(hall).toHaveAttribute('data-facing', String(facing));
+      await expect(doors).toHaveCount(21);
+      await expect.poll(() => doors.first().evaluate(el => el.getAnimations().length)).toBe(0);
+      if (facing % 2) {
+        const side = facing === 1 ? 'right' : 'left';
+        const visible = hall.locator('.hall-door[data-side="' + side + '"]');
+        await expect(visible.nth(1)).toBeInViewport();
+        await expect(visible.nth(9)).toBeInViewport();
+      }
+    }
+    expect(await page.evaluate(nodes => nodes.every(el => el.isConnected), original)).toBe(true);
+  } finally {
+    db.cleanup({ boardIds: boards });
+  }
+});

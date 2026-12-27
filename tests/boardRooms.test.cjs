@@ -172,3 +172,20 @@ test('corridor door positions are fixed as the camera travels through long and u
     }
   }
 });
+
+test('corridor includes distant doors in both directions and bounds very large floors', () => {
+  for (let row = 0; row <= 10; row++) {
+    const hall = corridor(21, row);
+    assert.equal(hall.firstDoor, 0);
+    assert.equal(hall.endDoor, 21);
+  }
+  const count = 10001;
+  for (const row of [0, 1, 2000, 4999, 5000]) {
+    const { firstDoor, endDoor } = corridor(count, row);
+    assert.equal(firstDoor % 2, 0);
+    assert.ok(firstDoor >= 0 && endDoor <= count);
+    assert.ok(endDoor - firstDoor < 200);
+    assert.ok(firstDoor <= Math.max(0, row - 40) * 2);
+    assert.ok(endDoor >= Math.min(count, (row + 41) * 2));
+  }
+});

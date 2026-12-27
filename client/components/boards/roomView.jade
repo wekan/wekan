@@ -76,7 +76,7 @@ template(name="roomScene")
           +roomElevatorWall(title=floor.title end="front")
           +roomElevatorWall(title=floor.title end="rear")
           each hallRooms
-            button.hall-door.room-door(type="button" data-side=direction style=style aria-current="{{isCurrentRoom}}")
+            button.hall-door.room-door(type="button" data-side=direction style=hallDoorStyle aria-current="{{isCurrentRoom}}")
               span {{title}}
               span.room-handle
         each avatars

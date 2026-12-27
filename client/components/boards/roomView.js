@@ -484,13 +484,15 @@ Template.roomScene.helpers({
     const t = instance();
     const row = t.hall.get();
     const rooms = currentFloor(t)?.rooms || [];
-    // Keep the nearest two rows in both directions for a half turn.
-    const first = Math.max(0, row - 2);
-    const { depth } = corridor(rooms.length, row);
-    return rooms.slice(first * 2, (row + 3) * 2).map((r, i) => ({
+    const { firstDoor, endDoor, depth } = corridor(rooms.length, row);
+    return rooms.slice(firstDoor, endDoor).map((r, i) => ({
       ...r, _id: r.id, direction: i % 2 ? 'right' : 'left',
-      style: '--depth:' + depth(first + Math.floor(i / 2)) + 'px;' + doorTheme(r.id),
+      depth: depth(Math.floor((firstDoor + i) / 2)),
     }));
+  },
+  hallDoorStyle() {
+    // Read each board's theme independently of the camera position.
+    return '--depth:' + this.depth + 'px;' + doorTheme(this.id);
   },
   floor() { return currentFloor(instance()); },
   locationLabel() {

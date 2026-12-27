@@ -28,8 +28,14 @@ function corridor(count, row) {
   const middle = last * spacing / 2;
   const half = 1600 + middle;
   const depth = index => middle - index * spacing;
+  // A 370px door 435px off centre projects to about 0.25px wide at
+  // 48 rows (950px perspective). Keep that distance in both directions
+  // for turns, without mounting thousands of doors on very large floors.
+  const radius = 48;
   return {
     depth,
+    firstDoor: Math.max(0, row - radius) * 2,
+    endDoor: Math.min(count, (row + radius + 1) * 2),
     style: '--hall-half:' + half + 'px;--hall-offset:' + -depth(row) +
       'px;--unpaired:' + (last && count % 2 ? spacing : 0) + 'px',
     // Project the outer edge of the window tables onto the side view.
