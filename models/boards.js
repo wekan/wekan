@@ -3717,7 +3717,7 @@ Boards.helpers({
   // models/lib/boardViewSettings.js and are called from the popup the way
   // setSwimlaneHeightResizeLocked is; Boards.allow's update rule
   // (server/permissions/boards.js) is what limits them to a board admin.
-  // A null modifier is a refused click (hiding the default view, an unknown
+  // A null modifier is a refused click (no replacement default, an unknown
   // view) and writes nothing.
   isBoardViewShown(view, visibility) {
     return boardViewSettings.isBoardViewShown(this, view, visibility);
@@ -3727,8 +3727,8 @@ Boards.helpers({
     return boardViewSettings.defaultBoardView(this, visibility);
   },
 
-  async setBoardViewShown(view, visibility, shown) {
-    const $set = boardViewSettings.showBoardViewModifier(this, view, visibility, shown);
+  async setBoardViewShown(view, visibility, shown, allowView) {
+    const $set = boardViewSettings.showBoardViewModifier(this, view, visibility, shown, allowView);
     if (!$set) return false;
     return await Boards.updateAsync(this._id, { $set });
   },

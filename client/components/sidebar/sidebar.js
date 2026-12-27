@@ -944,7 +944,7 @@ Template.boardViewSettingsPopup.events({
     if (!board) return;
     const visibility = evt.currentTarget.dataset.visibility;
     const view = evt.currentTarget.closest('[data-view]').dataset.view;
-    board.setBoardViewShown(view, visibility, !board.isBoardViewShown(view, visibility));
+    board.setBoardViewShown(view, visibility, !board.isBoardViewShown(view, visibility), allowBoardView);
   },
   'click .js-board-view-default'(evt) {
     evt.preventDefault();

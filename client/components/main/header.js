@@ -11,6 +11,8 @@ import Announcements, {
   showAnnouncementToUser,
 } from '/models/announcements';
 import { Utils } from '/client/lib/utils';
+import { allowBoardView } from '/client/lib/instanceFeatures';
+import { visibleBoardViews } from '/models/lib/boardViewSettings';
 // What this bar calls the page you are on. models/lib/pageTitles.js
 import { headerTitle } from '/models/lib/pageTitles';
 // The bookmark rules. docs/Features/Pages/Starred.md
@@ -172,6 +174,11 @@ Template.header.helpers({
   },
 
   // Which page's view menu to draw, if any.
+  hasPublicViewChoices() {
+    const board = Utils.getCurrentBoard();
+    return board?.permission === 'public' &&
+      visibleBoardViews(board, 'public', allowBoardView).length > 1;
+  },
   isBoardPage() {
     return Boolean(Utils.getCurrentBoardId());
   },

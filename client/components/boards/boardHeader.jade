@@ -350,6 +350,8 @@ template(name="boardViewMenu")
     .board-view-controls
       a.board-header-btn.js-toggle-board-view(title="{{boardViewName}}")
         i.fa.fa-caret-down
+        if $eq boardView 'board-view-3d'
+          i.fa.fa-cube
         if $eq boardView 'board-view-swimlanes'
           i.fa.fa-th-large
         if $eq boardView 'board-view-lists'

@@ -417,14 +417,20 @@ function resolveBoardView(board, requestedView, allowView = allowAll, userId) {
   return DEFAULT_BOARD_VIEW;
 }
 
-// $set for a "Show on Public/Private Board" click. null when the click would
-// hide that side's default view: a default must stay reachable, so the
-// popup ignores the click and the admin picks another default first.
-function showBoardViewModifier(board, view, visibility, shown) {
+// The popup can retire a public 3D default in one write using an already
+// visible public view. API clients still specify a replacement explicitly.
+function showBoardViewModifier(board, view, visibility, shown, allowView) {
   if (!isKnownBoardView(view)) return null;
   const on = shown !== false;
-  if (!on && defaultBoardView(board, visibility) === view) return null;
-  return { [`boardViewSettings.${view}.${showField(visibility)}`]: on };
+  const change = { [`boardViewSettings.${view}.${showField(visibility)}`]: on };
+  if (!on && defaultBoardView(board, visibility) === view) {
+    if (view !== 'board-view-3d' || visibility !== 'public' || !allowView) return null;
+    const alternatives = visibleBoardViews(board, visibility, allowView).filter(v => v.view !== view);
+    if (!alternatives.length) return null;
+    const fallback = alternatives.find(v => v.view === DEFAULT_BOARD_VIEW) || alternatives[0];
+    change.defaultPublicBoardView = fallback.view;
+  }
+  return change;
 }
 
 // $set for a "Default on Public/Private Board" click: radio semantics - the

@@ -247,6 +247,10 @@ template(name="header")
               a.board-header-btn.js-toggle-page-sidebar(title="{{_ 'sidebar-open'}} {{_ 'or'}} {{_ 'sidebar-close'}}")
                 i.fa.fa-bars
 
+  else if hasPublicViewChoices
+    #header-quick-access.nodragscroll(class="{{themeColorClass}}" data-board-page="true" role="navigation" aria-label="{{_ 'board-view'}}")
+      +boardViewMenu
+
   //- The second bar renders ONLY where a page still has one. Most pages have
     none now - their title is in the bar above and their controls are in a
     sidebar - and `#header` is a coloured block with a height of its own, so

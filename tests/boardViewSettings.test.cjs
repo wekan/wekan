@@ -9,8 +9,8 @@
 // Admin Panel hides public boards; every view of the Board View menu has a
 // row, in the menu's order, with the menu's own label key; the three schema
 // fields and the two setters exist; the pure module's radio semantics
-// (one default per side, a default is always shown, hiding the default is
-// refused); the view menu filters by the board and Utils.boardView() falls
+// (one default per side, a default is always shown, hiding public 3D
+// can select a visible replacement); the view menu filters by the board and Utils.boardView() falls
 // back to the board's default so nobody is stuck on a hidden view; and the
 // four new column headers are translated in every locale.
 //
@@ -157,9 +157,9 @@ test('the board schema has boardViewSettings, defaultPublicBoardView and default
 });
 
 test('the Board instance setters apply the pure modifiers and write nothing on a refused click', () => {
-  assert.ok(/async setBoardViewShown\(view, visibility, shown\) \{\s*const \$set = boardViewSettings\.showBoardViewModifier\(this, view, visibility, shown\);\s*if \(!\$set\) return false;\s*return await Boards\.updateAsync\(this\._id, \{ \$set \}\);/.test(boardsJs));
+  assert.ok(/async setBoardViewShown\(view, visibility, shown, allowView\) \{\s*const \$set = boardViewSettings\.showBoardViewModifier\(this, view, visibility, shown, allowView\);\s*if \(!\$set\) return false;\s*return await Boards\.updateAsync\(this\._id, \{ \$set \}\);/.test(boardsJs));
   assert.ok(/async setDefaultBoardView\(view, visibility\) \{\s*const \$set = boardViewSettings\.defaultBoardViewModifier\(this, view, visibility\);\s*if \(!\$set\) return false;\s*return await Boards\.updateAsync\(this\._id, \{ \$set \}\);/.test(boardsJs));
-  assert.ok(sidebarJs.includes('board.setBoardViewShown(view, visibility, !board.isBoardViewShown(view, visibility))'));
+  assert.ok(sidebarJs.includes('board.setBoardViewShown(view, visibility, !board.isBoardViewShown(view, visibility), allowBoardView)'));
   assert.ok(sidebarJs.includes('board.setDefaultBoardView(view, visibility)'));
   // Who may persist: the same board-admin allow rule as every board setting.
   assert.ok(/update: allowIsBoardAdminOrSiteAdmin/.test(read('server/permissions/boards.js')));
@@ -211,6 +211,35 @@ test('Default is a radio per side: setting one un-sets the previous, and it also
   assert.strictEqual(bvs.isBoardViewShown(after, 'board-view-roadmap', 'private'), false, 'the private Show is untouched');
   const only = bvs.BOARD_VIEWS.filter(v => bvs.defaultBoardView(after, 'public') === v.view);
   assert.strictEqual(only.length, 1, 'exactly one default on public');
+});
+
+test('hiding public 3D replaces its default without changing member views', () => {
+  const view = 'board-view-3d';
+  const board = {
+    permission: 'public',
+    members: [{ userId: 'owner', isActive: true }],
+    defaultPublicBoardView: view,
+    defaultPrivateBoardView: view,
+  };
+  const hide = allow => bvs.showBoardViewModifier(board, view, 'public', false, allow);
+  const allowAll = () => true;
+  assert.deepStrictEqual(hide(allowAll), {
+    'boardViewSettings.board-view-3d.showOnPublic': false,
+    defaultPublicBoardView: 'board-view-swimlanes',
+  });
+  assert.strictEqual(hide(), null);
+  assert.strictEqual(hide(v => v === view), null);
+  assert.strictEqual(bvs.showBoardViewModifier(board, view, 'private', false, allowAll), null);
+  board.boardViewSettings = { 'board-view-swimlanes': { showOnPublic: false } };
+  const allowed = v => [view, 'board-view-swimlanes', 'board-view-table'].includes(v);
+  board.defaultPublicBoardView = hide(allowed).defaultPublicBoardView;
+  assert.strictEqual(board.defaultPublicBoardView, 'board-view-table');
+  board.boardViewSettings[view] = { showOnPublic: false };
+  for (const id of [null, 'visitor']) {
+    assert.strictEqual(bvs.resolveBoardView(board, view, allowed, id), 'board-view-table');
+    assert.deepStrictEqual(bvs.boardViewMenuEntries(board, null, allowed, id).map(v => v.view), ['board-view-table']);
+  }
+  assert.strictEqual(bvs.resolveBoardView(board, null, allowed, 'owner'), view);
 });
 
 test('the default view cannot be hidden, and an unknown view is refused (negative)', () => {

@@ -61,3 +61,47 @@ test('Board View Settings stays visible and supports title drag and resizing', a
   await popup.locator('.js-close-pop-over').click();
   await expect(popup).not.toBeVisible();
 });
+
+test('public 3D default and visibility are separate from member views', async ({ boardPage: page, board, browser }) => {
+  const db = require('../helpers/db');
+  db.updateOne('boards', { _id: board.boardId }, { $set: { permission: 'public' } });
+  await page.evaluate(() => {
+    Popup.close();
+    Popup.open('boardViewSettings', { titleKey: 'board-view' })({
+      currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+    });
+  });
+  const row = page.locator('.js-board-view-row[data-view="board-view-3d"]');
+  const show = row.locator('.js-board-view-show[data-visibility="public"]');
+  const defaultView = row.locator('.js-board-view-default[data-visibility="public"]');
+  const read = () => db.findOne('boards', { _id: board.boardId });
+  await show.click();
+  await expect.poll(() => read().boardViewSettings?.['board-view-3d']?.showOnPublic).toBe(false);
+  await defaultView.click();
+  await expect.poll(() => read().defaultPublicBoardView).toBe('board-view-3d');
+  await expect(show).toHaveClass(/is-checked/);
+  await expect(row.locator('.js-board-view-default[data-visibility="private"]')).not.toHaveClass(/is-checked/);
+  const guest = await browser.newPage();
+  try {
+    await guest.goto(page.url(), { waitUntil: 'commit' });
+    await expect(guest.locator('.room-wall')).toHaveCount(4);
+    await expect(guest.locator('.is-front .room-screen')).toContainText('Alpha Card');
+    await expect(guest.locator('.room-speech, .room-screen .js-add-card')).toHaveCount(0);
+    await show.click();
+    await expect.poll(() => read().boardViewSettings?.['board-view-3d']?.showOnPublic).toBe(false);
+    await expect(guest.locator('.room-wall')).toHaveCount(0);
+    await guest.locator('.js-toggle-board-view').first().click();
+    const menu = guest.locator('.pop-over[data-popup="boardChangeViewPopup"]');
+    await expect(menu).toBeVisible();
+    await expect(menu.locator('.js-open-3d-view')).toHaveCount(0);
+    await show.click();
+    await menu.locator('.js-open-3d-view').click();
+    await expect(guest.locator('.room-wall')).toHaveCount(4);
+    await show.click();
+    await expect(guest.locator('.room-wall')).toHaveCount(0);
+    await guest.reload({ waitUntil: 'commit' });
+    await expect(guest.locator('.js-toggle-board-view')).toBeVisible();
+    await expect(guest.locator('.room-wall')).toHaveCount(0);
+    await expect(row.locator('.js-board-view-show[data-visibility="private"]')).toHaveClass(/is-checked/);
+  } finally { await guest.close(); }
+});
