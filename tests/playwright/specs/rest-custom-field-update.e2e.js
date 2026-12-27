@@ -122,3 +122,53 @@ test('custom-field updates preserve authorization, board scope, false values and
   const after = db.findOne('customFields', { _id: field.id });
   expect(after).toEqual({ ...before, modifiedAt: after.modifiedAt, type: 'number', showOnCard: false, showLabelOnMiniCard: false });
 });
+
+test('shared field writes require every owner and board deletion only detaches local values', async ({ request, page, user, user2 }) => {
+  const local = db.seedBoard({ ownerId: user2.id, cardTitlesPerList: [['Local']] });
+  const other = db.seedBoard({ ownerId: user2.id, cardTitlesPerList: [['Other']] });
+  db.addBoardMember({ boardId: local.boardId, userId: user.id });
+  const id = db.uid('shared');
+  const url = '/api/boards/' + local.boardId + '/custom-fields/' + id;
+  const options = { headers: headers(user.token) };
+  const dropdown = url + '/dropdown-items';
+  const values = [{ _id: id, value: 'one' }];
+  const definition = { _id: id, boardIds: [other.boardId, local.boardId], name: 'Shared', type: 'dropdown',
+    settings: { dropdownItems: [{ _id: 'one', name: 'One' }] } };
+  db.insertOne('customFields', definition);
+  for (const { boardId } of [local, other]) db.updateOne('cards', { boardId }, { $set: { customFields: values } });
+  try {
+    await loginWithToken(page, user.id, user.token);
+    for (const [verb, path, data] of [['put', url, { name: 'Edited' }], ['post', dropdown, { items: ['Other'] }],
+      ['put', dropdown + '/one', { name: 'Edited' }], ['delete', dropdown + '/one', {}]]) {
+      const response = await request[verb](path, { ...options, data });
+      expect(response.status(), verb + ' ' + path).toBe(403);
+    }
+    const ddp = modifier => page.evaluate(async ({ id, modifier }) => {
+      try {
+        if (modifier) await window.Meteor.callAsync('/customFields/update', { _id: id }, modifier);
+        else await window.Meteor.callAsync('/customFields/remove', { _id: id });
+        return 'allowed';
+      } catch (e) { return e.error; }
+    }, { id, modifier });
+    for (const op of [null, { $set: { name: 'Edited' } },
+      { $pull: { boardIds: local.boardId }, $set: { name: 'Edited' } }]) expect(await ddp(op)).toBe(403);
+    expect(db.findOne('customFields', { _id: id })).toMatchObject(definition);
+    await expect.poll(() => db.findOne('eventlog', { bleed: 'SharedFieldBleed', action: 'blocked', username: user.username })?.count).toBeGreaterThan(0);
+    expect((await request.put(url, { headers: headers(user2.token), data: { name: 'Authorized' } })).status()).toBe(200);
+    expect(db.findOne('customFields', { _id: id }).name).toBe('Authorized');
+    expect((await request.delete(url, options)).status()).toBe(200);
+    expect(db.findOne('customFields', { _id: id }).boardIds).toEqual([other.boardId]);
+    expect(db.findOne('cards', { boardId: local.boardId }).customFields).toEqual([]);
+    expect(db.findOne('cards', { boardId: other.boardId }).customFields).toEqual(values);
+    db.updateOne('customFields', { _id: id }, { $push: { boardIds: local.boardId } });
+    expect(await ddp({ $pull: { boardIds: local.boardId } })).toBe('allowed');
+    // Explicitly targeting a foreign board trips the existing RepointBleed
+    // account protection. Test it last so it cannot invalidate earlier requests.
+    db.updateOne('customFields', { _id: id }, { $push: { boardIds: local.boardId } });
+    expect(await ddp({ $pull: { boardIds: other.boardId } })).toBe(403);
+    expect(db.findOne('customFields', { _id: id }).boardIds).toEqual([other.boardId, local.boardId]);
+  } finally {
+    db.deleteOne('customFields', { _id: id });
+    db.cleanup({ boardIds: [local.boardId, other.boardId] });
+  }
+});

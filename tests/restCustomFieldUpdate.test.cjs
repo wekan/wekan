@@ -106,7 +106,7 @@ test('accepted fields are saved together, including false values, with the exist
   assert.deepEqual(f.calls, [
     ['access', 'member', 'board'],
     ['find', { _id: 'field', boardIds: { $in: ['board'] } }],
-    ['update', { _id: 'field', boardIds: { $in: ['board'] } }, { $set: body }],
+    ['update', { _id: 'field', boardIds: { $in: ['board'], $eq: ['board'] } }, { $set: body }],
   ]);
 });
 
@@ -144,4 +144,11 @@ test('authorization runs before any write', async () => {
   await assert.rejects(f.put({ name: 'Changed', settings: 'invalid' }), /Forbidden/);
   assert.deepEqual(f.calls, [['access', 'member', 'board']]);
   assert.equal(f.document.name, 'Original');
+});
+
+test('detaching a shared always-on field never backfills values on remaining boards', async () => {
+  const f = fixture();
+  await f.afterUpdate.call({ affected: 1 }, 'member', { ...f.document, alwaysOnCard: true,
+    boardIds: ['other'] }, ['boardIds'], { $pull: { boardIds: 'board' } });
+  assert.deepEqual(f.calls, []);
 });

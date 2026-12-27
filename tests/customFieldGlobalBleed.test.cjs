@@ -78,6 +78,18 @@ test('CustomFieldBleed: every REST custom-field write is scoped to the URL board
     assert.match(section, /await Authentication\.checkBoardWriteAccess\(req\.userId, paramBoardId\)/,
       `${route}: write routes require write access to the URL board`);
     for (const { op, selector } of customFieldWrites(section)) {
+      // A URL-board match alone cannot authorize a global definition edit.
+      if (route.includes('handlers.delete(') && !route.includes('dropdown-items')) {
+        assert.match(section, /field\.boardIds\.length > 1/);
+        assert.match(section, /\$pull: \{ boardIds: paramBoardId \}/);
+      } else {
+        assert.match(section, /await checkFieldOwners\(req\.userId, paramBoardId, (field|definition)\)/, route);
+      }
+      if (selector === 'boardScopedField') {
+        assert.match(section, /boardScopedField\.boardIds\.\$eq = definition\.boardIds/, route);
+      } else {
+        assert.match(selector, /\$and: \[\{ boardIds: field\.boardIds \}\]/, route);
+      }
       if (selector === 'boardScopedField') {
         assert.match(section, /const boardScopedField = \{\s*_id: paramFieldId,\s*boardIds: \{ \$in: \[paramBoardId\] \},\s*\}/, route);
         continue;

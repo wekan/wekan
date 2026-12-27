@@ -115,6 +115,7 @@ async function call(file, verb, route, { params, body = {}, cache = {}, extra = 
   for (const name of ['Swimlanes', 'Lists', 'Cards', 'CustomFields', 'Users', 'Boards', 'Activities']) {
     if (!context[name]) context[name] = collection(name, writes);
   }
+  if (file === 'server/models/customFields.js') prelude += 'async ' + functionSource(file, 'checkFieldOwners');
   vm.runInNewContext(`${prelude}\n${routeSource(file, verb, route)}`, context);
   assert.equal(typeof handler, 'function', `${verb} ${route} registered`);
   await handler({ userId: 'caller', params, body }, {});

@@ -54,7 +54,8 @@ test('the reported attack: moving a trigger or a webhook to another board is ref
 test('custom fields and comment reactions follow the same rule', () => {
   const fields = read('server/permissions/customFields.js');
   assert.match(fields, /CustomFields\.deny\(\{\s*async insert\(userId, doc\) \{\s*if \(!\(await boardsWithoutWrite\(userId, doc\.boardIds \|\| \[\]\)\)\.length\) return false;/);
-  assert.match(fields, /const changed = \[\.\.\.before\.filter\(id => !after\.includes\(id\)\), \.\.\.after\.filter\(id => !before\.includes\(id\)\)\];/);
+  assert.ok(fields.includes('boardsWithoutWrite(userId, [...before, ...after])'));
+  assert.ok(fields.includes('boardsWithoutWrite(userId, [modifier.$pull.boardIds])'));
   assert.match(read('server/permissions/cardCommentReactions.js'), /CardCommentReactions\.deny\(denyBoardRepoint\('cardCommentReactions', \['boardId', 'cardId', 'cardCommentId'\]\)\);/);
   const { denyBoardRepoint } = loadGuard();
   const reactions = denyBoardRepoint('cardCommentReactions', ['boardId', 'cardId', 'cardCommentId']);

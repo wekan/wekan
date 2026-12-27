@@ -24,6 +24,9 @@ function fixture({ deny = false, fail = false } = {}) {
       calls.push(['access', userId, boardId]);
       if (deny) throw new Error('Forbidden');
     } },
+    ReactiveCache: { async getCustomField(selector) {
+      return document && selector._id === document._id && selector.boardIds.$in.some(id => document.boardIds.includes(id)) ? document : null;
+    } },
     CustomFields: { direct: { async updateAsync(selector, modifier) {
       calls.push(['update', plain(selector), plain(modifier)]);
       if (fail) throw new Error('Update failed');

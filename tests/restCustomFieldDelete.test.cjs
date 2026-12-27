@@ -22,6 +22,9 @@ function fixture({ deny = false, fail = false } = {}) {
       calls.push(['access', userId, boardId]);
       if (deny) throw new Error('Forbidden');
     } },
+    ReactiveCache: { async getCustomField(selector) {
+      return document && selector._id === document._id && selector.boardIds.$in.some(id => document.boardIds.includes(id)) ? document : null;
+    } },
     CustomFields: { async removeAsync(selector) {
       calls.push(['remove', plain(selector)]);
       if (fail) throw new Error('Deletion failed');
@@ -60,7 +63,7 @@ test('a matching deletion keeps the existing success response and repeated delet
   assert.equal(f.document, null);
   assert.deepEqual(f.calls, [
     ['access', 'member', 'board'],
-    ['remove', { _id: 'field', boardIds: { $in: ['board'] } }],
+    ['remove', { _id: 'field', boardIds: { $in: ['board'] }, $and: [{ boardIds: ['board'] }] }],
   ]);
   assert.deepEqual(await f.remove(), { code: 404, data: { error: 'Custom field not found' } });
 });

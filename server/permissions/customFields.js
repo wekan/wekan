@@ -38,12 +38,13 @@ CustomFields.allow({
     return true;
   },
   async remove(userId, doc) {
-    return allowIsAnyBoardMemberWithWriteAccess(
-      userId,
-      await Boards.find({
-        _id: { $in: doc.boardIds },
-      }).fetchAsync(),
-    );
+    // A collection remove has no current board. Shared fields must be
+    // detached with the board-scoped pull used by Card Settings.
+    if (doc.boardIds?.length !== 1) {
+      recordSharedFieldDenial(userId, 'ddp:customFields.remove');
+      return false;
+    }
+    return !(await boardsWithoutWrite(userId, doc.boardIds)).length;
   },
   fetch: ['userId', 'boardIds'],
 });
@@ -100,6 +101,24 @@ function recordFieldRepoint(userId, source) {
     });
   } catch (e) { /* logging must never break the guard */ }
 }
+function recordSharedFieldDenial(userId, source) {
+  try {
+    require('/server/lib/securityLog').record({
+      key: 'authz.shared-field', action: 'blocked', source, userId,
+      detail: 'Shared custom field write refused.',
+    });
+  } catch (e) { /* logging must never break the guard */ }
+}
+
+// Only the literal, single-board detach may leave other owners unchecked.
+// Collection2 can add the schema timestamp to the modifier.
+function isDetach(modifier, before) {
+  const id = modifier?.$pull?.boardIds;
+  return typeof id === 'string' && before.includes(id) && before.some(other => other !== id) &&
+    Object.keys(modifier).every(key => key === '$pull' || key === '$set') &&
+    Object.keys(modifier.$pull).length === 1 &&
+    Object.keys(modifier.$set || {}).every(key => key === 'modifiedAt');
+}
 CustomFields.deny({
   async insert(userId, doc) {
     if (!(await boardsWithoutWrite(userId, doc.boardIds || [])).length) return false;
@@ -107,13 +126,20 @@ CustomFields.deny({
     return true;
   },
   async update(userId, doc, fieldNames, modifier) {
-    if (!fieldNames.includes('boardIds')) return false;
-    const { modifiedCard } = require('/server/lib/adminOnlyCustomFields');
     const before = doc.boardIds || [];
-    const after = modifiedCard(doc, modifier).boardIds || [];
-    const changed = [...before.filter(id => !after.includes(id)), ...after.filter(id => !before.includes(id))];
-    if (!(await boardsWithoutWrite(userId, changed)).length) return false;
-    recordFieldRepoint(userId, 'ddp:customFields.update');
+    if (!before.length) return true;
+    if (isDetach(modifier, before)) {
+      if (!(await boardsWithoutWrite(userId, [modifier.$pull.boardIds])).length) return false;
+      recordFieldRepoint(userId, 'ddp:customFields.update');
+      return true;
+    }
+    // Never pass a query expression from a client to the card cleanup hook.
+    if (modifier.$pull?.boardIds !== undefined) return true;
+    const { modifiedCard } = require('/server/lib/adminOnlyCustomFields');
+    const after = fieldNames.includes('boardIds') ? modifiedCard(doc, modifier).boardIds : before;
+    if (!Array.isArray(after) || !after.length || after.some(id => typeof id !== 'string')) return true;
+    if (!(await boardsWithoutWrite(userId, [...before, ...after])).length) return false;
+    recordSharedFieldDenial(userId, 'ddp:customFields.update');
     return true;
   },
   fetch: ['boardIds'],

@@ -28,17 +28,17 @@ async function customFieldDeletion(userId, doc) {
   });
 }
 
-async function customFieldEdit(userId, doc) {
+async function customFieldEdit(userId, doc, boardId) {
   // #5390: deleting a custom field from a board ($pull boardIds) calls this; an
   // activity may not exist (e.g. the field never had a value set), so guard the
   // lookup instead of dereferencing `.value` on undefined, which threw and
   // aborted the whole delete.
-  const activity = await ReactiveCache.getActivity({ customFieldId: doc._id });
+  const activity = await ReactiveCache.getActivity({ customFieldId: doc._id, boardId });
   const customFieldValue = activity ? activity.value : undefined;
   await Activities.insertAsync({
     userId,
     activityType: 'setCustomField',
-    boardId: doc.boardIds[0],
+    boardId,
     customFieldId: doc._id,
     customFieldValue,
     listId: doc.listId,
@@ -60,13 +60,13 @@ CustomFields.after.insert(async (userId, doc) => {
 });
 
 CustomFields.before.update(async (userId, doc, fieldNames, modifier) => {
-  if (fieldNames.includes('boardIds') && modifier.$pull) {
+  if (fieldNames.includes('boardIds') && typeof modifier.$pull?.boardIds === 'string') {
     await Cards.updateAsync(
       { boardId: modifier.$pull.boardIds, 'customFields._id': doc._id },
       { $pull: { customFields: { _id: doc._id } } },
       { multi: true },
     );
-    await customFieldEdit(userId, doc);
+    await customFieldEdit(userId, doc, modifier.$pull.boardIds);
     await Activities.removeAsync({
       customFieldId: doc._id,
       boardId: modifier.$pull.boardIds,
@@ -83,15 +83,18 @@ CustomFields.before.update(async (userId, doc, fieldNames, modifier) => {
   }
 });
 
-CustomFields.after.update(async function(userId, doc) {
+CustomFields.after.update(async function(userId, doc, fields, modifier) {
+  if (modifier?.$pull?.boardIds) return;
   if (doc.alwaysOnCard && collectionWriteSucceeded(this)) {
     await CustomFields.addToAllCards(doc);
   }
 });
 
 CustomFields.before.remove(async (userId, doc) => {
+  if (doc.boardIds.length !== 1) throw new Meteor.Error(403, 'Shared field requires board-scoped removal');
   await customFieldDeletion(userId, doc);
   await Activities.removeAsync({
+    boardId: doc.boardIds[0],
     customFieldId: doc._id,
   });
 
@@ -174,6 +177,25 @@ WebApp.handlers.post('/api/boards/:boardId/custom-fields', async function(req, r
   });
 });
 
+// A definition (including dropdown options) belongs to every linked board.
+// Pin the checked ownership array in the write to reject concurrent sharing.
+async function checkFieldOwners(userId, boardId, field) {
+  try {
+    for (const id of new Set(field.boardIds)) {
+      if (id !== boardId) await Authentication.checkBoardWriteAccess(userId, id);
+      if (field.adminOnly) await Authentication.checkBoardAdmin(userId, id);
+    }
+  } catch (error) {
+    try {
+      require('/server/lib/securityLog').record({
+        key: 'authz.shared-field', action: 'blocked', source: 'rest:customFields', userId,
+        detail: 'Shared custom field write refused.',
+      });
+    } catch (e) { /* logging must never break the guard */ }
+    throw error;
+  }
+}
+
 WebApp.handlers.put('/api/boards/:boardId/custom-fields/:customFieldId', async function(req, res) {
   const paramBoardId = req.params.boardId;
   const paramFieldId = req.params.customFieldId;
@@ -185,7 +207,8 @@ WebApp.handlers.put('/api/boards/:boardId/custom-fields/:customFieldId', async f
   };
   // A custom field that is not on this board is 404, whatever the body holds -
   // not a 200 for an update that matched nothing.
-  if (!(await ReactiveCache.getCustomField(boardScopedField))) {
+  const definition = await ReactiveCache.getCustomField(boardScopedField);
+  if (!definition) {
     sendJsonResult(res, { code: 404, data: { error: 'Custom field not found' } });
     return;
   }
@@ -203,7 +226,12 @@ WebApp.handlers.put('/api/boards/:boardId/custom-fields/:customFieldId', async f
   }
   if (Object.keys(set).length > 0) {
     // Run the same alwaysOnCard hook as edits from Card Settings.
-    await CustomFields.updateAsync(boardScopedField, { $set: set });
+    await checkFieldOwners(req.userId, paramBoardId, definition);
+    boardScopedField.boardIds.$eq = definition.boardIds;
+    if (await CustomFields.updateAsync(boardScopedField, { $set: set }) === 0) {
+      sendJsonResult(res, { code: 404, data: { error: 'Custom field not found' } });
+      return;
+    }
   }
 
   sendJsonResult(res, {
@@ -217,14 +245,17 @@ WebApp.handlers.post('/api/boards/:boardId/custom-fields/:customFieldId/dropdown
   const paramCustomFieldId = req.params.customFieldId;
   await Authentication.checkBoardWriteAccess(req.userId, paramBoardId);
   const paramItems = req.body.items;
-  if (!(await ReactiveCache.getCustomField({ _id: paramCustomFieldId, boardIds: { $in: [paramBoardId] } }))) {
+  const field = await ReactiveCache.getCustomField({ _id: paramCustomFieldId, boardIds: { $in: [paramBoardId] } });
+  if (!field) {
     sendJsonResult(res, { code: 404, data: { error: 'Custom field not found' } });
     return;
   }
 
   if (Object.prototype.hasOwnProperty.call(req.body, 'items') && Array.isArray(paramItems)) {
-    await CustomFields.direct.updateAsync(
+    await checkFieldOwners(req.userId, paramBoardId, field);
+    const updated = await CustomFields.direct.updateAsync(
       {
+        $and: [{ boardIds: field.boardIds }],
         _id: paramCustomFieldId,
         boardIds: { $in: [paramBoardId] },
       },
@@ -241,6 +272,10 @@ WebApp.handlers.post('/api/boards/:boardId/custom-fields/:customFieldId/dropdown
         },
       },
     );
+    if (updated === 0) {
+      sendJsonResult(res, { code: 404, data: { error: 'Custom field not found' } });
+      return;
+    }
   }
 
   sendJsonResult(res, {
@@ -270,8 +305,10 @@ WebApp.handlers.put(
       // An explicit index also works when validation previews the modifier
       // without positional match information. Match the ID at that index so
       // a concurrent removal/reorder cannot rename a different option.
+      await checkFieldOwners(req.userId, paramBoardId, field);
       const updated = await CustomFields.direct.updateAsync(
         {
+          $and: [{ boardIds: field.boardIds }],
           _id: paramCustomFieldId,
           boardIds: { $in: [paramBoardId] },
           [`settings.dropdownItems.${itemIndex}._id`]: paramDropdownItemId,
@@ -303,8 +340,15 @@ WebApp.handlers.delete(
     const paramDropdownItemId = req.params.dropdownItemId;
     await Authentication.checkBoardWriteAccess(req.userId, paramBoardId);
 
+    const field = await ReactiveCache.getCustomField({ _id: paramCustomFieldId, boardIds: { $in: [paramBoardId] } });
+    if (!field) {
+      sendJsonResult(res, { code: 404, data: { error: 'Dropdown item not found' } });
+      return;
+    }
+    await checkFieldOwners(req.userId, paramBoardId, field);
     const updated = await CustomFields.direct.updateAsync(
       {
+        $and: [{ boardIds: field.boardIds }],
         _id: paramCustomFieldId,
         boardIds: { $in: [paramBoardId] },
         'settings.dropdownItems._id': paramDropdownItemId,
@@ -331,7 +375,16 @@ WebApp.handlers.delete('/api/boards/:boardId/custom-fields/:customFieldId', asyn
   const paramBoardId = req.params.boardId;
   await Authentication.checkBoardWriteAccess(req.userId, paramBoardId);
   const id = req.params.customFieldId;
-  const removed = await CustomFields.removeAsync({ _id: id, boardIds: { $in: [paramBoardId] } });
+  const field = await ReactiveCache.getCustomField({ _id: id, boardIds: { $in: [paramBoardId] } });
+  if (!field) {
+    sendJsonResult(res, { code: 404, data: { error: 'Custom field not found' } });
+    return;
+  }
+  if (field.adminOnly) await Authentication.checkBoardAdmin(req.userId, paramBoardId);
+  const removed = field.boardIds.length > 1
+    ? await CustomFields.updateAsync({ _id: id, boardIds: { $in: [paramBoardId] }, $and: [{ boardIds: field.boardIds }] },
+      { $pull: { boardIds: paramBoardId } })
+    : await CustomFields.removeAsync({ _id: id, boardIds: { $in: [paramBoardId] }, $and: [{ boardIds: field.boardIds }] });
   if (removed === 0) {
     sendJsonResult(res, { code: 404, data: { error: 'Custom field not found' } });
     return;

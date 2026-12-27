@@ -56,7 +56,7 @@ test('rename uses an explicit index and changes only the name, guarded by the op
       const f = fixture();
       assert.deepEqual(await f.rename({ dropdownItemId: id }, { name }), { code: 200, data: { _id: id } });
       assert.deepEqual(f.calls.at(-1), ['update', {
-        _id: 'field', boardIds: { $in: ['board'] }, [`settings.dropdownItems.${index}._id`]: id,
+        _id: 'field', boardIds: { $in: ['board'] }, $and: [{ boardIds: ['board'] }], [`settings.dropdownItems.${index}._id`]: id,
       }, { $set: { [`settings.dropdownItems.${index}.name`]: name } }]);
       assert.equal(f.calls[0][0], 'access');
     }
