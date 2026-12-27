@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The 3D elevator shows a coloured circle beside each occupied
+room. The number inside counts the people there. Empty rooms show only
+their names.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.03 2026-12-27 WeKan ® release
 
 Tall avatar photos in 3D rooms now show the mouth above the

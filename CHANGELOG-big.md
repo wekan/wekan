@@ -98,6 +98,22 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The 3D elevator shows a coloured circle beside each occupied
+room. The number inside counts the people there. Empty rooms show only
+their names.
+
+This release improves the 3D workspace menu:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/facfaf84b9">Show the active light and attendance beside occupied rooms in the 3D elevator</a>. Thanks to xet7 !</summary>
+
+The circle follows the room’s traffic light while the elevator menu
+stays open. When the last participant leaves, the circle disappears.
+
+</details>
+
 # v14.03 2026-12-27 WeKan ® release
 
 **In short:** Tall avatar photos in 3D rooms now show the mouth above the
