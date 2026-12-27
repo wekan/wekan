@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Converting HTML to Markdown now keeps bold, italic and
+span text on the same line as the surrounding words.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.04 2026-12-27 WeKan ® release
 
 Incomplete HTML no longer stalls the editor during Markdown

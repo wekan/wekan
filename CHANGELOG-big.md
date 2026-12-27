@@ -98,6 +98,22 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Converting HTML to Markdown now keeps bold, italic and
+span text on the same line as the surrounding words.
+
+This release fixes the following editor bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/83e959e823">Keep inline Markdown formatting on one line</a>. Thanks to Chostakovitch and xet7 !</summary>
+
+The bundled converter now matches version 1.0.4 of the standalone npm
+package. WeKan 14.04 already included the security fix for MarkupBleed.
+The standalone npm version 1.0.3 still needs the security update.
+
+</details>
+
 # v14.04 2026-12-27 WeKan ® release
 
 **In short:** Incomplete HTML no longer stalls the editor during Markdown
