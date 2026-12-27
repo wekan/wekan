@@ -18,15 +18,24 @@ class WebsiteTranslations(unittest.TestCase):
             target.mkdir(parents=True)
             (target / 'obsolete.i18n.json').write_text('{}')
             (target / 'other.json').write_text('{}')
-            (target / 'fi.i18n.json').write_text('{"wekan-fi-install":"stale"}')
+            (target / 'fi.i18n.json').write_text('{"wekan-fi-install":"Asenna","home":"old"}')
+            docs = website / 'i18n/docs'
+            docs.mkdir()
+            (docs / 'fi.json').write_text('{"*":{"Guide":"Opas"}}')
+            (target / 'retired.i18n.json').write_text('{"wekan-fi-home":"Koti"}')
             sync(source, website)
             self.assertTrue((target / 'other.json').exists())
             files = sorted((source / 'data').glob('*.i18n.json'))
-            self.assertEqual([p.name for p in files], sorted(p.name for p in target.glob('*.i18n.json')))
+            self.assertFalse((target / 'obsolete.i18n.json').exists())
+            self.assertTrue((target / 'retired.i18n.json').exists())
             for path in files:
-                self.assertEqual(path.read_bytes(), (target / path.name).read_bytes(), path.name)
-            for path in (source / 'docs').glob('*.json'):
-                self.assertEqual(path.read_bytes(), (website / 'i18n/docs' / path.name).read_bytes())
+                shared = json.loads(path.read_bytes())
+                self.assertFalse(any(k.startswith('wekan-fi-') for k in shared), path.name)
+                if path.name == 'fi.i18n.json':
+                    shared['wekan-fi-install'] = 'Asenna'
+                self.assertEqual(shared, json.loads((target / path.name).read_bytes()), path.name)
+            self.assertEqual((docs / 'fi.json').read_text(), '{"*":{"Guide":"Opas"}}')
+            self.assertFalse(list((source / 'docs').glob('*.json')))
             aliases = json.loads((website / 'i18n/locales.json').read_text())
             self.assertEqual(aliases['ar'], ['ar', True])
             self.assertEqual(aliases['zh-sg'], ['zh_SG', False])

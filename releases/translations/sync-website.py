@@ -1,4 +1,4 @@
-"""Export WeKan's application and website catalogs into the wekan.fi checkout."""
+"""Refresh shared WeKan labels without replacing website-owned translations."""
 from collections import Counter
 import json
 from pathlib import Path
@@ -30,46 +30,31 @@ def sync(source, website):
         if counts[code] == 1:
             locales.setdefault(code, [name, rtl])
 
-    # Validate the source before replacing the previous snapshot. Copy bytes,
-    # including the content of aliases that are symlinks in the source tree.
+    # Validate all sources, including aliases, before updating any label.
     for path in files.values():
-        if not isinstance(json.loads(path.read_bytes()), dict):
+        labels = json.loads(path.read_bytes())
+        if not isinstance(labels, dict):
             raise ValueError(f'Invalid catalog {path.name}')
-    # Documentation can translate a label differently on a specific page.
-    # Only export plain text with intact placeholders and URL references.
-    guides = {p.name: p for p in (source / 'docs').glob('*.json')}
-    tokens = re.compile(r'https?://\S+|__\w+?__|%(?:\d+\$)?[a-zA-Z]')
-    for name in set(loaders.values()):
-        original = files[f'{name}.i18n.json'].resolve().name.replace('.i18n.json', '.json')
-        if original in guides:
-            guides.setdefault(f'{name}.json', guides[original])
-    for path in guides.values():
-        scopes = json.loads(path.read_bytes())
-        if f'{path.stem}.i18n.json' not in files or not isinstance(scopes, dict):
-            raise ValueError(f'Invalid documentation catalog {path.name}')
-        for scope, entries in scopes.items():
-            if (scope != '*' and not re.fullmatch(r'/docs/(?:[^/]+/)*', scope)) or not isinstance(entries, dict):
-                raise ValueError(f'Invalid scope {scope}')
-            for text, value in entries.items():
-                if (not text or not isinstance(value, str) or not value.strip()
-                        or re.search(r'</?\w', value)
-                        or Counter(tokens.findall(text)) != Counter(tokens.findall(value))):
-                    raise ValueError(f'Invalid translation in {path.name} for {text}')
-
+        if any(key.startswith('wekan-fi-') for key in labels):
+            raise ValueError(f'Website strings belong in wekan.fi, not {path.name}')
     target = website / 'i18n' / 'data'
-    for folder, catalogs, pattern in [(target, files, '*.i18n.json'),
-                                      (target.parent / 'docs', guides, '*.json')]:
-        folder.mkdir(parents=True, exist_ok=True)
-        for name, path in catalogs.items():
-            dest = folder / name
-            data = path.read_bytes()
-            if dest.is_symlink():
-                dest.unlink()
-            if not dest.exists() or dest.read_bytes() != data:
-                dest.write_bytes(data)
-        for stale in folder.glob(pattern):
-            if stale.name not in catalogs:
-                stale.unlink()
+    target.mkdir(parents=True, exist_ok=True)
+    for name, path in files.items():
+        dest = target / name
+        labels = json.loads(path.read_bytes())
+        # The site owns the wekan-fi-* namespace and its scoped docs.
+        if dest.exists():
+            previous = json.loads(dest.read_bytes())
+            labels.update((k, v) for k, v in previous.items() if k.startswith('wekan-fi-'))
+            if not dest.is_symlink() and previous == labels:
+                continue
+        if dest.is_symlink():
+            dest.unlink()
+        dest.write_text(json.dumps(labels, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    for stale in target.glob('*.i18n.json'):
+        if stale.name not in files and not any(
+                k.startswith('wekan-fi-') for k in json.loads(stale.read_bytes())):
+            stale.unlink()
     index = target.parent / 'locales.json'
     index.write_text(json.dumps(locales, indent=2, sort_keys=True, ensure_ascii=False) + '\n',
                      encoding='utf-8')

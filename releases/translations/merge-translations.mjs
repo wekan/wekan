@@ -202,6 +202,10 @@ for (const f of changed) {
     || REJECTED_PULL_VALUES[lang]?.[key] === value
     || PR_6695_SUPERSEDED[lang]?.[key] === value
   );
+  // Older Transifex exports can still contain the website catalogs.
+  // Never bring those strings back into the application bundle.
+  const siteKeys = Object.keys(newJson).filter(key => key.startsWith('wekan-fi-'));
+  for (const key of siteKeys) delete newJson[key];
   let restored = 0;
   let rejected = 0;
   let missingFallback = 0;
@@ -235,7 +239,7 @@ for (const f of changed) {
       `${missingFallback} need translation because no valid local fallback exists\n`);
   }
 
-  if (restored) {
+  if (restored || siteKeys.length) {
     fs.writeFileSync(f, JSON.stringify(newJson, null, 2) + '\n');
     restoredTotal += restored;
     filesTouched += 1;

@@ -56,7 +56,9 @@ try {
     assert.equal(result.status, 0, result.stderr);
     return result;
   };
+  write(data, 'site-test', { home: 'Koti', 'wekan-fi-install': 'Asenna' });
   run();
+  assert.deepEqual(read(path.join(data, 'site-test.i18n.json')), { home: 'Koti' });
   for (const [lang, bad] of Object.entries(rejected)) {
     const good = locale(lang);
     const merged = read(path.join(data, `${lang}.i18n.json`));
