@@ -1,3 +1,5 @@
+import { isHourlyScheduleDue } from './hourlySchedule.js';
+
 // Kanboard has a per-task "recurrence" setting: once a recurring task is
 // closed/moved, a fresh copy of it is created automatically so the next
 // occurrence does not have to be recreated by hand every time (e.g. "weekly
@@ -74,7 +76,7 @@ export function isCardRecurrenceDue(card, now = new Date()) {
   const nextRecurrenceAt = computeNextRecurrenceAt(fromDate, recurrenceInterval);
   if (!nextRecurrenceAt) return false;
 
-  return now.getTime() >= nextRecurrenceAt.getTime();
+  return isHourlyScheduleDue(now, nextRecurrenceAt, card.lastRecurrenceAt);
 }
 
 /**

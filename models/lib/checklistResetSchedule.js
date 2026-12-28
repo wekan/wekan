@@ -1,3 +1,5 @@
+import { isHourlyScheduleDue } from './hourlySchedule.js';
+
 // #3818 / #4729: a checklist can automatically uncheck all of its items on a
 // recurring schedule (daily, weekly, monthly), so a repeating checklist (e.g. a
 // daily routine) does not have to be reset by hand every time.
@@ -62,7 +64,7 @@ export function isChecklistResetDue(checklist, now = new Date()) {
   const nextResetAt = computeNextResetAt(fromDate, resetInterval);
   if (!nextResetAt) return false;
 
-  return now.getTime() >= nextResetAt.getTime();
+  return isHourlyScheduleDue(now, nextResetAt, checklist.lastResetAt);
 }
 
 /**
