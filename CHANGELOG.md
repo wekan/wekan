@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The **Website** view instructions now give the exact list and
+swimlane names to use when choosing which cards and pages appear on the site.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.07 2026-12-28 WeKan ® release
 
 The **Yiddish** Board View menu and related help now use the same

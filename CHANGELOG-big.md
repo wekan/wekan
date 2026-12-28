@@ -98,6 +98,28 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The **Website** view instructions now give the exact list and
+swimlane names to use when choosing which cards and pages appear on the site.
+
+This release improves translations:
+
+**Languages updated:** Bashkir, Cornish, Dutch, Flemish, Latvian, Lithuanian,
+Macedonian, Manx, Norwegian Bokmål, Occitan, Swedish, Tatar, Ukrainian,
+Venetian, Veps and Yiddish
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/39f3143f05">Keep Published and Pages literal in translated Website view instructions</a>. Thanks to xet7 !</summary>
+
+Name the list `Published` to show only cards from that list. Without a
+recognized publication list, cards from every active list can appear.
+Name the swimlane `Pages` to put its cards in the site menu.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v14.07 2026-12-28 WeKan ® release
 
 **In short:** The **Yiddish** Board View menu and related help now use the same
