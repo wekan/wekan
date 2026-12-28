@@ -9,7 +9,8 @@ make changes there.
 
 The **Swedish and Occitan** translations now spell the
 administrator role correctly. The same correction applies to the administrator
-label in the impersonation report.
+label in the impersonation report. Maintainers can sign macOS packages
+locally without waiting for a hosted runner.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

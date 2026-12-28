@@ -102,7 +102,20 @@ Which databases WeKan supports
 
 **In short:** The **Swedish and Occitan** translations now spell the
 administrator role correctly. The same correction applies to the administrator
-label in the impersonation report.
+label in the impersonation report. Maintainers can sign macOS packages
+locally without waiting for a hosted runner.
+
+This release improves packaging:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/eb9687775b">Sign macOS packages on a local Mac</a>. Thanks to xet7 !</summary>
+
+The Releases menu signs a copy of a WeKan disk image, bundle ZIP or
+executable with the local Developer ID Application certificate. Supplying
+a notarytool profile also sends the copy to Apple for notarization.
+Tests check team selection, rejection and the final checksum.
+
+</details>
 
 This release improves translations:
 
