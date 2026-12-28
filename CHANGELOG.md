@@ -5,14 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.11 2026-12-28 WeKan ® release
 
 Board search now finds matching cards on large boards without
 filtering first. Full releases now publish the standard WeKan package to the
 **Sandstorm App Market** and submit the Docker version to the **UCS App
 Center** for review.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.11](CHANGELOG-big.md#v1411-2026-12-28-wekan--release)
 
 # v14.10 2026-12-28 WeKan ® release
 
@@ -50,13 +50,3 @@ Yiddish name. The translation checker accepts the standalone **3D** label.
 The build menus put Git commands under **1** and release shortcuts under **6**.
 
 [All changes in v14.07](CHANGELOG-big.md#v1407-2026-12-28-wekan--release)
-
-# v14.06 2026-12-28 WeKan ® release
-
-The Kanban application loads smaller language files. Website
-translations now live in wekan.fi, which still receives shared labels
-from WeKan. You can also choose the website and search language by its
-native name. Experimental Bun AOT builds now compile the WeKan application,
-Meteor packages and their npm entry points.
-
-[All changes in v14.06](CHANGELOG-big.md#v1406-2026-12-28-wekan--release)

@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.11 2026-12-28 WeKan ® release
 
 **In short:** Board search now finds matching cards on large boards without
 filtering first. Full releases now publish the standard WeKan package to the
