@@ -108,16 +108,13 @@ runOnServer(function() {
         impersonateDone = await ReactiveCache.getImpersonatedUser({ adminId });
       } else if (!Meteor.settings.public.sandstorm) {
         try {
-          await Authentication.checkUserId(req.userId);
+          Authentication.checkLoggedIn(req.userId);
         } catch (error) {
           res.writeHead(error.statusCode || 403, { 'Content-Type': 'text/plain; charset=utf-8' });
           res.end('Unauthorized');
           return;
         }
-        user = await ReactiveCache.getUser({
-          _id: req.userId,
-          isAdmin: true,
-        });
+        user = await ReactiveCache.getUser({ _id: req.userId });
       }
 
       // A saved profile language is authoritative. The browser language sent
