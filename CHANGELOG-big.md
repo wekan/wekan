@@ -103,7 +103,24 @@ Which databases WeKan supports
 **In short:** The Kanban application loads smaller language files. Website
 translations now live in wekan.fi, which still receives shared labels
 from WeKan. You can also choose the website and search language by its
-native name.
+native name. Experimental Bun AOT builds now compile the WeKan application,
+Meteor packages and their npm entry points.
+
+This release fixes the following build issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a6286b7e27">Compile the Meteor application and package code in Bun AOT builds</a>. Thanks to dupontbertrand, hexsprite and xet7 !</summary>
+
+The Bun workflow records the server files and npm requests for each
+Meteor package. Each target resolves its dependencies and loads the compiled
+application from the executable. Startup tests hide the application,
+package directories and MongoDB driver entry file before launch. The
+build restores them for the regular Bun launcher before packaging.
+Keep the whole bundle together for native modules and runtime assets.
+
+See the [Meteor forum discussion](https://forums.meteor.com/t/64775/20).
+
+</details>
 
 This release improves translations:
 
