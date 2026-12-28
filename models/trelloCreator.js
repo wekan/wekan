@@ -190,12 +190,20 @@ export class TrelloCreator {
   }
 
   checkLists(trelloLists) {
-    check(trelloLists, [
-      Match.ObjectIncluding({
-        closed: Boolean,
-        name: String,
-      }),
-    ]);
+    // Use the same defaults and conversions as the list insert, including
+    // numeric positions and boolean archive flags supplied as strings.
+    const schema = Lists.simpleSchema().pick('title', 'archived', 'sort');
+    const validation = schema.newContext();
+    const valid = Array.isArray(trelloLists) && trelloLists.every(list => {
+      if (typeof list?.name !== 'string') return false;
+      const fields = { title: list.name, archived: list.closed, sort: list.pos };
+      return validation.validate(schema.clean(fields, { extendAutoValueContext: { isInsert: true } }));
+    });
+    if (!valid) {
+      const error = new Meteor.Error('invalid-import-format', 'error-json-schema');
+      error.statusCode = 400;
+      throw error;
+    }
   }
 
   checkChecklists(trelloChecklists) {
@@ -1114,6 +1122,10 @@ export class TrelloCreator {
   }
 
   async create(board, currentBoardId) {
+    // Lists are written after the board and its swimlanes. Check the whole
+    // list array before archiving a board or creating any imported records.
+    this.checkLists(board.lists);
+
     // TODO : Make isSandstorm variable global
     const isSandstorm =
       Meteor.settings &&

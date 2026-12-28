@@ -311,7 +311,7 @@ async function importZipFile(zipPath, userId, membersMode, maxUncompressed = DEF
       // Also in the server log: the client shows only the message, and a
       // board that failed half way left nothing else to go on.
       console.error('[import-trello-zip] board import failed:', board.name, e);
-      errors.push({ board: board.name, error: (e && e.message) || 'import-failed' });
+      errors.push({ board: board.name, error: e?.reason || e?.message || 'import-failed' });
     }
   }
   return { boardIds, errors };
@@ -385,7 +385,7 @@ Meteor.startup(() => {
           ? await commitZipPreview(payload, userId) : await importSingleBoard(payload, userId);
         sendJson(200, result);
       } catch (e) {
-        sendJson(400, { error: (e && e.message) || 'import-trello-failed' });
+        sendJson(400, { error: e?.reason || e?.message || 'import-trello-failed' });
       }
       return;
     }
