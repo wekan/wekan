@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The **Swedish and Occitan** translations now spell the
+administrator role correctly. The same correction applies to the administrator
+label in the impersonation report.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.11 2026-12-28 WeKan ® release
 
 Board search now finds matching cards on large boards without

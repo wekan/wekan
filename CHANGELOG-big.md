@@ -98,6 +98,25 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The **Swedish and Occitan** translations now spell the
+administrator role correctly. The same correction applies to the administrator
+label in the impersonation report.
+
+This release improves translations:
+
+**Languages updated:** Occitan and Swedish
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d6f0aade73">Correct administrator labels in Swedish and Occitan</a>. Thanks to xet7 !</summary>
+
+The board role and impersonation report now use “Administratör” in Swedish
+and “Administrator” in Occitan. A regression test checks both labels and
+their formatting tokens against the source.
+
+</details>
+
 # v14.11 2026-12-28 WeKan ® release
 
 **In short:** Board search now finds matching cards on large boards without
