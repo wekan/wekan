@@ -141,3 +141,69 @@ for (const [key, value] of Object.entries(terms)) {
   assert.notEqual(veps[key], finnish[key], `${key}: Finnish seed removed`);
 }
 console.log(`vepsUiFamilies: ${Object.keys(terms).length} terms passed`);
+
+// Mixed-language labels also surface in the website's API guides.
+const zulu = read('zu-ZA');
+const english = read('en');
+const { translationTokens } = require('../releases/translations/placeholder-tokens.mjs');
+for (const key of [
+  "set-selected-unstarred",
+  "home-board-empty",
+  "home-board-remove",
+  "home-board-remove-confirm",
+  "deleteBoardBackgroundPopup-title",
+  "userDeletePopup-title",
+  "removeBoardDomainPopup-title",
+  "exportSwimlanePopup-title",
+  "exportListPopup-title",
+  "exportChecklistPopup-title",
+  "importSwimlanePopup-title",
+  "importListPopup-title",
+  "importCardPopup-title",
+  "importBoardIntoPopup-title",
+  "map-to-existing-user-desc",
+  "map-to-existing-user-none",
+  "click-to-star-page",
+  "click-to-unstar-page",
+  "color-magenta",
+  "text-contains-trigger-label",
+  "text-contains-trigger-description",
+  "package",
+  "Database",
+  "r-when-a-card-title-or-description-contains",
+  "ldap",
+  "cas",
+  "settings-group-logo",
+  "operator-debug",
+  "operator-org",
+  "map-region-usa",
+  "mongodb-compact",
+  "collapse-checklist",
+  "expand-checklist",
+  "gcs-bucket",
+  "gridfs-storage",
+  "sqlite-compact",
+  "s3-storage",
+  "integrityReportTitle",
+  "export-swimlane",
+  "export-list",
+  "export-select-what-to-include",
+  "export-card-details",
+  "importing",
+  "import-done",
+  "import-here-instruction",
+  "import-scoped-failed",
+  "import-not-wekan-export",
+  "import-source-heading",
+  "import-parts-instruction",
+  "import-wekan-file"
+]) {
+  assert.notEqual(veps[key], zulu[key], key + ': Zulu label in Veps');
+  assert.deepEqual(translationTokens(veps[key]), translationTokens(english[key]), key);
+}
+assert.equal(veps['userDeletePopup-title'], 'Heitä akkaunt');
+assert.equal(veps['removeBoardDomainPopup-title'], 'Heitä domen');
+assert.equal(veps['export-list'], veps['exportListPopup-title']);
+assert.equal(veps['export-swimlane'], veps['exportSwimlanePopup-title']);
+assert.match(veps['click-to-unstar-page'], /kirjamerk/);
+assert.match(veps['map-to-existing-user-desc'], /kävutai.*ühtnik.*oiktusid/);
