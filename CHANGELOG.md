@@ -9,7 +9,8 @@ make changes there.
 
 **macOS** downloads for Apple Silicon and Intel now go through
 Developer ID signing and Apple notarization. Disk images carry the approval
-ticket so Gatekeeper can verify it offline.
+ticket so Gatekeeper can verify it offline. **Recurring cards and checklist
+resets** keep their scheduled hour, including after an upgrade.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

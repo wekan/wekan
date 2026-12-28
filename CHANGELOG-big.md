@@ -102,7 +102,8 @@ Which databases WeKan supports
 
 **In short:** **macOS** downloads for Apple Silicon and Intel now go through
 Developer ID signing and Apple notarization. Disk images carry the approval
-ticket so Gatekeeper can verify it offline.
+ticket so Gatekeeper can verify it offline. **Recurring cards and checklist
+resets** keep their scheduled hour, including after an upgrade.
 
 This release adds the following new features:
 
@@ -113,6 +114,26 @@ The release workflows sign native code in Node.js, Bun and Bun AOT bundles
 and submit each distribution to Apple before upload. A rejected file stays
 off the release while independent builds continue. Checksums cover the
 final downloads. Standalone executables rely on Apple's online tickets.
+
+</details>
+
+This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7a491dfb3a">Keep recurring cards and checklist resets on their scheduled hour</a>. Thanks to marden-melo and xet7 !</summary>
+
+The hourly jobs now record the scheduled time. Small differences in when
+the jobs start could previously delay a copy or reset by an hour.
+See [#7081](https://github.com/wekan/wekan/pull/7081).
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7bb8b141c3">Keep existing schedules on time after upgrading</a>. Thanks to marden-melo and xet7 !</summary>
+
+At the scheduled second, a fractional second left by an earlier job no
+longer delays the next run. The first run still waits the full interval
+from creation.
 
 </details>
 
