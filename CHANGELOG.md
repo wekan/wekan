@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Full releases now publish the standard WeKan package to the
+**Sandstorm App Market** and submit the Docker version to the **UCS App
+Center** for review.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.10 2026-12-28 WeKan ® release
 
 Shared profiles no longer reveal how other users sign in or

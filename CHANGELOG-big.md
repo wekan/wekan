@@ -98,6 +98,26 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Full releases now publish the standard WeKan package to the
+**Sandstorm App Market** and submit the Docker version to the **UCS App
+Center** for review.
+
+This release adds the following new feature:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/41dea8b3eb">Automate Sandstorm and UCS submissions in the full release workflow</a>. Thanks to xet7 !</summary>
+
+Sandstorm receives the standard .spk attached to that release. Publishing
+the Bun AOT package remains a manual choice. Once Docker publishing succeeds,
+the configured UCS workflow uploads and verifies a draft for the same
+version. Testing and Univention approval still precede public availability.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v14.10 2026-12-28 WeKan ® release
 
 **In short:** Shared profiles no longer reveal how other users sign in or
