@@ -100,7 +100,8 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** Full releases now publish the standard WeKan package to the
+**In short:** Board search now finds matching cards on large boards without
+filtering first. Full releases now publish the standard WeKan package to the
 **Sandstorm App Market** and submit the Docker version to the **UCS App
 Center** for review.
 
@@ -113,6 +114,17 @@ Sandstorm receives the standard .spk attached to that release. Publishing
 the Bun AOT package remains a manual choice. Once Docker publishing succeeds,
 the configured UCS workflow uploads and verifies a draft for the same
 version. Testing and Univention approval still precede public availability.
+
+</details>
+
+and fixes the following bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2a99e2d3f4">Find cards beyond the visible lists in board search</a>. Thanks to cmagnuson-magfin and xet7 !</summary>
+
+On large boards, the search sidebar could show only the matches already
+loaded in the browser. It now loads matching cards in batches, including
+those farther down a list, without requiring a text filter first.
 
 </details>
 

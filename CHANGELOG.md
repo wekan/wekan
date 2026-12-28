@@ -7,7 +7,8 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-Full releases now publish the standard WeKan package to the
+Board search now finds matching cards on large boards without
+filtering first. Full releases now publish the standard WeKan package to the
 **Sandstorm App Market** and submit the Docker version to the **UCS App
 Center** for review.
 
