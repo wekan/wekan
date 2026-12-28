@@ -4,9 +4,11 @@ import { Tracker } from 'meteor/tracker';
 import { Session } from 'meteor/session';
 
 const matches = new Mongo.Collection('boardTextMatches');
+export function boardTextMatchIds(boardId, term) {
+  return matches.find({ boardId, term }, { fields: { cardId: 1 } }).fetch().map(row => row.cardId);
+}
 export function boardTextSelector(term) {
-  const boardId = Session.get('currentBoard');
-  return { _id: { $in: matches.find({ boardId, term }, { fields: { cardId: 1 } }).fetch().map(row => row.cardId) } };
+  return { _id: { $in: boardTextMatchIds(Session.get('currentBoard'), term) } };
 }
 export function startBoardTextFilter(filter) {
   Meteor.startup(() => Tracker.autorun(computation => {

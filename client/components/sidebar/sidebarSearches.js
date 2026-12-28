@@ -1,3 +1,5 @@
+import { boardTextMatchIds } from '/client/lib/boardTextFilter';
+import { isLazyCards } from '/client/lib/lazyCards';
 import { Utils } from '/client/lib/utils';
 import { revealOnBoard } from '/client/lib/revealOnBoard';
 
@@ -8,7 +10,20 @@ Template.searchSidebar.onCreated(function () {
   this.autorun(() => {
     const boardId = Session.get('currentBoard');
     const term = this.term.get().trim();
-    if (boardId && term) this.subscribe('boardTextMatches', boardId, term);
+    if (!boardId || !term) return;
+    const matches = this.subscribe('boardTextMatches', boardId, term);
+    if (!isLazyCards(boardId) || !matches.ready()) return;
+
+    // #7082: the server sends IDs, but searchCards reads local card documents.
+    // Load only the hits, including those outside the visible list windows.
+    // Keep batches below boardCardsWindow's cap. The template autorun releases
+    // these subscriptions when the term changes or the sidebar closes.
+    const ids = boardTextMatchIds(boardId, term);
+    const batchSize = 500;
+    for (let i = 0; i < ids.length; i += batchSize) {
+      const batch = ids.slice(i, i + batchSize);
+      this.subscribe('boardCardsWindow', boardId, { _id: { $in: batch } }, { _id: 1 }, batch.length);
+    }
   });
   // #2171: which card found is shown on the board (0 = none yet).
   this.step = new ReactiveVar(0);

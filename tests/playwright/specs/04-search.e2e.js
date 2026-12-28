@@ -14,7 +14,7 @@
 const { writeFile } = require('node:fs/promises');
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
-const { loginWithToken } = require('../helpers/auth');
+const { loginWithToken, openBoard } = require('../helpers/auth');
 const SearchPage = require('../pages/SearchPage');
 const BoardPage = require('../pages/BoardPage');
 
@@ -302,6 +302,27 @@ test.describe('Search', () => {
         }
       }
     }
+  });
+
+  test('#7082 board search finds all 16 matches before filtering a lazy board', async ({ loggedInPage: page, board }) => {
+    const seed = db.findOne('cards', { boardId: board.boardId });
+    const term = 'Needle7082';
+    const cards = Array.from({ length: 7000 }, (_, i) => ({
+      ...seed, _id: `search-${board.boardId}-${i}`, sort: i + 100,
+      createdAt: new Date(Date.now() - i * 1000), archived: i >= 510,
+      title: i % 32 === 0 ? term : `Other ${i}`,
+    }));
+    db.insertMany('cards', cards);
+    const expected = cards.filter(c => !c.archived && c.title === term).map(c => c._id).sort();
+    expect(expected).toHaveLength(16);
+    await openBoard(page, board.boardId, board.slug);
+    const sp = new SearchPage(page);
+    await sp.openBoardSearch();
+    await sp.boardSearch(term);
+    const ids = () => sp.boardSearchResults().evaluateAll(rows => rows.map(row => row.dataset.cardId).sort());
+    await expect.poll(ids, { timeout: 20000 }).toEqual(expected);
+    await sp.boardSearch('NoSuchCard7082');
+    await expect.poll(ids).toEqual([]);
   });
 
   test('board-level search returns only cards matching the query', async ({ boardPage, board }) => {
