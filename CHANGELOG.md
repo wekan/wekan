@@ -7,7 +7,9 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The **Website** view instructions now give the exact list and
+New **Sandstorm** boards are visible by default to people
+with access to the grain, including anonymous readers. The **Website**
+view instructions now give the exact list and
 swimlane names to use when choosing which cards and pages appear on the site.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)

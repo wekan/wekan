@@ -100,8 +100,22 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The **Website** view instructions now give the exact list and
+**In short:** New **Sandstorm** boards are visible by default to people
+with access to the grain, including anonymous readers. The **Website**
+view instructions now give the exact list and
 swimlane names to use when choosing which cards and pages appear on the site.
+
+This release fixes the following Sandstorm sharing bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/12a46dad1e">Show shared boards to anonymous and signed-in Sandstorm grain visitors</a>. Thanks to ocdtrekkie and xet7 !</summary>
+
+Anonymous visitors see Public Boards. Signed-in visitors see shared boards
+in All Boards. To share an existing private board with everyone who can
+open the grain, change its visibility to Public. Private boards keep their
+current access rules, and viewing a board does not grant edit rights.
+
+</details>
 
 This release improves translations:
 
