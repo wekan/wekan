@@ -162,6 +162,19 @@ class ReleaseTelemetry(unittest.TestCase):
                 else:
                     audit.scan_archive(archive)
 
+    def test_sandstorm_aot_bundle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'programs/server').mkdir(parents=True)
+            (root / 'index.mjs').write_text('boot()')
+            with self.assertRaisesRegex(ValueError, 'Not a complete'):
+                audit.scan_bundle(root)
+            (root / 'bunaot').write_bytes(b'compiled server')
+            audit.scan_bundle(root)
+            (root / 'bunaot').write_bytes(b'beacon.ferretdb.com')
+            with self.assertRaisesRegex(ValueError, 'bunaot'):
+                audit.scan_bundle(root)
+
     def test_bundle_and_compressed_archive(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / 'bundle'

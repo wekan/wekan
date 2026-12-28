@@ -4,7 +4,10 @@ set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
 . "$root/releases/tools-env.sh"   # temporary files and downloads go to .tools/tmp
-: "${TARGET:?}" "${RELEASE_TAG:?}"
+: "${TARGET:?}"
+if [[ "${1:-}" != --compile-only ]]; then
+  : "${RELEASE_TAG:?}"
+fi
 
 bundle_dir=${BUNDLE_DIR:-bundle}
 output_dir=${OUTPUT_DIR:-dist}
@@ -32,11 +35,6 @@ if [[ "$TARGET" != windows-* ]]; then
   chmod +x "$bundle_dir/bunaot"
 fi
 
-cp releases/bun/start-wekan-bunaot.sh "$bundle_dir/"
-cp releases/bun/start-wekan-bunaot.cmd "$bundle_dir/"
-cp releases/bun/README-bunaot.md "$bundle_dir/"
-chmod +x "$bundle_dir/start-wekan-bunaot.sh"
-
 # A dynamic disk import must fail the smoke gate. Restore all JIT files
 # before packaging, including when a later rename or the smoke test fails.
 (
@@ -57,4 +55,14 @@ chmod +x "$bundle_dir/start-wekan-bunaot.sh"
     node releases/bun/aot-smoke.mjs "$bundle_dir"
   fi
 )
+
+# Sandstorm packs the tested executable with its own grain launcher.
+if [[ "${1:-}" == --compile-only ]]; then
+  exit 0
+fi
+cp releases/bun/start-wekan-bunaot.sh "$bundle_dir/"
+cp releases/bun/start-wekan-bunaot.cmd "$bundle_dir/"
+cp releases/bun/README-bunaot.md "$bundle_dir/"
+chmod +x "$bundle_dir/start-wekan-bunaot.sh"
+
 python3 releases/bun/assets.py aot-package "$RELEASE_TAG" "$TARGET" "$bundle_dir" "$output_dir"

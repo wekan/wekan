@@ -429,8 +429,23 @@ async function runApp() {
       await client.close();
     }
   }
-  // The please-wait page keeps APP_PORT until Meteor binds it (above).
   markStartup('meteor-load-start');
+  const aot = path.join(APPROOT, 'bunaot');
+  if (fs.existsSync(aot)) {
+    // Bun binds in a separate process, outside Node's listen hook. The
+    // waiting page reconnects to WeKan's readiness endpoint after handoff.
+    stopBridge();
+    const env = { ...process.env, DDP_TRANSPORT: 'bun', TMPDIR: '/var' };
+    delete env.NODE_OPTIONS;
+    const app = spawn(...cpuExec(aot, []), { cwd: APPROOT, env, stdio: 'inherit' });
+    app.once('error', error => {
+      console.error('** Could not start Bun AOT:', error);
+      process.exit(1);
+    });
+    app.once('exit', code => process.exit(code ?? 1));
+    process.once('exit', () => { if (app.exitCode === null) app.kill(); });
+    return;
+  }
   yieldPortOnListen();
   require('./main.js');
   // main.js starts asynchronous boot: returning is NOT HTTP readiness.

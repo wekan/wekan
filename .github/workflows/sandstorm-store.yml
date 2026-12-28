@@ -16,6 +16,18 @@ name: Publish .spk to Sandstorm App Market
 # It does NOT rebuild the .spk; it publishes the one already on the release.
 
 on:
+  workflow_call:
+    inputs:
+      aot:
+        type: boolean
+        default: false
+      version:
+        type: string
+      tag:
+        type: string
+    secrets:
+      SANDSTORM_KEYRING:
+        required: true
   workflow_dispatch:
     inputs:
       version:
@@ -77,13 +89,14 @@ jobs:
             exit 1
           fi
 
-      - name: Download the newest .spk from the WeKan release and name it wekan-<VERSION>.spk
+      - name: Download the newest matching Sandstorm package and set its store filename
         id: fetch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          IN_TAG: ${{ github.event.inputs.tag }}
-          IN_VERSION: ${{ github.event.inputs.version }}
+          AOT: ${{ inputs.aot && 'true' || 'false' }}
+          IN_TAG: ${{ inputs.tag }}
+          IN_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
 
@@ -103,22 +116,27 @@ jobs:
           if [ -z "$VERSION" ]; then
             VERSION="${TAG#v}"
           fi
-          echo "Release: $TAG  ->  store filename: wekan-${VERSION}.spk"
-
-          # 3) Download the newest .spk asset on that release. sandstorm.yml attaches it
-          #    as wekan-sandstorm-YYYY_MM_DD-HH_MM_SS.spk; if several exist, take the
-          #    lexicographically-newest (the timestamp sorts chronologically).
-          ASSET="$(gh release view --repo "${GITHUB_REPOSITORY:-wekan/wekan}" "$TAG" --json assets \
-            --jq '[.assets[].name | select(endswith(".spk"))] | sort | last' 2>/dev/null || true)"
-          if [ -z "${ASSET:-}" ] || [ "$ASSET" = "null" ]; then
-            echo "::error::Release $TAG has no .spk asset. Run sandstorm.yml first to build and attach one."
+          if [[ ! "$VERSION" =~ ^[a-zA-Z0-9._-]+$ ]]; then
+            echo "::error::Invalid WeKan version for the Sandstorm filename."
             exit 1
           fi
-          echo "Downloading .spk asset: $ASSET"
-          gh release download "$TAG" --pattern "$ASSET" --dir . --clobber
-
           SPK="wekan-${VERSION}.spk"
-          mv -f "$ASSET" "$SPK"
+          if [[ "$AOT" == true ]]; then
+            SPK="wekan-${VERSION}-aot.spk"
+          fi
+          echo "Release: $TAG  ->  store filename: $SPK"
+
+          # Timestamped names sort chronologically within each variant.
+          ASSET="$(gh release view --repo "$GITHUB_REPOSITORY" "$TAG" --json assets |
+            jq -r --argjson aot "$AOT" '[.assets[].name | select(
+              if $aot then startswith("wekan-sandstorm-") and endswith("-aot.spk")
+              else endswith(".spk") and (endswith("-aot.spk") | not) end
+            )] | sort | last // empty')"
+          if [[ -z "$ASSET" ]]; then
+            echo "::error::Release $TAG has no matching Sandstorm package (AOT=$AOT)."
+            exit 1
+          fi
+          gh release download "$TAG" --pattern "$ASSET" --output "$SPK" --clobber
           ls -la "$SPK"
           echo "spk=$SPK" >> "$GITHUB_OUTPUT"
 

@@ -83,7 +83,8 @@ def scan_file(path, kind):
 
 def scan_bundle(root):
     root = Path(root).resolve()
-    if not (root / 'main.js').is_file() or not (root / 'programs/server').is_dir():
+    aot = (root / 'bunaot').is_file() and (root / 'index.mjs').is_file()
+    if not ((root / 'main.js').is_file() or aot) or not (root / 'programs/server').is_dir():
         raise ValueError('Not a complete WeKan bundle: ' + str(root))
     state = root / 'state.json'
     if state.is_symlink():

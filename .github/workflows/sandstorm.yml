@@ -19,6 +19,16 @@ name: Build Sandstorm .spk
 #     provide it as the SANDSTORM_KEYRING secret (base64 of ~/.sandstorm keyring).
 
 on:
+  workflow_call:
+    inputs:
+      aot:
+        type: boolean
+        default: false
+      ref:
+        type: string
+    secrets:
+      SANDSTORM_KEYRING:
+        required: true
   workflow_dispatch:
     inputs:
       ref:
@@ -29,6 +39,9 @@ on:
 permissions:
   contents: write
 
+env:
+  SANDSTORM_AOT: ${{ inputs.aot && '1' || '0' }}
+
 jobs:
   sandstorm:
     runs-on: ubuntu-24.04
@@ -38,7 +51,7 @@ jobs:
         with:
           # Build the dispatched ref so a fix branch can be tested before it is
           # merged to main; defaults to main for a plain `gh workflow run`.
-          ref: ${{ github.event.inputs.ref || 'main' }}
+          ref: ${{ inputs.ref || 'main' }}
           persist-credentials: false
 
       - name: Read Node.js version from Dockerfile
@@ -58,8 +71,16 @@ jobs:
       - name: Install system dependencies and Meteor
         run: |
           bash "$GITHUB_WORKSPACE/releases/apt-install.sh" p7zip-full wget curl libatomic1 build-essential g++ make python3 unzip xz-utils git qemu-user-static
-          if [ ! -f "$HOME/.meteor/meteor" ]; then curl https://install.meteor.com/ | sh; fi
+          if [[ "$SANDSTORM_AOT" != 1 && ! -f "$HOME/.meteor/meteor" ]]; then curl https://install.meteor.com/ | sh; fi
           echo "$HOME/.meteor" >> "$GITHUB_PATH"
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: inputs.aot
+        with:
+          bun-version: latest
+      - name: Prepare Meteor ESM and Bun DDP transport
+        if: inputs.aot
+        run: bash releases/bun/prepare-meteor.sh
 
       - name: Install Sandstorm (dev, unattended)
         # Installed BEFORE assembling the deps: build-deps.sh's [bridge] step copies
@@ -110,6 +131,10 @@ jobs:
         env:
           PUPPETEER_SKIP_DOWNLOAD: '1'
         run: |
+          if [[ "$SANDSTORM_AOT" == 1 ]]; then
+            meteor npm ci --include=dev --include=optional
+            exit 0
+          fi
           (meteor update --npm 2>/dev/null || true) && bash releases/npm-retry.sh npm ci
 
       - name: Build the Sandstorm .spk
@@ -120,11 +145,18 @@ jobs:
           set -euo pipefail
           STAMP="$(date +'%Y_%m_%d-%H_%M_%S')"
           SPK="wekan-sandstorm-${STAMP}.spk"
-          # The Sandstorm package profile, the linux/x64 sockjs trim and a
+          if [[ "$SANDSTORM_AOT" == 1 ]]; then
+            SPK="wekan-sandstorm-${STAMP}-aot.spk"
+          fi
+          # The Sandstorm package profile, the linux/x64 trim and a
           # `spk pack` of the trimmed trees (not `meteor-spk pack`, which would
           # rebuild the bundle and undo the trim). The script restores
           # .meteor/packages and .meteor/versions when it ends.
           bash releases/sandstorm-slim-spk.sh "$SPK"
+          # A ref predating AOT support would silently build the Node package.
+          if [[ "$SANDSTORM_AOT" == 1 ]]; then
+            test -x .meteor-spk/bundle/bunaot
+          fi
           # Report the packed size and warn if it exceeds Cloudflare's 100 MB upload
           # cap (a proxied browser upload to a Cloudflare-fronted Sandstorm 413s above
           # this; install via a DNS-only host / SSH tunnel, or trim further).

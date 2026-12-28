@@ -66,15 +66,19 @@ node releases/sandstorm-slim.mjs apply .meteor/packages
 echo "==> [2/5] meteor build (Sandstorm profile)"
 rm -rf .meteor-spk/bundle
 mkdir -p .meteor-spk
-"$METEOR" build --directory .meteor-spk
+if [[ "${SANDSTORM_AOT:-0}" == 1 ]]; then
+  "$METEOR" build --directory .meteor-spk --server-only --format=esm
+else
+  "$METEOR" build --directory .meteor-spk
+fi
 # Through npm-retry.sh, as every other bundle's install: v13.03's .spk died
 # here on a 504 from github.com for meteor/node-source-map-support's tarball.
 node releases/prepare-bundle-npm.mjs .meteor-spk/bundle
 (cd .meteor-spk/bundle/programs/server && bash "$REPO/releases/npm-retry.sh" npm install)
 
-echo "==> [3/5] trim the bundle to a linux/x64 sockjs grain"
-# A grain is linux/x64, always, and talks DDP over sockjs (sandstorm-pkgdef.capnp
-# pins DDP_TRANSPORT=sockjs) - see bundle-trim.mjs for what each flag drops.
+echo "==> [3/5] trim the bundle to a linux/x64 grain"
+# The manifest defaults to SockJS. Both SockJS and Bun's WebSocket
+# transport drop the entire uWebSockets.js tree.
 node releases/bundle-trim.mjs .meteor-spk/bundle --platform linux --arch x64 \
   --transport sockjs --drop-legacy-client --trim-prebuilds
 node releases/prune-unreachable-npm.mjs .meteor-spk/bundle --sandstorm
@@ -82,6 +86,16 @@ node releases/prune-build-only-modules.mjs .meteor-spk/bundle
 
 echo "==> [4/5] verify: no excluded package reached the bundle"
 node releases/sandstorm-slim.mjs verify .meteor-spk/bundle
+if [[ "${SANDSTORM_AOT:-0}" == 1 ]]; then
+  # Compile this grain's ESM bundle, including the Sandstorm accounts package.
+  # Keep the on-disk Mongo driver for the Node migration launcher.
+  bundle=.meteor-spk/bundle
+  cp "$(command -v bun)" "$bundle/bun"
+  TARGET=linux-x64 BUNDLE_DIR="$bundle" DDP_TRANSPORT=bun \
+    bash releases/bun/build-aot-target.sh --compile-only
+  test -x "$bundle/bunaot"
+  rm -f "$bundle/bun" "$bundle/.bunaot-smoke-ok"
+fi
 python3 releases/check-telemetry.py --bundle .meteor-spk/bundle
 du -sh .meteor-spk/bundle 2>/dev/null || true
 [ -e "$DEPS" ] && du -shL "$DEPS" 2>/dev/null || true

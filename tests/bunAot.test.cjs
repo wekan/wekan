@@ -159,6 +159,18 @@ echo MongoServerSelectionError
     assert(fs.existsSync(path.join(server, 'packages/npm-mongo.js')));
     assert(!fs.existsSync(generated));
     assert(!fs.existsSync(path.join(tmp, '.bunaot-smoke-ok')));
+
+    // Sandstorm consumes the smoke-tested executable without ZIP launchers.
+    fs.appendFileSync(path.join(tmp, 'bunaot'), 'echo "AOT MongoDB driver loaded"\n');
+    const grain = spawnSync('bash', ['releases/bun/build-aot-target.sh', '--compile-only'], {
+      cwd: root, encoding: 'utf8',
+      env: { ...process.env, BUNDLE_DIR: tmp, TARGET: 'linux-x64',
+        RELEASE_TAG: '', BUN_SMOKE_MONGO_URL: '' },
+    });
+    assert.equal(grain.status, 0, grain.stderr);
+    assert(fs.existsSync(path.join(tmp, '.bunaot-smoke-ok')));
+    assert(fs.existsSync(path.join(server, driver)));
+    assert(!fs.existsSync(path.join(tmp, 'start-wekan-bunaot.sh')));
   }
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

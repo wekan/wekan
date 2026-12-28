@@ -1,0 +1,21 @@
+name: Build Sandstorm Bun AOT .spk
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag or SHA to build the .spk from (default: main)'
+        required: false
+        default: 'main'
+
+permissions:
+  contents: write
+
+jobs:
+  sandstorm-aot:
+    uses: ./.github/workflows/sandstorm.yml
+    with:
+      aot: true
+      ref: ${{ inputs.ref }}
+    secrets:
+      SANDSTORM_KEYRING: ${{ secrets.SANDSTORM_KEYRING }}

@@ -1,0 +1,26 @@
+name: Publish Bun AOT .spk to Sandstorm App Market
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'WeKan version for the store filename wekan-<VERSION>-aot.spk (e.g. 9.88). Default: derived from the release tag.'
+        required: false
+        default: ''
+      tag:
+        description: 'Release tag whose -aot.spk to publish (default: newest release).'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  sandstorm-store-aot:
+    uses: ./.github/workflows/sandstorm-store.yml
+    with:
+      aot: true
+      version: ${{ inputs.version }}
+      tag: ${{ inputs.tag }}
+    secrets:
+      SANDSTORM_KEYRING: ${{ secrets.SANDSTORM_KEYRING }}
