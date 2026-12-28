@@ -98,6 +98,24 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The **Yiddish** Board View menu and related help now use the same
+Yiddish name. The translation checker accepts the standalone **3D** label.
+
+This release improves translations:
+
+**Languages updated:** Yiddish
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/91961124ff">Use Yiddish throughout the Board View menu and help</a>. Thanks to xet7 !</summary>
+
+The menu, shop note and 3D help now use ברעט־אָנבליק. Translation checks
+keep the standalone 3D label and still check the surrounding text and
+placeholders.
+
+</details>
+
 # v14.06 2026-12-28 WeKan ® release
 
 **In short:** The Kanban application loads smaller language files. Website

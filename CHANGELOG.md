@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The **Yiddish** Board View menu and related help now use the same
+Yiddish name. The translation checker accepts the standalone **3D** label.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.06 2026-12-28 WeKan ® release
 
 The Kanban application loads smaller language files. Website
