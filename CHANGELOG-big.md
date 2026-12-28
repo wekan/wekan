@@ -100,11 +100,21 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** Maintainers can now build an experimental **Sandstorm** package
-that runs WeKan with **Bun AOT**. Separate App Market workflows keep the
-compiled and standard packages apart.
+**In short:** Releases now include a standard **Sandstorm** package and an
+experimental **Bun AOT** package. Release recovery can rebuild either package
+independently. Separate App Market workflows keep the two variants apart.
 
-This release adds the following new feature:
+This release adds the following new features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/39584b44c8">Build both Sandstorm packages during a full release and recover missing packages</a>. Thanks to xet7 !</summary>
+
+The full release builds `wekan-<VERSION>-sandstorm.spk` and
+`wekan-<VERSION>-sandstorm-aot.spk` in parallel. Recovery checks each
+filename and builds missing packages from the requested release tag.
+Tags through v14.08 only need the standard package.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/8269d4502c">Build and publish Bun AOT packages for Sandstorm</a>. Thanks to xet7 !</summary>

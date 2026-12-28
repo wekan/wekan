@@ -7,9 +7,9 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-Maintainers can now build an experimental **Sandstorm** package
-that runs WeKan with **Bun AOT**. Separate App Market workflows keep the
-compiled and standard packages apart.
+Releases now include a standard **Sandstorm** package and an
+experimental **Bun AOT** package. Release recovery can rebuild either package
+independently. Separate App Market workflows keep the two variants apart.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
