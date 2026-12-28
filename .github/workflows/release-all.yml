@@ -62,10 +62,14 @@ run-name: Release v${{ inputs.new_version }}
 #              exists for testing the .spk build on its own) and attaches
 #              wekan-<version>-sandstorm.spk and wekan-<version>-sandstorm-aot.spk.
 #              Each experimental build runs independently of the other.
+#   - sandstorm-store: publish the attached standard .spk to the App Market.
 #   - docker:  builds and pushes the multi-arch image (amd64, arm64, ppc64le, s390x,
 #              riscv64) to Docker Hub, Quay.io, GHCR - and on GHCR also under the
 #              variant name wekan-ondra, which is the same image (the variant
 #              repo differs only in the snap name)
+#   - ucs: submit the verified Docker version to the UCS App Center for review.
+#          Requires UNIVENTION_APP_PROVIDER_USER and UNIVENTION_APP_PROVIDER_PASSWORD
+#          secrets and UCS_SOURCE_APP and UCS_TARGET_UCS repository variables.
 #   - snap:    builds the snap from the default core24 snapcraft.yaml and pushes it
 #              to the Snap Store stable + candidate + beta + edge channels, and
 #              attaches the .snap files to the GitHub Release. Two jobs: snap-native
@@ -3704,6 +3708,9 @@ jobs:
   # continue-on-error: the experimental Sandstorm build must NOT fail the release;
   # like the other post-`release` bundle jobs it only attaches its artifact.
   build-sandstorm:
+    # Only the standard matrix leg sets this output, after verifying the upload.
+    outputs:
+      standard_spk: ${{ steps.attach.outputs.standard_spk }}
     permissions:
       contents: write
     needs: [prepare, release]
@@ -3911,6 +3918,7 @@ jobs:
           retention-days: 7
 
       - name: Attach the .spk to the GitHub Release
+        id: attach
         if: ${{ always() && steps.build.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -3930,6 +3938,9 @@ jobs:
           # Retried, bounded, and verified by name AND size from the release
           # side; see releases/github-release-upload.sh.
           bash "$GITHUB_WORKSPACE/releases/github-release-upload.sh" "${GITHUB_REPOSITORY:-wekan/wekan}" "v${VERSION}" "${up[@]}"
+          if [ "$SANDSTORM_AOT" = 0 ]; then
+            echo "standard_spk=$asset" >> "$GITHUB_OUTPUT"
+          fi
 
       # Always, as the last step: the run summary then answers "what worked and what
       # did not" for the whole release at a glance, instead of eighteen job logs. A
@@ -5978,6 +5989,27 @@ jobs:
       channels: stable,candidate,beta,edge
     secrets:
       SNAP_AUTH: ${{ secrets.SNAP_AUTH }}
+
+  sandstorm-store:
+    needs: [prepare, build-sandstorm]
+    if: ${{ !cancelled() && needs.build-sandstorm.outputs.standard_spk != '' }}
+    uses: ./.github/workflows/sandstorm-store.yml
+    with:
+      version: ${{ needs.prepare.outputs.version }}
+      tag: v${{ needs.prepare.outputs.version }}
+      asset: ${{ needs.build-sandstorm.outputs.standard_spk }}
+    secrets:
+      SANDSTORM_KEYRING: ${{ secrets.SANDSTORM_KEYRING }}
+
+  ucs:
+    needs: [prepare, docker]
+    if: ${{ !cancelled() && needs.docker.result == 'success' }}
+    uses: ./.github/workflows/ucs.yml
+    with:
+      version: ${{ needs.prepare.outputs.version }}
+    secrets:
+      UNIVENTION_APP_PROVIDER_USER: ${{ secrets.UNIVENTION_APP_PROVIDER_USER }}
+      UNIVENTION_APP_PROVIDER_PASSWORD: ${{ secrets.UNIVENTION_APP_PROVIDER_PASSWORD }}
 
   release-notes:
     permissions:

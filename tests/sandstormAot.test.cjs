@@ -25,6 +25,17 @@ assert.deepEqual(full.strategy.matrix.runtime, ['node', 'aot']);
 assert.equal(full.strategy['fail-fast'], false);
 assert.match(full.env.SANDSTORM_AOT, /matrix.runtime == 'aot'/);
 assert(full.steps.some(step => step.if === "matrix.runtime == 'aot'" && step.run?.includes('prepare-meteor.sh')));
+const store = workflow('release-all').jobs['sandstorm-store'];
+assert.equal(store.uses, './.github/workflows/sandstorm-store.yml');
+assert.deepEqual(store.needs, ['prepare', 'build-sandstorm']);
+assert.equal(store.if, "${{ !cancelled() && needs.build-sandstorm.outputs.standard_spk != '' }}");
+assert.equal(store.with.tag, 'v${{ needs.prepare.outputs.version }}');
+assert.equal(store.with.version, '${{ needs.prepare.outputs.version }}');
+assert.equal(store.with.asset, '${{ needs.build-sandstorm.outputs.standard_spk }}');
+assert.equal(store.secrets.SANDSTORM_KEYRING, '${{ secrets.SANDSTORM_KEYRING }}');
+assert.equal(full.outputs.standard_spk, '${{ steps.attach.outputs.standard_spk }}');
+assert.match(full.steps.find(s => s.id === 'attach').run,
+  /github-release-upload\.sh[\s\S]*if \[ "\$SANDSTORM_AOT" = 0 \]; then\s+echo "standard_spk=\$asset"/);
 const missing = workflow('release-all-missing').jobs;
 assert(missing.done.needs.includes('sandstorm'));
 assert.equal(missing.sandstorm.uses, './.github/workflows/sandstorm.yml');
@@ -44,7 +55,7 @@ if (process.platform !== 'win32' && spawnSync('jq', ['--version']).status === 0)
   const regular = 'wekan-sandstorm-2026_12_28-12_00_00.spk';
   const aot = 'wekan-sandstorm-2026_12_28-11_00_00-aot.spk';
   const old = 'wekan-sandstorm-2026_12_27-11_00_00-aot.spk';
-  function download(useAot, names, expected) {
+  function download(useAot, names, expected, asset = '') {
     const result = spawnSync('bash', ['-c', `
       gh() {
         case "$2" in
@@ -56,7 +67,7 @@ if (process.platform !== 'win32' && spawnSync('jq', ['--version']).status === 0)
       ${fetch.run}`], {
       cwd: dir, encoding: 'utf8',
       env: { PATH: process.env.PATH, GITHUB_REPOSITORY: 'wekan/wekan', IN_TAG: 'v14.08',
-        AOT: String(useAot), GITHUB_OUTPUT: path.join(dir, 'output'),
+        IN_ASSET: asset, AOT: String(useAot), GITHUB_OUTPUT: path.join(dir, 'output'),
         ASSETS: JSON.stringify({ assets: names.map(name => ({ name })) }) },
     });
     if (!expected) {
@@ -102,6 +113,8 @@ if (process.platform !== 'win32' && spawnSync('jq', ['--version']).status === 0)
       assert.deepEqual(JSON.parse(plan.stdout.match(/^sandstorm=(.*)$/m)[1]), wanted);
       assert.match(plan.stdout, /^manual=$/m);
     }
+    download(false, [standard, regular, compiled], standard, standard);
+    download(false, [regular, compiled], null, standard);
     download(true, [standard, compiled], compiled);
     download(false, [standard, compiled], standard);
     download(true, [aot, regular, old], aot);

@@ -1,6 +1,6 @@
 name: Publish .spk to Sandstorm App Market
 
-# Manually triggered. Takes the Sandstorm .spk that sandstorm.yml already built and
+# Called by release-all or triggered manually. Takes the .spk already built and
 # attached to a WeKan GitHub Release, renames it to wekan-<VERSION>.spk (VERSION is the
 # WeKan release version, e.g. 9.88), and publishes it to the Sandstorm App Market with
 #   spk publish wekan-<VERSION>.spk
@@ -18,6 +18,8 @@ name: Publish .spk to Sandstorm App Market
 on:
   workflow_call:
     inputs:
+      asset:
+        type: string
       aot:
         type: boolean
         default: false
@@ -95,6 +97,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           AOT: ${{ inputs.aot && 'true' || 'false' }}
+          IN_ASSET: ${{ inputs.asset }}
           IN_TAG: ${{ inputs.tag }}
           IN_VERSION: ${{ inputs.version }}
         run: |
@@ -128,7 +131,8 @@ jobs:
 
           # Timestamped names sort chronologically within each variant.
           ASSET="$(gh release view --repo "$GITHUB_REPOSITORY" "$TAG" --json assets |
-            jq -r --argjson aot "$AOT" '[.assets[].name | select(
+            jq -r --argjson aot "$AOT" --arg asset "${IN_ASSET:-}" '[.assets[].name |
+              select($asset == "" or . == $asset) | select(
               if $aot then endswith("-sandstorm-aot.spk") or
                 (startswith("wekan-sandstorm-") and endswith("-aot.spk"))
               else endswith(".spk") and (endswith("-aot.spk") | not) end

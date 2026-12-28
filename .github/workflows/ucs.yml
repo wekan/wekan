@@ -2,6 +2,16 @@ name: UCS App Center
 run-name: UCS ${{ inputs.version || 'latest' }}
 
 on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+    secrets:
+      UNIVENTION_APP_PROVIDER_USER:
+        required: true
+      UNIVENTION_APP_PROVIDER_PASSWORD:
+        required: true
   workflow_dispatch:
     inputs:
       version:
@@ -12,8 +22,7 @@ on:
 permissions:
   contents: read
 
-# This publisher is started separately with workflow_dispatch. Do not race
-# creation of a portal version or overwrite an image built by another attempt.
+# Serialize manual and full releases that create or resume portal drafts.
 concurrency:
   group: wekan-ucs-publish
   cancel-in-progress: false

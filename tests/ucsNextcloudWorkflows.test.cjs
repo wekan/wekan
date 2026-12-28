@@ -7,19 +7,32 @@ const root = path.resolve(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, '.github/workflows', name), 'utf8');
 for (const name of ['ucs', 'nextcloud']) {
   for (const caller of ['release-all.yml', 'release-all-missing.yml']) {
+    if (name === 'ucs' && caller === 'release-all.yml') continue;
     const source = read(caller);
     assert.ok(!source.includes(`\n  ${name}:\n`), `${caller} must not contain ${name}`);
     assert.ok(!source.includes(`uses: ./.github/workflows/${name}.yml`));
   }
   const source = read(`${name}.yml`);
   assert.ok(source.includes('workflow_dispatch:'));
-  assert.ok(!source.includes('workflow_call:'), 'publisher is manual-only');
+  assert.equal(source.includes('workflow_call:'), name === 'ucs');
   assert.ok(source.includes('cancel-in-progress: false'));
   assert.match(source, /timeout-minutes: \d+/);
   assert.ok(!source.includes('git push'), 'backfilling does not downgrade companion branches');
   assert.ok(!source.includes('continue-on-error: true'), 'real failures remain visible');
 }
+const yaml = require('js-yaml');
 const ucs = read('ucs.yml');
+const call = yaml.load(ucs).on.workflow_call;
+const job = yaml.load(read('release-all.yml')).jobs.ucs;
+assert.equal(job.uses, './.github/workflows/ucs.yml');
+assert.deepEqual(job.needs, ['prepare', 'docker']);
+assert.equal(job.if, "${{ !cancelled() && needs.docker.result == 'success' }}");
+assert.equal(job.with.version, '${{ needs.prepare.outputs.version }}');
+assert.deepEqual(call.inputs.version, { required: true, type: 'string' });
+for (const key of ['UNIVENTION_APP_PROVIDER_USER', 'UNIVENTION_APP_PROVIDER_PASSWORD']) {
+  assert.equal(call.secrets[key].required, true);
+  assert.equal(job.secrets[key], '${{ secrets.' + key + ' }}');
+}
 assert.ok(ucs.includes('bash releases/fetch.sh'));
 assert.ok(ucs.includes('ucs-release.py upload'));
 assert.ok(ucs.includes('UCS_SOURCE_APP') && ucs.includes('UCS_TARGET_UCS'));
@@ -79,4 +92,4 @@ for (const file of ['ucsRelease.test.py', 'nextcloudRelease.test.py']) {
   assert.equal(result.status, 0, result.stdout + result.stderr);
   process.stdout.write(result.stderr);
 }
-console.log('UCS and Nextcloud manual workflow checks passed');
+console.log('UCS and Nextcloud workflow checks passed');
