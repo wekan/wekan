@@ -28,6 +28,17 @@ on:
         type: boolean
         default: false
   workflow_call:
+    secrets:
+      APPLE_CERTIFICATE_BASE64:
+        required: false
+      APPLE_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+      APPLE_ID:
+        required: false
+      APPLE_APP_SPECIFIC_PASSWORD:
+        required: false
     inputs:
       tag:
         type: string
@@ -173,8 +184,21 @@ jobs:
           docker run --rm -v "$PWD:/work" -w /work -e ZIP -e BUN -e OUT -e VERSION -e TARGET \
             alpine:3.23 sh -ec 'apk add --no-cache bash coreutils libstdc++ libgcc && bash releases/single-file/bun/build-and-check.sh'
 
+      - name: Sign and notarize the macOS release file
+        id: signed
+        if: matrix.platform == 'darwin' && steps.native.outcome == 'success'
+        shell: bash
+        env:
+          OUT: ${{ steps.fetch.outputs.out }}
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: bash .github/scripts/sign-mac.sh single "$OUT"
+
       - name: Attach the tested Bun single file and checksum
-        if: ${{ always() && inputs.publish && (steps.native.outcome == 'success' || steps.musl.outcome == 'success') }}
+        if: ${{ always() && inputs.publish && (steps.native.outcome == 'success' || steps.musl.outcome == 'success') && (matrix.platform != 'darwin' || steps.signed.outcome == 'success') }}
         env:
           GH_TOKEN: ${{ github.token }}
           OUT: ${{ steps.fetch.outputs.out }}
@@ -187,7 +211,7 @@ jobs:
           bash releases/github-release-upload.sh "$GITHUB_REPOSITORY" "$TAG" "$OUT" "$OUT.sha256sum"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always() && (steps.native.outcome == 'success' || steps.musl.outcome == 'success')
+        if: always() && (steps.native.outcome == 'success' || steps.musl.outcome == 'success') && (matrix.platform != 'darwin' || steps.signed.outcome == 'success')
         with:
           name: bun-single-file-${{ matrix.target }}
           path: |

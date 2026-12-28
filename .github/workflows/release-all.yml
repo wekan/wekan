@@ -1352,6 +1352,12 @@ jobs:
     needs: [prepare, release]
     if: ${{ !cancelled() && needs.release.result == 'success' }}
     uses: ./.github/workflows/bun.yml
+    secrets:
+      APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
     permissions:
       contents: write
       actions: read
@@ -1433,6 +1439,12 @@ jobs:
     needs: [prepare, release, build-amd64, build-arm64, build-win64, build-win-arm64, build-win32, build-mac-arm64, build-mac-x64, build-extra-arches, bsd, android]
     if: ${{ !cancelled() && needs.release.result == 'success' }}
     uses: ./.github/workflows/single-file.yml
+    secrets:
+      APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
     permissions:
       contents: write
     with:
@@ -1447,6 +1459,12 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.bun.outputs.chains) }}
     uses: ./.github/workflows/bunaot.yml
+    secrets:
+      APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
     permissions:
       contents: write
       actions: read
@@ -1462,6 +1480,12 @@ jobs:
     needs: [prepare, release, build-mac-arm64, build-mac-x64]
     if: ${{ !cancelled() && needs.release.result == 'success' }}
     uses: ./.github/workflows/mac.yml
+    secrets:
+      APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
     permissions:
       contents: write
     with:
@@ -2849,6 +2873,18 @@ jobs:
           done
           echo "OK: $zip is $((bytes/1024/1024)) MiB and contains bundle/main.js and bundle/node."
 
+      - name: Sign and notarize the macOS release file
+        id: signed
+        if: steps.preflight.outputs.skip != 'true'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: bash .github/scripts/sign-mac.sh zip "wekan-${VERSION}-mac-arm64.zip"
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.preflight.outputs.skip != 'true'
         with:
@@ -2866,7 +2902,7 @@ jobs:
           retention-days: 1
 
       - name: Attach mac-arm64 bundle to the GitHub Release
-        if: ${{ always() && steps.zip.outcome == 'success' && steps.preflight.outputs.skip != 'true' }}
+        if: ${{ always() && steps.zip.outcome == 'success' && steps.signed.outcome == 'success' && steps.preflight.outputs.skip != 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # No repo checkout in this job, so set GH_REPO so `gh` knows the target
@@ -3124,6 +3160,18 @@ jobs:
           done
           echo "OK: $zip is $((bytes/1024/1024)) MiB and contains bundle/main.js and bundle/node."
 
+      - name: Sign and notarize the macOS release file
+        id: signed
+        if: steps.preflight.outputs.skip != 'true'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: bash .github/scripts/sign-mac.sh zip "wekan-${VERSION}-mac-x64.zip"
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.preflight.outputs.skip != 'true'
         with:
@@ -3141,7 +3189,7 @@ jobs:
           retention-days: 1
 
       - name: Attach mac-x64 bundle to the GitHub Release
-        if: ${{ always() && steps.zip.outcome == 'success' && steps.preflight.outputs.skip != 'true' }}
+        if: ${{ always() && steps.zip.outcome == 'success' && steps.signed.outcome == 'success' && steps.preflight.outputs.skip != 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}

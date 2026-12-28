@@ -2,8 +2,8 @@
 # Wrap a native macOS release bundle in a drag-install disk image.
 set -euo pipefail
 
-if [ "$#" -ne 4 ]; then
-  echo "Usage: $0 BUNDLE_DIR VERSION arm64|amd64 OUTPUT_DIR" >&2
+if [ "$#" -ne 5 ] || [[ "$5" != prepare && "$5" != finish ]]; then
+  echo "Usage: $0 BUNDLE_DIR VERSION arm64|amd64 OUTPUT_DIR prepare|finish" >&2
   exit 2
 fi
 . "$(dirname "${BASH_SOURCE[0]}")/../tools-env.sh"
@@ -87,54 +87,56 @@ cleanup() {
 }
 trap cleanup EXIT
 app="$scratch/layout/WeKan.app"
-mkdir -p "$scratch/layout" "$scratch/platypus"
-fetch="$(dirname "$0")/../fetch.sh"
+# Finish running downloaded build tools before the signing key is imported.
+if [ "$5" = prepare ]; then
+  mkdir -p "$scratch/layout" "$scratch/platypus"
+  fetch="$(dirname "$0")/../fetch.sh"
 
-platypus_version=5.5.0
-platypus_archive="$scratch/platypus.zip"
-bash "$fetch" -o "$platypus_archive" \
-  "https://github.com/sveinbjornt/Platypus/releases/download/v$platypus_version/platypus$platypus_version.zip"
-echo "2fad132e717e6543b41e5e7aeb357e8846baf8c9f3b3cb2919dc0f5eec3de415  $platypus_archive" | shasum -a 256 -c -
-ditto -x -k "$platypus_archive" "$scratch/platypus"
-platypus="$scratch/platypus/Platypus.app/Contents/Resources"
-base64 -D -i "$platypus/ScriptExec.b64" -o "$scratch/ScriptExec"
-lipo -thin "$machine" "$scratch/ScriptExec" -output "$scratch/WeKanLauncher"
-chmod +x "$scratch/WeKanLauncher"
-sips -s format icns "$(dirname "$0")/../../public/android-chrome-512x512.png" \
-  --out "$scratch/WeKan.icns" >/dev/null
-"$platypus/platypus_clt" -a WeKan -V "$version" -u WeKan -I org.wekan.wekan \
-  -o 'Text Window' -p /bin/bash -i "$scratch/WeKan.icns" \
-  -e "$scratch/WeKanLauncher" -E "$platypus/MainMenu.nib" \
-  "$(dirname "$0")/app-entry.sh" "$app"
-resources="$app/Contents/Resources"
-ditto "$source_bundle" "$resources/bundle"
-rm -f "$resources/bundle/caddy" "$resources/bundle/Caddy-LICENSE.txt" \
-  "$resources/bundle/run-wekan.cjs" "$resources/bundle/standalone-service.cjs" \
-  "$resources/bundle/standalone-updates.cjs" "$resources/bundle/launcher-release.json"
-cp "$(dirname "$0")/launch-wekan.command" "$resources/"
+  platypus_version=5.5.0
+  platypus_archive="$scratch/platypus.zip"
+  bash "$fetch" -o "$platypus_archive" \
+    "https://github.com/sveinbjornt/Platypus/releases/download/v$platypus_version/platypus$platypus_version.zip"
+  echo "2fad132e717e6543b41e5e7aeb357e8846baf8c9f3b3cb2919dc0f5eec3de415  $platypus_archive" | shasum -a 256 -c -
+  ditto -x -k "$platypus_archive" "$scratch/platypus"
+  platypus="$scratch/platypus/Platypus.app/Contents/Resources"
+  base64 -D -i "$platypus/ScriptExec.b64" -o "$scratch/ScriptExec"
+  lipo -thin "$machine" "$scratch/ScriptExec" -output "$scratch/WeKanLauncher"
+  chmod +x "$scratch/WeKanLauncher"
+  sips -s format icns "$(dirname "$0")/../../public/android-chrome-512x512.png" \
+    --out "$scratch/WeKan.icns" >/dev/null
+  "$platypus/platypus_clt" -a WeKan -V "$version" -u WeKan -I org.wekan.wekan \
+    -o 'Text Window' -p /bin/bash -i "$scratch/WeKan.icns" \
+    -e "$scratch/WeKanLauncher" -E "$platypus/MainMenu.nib" \
+    "$(dirname "$0")/app-entry.sh" "$app"
+  resources="$app/Contents/Resources"
+  ditto "$source_bundle" "$resources/bundle"
+  rm -f "$resources/bundle/caddy" "$resources/bundle/Caddy-LICENSE.txt" \
+    "$resources/bundle/run-wekan.cjs" "$resources/bundle/standalone-service.cjs" \
+    "$resources/bundle/standalone-updates.cjs" "$resources/bundle/launcher-release.json"
+  cp "$(dirname "$0")/launch-wekan.command" "$resources/"
 
-cp "$platypus/License.html" "$resources/Platypus-License.html"
+  cp "$platypus/License.html" "$resources/Platypus-License.html"
 
-ferretdb_version="$("$resources/bundle/ferretdb" --version | awk '$1 == "version:" { print $2 }')"
-FERRET_TAG="$ferretdb_version" VERSION="$version" \
-  bash "$(dirname "$0")/../add-standalone-launcher.sh" "$resources" "mac-$arch"
-chmod +x "$resources/launch-wekan.command" "$resources/bundle/start-wekan.sh"
-for executable in "$app/Contents/MacOS/WeKan" "$resources/caddy"; do
-  test "$(lipo -archs "$executable")" = "$machine"
-  codesign --force --sign - --timestamp=none "$executable"
-done
-plutil -lint "$app/Contents/Info.plist"
+  ferretdb_version="$("$resources/bundle/ferretdb" --version | awk '$1 == "version:" { print $2 }')"
+  FERRET_TAG="$ferretdb_version" VERSION="$version" \
+    bash "$(dirname "$0")/../add-standalone-launcher.sh" "$resources" "mac-$arch"
+  chmod +x "$resources/launch-wekan.command" "$resources/bundle/start-wekan.sh"
+  for executable in "$app/Contents/MacOS/WeKan" "$resources/caddy"; do
+    test "$(lipo -archs "$executable")" = "$machine"
+  done
+  plutil -lint "$app/Contents/Info.plist"
 
-# Ad hoc signing keeps the app structurally valid on Apple Silicon. A public
-# download still needs Developer ID signing and notarization to avoid Gatekeeper.
-codesign --force --sign - --timestamp=none "$app"
-codesign --verify --strict "$app"
+  # The Applications shortcut gives Finder a drop target inside the disk image.
+  ln -s /Applications "$scratch/layout/Applications"
+  # DiskImageMounter opens the volume on current macOS. The Finder layout is
+  # generated without a GUI session or deprecated bless commands.
+  python3 "$(dirname "$0")/dmg-layout.py" "$scratch/layout"
+  test ! -e "$output/layout"
+  mv "$scratch/layout" "$output/layout"
+  exit 0
+fi
 
-# The Applications shortcut gives Finder a drop target inside the disk image.
-ln -s /Applications "$scratch/layout/Applications"
-# DiskImageMounter opens the volume on current macOS. The Finder layout is
-# generated without a GUI session or deprecated bless commands.
-python3 "$(dirname "$0")/dmg-layout.py" "$scratch/layout"
+mv "$output/layout" "$scratch/layout"
 # Creating from a folder mounts under /Volumes, which can be unwritable
 # on a build host. Keep each writable image on its own private mount point.
 # Allow for HFS+ allocation, catalog entries and the journal.
@@ -149,6 +151,5 @@ detach_volume
 mounted=false
 hdiutil convert -quiet "$scratch/writable.dmg" -format UDZO -o "$scratch/$name.dmg"
 hdiutil verify -quiet "$scratch/$name.dmg"
-( cd "$scratch" && shasum -a 256 "$name.dmg" > "$name.dmg.sha256sum" )
-mv -f "$scratch/$name.dmg" "$scratch/$name.dmg.sha256sum" "$output/"
+mv -f "$scratch/$name.dmg" "$output/"
 echo "$output/$name.dmg"

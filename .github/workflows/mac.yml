@@ -4,6 +4,17 @@ name: macOS app
 # Each app carries its own native Node.js, FerretDB, and Meteor server.
 on:
   workflow_call:
+    secrets:
+      APPLE_CERTIFICATE_BASE64:
+        required: false
+      APPLE_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+      APPLE_ID:
+        required: false
+      APPLE_APP_SPECIFIC_PASSWORD:
+        required: false
     inputs:
       tag:
         required: false
@@ -127,7 +138,7 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: Make the drag-install DMG
+      - name: Prepare the drag-install layout
         if: ${{ env.BUILD_THIS == 'true' && steps.bundle.outputs.available == 'true' }}
         env:
           VERSION: ${{ needs.release.outputs.version }}
@@ -146,7 +157,20 @@ jobs:
               exit 1
             }
           fi
-          bash releases/mac/package-app.sh payload/bundle "$VERSION" "$MAC_ARCH" dist
+          bash releases/mac/package-app.sh payload/bundle "$VERSION" "$MAC_ARCH" dist prepare
+
+      - name: Sign and notarize the macOS release file
+        if: ${{ env.BUILD_THIS == 'true' && steps.bundle.outputs.available == 'true' }}
+        shell: bash
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+          MAC_ARCH: ${{ matrix.arch }}
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: bash .github/scripts/sign-mac.sh dmg
 
       - name: Smoke test Node.js, FerretDB and Meteor
         id: smoke

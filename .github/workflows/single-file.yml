@@ -32,6 +32,17 @@ on:
         type: boolean
         default: false
   workflow_call:
+    secrets:
+      APPLE_CERTIFICATE_BASE64:
+        required: false
+      APPLE_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+      APPLE_ID:
+        required: false
+      APPLE_APP_SPECIFIC_PASSWORD:
+        required: false
     inputs:
       tag:
         type: string
@@ -274,6 +285,28 @@ jobs:
           rm -f build.err
           [ "$rc" = 0 ] || exit "$rc"
           ls -la "$out" "$out.sha256sum"
+          echo "out=$out" >> "$GITHUB_OUTPUT"
+
+      # Recovery may be building a tag older than the signing helper.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: startsWith(matrix.target, 'mac-') && steps.build.outputs.out != ''
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          path: .tools/mac-signing
+          sparse-checkout: .github/scripts
+
+      - name: Sign and notarize the macOS release file
+        if: startsWith(matrix.target, 'mac-') && steps.build.outputs.out != ''
+        shell: bash
+        env:
+          OUT: ${{ steps.build.outputs.out }}
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: bash .tools/mac-signing/.github/scripts/sign-mac.sh single "$OUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

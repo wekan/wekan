@@ -20,8 +20,8 @@
 #   Mach-O  strip -x removes the local symbols (901035 of 940771 in node 26 for
 #           darwin-arm64) and keeps the exported ones addons bind to. Stripping
 #           invalidates the code signature, and an arm64 Mac refuses to run an
-#           unsigned binary, so it is re-signed ad hoc - as the .app already is
-#           (releases/mac/package-app.sh).
+#           unsigned binary, so use an ad hoc signature during the build.
+#           .github/scripts/sign-mac.sh signs the final release with Developer ID.
 #   PE      nothing: node.exe has no COFF symbols, and its debug data is a
 #           separate .pdb nodejs.org does not ship.
 #

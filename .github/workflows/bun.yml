@@ -23,6 +23,17 @@ on:
         type: boolean
         default: false
   workflow_call:
+    secrets:
+      APPLE_CERTIFICATE_BASE64:
+        required: false
+      APPLE_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+      APPLE_ID:
+        required: false
+      APPLE_APP_SPECIFIC_PASSWORD:
+        required: false
     outputs:
       chains:
         value: ${{ jobs.plan.outputs.chain_count != '0' && jobs.plan.outputs.chains || '' }}
@@ -278,6 +289,17 @@ jobs:
               sleep $((i * 30))
             done
           run: bash releases/bun/build-target.sh
+      - name: Sign and notarize the macOS release file
+        if: matrix.platform == 'darwin'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: bash .github/scripts/sign-mac.sh zip dist/*.zip
+
       - name: Check finished archive exists
         id: ready
         run: |

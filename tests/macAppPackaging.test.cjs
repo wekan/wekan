@@ -148,3 +148,76 @@ test('Mac smoke test stops the whole app group without an unbounded wait', { ski
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.doesNotMatch(result.stdout, /::error::/, 'negative fixtures must not annotate the real build');
 });
+
+test('all macOS release paths sign before publication, including recovery', () => {
+  const script = read('.github/scripts/sign-mac.sh');
+  const keys = ['APPLE_CERTIFICATE_BASE64', 'APPLE_CERTIFICATE_PASSWORD',
+    'APPLE_ID', 'APPLE_TEAM_ID', 'APPLE_APP_SPECIFIC_PASSWORD'];
+  for (const file of ['release-all', 'release-all-missing', 'bun', 'bunaot', 'bun-single-file', 'single-file', 'mac']) {
+    const source = read('.github/workflows/' + file + '.yml');
+    for (const call of source.matchAll(/uses: \.\/\.github\/workflows\/(?:bun|bunaot|bun-single-file|single-file|mac)\.yml\n([\s\S]*?)    permissions:/g)) {
+      for (const key of keys) assert.ok(call[1].includes('secrets.' + key), file + ' ' + key);
+    }
+    if (file === 'release-all-missing') continue;
+    const steps = source.split('      - ').filter(step => step.includes('scripts/sign-mac.sh'));
+    assert.equal(steps.length, file === 'release-all' ? 2 : 1, file);
+    for (const step of steps) {
+      for (const key of keys) assert.ok(step.includes('secrets.' + key), file + ' ' + key);
+    }
+    if (file === 'release-all') assert.equal(source.match(/steps\.signed\.outcome == 'success'/g).length, 2);
+    if (file === 'bun-single-file') assert.equal(source.match(/steps\.signed\.outcome == 'success'/g).length, 2);
+  }
+  assert.match(script, /sign_tree "\$app\/Contents\/Resources"\s+sign_native "\$app"/);
+  assert.match(script, /--options runtime/);
+  assert.match(script, /--timestamp/);
+  assert.match(script, /notarytool submit[\s\S]*stapler staple[\s\S]*stapler validate[\s\S]*shasum -a 256/);
+  assert.doesNotMatch(read('releases/mac/package-app.sh'), /--sign -/);
+});
+
+test('macOS signing refuses missing credentials and Apple rejection, and hashes signed bytes', {
+  skip: process.platform !== 'darwin',
+}, () => {
+  const fs = require('node:fs');
+  const { spawnSync } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'sign-mac-'));
+  try {
+    const stub = (name, body) => fs.writeFileSync(path.join(dir, name), '#!/bin/bash\nset -eu\n' + body, {mode: 0o755});
+    stub('security', `if [ "$1" = find-identity ]; then
+      echo '1) 0123456789012345678901234567890123456789 "Developer ID Application: Example (TESTTEAM)"'
+    fi`);
+    stub('codesign', `if [ "$1" = --force ]; then
+      echo "$*" >> signed
+      for last in "$@"; do :; done; printf signed >> "$last"
+    fi`);
+    stub('xcrun', `if [ "$2" = submit ]; then
+      printf '{"id":"fixture","status":"%s"}' "$STATUS"
+    fi`);
+    const run = (status, args, cert = 'YWJj') => spawnSync('bash', [path.join(root, '.github/scripts/sign-mac.sh'), ...args], {
+      cwd: dir, encoding: 'utf8', env: {PATH: dir + ':/usr/bin:/bin', APPLE_CERTIFICATE_BASE64: cert,
+        APPLE_CERTIFICATE_PASSWORD: 'fixture', APPLE_ID: 'fixture', APPLE_TEAM_ID: 'TESTTEAM',
+        APPLE_APP_SPECIFIC_PASSWORD: 'fixture', STATUS: status},
+    });
+    fs.writeFileSync(path.join(dir, 'test-single-file'), 'fixture');
+    const single = ['single', 'test-single-file'];
+    assert.notEqual(run('Accepted', single, '').status, 0);
+    assert.notEqual(run('Invalid', single).status, 0);
+    assert.ok(!fs.existsSync(path.join(dir, 'test-single-file.sha256sum')));
+    fs.mkdirSync(path.join(dir, 'bundle'));
+    for (const name of ['node', 'native addon.node']) fs.copyFileSync('/usr/bin/true', path.join(dir, 'bundle', name));
+    fs.writeFileSync(path.join(dir, 'bundle/main.js'), 'fixture');
+    execFileSync('zip', ['-qr', 'bundle.zip', 'bundle'], {cwd: dir});
+    for (const args of [single, ['zip', 'bundle.zip']]) {
+      const result = run('Accepted', args);
+      assert.equal(result.status, 0, result.stderr);
+      execFileSync('shasum', ['-a', '256', '-c', args[1] + '.sha256sum'], {cwd: dir});
+    }
+    const signed = fs.readFileSync(path.join(dir, 'signed'), 'utf8');
+    assert.match(signed, /--entitlements .*jit.plist .*bundle\/node/);
+    assert.match(signed, /bundle\/native addon.node/);
+    assert.doesNotMatch(signed, /main.js/);
+    assert.ok(execFileSync('unzip', ['-p', 'bundle.zip', 'bundle/node'], {cwd: dir}).toString().endsWith('signed'));
+    assert.deepEqual(fs.readdirSync(path.join(dir, '.tools/tmp')), []);
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
