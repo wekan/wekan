@@ -100,10 +100,10 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The **Swedish and Occitan** translations now spell the
-administrator role correctly. The same correction applies to the administrator
-label in the impersonation report. Maintainers can sign macOS packages
-locally without waiting for a hosted runner.
+**In short:** The **Veps** translation now covers account deletion,
+imports and bookmarks. **Swedish and Occitan** now use the correct
+administrator label on boards and in impersonation reports. Maintainers can
+sign macOS packages locally without waiting for a hosted runner.
 
 This release improves packaging:
 
@@ -119,7 +119,16 @@ Tests check team selection, rejection and the final checksum.
 
 This release improves translations:
 
-**Languages updated:** Occitan and Swedish
+**Languages updated:** Occitan, Swedish and Veps
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7d3e64460a">Correct Veps interface labels</a>. Thanks to xet7 !</summary>
+
+Account deletion, bookmarks, import and export actions, and storage
+settings now use Veps terms where the catalog contained Zulu text.
+Tests check the corrected labels and their placeholders.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/d6f0aade73">Correct administrator labels in Swedish and Occitan</a>. Thanks to xet7 !</summary>

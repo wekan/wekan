@@ -7,10 +7,10 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The **Swedish and Occitan** translations now spell the
-administrator role correctly. The same correction applies to the administrator
-label in the impersonation report. Maintainers can sign macOS packages
-locally without waiting for a hosted runner.
+The **Veps** translation now covers account deletion,
+imports and bookmarks. **Swedish and Occitan** now use the correct
+administrator label on boards and in impersonation reports. Maintainers can
+sign macOS packages locally without waiting for a hosted runner.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
