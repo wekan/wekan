@@ -1,9 +1,11 @@
+import { grainBoardSelectors } from '/models/lib/sandstormBoards';
 import { Meteor } from 'meteor/meteor';
 import { Session } from 'meteor/session';
 import { Tracker } from 'meteor/tracker';
 import { TAPi18n } from '/imports/i18n';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 import { ReactiveCache } from '/imports/reactiveCache';
+import { notHelperBoardTitle } from '/models/lib/helperBoards';
 import { decideSandstormAutoOpen } from '/models/lib/sandstormAutoOpen';
 import { cardBoardRedirectTarget } from '/models/lib/cardLinkRedirect';
 import Settings from '/models/settings';
@@ -172,6 +174,10 @@ function startSandstormAutoOpen() {
   const boardsHandle = Meteor.subscribe('boards');
   Tracker.autorun(computation => {
     const userReady = !!Meteor.userId();
+    if (Meteor.sandstormUser?.()?.id === null) {
+      computation.stop();
+      return;
+    }
     const user = userReady ? ReactiveCache.getCurrentUser() : null;
     const savedDefaultId = user && user.getDefaultBoardId && user.getDefaultBoardId();
     const boardsReady = boardsHandle.ready();
@@ -182,7 +188,11 @@ function startSandstormAutoOpen() {
       const boards = ReactiveCache.getBoards({
         archived: false,
         type: 'board',
-        'members.userId': Meteor.userId(),
+        title: notHelperBoardTitle(),
+        $or: [
+          { 'members.userId': Meteor.userId() },
+          ...grainBoardSelectors(isSandstorm, Meteor.userId()),
+        ],
       });
       boardCount = boards.length;
       if (boardCount === 1) onlyBoardId = boards[0]._id;

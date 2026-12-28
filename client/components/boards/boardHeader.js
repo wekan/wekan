@@ -1,3 +1,4 @@
+import { defaultBoardPermission } from '/models/lib/sandstormBoards';
 import { titlesFromComposer } from '/client/components/forms/multilineTitleChoice';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { TAPi18n } from '/imports/i18n';
@@ -549,9 +550,12 @@ Template.boardChangeViewPopup.events({
 });
 
 // Shared setup for all create board popups
-function setupCreateBoardState(tpl) {
+function setupCreateBoardState(tpl, type = 'board') {
   tpl.visibilityMenuIsOpen = new ReactiveVar(false);
-  tpl.visibility = new ReactiveVar('private');
+  const privateOnly = TableVisibilityModeSettings.findOne('tableVisibilityMode-allowPrivateOnly');
+  tpl.visibility = new ReactiveVar(defaultBoardPermission(
+    Meteor.settings?.public?.sandstorm, type, privateOnly?.booleanValue,
+  ));
   tpl.boardId = new ReactiveVar('');
   // #5850: default to creating a regular board; the dedicated
   // createTemplateContainerPopup sets this true in its onRendered.
@@ -699,7 +703,7 @@ Template.createBoardPopup.helpers(createBoardHelpers());
 
 // createTemplateContainerPopup
 Template.createTemplateContainerPopup.onCreated(function () {
-  setupCreateBoardState(this);
+  setupCreateBoardState(this, 'template-container');
 });
 
 Template.createTemplateContainerPopup.onRendered(function () {

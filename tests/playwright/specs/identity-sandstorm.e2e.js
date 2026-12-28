@@ -36,3 +36,63 @@ test.describe('Sandstorm trusted-proxy handshake', () => {
     expect(await result.text()).toBe('Sandstorm login failed');
   });
 });
+
+test('shared grain lists new boards for anonymous and signed-in readers', async ({ browser }) => {
+  test.skip(process.env.WEKAN_TEST_SANDSTORM !== '1', 'Requires isolated --sandstorm runner');
+  const pages = [];
+  const userIds = [];
+  const boardIds = [];
+  async function visit(identity) {
+    const page = await browser.newPage({ extraHTTPHeaders: { 'x-sandstorm-base-path': process.env.WEKAN_BASE_URL } });
+    pages.push(page);
+    await page.route('**/.sandstorm-login', route => route.continue({ headers: {
+      ...route.request().headers(),
+      'x-sandstorm-username': identity || 'Anonymous',
+      'x-sandstorm-permissions': identity === 'grainowner' ? 'participate,configure' : '',
+      ...(identity ? { 'x-sandstorm-user-id': identity, 'x-sandstorm-preferred-handle': identity } : {}),
+    } }));
+    await page.goto(process.env.WEKAN_BASE_URL + '/');
+    await waitForMeteor(page);
+    await expect.poll(() => page.evaluate(() => Meteor.sandstormUser())).toBeTruthy();
+    const id = await page.evaluate(() => Meteor.userId());
+    if (identity) userIds.push(id);
+    else expect(id).toBeNull();
+    return page;
+  }
+  try {
+    const owner = await visit('grainowner');
+    await owner.locator('.js-add-board').click();
+    const form = owner.locator('form').filter({ has: owner.locator('.js-new-board-title') });
+    await form.locator('.js-new-board-title').fill('Shared project');
+    await form.locator('input[type=submit]').click();
+    await expect(owner).toHaveURL(/\/b\/[^/]+\//);
+    const sharedId = new URL(owner.url()).pathname.split('/')[2];
+    boardIds.push(sharedId);
+    expect(db.getBoard(sharedId).permission).toBe('public');
+    const singleReader = await visit('singlereader');
+    await expect(singleReader).toHaveURL(new RegExp('/b/' + sharedId + '/'));
+    await expect(singleReader.locator('.board-canvas')).toBeVisible();
+
+    for (const [title, permission] of [['Second project'], ['Private project', 'private']]) {
+      const id = await owner.evaluate(payload =>
+        Meteor.callAsync('createBoardWithInitialSwimlanes', payload),
+      { title, slug: title.split(' ')[0].toLowerCase(), permission, swimlanes: [{ title: 'Default' }] });
+      boardIds.push(id);
+      expect(db.getBoard(id).permission).toBe(permission || 'public');
+    }
+    for (const identity of [null, 'grainreader']) {
+      const page = await visit(identity);
+      const list = page.locator(identity ? '.js-boards' : '.public-boards');
+      await expect(list).toContainText('Shared project');
+      await expect(list).toContainText('Second project');
+      await expect(list).not.toContainText('Private project');
+      await list.getByText('Shared project', { exact: true }).first().click();
+      await expect(page).toHaveURL(new RegExp('/b/' + boardIds[0] + '/'));
+      await expect(page.locator('.board-canvas')).toBeVisible();
+    }
+    expect(db.getBoard(boardIds[0]).members.map(m => m.userId)).toEqual([userIds[0]]);
+  } finally {
+    for (const page of pages) await page.close();
+    db.cleanup({ boardIds, userIds });
+  }
+});

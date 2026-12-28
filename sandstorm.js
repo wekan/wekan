@@ -14,23 +14,6 @@ const isSandstorm = Meteor.settings?.public?.sandstorm;
 // client code, and before this was imported by the client they never ran in a
 // browser at all.
 
-// In sandstorm we only have one board per sandstorm instance. Since we want to
-// keep most of our code unchanged, we simply hard-code a board `_id` and
-// redirect the user to this particular board.
-const sandstormBoard = {
-  _id: 'sandstorm',
-
-  // XXX Should be shared with the grain instance name.
-  title: 'Wekan',
-  slug: 'libreboard',
-  members: [],
-
-  // Board access security is handled by sandstorm, so in our point of view we
-  // can alway assume that the board is public (unauthorized users won't be able
-  // to access it anyway).
-  permission: 'public',
-};
-
 if (isSandstorm && Meteor.isClient) {
   let rpcCounter = 0;
   const rpcs = {};
@@ -235,29 +218,18 @@ if (isSandstorm && Meteor.isClient) {
     });
   });
 
-  // Sandstorm auto-logs the user in asynchronously via connection.setUserId()
-  // (which bypasses accounts-base's normal login flow, so no Accounts.onLogin
-  // fires). The home route's renderBoardList() runs once and, finding
-  // Meteor.userId() still null, redirects to the sign-in page ('atSignIn') — where
-  // the user is then stranded even though login completes moments later. Reactively
-  // bounce back to the boards list once the Sandstorm login lands.
+  // A completed anonymous handshake has an explicit null identity. A
+  // pending handshake also lacks a Meteor userId, so wait for the bridge.
+  // Leave direct board and card links alone.
   Tracker.autorun(() => {
-    if (Meteor.userId() && FlowRouter.getRouteName() === 'atSignIn') {
+    const route = FlowRouter.getRouteName();
+    const identity = Meteor.sandstormUser?.();
+    if (identity?.id === null && (route === 'home' || route === 'atSignIn')) {
+      FlowRouter.go('public');
+    } else if (Meteor.userId() && route === 'atSignIn') {
       FlowRouter.go('home');
     }
   });
-
-  // Runtime redirection from the home page to the unique board -- since the
-  // home page contains a list of a single board it's not worth to display.
-  //
-  // XXX Hack. The home route is already defined at this point so we need to
-  // add the redirection trigger to the internal route object.
-  //FlowRouter._routesMap.home._triggersEnter.push((context, redirect) => {
-  //  redirect(FlowRouter.path('board', {
-  //    id: sandstormBoard._id,
-  //    slug: sandstormBoard.slug,
-  //  }));
-  //});
 
   // XXX Hack. `Meteor.absoluteUrl` doesn't work in Sandstorm, since every
   // session has a different URL whereas Meteor computes absoluteUrl based on

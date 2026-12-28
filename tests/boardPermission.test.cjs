@@ -75,6 +75,7 @@ const REVIEWED = {
   'models/trelloCreator.js': [1, 'Trello visibility mapping; Trello "org" stays private'],
   'models/lib/trelloCompatApi.js': [1, 'the Trello-compatible API names the level; instance is Trello "org"'],
   'server/lib/schemaUpgradeSteps.js': [1, 'case repair of stored values'],
+  'server/methods/roomView.js': [1, '3D view settings after canReadBoard, instance uses the private side'],
   'server/models/boards.js': [1, '/api/boards_count counts each kind'],
   'server/publications/boards.js': [1, 'the admin report filter lists instance beside it'],
   'server/activityPub.js': [1, '#4198: only a PUBLIC board is a fediverse actor - an instance board is for signed-in members, not for every server on the internet'],

@@ -1,3 +1,4 @@
+import { grainBoardSelectors } from '/models/lib/sandstormBoards';
 import { registerBookmarkWindow, loadPageStars } from '/client/lib/bookmarkWindow';
 import { boardBackgroundStyle } from '/models/lib/boardBackground';
 import { formatDateForDisplay } from '/client/lib/dateDisplay';
@@ -327,6 +328,10 @@ function isDragFromRemainingOrWorkspace(evt) {
   return isDragFromRemaining(evt) || isDragFromWorkspace(evt);
 }
 
+function grainBoards() {
+  return grainBoardSelectors(Meteor.settings?.public?.sandstorm, Meteor.userId());
+}
+
 function menuItemCountOf(type) {
   const currentUser = ReactiveCache.getCurrentUser();
   const starredPublic = starredPublicBoardSelector(currentUser?.profile?.starredBoards);
@@ -343,6 +348,7 @@ function menuItemCountOf(type) {
       { type: { $in: ['board', 'template-container'] } },
       { $or: [
         { 'members.userId': Meteor.userId() },
+        ...grainBoards(),
         ...(starredPublic ? [starredPublic] : []),
       ] },
       { title: notHelperBoardTitle() },
@@ -542,7 +548,7 @@ function boardsForView(tpl) {
   const allBoardsRoutes = ['home', 'allboards', 'allboards-templates',
     'allboards-remaining'];
   if (allBoardsRoutes.includes(FlowRouter.getRouteName())) {
-    membershipOrs.push({ 'members.userId': Meteor.userId() });
+    membershipOrs.push({ 'members.userId': Meteor.userId() }, ...grainBoards());
 
     const currUser = ReactiveCache.getCurrentUser();
 
@@ -1298,7 +1304,7 @@ Template.boardList.helpers({
       $and: [
         { archived: false },
         { type: { $in: ['board', 'template-container'] } },
-        { $or: [{ 'members.userId': Meteor.userId() }] },
+        { $or: [{ 'members.userId': Meteor.userId() }, ...grainBoards()] },
         { title: notHelperBoardTitle() },
       ],
     };
@@ -1421,7 +1427,7 @@ Template.workspaceTree.helpers({
       $and: [
         { archived: false },
         { type: { $in: ['board', 'template-container'] } },
-        { $or: [{ 'members.userId': Meteor.userId() }] },
+        { $or: [{ 'members.userId': Meteor.userId() }, ...grainBoards()] },
         { title: notHelperBoardTitle() },
       ],
     };

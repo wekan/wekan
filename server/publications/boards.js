@@ -1,3 +1,4 @@
+import { grainBoardSelectors } from '/models/lib/sandstormBoards';
 import { normalizeBoardCopyOptions } from '/models/lib/boardCopyOptions';
 import { subtaskDepositChildren } from '/server/lib/subtaskDepositPublication';
 // This is the publication used to display the board list. We publish all the
@@ -143,6 +144,7 @@ publishComposite('boards', function() {
         // retain public discovery and direct-link access.
         includePublic: false,
       });
+      clauses.push(...grainBoardSelectors(Meteor.settings?.public?.sandstorm, userId));
       const selector = {
         archived: false,
         type: 'board',
@@ -453,6 +455,7 @@ Meteor.methods({
       emailDomains: user.emailDomains(),
       includePublic: false,
     });
+    clauses.push(...grainBoardSelectors(Meteor.settings?.public?.sandstorm, userId));
     const starredPublic = starredPublicBoardSelector(user.profile?.starredBoards);
     if (starredPublic) clauses.push(starredPublic);
     const selector = {

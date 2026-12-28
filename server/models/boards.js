@@ -1,3 +1,4 @@
+import { defaultBoardPermission } from '/models/lib/sandstormBoards';
 import ChangeHistory from '/models/changeHistory';
 import { boardLabelSnapshot } from '/server/lib/boardLabelHistory';
 import { sendRevision, checkRevision, writeRevision, revisionSelector, sendRevisionConflict } from '/server/lib/restRevision';
@@ -207,8 +208,8 @@ Meteor.methods({
     const {
       title,
       slug,
-      permission: requestedPermission = 'private',
       type = 'board',
+      permission: requestedPermission = defaultBoardPermission(Meteor.settings?.public?.sandstorm, type),
       migrationVersion = 1,
       swimlanes = [],
       personalTemplateSort,
