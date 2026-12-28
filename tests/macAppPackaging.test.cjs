@@ -221,3 +221,10 @@ test('macOS signing refuses missing credentials and Apple rejection, and hashes 
     fs.rmSync(dir, {recursive: true, force: true});
   }
 });
+
+test('local Mac signing keeps the source and only submits with a profile', {
+  skip: process.platform !== 'darwin',
+}, () => {
+  assert.match(read('build.sh'), /Release\|Sign macOS .*sign-local\.sh\|\|\|sign-mac/);
+  execFileSync('bash', ['tests/macLocalSign.sh'], { cwd: root });
+});

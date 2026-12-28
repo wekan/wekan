@@ -3057,6 +3057,7 @@ choose() {
 # a build artifact and must not be appended by any release entry point.
 RELEASE_SCRIPTS=(	"Release|Release All: audit, commit, push and build with Actions|releases/release-all.sh|||"
 	"Release|Release All Missing: complete newest release and stop duplicate runs|releases/release-all-missing.sh|||"
+	"Release|Sign macOS DMG, bundle ZIP or binary locally|releases/mac/sign-local.sh|||sign-mac"
 	"Release|Release (older local flow), for one version|releases/release.sh|WeKan version, e.g. 10.50||"
 	"Release|Show the version numbers this checkout would release|releases/version.sh|||"
 	"Release|Show the CHANGELOG of the release being prepared|releases/changelog.sh|||"

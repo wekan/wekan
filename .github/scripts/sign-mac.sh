@@ -1,10 +1,20 @@
 #!/bin/bash
-# Called only by macOS release steps. Never publish an ad hoc fallback.
+# CI imports a temporary identity. Only the explicit local entry uses the login keychain.
 set -euo pipefail
-: "${APPLE_CERTIFICATE_BASE64:?Missing signing certificate}" "${APPLE_CERTIFICATE_PASSWORD:?Missing certificate password}"
-: "${APPLE_ID:?Missing Apple ID}" "${APPLE_TEAM_ID:?Missing Team ID}" "${APPLE_APP_SPECIFIC_PASSWORD:?Missing app-specific password}"
-# Keep credentials out of child environments.
-export -n APPLE_CERTIFICATE_BASE64 APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_TEAM_ID APPLE_APP_SPECIFIC_PASSWORD
+if [[ "${1:-}" == --local ]]; then
+  shift
+  local_signing=yes
+  identity="${MAC_SIGN_IDENTITY:?Missing local signing identity}"
+  [[ "$identity" =~ ^[[:xdigit:]]{40}$ ]] || exit 2
+  sign=(codesign --force --sign "$identity" --timestamp)
+else
+  local_signing=no
+  unset LOCAL_OUTPUT LOCAL_BUNDLE
+  : "${APPLE_CERTIFICATE_BASE64:?Missing signing certificate}" "${APPLE_CERTIFICATE_PASSWORD:?Missing certificate password}"
+  : "${APPLE_ID:?Missing Apple ID}" "${APPLE_TEAM_ID:?Missing Team ID}" "${APPLE_APP_SPECIFIC_PASSWORD:?Missing app-specific password}"
+  # Keep credentials out of child environments.
+  export -n APPLE_CERTIFICATE_BASE64 APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_TEAM_ID APPLE_APP_SPECIFIC_PASSWORD
+fi
 mkdir -p .tools/tmp
 export TMPDIR="$PWD/.tools/tmp"
 private="$(mktemp -d "$TMPDIR/mac-sign.XXXXXX")"
@@ -14,17 +24,19 @@ cleanup() {
   rm -rf "$private"
 }
 trap cleanup EXIT
-password="$(openssl rand -hex 32)"
-printf '%s' "$APPLE_CERTIFICATE_BASE64" | base64 -D > "$private/sign.p12"
-security create-keychain -p "$password" "$keychain"
-security unlock-keychain -p "$password" "$keychain"
-security import "$private/sign.p12" -k "$keychain" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
-rm "$private/sign.p12"
-security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
-identity="$(security find-identity -v -p codesigning "$keychain" |
-  awk -v team="($APPLE_TEAM_ID)" '/"Developer ID Application: / && index($0, team) {print $2}')"
-[[ "$identity" =~ ^[[:xdigit:]]{40}$ ]] || { echo "::error::Expected one valid Developer ID Application identity for this team"; exit 1; }
-sign=(codesign --force --keychain "$keychain" --sign "$identity" --timestamp)
+if [[ "$local_signing" == no ]]; then
+  password="$(openssl rand -hex 32)"
+  printf '%s' "$APPLE_CERTIFICATE_BASE64" | base64 -D > "$private/sign.p12"
+  security create-keychain -p "$password" "$keychain"
+  security unlock-keychain -p "$password" "$keychain"
+  security import "$private/sign.p12" -k "$keychain" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+  rm "$private/sign.p12"
+  security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
+  identity="$(security find-identity -v -p codesigning "$keychain" |
+    awk -v team="($APPLE_TEAM_ID)" '/"Developer ID Application: / && index($0, team) {print $2}')"
+  [[ "$identity" =~ ^[[:xdigit:]]{40}$ ]] || { echo "::error::Expected one valid Developer ID Application identity for this team"; exit 1; }
+  sign=(codesign --force --keychain "$keychain" --sign "$identity" --timestamp)
+fi
 jit="$(dirname "$0")/jit.plist"
 
 sign_native() {
@@ -67,13 +79,15 @@ PYTHON
 
 case "$1" in
   dmg)
-    app=dist/layout/WeKan.app
+    output="${LOCAL_OUTPUT:-dist}"
+    app="$output/layout/WeKan.app"
     sign_tree "$app/Contents/Resources"
     sign_native "$app"
     codesign --verify --deep --strict "$app"
-    bash releases/mac/package-app.sh payload/bundle "$VERSION" "$MAC_ARCH" dist finish
-    asset="dist/WeKan-$VERSION-mac-$MAC_ARCH.dmg"
+    bash releases/mac/package-app.sh "${LOCAL_BUNDLE:-payload/bundle}" "$VERSION" "$MAC_ARCH" "$output" finish
+    asset="$output/WeKan-$VERSION-mac-$MAC_ARCH.dmg"
     "${sign[@]}" "$asset"
+    codesign --verify --strict "$asset"
     submission="$asset"
     ;;
   zip)
@@ -94,23 +108,28 @@ case "$1" in
     ;;
   *) exit 2 ;;
 esac
-security delete-keychain "$keychain"
-
-auth=(--apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD")
-result="$private/submission.json"
-rc=0
-xcrun notarytool submit "$submission" "${auth[@]}" --wait --output-format json > "$result" || rc=$?
-id="$(plutil -extract id raw "$result")"
-echo "Apple submission $id"
-if [ "$rc" != 0 ] || [ "$(plutil -extract status raw "$result")" != Accepted ]; then
-  xcrun notarytool log "$id" "${auth[@]}"
-  exit 1
+if [[ "$local_signing" == yes ]]; then
+  auth=(--keychain-profile "${MAC_NOTARY_PROFILE:-}")
+else
+  security delete-keychain "$keychain"
+  auth=(--apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD")
 fi
-# Apple can staple a disk image, but not a ZIP or a raw executable.
-if [ "$1" = dmg ]; then
-  xcrun stapler staple "$asset"
-  xcrun stapler validate "$asset"
-  codesign --verify --strict "$asset"
+if [[ "$local_signing" != yes || -n "${MAC_NOTARY_PROFILE:-}" ]]; then
+  result="$private/submission.json"
+  rc=0
+  xcrun notarytool submit "$submission" "${auth[@]}" --wait --output-format json > "$result" || rc=$?
+  id="$(plutil -extract id raw "$result")"
+  echo "Apple submission $id"
+  if [ "$rc" != 0 ] || [ "$(plutil -extract status raw "$result")" != Accepted ]; then
+    xcrun notarytool log "$id" "${auth[@]}"
+    exit 1
+  fi
+  # Apple can staple a disk image, but not a ZIP or a raw executable.
+  if [ "$1" = dmg ]; then
+    xcrun stapler staple "$asset"
+    xcrun stapler validate "$asset"
+    codesign --verify --strict "$asset"
+  fi
 fi
 name="$(basename "$asset")"
 (cd "$(dirname "$asset")" && shasum -a 256 "$name" > "$name.sha256sum")
