@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.08 2026-12-28 WeKan ® release
 
 **In short:** Members of private boards can now use **Bearer tokens** to
 download CSV, TSV and Excel files with the same permissions as in the

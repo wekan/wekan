@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.08 2026-12-28 WeKan ® release
 
 Members of private boards can now use **Bearer tokens** to
 download CSV, TSV and Excel files with the same permissions as in the
@@ -13,7 +13,7 @@ export menu. New **Sandstorm** boards are visible by default to everyone
 with access to the grain, including anonymous readers. Translated **Website**
 view instructions give the exact list and swimlane names to use.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.08](CHANGELOG-big.md#v1408-2026-12-28-wekan--release)
 
 # v14.07 2026-12-28 WeKan ® release
 
@@ -47,17 +47,3 @@ conversion. The 3D elevator shows the active light and attendance beside
 each occupied room. Empty rooms show only their names.
 
 [All changes in v14.04](CHANGELOG-big.md#v1404-2026-12-27-wekan--release)
-
-# v14.03 2026-12-27 WeKan ® release
-
-Tall avatar photos in 3D rooms now show the mouth above the
-shirt collar. Square photos keep their existing crop. Board admins can
-open public boards in read-only 3D or hide the room. Visitors can choose
-among the views available to them. Distant corridor doors stay visible
-while walking. Occupied rooms show a count above the door in the colour
-members choose on the traffic light. Red keeps newcomers at the door.
-Green and yellow let them enter directly. A sign above the vase tells
-members what public visitors see. File checks can finish large inventories
-and show which reads failed.
-
-[All changes in v14.03](CHANGELOG-big.md#v1403-2026-12-27-wekan--release)
