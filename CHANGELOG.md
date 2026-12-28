@@ -7,10 +7,11 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-New **Sandstorm** boards are visible by default to people
-with access to the grain, including anonymous readers. The **Website**
-view instructions now give the exact list and
-swimlane names to use when choosing which cards and pages appear on the site.
+Members of private boards can now use **Bearer tokens** to
+download CSV, TSV and Excel files with the same permissions as in the
+export menu. New **Sandstorm** boards are visible by default to everyone
+with access to the grain, including anonymous readers. Translated **Website**
+view instructions give the exact list and swimlane names to use.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
