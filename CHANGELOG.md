@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+**macOS** downloads for Apple Silicon and Intel now go through
+Developer ID signing and Apple notarization. Disk images carry the approval
+ticket so Gatekeeper can verify it offline.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.09 2026-12-28 WeKan ® release
 
 Releases now include a standard **Sandstorm** package and an

@@ -98,6 +98,26 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** **macOS** downloads for Apple Silicon and Intel now go through
+Developer ID signing and Apple notarization. Disk images carry the approval
+ticket so Gatekeeper can verify it offline.
+
+This release adds the following new features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5d5a689e8b">Sign and notarize Mac apps, ZIP contents and single-file executables</a>. Thanks to xet7 !</summary>
+
+The release workflows sign native code in Node.js, Bun and Bun AOT bundles
+and submit each distribution to Apple before upload. A rejected file stays
+off the release while independent builds continue. Checksums cover the
+final downloads. Standalone executables rely on Apple's online tickets.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v14.09 2026-12-28 WeKan ® release
 
 **In short:** Releases now include a standard **Sandstorm** package and an
