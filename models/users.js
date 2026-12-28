@@ -1737,8 +1737,6 @@ Users.safeFields = {
   'profile.mobileMode': 1,
   orgs: 1,
   teams: 1,
-  authenticationMethod: 1,
-  lastConnectionDate: 1,
 };
 
 if (Meteor.isClient) {

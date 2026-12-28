@@ -46,6 +46,7 @@ function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
 // response CARRIED, or only takes effect at build time, so there is no attempt to
 // attribute - not merely when nobody has written the key yet.
 const DELIBERATE = {
+  LoginMetadataBleed: 'Ordinary profile lookups never specify fields. Omitting login metadata denies no identifiable request.',
   ImportAvatarBleed: 'Ordinary board exports include pictures for existing members, including on reimport.',
   MarkupBleed: 'Conversion runs locally in the editor and rejects no server request.',
   OidcEmailBleed: 'Ordinary providers may omit verification or supply an unverified email.',

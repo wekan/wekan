@@ -1362,44 +1362,31 @@ publishComposite('board', async function(boardId, isArchived, generation) {
           return await ReactiveCache.getChecklistItems({ cardId: { $in: linkedCardIds } }, {}, true);
         }
       },
-      // Board members/Users
-      {
+      // #6508: Remap User needs the imported marker. Keep the two cursors
+      // disjoint so real members never publish their sign-in provider.
+      ...[false, true].map(imported => ({
         async find(board) {
-          if (board.members) {
-            // Board members. This publication also includes former board members that
-            // aren't members anymore but may have some activities attached to them in
-            // the history.
-            const memberIds = board.members.map(x => x.userId);
-
-            // We omit the current user because the client should already have that data,
-            // and sending it triggers a subtle bug:
-            // https://github.com/wefork/wekan/issues/15
-            return await ReactiveCache.getUsers(
-              {
-                _id: { $in: memberIds.filter(x => x !== thisUserId) },
+          if (!board.members) return null;
+          // Include former members for history, but omit our own profile (#6919).
+          const memberIds = board.members.map(x => x.userId);
+          return ReactiveCache.getUsers(
+            {
+              _id: { $in: memberIds.filter(x => x !== thisUserId) },
+              authenticationMethod: imported ? 'imported' : { $ne: 'imported' },
+            },
+            {
+              fields: {
+                username: 1,
+                'profile.fullname': 1,
+                'profile.avatarUrl': 1,
+                'profile.initials': 1,
+                ...(imported ? { authenticationMethod: 1 } : {}),
               },
-              {
-                fields: {
-                  username: 1,
-                  'profile.fullname': 1,
-                  'profile.avatarUrl': 1,
-                  'profile.initials': 1,
-                  // #6508: needed so the board member popup can offer "Remap User"
-                  // for an imported (placeholder) member. isImportedMember() checks
-                  // authenticationMethod === 'imported'; without this field the board
-                  // members' user docs reach the client without it (user-miniprofile,
-                  // which publishes safeFields incl. authenticationMethod, is only
-                  // subscribed on the import screen), so the action never showed.
-                  // Already in Users.safeFields, so publishing it here is consistent.
-                  authenticationMethod: 1,
-                },
-              },
-              true,
-            );
-          }
-          return null;
-        }
-      }
+            },
+            true,
+          );
+        },
+      })),
     ]
   };
 });
