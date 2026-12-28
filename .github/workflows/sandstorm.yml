@@ -1,6 +1,7 @@
 name: Build Sandstorm .spk
 
-# Manually triggered. Builds ONLY the Sandstorm .spk package (nothing else) and
+# Recovery builds from the requested tag and uploads to that release.
+# When manually triggered, builds ONLY the Sandstorm .spk package (nothing else) and
 # uploads it as wekan-sandstorm-YYYY_MM_DD-HH_MM_SS.spk to the NEWEST WeKan GitHub
 # Release as an attachment, so you can download it, test whether the Sandstorm
 # build works, and see any errors — without running a full release.
@@ -26,6 +27,9 @@ on:
         default: false
       ref:
         type: string
+      release_version:
+        description: Build from this version's tag and attach to that exact release.
+        type: string
     secrets:
       SANDSTORM_KEYRING:
         required: true
@@ -40,6 +44,7 @@ permissions:
   contents: write
 
 env:
+  VERSION: ${{ inputs.release_version }}
   SANDSTORM_AOT: ${{ inputs.aot && '1' || '0' }}
 
 jobs:
@@ -51,7 +56,7 @@ jobs:
         with:
           # Build the dispatched ref so a fix branch can be tested before it is
           # merged to main; defaults to main for a plain `gh workflow run`.
-          ref: ${{ inputs.ref || 'main' }}
+          ref: ${{ inputs.release_version && format('refs/tags/v{0}', inputs.release_version) || inputs.ref || 'main' }}
           persist-credentials: false
 
       - name: Read Node.js version from Dockerfile
@@ -67,6 +72,11 @@ jobs:
           node-version: ${{ steps.runtime.outputs.node-version }}
       - name: Use release npm version
         run: bash releases/use-release-npm.sh
+
+      - name: Enable Sandstorm user namespaces on Ubuntu
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          sudo sysctl -w kernel.unprivileged_userns_clone=1 2>/dev/null || true
 
       - name: Install system dependencies and Meteor
         run: |
@@ -144,9 +154,13 @@ jobs:
         run: |
           set -euo pipefail
           STAMP="$(date +'%Y_%m_%d-%H_%M_%S')"
-          SPK="wekan-sandstorm-${STAMP}.spk"
+          base="wekan-sandstorm-${STAMP}"
+          if [[ -n "$VERSION" ]]; then
+            base="wekan-${VERSION}-sandstorm"
+          fi
+          SPK="${base}.spk"
           if [[ "$SANDSTORM_AOT" == 1 ]]; then
-            SPK="wekan-sandstorm-${STAMP}-aot.spk"
+            SPK="${base}-aot.spk"
           fi
           # The Sandstorm package profile, the linux/x64 trim and a
           # `spk pack` of the trimmed trees (not `meteor-spk pack`, which would
@@ -174,13 +188,18 @@ jobs:
           path: ${{ steps.build.outputs.spk }}
           retention-days: 7
 
-      - name: Upload the .spk to the newest WeKan release
+      - name: Upload the .spk to the selected WeKan release
+        if: ${{ always() && steps.build.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           STEP_BUILD_SPK: ${{ steps.build.outputs.spk }}
         run: |
           set -euo pipefail
+          if [[ -n "$VERSION" ]]; then
+            bash releases/github-release-upload.sh "$GITHUB_REPOSITORY" "v$VERSION" "$STEP_BUILD_SPK"
+            exit 0
+          fi
           TAG="$(gh release list --limit 1 --json tagName --jq '.[0].tagName' 2>/dev/null || true)"
           if [ -z "${TAG:-}" ] || [ "$TAG" = "null" ]; then
             echo "::error::No existing GitHub Release found to attach the .spk to."

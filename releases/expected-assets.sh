@@ -22,7 +22,7 @@
 #   windows    windows.yml
 #   flatpak    Flatpak.yml
 #   sbom       CycloneDX inventory from the tagged npm manifests
-#   sandstorm  the .spk
+#   sandstorm  the standard and Bun AOT packages
 #   snap       the wekan snaps; variant the wekan-ondra
 #              snaps (see the end)
 #
@@ -94,6 +94,10 @@ done
 echo "windows win64 WeKan-${v}-win64.exe sums"
 
 echo "sandstorm sandstorm wekan-${v}-sandstorm.spk nosums"
+# Earlier tags lack both the AOT build and its grain launcher.
+if version_at_least 14.09; then
+    echo "sandstorm aot wekan-${v}-sandstorm-aot.spk nosums"
+fi
 
 if version_at_least 13.31; then
     echo "sbom cyclonedx wekan-${v}-sbom.cdx.json nosums"

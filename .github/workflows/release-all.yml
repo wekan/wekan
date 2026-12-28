@@ -60,9 +60,8 @@ run-name: Release v${{ inputs.new_version }}
 #   - build-sandstorm: built AFTER release, builds the Sandstorm .spk package
 #              (same steps as the standalone sandstorm.yml workflow, which still
 #              exists for testing the .spk build on its own) and attaches
-#              wekan-<version>-sandstorm.spk to the Release. Non-blocking: the
-#              Sandstorm build is the experimental/fragile part of CI, so it
-#              never fails the release
+#              wekan-<version>-sandstorm.spk and wekan-<version>-sandstorm-aot.spk.
+#              Each experimental build runs independently of the other.
 #   - docker:  builds and pushes the multi-arch image (amd64, arm64, ppc64le, s390x,
 #              riscv64) to Docker Hub, Quay.io, GHCR - and on GHCR also under the
 #              variant name wekan-ondra, which is the same image (the variant
@@ -3646,7 +3645,7 @@ jobs:
   # ─── 7c. Build the Sandstorm .spk and attach it to the Release ───────────────
   # Same steps as the standalone sandstorm.yml workflow (kept for building/testing
   # the .spk on its own without a full release); here it builds from the release
-  # tag and attaches wekan-<version>-sandstorm.spk to the GitHub Release.
+  # tag and attaches the standard and Bun AOT packages to that release.
   #
   # EXPERIMENTAL in CI (same caveats as sandstorm.yml):
   #   * Sandstorm needs unprivileged user namespaces; GitHub's Ubuntu runners are VMs
@@ -3660,10 +3659,15 @@ jobs:
     permissions:
       contents: write
     needs: [prepare, release]
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [node, aot]
     continue-on-error: true
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
+      SANDSTORM_AOT: ${{ matrix.runtime == 'aot' && '1' || '0' }}
       NODE_VERSION: ${{ needs.prepare.outputs.node-version }}
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
@@ -3718,13 +3722,21 @@ jobs:
       - name: Install system dependencies and Meteor
         run: |
           bash "$GITHUB_WORKSPACE/releases/apt-install.sh" p7zip-full wget curl libatomic1 build-essential g++ make python3 unzip xz-utils git qemu-user-static
-          if [ ! -f "$HOME/.meteor/meteor" ]; then
+          if [[ "$SANDSTORM_AOT" != 1 && ! -f "$HOME/.meteor/meteor" ]]; then
             # Downloaded, then run: a `curl | sh` cannot be retried, because
             # by the time the download fails sh is already half way through it.
             bash "$GITHUB_WORKSPACE/releases/fetch.sh" -o /tmp/install-meteor.sh https://install.meteor.com/
             sh /tmp/install-meteor.sh
           fi
           echo "$HOME/.meteor" >> "$GITHUB_PATH"
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: matrix.runtime == 'aot'
+        with:
+          bun-version: latest
+      - name: Prepare Meteor ESM and Bun DDP transport
+        if: matrix.runtime == 'aot'
+        run: bash releases/bun/prepare-meteor.sh
 
       - name: Install Sandstorm (dev, unattended)
         # Installed BEFORE assembling the deps: build-deps.sh's [bridge] step copies
@@ -3779,6 +3791,10 @@ jobs:
         env:
           PUPPETEER_SKIP_DOWNLOAD: '1'
         run: |
+          if [[ "$SANDSTORM_AOT" == 1 ]]; then
+            meteor npm ci --include=dev --include=optional
+            exit 0
+          fi
           (meteor update --npm 2>/dev/null || true) && bash releases/npm-retry.sh npm ci
 
       - name: Build the Sandstorm .spk
@@ -3790,6 +3806,9 @@ jobs:
           # Version-named (not timestamped like sandstorm.yml): the release re-runs
           # idempotently with --clobber replacing the same asset.
           SPK="wekan-${VERSION}-sandstorm.spk"
+          if [[ "$SANDSTORM_AOT" == 1 ]]; then
+            SPK="wekan-${VERSION}-sandstorm-aot.spk"
+          fi
 
           # WHERE THE GIGABYTE IS. Sandstorm refuses an app over 1 GiB
           # uncompressed across .meteor-spk/deps and .meteor-spk/bundle, and
@@ -3882,8 +3901,8 @@ jobs:
             cancelled) mark='CANCELLED' ;;
             *)         mark="${JOB_STATUS}" ;;
           esac
-          echo "$mark build-sandstorm"
-          echo "$mark build-sandstorm" >> "$GITHUB_STEP_SUMMARY"
+          echo "$mark build-sandstorm (AOT=$SANDSTORM_AOT)"
+          echo "$mark build-sandstorm (AOT=$SANDSTORM_AOT)" >> "$GITHUB_STEP_SUMMARY"
           if [ "${JOB_STATUS}" = "failure" ]; then
             echo "::error::build-sandstorm FAILED. The ::error:: line in this job's log, above, says which step and why."
           fi

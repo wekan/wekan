@@ -129,7 +129,8 @@ jobs:
           # Timestamped names sort chronologically within each variant.
           ASSET="$(gh release view --repo "$GITHUB_REPOSITORY" "$TAG" --json assets |
             jq -r --argjson aot "$AOT" '[.assets[].name | select(
-              if $aot then startswith("wekan-sandstorm-") and endswith("-aot.spk")
+              if $aot then endswith("-sandstorm-aot.spk") or
+                (startswith("wekan-sandstorm-") and endswith("-aot.spk"))
               else endswith(".spk") and (endswith("-aot.spk") | not) end
             )] | sort | last // empty')"
           if [[ -z "$ASSET" ]]; then

@@ -36,8 +36,7 @@ run-name: Release all missing ${{ inputs.version || '(newest release)' }}
 #
 # The asset planner alone cannot rebuild amd64 itself (that is the Meteor build), nor arm64, win64
 # and mac-arm64 (each needs its own kind of runner and its own steps), nor
-# the original WeKan Snaps or the Sandstorm .spk. When one of those is missing it says so and names
-# release-all.yml, rather than pretending.
+# the original WeKan Snaps. It rebuilds each missing Sandstorm package from the release tag.
 #
 # The repack is releases/repack-bundle-for-arch.sh - the SAME script
 # release-all.yml's build-extra-arches runs, so a bundle added to a release
@@ -151,6 +150,7 @@ jobs:
       windows: ${{ steps.plan.outputs.windows }}
       variant: ${{ steps.plan.outputs.variant }}
       snap: ${{ steps.plan.outputs.snap }}
+      sandstorm: ${{ steps.plan.outputs.sandstorm }}
       manual: ${{ steps.plan.outputs.manual }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -207,7 +207,7 @@ jobs:
 
           total="$(wc -l < missing.txt | tr -d ' ')"
 
-          for kind in extra appimage android bsd musl mac flatpak windows bun variant snap sbom; do
+          for kind in extra appimage android bsd musl mac flatpak windows bun sandstorm variant snap sbom; do
             sels="$(awk -v k="$kind" '$1 == k { print $2 }' missing.txt)"
             if [ "$kind" = variant ]; then
               ready=""
@@ -242,7 +242,7 @@ jobs:
           done
 
           # The ones this workflow cannot make. Named, not silently skipped.
-          manual="$(awk '$1 == "meteor" || $1 == "repack" || $1 == "snap" || $1 == "sandstorm" { printf "%s/%s ", $1, $2 }' missing.txt)"
+          manual="$(awk '$1 == "meteor" || $1 == "repack" || $1 == "snap" { printf "%s/%s ", $1, $2 }' missing.txt)"
           echo "manual=${manual% }" >> "$GITHUB_OUTPUT"
 
           {
@@ -281,6 +281,22 @@ jobs:
           STEP_PLAN_MANUAL: ${{ steps.plan.outputs.manual }}
         run: |
           echo "::warning::v${STEP_PLAN_VERSION} still lacks ${STEP_PLAN_MANUAL} after recovery, which this workflow cannot build; the rest is built anyway. Inspect the matching full-release run; older unnamed runs need their failed jobs retried manually."
+
+  sandstorm:
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.sandstorm != '[]' }}
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.plan.outputs.sandstorm) }}
+    uses: ./.github/workflows/sandstorm.yml
+    with:
+      release_version: ${{ needs.plan.outputs.version }}
+      aot: ${{ matrix.package == 'aot' }}
+    secrets:
+      SANDSTORM_KEYRING: ${{ secrets.SANDSTORM_KEYRING }}
 
   # Recover the inventory separately, even when the binary jobs cannot run.
   sbom:
@@ -784,7 +800,7 @@ jobs:
   done:
     timeout-minutes: 15
     name: what is still missing
-    needs: [plan, sbom, extra-arches, appimage, android, bsd, musl, mac, flatpak, windows-exe, charts, single-file, bun, bunaot, variants, snap-store]
+    needs: [plan, sandstorm, sbom, extra-arches, appimage, android, bsd, musl, mac, flatpak, windows-exe, charts, single-file, bun, bunaot, variants, snap-store]
     if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
@@ -827,7 +843,7 @@ jobs:
             if [ "$missing_target" = true ]; then
               still="$still $kind/$selector"
               case "$kind" in
-                meteor|repack|snap|sandstorm) full_release="$full_release $kind/$selector" ;;
+                meteor|repack|snap) full_release="$full_release $kind/$selector" ;;
                 *) recovery="$recovery $kind/$selector" ;;
               esac
             fi
