@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.09 2026-12-28 WeKan ® release
 
 Releases now include a standard **Sandstorm** package and an
 experimental **Bun AOT** package. Release recovery can rebuild either package
 independently. Separate App Market workflows keep the two variants apart.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.09](CHANGELOG-big.md#v1409-2026-12-28-wekan--release)
 
 # v14.08 2026-12-28 WeKan ® release
 
@@ -47,11 +47,3 @@ Converting HTML to Markdown now keeps bold, italic and
 span text on the same line as the surrounding words.
 
 [All changes in v14.05](CHANGELOG-big.md#v1405-2026-12-27-wekan--release)
-
-# v14.04 2026-12-27 WeKan ® release
-
-Incomplete HTML no longer stalls the editor during Markdown
-conversion. The 3D elevator shows the active light and attendance beside
-each occupied room. Empty rooms show only their names.
-
-[All changes in v14.04](CHANGELOG-big.md#v1404-2026-12-27-wekan--release)
