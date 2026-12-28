@@ -177,6 +177,19 @@ function test(name, fn) { tests.push([name, fn]); }
     assert.equal(W.markdownHtml('<b>x</b>'), '<p>&lt;b&gt;x&lt;/b&gt;</p>\n', 'raw HTML in Markdown is escaped on the way out');
   });
 
+  test('Website help preserves the exact list and swimlane names recognized by the board', () => {
+    const key = 'help-board-view-website-how-it-works-description';
+    const tokens = value => (value.match(/__[^_]+__|%(?:\d+\$)?[a-zA-Z]/g) || []).sort();
+    const source = require('../imports/i18n/data/en.i18n.json')[key];
+    for (const locale of ['ba', 'gv', 'kw', 'lt', 'lv', 'mk', 'nb', 'nl', 'nl-NL', 'oc',
+      'sv', 'tt', 'uk', 'uk-UA', 've-CC', 've-PP', 'vl-SS', 'yi']) {
+      const help = require('../imports/i18n/data/' + locale + '.i18n.json')[key];
+      assert.notEqual(help, source, locale);
+      assert.deepEqual(tokens(help), tokens(source), locale);
+      assert.ok(help.includes('Published') && help.includes('Pages'), locale);
+    }
+  });
+
   test('Board View / Website: Published only, Pages as the menu with subpages, posts newest first', () => {
     const site = V.websiteOf({
       lists: [{ _id: 'pub', title: 'Published', sort: 0 }, { _id: 'dr', title: 'Draft', sort: 1 }],
