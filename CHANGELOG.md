@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.10 2026-12-28 WeKan ® release
 
 Shared profiles no longer reveal how other users sign in or
 when they last connected. **macOS** downloads for Apple Silicon and Intel
@@ -14,7 +14,7 @@ carry the approval ticket so Gatekeeper can verify it offline.
 **Recurring cards and checklist resets** keep their scheduled hour,
 including after an upgrade.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.10](CHANGELOG-big.md#v1410-2026-12-28-wekan--release)
 
 # v14.09 2026-12-28 WeKan ® release
 
@@ -51,10 +51,3 @@ native name. Experimental Bun AOT builds now compile the WeKan application,
 Meteor packages and their npm entry points.
 
 [All changes in v14.06](CHANGELOG-big.md#v1406-2026-12-28-wekan--release)
-
-# v14.05 2026-12-27 WeKan ® release
-
-Converting HTML to Markdown now keeps bold, italic and
-span text on the same line as the surrounding words.
-
-[All changes in v14.05](CHANGELOG-big.md#v1405-2026-12-27-wekan--release)
