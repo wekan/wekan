@@ -7,10 +7,12 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-**macOS** downloads for Apple Silicon and Intel now go through
-Developer ID signing and Apple notarization. Disk images carry the approval
-ticket so Gatekeeper can verify it offline. **Recurring cards and checklist
-resets** keep their scheduled hour, including after an upgrade.
+Shared profiles no longer reveal how other users sign in or
+when they last connected. **macOS** downloads for Apple Silicon and Intel
+now go through Developer ID signing and Apple notarization. Disk images
+carry the approval ticket so Gatekeeper can verify it offline.
+**Recurring cards and checklist resets** keep their scheduled hour,
+including after an upgrade.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

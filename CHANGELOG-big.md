@@ -100,12 +100,25 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** **macOS** downloads for Apple Silicon and Intel now go through
-Developer ID signing and Apple notarization. Disk images carry the approval
-ticket so Gatekeeper can verify it offline. **Recurring cards and checklist
-resets** keep their scheduled hour, including after an upgrade.
+**In short:** Shared profiles no longer reveal how other users sign in or
+when they last connected. **macOS** downloads for Apple Silicon and Intel
+now go through Developer ID signing and Apple notarization. Disk images
+carry the approval ticket so Gatekeeper can verify it offline.
+**Recurring cards and checklist resets** keep their scheduled hour,
+including after an upgrade.
 
-This release adds the following new features:
+This release fixes the following CRITICAL SECURITY ISSUE of [LoginMetadataBleed](https://wekan.fi/hall-of-fame/loginmetadatableed/):
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e3dcd66f68">Keep login metadata out of shared profiles</a>. Thanks to ch-ammar-abid and xet7 !</summary>
+
+Profile previews exposed the sign-in method and last connection time of
+other users. Board members now see the imported marker only for placeholder
+accounts, so Remap User still works without exposing real sign-in methods.
+
+</details>
+
+and adds the following new features:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/5d5a689e8b">Sign and notarize Mac apps, ZIP contents and single-file executables</a>. Thanks to xet7 !</summary>
