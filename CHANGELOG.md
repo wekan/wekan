@@ -9,6 +9,7 @@ make changes there.
 
 The **Yiddish** Board View menu and related help now use the same
 Yiddish name. The translation checker accepts the standalone **3D** label.
+The build menus put Git commands under **1** and release shortcuts under **6**.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

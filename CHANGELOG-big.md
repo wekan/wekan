@@ -102,8 +102,19 @@ Which databases WeKan supports
 
 **In short:** The **Yiddish** Board View menu and related help now use the same
 Yiddish name. The translation checker accepts the standalone **3D** label.
+The build menus put Git commands under **1** and release shortcuts under **6**.
 
-This release improves translations:
+This release improves the build menus:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/61cb0d7759">Put Git and release shortcuts first in build menus 1 and 6</a>. Thanks to xet7 !</summary>
+
+On Unix and Windows, choose 1 then 1 for git pull or 1 then 2 for git push.
+Choose 6 then 1 for Release All or 6 then 2 for Release All Missing.
+
+</details>
+
+and improves translations:
 
 **Languages updated:** Yiddish
 
