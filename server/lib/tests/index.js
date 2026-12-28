@@ -25,6 +25,7 @@ import './dependencies.metadata.tests';
 import './dependencies.openapi.tests';
 import './cards.dependencies.move.tests';
 import './jiraCreator.dependencies.tests';
+import './trelloCreator.tests';
 import './attachmentActivity.tests';
 import './comments.permissions.tests';
 import './announcementDismiss.tests';

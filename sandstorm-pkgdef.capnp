@@ -22,10 +22,10 @@ const pkgdef :Spk.PackageDefinition = (
     appTitle = (defaultText = "Wekan"),
     # The name of the app as it is displayed to the user.
 
-    appVersion = 1405,
+    appVersion = 1406,
     # Increment this for every release.
 
-    appMarketingVersion = (defaultText = "14.05~2026-12-27"),
+    appMarketingVersion = (defaultText = "14.06~2026-12-28"),
     # Human-readable presentation of the app version.
 
     minUpgradableAppVersion = 0,
