@@ -14,13 +14,18 @@ else
   bun="$bundle_dir/bun"
 fi
 test -s "$bun"
-driver=$(node releases/bun/aot-entry.mjs "$bundle_dir")
+inputs=$(node releases/bun/aot-entry.mjs "$bundle_dir")
+driver=${inputs%%$'\n'*}
 
 (
-  cd "$bundle_dir"
-  trap 'rm -f programs/server/bunaot-entry.mjs' EXIT
-  "./$(basename "$bun")" build --compile --aot --aot-allow-code-from-disk \
-    ./programs/server/bunaot-entry.mjs --outfile ./bunaot
+  cd "$bundle_dir/programs/server"
+  trap 'rm -f bunaot-entry.mjs' EXIT
+  # The first argument is the bootstrap. Bun embeds the remaining entry
+  # points under the same virtual root, preserving Meteor's load order.
+  files=()
+  while IFS= read -r file; do files+=("./$file"); done <<< "${inputs#*$'\n'}"
+  "../../$(basename "$bun")" build --compile --aot --aot-allow-code-from-disk \
+    ./bunaot-entry.mjs "${files[@]}" --outfile ../../bunaot
 )
 
 if [[ "$TARGET" != windows-* ]]; then
@@ -32,13 +37,19 @@ cp releases/bun/start-wekan-bunaot.cmd "$bundle_dir/"
 cp releases/bun/README-bunaot.md "$bundle_dir/"
 chmod +x "$bundle_dir/start-wekan-bunaot.sh"
 
-# Prove the compiled executable can boot without the driver's disk entry.
-# Restore it for the ordinary Bun launcher before packaging, even on failure.
+# A dynamic disk import must fail the smoke gate. Restore all JIT files
+# before packaging, including when a later rename or the smoke test fails.
 (
-  driver="$bundle_dir/$driver"
-  test ! -e "$driver.hidden"
-  mv "$driver" "$driver.hidden"
-  trap 'mv "$driver.hidden" "$driver"' EXIT
+  restore() {
+    for file in "$@"; do mv "$file.hidden" "$file"; done
+  }
+  hidden=()
+  for file in "$bundle_dir/$driver" "$bundle_dir/programs/server/packages" "$bundle_dir/programs/server/app"; do
+    test ! -e "$file.hidden"
+    mv "$file" "$file.hidden"
+    hidden+=("$file")
+    trap 'restore "${hidden[@]}"' EXIT
+  done
   if [[ -n "${BUN_SMOKE_MONGO_URL:-}" ]]; then
     node releases/bun/wait-mongo.mjs "$BUN_SMOKE_MONGO_URL" 60
     node releases/bun/live-smoke.mjs "$bundle_dir" --aot

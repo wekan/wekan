@@ -7,6 +7,9 @@ const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 const workflow = read('.github/workflows/bunaot.yml');
+const shared = read('.github/workflows/bun.yml');
+const index = shared.indexOf('node ../build-tools/releases/bun/aot-inputs.mjs ../esm-output/bundle');
+assert(index > shared.indexOf('meteor build ../esm-output') && index < shared.indexOf('tar -cf - -C ../esm-output bundle'));
 const planner = read('releases/bun/assets.py');
 const builder = read('releases/bun/build-aot-target.sh');
 const local = read('releases/bun/build-aot-local.sh');
@@ -71,7 +74,24 @@ try {
   fs.writeFileSync(path.join(server, modules, 'mongodb/package.json'), '{"main":"lib/client.js"}');
   fs.writeFileSync(path.join(server, driver), 'module.exports = {};');
   const loader = path.join(server, 'esm-loader.mjs');
-  const source = 'function meteorNpmRequire(name, error) { return "other"; }';
+  // Test against the actual pinned ESM loader, so a change to its hooks fails CI.
+  const source = read('releases/bun/meteor-3.6.patch')
+    .split('+++ b/tools/static-assets/server/esm-loader.mjs\n')[1].split('\ndiff --git')[0]
+    .split('\n').slice(1).map(line => line.slice(1)).join('\n');
+  for (const dir of ['packages', 'app', 'npm/node_modules/example', modules + '/example']) {
+    fs.mkdirSync(path.join(server, dir), { recursive: true });
+  }
+  for (const dir of ['npm/node_modules', modules]) {
+    fs.writeFileSync(path.join(server, dir, 'example/sub.js'), 'module.exports = 42;');
+  }
+  fs.writeFileSync(path.join(server, 'packages/npm-mongo.js'), [
+    'Npm.require("mongodb");',
+    'Npm.require("example/sub");',
+    'Npm.require("node:fs");',
+    'Npm.require("missing-optional");',
+  ].join('\n'));
+  fs.writeFileSync(path.join(server, 'app/app.js'),
+    'Mongo = Package.mongo.Mongo;\n// node_modules/example/sub.js  //\n//\nmodule.useNode();');
   fs.writeFileSync(loader, source);
   const generate = () => spawnSync(process.execPath, ['releases/bun/aot-entry.mjs', tmp],
     { cwd: root, encoding: 'utf8' });
@@ -79,17 +99,38 @@ try {
   fs.writeFileSync(manifest, '{"load":[]}');
   assert.match(generate().stderr, /Missing npm-mongo/);
   fs.writeFileSync(manifest, JSON.stringify({
-    load: [{ path: 'packages/npm-mongo.js', node_modules: modules }],
+    load: [{ path: 'packages/npm-mongo.js', node_modules: modules },
+      { path: 'app/app.js', node_modules: { 'npm/node_modules': { local: false } } }],
   }));
   const result = generate();
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, 'programs/server/' + driver);
+  assert.deepEqual(result.stdout.split('\n'), ['programs/server/' + driver, 'packages/npm-mongo.js', 'app/app.js']);
   const generated = path.join(server, 'bunaot-entry.mjs');
   const entry = fs.readFileSync(generated, 'utf8');
   assert(entry.includes('require("./' + driver + '")'));
   assert(entry.includes("getCallerPackagePath() === 'packages/npm-mongo.js'"));
   assert.equal(fs.readFileSync(loader, 'utf8'), source);
+  assert(entry.includes('require("./npm/node_modules/example/sub.js")'));
+  assert(entry.includes('require("./' + modules + '/example/sub.js")'));
+  assert(entry.includes("await import('./' + item.path)"));
+  assert(entry.includes('for (const key of ["Mongo"])'));
+  assert(!entry.includes('missing-optional'));
   fs.unlinkSync(generated);
+  const generateInputs = () => spawnSync(process.execPath, ['releases/bun/aot-inputs.mjs', tmp],
+    { cwd: root, encoding: 'utf8' });
+  assert.equal(generateInputs().status, 0);
+  const inputs = path.join(server, 'aot-inputs.json');
+  assert.deepEqual(JSON.parse(fs.readFileSync(inputs)).requests['app/app.js'], ['/node_modules/example/sub.js']);
+  assert.equal(generate().status, 0);
+  assert.equal(fs.readFileSync(generated, 'utf8'), entry);
+  fs.unlinkSync(generated);
+  const saved = fs.readFileSync(manifest);
+  fs.writeFileSync(manifest, '{"load":[{"path":"../outside.js"}]}');
+  assert.match(generateInputs().stderr, /Unexpected Meteor load path/);
+  fs.writeFileSync(manifest, saved);
+  fs.writeFileSync(inputs, '{"requests":{},"globals":[]}');
+  assert.match(generate().stderr, /Stale AOT inputs/);
+  fs.unlinkSync(inputs);
   fs.writeFileSync(loader, source + source);
   assert.match(generate().stderr, /Unexpected Meteor ESM resolver/);
   assert(!fs.existsSync(generated));
@@ -98,9 +139,12 @@ try {
     // A non-compiled driver can reach database selection too. Reject it and
     // restore both the driver and the original loader after a failed smoke.
     fs.writeFileSync(loader, source);
-    fs.writeFileSync(path.join(tmp, 'bun'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(tmp, 'bun'), `#!/bin/sh
+test "$5" = ./bunaot-entry.mjs && test "$6" = ./packages/npm-mongo.js && test "$7" = ./app/app.js
+`, { mode: 0o755 });
     fs.writeFileSync(path.join(tmp, 'bunaot'), `#!/bin/sh
 test ! -e "programs/server/${driver}" || exit 1
+test ! -e programs/server/packages && test ! -e programs/server/app || exit 1
 echo MongoServerSelectionError
 `, { mode: 0o755 });
     const build = spawnSync('bash', ['releases/bun/build-aot-target.sh'], {
@@ -111,6 +155,8 @@ echo MongoServerSelectionError
     assert.notEqual(build.status, 0);
     assert.match(build.stderr, /MongoServerSelectionError/);
     assert(fs.existsSync(path.join(server, driver)));
+    assert(fs.existsSync(path.join(server, 'app/app.js')));
+    assert(fs.existsSync(path.join(server, 'packages/npm-mongo.js')));
     assert(!fs.existsSync(generated));
     assert(!fs.existsSync(path.join(tmp, '.bunaot-smoke-ok')));
   }
