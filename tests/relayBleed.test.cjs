@@ -100,9 +100,20 @@ test('the background and avatar credential retries go only to Trello', async () 
   }
   for (const [url, expected] of [['https://avatars.example/a.png', []], ['https://api.trello.com/1/members/m/avatar.png', ['api.trello.com']]]) {
     const { context, requests } = harness({ respond: () => ({ ok: false, status: 403 }) });
-    await context.inlineMemberAvatars({ members: [{ id: 'm', avatarUrl: url }] }, { m: 'wekan-user' }, KEY, TOKEN);
+    await context.inlineMemberAvatars({ members: [{ id: 'm', avatarUrl: url }] }, { m: 'wekan-user' }, KEY, TOKEN, 'wekan-user');
     assert.deepEqual(credentialHosts(requests), expected, url);
   }
+});
+
+test('Trello mappings can only fill the authenticated importer’s own empty avatar', async () => {
+  const { context, requests } = harness();
+  const board = { members: [{ id: 'm', avatarUrl: 'https://avatars.example/m.png' }] };
+  const mapping = { m: 'alice' };
+  for (const actor of [undefined, 'bob']) {
+    assert.equal(await context.inlineMemberAvatars(board, mapping, KEY, TOKEN, actor), 0);
+  }
+  assert.equal(requests.length, 0);
+  assert.equal(await context.inlineMemberAvatars(board, mapping, KEY, TOKEN, 'alice'), 1);
 });
 
 test('on Sandstorm no download leaves the grain, so no credential can either (negative)', async () => {
@@ -120,7 +131,7 @@ test('on Sandstorm no download leaves the grain, so no credential can either (ne
     });
   }
   await context.inlineBoardBackground({ prefs: { backgroundImage: 'https://trello.com/b/bg.jpg' } }, KEY, TOKEN);
-  assert.equal(await context.inlineMemberAvatars({ members: [{ id: 'm', avatarUrl: 'https://api.trello.com/1/members/m/avatar.png' }] }, { m: 'u' }, KEY, TOKEN), 0);
+  assert.equal(await context.inlineMemberAvatars({ members: [{ id: 'm', avatarUrl: 'https://api.trello.com/1/members/m/avatar.png' }] }, { m: 'u' }, KEY, TOKEN, 'u'), 0);
   assert.deepEqual(requests, []);
 });
 

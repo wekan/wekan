@@ -491,6 +491,31 @@ test('imports with losses record one Recovery row; a complete import records non
   }
 });
 
+test('WeKan JSON import preserves an existing account avatar', async ({ boardPage: page, board, user }) => {
+  const response = await exportRequest(page, `/api/boards/${board.boardId}/export`, user);
+  expect(response.status()).toBe(200);
+  const exported = await response.json();
+  const other = db.seedUser();
+  const avatarUrl = '/cdn/storage/avatars/original';
+  let boardId;
+  try {
+    db.updateOne('users', { _id: other.id }, { $set: { 'profile.avatarUrl': avatarUrl } });
+    exported.title += ` avatars ${db.uniqueSuffix()}`;
+    exported.users = [...(exported.users || []), {
+      _id: other.id, username: other.username,
+      profile: { avatarFile: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=' },
+    }];
+    await navigateInApp(page, '/import/wekan');
+    await page.locator('#import-textarea').fill(JSON.stringify(exported));
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    boardId = page.url().match(/\/b\/([^/]+)/)[1];
+    expect(db.findOne('users', { _id: other.id }).profile.avatarUrl).toBe(avatarUrl);
+  } finally {
+    db.cleanup({ boardIds: boardId ? [boardId] : [], userIds: [other.id] });
+  }
+});
+
 test('WeKan JSON import keeps each card creation date (#1992)', async ({ boardPage: page, board, user }) => {
   const card = db.findOne('cards', { boardId: board.boardId });
   const createdAt = new Date('2020-01-02T03:04:05Z');

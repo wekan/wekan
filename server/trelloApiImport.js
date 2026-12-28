@@ -401,11 +401,11 @@ export async function inlineBoardBackground(board, key, token) {
   }
 }
 
-// Download Trello member avatars and store them for the mapped WeKan users that
-// have no avatar yet (existing avatars are never overwritten). `membersMapping`
+// Only the importer can opt into filling their own missing avatar.
+// A member mapping grants no rights over other profiles. `membersMapping`
 // maps a Trello member id to a WeKan user id. Best-effort: a failed download
 // never aborts the import.
-export async function inlineMemberAvatars(board, membersMapping, key, token) {
+export async function inlineMemberAvatars(board, membersMapping, key, token, importerId) {
   // Images live on other hosts than the granted API; a grain cannot reach them.
   if (isSandstormServer()) return 0;
   // Admin Panel / Features / Security: skip importing Trello member avatars when
@@ -418,7 +418,7 @@ export async function inlineMemberAvatars(board, membersMapping, key, token) {
   let count = 0;
   for (const member of board.members || []) {
     const wekanUserId = mapping[member.id];
-    if (!wekanUserId || !member.avatarUrl) continue;
+    if (!importerId || wekanUserId !== importerId || !member.avatarUrl) continue;
     try {
       const user = await Users.findOneAsync(wekanUserId, {
         fields: { 'profile.avatarUrl': 1 },

@@ -1423,47 +1423,50 @@ export class WekanCreator {
     } catch (e) { /* avatar restore unavailable; users still imported */ }
 
     for (const u of users) {
-      if (!u || !u._id) continue;
+      if (typeof u?._id !== 'string' || !u._id) continue;
       // #6506: a member the map-members step mapped to an EXISTING WeKan user is
       // already in this.members (id -> real user id); keep that and do NOT create a
       // placeholder or overwrite it with the identity mapping below.
       if (this.members[u._id]) continue;
       const profile = u.profile || {};
-      let existing = await ReactiveCache.getUser(u._id);
-      if (!existing) {
-        const username = await this._uniquePlaceholderUsername(u.username || `imported-${u._id}`);
-        try {
-          // .direct bypasses the after.insert hooks (Sandstorm identity sync, the
-          // disableRegistration/invitation-code gate) that would otherwise reject or
-          // mis-handle a non-account placeholder.
-          await Users.direct.insertAsync({
-            _id: u._id,
-            username,
-            profile: {
-              fullname: profile.fullname || '',
-              initials: profile.initials || '',
-            },
-            authenticationMethod: 'imported',
-            loginDisabled: true,
-            isActive: false,
-            importedFromBoardId: board._id || null,
-            importedAt: new Date(),
-            createdAt: new Date(),
-            services: {},
-          });
-        } catch (e) {
-          // _id/username race: another concurrent insert won — carry on and use it.
-          if (process.env.DEBUG === 'true') console.warn('placeholder user insert:', u._id, e && e.message);
-        }
+      // Reuse existing identities for board references only. A lookup miss
+      // does not grant permission to write an avatar if another insert wins.
+      this.members[u._id] = u._id;
+      if (await ReactiveCache.getUser(u._id)) continue;
+
+      let placeholderId;
+      const username = await this._uniquePlaceholderUsername(u.username || `imported-${u._id}`);
+      try {
+        // .direct bypasses the after.insert hooks (Sandstorm identity sync, the
+        // disableRegistration/invitation-code gate) that would otherwise reject or
+        // mis-handle a non-account placeholder.
+        placeholderId = await Users.direct.insertAsync({
+          _id: u._id,
+          username,
+          profile: {
+            fullname: profile.fullname || '',
+            initials: profile.initials || '',
+          },
+          authenticationMethod: 'imported',
+          loginDisabled: true,
+          isActive: false,
+          importedFromBoardId: board._id || null,
+          importedAt: new Date(),
+          createdAt: new Date(),
+          services: {},
+        });
+      } catch (e) {
+        if (process.env.DEBUG === 'true') console.warn('placeholder user insert:', u._id, e && e.message);
+        continue;
       }
 
       // Restore the original avatar file (base64) into files/avatars and set a local
       // profile.avatarUrl, so the original member's picture shows and is exportable
       // again — works on Sandstorm too (writes a local file, no fetch).
-      if (localizeAvatarFromBuffer && profile.avatarFile) {
+      if (placeholderId === u._id && localizeAvatarFromBuffer && profile.avatarFile) {
         try {
           const buffer = Buffer.from(profile.avatarFile, 'base64');
-          await localizeAvatarFromBuffer(u._id, buffer, {
+          await localizeAvatarFromBuffer(placeholderId, buffer, {
             type: profile.avatarFileType || 'image/png',
             name: profile.avatarFileName || `${u._id}.png`,
           });
@@ -1471,9 +1474,6 @@ export class WekanCreator {
           if (process.env.DEBUG === 'true') console.warn('placeholder avatar restore:', u._id, e && e.message);
         }
       }
-
-      // Identity mapping: keep the original member (do NOT remap to the importer).
-      this.members[u._id] = u._id;
     }
   }
 
