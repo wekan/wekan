@@ -9,6 +9,11 @@ const read = code => JSON.parse(fs.readFileSync(path.join(root, `imports/i18n/da
 const en = read('en');
 const lt = read('lt');
 const yi = read('yi');
+for (const key of ['board-view', 'boardChangeViewPopup-title', 'shop-show-on-public-note',
+  'help-board-view-3d-what-it-is-description', 'help-board-view-3d-how-it-works-description']) {
+  assert.ok(yi[key].includes('ברעט־אָנבליק'), key);
+  assert.doesNotMatch(yi[key], /\bView\b/u);
+}
 const tags = value => [...value.matchAll(/<\/?[A-Za-z][^>]*>/g)].map(([tag]) => tag).sort();
 for (const [code, locale] of [['lt', lt], ['yi', yi]]) {
   // Include pending keys; the historical shared br/lt/yi gate is narrower.

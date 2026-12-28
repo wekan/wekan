@@ -1154,6 +1154,7 @@ const reviewedSourceTerms = new Set((readJson(
 // placeholders that a translator can or should change. Keep this exact: a
 // sentence containing an application placeholder is still translatable.
 const isInvariantSource = value => {
+  if (value === '3D') return true;
   if (!/\p{Letter}/u.test(value)) return true;
   const withoutPlaceholders = value.replace(/__[a-zA-Z0-9_-]+__/g, '');
   if (!/\p{Letter}/u.test(withoutPlaceholders)) return true;
