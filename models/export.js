@@ -656,10 +656,7 @@ if (Meteor.isServer) {
         sendJsonResult(res, { code: error.statusCode || 403, data: { error: (error && error.reason) || 'Forbidden' } });
         return;
       }
-      user = await ReactiveCache.getUser({
-        _id: req.userId,
-        isAdmin: true,
-      });
+      user = await ReactiveCache.getUser({ _id: req.userId });
     }
 
     const exporter = new Exporter(boardId, undefined, exportOptions);
