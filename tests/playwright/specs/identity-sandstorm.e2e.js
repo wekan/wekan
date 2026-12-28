@@ -91,6 +91,29 @@ test('shared grain lists new boards for anonymous and signed-in readers', async 
       await expect(page.locator('.board-canvas')).toBeVisible();
     }
     expect(db.getBoard(boardIds[0]).members.map(m => m.userId)).toEqual([userIds[0]]);
+
+    // Visiting doesn't grant membership. Add the signed-in visitor first,
+    // then use their right-sidebar avatar to promote them on this board.
+    await expect(singleReader.locator('.board-header-controls .js-change-visibility')).toHaveCount(0);
+    const members = owner.locator('.board-sidebar [data-fold="members"]');
+    if (!await members.isVisible()) await owner.locator('.js-toggle-page-sidebar').first().click();
+    await expect(members).toBeVisible();
+    if (await members.getAttribute('aria-expanded') === 'false') await members.click();
+    const avatar = owner.locator('.board-sidebar .js-member[title*="singlereader"]');
+    await expect(avatar).toHaveCount(0);
+    await owner.locator('.js-manage-board-members').click();
+    await owner.locator('.js-search-member-input').pressSequentially('singlereader');
+    await owner.locator('.js-select-member').filter({ hasText: 'singlereader' }).click();
+    await avatar.click();
+    await owner.locator('.js-change-role').click();
+    await owner.locator('.js-set-admin').click();
+    await expect.poll(() => db.getBoard(sharedId).members.find(m => m.userId === userIds[1])?.isAdmin).toBe(true);
+    await singleReader.reload();
+    await singleReader.locator('.board-header-controls .js-change-visibility').click();
+    await singleReader.locator('.js-select-visibility .fa-lock').click();
+    await expect.poll(() => db.getBoard(sharedId).permission).toBe('private');
+    expect(db.findOne('users', { _id: userIds[1] }).isAdmin).toBeFalsy();
+    expect(db.getBoard(boardIds[1]).members.map(m => m.userId)).toEqual([userIds[0]]);
   } finally {
     for (const page of pages) await page.close();
     db.cleanup({ boardIds, userIds });
