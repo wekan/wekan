@@ -32,9 +32,9 @@ function fixture({ board, disabled = false, lookupError } = {}) {
           handler = fn;
         } } } };
         case '/server/apiMiddleware': return { safeRoute: fn => fn };
-        case '/server/authentication': return { Authentication: { async checkUserId() {
+        case '/server/authentication': return { Authentication: { checkLoggedIn() {
           calls.push('authenticate');
-          throw Object.assign(new Error('Unauthorized'), { statusCode: 403 });
+          throw Object.assign(new Error('Unauthorized'), { statusCode: 401 });
         } } };
         case '/models/lib/importExportSecurity': return { async refuseDisabledExport(res) {
           if (!disabled) return false;
@@ -90,7 +90,7 @@ for (const query of [{}, { fields: 'description' }]) {
 test('an existing private board still requires authentication', async () => {
   const f = fixture({ board: { isPublic: () => false } });
   const res = await f.get();
-  assert.equal(res.statusCode, 403);
+  assert.equal(res.statusCode, 401);
   assert.equal(res.body, 'Unauthorized');
   assert.deepEqual(f.calls, [['board', 'board'], 'authenticate']);
 });
