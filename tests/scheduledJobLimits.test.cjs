@@ -190,6 +190,39 @@ test('startup registers recurrence, skips an oversized board and produces only n
   assert.deepEqual(f.errors, []);
 });
 
+test('daily jobs keep their hour: a run counts from its scheduled time, not from the clock', async () => {
+  const first = new Date('2027-01-04T09:00:00Z');
+  const nextDay = new Date('2027-01-05T09:00:00Z');
+
+  const cards = await recurrence();
+  const recur = cards.jobs['wekan-card-recurrence'];
+  await recur(first);
+  assert.equal(cards.source.lastRecurrenceAt.getTime(), first.getTime());
+  await recur(new Date('2027-01-05T08:00:00Z'));
+  assert.equal(cards.inserts.length, 1);
+  await recur(nextDay);
+  assert.equal(cards.inserts.length, 2);
+
+  const checklist = { _id: 'list', resetInterval: 'daily', createdAt: new Date(0) };
+  const resets = [];
+  const { jobs } = load('checklistResetSchedule', {
+    ...await import('../models/lib/checklistResetSchedule.js'),
+    ChecklistItems: { updateAsync: async () => 1 },
+    Checklists: {
+      find: () => ({ fetchAsync: async () => [{ ...checklist }] }),
+      updateAsync: async (id, update) => {
+        Object.assign(checklist, update.$set);
+        resets.push(checklist.lastResetAt.getTime());
+      },
+    },
+  });
+  const reset = jobs['wekan-checklist-auto-reset'];
+  await reset(first);
+  await reset(new Date('2027-01-05T08:00:00Z'));
+  await reset(nextDay);
+  assert.deepEqual(resets, [first.getTime(), nextDay.getTime()]);
+});
+
 test('a failed insert releases the source for retry', async () => {
   const f = await recurrence();
   f.Cards.insertAsync = async () => { throw new Error('insertion failed'); };

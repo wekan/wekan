@@ -99,8 +99,11 @@ Meteor.startup(() => {
       schedule(parser) {
         return parser.text('every 1 hour');
       },
-      job() {
-        return scanCardRecurrenceSchedule(new Date());
+      // The scheduled time, not the clock: each run starts late by a different
+      // number of milliseconds, so one interval could look a moment too short
+      // and the card waited for the next hour.
+      job(intendedAt = new Date()) {
+        return scanCardRecurrenceSchedule(intendedAt);
       },
     });
   } catch (e) {
