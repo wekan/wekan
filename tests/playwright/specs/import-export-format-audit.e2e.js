@@ -1179,6 +1179,50 @@ test('Trello ZIP uses the importer for source people when chosen', async ({ logg
   }
 });
 
+test('Trello rejects malformed lists before creating a board and still imports valid ZIP entries', async ({ loggedInPage: page, user }) => {
+  const JSZip = require('jszip');
+  const english = require('../../../imports/i18n/data/en.i18n.json');
+  const suffix = db.uniqueSuffix();
+  const valid = {
+    name: 'Valid Trello ' + suffix, prefs: { background: 'blue', permissionLevel: 'private' },
+    lists: [{ id: 'list', name: 'Ready', closed: 'false', pos: '8' }], cards: [],
+  };
+  const invalid = { ...valid, name: 'Invalid Trello ' + suffix, lists: [...valid.lists, null] };
+  const boards = () => db.find('boards', { title: { $in: [valid.name, invalid.name] } }, { title: 1 });
+  try {
+    await navigateInApp(page, '/import/trello');
+    await page.locator('#import-textarea').fill(JSON.stringify(invalid));
+    const response = page.waitForResponse('**/import-trello');
+    await page.locator('.js-import-without-mapping').click();
+    expect((await response).status()).toBe(400);
+    await expect(page.locator('.import-page .warning')).toHaveText(english['error-json-schema']);
+    expect(boards()).toHaveLength(0);
+
+    const rest = await page.request.post('/api/boards/import/trello', {
+      headers: { Authorization: `Bearer ${user.token}` }, data: { board: invalid },
+    });
+    expect(rest.status()).toBe(400);
+    expect(await rest.json()).toEqual({ error: 'error-json-schema' });
+    expect(boards()).toHaveLength(0);
+
+    const zip = new JSZip();
+    zip.file('invalid.json', JSON.stringify(invalid));
+    zip.file('valid.json', JSON.stringify(valid));
+    const result = await page.request.post('/import-trello', {
+      headers: { 'Content-Type': 'application/zip' },
+      data: await zip.generateAsync({ type: 'nodebuffer' }),
+    });
+    expect(result.status()).toBe(200);
+    const { boardIds, errors } = await result.json();
+    expect(errors).toEqual([{ board: invalid.name, error: 'error-json-schema' }]);
+    expect(boardIds).toHaveLength(1);
+    expect(boards()).toEqual([{ _id: boardIds[0], title: valid.name }]);
+    expect(db.find('lists', { boardId: boardIds[0] })).toMatchObject([{ title: 'Ready', archived: false, sort: 8 }]);
+  } finally {
+    db.cleanup({ boardIds: boards().map(board => board._id) });
+  }
+});
+
 test('Trello ZIP imports multiple boards without mixing same-named attachments', async ({ loggedInPage: page, user }) => {
   const JSZip = require('jszip');
   const zip = new JSZip();
