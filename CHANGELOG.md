@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.06 2026-12-28 WeKan ® release
 
 The Kanban application loads smaller language files. Website
 translations now live in wekan.fi, which still receives shared labels
@@ -13,7 +13,7 @@ from WeKan. You can also choose the website and search language by its
 native name. Experimental Bun AOT builds now compile the WeKan application,
 Meteor packages and their npm entry points.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.06](CHANGELOG-big.md#v1406-2026-12-28-wekan--release)
 
 # v14.05 2026-12-27 WeKan ® release
 
@@ -51,11 +51,3 @@ field and its values on other boards. Editing the shared definition or
 its dropdown options requires write access on every linked board.
 
 [All changes in v14.02](CHANGELOG-big.md#v1402-2026-12-27-wekan--release)
-
-# v14.01 2026-12-27 WeKan ® release
-
-Site administrators can review all duplicate card numbers,
-restore confirmed repairs from private backups and assign administrators
-to boards and templates that need one.
-
-[All changes in v14.01](CHANGELOG-big.md#v1401-2026-12-27-wekan--release)

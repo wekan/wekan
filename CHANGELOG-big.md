@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.06 2026-12-28 WeKan ® release
 
 **In short:** The Kanban application loads smaller language files. Website
 translations now live in wekan.fi, which still receives shared labels
