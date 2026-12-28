@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.07 2026-12-28 WeKan ® release
 
 The **Yiddish** Board View menu and related help now use the same
 Yiddish name. The translation checker accepts the standalone **3D** label.
 The build menus put Git commands under **1** and release shortcuts under **6**.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.07](CHANGELOG-big.md#v1407-2026-12-28-wekan--release)
 
 # v14.06 2026-12-28 WeKan ® release
 
@@ -51,11 +51,3 @@ members what public visitors see. File checks can finish large inventories
 and show which reads failed.
 
 [All changes in v14.03](CHANGELOG-big.md#v1403-2026-12-27-wekan--release)
-
-# v14.02 2026-12-27 WeKan ® release
-
-Removing a shared custom field from one board keeps the
-field and its values on other boards. Editing the shared definition or
-its dropdown options requires write access on every linked board.
-
-[All changes in v14.02](CHANGELOG-big.md#v1402-2026-12-27-wekan--release)

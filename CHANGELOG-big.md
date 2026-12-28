@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.07 2026-12-28 WeKan ® release
 
 **In short:** The **Yiddish** Board View menu and related help now use the same
 Yiddish name. The translation checker accepts the standalone **3D** label.
