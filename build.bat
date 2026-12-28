@@ -96,7 +96,7 @@ echo Note: Logs use .tools\log\<operation>\YYYY-MM-DD_HH-MM-SS\.
 :menu
 echo.
 echo ==================== WeKan ( Windows ) ====================
-echo   1^) Setup            ^(install dependencies, build^)
+echo   1^) Setup            ^(git pull / git push, install dependencies, build^)
 echo   2^) Dev server       ^(meteor run variants^)
 echo   3^) Dev server nobuild ^(source loader + bundled MongoDB^)
 echo   4^) Tests            ^(mocha, playwright, e2e, ...^)
@@ -124,18 +124,18 @@ REM ===========================================================================
 :menu_setup
 echo.
 echo -- Setup --   ^(0 = Back^)
-echo   1^) Install dependencies
-echo   2^) Build WeKan release bundle
-echo   3^) Build WeKan development bundle
-echo   4^) git pull ^(fetch, fast-forward or rebase, repoint moved CHANGELOG links^)
-echo   5^) git push ^(check the CHANGELOG links, push, pull-and-retry once if rejected^)
+echo   1^) git pull ^(fetch, fast-forward or merge, check CHANGELOG links^)
+echo   2^) git push ^(check the CHANGELOG links, push, pull-and-retry once if rejected^)
+echo   3^) Install dependencies
+echo   4^) Build WeKan release bundle
+echo   5^) Build WeKan development bundle
 set "choice="
 set /p "choice=Choose: "
-if "%choice%"=="1" goto install
-if "%choice%"=="2" goto build
-if "%choice%"=="3" goto builddev
-if "%choice%"=="4" goto gitpull
-if "%choice%"=="5" goto gitpush
+if "%choice%"=="1" goto gitpull
+if "%choice%"=="2" goto gitpush
+if "%choice%"=="3" goto install
+if "%choice%"=="4" goto build
+if "%choice%"=="5" goto builddev
 if "%choice%"=="0" goto menu
 goto menu_setup
 
@@ -255,26 +255,30 @@ REM  releases/ and not to BOTH menus.
 :menu_releases
 echo.
 echo -- Releases --   ^(0 = Back^)
-echo   1^) Release ^(22 entries^)
-echo   2^) Snap ^(11 entries^)
-echo   3^) Bundles ^(10 entries^)
-echo   4^) Docker images ^(5 entries^)
-echo   5^) Sandstorm ^(5 entries^)
-echo   6^) Translations ^(9 entries^)
-echo   7^) Bun ^(1 entry^)
-echo   8^) Git and repo ^(10 entries^)
-echo   9^) Server and VM ^(4 entries^)
+echo   1^) Release All
+echo   2^) Release All Missing
+echo   3^) Release tools
+echo   4^) Snap ^(11 entries^)
+echo   5^) Bundles ^(10 entries^)
+echo   6^) Docker images ^(5 entries^)
+echo   7^) Sandstorm ^(5 entries^)
+echo   8^) Translations ^(9 entries^)
+echo   9^) Bun ^(1 entry^)
+echo   10^) Git and repo ^(10 entries^)
+echo   11^) Server and VM ^(4 entries^)
 set "choice="
 set /p "choice=Choose: "
-if "%choice%"=="1" goto rel_release
-if "%choice%"=="2" goto rel_snap
-if "%choice%"=="3" goto rel_bundles
-if "%choice%"=="4" goto rel_dockerimages
-if "%choice%"=="5" goto rel_sandstorm
-if "%choice%"=="6" goto rel_translations
-if "%choice%"=="7" goto rel_bun
-if "%choice%"=="8" goto rel_gitandrepo
-if "%choice%"=="9" goto rel_serverandvm
+if "%choice%"=="1" goto rel_release_dispatch
+if "%choice%"=="2" goto rel_release_dispatch
+if "%choice%"=="3" goto rel_release
+if "%choice%"=="4" goto rel_snap
+if "%choice%"=="5" goto rel_bundles
+if "%choice%"=="6" goto rel_dockerimages
+if "%choice%"=="7" goto rel_sandstorm
+if "%choice%"=="8" goto rel_translations
+if "%choice%"=="9" goto rel_bun
+if "%choice%"=="10" goto rel_gitandrepo
+if "%choice%"=="11" goto rel_serverandvm
 if "%choice%"=="0" goto menu
 goto menu_releases
 
@@ -312,6 +316,7 @@ echo   25^) Rebuild the Helm index.yaml from the chart packages
 echo   26^) Stop all WeKan builds in GitHub Actions
 set "choice="
 set /p "choice=Choose: "
+:rel_release_dispatch
 if "%choice%"=="1" call :rel_run "releases/release-all.sh" ""
 if "%choice%"=="2" call :rel_run "releases/release-all-missing.sh" ""
 if "%choice%"=="3" call :rel_run "releases/release.sh" "WeKan version, e.g. 10.50"

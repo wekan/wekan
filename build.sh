@@ -3162,7 +3162,11 @@ releases_menu() {
 	done
 	echo; echo "== Releases: pick a group =="
 	local group="" c
-	select c in "${groups[@]}" "Back"; do
+	select c in "Release All" "Release All Missing" "${groups[@]}" "Back"; do
+		case "$c" in
+			"Release All") cli_run release-all; exit $? ;;
+			"Release All Missing") cli_run release-all-missing; exit $? ;;
+		esac
 		[ "$c" = "Back" ] && return 1
 		for g in "${groups[@]}"; do [ "$g" = "$c" ] && group="$g"; done
 		[ -n "$group" ] && break
@@ -3346,11 +3350,11 @@ while [ -z "$opt" ]; do
 		case $cat in
 			"Setup")
 				choose "Setup" \
+					"git pull|git pull: fetch, fast-forward or merge onto origin, repoint the CHANGELOG commit links the rebase moved, and preserve unresolved conflict state" \
+					"git push|git push: check the CHANGELOG commit links resolve before publishing them, push this branch to origin, and pull-then-retry once if origin moved meanwhile" \
 					"Install dependencies|Install WeKan dependencies" \
 					"Build WeKan release bundle|Build WeKan release bundle" \
-					"Build WeKan development bundle|Build WeKan development bundle" \
-					"git pull|git pull: fetch, fast-forward or merge onto origin, repoint the CHANGELOG commit links the rebase moved, and preserve unresolved conflict state" \
-					"git push|git push: check the CHANGELOG commit links resolve before publishing them, push this branch to origin, and pull-then-retry once if origin moved meanwhile" ;;
+					"Build WeKan development bundle|Build WeKan development bundle" ;;
 			"Dev server"|"Dev server nobuild")
 				choose "$cat" \
 					"localhost:3000|Run Meteor for dev on http://localhost:3000" \

@@ -430,7 +430,7 @@ test('every script in releases/ is reachable from BOTH menus', () => {
   // (Android/Termux, FreeBSD VM, musl container, Windows/macOS runners): these
   // take the target from the job's environment and have nothing to build on a
   // developer's machine. start-wekan.sh ships inside the finished bundle.
-  for (const helper of ['aot-entry.mjs', 'aot-smoke.mjs', 'build-aot-target.sh', 'build-target.sh',
+  for (const helper of ['aot-entry.mjs', 'aot-inputs.mjs', 'aot-smoke.mjs', 'build-aot-target.sh', 'build-target.sh',
     'check-native.mjs', 'live-smoke.mjs',
     'native-check-verdict.mjs', 'prepare-meteor.sh', 'rebuild.mjs', 'run-native-check.mjs',
     'smoke.mjs', 'wait-mongo.mjs', 'windows-mongo-probe.mjs']) {
@@ -524,7 +524,7 @@ test('the Releases menu is the same list, in the same order, in both scripts', (
   // at all, so offering them there would be a menu entry that can only fail.
   // A `!`-prefixed entry is a build.sh FUNCTION, not a script in releases/, so
   // there is nothing for the .bat to `call :rel_run`. Windows implements those
-  // natively instead - `git pull` and `git push` are entries 3 and 4 of its main
+  // natively instead - `git pull` and `git push` are entries 1 and 2 of its Setup
   // menu, going to :gitpull and :gitpush - and the assertion below checks that
   // it really does, rather than letting a function entry silently drop out of
   // one menu. Comparing them as scripts is what made this guard fail the moment
@@ -999,6 +999,21 @@ test('the trace dev server, Docker image tag, rspack and build diagnostics match
     assert.ok(sh.includes(v), `build.sh ${v}`);
     assert.ok(bat.includes(v), `build.bat ${v}`);
   }
+});
+
+test('menus 1 and 6 start with Git and release actions on both platforms', () => {
+  assert.match(sh, /select cat in "Setup" "[^"]+" "[^"]+" "[^"]+" "[^"]+" "Releases"/);
+  assert.match(sh, /choose "Setup"\s*\\\s*"git pull\|[^"]+"\s*\\\s*"git push\|/);
+  assert.ok(sh.includes('select c in "Release All" "Release All Missing"'));
+  for (const [number, label, command] of [[1, 'Release All', 'release-all'], [2, 'Release All Missing', 'release-all-missing']]) {
+    assert.ok(sh.includes(`"${label}") cli_run ${command};`));
+    assert.ok(bat.includes(`if "%choice%"=="${number}" goto rel_release_dispatch`));
+    assert.ok(bat.includes(`if "%choice%"=="${number}" call :rel_run "releases/${command}.sh"`));
+  }
+  assert.ok(bat.includes('if "%choice%"=="1" goto menu_setup'));
+  assert.ok(bat.includes('if "%choice%"=="6" goto menu_releases'));
+  assert.ok(bat.includes('if "%choice%"=="1" goto gitpull'));
+  assert.ok(bat.includes('if "%choice%"=="2" goto gitpush'));
 });
 
 console.log(`\n${passed} tests passed`);
