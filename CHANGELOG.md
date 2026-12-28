@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Maintainers can now build an experimental **Sandstorm** package
+that runs WeKan with **Bun AOT**. Separate App Market workflows keep the
+compiled and standard packages apart.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.08 2026-12-28 WeKan ® release
 
 Members of private boards can now use **Bearer tokens** to
