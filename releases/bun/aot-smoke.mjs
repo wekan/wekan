@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { mongoProbe } from './windows-mongo-probe.mjs';
 
@@ -10,10 +10,15 @@ const probe = process.platform === 'win32' ? await mongoProbe(() => {
   handshake = true;
   child.kill();
 }) : null;
+// The startup check requires an existing writable directory even when
+// probing only database selection. Never use a deployer's data directory.
+const scratch = mkdtempSync(resolve(bundle, '.aot-smoke-'));
+process.once('exit', () => rmSync(scratch, { recursive: true, force: true }));
 const child = spawn(executable, [], {
   cwd: bundle,
   env: {
     ...process.env,
+    WRITABLE_PATH: scratch,
     WEKAN_AOT_SMOKE: '1',
     MONGO_URL: `mongodb://127.0.0.1:${probe?.port ?? 1}/bun_aot_smoke?serverSelectionTimeoutMS=3000`,
     MONGO_OPLOG_URL: '',

@@ -145,6 +145,7 @@ test "$5" = ./bunaot-entry.mjs && test "$6" = ./packages/npm-mongo.js && test "$
     fs.writeFileSync(path.join(tmp, 'bunaot'), `#!/bin/sh
 test ! -e "programs/server/${driver}" || exit 1
 test ! -e programs/server/packages && test ! -e programs/server/app || exit 1
+test -d "$WRITABLE_PATH" && touch "$WRITABLE_PATH/probe" || exit 1
 echo MongoServerSelectionError
 `, { mode: 0o755 });
     const build = spawnSync('bash', ['releases/bun/build-aot-target.sh'], {
@@ -168,6 +169,7 @@ echo MongoServerSelectionError
         RELEASE_TAG: '', BUN_SMOKE_MONGO_URL: '' },
     });
     assert.equal(grain.status, 0, grain.stderr);
+    assert(!fs.readdirSync(tmp).some(name => name.startsWith('.aot-smoke-')));
     assert(fs.existsSync(path.join(tmp, '.bunaot-smoke-ok')));
     assert(fs.existsSync(path.join(server, driver)));
     assert(!fs.existsSync(path.join(tmp, 'start-wekan-bunaot.sh')));
