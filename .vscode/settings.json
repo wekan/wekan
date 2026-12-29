@@ -13,5 +13,6 @@
   "terminal.integrated.shellArgs.linux": [
     "-l"
   ],
-  "files.simpleDialog.enable": true
+  "files.simpleDialog.enable": true,
+  "python.terminal.useEnvFile": true
 }
