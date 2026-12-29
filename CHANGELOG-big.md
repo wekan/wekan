@@ -98,6 +98,43 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** WeKan Desktop brings server controls and logs to a native
+window on supported standalone platforms. Bun bundles start with local
+SQLite by default. Board members can export attachments with an API token.
+
+This release adds the following new feature:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1d32e19871">Manage standalone WeKan with a native desktop window and tray icon</a>. Thanks to xet7.</summary>
+
+The Lazarus dashboard replaces the Mac log window and browser settings
+page. Start, stop or restart the local server, edit settings and view logs.
+Open WeKan still opens the board in your browser. Release All and Release
+All Missing package the dashboard for supported desktop targets. Termux
+and systems without a suitable compiler keep the command-line launcher.
+
+Bun ZIP, AOT and single-file launchers start the bundled FerretDB with
+SQLite unless you set `MONGO_URL`. Tests exercise both database choices
+and check that the dashboard saves settings and stops its child processes.
+
+</details>
+
+This release fixes the following bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c3415e24a3">Respect board access when exporting attachments with a Bearer token</a>. Thanks to AhmedLukman and xet7 !</summary>
+
+Individual JSON exports now check the signed-in user's board permissions.
+The earlier administrator filter rejected ordinary board members and could
+disable their login. The browser test compares token and session exports,
+checks continued API access and covers anonymous users and nonmembers.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v14.13 2026-12-29 WeKan ® release
 
 **In short:** WeKan checks empty notification queues less often, reducing

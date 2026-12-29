@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+WeKan Desktop brings server controls and logs to a native
+window on supported standalone platforms. Bun bundles start with local
+SQLite by default. Board members can export attachments with an API token.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.13 2026-12-29 WeKan ® release
 
 WeKan checks empty notification queues less often, reducing
