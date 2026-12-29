@@ -9,7 +9,8 @@ make changes there.
 
 WeKan checks whole-list edits, deletions and restores against
 the same access policy in Meteor. Archived and deleted boards refuse these
-changes.
+changes. WeLite and WeNe can now generate card settings from the same
+field definitions as WeKan.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

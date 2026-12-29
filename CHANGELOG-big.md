@@ -102,9 +102,25 @@ Which databases WeKan supports
 
 **In short:** WeKan checks whole-list edits, deletions and restores against
 the same access policy in Meteor. Archived and deleted boards refuse these
-changes.
+changes. WeLite and WeNe can now generate card settings from the same
+field definitions as WeKan.
 
-This release adds the following new feature:
+This release adds the following new features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9052ef36b9">Share card settings and common operations across WeKan clients</a>. Thanks to xet7.</summary>
+
+WeKan Core provides a portable card field catalog, including section order,
+labels and visibility defaults. WeLite uses it for both card layouts.
+WeNe uses it to generate the fields for its offline SQLite editor.
+
+The Meteor application shares date handling, export checks, validation,
+board repairs, notification settings and rule presets. The compatibility
+APIs share batch reads. Checklist and subtask forms use one submit handler.
+
+The [Core guide](releases/core/README.md) explains how to generate the tables and find repeated code.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/fb4592681d">Check whole-list changes with WeKan Security Core in Meteor</a>. Thanks to xet7.</summary>
