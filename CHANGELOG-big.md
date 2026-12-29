@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.12 2026-12-29 WeKan ® release
 
 **In short:** Two **security fixes** protect private automation settings
 and enforce list permissions when closing or reopening issues. Release

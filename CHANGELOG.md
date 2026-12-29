@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.12 2026-12-29 WeKan ® release
 
 Two **security fixes** protect private automation settings
 and enforce list permissions when closing or reopening issues. Release
@@ -15,7 +15,7 @@ imports and bookmarks. **Swedish and Occitan** now use the correct
 administrator label on boards and in impersonation reports. Maintainers can
 sign macOS packages locally without waiting for a hosted runner.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.12](CHANGELOG-big.md#v1412-2026-12-29-wekan--release)
 
 # v14.11 2026-12-28 WeKan ® release
 
@@ -54,11 +54,3 @@ with access to the grain, including anonymous readers. Translated **Website**
 view instructions give the exact list and swimlane names to use.
 
 [All changes in v14.08](CHANGELOG-big.md#v1408-2026-12-28-wekan--release)
-
-# v14.07 2026-12-28 WeKan ® release
-
-The **Yiddish** Board View menu and related help now use the same
-Yiddish name. The translation checker accepts the standalone **3D** label.
-The build menus put Git commands under **1** and release shortcuts under **6**.
-
-[All changes in v14.07](CHANGELOG-big.md#v1407-2026-12-28-wekan--release)
