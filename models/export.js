@@ -526,14 +526,13 @@ if (Meteor.isServer) {
         impersonateDone = await ReactiveCache.getImpersonatedUser({ adminId: adminId });
       } else if (!Meteor.settings.public.sandstorm) {
         try {
-          // Any logged-in user may request an export; board-level access is
-        // enforced below by exporter.canExport() (board.isVisibleBy).
-        Authentication.checkLoggedIn(req.userId);
+          // The exporter checks board access for both authentication methods.
+          Authentication.checkLoggedIn(req.userId);
         } catch (error) {
           sendJsonResult(res, { code: error.statusCode || 403, data: { error: (error && error.reason) || 'Forbidden' } });
           return;
         }
-        user = await ReactiveCache.getUser({ _id: req.userId, isAdmin: true });
+        user = await ReactiveCache.getUser({ _id: req.userId });
       }
 
       const exporter = new Exporter(boardId, attachmentId);

@@ -4,7 +4,7 @@ const { Binary, ObjectId } = require('bson');
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
 
-test('board and individual JSON exports preserve GridFS attachment bytes', async ({ request, user, board }) => {
+test('board and individual JSON exports preserve GridFS attachment bytes', async ({ request, user, user2, board }) => {
   const { boardId } = board;
   const cardId = db.findCardIdByTitle({ boardId, title: 'Alpha Card' });
   const id = db.uid('attachment');
@@ -32,9 +32,19 @@ test('board and individual JSON exports preserve GridFS attachment bytes', async
       expect(response.status()).toBe(200);
       return response.json();
     };
+    const attachmentPath = `/attachments/${id}/export`;
     const expected = { _id: id, file: bytes.toString('base64') };
     expect((await get('/export')).attachments).toContainEqual(expect.objectContaining(expected));
-    expect(await get(`/attachments/${id}/export`)).toMatchObject(expected);
+    expect(await get(attachmentPath)).toMatchObject(expected);
+
+    db.addBoardMember({ boardId, userId: user2.id });
+    const memberExport = await get(attachmentPath, { authToken: user2.token });
+    expect(memberExport).toMatchObject(expected);
+    const headers = { Authorization: `Bearer ${user2.token}` };
+    const response = await request.get(base + attachmentPath, { headers });
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toEqual(memberExport);
+    expect((await request.get('/api/user', { headers })).status()).toBe(200);
 
     const metadata = await get('/export', { attachments: 'false' });
     const attachment = metadata.attachments.find(a => a._id === id);
@@ -53,16 +63,23 @@ test('board and individual JSON exports preserve GridFS attachment bytes', async
     const missing = await get('/export');
     expect(missing.attachments.find(a => a._id === id).file).toBe('');
     expect(missing.cards.map(c => c._id)).toContain(cardId);
-    expect((await get(`/attachments/${id}/export`)).file).toBeNull();
+    expect((await get(attachmentPath)).file).toBeNull();
 
     db.insertOne('attachments.files', {
       _id: gridId, filename: name, length: 0, chunkSize: 5, uploadDate: new Date(),
     });
-    expect((await get(`/attachments/${id}/export`)).file).toBe('');
+    expect((await get(attachmentPath)).file).toBe('');
   } finally {
     db.deleteMany('attachments.chunks', { files_id: gridId });
     db.deleteOne('attachments.files', { _id: gridId });
   }
+});
+
+test('private attachment exports require board access', async ({ request, board, user2 }) => {
+  const url = `/api/boards/${board.boardId}/attachments/missing/export`;
+  expect((await request.get(url)).status()).toBe(401);
+  const headers = { Authorization: `Bearer ${user2.token}` };
+  expect((await request.get(url, { headers })).status()).toBe(403);
 });
 
 test('public attachment export preserves an admin-only field denial', async ({ request, board }) => {
