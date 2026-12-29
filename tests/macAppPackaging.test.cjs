@@ -182,10 +182,14 @@ test('macOS signing refuses missing credentials and Apple rejection, and hashes 
   const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'sign-mac-'));
   try {
     const stub = (name, body) => fs.writeFileSync(path.join(dir, name), '#!/bin/bash\nset -eu\n' + body, {mode: 0o755});
-    stub('security', `if [ "$1" = find-identity ]; then
+    stub('security', `if [ "$1" = list-keychains ]; then
+      if [ "$#" = 3 ]; then echo '    "/test/login keychain-db"'
+      else printf '%s\\n' "$@" > search-list; fi
+    elif [ "$1" = find-identity ]; then
       echo '1) 0123456789012345678901234567890123456789 "Developer ID Application: Example (TESTTEAM)"'
     fi`);
     stub('codesign', `if [ "$1" = --force ]; then
+      grep -q '/sign.keychain-db$' search-list
       echo "$*" >> signed
       for last in "$@"; do :; done; printf signed >> "$last"
     fi`);
@@ -211,6 +215,8 @@ test('macOS signing refuses missing credentials and Apple rejection, and hashes 
       assert.equal(result.status, 0, result.stderr);
       execFileSync('shasum', ['-a', '256', '-c', args[1] + '.sha256sum'], {cwd: dir});
     }
+    assert.deepEqual(fs.readFileSync(path.join(dir, 'search-list'), 'utf8').trim().split('\n'),
+      ['list-keychains', '-d', 'user', '-s', '/test/login keychain-db']);
     const signed = fs.readFileSync(path.join(dir, 'signed'), 'utf8');
     assert.match(signed, /--entitlements .*jit.plist .*bundle\/node/);
     assert.match(signed, /bundle\/native addon.node/);

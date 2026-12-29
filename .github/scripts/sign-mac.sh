@@ -19,7 +19,11 @@ mkdir -p .tools/tmp
 export TMPDIR="$PWD/.tools/tmp"
 private="$(mktemp -d "$TMPDIR/mac-sign.XXXXXX")"
 keychain="$private/sign.keychain-db"
+restore_search=no
 cleanup() {
+  if [[ "$restore_search" == yes ]]; then
+    security list-keychains -d user -s "${original_keychains[@]}" || echo "::warning::Could not restore keychain search list"
+  fi
   if [ -f "$keychain" ]; then security delete-keychain "$keychain" || true; fi
   rm -rf "$private"
 }
@@ -27,7 +31,18 @@ trap cleanup EXIT
 if [[ "$local_signing" == no ]]; then
   password="$(openssl rand -hex 32)"
   printf '%s' "$APPLE_CERTIFICATE_BASE64" | base64 -D > "$private/sign.p12"
+  # codesign also resolves the private key through the user search list.
+  # Preserve paths with spaces and restore the runner's list on every exit.
+  security list-keychains -d user > "$private/search-list"
+  original_keychains=()
+  while IFS='"' read -r prefix path suffix; do
+    if [[ -n "$path" ]]; then original_keychains+=("$path"); fi
+  done < "$private/search-list"
+  [[ ${#original_keychains[@]} -gt 0 ]] || { echo "::error::Missing runner keychain search list"; exit 1; }
+  restore_search=yes
   security create-keychain -p "$password" "$keychain"
+  security list-keychains -d user -s "$keychain" "${original_keychains[@]}"
+  security set-keychain-settings -lut 21600 "$keychain"
   security unlock-keychain -p "$password" "$keychain"
   security import "$private/sign.p12" -k "$keychain" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
   rm "$private/sign.p12"
@@ -45,6 +60,7 @@ sign_native() {
   case "${executable##*/}" in
     node|bun|bunaot|*-single-file) options+=(--entitlements "$jit") ;;
   esac
+  echo "Signing ${executable##*/}"
   "${sign[@]}" "${options[@]}" "$executable"
   codesign --verify --strict "$executable"
 }
@@ -111,7 +127,6 @@ esac
 if [[ "$local_signing" == yes ]]; then
   auth=(--keychain-profile "${MAC_NOTARY_PROFILE:-}")
 else
-  security delete-keychain "$keychain"
   auth=(--apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD")
 fi
 if [[ "$local_signing" != yes || -n "${MAC_NOTARY_PROFILE:-}" ]]; then
