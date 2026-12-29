@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+WeKan launchers keep configured URLs out of startup logs.
+Bun still shows the local address when it generates one.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.14 2026-12-29 WeKan ® release
 
 WeKan Desktop brings server controls and logs to a native

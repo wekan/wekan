@@ -98,6 +98,26 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** WeKan launchers keep configured URLs out of startup logs.
+Bun still shows the local address when it generates one.
+
+This release fixes the following SECURITY ISSUES found by GitHub CodeQL code scanning:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/27274e325d">Keep credentials and tokens in configured URLs out of startup logs</a>. Thanks to GitHub CodeQL and xet7.</summary>
+
+The Bun, standalone and development launchers no longer print the configured
+ROOT_URL. WeKan still receives the full value from the environment or Bun
+settings. The development launcher also omits the database URL. This changes
+normal startup output, so there is no blocked attempt to record in Admin
+Panel → Problems.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v14.14 2026-12-29 WeKan ® release
 
 **In short:** WeKan Desktop brings server controls and logs to a native
