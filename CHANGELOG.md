@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+WeKan checks empty notification queues less often, reducing
+database work on idle servers. New outgoing mail wakes the local worker.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.12 2026-12-29 WeKan ® release
 
 Two **security fixes** protect private automation settings

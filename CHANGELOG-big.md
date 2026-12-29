@@ -98,6 +98,25 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** WeKan checks empty notification queues less often, reducing
+database work on idle servers. New outgoing mail wakes the local worker.
+
+This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/50e668297f">Reduce idle database queries from notification workers</a>. Thanks to F-Stop and xet7 !</summary>
+
+After repeated empty checks, tray and activity recovery and legacy email
+migration wait up to 30 seconds between scans. The outgoing mail worker
+waits up to five seconds. Together these workers schedule 18 checks per
+minute at idle with the default settings, down from 240. An explicit
+ACTIVITY_NOTIFICATION_RECOVERY_INTERVAL_MS still sets a fixed interval.
+See [#7083](https://github.com/wekan/wekan/issues/7083).
+
+</details>
+
 # v14.12 2026-12-29 WeKan ® release
 
 **In short:** Two **security fixes** protect private automation settings
