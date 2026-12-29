@@ -103,7 +103,8 @@ Which databases WeKan supports
 **In short:** WeKan checks whole-list edits, deletions and restores against
 the same access policy in Meteor. Archived and deleted boards refuse these
 changes. WeLite and WeNe can now generate card settings from the same
-field definitions as WeKan.
+field definitions as WeKan. A stale comment form no longer causes
+WeKan to disable the account after a card moves to another board.
 
 This release adds the following new features:
 
@@ -133,6 +134,32 @@ editing grants. List-specific restrictions still apply.
 The JavaScript policy agreed with the FreePascal, SPARK Ada and Python
 models on all 67,584 inputs. Tests cover revoked members, custom roles,
 archived boards and list locks.
+
+</details>
+
+This release fixes the following bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/004a8928f1">Keep accounts active when a comment form refers to a moved card</a>. Thanks to AhmedLukman and xet7.</summary>
+
+If a card moves to another board while its comment form is open, WeKan
+rejects the stale comment and keeps the account active. The server still
+checks that the card belongs to the requested board before writing.
+
+</details>
+
+Developer changes:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f3c58a9147">Share Meteor handlers and import and export helpers</a>. Thanks to xet7.</summary>
+
+The [Core audit](releases/core/README.md#audit-repeated-code) identified
+44 remaining groups of repeated functions. Card popups, checklist updates,
+attachment handling and report controls now share their implementations.
+The server keeps one copy of the comment activity handler.
+
+Tests cover format-specific CSV quoting, administrator access, file cleanup
+and the difference between board exports and viewer-scoped charts.
 
 </details>
 
