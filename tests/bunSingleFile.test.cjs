@@ -167,13 +167,13 @@ try {
   fs.rmSync(tmpRoot, { recursive: true, force: true });
 }
 
-test('the launcher runs the bundle with itself as Bun, and needs a database', () => {
+test('the launcher runs the bundle with itself as Bun, and starts bundled SQLite', () => {
   const src = read('releases/single-file/bun/launcher.mjs');
   assert.match(src, /import payload from '\.\/payload\/bundle\.zip' with \{ type: 'file' \}/);
   assert.match(src, /skip: rel => rel === 'bun' \|\| rel === 'bun\.exe'/);
-  assert.match(src, /spawn\(process\.execPath, \[path\.join\(dir, 'index\.mjs'\), \.\.\.argv\]/);
+  assert.match(src, /start-bun\.cjs/);
   assert.match(src, /BUN_BE_BUN: '1'/);
-  assert.match(src, /for \(const name of \['MONGO_URL', 'ROOT_URL'\]\)/);
+  assert.match(src, /wekan-files/);
   // Extracted beside, then renamed into place: a half extraction is never used.
   assert.match(src, /renameSync\(tmp, dir\)/);
   assert.match(src, /\.extracted/);
@@ -197,8 +197,8 @@ test('the workflow builds each target on its own platform, with the bundle\'s ow
   assert.match(wf, /python - "\$zip" "\$bun" <<'PYTHON'/);
   assert.match(read('releases/single-file/bun/build-and-check.sh'), /WEKAN_SINGLE_FILE_OUTPUT="\$OUT" "\$BUN" -e/);
   const check = read('releases/single-file/bun/build-and-check.sh');
-  assert.match(check, /env -u MONGO_URL -u ROOT_URL WEKAN_SINGLE_FILE_CACHE="\$cache_for_exe" "\$exe"/);
-  assert.match(check, /grep -Fq 'Set MONGO_URL:' <<< "\$refusal"/);
+  assert.match(check, /start-bun\.cjs/);
+  assert.match(check, /--help \| grep -i sqlite/);
   assert(wf.indexOf('github-release-upload.sh') < wf.indexOf('actions/upload-artifact@'));
 });
 

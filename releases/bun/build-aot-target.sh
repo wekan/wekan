@@ -60,6 +60,9 @@ fi
 if [[ "${1:-}" == --compile-only ]]; then
   exit 0
 fi
+if [[ -n "${BUN_SMOKE_MONGO_URL:-}" ]]; then
+  node releases/bun/live-smoke.mjs "$bundle_dir" --aot --sqlite
+fi
 cp releases/bun/start-wekan-bunaot.sh "$bundle_dir/"
 cp releases/bun/start-wekan-bunaot.cmd "$bundle_dir/"
 cp releases/bun/README-bunaot.md "$bundle_dir/"

@@ -274,7 +274,9 @@ test('every script in releases/ is reachable from BOTH menus', () => {
     'check-arch-binaries.sh': 'release-workflow preflight: called per build job',
     'add-standalone-launcher.sh': 'stages target Caddy and settings into a built bundle',
     'windows/add-launcher.sh': 'stages WinSW and the target launcher into a built bundle',
-    'mac/app-entry.sh': 'Platypus executes this from the installed app',
+    'desktop/build.sh': 'builds the release GUI in the target OS',
+    'bun/stage.sh': 'stages the Bun database and desktop',
+    'bun/start-bun.cjs': 'supervises the Bun server and local database',
     'server-launch-settings.cjs': 'standalone bundles invoke the settings server',
     'standalone-service.cjs': 'the standalone launcher calls the platform service adapter',
     'standalone-updates.cjs': 'the standalone launcher calls the verified updater',
@@ -502,8 +504,8 @@ test('every script in releases/ is reachable from BOTH menus', () => {
   for (const f of files) {
     if (SKIP[f]) continue;
     if (!sh.includes(`releases/${f}`)) missing.sh.push(f);
-    // macOS dependency setup is the only caller that manages zsh.
-    if (f !== 'configure-node-zsh.sh' && !bat.includes(`releases/${f}`)) missing.bat.push(f);
+    // macOS alone manages zsh and signs disk images.
+    if (f !== 'configure-node-zsh.sh' && f !== 'mac/sign-local.sh' && !bat.includes(`releases/${f}`)) missing.bat.push(f);
   }
   assert.deepStrictEqual(missing.sh, [], 'scripts build.sh cannot run');
   assert.deepStrictEqual(missing.bat, [], 'scripts build.bat cannot run');
@@ -539,7 +541,7 @@ test('the Releases menu is the same list, in the same order, in both scripts', (
     /^[a-z][a-z0-9_]*$/.test(e.script.slice(1)) &&
     new RegExp(`^function ${e.script.slice(1)}\\(\\)`, 'm').test(sh);
 
-  const forWindows = entries.filter(e => e.platform !== 'linux' && !isFunction(e));
+  const forWindows = entries.filter(e => e.script !== 'releases/mac/sign-local.sh' && e.platform !== 'linux' && !isFunction(e));
 
   for (const e of entries.filter(x => isFunction(x) && x.platform !== 'linux')) {
     const label = e.script.slice(1).replace(/_/g, '');   // git_pull -> gitpull
@@ -639,7 +641,7 @@ test('both scripts run an entry from the command line, not only from the menu', 
       const derived = what.split(' ')[0].split('/').pop().replace(/\.[^.]+$/, '');
       return { key: key || derived, platform };
     });
-  const missing = keys.filter(k => k.platform !== 'linux'
+  const missing = keys.filter(k => k.platform !== 'linux' && k.key !== 'sign-mac'
     && !new RegExp(`"%K%"=="${k.key}"`).test(bat)).map(k => k.key);
   assert.deepStrictEqual(missing, [], 'names build.sh answers to and build.bat does not');
 

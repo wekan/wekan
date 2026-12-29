@@ -193,6 +193,10 @@ jobs:
           tar -xzf esm-bundle.tar.gz
           export WEKAN_COMMIT="$(cat bundle/wekan-commit.txt)"
           python3 releases/bun/assets.py fetch "$BUN_TAG" "$TARGET"
+      - name: Stage FerretDB SQLite and WeKan Desktop
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash releases/bun/stage.sh "$TARGET"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: matrix.kind == 'native'
         with:
@@ -288,7 +292,9 @@ jobs:
               echo "Package install failed (attempt $i/5), retrying."
               sleep $((i * 30))
             done
-          run: bash releases/bun/build-target.sh
+          run: |
+            bash releases/desktop/build.sh bundle "$TARGET"
+            bash releases/bun/build-target.sh
       - name: Sign and notarize the macOS release file
         if: matrix.platform == 'darwin'
         shell: bash

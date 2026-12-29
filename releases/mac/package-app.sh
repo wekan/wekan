@@ -89,33 +89,33 @@ trap cleanup EXIT
 app="$scratch/layout/WeKan.app"
 # Finish running downloaded build tools before the signing key is imported.
 if [ "$5" = prepare ]; then
-  mkdir -p "$scratch/layout" "$scratch/platypus"
-  fetch="$(dirname "$0")/../fetch.sh"
-
-  platypus_version=5.5.0
-  platypus_archive="$scratch/platypus.zip"
-  bash "$fetch" -o "$platypus_archive" \
-    "https://github.com/sveinbjornt/Platypus/releases/download/v$platypus_version/platypus$platypus_version.zip"
-  echo "2fad132e717e6543b41e5e7aeb357e8846baf8c9f3b3cb2919dc0f5eec3de415  $platypus_archive" | shasum -a 256 -c -
-  ditto -x -k "$platypus_archive" "$scratch/platypus"
-  platypus="$scratch/platypus/Platypus.app/Contents/Resources"
-  base64 -D -i "$platypus/ScriptExec.b64" -o "$scratch/ScriptExec"
-  lipo -thin "$machine" "$scratch/ScriptExec" -output "$scratch/WeKanLauncher"
-  chmod +x "$scratch/WeKanLauncher"
-  sips -s format icns "$(dirname "$0")/../../public/android-chrome-512x512.png" \
-    --out "$scratch/WeKan.icns" >/dev/null
-  "$platypus/platypus_clt" -a WeKan -V "$version" -u WeKan -I org.wekan.wekan \
-    -o 'Text Window' -p /bin/bash -i "$scratch/WeKan.icns" \
-    -e "$scratch/WeKanLauncher" -E "$platypus/MainMenu.nib" \
-    "$(dirname "$0")/app-entry.sh" "$app"
   resources="$app/Contents/Resources"
+  mkdir -p "$resources" "$app/Contents/MacOS"
+  sips -s format icns "$(dirname "$0")/../../public/android-chrome-512x512.png" \
+    --out "$resources/WeKan.icns" >/dev/null
+  cat > "$app/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>WeKan</string>
+  <key>CFBundleExecutable</key><string>WeKan</string>
+  <key>CFBundleIdentifier</key><string>org.wekan.wekan</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleIconFile</key><string>WeKan.icns</string>
+  <key>CFBundleShortVersionString</key><string>$version</string>
+  <key>CFBundleVersion</key><string>$version</string>
+  <key>NSHighResolutionCapable</key><true/>
+</dict></plist>
+PLIST
   ditto "$source_bundle" "$resources/bundle"
   rm -f "$resources/bundle/caddy" "$resources/bundle/Caddy-LICENSE.txt" \
     "$resources/bundle/run-wekan.cjs" "$resources/bundle/standalone-service.cjs" \
     "$resources/bundle/standalone-updates.cjs" "$resources/bundle/launcher-release.json"
   cp "$(dirname "$0")/launch-wekan.command" "$resources/"
 
-  cp "$platypus/License.html" "$resources/Platypus-License.html"
+  if [ ! -x "$resources/bundle/WeKanDesktop" ]; then
+    bash "$(dirname "$0")/../desktop/build.sh" "$resources/bundle" "mac-$arch"
+  fi
+  mv "$resources/bundle/WeKanDesktop" "$app/Contents/MacOS/WeKan"
 
   ferretdb_version="$("$resources/bundle/ferretdb" --version | awk '$1 == "version:" { print $2 }')"
   FERRET_TAG="$ferretdb_version" VERSION="$version" \

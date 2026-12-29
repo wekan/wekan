@@ -442,7 +442,7 @@ jobs:
           [ -d bundle ] || { echo "::error::$zip did not contain a bundle/ directory."; exit 1; }
           rm -f "$zip" "${zip}.sha256sum"
 
-      - name: Repack it for ${{ matrix.arch }}
+      - name: Repack WeKan and build Desktop for ${{ matrix.arch }}
         id: repack
         if: ${{ steps.want.outputs.build == 'yes' }}
         env:
@@ -452,7 +452,11 @@ jobs:
           IMAGE: ${{ matrix.image }}
           PLATFORM: ${{ matrix.platform }}
           SAME_ARCH_CONTAINER: ${{ matrix.same_arch_container }}
-        run: bash releases/repack-bundle-for-arch.sh
+        run: |
+          bash releases/repack-bundle-for-arch.sh
+          if [ -x bundle/WeKanDesktop ]; then
+            unzip -tq "wekan-${VERSION}-${ARCH}.zip" bundle/WeKanDesktop
+          fi
 
       # Attached by THIS job, the moment the repack (which builds and checks
       # the zip) has finished - the same rule as every build job in

@@ -150,6 +150,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 releases/bun/assets.py aot-fetch "$TARGET" bundle "$RELEASE_TAG" "$GITHUB_REPOSITORY"
+      - name: Stage FerretDB SQLite and WeKan Desktop
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash releases/bun/stage.sh "$TARGET"
       - name: Start isolated MongoDB for Linux AOT subscription tests
         if: matrix.platform == 'linux'
         run: |

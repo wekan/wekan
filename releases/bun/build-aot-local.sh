@@ -44,6 +44,7 @@ repository=${GITHUB_REPOSITORY:-wekan/wekan}
 work=$(mktemp -d "$TMPDIR/bunaot-local.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 release_tag=$(python3 releases/bun/assets.py aot-fetch "$target" "$work/bundle" '' "$repository")
+bash releases/bun/stage.sh "$target" "$work/bundle"
 assets=$(python3 releases/bun/assets.py aot-names "$release_tag" "$target")
 output_asset=$(printf '%s\n' "$assets" | sed -n '2p')
 

@@ -148,6 +148,10 @@ export function archiveEntries({ bundle, target, version, ferretdb, nodeVersion,
     ferretdb: { path: ferretName, sha256: sha256(ferretdb), bytes: fs.statSync(ferretdb).size },
     built,
   };
+  const desktop = path.join(bundle, `WeKanDesktop${exe}`);
+  if (fs.existsSync(desktop)) manifest.desktop = {
+    path: `bundle/WeKanDesktop${exe}`, sha256: sha256(desktop),
+  };
   const caddy = path.join(bundle, `caddy${exe}`);
   if (fs.existsSync(caddy)) manifest.caddy = {
     path: `bundle/caddy${exe}`, sha256: sha256(caddy),

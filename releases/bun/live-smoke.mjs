@@ -4,13 +4,15 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
 const bundle = resolve(process.argv[2] || 'bundle');
-const mongo = process.env.BUN_SMOKE_MONGO_URL;
-if (!mongo) throw new Error('BUN_SMOKE_MONGO_URL must point at an isolated test database');
+const embedded = process.argv.includes('--sqlite');
+const mongo = embedded ? '' : process.env.BUN_SMOKE_MONGO_URL;
+if (!embedded && !mongo) throw new Error('BUN_SMOKE_MONGO_URL must point at an isolated test database');
 const port = process.env.BUN_SMOKE_PORT || '3199';
 const url = `http://127.0.0.1:${port}`;
 const aot = process.argv[3] === '--aot';
-const binary = (aot ? 'bunaot' : 'bun') + (process.platform === 'win32' ? '.exe' : '');
-const child = spawn(resolve(bundle, binary), aot ? [] : ['index.mjs'], {
+const binary = (!embedded && aot ? 'bunaot' : 'bun') + (process.platform === 'win32' ? '.exe' : '');
+const args = embedded ? ['start-bun.cjs', ...(aot ? ['--aot'] : [])] : aot ? [] : ['index.mjs'];
+const child = spawn(resolve(bundle, binary), args, {
   cwd: bundle,
   env: { ...process.env, WEKAN_AOT_SMOKE: aot ? '1' : '0', MONGO_URL: mongo, MONGO_OPLOG_URL: '', ROOT_URL: url,
     PORT: port, BIND_IP: '127.0.0.1', WRITABLE_PATH: resolve(bundle, '../smoke-data'), DO_NOT_TRACK: '1' },

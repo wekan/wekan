@@ -322,6 +322,9 @@ jobs:
             exec "$APPIMAGE" "$@"
           fi
 
+          if [ "$#" = 0 ] && [ -z "${WEKAN_NO_UI:-}" ] && [ -n "${DISPLAY:-}" ] && [ -x "$BUNDLE/WeKanDesktop" ]; then
+            exec "$BUNDLE/WeKanDesktop"
+          fi
           : "${PORT:=8080}"
           export PORT
           : "${ROOT_URL:=http://localhost:$PORT}"

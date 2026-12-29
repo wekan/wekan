@@ -1,0 +1,324 @@
+program WeKanDesktop;
+{$mode objfpc}{$H+}
+{$IFDEF DARWIN}{$linkframework UserNotifications}{$ENDIF}
+{$IFDEF WINDOWS}{$APPTYPE GUI}{$ENDIF}
+uses
+  {$IFDEF UNIX}cthreads, BaseUnix,{$ENDIF}
+  Interfaces, Forms, Controls, Graphics, StdCtrls, ExtCtrls, Menus, Dialogs, ComCtrls,
+  Classes, SysUtils, Process, fpjson, jsonparser, LCLIntf;
+
+{$I wekantray.inc}
+
+type
+  TDashboard = class(TForm)
+  private
+    Tray: TTrayIcon;
+    MenuItems: TPopupMenu;
+    Status: TLabel;
+    Port, PublicURL: TEdit;
+    Logs: TMemo;
+    Poll: TTimer;
+    Server, Helper: TProcess;
+    Pages: TPageControl;
+    LogPage, ConfigPage: TTabSheet;
+    Database, TLSMode, ComponentName: TComboBox;
+    Connection, Token: TEdit;
+    Automatic: array[0..2] of TCheckBox;
+    HelperAction, HelperResult: string;
+    SingleFile: Boolean;
+    SmokeTicks: Integer;
+    Settings: TJSONObject;
+    Root, DataDir, Config, Engine, Script: string;
+    Bun, Restarting, Quitting, Stopping: Boolean;
+    procedure CreateSettingsPage;
+    procedure RunHelper(Sender: TObject);
+    procedure ReadHelper;
+    procedure LoadDatabases;
+    procedure SaveDatabase;
+    procedure ShowSettings(Sender: TObject);
+    function Command: TProcess;
+    procedure ActionButton(Bar: TPanel; const Title: string; Handler: TNotifyEvent);
+    procedure StartServer(Sender: TObject);
+    procedure StopServer(Sender: TObject);
+    procedure RestartServer(Sender: TObject);
+    procedure OpenServer(Sender: TObject);
+    procedure Save(Sender: TObject);
+    procedure Tick(Sender: TObject);
+    procedure RestoreWindow(Sender: TObject);
+    procedure HideWindow(Sender: TObject; var CanClose: Boolean);
+    procedure QuitDesktop(Sender: TObject);
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+  end;
+
+const
+  {$IFDEF WINDOWS}Suffix = '.exe';{$ELSE}Suffix = '';{$ENDIF}
+
+{$I settings.inc}
+
+procedure TDashboard.ActionButton(Bar: TPanel; const Title: string; Handler: TNotifyEvent);
+var Button: TButton; Item: TMenuItem;
+begin
+  Button := TButton.Create(Self);
+  Button.Parent := Bar;
+  Button.SetBounds(8 + (Bar.ControlCount - 1) * 114, 7, 110, 32);
+  Button.Caption := Title;
+  Button.OnClick := Handler;
+  Item := TMenuItem.Create(MenuItems);
+  Item.Caption := Title;
+  Item.OnClick := Handler;
+  MenuItems.Items.Add(Item);
+end;
+
+constructor TDashboard.Create(AOwner: TComponent);
+var Bar: TPanel; TimerLabel: TLabel; Input: TFileStream; Picture: TPicture;
+    Item: TMenuItem; DefaultPort: Integer; IconStream: TMemoryStream;
+begin
+  inherited CreateNew(AOwner);
+  Caption := 'WeKan Desktop';
+  Position := poScreenCenter;
+  SetBounds(0, 0, 840, 570);
+  Constraints.MinWidth := 830;
+  Constraints.MinHeight := 525;
+  Root := ExtractFilePath(ExpandFileName(ParamStr(0)));
+  DataDir := GetEnvironmentVariable('WRITABLE_PATH');
+  {$IFDEF DARWIN}
+  if FileExists(Root + '../Resources/run-wekan.cjs') then begin
+    Root := ExpandFileName(Root + '../Resources') + PathDelim;
+    if DataDir = '' then DataDir := GetUserDir + 'Library/Application Support/WeKan';
+  end;
+  {$ENDIF}
+  if DataDir = '' then DataDir := Root + 'data';
+  DataDir := ExpandFileName(DataDir);
+  Config := IncludeTrailingPathDelimiter(DataDir) + 'settings.json';
+  Bun := FileExists(Root + 'start-bun.cjs');
+  SingleFile := GetEnvironmentVariable('WEKAN_DESKTOP_SEA') <> '';
+  DefaultPort := 8080;
+  if SingleFile then Engine := GetEnvironmentVariable('WEKAN_DESKTOP_SEA')
+  else if Bun then begin
+    Engine := GetEnvironmentVariable('WEKAN_BUN_RUNTIME');
+    if Engine = '' then Engine := Root + 'bun' + Suffix;
+    Script := Root + 'start-bun.cjs';
+    DefaultPort := 3000;
+  end else begin
+    Engine := Root + 'node' + Suffix;
+    if FileExists(Root + 'bundle/node') then Engine := Root + 'bundle/node';
+    Script := Root + 'run-wekan.cjs';
+  end;
+  if FileExists(Config) then begin
+    Input := TFileStream.Create(Config, fmOpenRead);
+    try Settings := GetJSON(Input) as TJSONObject finally Input.Free end;
+  end else Settings := TJSONObject.Create;
+  Status := TLabel.Create(Self);
+  Status.Parent := Self;
+  Status.SetBounds(16, 16, 780, 26);
+  Status.Caption := 'Stopped · ' + DataDir;
+  if Bun and (GetEnvironmentVariable('MONGO_URL')='') then Status.Caption := 'SQLite · ' + Status.Caption;
+  TimerLabel := TLabel.Create(Self);
+  TimerLabel.Parent := Self;
+  TimerLabel.SetBounds(16, 62, 80, 24);
+  TimerLabel.Caption := 'Port';
+  Port := TEdit.Create(Self);
+  Port.Parent := Self;
+  Port.SetBounds(62, 56, 80, 30);
+  Port.Text := IntToStr(Settings.Get('port',DefaultPort));
+  PublicURL := TEdit.Create(Self);
+  PublicURL.Parent := Self;
+  PublicURL.SetBounds(155, 56, 655, 30);
+  PublicURL.TextHint := 'Public URL (default http://localhost:<port>)';
+  PublicURL.Text := Settings.Get('rootURL','');
+  MenuItems := TPopupMenu.Create(Self);
+  Item := TMenuItem.Create(MenuItems);
+  Item.Caption := 'Dashboard';
+  Item.OnClick := @RestoreWindow;
+  MenuItems.Items.Add(Item);
+  Bar := TPanel.Create(Self);
+  Bar.Parent := Self;
+  Bar.SetBounds(0, 96, 835, 48);
+  Bar.BevelOuter := bvNone;
+  ActionButton(Bar,'Save',@Save);
+  ActionButton(Bar,'Start',@StartServer);
+  ActionButton(Bar,'Stop',@StopServer);
+  ActionButton(Bar,'Restart',@RestartServer);
+  ActionButton(Bar,'Open WeKan',@OpenServer);
+  if not Bun then ActionButton(Bar,'Settings',@ShowSettings);
+  ActionButton(Bar,'Quit',@QuitDesktop);
+  Pages := TPageControl.Create(Self);
+  Pages.Parent := Self;
+  Pages.SetBounds(12, 152, ClientWidth-24, ClientHeight-164);
+  Pages.Anchors := [akLeft,akTop,akRight,akBottom];
+  LogPage := TTabSheet.Create(Pages);
+  LogPage.PageControl := Pages;
+  LogPage.Caption := 'Server log';
+  if not Bun then CreateSettingsPage;
+  Pages.ActivePage := LogPage;
+  Logs := TMemo.Create(Self);
+  Logs.Parent := LogPage;
+  Logs.Align := alClient;
+  Logs.ReadOnly := True;
+  Logs.ScrollBars := ssAutoBoth;
+  Tray := TTrayIcon.Create(Self);
+  Tray.PopupMenu := MenuItems;
+  Tray.Hint := 'WeKan Desktop';
+  Tray.OnClick := @RestoreWindow;
+  Picture := TPicture.Create;
+  IconStream := TMemoryStream.Create;
+  try
+    IconStream.WriteBuffer(TrayImage,SizeOf(TrayImage));
+    IconStream.Position := 0;
+    Picture.LoadFromStream(IconStream);
+    Tray.Icon.Assign(Picture.Bitmap);
+  finally Picture.Free; IconStream.Free end;
+  Tray.Visible := True;
+  OnCloseQuery := @HideWindow;
+  Poll := TTimer.Create(Self);
+  Poll.Interval := 200;
+  Poll.OnTimer := @Tick;
+  if not Bun and FileExists(Engine) then LoadDatabases;
+  if (ParamStr(1)='--smoke-stack') and (GetEnvironmentVariable('WRITABLE_PATH')<>'') and not FileExists(Config) then begin
+    Save(Self);
+    StartServer(Self);
+    SmokeTicks := 1;
+  end;
+  if ParamStr(1)='--smoke-ui' then begin
+    WriteLn('Dashboard ready');
+    Flush(Output);
+    Poll.Interval := 2000;
+    Poll.OnTimer := @QuitDesktop;
+  end;
+end;
+
+procedure TDashboard.Save(Sender: TObject);
+var P: Integer; S: TStringStream; Temp: string;
+begin
+  P := StrToIntDef(Port.Text,0);
+  if (P<1) or (P>65535) then raise Exception.Create('Invalid port');
+  if (PublicURL.Text<>'') and (Pos('http://',PublicURL.Text)<>1)
+     and (Pos('https://',PublicURL.Text)<>1) then raise Exception.Create('Invalid public URL');
+  if not Bun then SaveDatabase;
+  ForceDirectories(DataDir);
+  Settings.Integers['port'] := P;
+  Settings.Strings['rootURL'] := PublicURL.Text;
+  Temp := GetTempFileName(IncludeTrailingPathDelimiter(DataDir),'wkn');
+  try
+    S := TStringStream.Create(Settings.AsJSON);
+    try
+      with TFileStream.Create(Temp,fmCreate, &600) do
+      try CopyFrom(S,0) finally Free end;
+    finally S.Free end;
+    if not RenameFile(Temp, Config) then RaiseLastOSError;
+  finally DeleteFile(Temp) end;
+  Status.Caption := 'Saved · Restart to apply changes';
+end;
+
+procedure TDashboard.StartServer(Sender: TObject);
+begin
+  if Assigned(Server) then Exit;
+  Server := Command;
+  try
+    if SingleFile then Server.Parameters.Add('start');
+    if Bun and FileExists(Root+'bunaot'+Suffix) then Server.Parameters.Add('--aot');
+    Pages.ActivePage := LogPage;
+    Server.Execute;
+    Status.Caption := 'Server process active · ' + DataDir;
+    Tray.Hint := 'WeKan · server process active';
+  except
+    FreeAndNil(Server);
+    raise;
+  end;
+end;
+
+procedure TDashboard.StopServer(Sender: TObject);
+begin
+  if not Assigned(Server) or Stopping then Exit;
+  Stopping := True;
+  Status.Caption := 'Stopping…';
+  Tray.Hint := 'WeKan · stopping';
+  {$IFDEF WINDOWS}
+  ExecuteProcess('taskkill.exe', ['/PID',IntToStr(Server.ProcessID),'/T','/F']);
+  {$ELSE}
+  fpKill(Server.ProcessID, SIGTERM);
+  {$ENDIF}
+end;
+
+procedure TDashboard.RestartServer(Sender: TObject);
+begin
+  if not Assigned(Server) then StartServer(Self)
+  else begin Restarting := True; StopServer(Self) end;
+end;
+
+procedure TDashboard.Tick(Sender: TObject);
+var Buf: string; N: Integer;
+begin
+  if Assigned(Helper) then ReadHelper;
+  if SmokeTicks>0 then begin
+    Inc(SmokeTicks);
+    if SmokeTicks=16 then RestartServer(Self);
+    if SmokeTicks=36 then QuitDesktop(Self);
+  end;
+  if not Assigned(Server) then Exit;
+  N := Server.Output.NumBytesAvailable;
+  if N>0 then begin
+    if N>65536 then N:=65536;
+    SetLength(Buf,N);
+    SetLength(Buf,Server.Output.Read(Buf[1],N));
+    if Logs.GetTextLen>65536 then Logs.Clear;
+    Logs.Append(TrimRight(Buf));
+  end;
+  if Server.Running then Exit;
+  Status.Caption := 'Stopped · ' + IntToStr(Server.ExitStatus);
+  FreeAndNil(Server);
+  Tray.Hint := 'WeKan · stopped';
+  Stopping := False;
+  if Quitting then Application.Terminate
+  else if Restarting then begin Restarting := False; StartServer(Self) end;
+end;
+
+procedure TDashboard.OpenServer(Sender: TObject);
+var Address: string;
+begin
+  Address := GetEnvironmentVariable('ROOT_URL');
+  if Address='' then Address := Settings.Get('rootURL','');
+  if Address='' then begin
+    Address := GetEnvironmentVariable('PORT');
+    if Address='' then Address := Port.Text;
+    Address := 'http://localhost:'+Address;
+  end;
+  if (Pos('http://',Address)=1) or (Pos('https://',Address)=1) then OpenURL(Address);
+end;
+
+procedure TDashboard.RestoreWindow(Sender: TObject);
+begin WindowState := wsNormal; Show; BringToFront end;
+
+procedure TDashboard.HideWindow(Sender: TObject; var CanClose: Boolean);
+begin
+  CanClose := False;
+  {$IFDEF gtk2}
+  // Some Linux panels do not display legacy tray icons.
+  WindowState := wsMinimized;
+  {$ELSE}
+  Hide;
+  {$ENDIF}
+end;
+
+procedure TDashboard.QuitDesktop(Sender: TObject);
+begin
+  Quitting := True;
+  if Assigned(Server) then StopServer(Self) else Application.Terminate;
+end;
+
+destructor TDashboard.Destroy;
+begin
+  if Assigned(Server) then begin StopServer(Self); Server.Free end;
+  Helper.Free;
+  Settings.Free;
+  inherited Destroy;
+end;
+
+var Dashboard: TDashboard;
+begin
+  Application.Initialize;
+  Application.CreateForm(TDashboard,Dashboard);
+  Application.Run;
+end.

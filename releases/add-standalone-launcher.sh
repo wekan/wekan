@@ -10,6 +10,8 @@ command -v sha256sum >/dev/null 2>&1 || sha256sum() { shasum -a 256 "$@"; }
 
 bundle="$(cd "${1:?bundle directory is required}" && pwd -P)"
 target="${2:?platform is required}"
+# A repack starts with the amd64 ZIP. Never carry its GUI into another target.
+rm -f -- "$bundle/WeKanDesktop" "$bundle/WeKanDesktop.exe"
 version=2.11.9
 scratch="$(mktemp -d "$TMPDIR/wekan-caddy.XXXXXX")"
 trap 'rm -rf "$scratch"' EXIT

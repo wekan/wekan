@@ -23,6 +23,7 @@ arch="${2:?usage: build-bundle.sh <os> <arch>}"
 root="$PWD"
 mkdir -p "$root/.tools/tmp"
 export TMPDIR="$root/.tools/tmp"
+bash releases/desktop/build.sh bundle "$os-$arch"
 export PATH="$root/bsd-tools/bin:$PATH"
 export DO_NOT_TRACK=1 npm_config_update_notifier=false
 

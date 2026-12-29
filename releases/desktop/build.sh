@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Build the native LCL dashboard, leaving the server usable without a display.
+set -euo pipefail
+out=$(cd "${1:?bundle}" && pwd)
+target=${2:?platform}
+cd "$(dirname "$0")"
+mkdir -p ../../.tools/tmp
+export TMPDIR="$(cd ../../.tools/tmp && pwd)"
+work="$(mktemp -d "$TMPDIR/lcl.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+compiler=(fpc)
+case "$target" in
+  android-*) exit 0 ;;
+  mac-*) widget=cocoa ;;
+  macos-*) widget=cocoa ;;
+  win*) widget=win32 ;;
+  *) widget=gtk2 ;;
+esac
+if [[ -n ${PLATFORM:-} && -n ${IMAGE:-} && "$widget" = gtk2 && ${WEKAN_DESKTOP_TARGET_VM:-} != 1 ]]; then
+  # The release matrix already selected the target root filesystem and QEMU.
+  docker run --rm --platform "$PLATFORM" -v "$PWD/../..:/src:ro" -v "$work:/src/.tools/tmp" \
+    -v "$out:/out" -w /src -e WEKAN_DESKTOP_TARGET_VM=1 "$IMAGE" bash -ec '
+      apt-get update
+      if ! apt-cache show fp-compiler >/dev/null 2>&1; then
+        echo "::warning::The target has no Free Pascal compiler. Packaging the headless server."
+        exit 0
+      fi
+      apt-get install -y --no-install-recommends ca-certificates curl perl python3 binutils fp-compiler fp-units-fcl fp-units-gtk2 fp-units-misc fp-units-gfx fp-units-db libgtk2.0-dev
+      bash releases/desktop/build.sh /out "$1"
+    ' -- "$target"
+  exit
+fi
+case "$target" in
+  freebsd-*) compiler+=(-Fl/usr/local/lib); pkg install -y fpc gtk2 || { echo "::warning::Free Pascal/LCL unavailable on $target"; exit 0; } ;;
+  openbsd-*) pkg_add fpc gtk+2 || { echo "::warning::Free Pascal/LCL unavailable on $target"; exit 0; } ;;
+  netbsd-*) pkgin -y install fpc gtk2+ || { echo "::warning::Free Pascal/LCL unavailable on $target"; exit 0; } ;;
+esac
+if [[ ${GITHUB_ACTIONS:-} = true ]]; then
+  case "$widget" in
+    cocoa) command -v fpc >/dev/null || brew install fpc ;;
+    win32)
+      bash ../fetch.sh -o "$work/fpc.exe" https://downloads.freepascal.org/fpc/dist/3.2.2/i386-win32/fpc-3.2.2.win32.and.win64.exe
+      echo "8c255390544b051388b577eb61c6191a04883264afe0e3369b3600a56daf7bde  $work/fpc.exe" | sha256sum -c -
+      MSYS2_ARG_CONV_EXCL='*' "$work/fpc.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$(cygpath -aw "$work/fpc")"
+      export PATH="$work/fpc/bin/i386-win32:$PATH"
+      if [[ "$target" != win32 ]]; then compiler+=(-Px86_64 -Twin64); fi ;;
+    gtk2)
+      if [[ "$(uname)" = Linux ]]; then
+        bash ../apt-install.sh --no-install-recommends fp-compiler fp-units-fcl fp-units-gtk2 fp-units-misc fp-units-gfx fp-units-db libgtk2.0-dev
+      fi ;;
+  esac
+fi
+if [[ "$widget" = cocoa && "$(fpc -iTP)" = aarch64 ]]; then
+  # Current Apple ld rejects FPC 3.2.2 Objective-C method lists at -WM11.
+  compiler+=(-WM10.15)
+fi
+if [[ -z "${LAZARUS_DIR:-}" ]]; then
+  bash ../fetch.sh -o "$work/lcl.tar.gz" https://gitlab.com/freepascal.org/lazarus/lazarus/-/archive/lazarus_4_4/lazarus-lazarus_4_4.tar.gz
+  if ! command -v sha256sum >/dev/null; then
+    sha256sum() { openssl dgst -sha256 -r "$1"; }
+  fi
+  [[ $(sha256sum "$work/lcl.tar.gz" | awk '{print $1}') = 816c95c7d82d72921bf35ae9b03c3102011363985cb45f64a84bb17232c98c03 ]] || { echo "Invalid Lazarus archive checksum" >&2; exit 1; }
+  LAZARUS_DIR="$work/lazarus"
+  mkdir "$LAZARUS_DIR"
+  tar -xzf "$work/lcl.tar.gz" --strip-components=1 -C "$LAZARUS_DIR"
+fi
+# Compile just the units the app uses. Embed the tray PNG so SEA and the
+# Windows real-file extractor both need only one extra executable.
+echo "const TrayImage: array[1..$(wc -c < ../../public/android-chrome-192x192.png)] of Byte = (" > "$work/wekantray.inc"
+od -An -v -tu1 ../../public/android-chrome-192x192.png | awk '
+  { for (i=1;i<=NF;i++) {if(n++) printf ","; printf "%s",$i} print "" }
+' >> "$work/wekantray.inc"
+echo ');' >> "$work/wekantray.inc"
+lcl="$LAZARUS_DIR/lcl"
+"${compiler[@]}" -MObjFPC -Scghi -O2 -Xs -d"$widget" -FU"$work" -FE"$out" \
+  -Fi"$work" -Fi"$lcl/include" -Fu"$lcl/interfaces/$widget" -Fu"$lcl/interfaces" \
+  -Fu"$lcl" -Fu"$lcl/nonwin32" -Fu"$lcl/forms" -Fu"$lcl/widgetset" \
+  -Fu"$LAZARUS_DIR/packager/registration" -Fu"$LAZARUS_DIR/components/lazutils" \
+  -Fu"$LAZARUS_DIR/components/freetype" WeKanDesktop.lpr

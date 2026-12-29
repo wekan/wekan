@@ -1,7 +1,7 @@
 name: Bun single-file WeKan
 
 # One executable per Bun platform (https://wekan.fi/docs/Platforms/Single-File/, "Bun single
-# files"): that platform's published Bun bundle ZIP, unchanged, inside its own
+# files"): that platform's published Bun bundle ZIP, supplemented for legacy releases, inside its own
 # Bun, made by releases/single-file/bun/build.mjs. Each one is built ON its
 # platform with the bundle's own bun - Alpine for musl, as bun.yml does - so
 # nothing is cross-compiled and the runtime is the one the bundle was tested
@@ -161,6 +161,30 @@ jobs:
           echo "bun=builder/$bun" >> "$GITHUB_OUTPUT"
           echo "out=wekan-${version}-bun-${TARGET}-single-file${ext}" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Supply missing SQLite and Desktop files for older verified ZIPs
+        if: steps.fetch.outputs.skip != 'true'
+        env:
+          ZIP: ${{ steps.fetch.outputs.zip }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          import os, subprocess, zipfile
+          from pathlib import Path
+          target = os.environ["TARGET"]
+          suffix = ".exe" if target.startswith("windows-") else ""
+          files = ["start-bun.cjs", "ferretdb" + suffix, "WeKanDesktop" + suffix]
+          with zipfile.ZipFile(os.environ["ZIP"]) as source:
+              missing = [name for name in files if "bundle/" + name not in source.namelist()]
+          if missing:
+              stage = Path("builder/supplement")
+              stage.mkdir()
+              subprocess.run(["bash", "releases/bun/stage.sh", target, stage.as_posix()], check=True)
+              with zipfile.ZipFile(os.environ["ZIP"], "a", compression=zipfile.ZIP_DEFLATED) as archive:
+                  for name in missing:
+                      archive.write(stage / name, "bundle/" + name)
+          PYTHON
 
       - name: Build and start it (Linux, macOS, Windows)
         id: native

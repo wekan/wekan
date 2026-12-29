@@ -726,6 +726,7 @@ parts:
             mkdir -p $SNAPCRAFT_PART_INSTALL/bin
             cp -p bundle/node $SNAPCRAFT_PART_INSTALL/bin/node
             chmod +x $SNAPCRAFT_PART_INSTALL/bin/node
+            rm -f bundle/WeKanDesktop
             cp -r bundle/* $SNAPCRAFT_PART_INSTALL/
             cp bundle/.node_version.txt $SNAPCRAFT_PART_INSTALL/
             rm -f $SNAPCRAFT_PART_INSTALL/lib/node_modules/wekan

@@ -134,6 +134,7 @@ ferret_meta="$(FERRETDB_VARIANT=full bash releases/ferretdb-asset.sh "$FERRETDB_
   || { echo "::error::FerretDB for ${FERRETDB_ARCH} could not be put in the bundle; the lines above say why."; exit 1; }
 eval "$ferret_meta"
 FERRET_TAG="$FERRET_TAG" bash releases/add-standalone-launcher.sh bundle "$ARCH"
+bash releases/desktop/build.sh bundle "$ARCH"
 bash releases/record-provenance.sh "$ARCH" 'FerretDB' \
   'wekan/FerretDB' "${FERRET_TAG:-latest}" "$FERRET_URL" "$FERRET_SHA"
 

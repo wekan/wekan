@@ -722,6 +722,7 @@ test('build, start, status, version, menu and stop a real single executable', {
   try {
     const bundle = path.join(dir, 'bundle');
     fakeBundle(bundle);
+    fs.writeFileSync(path.join(bundle, 'WeKanDesktop'), '#!/bin/sh\ntest -x "$WEKAN_DESKTOP_SEA" && echo "Desktop $WRITABLE_PATH"\n', { mode: 0o755 });
     const { build, archiveEntries, excludedFromBundle } = await import(path.join(SF, 'build.mjs'));
     fs.writeFileSync(path.join(bundle, 'state.json'), '{}');
     assert.equal(excludedFromBundle('programs/server/state.json'), false);
@@ -735,6 +736,7 @@ test('build, start, status, version, menu and stop a real single executable', {
     for (const never of ['bundle/state.json', 'bundle/ferretdb', 'bundle/start-wekan.sh', 'bundle/mongodump', 'bundle/node']) assert.ok(!names.includes(never), never);
     assert.ok(excludedFromBundle('qemu-x86_64') && excludedFromBundle('mongo-tools.exe') && !excludedFromBundle('programs/server/node'));
     assert.equal(manifest.meteor, '3.6-test');
+    assert.equal(manifest.desktop.path, 'bundle/WeKanDesktop');
 
     // Negative: a directory that is not a bundle, and a Node.js of another version.
     assert.throws(() => build({ bundle: dir, target: 'amd64', version: '0.0', out: exe }), /not a WeKan bundle/);
@@ -745,7 +747,10 @@ test('build, start, status, version, menu and stop a real single executable', {
     build({ bundle, node: process.execPath, target: 'amd64', version: '0.0', out: exe, built: 'test' });
     assert.ok(fs.existsSync(`${exe}.sha256sum`));
 
-    let r = sh('help');
+    let r = sh('--settings');
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /Desktop .*wekan-files/);
+    r = sh('help');
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /autostart install\|remove\|status/);
     const port = await freePort();

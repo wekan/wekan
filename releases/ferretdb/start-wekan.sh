@@ -59,7 +59,7 @@ export WRITABLE_PATH="${WRITABLE_PATH:-$DIR/data}"
 FERRETDB_HANDLER="${FERRETDB_HANDLER:-sqlite}"
 if [ "${WEKAN_SETTINGS_STARTED:-}" != 1 ] && [ -f "$DIR/run-wekan.cjs" ]; then
   case "${1:-}" in
-    --settings|--install-service|--remove-service) exec "$NODE" "$DIR/run-wekan.cjs" "$1" ;;
+    --desktop|--settings|--web-settings|--install-service|--remove-service) exec "$NODE" "$DIR/run-wekan.cjs" "$1" ;;
   esac
   if [ -f "$WRITABLE_PATH/settings.json" ] || [ -n "${WEKAN_HTTPS:-}" ]; then
     exec "$NODE" "$DIR/run-wekan.cjs"
@@ -286,7 +286,7 @@ while true; do
       --log-level=error &
     FERRET_PID=$!
   else
-    echo "Using external database at $MONGO_URL (not starting bundled FerretDB)."
+    echo "Using external database (not starting bundled FerretDB)."
   fi
 
   # #6492: if a recovery is in progress, briefly serve the static "recovering data" page

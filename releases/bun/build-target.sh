@@ -32,6 +32,7 @@ if [ -n "${BUN_SMOKE_MONGO_URL:-}" ]; then
     node releases/bun/wait-mongo.mjs "$BUN_SMOKE_MONGO_URL" 60 || exit 1
   fi
   node releases/bun/live-smoke.mjs bundle
+  node releases/bun/live-smoke.mjs bundle --sqlite
 else
   node releases/bun/smoke.mjs bundle
 fi

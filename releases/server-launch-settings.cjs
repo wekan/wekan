@@ -41,6 +41,10 @@ function availableHandlers(directory = bundleDirectory(), launcher = path.join(d
   return new Set(list ? Array.from(list[1].matchAll(/'([a-z-]+)'/g), m => m[1]) : ['sqlite']);
 }
 
+function databaseNames(handlers) {
+  return Object.keys(databases).filter(id => handlers.has(databases[id][0]));
+}
+
 function databaseEnvironment(settings) {
   const name = settings.database || 'sqlite';
   if (!Object.hasOwn(databases, name)) throw new Error('Unsupported FerretDB backend.');
@@ -376,8 +380,32 @@ function browserSettings({ data = dataPath(), open = openBrowser, service = null
   });
 }
 
+async function desktopUpdate(action, component, directory, data) {
+  if (!Object.hasOwn(updates.componentNames, component)) throw new Error('Unknown component');
+  const result = await (action === '--check' ? updates.check : updates.stage)(directory, data, component);
+  console.log(result.version ? updates.componentNames[component] + ' ' + result.version +
+    (action === '--check' ? ' available.' : ' verified for next startup.') : 'Already at ' + result.current);
+}
+
 async function main() {
-  if (process.argv[2] === '--settings' && !(await browserSettings())) return;
+  const [, , action, component] = process.argv;
+  if (action === '--settings' || action === '--desktop') {
+    const executable = process.platform === 'win32' ? 'WeKanDesktop.exe' : 'WeKanDesktop';
+    const desktop = bundleDirectory() === __dirname ? path.join(__dirname, executable) :
+      path.join(__dirname, '..', 'MacOS', 'WeKan');
+    const child = spawn(desktop, [], { stdio: 'inherit' });
+    child.on('error', error => { console.error(error.message); process.exitCode = 1; });
+    child.on('exit', code => { process.exitCode = code ?? 1; });
+    return;
+  }
+  if (action === '--databases') {
+    console.log(JSON.stringify(databaseNames(availableHandlers())));
+    return;
+  }
+  if (action === '--check' || action === '--update') {
+    return desktopUpdate(action, component, __dirname, dataPath());
+  }
+  if (action === '--web-settings' && !(await browserSettings())) return;
   if (process.argv[2] === '--install-service' || process.argv[2] === '--remove-service') {
     const action = process.argv[2] === '--install-service' ? 'install' : 'remove';
     const data = dataPath();
@@ -393,4 +421,4 @@ async function main() {
 if (require.main === module) {
   main().catch(error => { console.error(error.message); process.exitCode = 1; });
 }
-module.exports = { getConfiguration, browserSettings, readSettings, writeSettings, databaseEnvironment, availableHandlers };
+module.exports = { getConfiguration, browserSettings, readSettings, writeSettings, databaseEnvironment, availableHandlers, databaseNames, desktopUpdate };

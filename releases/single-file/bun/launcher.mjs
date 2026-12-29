@@ -9,9 +9,6 @@
 // not extracted, because this executable is that binary. Everything after the
 // first start is as fast as the unpacked bundle.
 //
-// Like bundle/start-wekan.sh: MONGO_URL and ROOT_URL are required (a Bun
-// bundle brings no database), PORT defaults to 3000.
-
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -60,21 +57,18 @@ async function main(argv) {
     console.log(dir);
     return 0;
   }
-  for (const name of ['MONGO_URL', 'ROOT_URL']) {
-    if (!process.env[name]) {
-      console.error(`Set ${name}: ${name === 'MONGO_URL' ? 'your MongoDB-compatible database' : 'the public URL of WeKan'}`);
-      return 1;
-    }
-  }
-  const child = spawn(process.execPath, [path.join(dir, 'index.mjs'), ...argv], {
+  const data = process.env.WRITABLE_PATH || path.join(path.dirname(process.execPath), 'wekan-files');
+  const desktop = ['--settings', '--desktop'].includes(argv[0]);
+  const command = desktop ? path.join(dir, process.platform === 'win32' ? 'WeKanDesktop.exe' : 'WeKanDesktop') : process.execPath;
+  const child = spawn(command, desktop ? [] : [path.join(dir, 'start-bun.cjs'), ...argv], {
     cwd: dir,
     stdio: 'inherit',
-    env: { ...process.env, BUN_BE_BUN: '1', PORT: process.env.PORT || '3000' },
+    env: { ...process.env, BUN_BE_BUN: '1', WEKAN_BUN_RUNTIME: process.execPath, WRITABLE_PATH: path.resolve(data) },
   });
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
     process.on(signal, () => child.kill(signal));
   }
-  return await new Promise(resolve => child.on('exit', (code, signal) => resolve(signal ? 1 : code ?? 1)));
+  return await new Promise((resolve, reject) => child.on('error', reject).on('exit', (code, signal) => resolve(signal ? 1 : code ?? 1)));
 }
 
 if (import.meta.main) {

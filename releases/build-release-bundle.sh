@@ -290,6 +290,7 @@ if [ -n "$QEMU_NAME" ]; then
 fi
 
 FERRET_TAG="${FERRET_TAG:-}" bash "$ROOT/releases/add-standalone-launcher.sh" "$BUNDLE" "$PLATFORM" || fail "launcher preparation failed."
+bash "$ROOT/releases/desktop/build.sh" "$BUNDLE" "$PLATFORM" || fail "Desktop build failed."
 
 python3 "$ROOT/releases/check-telemetry.py" --bundle "$BUNDLE" || exit 1
 

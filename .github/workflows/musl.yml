@@ -138,6 +138,7 @@ jobs:
           rm -f node-musl.download
           file musl-tools/bin/node bundle/ferretdb
           VERSION="$version" bash releases/add-standalone-launcher.sh bundle "$TARGET"
+          bash releases/desktop/build.sh bundle "$TARGET"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Rebuild and start it in Alpine

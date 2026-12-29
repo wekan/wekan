@@ -8,17 +8,16 @@ missing archives/checksums. It does not create releases or move tags.
 
 Assets are `wekan-<version>-bun-<os>-<cpu>[-musl].zip`, with a matching
 `.sha256sum`. Each contains the ESM server and browser assets, its own Bun
-executable, native npm dependencies, launchers, and build provenance. These
-are server bundles, not Android APKs or desktop applications. Supply an
-external MongoDB-compatible database; these optional bundles do not include
-FerretDB, MongoDB Database Tools, Node.js, or a compiler.
+executable, native npm dependencies, launchers, and build provenance. FerretDB
+stores SQLite data under `data/files/db` by default. Set `WRITABLE_PATH` to
+choose a different data directory. An explicit `MONGO_URL` skips FerretDB.
+Desktop targets include WeKanDesktop for settings, logs and process control.
 
 On musl Linux without `/etc/alpine-release`, export `LIBC=musl` before
 starting the ZIP or single file. Otherwise the password modules can
 select a glibc addon that the musl runtime cannot load.
 
-After extracting, set `MONGO_URL` and `ROOT_URL`, optionally `PORT` (3000 by
-default), and run `bundle/start-wekan.sh` or `bundle/start-wekan.cmd` on
+After extracting, optionally set `ROOT_URL` and `PORT` (3000 by default). Run `bundle/start-wekan.sh` or `bundle/start-wekan.cmd` on
 Windows. Android bundles run inside Termux, with its standard libraries and
 prefix; install `libc++` and `libvips` in Termux before starting the bundle.
 Sharp is compiled against Termux libvips because it has no Android prebuilt addon. FreeBSD bundles likewise need `pkg install vips`: Sharp is compiled against it there, because its only FreeBSD prebuilt (WebAssembly, with Worker threads) hangs under Bun on FreeBSD. Keep the whole

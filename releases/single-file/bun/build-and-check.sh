@@ -20,17 +20,6 @@ if [[ "$TARGET" == windows-* ]]; then
   cache_for_exe="$(cygpath -aw "$cache")"
 fi
 
-# It must refuse startup for the missing database, and its first extraction
-# must use the same disposable cache as the checks that follow.
-if refusal="$(env -u MONGO_URL -u ROOT_URL WEKAN_SINGLE_FILE_CACHE="$cache_for_exe" "$exe" 2>&1)"; then
-  echo "::error::$TARGET: started without MONGO_URL"; exit 1
-fi
-if ! grep -Fq 'Set MONGO_URL:' <<< "$refusal"; then
-  echo "::error::$TARGET: launcher failed before checking MONGO_URL"
-  printf '%s\n' "$refusal"
-  exit 1
-fi
-
 # It extracts the bundle without a second Bun and reuses the extraction.
 extract_bundle() {
   local extracted
@@ -45,6 +34,10 @@ dir="$(extract_bundle)"
 [ -f "$dir/index.mjs" ] || { echo "::error::$TARGET: no index.mjs in $dir"; exit 1; }
 [ -f "$dir/.extracted" ] || { echo "::error::$TARGET: extraction not marked complete"; exit 1; }
 if [ -e "$dir/bun" ] || [ -e "$dir/bun.exe" ]; then echo "::error::$TARGET: the bundle's bun was extracted"; exit 1; fi
+db=ferretdb
+if [[ "$TARGET" == windows-* ]]; then db=ferretdb.exe; fi
+test -s "$dir/start-bun.cjs"
+"$dir/$db" --help | grep -i sqlite
 again="$(extract_bundle)"
 [ "$again" = "$dir" ] || { echo "::error::$TARGET: a second start extracted again"; exit 1; }
 

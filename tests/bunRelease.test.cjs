@@ -127,11 +127,38 @@ if (process.platform !== 'win32') {
       assert.equal(result.status === 0, success, result.stdout + result.stderr);
       assert.equal(fs.existsSync(flag), success);
     }
-    const launch = spawnSync('sh', ['releases/bun/start-wekan.sh'], {
-      cwd: root, encoding: 'utf8', env: { ...process.env, MONGO_URL: '', ROOT_URL: '' },
+    // Use Node as a process-compatible stand-in for the bundle's Bun.
+    for (const file of ['start-wekan.sh', 'start-wekan-bunaot.sh', 'start-bun.cjs']) {
+      fs.copyFileSync(path.join(root, 'releases/bun', file), path.join(tmp, file));
+    }
+    fs.unlinkSync(binary);
+    fs.symlinkSync(process.execPath, binary);
+    fs.writeFileSync(path.join(tmp, 'index.mjs'), `
+      console.log('server', process.env.MONGO_URL, process.env.ROOT_URL, process.env.METEOR_REACTIVITY_ORDER);
+    `);
+    const run = (mongo = '', flavor = '') => spawnSync('sh', ['start-wekan' + flavor + '.sh'], {
+      cwd: tmp, encoding: 'utf8', timeout: 10000,
+      env: { ...process.env, WRITABLE_PATH: tmp, MONGO_URL: mongo, ROOT_URL: '', PORT: '3100' },
     });
-    assert.notEqual(launch.status, 0);
-    assert(launch.stderr.includes('Set MONGO_URL'));
+    const external = run('mongodb://db.example/wekan');
+    assert.equal(external.status, 0, external.stderr);
+    assert.match(external.stdout, /server mongodb:\/\/db.example\/wekan http:\/\/localhost:3100/);
+    const missing = run();
+    assert.notEqual(missing.status, 0);
+    assert.match(missing.stderr, /ferretdb/);
+    fs.writeFileSync(path.join(tmp, 'ferretdb'), `#!/usr/bin/env node
+      const args = process.argv.slice(2);
+      if (!args.includes('--handler=sqlite') || !args.some(x => x.startsWith('--sqlite-url=file:'))) process.exit(1);
+      const addr = args.find(x => x.startsWith('--listen-addr=')).split(':');
+      require('node:net').createServer().listen(Number(addr[1]), '127.0.0.1');
+    `, { mode: 0o755 });
+    fs.writeFileSync(path.join(tmp, 'bunaot'), '#!/bin/sh\necho aot\nexec ./bun index.mjs\n', { mode: 0o755 });
+    for (const flavor of ['', '-bunaot']) {
+      const local = run('', flavor);
+      assert.equal(local.status, 0, local.stderr);
+      assert.match(local.stdout, /server mongodb:\/\/127\.0\.0\.1:\d+\/wekan http:\/\/localhost:3100 polling/);
+      if (flavor) assert.match(local.stdout, /aot/);
+    }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

@@ -32,7 +32,7 @@ const HELP = `Usage: wekan [command]
 
   (none)                  the menu, when started in a terminal
   start [--background]    start WeKan (foreground unless --background)
-  settings                open the shared browser launcher
+  settings                open WeKan Desktop
   stop                    stop WeKan
   status                  what is running, and where
   version                 version information, as Admin Panel / Version
@@ -324,6 +324,28 @@ async function menu(c, { input = process.stdin, output = process.stdout } = {}) 
   }
 }
 
+async function desktop(c) {
+  const path = require('node:path');
+  const { spawn } = require('node:child_process');
+  const { createHash } = require('node:crypto');
+  const info = c.manifest.desktop;
+  if (!info) throw new Error('This build has no desktop. Use the terminal menu.');
+  const bytes = fs.readFileSync(path.join(c.appRoot, info.path));
+  if (createHash('sha256').update(bytes).digest('hex') !== info.sha256) throw new Error('Invalid Desktop checksum.');
+  fs.mkdirSync(c.layout.bin, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(c.layout.bin, 'desktop-'));
+  const file = path.join(dir, path.basename(info.path));
+  try {
+    fs.writeFileSync(file, bytes, { mode: 0o755, flag: 'wx' });
+    const child = spawn(file, [], { stdio: 'inherit', env: { ...process.env,
+      WEKAN_DESKTOP_SEA: c.exePath, WRITABLE_PATH: c.layout.files } });
+    return await new Promise((resolve, reject) => {
+      child.once('error', reject);
+      child.once('exit', code => resolve(code ?? 1));
+    });
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
 async function browser(c) {
   const ui = require('../../server-launch-settings.cjs');
   const builtin = ensureFerretdb({ appRoot: c.appRoot, manifest: c.manifest, binDir: c.layout.bin });
@@ -348,7 +370,20 @@ async function run(ctx, argv, { out = line => console.log(line), isTTY = !!(proc
     case undefined: return isTTY ? menu(c) : stack.runStack(c, c.layout);
     case 'menu': return menu(c);
     case 'settings':
-    case '--settings': return browser(c);
+    case '--settings':
+    case '--desktop': return desktop(c);
+    case '--check':
+    case '--update':
+      await require('../../server-launch-settings.cjs').desktopUpdate(cmd, rest[0],
+        require('node:path').join(c.appRoot, 'bundle'), c.layout.files);
+      return 0;
+    case '--databases': {
+      const ui = require('../../server-launch-settings.cjs');
+      const builtin = ensureFerretdb({ appRoot: c.appRoot, manifest: c.manifest, binDir: c.layout.bin });
+      out(JSON.stringify(ui.databaseNames(ui.availableHandlers(undefined, builtin))));
+      return 0;
+    }
+    case '--web-settings': return browser(c);
     case 'start': return rest.includes('--background') ? startBackground(c, out) : stack.runStack(c, c.layout);
     case 'stop': out((await status.stop(c.layout, { log: out })) ? 'Stopped.' : 'WeKan was not running.'); return 0;
     case 'status': return cmdStatus(c, out);

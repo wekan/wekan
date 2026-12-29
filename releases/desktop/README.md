@@ -1,0 +1,44 @@
+# WeKan Desktop
+
+Open WeKan.app on macOS, or run WeKanDesktop from an unpacked ZIP.
+The Node and Bun launchers also accept `--desktop` and `--settings`.
+Use **Start** to run the local server and **Open WeKan** to visit your
+boards in your browser. **Save** writes settings for the next start.
+**Quit** stops the server started from this window. Closing the window keeps
+the server running. Use the tray menu or restore the minimized GTK window.
+
+The dashboard controls its own child process. A server already running as a
+service must be managed separately. Node bundles also offer HTTPS, database
+selection, service installation and component updates. The Node launcher
+retains `--web-settings` for installations without a graphical desktop.
+
+ZIPs use the bundle's data directory. The Mac app uses
+`~/Library/Application Support/WeKan`. Set `WRITABLE_PATH` to override it.
+Bun starts its own FerretDB with SQLite unless you supply `MONGO_URL`.
+Protect the data directory as settings can contain connection credentials.
+
+## Packaging and testing
+
+Keep this launcher with the release scripts. It shares the settings format,
+command arguments and directory layout of the server in the same release.
+Release All and Release All Missing use the same target build scripts.
+
+Build with Free Pascal and the native widget libraries. The build downloads
+and verifies Lazarus 4.4 sources unless LAZARUS_DIR points to a source tree.
+For example, from the repository root on Apple Silicon with Node on PATH
+and an unpacked bundle in the current directory, run
+
+```sh
+export TMPDIR="$PWD/.tools/tmp"
+mkdir -p "$TMPDIR"
+bash releases/desktop/build.sh bundle mac-arm64
+python3 tests/desktop-smoke.py bundle/WeKanDesktop
+```
+
+The test opens real windows and uses test servers for ZIP, Mac app, Bun and
+Node single-file layouts. It checks settings, restart and shutdown.
+
+Linux and BSD use GTK2. The Linux GUI built on Ubuntu for musl packages
+needs glibc compatibility in addition to GTK2. Windows ARM64 runs the x64
+GUI under emulation. Termux and targets without a suitable compiler are
+server-only. AppImage users can set WEKAN_NO_UI=1 to run headlessly.
