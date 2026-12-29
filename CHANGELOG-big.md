@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.14 2026-12-29 WeKan ® release
 
 **In short:** WeKan Desktop brings server controls and logs to a native
 window on supported standalone platforms. Bun bundles start with local

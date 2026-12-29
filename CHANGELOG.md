@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.14 2026-12-29 WeKan ® release
 
 WeKan Desktop brings server controls and logs to a native
 window on supported standalone platforms. Bun bundles start with local
 SQLite by default. Board members can export attachments with an API token.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.14](CHANGELOG-big.md#v1414-2026-12-29-wekan--release)
 
 # v14.13 2026-12-29 WeKan ® release
 
@@ -51,11 +51,3 @@ carry the approval ticket so Gatekeeper can verify it offline.
 including after an upgrade.
 
 [All changes in v14.10](CHANGELOG-big.md#v1410-2026-12-28-wekan--release)
-
-# v14.09 2026-12-28 WeKan ® release
-
-Releases now include a standard **Sandstorm** package and an
-experimental **Bun AOT** package. Release recovery can rebuild either package
-independently. Separate App Market workflows keep the two variants apart.
-
-[All changes in v14.09](CHANGELOG-big.md#v1409-2026-12-28-wekan--release)
