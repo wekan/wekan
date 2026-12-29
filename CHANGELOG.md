@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+WeKan checks whole-list edits, deletions and restores against
+the same access policy in Meteor. Archived and deleted boards refuse these
+changes.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.15 2026-12-29 WeKan ® release
 
 WeKan launchers keep configured URLs out of startup logs.

@@ -98,6 +98,30 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** WeKan checks whole-list edits, deletions and restores against
+the same access policy in Meteor. Archived and deleted boards refuse these
+changes.
+
+This release adds the following new feature:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/fb4592681d">Check whole-list changes with WeKan Security Core in Meteor</a>. Thanks to xet7.</summary>
+
+Direct list updates and removals, soft deletion and restoration require
+board-wide write access. Assigned-only roles cannot change a whole list.
+The check uses current custom role capabilities and preserves instance
+editing grants. List-specific restrictions still apply.
+
+The JavaScript policy agreed with the FreePascal, SPARK Ada and Python
+models on all 67,584 inputs. Tests cover revoked members, custom roles,
+archived boards and list locks.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v14.15 2026-12-29 WeKan ® release
 
 **In short:** WeKan launchers keep configured URLs out of startup logs.
