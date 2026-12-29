@@ -15,52 +15,33 @@ export function changesBoardId(fieldNames, modifier, fields = ['boardId']) {
   return !!(rename && typeof rename === 'object' && Object.values(rename).some(name => fields.includes(name)));
 }
 
-// A rule pointing at ANOTHER board's trigger (2026-10-03, RepointBleed
-// sibling): a board admin of their own board could save a rule naming a
-// trigger of a board they do not administer. Only that board's own rules run
-// on its activities, but which rule a trigger led to was whichever named it
-// first, so the other board's rule could stop running. No client names a
-// trigger of another board - the rule editor creates the trigger on the
-// rule's board first - so it is an attempt. `readTrigger(id)` returns the
-// trigger, or null when there is none (nothing to point at, nothing taken).
-export function rulePointsElsewhere(rule, readTrigger) {
-  const ids = [rule && rule.triggerId, ...((rule && Array.isArray(rule.extraTriggerIds)) ? rule.extraTriggerIds : [])]
-    .filter(id => typeof id === 'string' && id);
-  return (async () => {
-    for (const id of ids) {
-      const trigger = await readTrigger(id);
-      if (trigger && trigger.boardId !== rule.boardId) return true;
-    }
-    return false;
-  })();
-}
-export function denyForeignRuleTriggers(readTrigger) {
-  const refuse = (userId, rule, source) => {
+// Only server methods may link rule parts. In particular an action's boardId
+// can legitimately be a different destination, checked by rules.createRule
+// and rules.addPart. Direct client edits only change a rule's metadata.
+export function denyRuleLinks() {
+  const links = ['triggerId', 'actionId', 'extraTriggerIds', 'extraActionIds'];
+  const isLink = path => typeof path === 'string' && links.includes(path.split('.')[0]);
+  function refuse(userId, source) {
     try {
-      require('/server/lib/securityLog').record({ key: 'authz.repoint', action: 'blocked', source, userId,
-        detail: `Tried to point a rule on board ${rule && rule.boardId} at a trigger of another board.` });
+      require('/server/lib/securityLog').record({
+        key: 'authz.rule-link', action: 'blocked', source, userId,
+        detail: 'Tried to link automation components outside the rule editor methods.',
+      });
     } catch (e) { /* logging must never break the guard */ }
     return true;
-  };
+  }
   return {
-    async insert(userId, doc) {
-      return await rulePointsElsewhere(doc, readTrigger) ? refuse(userId, doc, 'ddp:rules.insert') : false;
+    insert(userId) {
+      return refuse(userId, 'ddp:rules.insert');
     },
-    async update(userId, doc, fieldNames, modifier) {
-      if (!fieldNames.some(name => name === 'triggerId' || name === 'extraTriggerIds')) return false;
-      const set = (modifier && modifier.$set) || {};
-      const after = { ...doc, ...set };
-      if (modifier && modifier.$addToSet && modifier.$addToSet.extraTriggerIds !== undefined) {
-        const added = modifier.$addToSet.extraTriggerIds;
-        after.extraTriggerIds = [...(doc.extraTriggerIds || []), ...(added && added.$each ? added.$each : [added])];
+    update(userId, doc, fieldNames, modifier) {
+      if (fieldNames.some(isLink) ||
+          Object.values(modifier || {}).some(fields => Object.keys(fields || {}).some(isLink)) ||
+          Object.values(modifier?.$rename || {}).some(isLink)) {
+        return refuse(userId, 'ddp:rules.update');
       }
-      if (modifier && modifier.$push && modifier.$push.extraTriggerIds !== undefined) {
-        const added = modifier.$push.extraTriggerIds;
-        after.extraTriggerIds = [...(doc.extraTriggerIds || []), ...(added && added.$each ? added.$each : [added])];
-      }
-      return await rulePointsElsewhere(after, readTrigger) ? refuse(userId, after, 'ddp:rules.update') : false;
+      return false;
     },
-    fetch: ['boardId', 'triggerId', 'extraTriggerIds'],
   };
 }
 

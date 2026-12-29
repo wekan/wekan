@@ -92,6 +92,7 @@ const CATALOG = {
   // RepointBleed: a rule trigger, action, rule or webhook integration moved to
   // another board (or '*') by an update; see server/lib/boardRepointGuard.js.
   'authz.shared-field': { category: 'authz', bleed: 'SharedFieldBleed', severity: 'medium', cwe: 'CWE-863', blocksAccount: false },
+  'authz.rule-link': { category: 'authz', bleed: 'RuleLinkBleed', severity: 'high', cwe: 'CWE-863' },
   'authz.repoint':   { category: 'authz', bleed: 'RepointBleed', severity: 'high', cwe: 'CWE-863' },
   // PrototypeBleed: a '__proto__' (or '.', '$') map key sent to the per-user
   // layout methods; see models/lib/safeMapKey.js. No client sends one.

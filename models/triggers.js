@@ -33,7 +33,7 @@ Triggers.helpers({
 
   getRule() {
     // A trigger may be one of several a rule has (models/lib/ruleParts.js).
-    return ReactiveCache.getRule(ruleForTriggerSelector(this._id));
+    return ReactiveCache.getRule({ ...ruleForTriggerSelector(this._id), boardId: this.boardId });
   },
 
   fromList() {

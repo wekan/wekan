@@ -62,9 +62,26 @@ function normalizeTriggerDoc(trigger) {
   return out;
 }
 
-async function serializeRule(rule) {
-  const trigger = await ReactiveCache.getTrigger(rule.triggerId);
-  const action = await ReactiveCache.getAction(rule.actionId);
+async function serializeRule(rule, userId) {
+  // Existing rules may predate the link guard. An action can legitimately
+  // target another board, but its configuration requires access there too.
+  async function visibleAction(id) {
+    const part = await ReactiveCache.getAction(id);
+    if (!part || part.boardId === rule.boardId) return part;
+    if (!part.boardId) return null;
+    try {
+      await Authentication.checkBoardAccess(userId, part.boardId);
+      return part;
+    } catch {
+      return null;
+    }
+  }
+  async function ownTrigger(id) {
+    const part = await ReactiveCache.getTrigger(id);
+    return part?.boardId === rule.boardId ? part : null;
+  }
+  const trigger = await ownTrigger(rule.triggerId);
+  const action = await visibleAction(rule.actionId);
   const out = {
     _id: rule._id,
     title: rule.title,
@@ -74,10 +91,10 @@ async function serializeRule(rule) {
   };
   // #4294: further triggers (any fires the rule) and actions (run in order).
   if ((rule.extraTriggerIds || []).length) {
-    out.extraTriggers = (await Promise.all(rule.extraTriggerIds.map(id => ReactiveCache.getTrigger(id)))).filter(Boolean).map(strip);
+    out.extraTriggers = (await Promise.all(rule.extraTriggerIds.map(ownTrigger))).filter(Boolean).map(strip);
   }
   if ((rule.extraActionIds || []).length) {
-    out.extraActions = (await Promise.all(rule.extraActionIds.map(id => ReactiveCache.getAction(id)))).filter(Boolean).map(strip);
+    out.extraActions = (await Promise.all(rule.extraActionIds.map(visibleAction))).filter(Boolean).map(strip);
   }
   return out;
 }
@@ -99,7 +116,7 @@ if (Meteor.isServer) {
       const data = [];
       for (const rule of rules) {
         // eslint-disable-next-line no-await-in-loop
-        data.push(await serializeRule(rule));
+        data.push(await serializeRule(rule, req.userId));
       }
       sendJsonResult(res, { code: 200, data });
     } catch (error) {
@@ -125,7 +142,7 @@ if (Meteor.isServer) {
         boardId: paramBoardId,
       });
       if (!rule) throw new Meteor.Error('not-found', 'Rule not found');
-      sendJsonResult(res, { code: 200, data: await serializeRule(rule) });
+      sendJsonResult(res, { code: 200, data: await serializeRule(rule, req.userId) });
     } catch (error) {
       sendJsonResult(res, publicErrorData(error));
     }

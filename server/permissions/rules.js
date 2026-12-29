@@ -1,10 +1,10 @@
 import Boards from '/models/boards';
 import Rules from '/models/rules';
 import { allowIsBoardAdmin } from '/server/lib/utils';
-import { denyBoardRepoint, denyForeignRuleTriggers } from '/server/lib/boardRepointGuard';
-import Triggers from '/models/triggers';
+import { denyBoardRepoint, denyRuleLinks } from '/server/lib/boardRepointGuard';
 
 Rules.allow({
+  // Keep the validator registered so Meteor runs the logged deny rule.
   async insert(userId, doc) {
     return allowIsBoardAdmin(userId, await Boards.findOneAsync(doc.boardId));
   },
@@ -19,5 +19,4 @@ Rules.allow({
 // RepointBleed: the allow rule above checks the board the document is on now;
 // this refuses an update that moves it to another board.
 Rules.deny(denyBoardRepoint('rules'));
-// ...and one that names another board's trigger.
-Rules.deny(denyForeignRuleTriggers(id => Triggers.findOneAsync(id, { fields: { boardId: 1 } })));
+Rules.deny(denyRuleLinks());

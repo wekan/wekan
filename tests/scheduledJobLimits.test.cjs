@@ -35,7 +35,10 @@ function schedule(actions, rows, extra = {}) {
       updateAsync: async (id, update) => Object.assign(trigger, update.$set),
     },
     ReactiveCache: {
-      getRule: async () => ({ actionId: actions[0], extraActionIds: actions.slice(1) }),
+      getRule: async selector => {
+        assert.equal(selector.boardId, trigger.boardId);
+        return { actionId: actions[0], extraActionIds: actions.slice(1) };
+      },
       getAction: async actionType => ({ actionType }),
       getBoard: async () => ({}),
       getList: async () => ({ _id: 'list' }),

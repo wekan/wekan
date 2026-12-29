@@ -83,7 +83,7 @@ async function* selectCards(trigger, now) {
 async function runDueTrigger(trigger, slotKey, now) {
   // The trigger may be one of several the rule has; the rule runs each of its
   // actions in order (models/lib/ruleParts.js).
-  const rule = await ReactiveCache.getRule(ruleForTriggerSelector(trigger._id));
+  const rule = await ReactiveCache.getRule({ ...ruleForTriggerSelector(trigger._id), boardId: trigger.boardId });
   // A disabled rule keeps its configuration and never fires (#2322) - on a
   // schedule too, as activity rules already did (RulesHelper.findMatchingRules).
   if (!rule || rule.enabled === false) return;

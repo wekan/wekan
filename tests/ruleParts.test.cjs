@@ -36,9 +36,9 @@ assert.equal(remapRuleParts({ triggerId: 't', actionId: 'a' }, { t: 'T' }, { a: 
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const checks = {
   'models/rules.js': [/extraTriggerIds: \{/, /extraActionIds: \{/, /maxCount: 10/],
-  'models/triggers.js': [/ReactiveCache\.getRule\(ruleForTriggerSelector\(this\._id\)\)/],
+  'models/triggers.js': [/ReactiveCache\.getRule\(\{ \.\.\.ruleForTriggerSelector\(this\._id\), boardId: this\.boardId \}\)/],
   'server/rulesHelper.js': [/return uniqueRules\(matchingRules\.filter/, /for \(const extraId of ruleActionIds\(rule\)\.slice\(1\)\)/],
-  'server/scheduledRules.js': [/getRule\(ruleForTriggerSelector\(trigger\._id\)\)/, /for \(const actionId of ruleActionIds\(rule\)\)/],
+  'server/scheduledRules.js': [/getRule\(\{ \.\.\.ruleForTriggerSelector\(trigger\._id\), boardId: trigger\.boardId \}\)/, /for \(const actionId of ruleActionIds\(rule\)\)/],
   'server/rulesButton.js': [/for \(const actionId of ruleActionIds\(rule\)\)/, /'rules\.addPart'\(ruleId, kind, doc\)/,
     /'rules\.removePart'\(ruleId, kind, partId\)/, /A button cannot be an extra trigger/, /tripCanary\('rule\.cross-board-write'/],
   'server/lib/syncRulePlan.js': [/for \(const ruleActionId of ruleActionIds\(rule\)\)/, /!ruleActionIds\(rule\)\.includes\(action\._id\)/],

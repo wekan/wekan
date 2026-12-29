@@ -24,7 +24,7 @@ function loadGuard() {
   const src = read('server/lib/boardRepointGuard.js').replace(/^export /gm, '');
   const lib = {};
   // eslint-disable-next-line no-new-func
-  new Function('exports', 'require', `${src}\nexports.changesBoardId = changesBoardId;\nexports.denyBoardRepoint = denyBoardRepoint;\nexports.denyForeignRuleTriggers = denyForeignRuleTriggers;\nexports.rulePointsElsewhere = rulePointsElsewhere;`)(
+  new Function('exports', 'require', `${src}\nexports.changesBoardId = changesBoardId;\nexports.denyBoardRepoint = denyBoardRepoint;\nexports.denyRuleLinks = denyRuleLinks;`)(
     lib, name => (name === '/server/lib/securityLog' ? { record: r => records.push(r) } : {}));
   return { ...lib, records };
 }
@@ -89,27 +89,26 @@ test('negative: every board-owned collection with a client update rule refuses a
   assert.deepEqual(missing.filter(f => f !== 'userPositionHistory.js'), []);
 });
 
-// RepointBleed sibling (2026-10-03): a rule naming ANOTHER board's trigger.
-test('a rule naming another board\'s trigger is refused and recorded; its own board\'s is not', async () => {
-  const { denyForeignRuleTriggers, rulePointsElsewhere, records } = loadGuard();
-  const triggers = { own: { boardId: 'mine' }, theirs: { boardId: 'victim' } };
-  const read = async id => triggers[id] || null;
-  const deny = denyForeignRuleTriggers(read);
-  assert.equal(await deny.insert('attacker', { boardId: 'mine', triggerId: 'theirs' }), true);
-  assert.equal(await deny.insert('attacker', { boardId: 'mine', triggerId: 'own', extraTriggerIds: ['theirs'] }), true);
-  const doc = { boardId: 'mine', triggerId: 'own' };
-  assert.equal(await deny.update('attacker', doc, ['triggerId'], { $set: { triggerId: 'theirs' } }), true);
-  assert.equal(await deny.update('attacker', doc, ['extraTriggerIds'], { $addToSet: { extraTriggerIds: 'theirs' } }), true);
-  assert.equal(await deny.update('attacker', doc, ['extraTriggerIds'], { $push: { extraTriggerIds: { $each: ['theirs'] } } }), true);
-  assert.equal(records.length, 5);
-  assert.ok(records.every(r => r.key === 'authz.repoint' && r.action === 'blocked'));
-  // Negative: its own board's triggers, a missing one, and unrelated edits.
-  assert.equal(await deny.insert('admin', { boardId: 'mine', triggerId: 'own', extraTriggerIds: ['own'] }), false);
-  assert.equal(await deny.insert('admin', { boardId: 'mine', triggerId: 'gone' }), false);
-  assert.equal(await deny.update('admin', doc, ['title'], { $set: { title: 'x', triggerId: 'theirs' } }), false,
-    'only an update that writes the trigger fields is checked; the rest the allow rule judges');
-  assert.equal(await rulePointsElsewhere({ boardId: 'mine' }, read), false);
-  assert.equal(records.length, 5);
+test('direct rule writes cannot link components, including indexed and renamed fields', () => {
+  const { denyRuleLinks, records } = loadGuard();
+  const deny = denyRuleLinks();
+  const doc = { boardId: 'mine', triggerId: 'own', actionId: 'own' };
+  for (const field of ['triggerId', 'actionId', 'extraActionIds', 'extraTriggerIds']) {
+    const value = field.startsWith('extra') ? ['foreign'] : 'foreign';
+    assert.equal(deny.insert('u', { ...doc, [field]: value }), true);
+    for (const modifier of [
+      { $set: { [field]: value } },
+      { $push: { [field]: { $each: ['foreign'] } } },
+      { $addToSet: { [field]: 'foreign' } },
+      { $set: { [field + '.0']: 'foreign' } },
+      { $rename: { title: field + '.0' } },
+    ]) {
+      assert.equal(deny.update('u', doc, ['title'], modifier), true);
+    }
+  }
+  assert.equal(deny.update('u', doc, ['title'], { $set: { title: 'renamed' } }), false);
+  assert.equal(records.length, 24);
+  assert.ok(records.every(r => r.key === 'authz.rule-link' && r.action === 'blocked'));
 });
 
 test('rules are matched to a trigger on the activity\'s own board, never whichever named it first', () => {
@@ -118,6 +117,24 @@ test('rules are matched to a trigger on the activity\'s own board, never whichev
   assert.doesNotMatch(body, /trigger\.getRule\(\)/);
   // #2076 added the move-direction triggers: five matching paths, each on the activity's own board.
   assert.equal((body.match(/ruleOnBoard\(trigger, activity\.boardId\)/g) || []).length, 5);
-  assert.match(read('server/permissions/rules.js'), /Rules\.deny\(denyForeignRuleTriggers\(/);
+  assert.match(read('server/permissions/rules.js'), /Rules\.deny\(denyRuleLinks\(/);
 });
 
+
+test('both REST rule reads filter old foreign references without hiding authorized destinations', async () => {
+  const src = read('server/models/rules.js');
+  const get = async id => ({ boardId: id, value: id });
+  const serialize = new Function('ReactiveCache', 'Authentication',
+    src.slice(src.indexOf('const STRIP'), src.indexOf('if (Meteor.isServer)')) + 'return serializeRule;')(
+    { getTrigger: get, getAction: get },
+    { async checkBoardAccess(user, board) { if (user !== 'member' || board !== 'dest') throw Error(); } });
+  const rule = { boardId: 'own', triggerId: 'private', actionId: 'private',
+    extraActionIds: ['own', 'dest', 'private'], extraTriggerIds: ['private', 'own'] };
+  const result = await serialize(rule, 'member');
+  assert.equal(result.trigger, null);
+  assert.equal(result.action, null);
+  assert.deepEqual(result.extraActions, [{ value: 'own' }, { value: 'dest' }]);
+  assert.deepEqual(result.extraTriggers, [{ value: 'own' }]);
+  assert.deepEqual((await serialize(rule, 'outsider')).extraActions, [{ value: 'own' }]);
+  assert.equal(src.match(/await serializeRule\(rule, req.userId\)/g).length, 2);
+});
