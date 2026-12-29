@@ -51,6 +51,8 @@ const context = {
 };
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(root, 'imports/i18n/languageFlags.js'), 'utf8').replace(/^export /gm, ''), context);
+vm.runInContext(fs.readFileSync(path.join(root, 'client/lib/languageMenu.js'), 'utf8')
+  .replace(/^import .*;$/gm, '').replace(/^export /gm, ''), context);
 vm.runInContext(header.slice(start, end), context);
 assert.deepEqual(Array.from(helpers.languages(), row => row.tag).sort(), rows.map(row => row[2]).sort(), 'all registered locales appear exactly once');
 for (const row of rows) {

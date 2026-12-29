@@ -1,3 +1,4 @@
+import { compact } from '/server/lib/invoiceFields';
 // Budget and billing (docs/Features/Billing/README.md).
 //
 // Money is a board admin's business: every method here answers only a board's
@@ -106,11 +107,6 @@ async function boardMoney(boardId) {
 }
 
 // A document without its empty fields: collection2 stores what is given.
-function compact(doc) {
-  const out = {};
-  for (const [k, v] of Object.entries(doc)) if (v !== undefined && v !== null && v !== '') out[k] = v;
-  return out;
-}
 
 async function memberNames(board) {
   const ids = (board.members || []).filter(m => m && m.isActive !== false).map(m => m.userId);

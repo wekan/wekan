@@ -30,6 +30,15 @@ export {
   CLOUD_STORAGE_NAMES,
 } from './fileStoreConstants';
 
+export function removeStoredVersions(files, factory) {
+  files.forEach(file => {
+    if (!file?.versions) return;
+    for (const version of Object.keys(file.versions)) {
+      factory.getFileStrategy(file, version).onAfterRemove();
+    }
+  });
+}
+
 // Pure filename helpers (path traversal + length cap) live in a Meteor-free
 // module so they can be unit tested directly with Node. See
 // models/lib/filenameSanitizer.js (#6412).

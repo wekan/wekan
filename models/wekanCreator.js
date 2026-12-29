@@ -1,3 +1,4 @@
+import { mapImportedLabels, uniquePlaceholderUsername } from './lib/importIdentity';
 import { importedAssigneeEffort } from '/models/lib/assigneeEffort';
 import { jiraComponentMetadata, mapJiraComponentPeople } from '/models/lib/jiraProjectComponents';
 import { storedNumber } from '/models/lib/spentTime';
@@ -750,17 +751,7 @@ export class WekanCreator {
 
   // Create labels if they do not exist and load this.labels.
   createLabels(wekanLabels, board) {
-    wekanLabels.forEach(label => {
-      const color = label.color;
-      const name = label.name;
-      const existingLabel = board.getLabel(name, color);
-      if (existingLabel) {
-        this.labels[label.id] = existingLabel._id;
-      } else {
-        const idLabelCreated = board.pushLabel(name, color);
-        this.labels[label.id] = idLabelCreated;
-      }
-    });
+    mapImportedLabels(wekanLabels, board, this.labels);
   }
 
   // Create a single fallback list for cards that have no valid list to live
@@ -1347,15 +1338,7 @@ export class WekanCreator {
   // never rename/steal a different existing account's username. The placeholder still
   // keeps the original _id, so member references resolve to it regardless of username.
   async _uniquePlaceholderUsername(base) {
-    const name = (String(base || '').trim()) || 'imported';
-    let candidate = name;
-    let n = 0;
-    // eslint-disable-next-line no-await-in-loop
-    while (await Meteor.users.findOneAsync({ username: candidate }, { fields: { _id: 1 } })) {
-      n += 1;
-      candidate = `${name}-${n}`;
-    }
-    return candidate;
+    return uniquePlaceholderUsername(base, Meteor.users);
   }
 
   // Admin Panel / Features / Security: scrub the incoming board data in place.

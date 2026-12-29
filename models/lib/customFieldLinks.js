@@ -19,7 +19,6 @@
 // uses: which fields match, what value each one gets, and when a chain of
 // links has to stop. Pure, isomorphic and dependency-free apart from the
 // card-URL parser: tests/customFieldLinks.test.cjs.
-const { findCardUrlMatches } = require('@wekanteam/autolink/cardUrlAutolink');
 
 // A card keeps at most this many field links. Every value change on a linked
 // card reads each linked card, so the cap bounds that work per change.
@@ -77,13 +76,7 @@ function isMirrored(link, otherCard, ownId) {
 
 // What the user typed or pasted to name the other card: a WeKan card link (as
 // Copy card link gives it) or a bare card id. Returns the card id, or null.
-function fieldLinkTargetId(input) {
-  const text = String(input == null ? '' : input).trim();
-  if (!text) return null;
-  const [found] = findCardUrlMatches(text);
-  if (found && found.cardId && ID.test(found.cardId)) return found.cardId;
-  return ID.test(text) ? text : null;
-}
+const { attachedCardIdFrom: fieldLinkTargetId } = require('./attachedCards');
 
 function normalizeFieldName(name) {
   return String(name == null ? '' : name).trim().replace(/\s+/g, ' ').toLowerCase();

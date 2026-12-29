@@ -37,7 +37,9 @@ const vm = require('node:vm');
   assert.equal(textarea.value, 'Retry');
   assert.equal(form.dataset.submitting, undefined, 'a failed write can be retried');
   const inline = fs.readFileSync('client/lib/inlinedform.js', 'utf8');
-  const keyHandler = inline.match(/'keydown form textarea'\(evt, tpl\) \{([\s\S]*?)\n  \},/)[1];
+  assert.ok(inline.includes("'keydown form textarea': submitInlineEditor"));
+  const keyHandler = fs.readFileSync('client/lib/editorSubmit.js', 'utf8')
+    .match(/export function submitInlineEditor\(evt, tpl\) \{([\s\S]*?)\n\}/)[1];
   let stopped = 0, prevented = 0, clicks = 0;
   const run = vm.runInNewContext(`(function(evt, tpl) {${keyHandler}})`, {
     ReactiveCache: { getCurrentUser: () => ({ hasSubmitOnEnter: () => true }) },

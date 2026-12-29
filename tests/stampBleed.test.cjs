@@ -92,7 +92,8 @@ test('the three collections refuse it, and the server stamps the card\'s board o
     assert.ok(s.includes(`${coll}.deny({\n  async insert(userId, doc) {\n    return await denyForgedCardChildInsert(doc, { source: '${source}'${checklist ? ', checklist: true' : ''} });`), file);
   }
   for (const [file, coll] of [['server/models/checklistItems.js', 'ChecklistItems'], ['server/models/checklists.js', 'Checklists']]) {
-    const hook = read(file).slice(read(file).indexOf(`${coll}.before.insert(`));
+    assert.ok(read(file).includes('registerChecklistBoardHooks(' + coll + ');'));
+    const hook = read('server/lib/checklistBoard.js').split('collection.before.insert(')[1].split('});')[0];
     assert.match(hook, /^[^]*?if \(doc\.cardId\) \{\n\s+const card = await ReactiveCache\.getCard\(doc\.cardId\);\n\s+if \(card\) \{\n\s+doc\.boardId = card\.boardId;/);
   }
   assert.match(read('models/cardTextNotes.js'), /CardTextNotes\.before\.insert\(async \(userId, doc\) => \{\n\s+if \(!doc\.cardId\) return;\n\s+const card = await ReactiveCache\.getCard\(doc\.cardId\);\n\s+if \(card && card\.boardId\) doc\.boardId = card\.boardId;/);

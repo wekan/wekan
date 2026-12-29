@@ -1,3 +1,5 @@
+import { readDependencyFile } from '/client/lib/dependencyImport';
+import { getEventPageX as getPageX } from '/client/lib/pointerPosition';
 import { adfPlainText } from '/models/lib/jiraAdfPlainText';
 import { cardAvatarNameField, showsCardAvatarNames } from '/models/lib/cardAvatarNames';
 import { currentRulesAccess } from '/client/lib/rulesAccess';
@@ -288,12 +290,6 @@ Template.sidebar.onRendered(function() {
   let startWidth = 0;
   let lastWidth = 0;
 
-  const getPageX = (e) => {
-    const oe = e.originalEvent || e;
-    if (oe.touches && oe.touches.length) return oe.touches[0].pageX;
-    if (oe.changedTouches && oe.changedTouches.length) return oe.changedTouches[0].pageX;
-    return e.pageX;
-  };
   // Direction: the sidebar docks to the logical inline-end. In LTR that is the
   // right, so its left-edge handle widens the panel when dragged left; RTL puts
   // the panel on the left, mirroring the direction.
@@ -1936,13 +1932,7 @@ Template.importDependenciesPopup.helpers({
 });
 
 Template.importDependenciesPopup.events({
-  'change .js-import-dependencies-file'(event, tpl) {
-    const file = event.currentTarget.files && event.currentTarget.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = e => tpl.fileText.set(e.target.result || '');
-    reader.readAsText(file);
-  },
+  'change .js-import-dependencies-file': readDependencyFile,
   'submit .js-import-dependencies-form'(event, tpl) {
     event.preventDefault();
     const boardId = tpl.find('.js-import-dependencies-board').value;

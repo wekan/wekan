@@ -1,3 +1,4 @@
+import { accountUpdateCallback } from '/client/lib/profileSettings';
 import './authProviderSettings';
 const { SAML_FIELDS } = require('/models/lib/samlConfig');
 const { AUTH_CONFIG_SECTIONS } = require('/models/lib/authConfigCatalog');
@@ -2495,24 +2496,7 @@ Template.editUserPopup.events({
         username,
         email.toLowerCase(),
         this.userId,
-        function (error) {
-          const usernameMessageElement = templateInstance.$('.username-taken');
-          const emailMessageElement = templateInstance.$('.email-taken');
-          if (error) {
-            const errorElement = error.error;
-            if (errorElement === 'username-already-taken') {
-              usernameMessageElement.show();
-              emailMessageElement.hide();
-            } else if (errorElement === 'email-already-taken') {
-              usernameMessageElement.hide();
-              emailMessageElement.show();
-            }
-          } else {
-            usernameMessageElement.hide();
-            emailMessageElement.hide();
-            Popup.back();
-          }
-        },
+        accountUpdateCallback(templateInstance),
       );
     } else if (isChangeUserName) {
       Meteor.call('setUsername', username, this.userId, function (error) {

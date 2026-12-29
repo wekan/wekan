@@ -1,3 +1,4 @@
+import { csvField } from './spreadsheetCells.js';
 // Linear's CSV export (Settings > Administration > Import / Export > Export
 // data, or a view's export), read and written in plain JavaScript so
 // tests/linearCsv.test.cjs runs the round trip in Node. Columns are matched by
@@ -149,11 +150,7 @@ export function parseLinearCsv(text) {
 }
 
 // One CSV field, with Linear's own formula guard and RFC 4180 quoting.
-const field = value => {
-  let text = value === undefined || value === null ? '' : String(value);
-  if (NEEDS_QUOTE.test(text)) text = `'${text}`;
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-};
+const field = value => csvField(value, NEEDS_QUOTE);
 const iso = value => {
   if (!value) return '';
   const date = new Date(value);

@@ -1,3 +1,4 @@
+import { assertAdmin } from '/server/lib/adminAccess';
 // Admin Panel -> Problems -> Recovery: list Sync operations that can no longer
 // be replayed, and an administrator's discard (server/lib/listSyncStuck.js).
 // Instance administrators only, checked before and after every read and write.
@@ -16,11 +17,6 @@ const OperationId = Match.Where(value => typeof value === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value));
 const REFUSALS = ['missing', 'not-stuck', 'replayable', 'invalid'];
 
-async function assertAdmin(userId) {
-  const user = userId && await Meteor.users.findOneAsync(userId, { fields: { isAdmin: 1, loginDisabled: 1, username: 1 } });
-  if (!user?.isAdmin || user.loginDisabled) throw new Meteor.Error('not-authorized');
-  return user;
-}
 // Known refusals keep their reason so the page can say why; anything else is
 // reported without its text.
 function translate(error) {

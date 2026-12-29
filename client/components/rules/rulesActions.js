@@ -1,3 +1,4 @@
+import { ruleNameStr } from '/client/lib/ruleName';
 import { ReactiveCache } from '/imports/reactiveCache';
 
 Template.rulesActions.onCreated(function () {
@@ -13,14 +14,7 @@ Template.rulesActions.helpers({
     return Template.currentData();
   },
 
-  ruleNameStr() {
-    const rn = Template.currentData() && Template.currentData().ruleName;
-    try {
-      return rn && typeof rn.get === 'function' ? rn.get() : '';
-    } catch (_) {
-      return '';
-    }
-  },
+  ruleNameStr,
 
   rules() {
     const ret = ReactiveCache.getRules({});

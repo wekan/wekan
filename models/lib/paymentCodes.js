@@ -511,6 +511,6 @@ module.exports = {
   isValidIban, isValidBic, formatIban,
   finnishReference, isValidFinnishReference, rfReference, isValidRfReference, formatReference,
   epcQrPayload, finnishBarcode, code128CValues, code128CModules,
-  swissQrPayload, swishQrPayload, pixPayload, crc16, upiUri, bitcoinUri, paypalMeUrl, paymentLink,
+  swissQrPayload, swishQrPayload, pixPayload, emv, crc16, upiUri, bitcoinUri, paypalMeUrl, paymentLink,
   normalizePaymentMethod, paymentInstructions,
 };

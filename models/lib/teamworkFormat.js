@@ -1,3 +1,4 @@
+import { cellText } from './spreadsheetCells.js';
 // Teamwork.com's Excel task import template, as rows of cells. The workbook is
 // opened and written on the server (server/lib/teamworkWorkbook.js); this
 // module is plain JavaScript so tests/teamworkFormat.test.cjs runs in Node.
@@ -60,18 +61,6 @@ const key = text => String(text || '').toLowerCase().replace(/\s+/g, '');
 const COLUMN_KEYS = TEAMWORK_COLUMNS.map(key);
 
 const isDate = value => value instanceof Date && !Number.isNaN(value.getTime());
-const cellText = value => {
-  if (value === undefined || value === null) return '';
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : value.toISOString();
-  if (typeof value === 'object') {
-    // ExcelJS rich text, hyperlink and formula cells.
-    if (Array.isArray(value.richText)) return value.richText.map(part => part.text || '').join('');
-    if (value.text !== undefined) return cellText(value.text);
-    if (value.result !== undefined) return cellText(value.result);
-    return '';
-  }
-  return String(value).trim();
-};
 const splitComma = text => String(text || '').split(',').map(part => part.trim()).filter(Boolean);
 const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 

@@ -2,7 +2,7 @@ import { boardBackgroundStyle } from '/models/lib/boardBackground';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 import Boards from '/models/boards';
-import { ReportPages } from '/client/lib/reportPages';
+import { ReportPages, searchTablePage } from '/client/lib/reportPages';
 import { reportPageKey } from '/models/lib/reportPageIndex';
 import {
   buildHeader,
@@ -112,12 +112,7 @@ Template.publicBoards.events({
   // The shared controls row: search on Enter, and the pager. There is nothing
   // else — no filter, no action button — because nothing on this page changes
   // anything.
-  'keydown .js-table-page-search'(event, tpl) {
-    if (event.key !== 'Enter') return;
-    event.preventDefault();
-    tpl.searchTerm.set(event.currentTarget.value || '');
-    tpl.page.set(1);
-  },
+  'keydown .js-table-page-search': searchTablePage,
   'click .js-table-page-prev'(event, tpl) {
     event.preventDefault();
     tpl.page.set(Math.max(1, tpl.page.get() - 1));

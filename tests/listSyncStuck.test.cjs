@@ -234,7 +234,8 @@ test('the methods are instance-administrator only and the discard holds the list
     assert.match(body.slice(0, 300), /await assertAdmin\(this\.userId\)/, `${name} checks the administrator first`);
     assert.match(source, new RegExp(`DDPRateLimiter\\.addRule\\(\\{ type: 'method', name: '${name}'`));
   }
-  assert.match(source, /isAdmin.*loginDisabled|loginDisabled[\s\S]{0,80}isAdmin/);
+  assert.ok(source.includes("import { assertAdmin } from '/server/lib/adminAccess'"));
+  assert.match(read('server/lib/adminAccess.js'), /isAdmin.*loginDisabled|loginDisabled[\s\S]{0,80}isAdmin/);
   assert.match(source, /withListSyncLease\(listId,/);
   assert.match(source, /assertCurrent: async \(\) => \{ await assertCurrent\(\); await assertAdmin\(this\.userId\); \}/,
     'administrator access is re-checked with the lease around every write');

@@ -55,12 +55,12 @@ const excelExporter = read('models/server/ExporterChartExcel.js');
 test('ExporterChartPDF.canExport uses the shared visibility and assigned-card policy', () => {
   // Authorization now also restricts assigned-only exports; requiring the old
   // inline visibility check would discard that narrower shared policy.
-  assert.match(pdfExporter, /return canExportBoardData\(board, user, this\._chartKey\)/);
+  assert.match(pdfExporter, /return require\('\/server\/lib\/boardExportAccess'\)\.authorizeChartExport\(this, user\)/);
   assert.match(read('models/lib/exportAccess.js'), /board\.isVisibleBy\(user\)/);
 });
 
 test('ExporterChartExcel.canExport uses the shared visibility and assigned-card policy', () => {
-  assert.match(excelExporter, /return canExportBoardData\(board, user, this\._chartKey\)/);
+  assert.match(excelExporter, /return require\('\/server\/lib\/boardExportAccess'\)\.authorizeChartExport\(this, user\)/);
 });
 
 test('the chart PDF exporter reuses the shared pdfDocument/buildUnicodePdf renderer', () => {

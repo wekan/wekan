@@ -1,3 +1,4 @@
+import { registerChecklistBoardHooks } from '/server/lib/checklistBoard';
 import { rememberPlankaChecklistDeletion } from '/server/lib/plankaChecklistDeletes';
 import { parseDueAt } from '/server/lib/checklistDeadlines';
 import { Meteor } from 'meteor/meteor';
@@ -27,24 +28,7 @@ const { deferSyncItemRecording, deferSyncChecklistRecording } = require('/server
 // #6813: ALWAYS from the card, not only when missing - a client's own boardId
 // would otherwise stay, and a document on its own card could carry another
 // board's id (published to that board, and mistaken for being on it).
-ChecklistItems.before.insert(async (userId, doc) => {
-  if (doc.cardId) {
-    const card = await ReactiveCache.getCard(doc.cardId);
-    if (card) {
-      doc.boardId = card.boardId;
-    }
-  }
-});
-
-ChecklistItems.before.update(async (userId, doc, fieldNames, modifier) => {
-  const newCardId = modifier && modifier.$set && modifier.$set.cardId;
-  if (newCardId && newCardId !== doc.cardId) {
-    const card = await ReactiveCache.getCard(newCardId);
-    if (card) {
-      modifier.$set.boardId = card.boardId;
-    }
-  }
-});
+registerChecklistBoardHooks(ChecklistItems);
 
 Meteor.startup(async () => {
   await ensureIndex(ChecklistItems, { modifiedAt: -1 });

@@ -1,3 +1,5 @@
+import { accountUpdateCallback, toggleBoardChoice } from '/client/lib/profileSettings';
+import { supportedLanguages } from '/client/lib/languageMenu';
 import { Accounts } from 'meteor/accounts-base';
 import '/client/components/forms/dateFormatSettings';
 import '/client/components/forms/personalApiTokens';
@@ -179,15 +181,7 @@ Template.memberMenuPopup.events({
 });
 
 Template.invitePeoplePopup.events({
-  'click a.js-toggle-board-choose'(event){
-    let target = $(event.target);
-    if (!target.hasClass('js-toggle-board-choose')) {
-      target = target.parent();
-    }
-    const checkboxId = target.attr('id');
-    $(`#${checkboxId} .materialCheckBox`).toggleClass('is-checked');
-    $(`#${checkboxId}`).toggleClass('is-checked');
-  },
+  'click a.js-toggle-board-choose': toggleBoardChoice,
   'click button.js-email-invite'(event){
     const emails = $('#email-to-invite')
       .val()
@@ -273,24 +267,7 @@ Template.editProfilePopup.events({
         username,
         email.toLowerCase(),
         Meteor.userId(),
-        function(error) {
-          const usernameMessageElement = templateInstance.$('.username-taken');
-          const emailMessageElement = templateInstance.$('.email-taken');
-          if (error) {
-            const errorElement = error.error;
-            if (errorElement === 'username-already-taken') {
-              usernameMessageElement.show();
-              emailMessageElement.hide();
-            } else if (errorElement === 'email-already-taken') {
-              usernameMessageElement.hide();
-              emailMessageElement.show();
-            }
-          } else {
-            usernameMessageElement.hide();
-            emailMessageElement.hide();
-            Popup.back();
-          }
-        },
+        accountUpdateCallback(templateInstance),
       );
     } else if (isChangeUserName) {
       Meteor.call('setUsername', username, Meteor.userId(), function(error) {
@@ -468,17 +445,7 @@ Template.twoFactorAuthPopup.events({
 });
 
 Template.changeLanguagePopup.helpers({
-  languages() {
-    return TAPi18n.getSupportedLanguages()
-      .map(({ tag, name, rtl }) => ({ tag, name, rtl }))
-      .sort((a, b) => {
-        if (a.name === b.name) {
-          return 0;
-        } else {
-          return a.name > b.name ? 1 : -1;
-        }
-      });
-  },
+  languages: supportedLanguages,
 
   isCurrentLanguage() {
     return this.tag === TAPi18n.getLanguage();

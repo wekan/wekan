@@ -107,7 +107,7 @@ const i18n = { __: key => key };
   let listSelector; const listWrites = []; const alerts = [];
   const listSource = read('client/components/lists/listHeader.js');
   const moveList = vm.runInNewContext(listSource.slice(listSource.indexOf('async function moveListBy('), listSource.indexOf('Template.listHeader.events({')) + '\nmoveListBy', {
-    resolveContainerSwimlaneId: () => 'lane', Utils: { boardView: () => 'board-view-swimlanes' },
+    resolveContainerSwimlaneId: () => 'lane', Utils: { boardContentView: () => 'board-view-swimlanes' },
     ReactiveCache: { getLists(selector) { listSelector = selector; return [{ _id: 'a', sort: 0 }, { _id: 'b', sort: 1 }]; } },
     relativePosition: position, Meteor: { async callAsync(...args) { listWrites.push(args); } },
     window: { alert: message => alerts.push(message) }, TAPi18n: i18n,

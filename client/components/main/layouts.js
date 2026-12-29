@@ -1,3 +1,4 @@
+import { supportedLanguages } from '/client/lib/languageMenu';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { TAPi18n } from '/imports/i18n';
 const { OAUTH_PROVIDERS, providerByKey } = require('/models/lib/oauthProviders');
@@ -374,17 +375,7 @@ Template.userFormsLayout.helpers({
     return currentSetting.customHTMLbeforeBodyEnd;
   },
 
-  languages() {
-    return TAPi18n.getSupportedLanguages()
-      .map(({ tag, name, rtl }) => ({ tag, name, rtl }))
-      .sort((a, b) => {
-        if (a.name === b.name) {
-          return 0;
-        } else {
-          return a.name > b.name ? 1 : -1;
-        }
-      });
-  },
+  languages: supportedLanguages,
 
   isCurrentLanguage() {
     const curLang = TAPi18n.getLanguage();

@@ -1,3 +1,4 @@
+import { exportLabel } from './exportHelpers';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { TAPi18n } from '/imports/i18n';
 import { formatDateByUserPreference } from '/imports/lib/dateUtils';
@@ -30,11 +31,7 @@ class ExporterChartPDF {
   }
 
   __(key, fallback) {
-    try {
-      const translated = TAPi18n.__(key, '', this.userLanguage);
-      if (translated && translated !== key) return translated;
-    } catch (error) { /* a missing bundle is not a reason to fail an export */ }
-    return fallback;
+    return exportLabel(TAPi18n, this.userLanguage, key, fallback);
   }
 
   date(value) {
@@ -46,12 +43,7 @@ class ExporterChartPDF {
   }
 
   async canExport(user) {
-    this._customFieldViewerId = user?._id;
-    await require('/server/lib/adminOnlyCustomFields').assertFieldExport(this._boardId, this._customFieldViewerId);
-    this.userId = user?._id || null;
-    const board = await ReactiveCache.getBoard(this._boardId);
-    const { canExportBoardData } = require('/models/lib/exportAccess');
-    return canExportBoardData(board, user, this._chartKey);
+    return require('/server/lib/boardExportAccess').authorizeChartExport(this, user);
   }
 
   async build(res) {

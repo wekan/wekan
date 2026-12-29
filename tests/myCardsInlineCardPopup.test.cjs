@@ -61,12 +61,11 @@ test('the My Cards board-view minicard link carries the js-minicard hook', () =>
   );
 });
 
+const shared = fs.readFileSync('client/lib/cardPopupLink.js', 'utf8');
+
 test('My Cards intercepts the click instead of letting the <a href> navigate', () => {
-  const handlerMatch = myCardsJs.match(
-    /'click \.js-minicard'\(evt\)\s*{([\s\S]*?)\n\s{2}},/,
-  );
-  assert.ok(handlerMatch, 'expected a `click .js-minicard` event handler in myCards.js');
-  const body = handlerMatch[1];
+  assert.ok(myCardsJs.includes("'click .js-minicard': openCardLink"));
+  const body = shared;
   assert.match(
     body,
     /evt\.preventDefault\(\)/,
@@ -75,10 +74,8 @@ test('My Cards intercepts the click instead of letting the <a href> navigate', (
 });
 
 test('the handler opens the shared cardDetails popup in place, not a board route', () => {
-  const handlerMatch = myCardsJs.match(
-    /'click \.js-minicard'\(evt\)\s*{([\s\S]*?)\n\s{2}},/,
-  );
-  const body = handlerMatch[1];
+  assert.ok(myCardsJs.includes("'click .js-minicard': openCardLink"));
+  const body = shared;
 
   // Must NOT drive a full route change to the card's own board (that is the
   // bug being fixed: FlowRouter.go / Utils.goCardId / window.location would
@@ -102,7 +99,7 @@ test('the handler opens the shared cardDetails popup in place, not a board route
 test('My Cards reuses the exact same popup mechanism as resultCard.js and tableView.js', () => {
   // Pin the SHAPE, not just this one call site (CLAUDE.md: a negative test
   // proves the fault is gone everywhere it could recur, not just here).
-  [myCardsJs, resultCardJs, tableViewJs].forEach(source => {
+  [shared, resultCardJs, tableViewJs].forEach(source => {
     assert.match(source, /Meteor\.subscribe\(\s*['"]popupCardData['"]/);
     assert.match(source, /Session\.set\(['"]popupCardId['"]/);
     assert.match(source, /Session\.set\(['"]popupCardBoardId['"]/);

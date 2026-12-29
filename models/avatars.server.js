@@ -5,7 +5,7 @@ import { isFileValid } from './fileValidation';
 import { createBucket } from './lib/grid/createBucket';
 import fs from 'fs';
 import path from 'path';
-import FileStoreStrategyFactory, { FileStoreStrategyFilesystem, FileStoreStrategyGridFs, FileStoreStrategyCloud, STORAGE_NAME_FILESYSTEM, rename } from '/models/lib/fileStoreStrategy';
+import FileStoreStrategyFactory, { removeStoredVersions, FileStoreStrategyFilesystem, FileStoreStrategyGridFs, FileStoreStrategyCloud, STORAGE_NAME_FILESYSTEM, rename } from '/models/lib/fileStoreStrategy';
 import { generateUniversalAvatarUrl } from '/models/lib/universalUrlGenerator';
 import Avatars, { normalizeRemovedFiles, setAvatarsUploadSize } from './avatars';
 const { isFilesRoot } = require('/models/lib/filesRoot');
@@ -300,15 +300,7 @@ Avatars.onAfterRemove = async function (filesInput) {
   // #6898: see Attachments.onAfterRemove - forget the removed files' baselines.
   forgetIntegrityBaselinesOfFiles(files);
 
-  files.forEach(fileObj => {
-    if (!fileObj || !fileObj.versions) {
-      return;
-    }
-
-    Object.keys(fileObj.versions).forEach(versionName => {
-      fileStoreStrategyFactory.getFileStrategy(fileObj, versionName).onAfterRemove();
-    });
-  });
+  removeStoredVersions(files, fileStoreStrategyFactory);
 };
 
 // ---------------------------------------------------------------------------

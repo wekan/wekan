@@ -100,8 +100,10 @@ test('the three deny rules pass the source card\'s board, and nothing passes a d
 
 test('on insert the board is always the card\'s, not the client\'s', () => {
   for (const [file, coll] of [['server/models/checklistItems.js', 'ChecklistItems'], ['server/models/checklists.js', 'Checklists']]) {
-    const s = read(file);
-    const hook = s.slice(s.indexOf(`${coll}.before.insert(`), s.indexOf('});', s.indexOf(`${coll}.before.insert(`)));
+    assert.ok(read(file).includes('registerChecklistBoardHooks(' + coll + ');'));
+    const s = read('server/lib/checklistBoard.js');
+    const start = s.indexOf('collection.before.insert(');
+    const hook = s.slice(start, s.indexOf('});', start));
     assert.match(hook, /if \(doc\.cardId\) \{\n\s+const card = await ReactiveCache\.getCard\(doc\.cardId\);\n\s+if \(card\) \{\n\s+doc\.boardId = card\.boardId;/, file);
     assert.ok(!/!doc\.boardId/.test(hook), `negative: ${file} no longer keeps a client's boardId`);
   }

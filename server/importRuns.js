@@ -1,3 +1,4 @@
+import { assertAdmin } from '/server/lib/adminAccess';
 // Board import runs (server/lib/importRuns.js): the record each import writes
 // before its first write, the scan that flags the ones that stopped, and the
 // Admin Panel -> Problems -> Recovery methods that keep or discard them.
@@ -55,11 +56,6 @@ export async function scanImportRuns() {
   return flagged.length;
 }
 
-async function assertAdmin(userId) {
-  const user = userId && await Meteor.users.findOneAsync(userId, { fields: { isAdmin: 1, loginDisabled: 1, username: 1 } });
-  if (!user?.isAdmin || user.loginDisabled) throw new Meteor.Error('not-authorized');
-  return user;
-}
 // Known refusals keep their reason so the page can say why; anything else is
 // reported without its text.
 function translate(error) {

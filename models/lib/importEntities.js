@@ -13,3 +13,14 @@ function decode(text, entities) {
 
 export const decodeXml = text => decode(text, ENTITIES);
 export const decodeHtml = text => decode(text, HTML);
+
+// Repeat because removing a nested marker can reveal another comment.
+export function stripComments(html) {
+  let out = String(html ?? '');
+  let prev;
+  do {
+    prev = out;
+    out = out.replace(/<!--[\s\S]*?-->/g, '');
+  } while (out !== prev);
+  return out;
+}

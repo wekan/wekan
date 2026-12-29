@@ -1,3 +1,4 @@
+import { compact } from '/server/lib/invoiceFields';
 // Board View / Shop: an order as a Budget and billing invoice
 // (docs/Features/Board-Header/Board-Views/Shop.md, docs/Features/Billing/README.md).
 //
@@ -14,12 +15,6 @@ import { BillingInvoices, BillingProfiles } from '/models/billing';
 
 const { normalizeProfile, invoiceNumber, defaultDueDate, isInvoiceLineKind } = require('/models/lib/billing');
 const { invoiceLinesOf } = require('/models/lib/shop');
-
-function compact(doc) {
-  const out = {};
-  for (const [k, v] of Object.entries(doc)) if (v !== undefined && v !== null && v !== '') out[k] = v;
-  return out;
-}
 
 async function boardProfile(boardId) {
   const doc = await BillingProfiles.findOneAsync({ boardId });

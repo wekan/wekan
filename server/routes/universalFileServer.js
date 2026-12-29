@@ -499,14 +499,7 @@ if (Meteor.isServer) {
       download: isDownloadRequested(req),
       fileName: fileObj.name,
       // Active markup removed on the way out: logged like the stream sanitizer's.
-      onSanitized: text => {
-        try {
-          const { classifyExploitKinds } = require('/imports/lib/fileNameDisplay');
-          require('/server/lib/filenameSanitizeLog').logContentSanitized({
-            fileObj, source: 'fileView', kinds: classifyExploitKinds(text),
-          });
-        } catch (e) { /* logging must never break serving */ }
-      },
+      onSanitized: svgResponse.logFileViewSanitization(fileObj),
     }).catch(error => {
       console.error('SVG serve error:', error);
       if (!res.headersSent) { res.writeHead(500); res.end('Error reading file'); }

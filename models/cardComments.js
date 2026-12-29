@@ -335,23 +335,6 @@ if (Meteor.isServer) {
   });
 }
 
-async function commentCreation(userId, doc) {
-  const card = await ReactiveCache.getCard(doc.cardId);
-  if (!card) {
-    console.warn('[commentCreation] Card not found for cardId:', doc.cardId, '— skipping activity insert.');
-    return;
-  }
-  await Activities.insertAsync({
-    userId,
-    activityType: 'addComment',
-    boardId: doc.boardId,
-    cardId: doc.cardId,
-    commentId: doc._id,
-    listId: card.listId,
-    swimlaneId: card.swimlaneId,
-  });
-}
-
 CardComments.textSearch = async (userId, textArray) => {
   const selector = {
     boardId: { $in: await Boards.userBoardIds(userId) },

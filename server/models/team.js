@@ -1,3 +1,4 @@
+import { callerIsAdmin } from '/server/lib/adminAccess';
 import { Meteor } from 'meteor/meteor';
 import { WebApp } from 'meteor/webapp';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -8,14 +9,6 @@ import { Authentication } from '/server/authentication';
 import { sendJsonResult } from '/server/apiMiddleware';
 // ErrorBleed: refusals answer with their real status and a safe message.
 const { publicErrorData } = require('/server/lib/apiResponseHelpers');
-
-// #5850: reliable admin check from a method's this.userId (Meteor.user() can
-// return null inside an async method after an await).
-async function callerIsAdmin(userId) {
-  if (!userId) return false;
-  const u = await ReactiveCache.getUser({ _id: userId }, { fields: { isAdmin: 1 } });
-  return !!(u && u.isAdmin);
-}
 
 Meteor.methods({
   async setCreateTeam(

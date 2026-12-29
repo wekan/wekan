@@ -109,6 +109,7 @@ function load({ featureOn = true } = {}) {
     { _id: 't4', cardId: 'c3', boardId: 'b2', userId: 'stranger', date: '2027-04-07', hours: 99, source: 'manual' },
   ]);
   const sandbox = {
+    ...require('../server/lib/invoiceFields.js'),
     Meteor: { methods: m => Object.assign(methods, m), Error: MeteorError, users, startup() {} },
     check() {}, Match: { Optional: x => x, OneOf: (...x) => x },
     DDPRateLimiter: { addRule() {} },

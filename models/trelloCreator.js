@@ -1,3 +1,4 @@
+import { mapImportedLabels, uniquePlaceholderUsername } from './lib/importIdentity';
 import { parseFieldValue } from '/models/lib/customFieldDecimal';
 import { membersMode, membersMappingFor } from '/models/lib/importMembersMode';
 const { trelloCardShortLink, resolveTrelloCardAttachments } = require('/models/lib/attachedCards');
@@ -805,17 +806,7 @@ export class TrelloCreator {
 
   // Create labels if they do not exist and load this.labels.
   createLabels(trelloLabels, board) {
-    trelloLabels.forEach(label => {
-      const color = label.color;
-      const name = label.name;
-      const existingLabel = board.getLabel(name, color);
-      if (existingLabel) {
-        this.labels[label.id] = existingLabel._id;
-      } else {
-        const idLabelCreated = board.pushLabel(name, color);
-        this.labels[label.id] = idLabelCreated;
-      }
-    });
+    mapImportedLabels(trelloLabels, board, this.labels);
   }
 
   async createLists(trelloLists, boardId) {
@@ -1168,15 +1159,7 @@ export class TrelloCreator {
   // Pick a free username: keep the original if it is not taken, else suffix it so we
   // never rename/steal a different existing account's username.
   async _uniquePlaceholderUsername(base) {
-    const name = (String(base || '').trim()) || 'imported';
-    let candidate = name;
-    let n = 0;
-    // eslint-disable-next-line no-await-in-loop
-    while (await Meteor.users.findOneAsync({ username: candidate }, { fields: { _id: 1 } })) {
-      n += 1;
-      candidate = `${name}-${n}`;
-    }
-    return candidate;
+    return uniquePlaceholderUsername(base, Meteor.users);
   }
 
   // #6506: for every Trello member NOT already mapped (by the map-members step or the

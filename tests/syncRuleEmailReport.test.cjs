@@ -36,6 +36,8 @@ test('method checks administrator access before and after reads and hides backen
       syncRuleEmailReport: async () => {
         reads++; if (failure) throw new Error('database password secret'); revoked = true; return { rows: [] };
       } }) };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../server/lib/adminAccess'), 'utf8')
+    .replace(/^import .*;$/gm, '').replace(/^export /gm, ''), context);
   vm.runInNewContext(fs.readFileSync(require.resolve('../server/methods/syncRuleEmailRecovery'), 'utf8').replace(/^import .*;\n/gm, ''), context);
   admin = false;
   await assert.rejects(handler.call({ userId: 'member' }, {}), /not-authorized/); assert.equal(reads, 0);

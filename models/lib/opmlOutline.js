@@ -1,3 +1,4 @@
+import { elements, child, textOf, findTag } from './outlineXml.js';
 // OPML outlines (http://opml.org/spec2.opml): what Workflowy, Dynalist,
 // OmniOutliner, Logseq and most other outliners export and import. The import
 // side; opmlOutlineFormat.js is the export. Pure - no Meteor import - so
@@ -40,21 +41,6 @@ const LINKS = ['url', 'htmlUrl', 'xmlUrl'];
 // Read into a node's own fields, or only how an outliner draws it.
 const READ = new Set(['text', 'title', '_note', '_complete', 'complete', 'created', 'category', ...LINKS]);
 const DRAWING = new Set(['type', 'isComment', 'isBreakpoint']);
-
-const elements = node => (node && node.children ? node.children.filter(c => c.type === 'tag') : []);
-const child = (node, name) => elements(node).find(c => c.name === name);
-const textOf = node => (node && node.children ? node.children.map(c =>
-  (c.type === 'text' || c.type === 'cdata' ? (c.data != null ? c.data : textOf(c)) : '')).join('') : '');
-
-function findTag(root, name) {
-  const stack = [...elements(root)];
-  while (stack.length) {
-    const node = stack.shift();
-    if (node.name === name) return node;
-    stack.unshift(...elements(node));
-  }
-  return null;
-}
 
 const isComplete = attribs => ['_complete', 'complete'].some(name => String(attribs[name] || '').toLowerCase() === 'true');
 

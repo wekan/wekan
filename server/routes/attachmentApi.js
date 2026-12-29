@@ -1,3 +1,4 @@
+import { attachmentSummary } from '/server/lib/attachmentSummary';
 import { Meteor } from 'meteor/meteor';
 import { WebApp } from 'meteor/webapp';
 import { createAuthMiddleware } from 'meteor/accounts-express';
@@ -789,22 +790,7 @@ WebApp.handlers.use('/api/attachment/upload', async (req, res, next) => {
       const attachments = await ReactiveCache.getAttachments(liveAttachments(query));
 
       // The CollectionFS fallback looks up files by card ID alone.
-      const attachmentList = attachments.filter(file => file.meta?.boardId === boardId).map(attachment => {
-        const strategy = fileStoreStrategyFactory.getFileStrategy(attachment, 'original');
-        return {
-          attachmentId: attachment._id,
-          fileName: attachment.name,
-          fileSize: attachment.size,
-          fileType: attachment.type,
-          storageBackend: strategy.getStorageName(),
-          boardId: attachment.meta.boardId,
-          swimlaneId: attachment.meta.swimlaneId,
-          listId: attachment.meta.listId,
-          cardId: attachment.meta.cardId,
-          createdAt: attachment.uploadedAt,
-          isImage: attachment.isImage
-        };
-      });
+      const attachmentList = attachments.filter(file => file.meta?.boardId === boardId).map(attachmentSummary);
 
       sendJsonResponse(res, 200, {
         success: true,
@@ -835,22 +821,7 @@ WebApp.handlers.use('/api/boards/:boardId/attachments', async (req, res, next) =
     const scope = await assignedOnlyAttachmentScope(board, userId);
     const query = scope ? liveAttachments({ $and: [{ 'meta.boardId': boardId }, scope] }) : liveAttachments({ 'meta.boardId': boardId });
     const attachments = await ReactiveCache.getAttachments(query);
-    const attachmentList = attachments.map(attachment => {
-      const strategy = fileStoreStrategyFactory.getFileStrategy(attachment, 'original');
-      return {
-        attachmentId: attachment._id,
-        fileName: attachment.name,
-        fileSize: attachment.size,
-        fileType: attachment.type,
-        storageBackend: strategy.getStorageName(),
-        boardId: attachment.meta.boardId,
-        swimlaneId: attachment.meta.swimlaneId,
-        listId: attachment.meta.listId,
-        cardId: attachment.meta.cardId,
-        createdAt: attachment.uploadedAt,
-        isImage: attachment.isImage
-      };
-    });
+    const attachmentList = attachments.map(attachmentSummary);
     sendJsonResponse(res, 200, { success: true, attachments: attachmentList, count: attachmentList.length });
   } catch (error) {
     sendErrorResponse(res, 401, error.message);

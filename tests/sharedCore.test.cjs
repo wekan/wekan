@@ -57,7 +57,7 @@ test('shared export entry checks custom fields first, then the current board sco
     '/imports/reactiveCache': { ReactiveCache: { async getBoard() { loads++; return board; } } },
     '/models/lib/exportAccess': require('../models/lib/exportAccess'),
   };
-  const { authorizeBoardExport } = vm.runInNewContext(read('server/lib/boardExportAccess.js'), {
+  const { authorizeBoardExport, authorizeChartExport } = vm.runInNewContext(read('server/lib/boardExportAccess.js'), {
     module: {}, require: name => dependencies[name],
   });
   const exporter = { _boardId: 'board' };
@@ -68,7 +68,14 @@ test('shared export entry checks custom fields first, then the current board sco
   assert.equal(await authorizeBoardExport(exporter, user), true);
   assert.equal(exporter._customFieldViewerId, 'reader');
   board.members.push({ userId: 'reader', isActive: true, isReadAssignedOnly: true });
+  exporter._chartKey = 'scrumSprint';
   assert.equal(await authorizeBoardExport(exporter, user), false);
+  assert.equal(await authorizeChartExport(exporter, user), true);
+  assert.equal(exporter.userId, user._id);
+  exporter._chartKey = 'velocity';
+  assert.equal(await authorizeChartExport(exporter, user), false);
+  denied = true;
+  await assert.rejects(authorizeChartExport(exporter, user), /restricted/);
 });
 
 test('compatibility requests preserve order, cap the result and ignore unavailable boards', async () => {

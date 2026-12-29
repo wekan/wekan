@@ -1,3 +1,4 @@
+import { searchReport } from '/client/lib/reportControls';
 import { formatDateForDisplay } from '/client/lib/dateDisplay';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { Session } from 'meteor/session';
@@ -15,10 +16,10 @@ import Rules from '/models/rules';
 import ImpersonatedUsers from '/models/impersonatedUsers';
 import RecoveryEvents from '/models/recoveryEvents';
 import { Mongo } from 'meteor/mongo';
-import { adjacentPage, buildFilters, buildHeader, buildRows, docsByIds, pageInfo, TABLE_PAGE_ROWS_PER_PAGE } from '/models/lib/tablePage';
+import { adjacentPage, buildFilters, buildHeader, buildRows, pageInfo, TABLE_PAGE_ROWS_PER_PAGE } from '/models/lib/tablePage';
 const { addressReportColumns } = require('/models/lib/addressReportColumns');
 const { officeRowsByPerson } = require('/models/lib/loginTally');
-import { ReportPages } from '/client/lib/reportPages';
+import { reportPageDocs as reportPageResults } from '/client/lib/reportPages';
 import { leftMenuData, paneTitle } from '/models/lib/leftMenu';
 import Settings from '/models/settings';
 import { errorMessage } from '/client/lib/errorMessage';
@@ -66,25 +67,6 @@ const FILES_REPORT_DELETE_DESCRIPTION =
 // skip/limit here would paginate an already-paginated set.
 function collectionResults(collection, sort) {
   return collection.find({}, sort ? { sort } : {});
-}
-
-// The page index the report publications send. Declared once in
-// client/lib/reportPages.js, because `new Mongo.Collection(name)` throws if the
-// name is taken - it used to be declared here, so the second page to need it
-// (/public) could not have one.
-
-// The documents of the page the SERVER named, in the order it sorted them.
-//
-// `collectionResults` above shows whatever the collection holds, which is right
-// only for a collection nothing else fills. Cards and Boards are not those: every
-// card of every board the admin has opened is in minimongo, so Broken cards drew
-// hundreds of rows while its pager - counted on the server - said "1 / 1", and the
-// Cards and Boards reports showed the same rows on every page.
-function reportPageResults(collection, reportId) {
-  const index = ReportPages.findOne(reportId);
-  const ids = (index && index.ids) || [];
-  if (!ids.length) return [];
-  return docsByIds(ids, collection.find({ _id: { $in: ids } }).fetch());
 }
 
 function collectionResultsCount(collection) {
@@ -1495,15 +1477,7 @@ Template.officeReport.events({
     event.stopPropagation();
     movePage(tmpl.page, tmpl.total.get(), 1, OFFICES_PER_PAGE, tmpl.load);
   },
-  'keydown .js-table-page-search'(event, tmpl) {
-    if (event.keyCode === 13 && !event.shiftKey) {
-      event.preventDefault();
-      event.stopPropagation();
-      tmpl.search.set(event.currentTarget.value || '');
-      tmpl.page.set(1);
-      tmpl.load();
-    }
-  },
+  'keydown .js-table-page-search': searchReport,
 });
 
 

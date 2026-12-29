@@ -51,4 +51,21 @@ and contain at least 40 body tokens. Results give file and line numbers.
 Review the surrounding scope and test the behavior before combining copies.
 Groups can overlap and do not estimate bytes or memory saved.
 
-Run `node --test tests/sharedCore.test.cjs` for the cross-module checks.
+The follow-up review covered all 44 groups left by the first pass. The
+scanner found no remaining groups in 1,987 files with the same thresholds.
+A clean scan still allows shorter functions and similar implementations
+with different tokens.
+
+When reusing these helpers, preserve the caller's scope.
+
+- Attachment routes authorize and filter records before mapping them
+  through the shared summary. Each collection supplies its own storage
+  factory when deleting file versions.
+- Recovery methods require an active administrator. Team and organization
+  methods use a separate role lookup.
+- Only viewer-scoped charts can use the assigned-only export exception.
+- Linear and Quire pass their own formula prefixes to the CSV encoder.
+
+Run the cross-module checks with the following command.
+
+    node --test tests/sharedCore.test.cjs tests/coreDedup.test.cjs

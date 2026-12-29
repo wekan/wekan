@@ -22,7 +22,7 @@ test('every exporter authorization uses the shared scope decision rather than bo
   const methods=[...source.matchAll(/async canExport\(user\)\s*\{([\s\S]*?)\n  \}/g)];
   for (const [, body] of methods) {
     checks++;
-    if (file.includes('ExporterChart')) assert.match(body, /return canExportBoardData\(board, user, this\._chartKey\)/, file);
+    if (file.includes('ExporterChart')) assert.match(body, /return require\('\/server\/lib\/boardExportAccess'\)\.authorizeChartExport\(this, user\)/, file);
     else assert.ok(body.includes("return require('/server/lib/boardExportAccess').authorizeBoardExport(this, user)"), file);
     assert.doesNotMatch(body, /return board && board\.isVisibleBy/, file);
   }
@@ -49,7 +49,7 @@ test('every caller of the chart loaders follows the export rule (negative)', () 
     for (const m of src.matchAll(/await loadBoardChartData\(/g)) {
       callers += 1;
       const before = src.slice(Math.max(0, m.index - 1500), m.index);
-      assert.match(before, /canExportBoardData\(|exporter\.canExport\(|\.canExport\(user\)/, `${file}: loadBoardChartData without the export rule`);
+      assert.match(before, /canExportBoardData\(|authorizeChartExport\(this, user\)|exporter\.canExport\(|\.canExport\(user\)/, `${file}: loadBoardChartData without the export rule`);
     }
   }
   assert.ok(callers >= 1);

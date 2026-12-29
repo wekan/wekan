@@ -1,3 +1,4 @@
+import { stripComments } from './importEntities.js';
 // Websites as boards, and boards as websites
 // (docs/Features/Board-Sidebar/Board-Settings/Import-Export/Website/README.md).
 //
@@ -53,18 +54,6 @@ const iso = value => {
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
 };
-
-// HTML comments, again and again until none is left (one pass leaves
-// `<!-<!---->->` as a comment).
-function stripComments(html) {
-  let out = str(html);
-  let prev;
-  do {
-    prev = out;
-    out = out.replace(/<!--[\s\S]*?-->/g, '');
-  } while (out !== prev);
-  return out;
-}
 
 // A page's content as the Markdown of a card's description.
 export function contentMarkdown(item) {

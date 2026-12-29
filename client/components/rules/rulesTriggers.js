@@ -1,3 +1,4 @@
+import { ruleNameStr } from '/client/lib/ruleName';
 import { ReactiveCache } from '/imports/reactiveCache';
 
 Template.rulesTriggers.onCreated(function () {
@@ -9,14 +10,7 @@ Template.rulesTriggers.onCreated(function () {
 });
 
 Template.rulesTriggers.helpers({
-  ruleNameStr() {
-    const rn = Template.currentData() && Template.currentData().ruleName;
-    try {
-      return rn && typeof rn.get === 'function' ? rn.get() : '';
-    } catch (_) {
-      return '';
-    }
-  },
+  ruleNameStr,
 
   showBoardTrigger() {
     return Template.instance().showBoardTrigger;

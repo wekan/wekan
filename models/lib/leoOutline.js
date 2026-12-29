@@ -1,3 +1,4 @@
+import { elements, child, textOf, findTag } from './outlineXml.js';
 // The Leo literate editor's .leo outline:
 // the import side; leoOutlineFormat.js is the export. Pure - no Meteor import -
 // so tests/leoOutline.test.cjs runs the round trip in plain Node, the way
@@ -37,21 +38,6 @@ const MAX_LEO_DEPTH = 64;
 // Clones are expanded, so a small crafted file can describe an exponentially
 // large tree; the expansion stops at this many nodes.
 export const MAX_LEO_NODES = 100000;
-
-const elements = node => (node && node.children ? node.children.filter(c => c.type === 'tag') : []);
-const child = (node, name) => elements(node).find(c => c.name === name);
-const textOf = node => (node && node.children ? node.children.map(c =>
-  (c.type === 'text' || c.type === 'cdata' ? (c.data != null ? c.data : textOf(c)) : '')).join('') : '');
-
-function findTag(root, name) {
-  const stack = [...elements(root)];
-  while (stack.length) {
-    const node = stack.shift();
-    if (node.name === name) return node;
-    stack.unshift(...elements(node));
-  }
-  return null;
-}
 
 // <v> and <t> attributes Leo itself writes, in every file format it has had.
 const V_ATTRIBUTES = new Set(['t', 'a', 'tnodeList', 'expanded', 'marks', 'descendentTnodeUnknownAttributes',

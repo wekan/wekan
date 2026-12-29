@@ -17,14 +17,7 @@ const svgResponse = require('/server/lib/svgResponse');
 function sendSvgAvatar(res, stream, fileObj) {
   return svgResponse.sendInlineSvg(res, stream, {
     fileName: fileObj.name,
-    onSanitized: text => {
-      try {
-        const { classifyExploitKinds } = require('/imports/lib/fileNameDisplay');
-        require('/server/lib/filenameSanitizeLog').logContentSanitized({
-          fileObj, source: 'fileView', kinds: classifyExploitKinds(text),
-        });
-      } catch (e) { /* logging must never break serving */ }
-    },
+    onSanitized: svgResponse.logFileViewSanitization(fileObj),
   }).catch(() => { if (!res.headersSent) { res.writeHead(500); res.end(); } });
 }
 

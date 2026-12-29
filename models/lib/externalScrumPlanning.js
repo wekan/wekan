@@ -607,6 +607,6 @@ function trelloScrumLosses(board) {
   return losses;
 }
 
-module.exports = { taskCardId, sourceDate, gitlabScrumPlanning, openProjectScrumPlanning, asanaScrumPlanning,
+module.exports = { embeddedList, taskCardId, sourceDate, gitlabScrumPlanning, openProjectScrumPlanning, asanaScrumPlanning,
   pivotalScrumPlanning, linearScrumPlanning, linearApiScrumPlanning, taigaScrumPlanning,
   trelloScrumLosses, STORY_POINTS_FIELD, GITLAB_ITERATION_STATES };

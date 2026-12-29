@@ -108,8 +108,8 @@ test('the click handler toggles state through Utils.setCardCollapseState, like l
 });
 
 test('the caret also responds to the keyboard, like the checklist caret', () => {
-  const handler = js.slice(js.indexOf("'keydown .js-collapse-minicard'"));
-  const body = handler.slice(0, handler.indexOf('\n  },'));
+  assert.ok(js.includes("'keydown .js-collapse-minicard': activateCollapse"));
+  const body = read('client/lib/cardEvents.js');
   assert.ok(/event\.key !== 'Enter' && event\.key !== ' '/.test(body));
   assert.ok(/\.trigger\('click'\)/.test(body));
 });

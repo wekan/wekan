@@ -9,7 +9,7 @@ import { createBucket } from './lib/grid/createBucket';
 import fs from 'fs';
 import path from 'path';
 import { AttachmentStoreStrategyFilesystem, AttachmentStoreStrategyGridFs, AttachmentStoreStrategyCloud } from '/models/lib/attachmentStoreStrategy';
-import FileStoreStrategyFactory, { moveToStorage, rename, STORAGE_NAME_FILESYSTEM, STORAGE_NAME_GRIDFS } from '/models/lib/fileStoreStrategy';
+import FileStoreStrategyFactory, { removeStoredVersions, moveToStorage, rename, STORAGE_NAME_FILESYSTEM, STORAGE_NAME_GRIDFS } from '/models/lib/fileStoreStrategy';
 import { refreshCloudStorageFromSettings } from '/models/lib/cloudStorage';
 import { getAttachmentWithBackwardCompatibility, getAttachmentsWithBackwardCompatibility } from './lib/attachmentBackwardCompatibility';
 import AttachmentStorageSettings from './attachmentStorageSettings';
@@ -323,15 +323,7 @@ Attachments.onAfterRemove = function (filesInput) {
   // removed file's integrity baseline is forgotten.
   forgetIntegrityBaselinesOfFiles(files);
 
-  files.forEach(fileObj => {
-    if (!fileObj || !fileObj.versions) {
-      return;
-    }
-
-    Object.keys(fileObj.versions).forEach(versionName => {
-      fileStoreStrategyFactory.getFileStrategy(fileObj, versionName).onAfterRemove();
-    });
-  });
+  removeStoredVersions(files, fileStoreStrategyFactory);
 };
 
 // We authorize the attachment download either:

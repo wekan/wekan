@@ -1,3 +1,4 @@
+import { formatDate } from '/client/lib/ganttHelpers';
 import { Meteor } from 'meteor/meteor';
 import { fontScaleValue } from '/models/lib/uiFonts';
 import { titleViewerHtml, titleViewerSvgText } from '/client/lib/titleViewer';
@@ -47,13 +48,6 @@ function addDays(isoDate, days) {
   const date = new Date(`${isoDate}T00:00:00.000Z`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
-}
-
-function formatDate(value) {
-  if (!value) return '';
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return formatDateForDisplay(date, false, value => value.toISOString().slice(0, 10));
 }
 
 // Turns a board's cards into Frappe Gantt's flat task list. A card needs a

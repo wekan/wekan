@@ -1,3 +1,4 @@
+import { attachmentSummary } from '/server/lib/attachmentSummary';
 import { Meteor } from 'meteor/meteor';
 import { check } from 'meteor/check';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -464,22 +465,7 @@ Meteor.methods({
         if (scope) query = { $and: [query, scope] };
         const attachments = await ReactiveCache.getAttachments(liveAttachments(query));
 
-        const attachmentList = attachments.map(attachment => {
-          const strategy = fileStoreStrategyFactory.getFileStrategy(attachment, 'original');
-          return {
-            attachmentId: attachment._id,
-            fileName: attachment.name,
-            fileSize: attachment.size,
-            fileType: attachment.type,
-            storageBackend: strategy.getStorageName(),
-            boardId: attachment.meta.boardId,
-            swimlaneId: attachment.meta.swimlaneId,
-            listId: attachment.meta.listId,
-            cardId: attachment.meta.cardId,
-            createdAt: attachment.uploadedAt,
-            isImage: attachment.isImage
-          };
-        });
+        const attachmentList = attachments.map(attachmentSummary);
 
         return {
           success: true,

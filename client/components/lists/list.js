@@ -1,3 +1,4 @@
+import { getEventPageX } from '/client/lib/pointerPosition';
 import { resolveContainerSwimlaneId } from '/client/lib/containerSwimlane';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { setSortableOptions } from '/client/lib/sortableOptions';
@@ -787,17 +788,6 @@ Template.list.onCreated(function () {
     let startWidth = 0;
     let inlineDirection = 1;
     let minWidth = MIN_LIST_WIDTH; // Minimum width matching system default
-
-    // Read the horizontal page coordinate from either a jQuery mouse event
-    // or a native touch event (touchstart/move expose `touches`, touchend
-    // exposes `changedTouches`).
-    const getEventPageX = (e) => {
-      const oe = e.originalEvent || e;
-      if (oe.touches && oe.touches.length) return oe.touches[0].pageX;
-      if (oe.changedTouches && oe.changedTouches.length)
-        return oe.changedTouches[0].pageX;
-      return e.pageX;
-    };
 
     const startResize = (e) => {
       isResizing = true;

@@ -244,11 +244,11 @@ test('the report-page collection is declared once, so two pages can use it', () 
   // have one.
   assert.ok(exists('client/lib/reportPages.js'), 'the shared declaration must exist');
   const admin = read('client/components/settings/adminProblems.js');
-  assert.ok(/import \{ ReportPages \} from '\/client\/lib\/reportPages'/.test(admin),
+  assert.ok(/import \{ reportPageDocs as reportPageResults \} from '\/client\/lib\/reportPages'/.test(admin),
     'adminProblems must import it');
   assert.ok(!/new Mongo\.Collection\(REPORT_PAGE_COLLECTION\)/.test(admin),
     'and must not declare its own');
-  assert.ok(/import \{ ReportPages \} from '\/client\/lib\/reportPages'/.test(js),
+  assert.ok(/import \{ ReportPages, searchTablePage \} from '\/client\/lib\/reportPages'/.test(js),
     'and so must /public');
 });
 

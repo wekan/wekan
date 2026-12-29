@@ -84,7 +84,7 @@ import { issueAttachments } from './issueAttachments.js';
 import { parseICalendar } from './icalendarFormat.js';
 import { parseMattermostBulk, parseTelegramExport, parseWhatsAppChat, parseDiscordExport, parseRocketChatExport, parseTeamsExport } from './chatExportFormats.js';
 import {
-  gitlabScrumPlanning, openProjectScrumPlanning, asanaScrumPlanning, STORY_POINTS_FIELD,
+  embeddedList as embeddedElements, gitlabScrumPlanning, openProjectScrumPlanning, asanaScrumPlanning, STORY_POINTS_FIELD,
 } from './externalScrumPlanning.js';
 import { adfPlainText } from './jiraAdfPlainText.js';
 
@@ -497,12 +497,6 @@ function halId(link) {
   const href = link && typeof link === 'object' ? link.href : undefined;
   const m = typeof href === 'string' && /\/(\d+)\/?$/.exec(href);
   return m ? m[1] : undefined;
-}
-
-function embeddedElements(owner, key) {
-  const value = owner && owner._embedded && owner._embedded[key];
-  if (Array.isArray(value)) return value;
-  return (value && Array.isArray(value.elements) && value.elements) || [];
 }
 
 function openProjectJournal(workPackage, forSync, includePeople) {

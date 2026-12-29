@@ -1,3 +1,5 @@
+import { submitInlineEditor } from '/client/lib/editorSubmit';
+import { copyEditorText, leaveCard, dragOverCard } from '/client/lib/cardEvents';
 import { jiraDescriptionWithoutLinks, jiraRemoteLinkRecords } from '/models/lib/jiraRemoteLinks';
 import { filterSubtasksOf } from '/client/lib/filterSubtasks';
 import { backIfOwnPopup } from '/client/lib/popupBack';
@@ -1869,14 +1871,7 @@ Template.cardDetails.events({
     }
   },
   // Drag and drop file upload handlers
-  'dragover .js-card-details'(event) {
-    // Only prevent default for file drags to avoid interfering with other drag operations
-    const dataTransfer = event.originalEvent.dataTransfer;
-    if (dataTransfer && dataTransfer.types && dataTransfer.types.includes('Files')) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-  },
+  'dragover .js-card-details': dragOverCard,
   'dragenter .js-card-details'(event) {
     const dataTransfer = event.originalEvent.dataTransfer;
     if (dataTransfer && dataTransfer.types && dataTransfer.types.includes('Files')) {
@@ -1890,14 +1885,7 @@ Template.cardDetails.events({
       }
     }
   },
-  'dragleave .js-card-details'(event) {
-    const dataTransfer = event.originalEvent.dataTransfer;
-    if (dataTransfer && dataTransfer.types && dataTransfer.types.includes('Files')) {
-      event.preventDefault();
-      event.stopPropagation();
-      $(event.currentTarget).removeClass('is-dragging-over');
-    }
-  },
+  'dragleave .js-card-details': leaveCard,
   'drop .js-card-details'(event) {
     const dataTransfer = event.originalEvent.dataTransfer;
     if (dataTransfer && dataTransfer.types && dataTransfer.types.includes('Files')) {
@@ -2038,16 +2026,7 @@ Template.inlinedCardDescription.events({
     EscapeActions.clickExecute(evt.target, 'inlinedForm');
     tpl.isOpen.set(true);
   },
-  'keydown form textarea'(evt, tpl) {
-    // Ctrl/Cmd+Enter submits by default; plain Enter when the user enabled
-    // "submit on Enter" in Member Settings (Shift+Enter then makes a newline).
-    const submitOnEnter = !!ReactiveCache.getCurrentUser()?.hasSubmitOnEnter?.();
-    if (isSubmitKey(evt, { submitOnEnter })) {
-      evt.preventDefault();
-      evt.stopPropagation();
-      tpl.find('button[type=submit]').click();
-    }
-  },
+  'keydown form textarea': submitInlineEditor,
   submit(evt, tpl) {
     const data = Template.currentData();
     if (data.autoclose !== false) {
@@ -2384,13 +2363,7 @@ Template.editCardTitleForm.onRendered(function () {
 });
 
 Template.editCardTitleForm.events({
-  'click a.fa.fa-copy'(event, tpl) {
-    const $editor = tpl.$('textarea');
-    const promise = Utils.copyTextToClipboard($editor[0].value);
-
-    const $tooltip = tpl.$('.copied-tooltip');
-    Utils.showCopied(promise, $tooltip);
-  },
+  'click a.fa.fa-copy': copyEditorText,
   'keydown .js-edit-card-title'(event) {
     // #4236: by default Ctrl/Cmd+Enter saves; plain Enter (and Shift+Enter)
     // insert a new line. A user who turns on "submit on Enter" in Member

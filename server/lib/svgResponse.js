@@ -81,4 +81,13 @@ async function sendInlineSvg(res, readStream, { download = false, fileName = '',
   return true;
 }
 
-module.exports = { SVG_INLINE_HEADERS, isSvg, sanitizedSvg, sendInlineSvg };
+function logFileViewSanitization(fileObj) {
+  return text => {
+    const { classifyExploitKinds } = require('/imports/lib/fileNameDisplay');
+    require('/server/lib/filenameSanitizeLog').logContentSanitized({
+      fileObj, source: 'fileView', kinds: classifyExploitKinds(text),
+    });
+  };
+}
+
+module.exports = { logFileViewSanitization, SVG_INLINE_HEADERS, isSvg, sanitizedSvg, sendInlineSvg };

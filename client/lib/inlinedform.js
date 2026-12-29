@@ -1,3 +1,4 @@
+import { submitInlineEditor } from '/client/lib/editorSubmit';
 // A inlined form is used to provide a quick edition of single field for a given
 // document. Clicking on a edit button should display the form to edit the field
 // value. The form can then be submited, or just closed.
@@ -16,8 +17,6 @@ import { Template } from 'meteor/templating';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { Tracker } from 'meteor/tracker';
 import { EscapeActions } from '/client/lib/escapeActions';
-import { ReactiveCache } from '/imports/reactiveCache';
-import { isSubmitKey } from '/models/lib/editorSubmitKey';
 import {
   openForm,
   closeForm,
@@ -93,18 +92,7 @@ Template.inlinedForm.events({
     // popups open, which is why clickExecute replaced executeUpTo here).
     openForm(currentlyOpenedForm, tpl);
   },
-  'keydown form textarea'(evt, tpl) {
-    // Ctrl/Cmd+Enter submits by default; a user who enabled "submit on Enter"
-    // in Member Settings submits on plain Enter (Shift+Enter for a newline).
-    const submitOnEnter = !!ReactiveCache.getCurrentUser()?.hasSubmitOnEnter?.();
-    if (isSubmitKey(evt, { submitOnEnter })) {
-      // #6700: the enclosing checklist has its own Enter handler. A handled
-      // submit key must not bubble to it and create a second document.
-      evt.preventDefault();
-      evt.stopPropagation();
-      tpl.find('button[type=submit]').click();
-    }
-  },
+  'keydown form textarea': submitInlineEditor,
   submit(evt, tpl) {
     const data = Template.currentData();
     if (data.autoclose !== false) {

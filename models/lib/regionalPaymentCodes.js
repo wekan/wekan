@@ -19,7 +19,7 @@
 //   Ethereum                  EIP-681 URI
 //   Litecoin                  BIP 21-style URI
 
-const { crc16, isValidIban, isValidBic } = require('./paymentCodes');
+const { emv, crc16, isValidIban, isValidBic } = require('./paymentCodes');
 const { minorToText } = require('./currencies');
 
 function fail(message) { throw new Error(message); }
@@ -33,12 +33,6 @@ function ascii(value, max) {
 }
 
 // ---------------------------------------------------------------- EMVCo MPM
-
-function emv(id, value) {
-  const v = String(value);
-  if (v.length > 99) fail('An EMV field is at most 99 characters');
-  return id + String(v.length).padStart(2, '0') + v;
-}
 
 function withCrc(body) {
   const b = `${body}6304`;

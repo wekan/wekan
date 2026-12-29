@@ -1,3 +1,4 @@
+import { streamToBuffer, formatExcelDate } from './exportHelpers';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { liveAttachments } from '/models/lib/attachmentSoftDelete';
 import { TAPi18n } from '/imports/i18n';
@@ -64,14 +65,6 @@ function lazyImageStream(attachment) {
 }
 
 /** Read an entire readable stream into a Buffer. */
-function streamToBuffer(stream) {
-  return new Promise((resolve, reject) => {
-    const chunks = [];
-    stream.on('data', chunk => chunks.push(Buffer.from(chunk)));
-    stream.on('error', reject);
-    stream.on('end', () => resolve(Buffer.concat(chunks)));
-  });
-}
 
 // ── ExporterExcelCard ────────────────────────────────────────────────────────
 
@@ -105,11 +98,7 @@ class ExporterExcelCard {
    * it renders UTC and says so, rather than silently printing the server's.
    */
   fmtDate(d) {
-    if (!d) return '';
-    const zone = this.timezone || 'UTC';
-    const formatted = formatDateByUserPreference(d, this.dateFormat, true, zone);
-    if (!formatted) return '';
-    return this.timezone ? formatted : `${formatted} UTC`;
+    return formatExcelDate(d, this.timezone, this.dateFormat, formatDateByUserPreference);
   }
 
   hasField(key) { return this._fields.has(key); }

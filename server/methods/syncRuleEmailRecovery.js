@@ -1,3 +1,4 @@
+import { assertAdmin } from '/server/lib/adminAccess';
 import { Meteor } from 'meteor/meteor';
 import { check, Match } from 'meteor/check';
 import { DDPRateLimiter } from 'meteor/ddp-rate-limiter';
@@ -23,11 +24,6 @@ const { isAssignedOnlyMember } = require('/models/lib/boardCardScope');
 const { createEmailSendSlots } = require('/server/lib/emailSendSlots');
 const withEmailSlot = createEmailSendSlots(EmailSendSlots.rawCollection());
 const CommandId = Match.Where(value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value));
-async function assertAdmin(userId) {
-  const user = userId && await Meteor.users.findOneAsync(userId, { fields: { isAdmin: 1, loginDisabled: 1, username: 1 } });
-  if (!user?.isAdmin || user.loginDisabled) throw new Meteor.Error('not-authorized');
-  return user;
-}
 const collections = () => ({ attempts: SyncRuleEmailAttempts.rawCollection(), commands: SyncRuleEmailCommands.rawCollection(),
   outcomes: SyncRuleEmailOutcomes.rawCollection(), resolutions: SyncRuleEmailResolutions.rawCollection(),
   MailComposer: EmailInternals.NpmModules.mailcomposer.module });

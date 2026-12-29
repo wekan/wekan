@@ -1,3 +1,4 @@
+import { registerChecklistBoardHooks } from '/server/lib/checklistBoard';
 import { rememberPlankaChecklistDeletion } from '/server/lib/plankaChecklistDeletes';
 import { firstAppendSort } from '/models/lib/checklistTemplateCopy';
 import { parseChecklistSchedule, checklistWithItems } from '/server/lib/checklistDeadlines';
@@ -84,24 +85,7 @@ Meteor.methods({
 // #6813: ALWAYS from the card, not only when missing - a client's own boardId
 // would otherwise stay, and a document on its own card could carry another
 // board's id (published to that board, and mistaken for being on it).
-Checklists.before.insert(async (userId, doc) => {
-  if (doc.cardId) {
-    const card = await ReactiveCache.getCard(doc.cardId);
-    if (card) {
-      doc.boardId = card.boardId;
-    }
-  }
-});
-
-Checklists.before.update(async (userId, doc, fieldNames, modifier) => {
-  const newCardId = modifier && modifier.$set && modifier.$set.cardId;
-  if (newCardId && newCardId !== doc.cardId) {
-    const card = await ReactiveCache.getCard(newCardId);
-    if (card) {
-      modifier.$set.boardId = card.boardId;
-    }
-  }
-});
+registerChecklistBoardHooks(Checklists);
 
 Meteor.startup(async () => {
   await ensureIndex(Checklists, { modifiedAt: -1 });

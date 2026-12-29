@@ -1,3 +1,4 @@
+import { openPopupCard } from '/client/lib/cardPopupLink';
 import { registerBookmarkWindow, loadPageStars, registerBookmarkSearch } from '/client/lib/bookmarkWindow';
 import { TAPi18n } from '/imports/i18n';
 import { favoriteToolsReady, hasFavoriteLinks, loadFavoriteTools } from '/client/lib/favoriteUrls';
@@ -62,15 +63,7 @@ Template.starredItems.events({
     if (!card || !card._id) return;
     const cardId = card._id;
     const boardId = card.boardId;
-    Meteor.subscribe('popupCardData', cardId, {
-      onReady() {
-        Session.set('popupCardId', cardId);
-        Session.set('popupCardBoardId', boardId);
-        if (!Popup.isOpen()) {
-          Popup.open('cardDetails')(evt);
-        }
-      },
-    });
+    openPopupCard(evt, cardId, boardId);
   },
 });
 

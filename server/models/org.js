@@ -1,3 +1,4 @@
+import { callerIsAdmin } from '/server/lib/adminAccess';
 import { Meteor } from 'meteor/meteor';
 import { WebApp } from 'meteor/webapp';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -11,16 +12,6 @@ import { sendJsonResult } from '/server/apiMiddleware';
 import * as tenantAdmin from '/models/lib/tenantAdmin';
 // ErrorBleed: refusals answer with their real status and a safe message.
 const { publicErrorData } = require('/server/lib/apiResponseHelpers');
-
-// #5850: reliable admin check from a method's this.userId. Meteor.user()/
-// getCurrentUser() can return null inside an async method after an await
-// (the DDP invocation context is not always preserved), so we look the caller
-// up directly by id.
-async function callerIsAdmin(userId) {
-  if (!userId) return false;
-  const u = await ReactiveCache.getUser({ _id: userId }, { fields: { isAdmin: 1 } });
-  return !!(u && u.isAdmin);
-}
 
 Meteor.methods({
   async setCreateOrg(

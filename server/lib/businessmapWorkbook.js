@@ -27,16 +27,7 @@ async function readBusinessmapWorkbook(excelBase64) {
 }
 
 // A .xlsx Buffer from formatBusinessmapSheets()'s { sheets }.
-async function writeBusinessmapWorkbook({ sheets }) {
-  const ExcelJS = require('@wekanteam/exceljs');
-  const workbook = new ExcelJS.Workbook();
-  (sheets || []).forEach((sheet, index) => {
-    const worksheet = workbook.addWorksheet(String(sheet.name || `sheet${index + 1}`).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31) || `sheet${index + 1}`);
-    (sheet.rows || []).forEach(cells => worksheet.addRow(cells));
-    if ((sheet.rows || []).length) worksheet.getRow(1).font = { bold: true };
-  });
-  return Buffer.from(await workbook.xlsx.writeBuffer());
-}
+const { writeSheetWorkbook: writeBusinessmapWorkbook } = require('./streamSheetWorkbook');
 
 // The same workbook written to `stream` a page at a time
 // (server/lib/streamSheetWorkbook.js).

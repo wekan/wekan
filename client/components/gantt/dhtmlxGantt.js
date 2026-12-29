@@ -1,3 +1,4 @@
+import { formatDate } from '/client/lib/ganttHelpers';
 import { titleViewerHtml } from '/client/lib/titleViewer';
 import { formatDateForDisplay, dateDisplayPreferences } from '/client/lib/dateDisplay';
 import { Template } from 'meteor/templating';
@@ -38,13 +39,6 @@ function addDays(date, days) {
   const next = new Date(date);
   next.setDate(next.getDate() + days);
   return next;
-}
-
-function formatDate(value) {
-  if (!value) return '';
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return formatDateForDisplay(date, false, value => value.toISOString().slice(0, 10));
 }
 
 // Turns a board's cards into DHTMLX Gantt's flat task list (its own shape:

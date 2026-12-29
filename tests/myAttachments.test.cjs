@@ -111,9 +111,10 @@ test('the page template and its handlers exist and are registered', () => {
   assert.match(js, /Template\.myAttachments\.onCreated/);
   assert.match(js, /Meteor\.subscribe\(\s*'myAttachments'/);
   // Same cross-board "open card in place" mechanism myCards.js uses (#3640).
-  assert.match(js, /'click \.js-my-attachment-card'/);
-  assert.match(js, /Meteor\.subscribe\('popupCardData', cardId/);
-  assert.match(js, /Popup\.open\('cardDetails'\)/);
+  assert.ok(js.includes("'click .js-my-attachment-card': openCardLink"));
+  const shared = read('client/lib/cardPopupLink.js');
+  assert.match(shared, /Meteor\.subscribe\('popupCardData', cardId/);
+  assert.match(shared, /Popup\.open\('cardDetails'\)/);
 
   const main = read('client/features/main.js');
   for (const f of [

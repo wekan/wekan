@@ -131,9 +131,7 @@ test('the fields were APPENDED to ALL_FIELDS, not inserted (negative)', () => {
 
 test('both exports translate their labels, from the same keys', () => {
   assert.ok(/TAPi18n/.test(pdf), 'the PDF export translates at all');
-  assert.ok(/__\(key, ''?, this\.userLanguage\)/.test(pdf.replace(/\s+/g, ' '))
-    || /TAPi18n\.__\(key, '', this\.userLanguage\)/.test(pdf),
-    'in the language the request carries');
+  assert.ok(pdf.includes('exportLabel(TAPi18n, this.userLanguage, key, fallback)'));
   // The card export and the board export inside the same file share one field()
   // helper, which is what makes "due" and "Due:" impossible to have at once.
   assert.ok(/field\(key, fallback, value\)/.test(pdf),
@@ -178,9 +176,8 @@ test('the formatter can render in a given zone, and defaults to the local one', 
 });
 
 test('a server-built export never silently prints the SERVER zone', () => {
-  for (const [name, source] of [['PDF', pdf], ['Excel', excel]]) {
-    // The PDF's formatter is a free function and the Excel's is a method, so the
-    // receiver differs; the fallback is what matters and it is the same.
+  assert.ok(excel.includes('formatExcelDate(d, this.timezone, this.dateFormat, formatDateByUserPreference)'));
+  for (const [name, source] of [['PDF', pdf], ['Excel', read('models/server/exportHelpers.js')]]) {
     assert.ok(/(this\.)?timezone \|\| 'UTC'/.test(source),
       `the ${name} export falls back to UTC, not to however the server was started`);
     assert.ok(/\$\{formatted\} UTC/.test(source),

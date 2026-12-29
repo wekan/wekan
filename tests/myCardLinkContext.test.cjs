@@ -9,11 +9,13 @@ for (const [name, selector] of [
   ['myCards', 'js-minicard'], ['myAttachments', 'js-my-attachment-card'],
 ]) {
   const source = fs.readFileSync(`client/components/main/${name}.js`, 'utf8');
-  const body = source.match(new RegExp(`'click \\.${selector}'\\(evt\\)\\s*\\{([\\s\\S]*?)\\n  \\},`))[1];
+  assert.ok(source.includes("'click ." + selector + "': openCardLink"));
+  const body = fs.readFileSync('client/lib/cardPopupLink.js', 'utf8')
+    .replace(/^import .*;$/gm, '').replace(/^export /gm, '');
   function run(dataset, overrides = {}) {
     const calls = [];
     let ready;
-    const handler = vm.runInNewContext(`(function(evt) {${body}\n})`, {
+    const handler = vm.runInNewContext(body + '\nopenCardLink', {
       // each card in ... does not change the outer data context (#6702).
       Blaze: { getData: () => ({ _id: 'wrong-outer-context' }) },
       Meteor: { subscribe: (name, id, callbacks) => { calls.push([name, id]); ready = callbacks.onReady; } },

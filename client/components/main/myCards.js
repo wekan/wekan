@@ -1,3 +1,4 @@
+import { openCardLink } from '/client/lib/cardPopupLink';
 import { CardSearchPaged } from '../../lib/cardSearch';
 import { Utils } from '/client/lib/utils';
 
@@ -187,23 +188,7 @@ Template.myCards.events({
   // the same cross-board mechanism resultCard.js (global search results) and
   // tableView.js (Board Table view) already use: subscribe the popup-only
   // publication, then open the shared `cardDetails` popup template.
-  'click .js-minicard'(evt) {
-    if (evt.button !== 0 || evt.ctrlKey || evt.metaKey || evt.shiftKey || evt.altKey) return;
-    // `each card in ...` binds a lexical variable, not a Blaze data context.
-    // Read the identifiers from the link even when its child was clicked (#6702).
-    const { cardId, boardId } = evt.currentTarget.dataset;
-    if (!cardId || !boardId) return;
-    evt.preventDefault();
-    Meteor.subscribe('popupCardData', cardId, {
-      onReady() {
-        Session.set('popupCardId', cardId);
-        Session.set('popupCardBoardId', boardId);
-        if (!Popup.isOpen()) {
-          Popup.open('cardDetails')(evt);
-        }
-      },
-    });
-  },
+  'click .js-minicard': openCardLink,
 });
 
 Template.myCardsViewChangePopup.events({

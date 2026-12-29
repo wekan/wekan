@@ -1,3 +1,4 @@
+import { openCardLink } from '/client/lib/cardPopupLink';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { TAPi18n } from '/imports/i18n';
 import Attachments from '/models/attachments';
@@ -204,21 +205,5 @@ Template.myAttachments.events({
   // `.js-minicard` handler uses (#3640): a plain `<a href="board-url">`
   // would navigate away from this page and lose the reader's place in a
   // list that spans many boards.
-  'click .js-my-attachment-card'(evt) {
-    if (evt.button !== 0 || evt.ctrlKey || evt.metaKey || evt.shiftKey || evt.altKey) return;
-    // `each card in ...` binds a lexical variable, not a Blaze data context.
-    // Read the identifiers from the link even when its child was clicked (#6702).
-    const { cardId, boardId } = evt.currentTarget.dataset;
-    if (!cardId || !boardId) return;
-    evt.preventDefault();
-    Meteor.subscribe('popupCardData', cardId, {
-      onReady() {
-        Session.set('popupCardId', cardId);
-        Session.set('popupCardBoardId', boardId);
-        if (!Popup.isOpen()) {
-          Popup.open('cardDetails')(evt);
-        }
-      },
-    });
-  },
+  'click .js-my-attachment-card': openCardLink,
 });

@@ -141,8 +141,8 @@ test('the click does not also open the rename form underneath it', () => {
 test('it works from the keyboard', () => {
   assert.ok(/'keydown \.js-collapse-checklist'/.test(js),
     'a link with no href is not reachable by keyboard without this');
-  const at = js.indexOf("'keydown .js-collapse-checklist'");
-  const body = js.slice(at, js.indexOf('\n  },', at));
+  assert.ok(js.includes("'keydown .js-collapse-checklist': activateCollapse"));
+  const body = read('client/lib/cardEvents.js');
   assert.ok(/event\.key !== 'Enter' && event\.key !== ' '/.test(body),
     'Enter and Space are the keys a button answers');
 });

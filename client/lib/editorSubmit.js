@@ -13,6 +13,17 @@ export function submitCardForm(event) {
   $(event.currentTarget).closest('form').find('button[type=submit]').click();
 }
 
+export function submitInlineEditor(evt, tpl) {
+  // Ctrl/Cmd+Enter submits by default; plain Enter when the user enabled
+  // "submit on Enter" in Member Settings (Shift+Enter then makes a newline).
+  const submitOnEnter = !!ReactiveCache.getCurrentUser()?.hasSubmitOnEnter?.();
+  if (isSubmitKey(evt, { submitOnEnter })) {
+    evt.preventDefault();
+    evt.stopPropagation();
+    tpl.find('button[type=submit]').click();
+  }
+}
+
 // The fallback for multiline editors without a template-specific key handler.
 // Bubble after textarea autocomplete and Blaze handlers; an already handled key
 // must never submit twice. Explicit action selectors cover editors without forms.

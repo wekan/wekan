@@ -981,7 +981,8 @@ test('Problems pagers ignore panes that own separate pagination state', () => {
   const officeStart = js.indexOf('Template.officeReport.events({');
   const officeEnd = js.indexOf('\n});', officeStart) + 4;
   const officeEvents = js.slice(officeStart, officeEnd);
-  assert.ok(/'keydown \.js-table-page-search'\(event, tmpl\) \{[\s\S]*?event\.stopPropagation\(\);/.test(officeEvents),
+  assert.ok(officeEvents.includes("'keydown .js-table-page-search': searchReport"));
+  assert.ok(/function searchReport\([\s\S]*?event\.stopPropagation\(\);/.test(read('client/lib/reportControls.js')),
     'Office search Enter must not bubble into the shared Problems search handler');
 });
 

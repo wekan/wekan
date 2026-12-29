@@ -1,3 +1,4 @@
+import { searchReport, nextReportPage, reportResult } from '/client/lib/reportControls';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { Template } from 'meteor/templating';
 import { formatDateForDisplay } from '/client/lib/dateDisplay';
@@ -58,11 +59,7 @@ Template.passwordLengthReport.onCreated(function () {
       search: this.search.get() || undefined,
       limit: PER_PAGE,
       skip: (this.page.get() - 1) * PER_PAGE,
-    }, (error, result) => {
-      if (error) return;
-      this.rows.set((result && result.rows) || []);
-      this.total.set((result && result.total) || 0);
-    });
+    }, reportResult(this));
   };
   this.loadSettings = () => {
     Meteor.call('getAuthConfigSources', 'login', (error, result) => {
@@ -142,18 +139,6 @@ Template.passwordLengthReport.events({
     event.preventDefault();
     if (tmpl.page.get() > 1) { tmpl.page.set(tmpl.page.get() - 1); tmpl.load(); }
   },
-  'click .js-table-page-next'(event, tmpl) {
-    event.preventDefault();
-    const info = pageInfo(tmpl.total.get(), tmpl.page.get(), PER_PAGE);
-    if (info.hasNext) { tmpl.page.set(tmpl.page.get() + 1); tmpl.load(); }
-  },
-  'keydown .js-table-page-search'(event, tmpl) {
-    if (event.keyCode === 13 && !event.shiftKey) {
-      event.preventDefault();
-      event.stopPropagation();
-      tmpl.search.set(event.currentTarget.value || '');
-      tmpl.page.set(1);
-      tmpl.load();
-    }
-  },
+  'click .js-table-page-next': nextReportPage(PER_PAGE),
+  'keydown .js-table-page-search': searchReport,
 });

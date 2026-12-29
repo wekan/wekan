@@ -1,19 +1,11 @@
+import { selectGanttCard } from '/client/lib/ganttHelpers';
 import { formatDateForDisplay } from '/client/lib/dateDisplay';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 import Cards from '/models/cards';
 
 // Add click handler to ganttView for card titles
 Template.ganttView.events({
-  'click .js-gantt-card-title'(event, template) {
-    event.preventDefault();
-    // Get card ID from the closest row's data attribute
-    const $row = template.$(event.currentTarget).closest('tr');
-    const cardId = $row.data('card-id');
-
-    if (cardId) {
-      template.selectedCardId.set(cardId);
-    }
-  },
+  'click .js-gantt-card-title': selectGanttCard,
 });
 import { Template } from 'meteor/templating';
 import { Utils } from '/client/lib/utils';

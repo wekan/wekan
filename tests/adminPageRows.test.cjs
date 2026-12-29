@@ -115,8 +115,8 @@ function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
     // (or what it shows for one), and neither the query nor the page number
     // changes with it.
     assert.ok(/peopleListChanged\(\)/.test(client), 'create/delete ask for the page again');
-    assert.strictEqual((client.match(/peopleListChanged\(\);/g) || []).length, 3,
-      'the create, delete and #2731 anonymize handlers');
+    assert.strictEqual((client.match(/peopleListChanged\(\);/g) || []).length, 4,
+      'the import merge, create, delete and #2731 anonymize handlers');
     assert.ok(/peopleListVersion\.get\(\)/.test(client), 'and the table watches that');
   });
 
@@ -286,14 +286,14 @@ function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
     const shared = read('client/lib/reportPages.js');
     assert.ok(/new Mongo\.Collection\(REPORT_PAGE_COLLECTION\)/.test(shared),
       'the index collection is declared from the shared constant, not a typed string');
-    assert.ok(/import \{ ReportPages \} from '\/client\/lib\/reportPages'/.test(client),
+    assert.ok(/import \{ reportPageDocs as reportPageResults \} from '\/client\/lib\/reportPages'/.test(client),
       'and the Problems pane imports that one rather than declaring its own');
     // On the CODE: the comment there names the call to explain why it moved, and
     // a guard that reads its own explanation fails on it.
     const clientCode = client.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     assert.ok(!/new Mongo\.Collection\(/.test(clientCode),
       'a second declaration of the same name would throw at load');
-    assert.ok(/docsByIds\(ids, collection\.find\(\{ _id: \{ \$in: ids \} \}\)\.fetch\(\)\)/.test(client),
+    assert.ok(/docsByIds\(ids, collection\.find\(\{ _id: \{ \$in: ids \} \}\)\.fetch\(\)\)/.test(shared),
       'and the page is looked up by those ids, in that order');
   });
 

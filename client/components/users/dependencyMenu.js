@@ -1,3 +1,4 @@
+import { readDependencyFile } from '/client/lib/dependencyImport';
 import { Meteor } from 'meteor/meteor';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { TAPi18n } from '/imports/i18n';
@@ -48,13 +49,7 @@ Template.importMemberDependenciesPopup.helpers({
 });
 
 Template.importMemberDependenciesPopup.events({
-  'change .js-import-member-dependencies-file'(event, tpl) {
-    const file = event.currentTarget.files && event.currentTarget.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = e => tpl.fileText.set(e.target.result || '');
-    reader.readAsText(file);
-  },
+  'change .js-import-member-dependencies-file': readDependencyFile,
   async 'submit .js-import-member-dependencies-form'(event, tpl) {
     event.preventDefault();
     const board = Utils.getCurrentBoard();

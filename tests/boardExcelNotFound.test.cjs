@@ -26,6 +26,7 @@ function fixture({ board, disabled = false, lookupError } = {}) {
       switch (name) {
         case './server/ExporterExcel': return { ExporterExcel: Exporter };
         case './server/ExporterExcelBoard': return { ExporterExcelBoard: Exporter };
+        case '/models/lib/exportPreferences': return require('../models/lib/exportPreferences');
         case '/models/lib/exportFields': return exportFields;
         case 'meteor/webapp': return { WebApp: { handlers: { get(url, fn) {
           assert.equal(url, '/api/boards/:boardId/exportExcel');

@@ -1,3 +1,4 @@
+import { streamToBuffer, exportLabel } from './exportHelpers';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { liveAttachments } from '/models/lib/attachmentSoftDelete';
 import { TAPi18n } from '/imports/i18n';
@@ -86,15 +87,6 @@ function formatCustomFieldValue(value, timezone, dateFormat) {
 }
 
 const PDF_IMAGE_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png']);
-
-function streamToBuffer(stream) {
-  return new Promise((resolve, reject) => {
-    const chunks = [];
-    stream.on('data', chunk => chunks.push(Buffer.from(chunk)));
-    stream.on('error', reject);
-    stream.on('end', () => resolve(Buffer.concat(chunks)));
-  });
-}
 
 // Only image formats the PDF writers can embed. Each picture is read when it
 // is drawn (`load`), not here: a board of pictures is then one picture in
@@ -191,13 +183,7 @@ class PDFExporterBase {
   hasField(key) { return this._fields.has(key); }
 
   __(key, fallback) {
-    try {
-      const translated = TAPi18n.__(key, '', this.userLanguage);
-      if (translated && translated !== key) return translated;
-    } catch (error) {
-      // A missing bundle is not a reason to fail an export.
-    }
-    return fallback;
+    return exportLabel(TAPi18n, this.userLanguage, key, fallback);
   }
 
   // "Label: value", once, so every caller gets the same colon and spacing - the

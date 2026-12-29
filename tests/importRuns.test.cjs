@@ -503,7 +503,8 @@ test('only instance administrators list, keep or discard, and every decision is 
     assert.ok(glue.includes(`'${method}'`), `${method} is rate limited`);
   }
   assert.match(glue, /for \(const name of \['importRunsInterrupted', 'importRunDiscard', 'importRunKeep'\]\) \{\n\s+DDPRateLimiter\.addRule/);
-  assert.match(glue, /if \(!user\?\.isAdmin \|\| user\.loginDisabled\) throw new Meteor\.Error\('not-authorized'\)/);
+  assert.ok(glue.includes("import { assertAdmin } from '/server/lib/adminAccess'"));
+  assert.match(read('server/lib/adminAccess.js'), /if \(!user\?\.isAdmin \|\| user\.loginDisabled\) throw new Meteor\.Error\('not-authorized'\)/);
   assert.match(glue, /check\(runId, RunId\)/);
   assert.match(glue, /type: RecoveryEvents\.types\.IMPORT_DISCARDED[\s\S]*done: true, deletedData: true/);
   assert.match(glue, /type: RecoveryEvents\.types\.IMPORT_KEPT/);

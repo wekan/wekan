@@ -25,4 +25,15 @@ async function streamSheetWorkbook(stream, pages) {
   await workbook.commit();
 }
 
-module.exports = { streamSheetWorkbook };
+async function writeSheetWorkbook({ sheets }) {
+  const ExcelJS = require('@wekanteam/exceljs');
+  const workbook = new ExcelJS.Workbook();
+  (sheets || []).forEach((sheet, index) => {
+    const worksheet = workbook.addWorksheet(String(sheet.name || `sheet${index + 1}`).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31) || `sheet${index + 1}`);
+    (sheet.rows || []).forEach(cells => worksheet.addRow(cells));
+    if ((sheet.rows || []).length) worksheet.getRow(1).font = { bold: true };
+  });
+  return Buffer.from(await workbook.xlsx.writeBuffer());
+}
+
+module.exports = { streamSheetWorkbook, writeSheetWorkbook };

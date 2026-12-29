@@ -3,9 +3,9 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import { TAPi18n } from '/imports/i18n';
 import Cards from '/models/cards';
 import { Utils } from '/client/lib/utils';
-import { reportPageDocs } from '/client/lib/reportPages';
+import { reportPageDocs, searchTablePage } from '/client/lib/reportPages';
 import { reportPageKey } from '/models/lib/reportPageIndex';
-import { buildHeader, docsByIds, pageInfo } from '/models/lib/tablePage';
+import { buildHeader, pageInfo } from '/models/lib/tablePage';
 
 const { EMAIL_VIEW_PAGE_ID, emailViewPageArgs, parseFolder, previewMarkdown } = require('/models/lib/emailView');
 
@@ -93,7 +93,7 @@ Template.emailView.helpers({
     // in minimongo while its subscription stops.
     const key = reportPageKey(EMAIL_VIEW_PAGE_ID, emailViewPageArgs(Utils.getCurrentBoardId(),
       { folder: tpl.folder.get(), page: tpl.page.get(), search: tpl.searchTerm.get() }));
-    const cards = reportPageDocs(Cards, key, docsByIds);
+    const cards = reportPageDocs(Cards, key);
     const docs = cards.map(card => {
       const email = card.email || {};
       const outgoing = email.direction === 'out';
@@ -134,12 +134,7 @@ Template.emailView.events({
     setFolder(tpl, parseFolder(event.currentTarget.dataset.folder).kind === 'inbox'
       ? 'inbox' : event.currentTarget.dataset.folder);
   },
-  'keydown .js-table-page-search'(event, tpl) {
-    if (event.key !== 'Enter') return;
-    event.preventDefault();
-    tpl.searchTerm.set(event.currentTarget.value || '');
-    tpl.page.set(1);
-  },
+  'keydown .js-table-page-search': searchTablePage,
   'click .js-table-page-prev'(event, tpl) {
     event.preventDefault();
     tpl.page.set(Math.max(1, tpl.page.get() - 1));

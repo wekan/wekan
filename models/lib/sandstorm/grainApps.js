@@ -1,3 +1,4 @@
+import { stripComments } from '../importEntities.js';
 // Sandstorm grain backups (.zip) of the apps WeKan imports from and exports
 // to, read into WeKan's normalized board and written back as a grain
 // Sandstorm restores. Plain JavaScript without Meteor or a database, so
@@ -63,17 +64,6 @@ const iso = value => {
 // A SQLite datetime without a zone (Rails writes UTC) as ISO.
 const sqlTime = value => iso(str(value) && !/[zZ]|[+-]\d\d:?\d\d$/.test(str(value)) ? `${str(value)}Z` : value);
 const htmlText = html => (str(html).trim() ? vikunjaHtmlToText(str(html), { checklists: false }).text : '');
-// HTML comments removed until none is left: one pass leaves `<!-<!---->->`
-// as a comment again (CodeQL js/incomplete-multi-character-sanitization).
-const stripComments = html => {
-  let out = str(html);
-  let prev;
-  do {
-    prev = out;
-    out = out.replace(/<!--[\s\S]*?-->/g, '');
-  } while (out !== prev);
-  return out;
-};
 const isDoneList = title => /^(done|closed|complete(d)?|finished|valmis)$/i.test(str(title).trim());
 const board = (name, columns, tasks, { swimlanes, unsupported = [] } = {}) => ({
   board: { name: name || 'Imported Sandstorm grain' },

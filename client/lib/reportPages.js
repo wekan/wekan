@@ -1,3 +1,4 @@
+import { docsByIds } from '/models/lib/tablePage';
 import { Mongo } from 'meteor/mongo';
 import { REPORT_PAGE_COLLECTION } from '/models/lib/reportPageIndex';
 
@@ -18,9 +19,16 @@ export const ReportPages = new Mongo.Collection(REPORT_PAGE_COLLECTION);
 // for a collection nothing else fills. Boards and Cards are not those: every board
 // the user has opened is in minimongo, so a page that read the collection drew
 // rows from other pages while its pager - counted on the server - said "1 / 1".
-export function reportPageDocs(collection, reportId, docsByIds) {
+export function reportPageDocs(collection, reportId) {
   const index = ReportPages.findOne(reportId);
   const ids = (index && index.ids) || [];
   if (!ids.length) return [];
   return docsByIds(ids, collection.find({ _id: { $in: ids } }).fetch());
+}
+
+export function searchTablePage(event, tpl) {
+  if (event.key !== 'Enter') return;
+  event.preventDefault();
+  tpl.searchTerm.set(event.currentTarget.value || '');
+  tpl.page.set(1);
 }

@@ -1,3 +1,4 @@
+import { toggleBoardChoice } from '/client/lib/profileSettings';
 import languages from '/imports/i18n/languages';
 import { cardAvatarNameField } from '/models/lib/cardAvatarNames';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -1244,15 +1245,7 @@ Template.general.events({
   // #6116's "add board members from the same Org/Team only" is two settings now,
   // one per kind, each shown in the pane it is about - Admin Panel / People /
   // Organizations and / Teams. Their handlers live there, with the checkboxes.
-  'click a.js-toggle-board-choose'(event) {
-    let target = $(event.target);
-    if (!target.hasClass('js-toggle-board-choose')) {
-      target = target.parent();
-    }
-    const checkboxId = target.attr('id');
-    $(`#${checkboxId} .materialCheckBox`).toggleClass('is-checked');
-    $(`#${checkboxId}`).toggleClass('is-checked');
-  },
+  'click a.js-toggle-board-choose': toggleBoardChoice,
   'click button.js-email-invite'(event, tpl) {
     const emails = $('#email-to-invite')
       .val()

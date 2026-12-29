@@ -1,3 +1,4 @@
+import { csvField } from './spreadsheetCells.js';
 // Quire project CSV, read and written in plain JavaScript so
 // tests/quireCsv.test.cjs runs the round trip in Node. Columns are matched by
 // header name, in any order; Quire's Import CSV guide names the ones it reads
@@ -176,11 +177,7 @@ export function parseQuireCsv(text) {
 }
 
 // One CSV field, with the formula guard and RFC 4180 quoting.
-const field = value => {
-  let text = value === undefined || value === null ? '' : String(value);
-  if (NEEDS_QUOTE.test(text)) text = `'${text}`;
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-};
+const field = value => csvField(value, NEEDS_QUOTE);
 // "Jun 2, 2026", the way Quire writes a date, read at UTC.
 export function quireDateText(value) {
   if (!value) return '';

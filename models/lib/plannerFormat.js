@@ -1,3 +1,4 @@
+import { cellText } from './spreadsheetCells.js';
 // Microsoft Planner's "Export plan to Excel" workbook, read and written as rows
 // of cells. The workbook itself is opened and written on the server
 // (server/lib/plannerWorkbook.js); this module is plain JavaScript so
@@ -50,18 +51,6 @@ import { pagingOf } from './exportPaging.js';
 const NO_BUCKET = 'No bucket';
 const SEPARATOR = ';';
 
-const cellText = value => {
-  if (value === undefined || value === null) return '';
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : value.toISOString();
-  if (typeof value === 'object') {
-    // ExcelJS rich text, hyperlink and formula cells.
-    if (Array.isArray(value.richText)) return value.richText.map(part => part.text || '').join('');
-    if (value.text !== undefined) return cellText(value.text);
-    if (value.result !== undefined) return cellText(value.result);
-    return '';
-  }
-  return String(value).trim();
-};
 const splitList = text => String(text || '').split(SEPARATOR).map(part => part.trim()).filter(Boolean);
 
 // Planner writes dates as text in the exporting user's locale: 10/02/2020 in

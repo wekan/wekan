@@ -25,9 +25,6 @@ details; WeKan's are below.
 
 ## WeKan Core follow-up
 
-- Review the remaining [duplicate function groups](releases/core/README.md#audit-repeated-code).
-  The initial pass left 44 groups. Compare captured values and permissions
-  before sharing attachment routes, comment hooks and UI handlers.
 - Check card and minicard order against native clients with saved layouts.
   WeLite places risk and forecast as separate date entries, and WeNe only
   renders the fields supported by its offline editor.

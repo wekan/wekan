@@ -1,3 +1,4 @@
+import { selectGanttCard } from '/client/lib/ganttHelpers';
 Template.ganttCard.onCreated(function () {
   // Provide the expected parent component properties for cardDetails
   this.showOverlay = new ReactiveVar(false);
@@ -28,14 +29,5 @@ Template.ganttCard.events({
 
 // Add click handler to ganttView for card titles
 Template.ganttView.events({
-  'click .js-gantt-card-title'(event, template) {
-    event.preventDefault();
-    // Get card ID from the closest row's data attribute
-    const $row = template.$(event.currentTarget).closest('tr');
-    const cardId = $row.data('card-id');
-
-    if (cardId) {
-      template.selectedCardId.set(cardId);
-    }
-  },
+  'click .js-gantt-card-title': selectGanttCard,
 });
