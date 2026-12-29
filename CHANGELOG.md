@@ -5,12 +5,12 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.15 2026-12-29 WeKan ® release
 
 WeKan launchers keep configured URLs out of startup logs.
 Bun still shows the local address when it generates one.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.15](CHANGELOG-big.md#v1415-2026-12-29-wekan--release)
 
 # v14.14 2026-12-29 WeKan ® release
 
@@ -47,14 +47,3 @@ filtering first. Full releases now publish the standard WeKan package to the
 Center** for review.
 
 [All changes in v14.11](CHANGELOG-big.md#v1411-2026-12-28-wekan--release)
-
-# v14.10 2026-12-28 WeKan ® release
-
-Shared profiles no longer reveal how other users sign in or
-when they last connected. **macOS** downloads for Apple Silicon and Intel
-now go through Developer ID signing and Apple notarization. Disk images
-carry the approval ticket so Gatekeeper can verify it offline.
-**Recurring cards and checklist resets** keep their scheduled hour,
-including after an upgrade.
-
-[All changes in v14.10](CHANGELOG-big.md#v1410-2026-12-28-wekan--release)

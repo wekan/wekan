@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.15 2026-12-29 WeKan ® release
 
 **In short:** WeKan launchers keep configured URLs out of startup logs.
 Bun still shows the local address when it generates one.
