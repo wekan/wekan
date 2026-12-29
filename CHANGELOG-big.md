@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.13 2026-12-29 WeKan ® release
 
 **In short:** WeKan checks empty notification queues less often, reducing
 database work on idle servers. New outgoing mail wakes the local worker.
