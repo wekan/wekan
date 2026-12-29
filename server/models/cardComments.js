@@ -213,8 +213,16 @@ WebApp.handlers.post('/api/boards/:boardId/cards/:cardId/comments', async functi
     await Authentication.checkAdminOrCondition(req.userId, mayComment);
 
     if (!commentCardMatchesBoard(card, paramCardId, paramBoardId)) {
-      recordCommentBoundaryDenial('rest:comment-insert');
       sendJsonResult(res, { code: 404, data: { error: 'Card not found' } });
+      // The scoped lookup controls the write. Check for a mismatch only for the audit log.
+      // A moved card can leave a stale comment form, so this refusal never disables the login.
+      try {
+        const otherBoardCard = await ReactiveCache.getCard({
+          _id: paramCardId,
+          boardId: { $ne: paramBoardId },
+        }, { fields: { _id: 1 } });
+        if (otherBoardCard) recordCommentBoundaryDenial('rest:comment-insert', { blocksAccount: false });
+      } catch (e) { /* audit lookup must never change the rejection */ }
       return;
     }
     // An assigned-only member comments only on their own cards (GHSA-r4gm-mjj9-g3x8).

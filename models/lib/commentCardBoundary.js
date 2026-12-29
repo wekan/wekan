@@ -6,10 +6,10 @@ function commentCardMatchesBoard(card, cardId, boardId) {
     card._id === cardId && card.boardId === boardId);
 }
 
-function recordCommentBoundaryDenial(source) {
+function recordCommentBoundaryDenial(source, { blocksAccount } = {}) {
   try {
     require('/server/lib/securityLog').record({
-      key: 'authz.comment-card', action: 'blocked', source,
+      key: 'authz.comment-card', action: 'blocked', source, blocksAccount,
       detail: 'Comment refused because its card does not belong to the requested board.',
     });
   } catch (e) { /* logging must never break the guard */ }

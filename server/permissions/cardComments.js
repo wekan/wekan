@@ -21,8 +21,11 @@ CardComments.deny({
       return true;
     }
     const card = await Cards.findOneAsync(doc.cardId);
+    // A card can be deleted while someone is composing a comment.
+    if (!card) return true;
     if (!commentCardMatchesBoard(card, doc.cardId, doc.boardId)) {
-      recordCommentBoundaryDenial('ddp:comment-insert');
+      // A moved card can leave a stale comment form on its previous board.
+      recordCommentBoundaryDenial('ddp:comment-insert', { blocksAccount: false });
       return true;
     }
     // An assigned-only member comments only on their own cards; no view shows
