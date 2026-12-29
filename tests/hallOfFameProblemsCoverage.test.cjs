@@ -56,6 +56,7 @@ const DELIBERATE = {
   ListDeleteBleed: 'ordinary list menus and the sidebar can submit list changes for assigned-only writers',
   ListSyncSourceBleed: 'assigned-only writers can open the normal list Sync dialog for manual sync',
   OidcInviteBleed: 'ordinary first sign-in through a configured provider can reach invitation-only registration',
+  IssueListBleed: 'ordinary close and reopen actions can reach a restricted destination',
   ListLockSelectionBleed: 'ordinary multi-selection moves can reach a refused list or swimlane',
   // 2026-10-02 additions.
   ArchiveBleed: 'a member who is not a board admin reaches the refusal by importing from a board page, which is ordinary use',

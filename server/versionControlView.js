@@ -93,9 +93,11 @@ Meteor.methods({
     // brings the state: moving the card out of its synced list would make
     // the sync see the issue as gone.
     if (isSyncedIssue(card)) throw new Meteor.Error('vcs-synced-issue');
+    const listId = await listFor(board, state);
+    // Check before restoring too, so a refused reopen leaves the card archived.
+    await require('/server/lib/listPermissionGate').assertListsWritable(userId, board, [listId], 'moveCard');
     // An archived card is a closed issue; reopening it restores it.
     if (state === 'open' && card.archived) await card.restore();
-    const listId = await listFor(board, state);
     if (listId && listId !== card.listId) {
       await Cards.updateAsync(card._id, { $set: { listId, dateLastActivity: new Date() } });
     }
