@@ -7,7 +7,10 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The **Veps** translation now covers account deletion,
+Two **security fixes** protect private automation settings
+and enforce list permissions when closing or reopening issues. Release
+builds improve macOS signing, Sandstorm startup checks and the wait for
+riscv64 Snaps. The **Veps** translation now covers account deletion,
 imports and bookmarks. **Swedish and Occitan** now use the correct
 administrator label on boards and in impersonation reports. Maintainers can
 sign macOS packages locally without waiting for a hosted runner.

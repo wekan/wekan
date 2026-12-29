@@ -100,12 +100,62 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The **Veps** translation now covers account deletion,
+**In short:** Two **security fixes** protect private automation settings
+and enforce list permissions when closing or reopening issues. Release
+builds improve macOS signing, Sandstorm startup checks and the wait for
+riscv64 Snaps. The **Veps** translation now covers account deletion,
 imports and bookmarks. **Swedish and Occitan** now use the correct
 administrator label on boards and in impersonation reports. Maintainers can
 sign macOS packages locally without waiting for a hosted runner.
 
+This release fixes the following CRITICAL SECURITY ISSUE of [RuleLinkBleed](https://wekan.fi/hall-of-fame/rulelinkbleed/):
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8362d90ecf">Protect automation links and private action settings</a>. Thanks to sec-reex and xet7 !</summary>
+
+Rule links now go through the server methods that check access. Scheduled
+triggers select rules on their own board. The REST API checks access to
+another board before showing its action settings. Admin Panel / Problems
+records attempts to link rule components directly.
+
+</details>
+
+This release fixes the following CRITICAL SECURITY ISSUE of [IssueListBleed](https://wekan.fi/hall-of-fame/issuelistbleed/):
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8c35e8907f">Respect list restrictions when closing or reopening an issue</a>. Thanks to sec-reex and xet7 !</summary>
+
+Version Control checks the destination before moving or restoring a card.
+A refused reopen leaves the issue archived. Ordinary use can reach this
+refusal, so it does not generate an alert in Admin Panel / Problems.
+
+</details>
+
 This release improves packaging:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ebcef76320">Keep the temporary macOS signing identity available during packaging</a>. Thanks to xet7 !</summary>
+
+Hosted builds add the temporary keychain to the search list and restore
+the runner’s previous list on exit, including after a signing failure.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/26563a23a1">Provide writable storage during the Sandstorm Bun AOT startup check</a>. Thanks to xet7 !</summary>
+
+The probe creates a temporary data directory and removes it on exit.
+It still requires the compiled database driver to reach server selection.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9a66b22de7">Allow more time for riscv64 Snap builds</a>. Thanks to xet7 !</summary>
+
+The release workflow waits up to 330 minutes for Launchpad on riscv64.
+Other architectures keep the 285-minute limit.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/eb9687775b">Sign macOS packages on a local Mac</a>. Thanks to xet7 !</summary>
