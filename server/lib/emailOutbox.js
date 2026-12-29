@@ -12,7 +12,7 @@ const MAX_DIGEST_BYTES = 4 * 1024 * 1024;
 // Raw-driver storage is private to the server. The shared renewable reservation
 // primitive uses its own collection here; no list Sync lease is touched.
 function createEmailOutbox({ jobs, leases, controls, getUser, send, replyTo, from,
-  canReceive = async () => true,
+  onEnqueue, canReceive = async () => true,
   withDeliverySlot = (work, { assertOwner }) => work({ assertCurrent: assertOwner }), random = Math.random, now = () => new Date(), leaseOptions = {}, delayMs = 30000 }) {
   // #5171: `text` is the plain-text alternative of a clearly arranged item,
   // `groupKey` keeps one e-mail to one board/card/notification, and
@@ -48,6 +48,7 @@ function createEmailOutbox({ jobs, leases, controls, getUser, send, replyTo, fro
     }
     const stored = await jobs.findOne({ _id });
     if (!matchesEmailJob(stored, userId, eventId)) throw new Error('email-job-not-stored');
+    onEnqueue?.();
     return _id;
   }
 
@@ -215,7 +216,17 @@ function createEmailOutbox({ jobs, leases, controls, getUser, send, replyTo, fro
   async function hasPending(userId) {
     return !!await jobs.findOne({ userId, state: 'pending' }, { projection: { _id: 1 } });
   }
-  return { enqueue, drain, drainUser, hasPending };
+  // The state/nextAttemptAt/_id index lets an idle worker skip grouping
+  // recipients. A scheduled digest still needs a timely check near its due time.
+  async function poll(maxIdleMs) {
+    const next = await jobs.findOne({ state: 'pending' },
+      { sort: { nextAttemptAt: 1, _id: 1 }, projection: { nextAttemptAt: 1 } });
+    if (!next) return false;
+    const remaining = next.nextAttemptAt - now();
+    if (remaining <= 0) await drain();
+    return remaining <= maxIdleMs;
+  }
+  return { enqueue, drain, drainUser, hasPending, poll };
 }
 
 // Older profile buffers lack subject/card metadata. Preserve their rendered

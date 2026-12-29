@@ -35,13 +35,13 @@ test('production subscriber persists rendered metadata with stable activity iden
   assert.match(jobs[2].groupKey, /^daily:/);
   assert.deepEqual(jobs[2].digestHeadings, ['Work', 'Planning']);
 });
-test('outbox collections are server-only and the scan reschedules even after failure', () => {
+test('outbox collections are server-only and local enqueue wakes the polling worker', () => {
   const queue = fs.readFileSync(require.resolve('../server/notifications/emailQueue.js'), 'utf8');
   assert.match(queue, /new Mongo.Collection\('notificationEmailJobs'\)/);
   assert.doesNotMatch(queue, /Meteor\.(publish|methods)\(/);
-  assert.match(queue, /finally\s*\{\s*Meteor.setTimeout\(scan, 1000\)/);
-  assert.match(queue, /await emailOutbox.drain\(\)/);
-  assert.match(queue, /await scan\(\)/);
+  assert.match(queue, /onEnqueue: .*mailWorker\?\.wake\(\)/);
+  assert.match(queue, /emailOutbox.poll\(maxIdle\)/);
+  assert.match(queue, /await mailWorker.run\(\)/);
 });
 
 test('preparation performs no enqueue and captures language, parameters and one template snapshot', async () => {

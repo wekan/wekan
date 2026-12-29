@@ -273,3 +273,22 @@ test('a failed scheduling query releases the shared pass for the next poll', { s
   assert.equal(f.sent.length, 0);
   await queue.drain(); assert.equal(f.sent.length, 1);
 });
+
+test('idle mail polling wakes on durable enqueue and selects the earliest pending job', { skip: !uri }, async t => {
+  const f = await fixture(t);
+  let wakes = 0;
+  const queue = createEmailOutbox({ ...f.options, onEnqueue: () => wakes++ });
+  assert.equal(await queue.poll(5000), false);
+  await assert.rejects(queue.enqueue(f.job('invalid', { subject: 'bad\nheader' })));
+  assert.equal(wakes, 0);
+  await queue.enqueue(f.job('later', { deliverAt: f.now().getTime() + 60000 }));
+  assert.equal(await queue.poll(5000), false);
+  await queue.enqueue(f.job('soon'));
+  assert.equal(wakes, 2);
+  assert.equal(await queue.poll(5000), true);
+  assert.equal(f.sent.length, 0);
+  f.advance(100);
+  assert.equal(await queue.poll(5000), true);
+  assert.equal(f.sent.length, 1);
+  assert.equal(await queue.poll(5000), false);
+});

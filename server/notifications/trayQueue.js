@@ -1,5 +1,6 @@
 import { Meteor } from 'meteor/meteor';
 import { Mongo } from 'meteor/mongo';
+const { notificationPoller } = require('/server/lib/notificationPoller');
 import Users from '/models/users';
 import Activities from '/models/activities';
 import Boards from '/models/boards';
@@ -56,14 +57,12 @@ export async function recoverTrayDeliveries() {
   }
   // Advance past damaged rows so they cannot starve later recipients.
   afterId = rows.length === 100 ? rows[rows.length - 1]._id : null;
+  return rows.length;
 }
 Meteor.startup(async () => {
   await ensureIndex(trayDeliveryReceipts, { userId: 1 });
   await ensureIndex(Users, { [PENDING]: 1 }, { sparse: true });
-  async function scan() {
-    try { await recoverTrayDeliveries(); }
-    catch (error) { console.error('Tray receipt scan failed; recovery will retry'); }
-    finally { Meteor.setTimeout(scan, 1000); }
-  }
-  await scan();
+  const recovery = notificationPoller(Meteor, recoverTrayDeliveries,
+    () => console.error('Tray receipt scan failed; recovery will retry'));
+  await recovery.run();
 });

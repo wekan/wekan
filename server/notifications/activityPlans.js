@@ -1,6 +1,7 @@
 import { Random } from 'meteor/random';
 import { Meteor } from 'meteor/meteor';
 import { Mongo } from 'meteor/mongo';
+const { notificationPoller } = require('/server/lib/notificationPoller');
 import Activities from '/models/activities';
 import Boards from '/models/boards';
 import Cards from '/models/cards';
@@ -187,13 +188,11 @@ export const recoverActivityNotifications = createActivityNotificationRecovery({
 const recoveryInterval = activityNotificationRecoveryInterval();
 Meteor.startup(async () => {
   await ensureIndex(ActivityNotificationIntents, { state: 1, _id: 1 });
-  async function scan() {
-    try { await recoverActivityNotifications(); }
-    catch (error) { console.error(`Activity notification recovery scan failed (${notificationFailureReason(error)}); pending evidence retained`); }
-    finally { Meteor.setTimeout(scan, recoveryInterval); }
-  }
-  // Begin asynchronously after installing the pending-work index.
-  Meteor.setTimeout(scan, recoveryInterval);
+  const recovery = notificationPoller(Meteor, async () => (await recoverActivityNotifications()).visited,
+    error => console.error(`Activity notification recovery scan failed (${notificationFailureReason(error)}); pending evidence retained`),
+    { interval: recoveryInterval,
+      maxIdle: process.env.ACTIVITY_NOTIFICATION_RECOVERY_INTERVAL_MS ? recoveryInterval : 30000 });
+  Meteor.setTimeout(recovery.run, recoveryInterval);
 });
 
 export const cleanupActivityNotificationPlans = createActivityPlanCleanup({

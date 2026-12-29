@@ -1,5 +1,6 @@
 import { Meteor } from 'meteor/meteor';
 import { Mongo } from 'meteor/mongo';
+const { notificationPoller } = require('/server/lib/notificationPoller');
 import { ReactiveCache } from '/imports/reactiveCache';
 import EmailLocalization from '/server/lib/emailLocalization';
 import { resolveNotificationSetting } from '/models/lib/notificationSettings';
@@ -22,7 +23,9 @@ const configuredDelay = Number(process.env.EMAIL_NOTIFICATION_TIMEOUT);
 const delayMs = Number.isFinite(configuredDelay) && configuredDelay > 0 ? configuredDelay : 30000;
 // #5171: the immediate e-mail delay, which a quiet-hours window starts from.
 export const emailDelayMs = delayMs;
+let mailWorker;
 export const emailOutbox = createEmailOutbox({
+  onEnqueue: () => mailWorker?.wake(),
   withDeliverySlot: createEmailSendSlots(EmailSendSlots.rawCollection()),
   jobs: EmailJobs.rawCollection(), controls: EmailControls.rawCollection(), leases: EmailLeases.rawCollection(), delayMs,
   getUser: id => ReactiveCache.getUser(id),
@@ -65,26 +68,23 @@ Meteor.startup(async () => {
   }
   Meteor.setTimeout(maintainReceipts, receiptPolicy.intervalMs);
   await ensureIndex(Meteor.users, { 'profile.emailBuffer.0': 1 });
-  // Polling discovers both new jobs and pre-restart work. Schedule after each
-  // pass so a slow SMTP server cannot accumulate overlapping scans.
-  async function scan() {
-    try {
-      const users = await Meteor.users.find({ 'profile.emailBuffer.0': { $exists: true } },
-        { fields: { 'profile.emailBuffer': 1, 'profile.language': 1 }, limit: 100 }).fetchAsync();
-      for (const user of users) {
-        try {
-          await migrateLegacyEmailBuffer(emailOutbox, user, (id, texts) => Meteor.users.rawCollection()
-            .updateOne({ _id: id }, { $pullAll: { 'profile.emailBuffer': texts } }));
-        } catch (error) {
-          console.error('Legacy email buffer migration failed; original text retained');
-        }
+  const migration = notificationPoller(Meteor, async () => {
+    const users = await Meteor.users.find({ 'profile.emailBuffer.0': { $exists: true } },
+      { fields: { 'profile.emailBuffer': 1, 'profile.language': 1 }, limit: 100 }).fetchAsync();
+    for (const user of users) {
+      try {
+        await migrateLegacyEmailBuffer(emailOutbox, user, (id, texts) => Meteor.users.rawCollection()
+          .updateOne({ _id: id }, { $pullAll: { 'profile.emailBuffer': texts } }));
+      } catch (error) {
+        console.error('Legacy email buffer migration failed; original text retained');
       }
-      await emailOutbox.drain();
-    } catch (error) {
-      console.error('Email outbox scan failed; pending mail will be retried');
-    } finally {
-      Meteor.setTimeout(scan, 1000);
     }
-  }
-  await scan();
+    return users.length;
+  }, () => console.error('Legacy email buffer scan failed; migration will retry'));
+  await migration.run();
+
+  const maxIdle = 5000;
+  mailWorker = notificationPoller(Meteor, () => emailOutbox.poll(maxIdle),
+    () => console.error('Email outbox scan failed; pending mail will be retried'), { maxIdle });
+  await mailWorker.run();
 });
