@@ -1,0 +1,126 @@
+{
+  "labels": {
+    "path": "labelIds"
+  },
+  "stickers": {
+    "path": "stickers"
+  },
+  "location": {
+    "path": "locations"
+  },
+  "receivedDate": {
+    "path": "receivedAt"
+  },
+  "startDate": {
+    "path": "startAt"
+  },
+  "dueDate": {
+    "path": "dueAt"
+  },
+  "endDate": {
+    "path": "endAt"
+  },
+  "atRisk": {
+    "path": "atRisk"
+  },
+  "forecast": {
+    "path": "forecast"
+  },
+  "members": {
+    "path": "members"
+  },
+  "assignee": {
+    "path": "assignees"
+  },
+  "creator": {
+    "path": "userId"
+  },
+  "requestedBy": {
+    "path": "requestedBy"
+  },
+  "assignedBy": {
+    "path": "assignedBy"
+  },
+  "dependencies": {
+    "path": "cardDependencies"
+  },
+  "blocked": {
+    "path": "flow.blocked"
+  },
+  "classOfService": {
+    "path": "flow.classOfService"
+  },
+  "moscow": {
+    "path": "flow.moscow"
+  },
+  "wsjf": {
+    "path": "flow.wsjf"
+  },
+  "cardSortingByNumber": {
+    "path": "sort",
+    "label": "sort"
+  },
+  "showLists": {
+    "path": "listId",
+    "label": "list"
+  },
+  "swimlaneName": {
+    "path": "swimlaneId"
+  },
+  "spentTime": {
+    "path": "spentTime"
+  },
+  "flowtime": {
+    "path": "flowStartAt"
+  },
+  "pomodoro": {
+    "path": "pomodoroCount"
+  },
+  "customFields": {
+    "path": "customFields"
+  },
+  "vote": {
+    "path": "vote.question"
+  },
+  "poker": {
+    "path": "poker.question"
+  },
+  "descriptionText": {
+    "path": "description",
+    "label": "description"
+  },
+  "scrumSprint": {
+    "path": "scrum.sprintId"
+  },
+  "scrumPastSprints": {
+    "path": "scrum.pastSprintIds"
+  },
+  "scrumRelease": {
+    "path": "scrum.releaseIds"
+  },
+  "scrumIssueType": {
+    "path": "scrum.issueType"
+  },
+  "scrumAcceptanceCriteria": {
+    "path": "scrum.acceptanceCriteria"
+  },
+  "scrumBacklogRank": {
+    "path": "scrum.backlogRank"
+  },
+  "checklists": {
+    "path": "@checklists"
+  },
+  "subtasks": {
+    "path": "@cards"
+  },
+  "attachments": {
+    "path": "@attachments"
+  },
+  "textNotes": {
+    "path": "@card_text_notes"
+  },
+  "comments": {
+    "path": "@card_comments",
+    "label": "comments"
+  }
+}

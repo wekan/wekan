@@ -6,29 +6,12 @@
 // A client sets its Jira URL to https://<wekan>/api/compat/jira and signs in
 // with a WeKan API token: as the password of Basic authentication (any user
 // name), or as a Bearer token.
-import { registerCompatApi, id, CompatError } from '/server/compatApi/core';
+import { registerCompatApi, id, CompatError, myBoards, listCards } from '/server/compatApi/core';
 
 const j = require('/models/lib/jiraCompatApi');
 const { parseCardKey } = require('/models/lib/boardKey');
 
-const MAX_CARDS = 2000;
 const MAX_RESULTS = 100;
-
-async function inBatches(items, size, fn) {
-  const out = [];
-  for (let i = 0; i < items.length; i += size) {
-    // eslint-disable-next-line no-await-in-loop
-    out.push(...await Promise.all(items.slice(i, i + size).map(fn)));
-  }
-  return out;
-}
-
-async function myBoards(ctx) {
-  const me = await ctx.wekan('GET', '/api/user');
-  const boards = await inBatches((me.boards || []).map(b => b.boardId).filter(Boolean), 8,
-    boardId => ctx.wekan('GET', `/api/boards/${id(boardId)}`).catch(() => null));
-  return { me, boards: boards.filter(b => b && !b.archived) };
-}
 
 async function boardFor(ctx, idOrKey) {
   const { boards } = await myBoards(ctx);
@@ -43,13 +26,7 @@ async function load(ctx, board) {
   ctx.cache = ctx.cache || new Map();
   if (ctx.cache.has(board._id)) return ctx.cache.get(board._id);
   const lists = await ctx.wekan('GET', `/api/boards/${id(board._id)}/lists`);
-  const ids = [];
-  for (const list of lists) {
-    // eslint-disable-next-line no-await-in-loop
-    for (const c of await ctx.wekan('GET', `/api/boards/${id(board._id)}/lists/${id(list._id)}/cards`)) ids.push(c._id);
-    if (ids.length >= MAX_CARDS) break;
-  }
-  const cards = (await inBatches(ids.slice(0, MAX_CARDS), 8, cardId => ctx.wekan('GET', `/api/cards/${id(cardId)}`).catch(() => null))).filter(Boolean);
+  const cards = await listCards(ctx, board, lists);
   const data = { board, lists, cards, listById: new Map(lists.map(l => [l._id, l])) };
   ctx.cache.set(board._id, data);
   return data;

@@ -1,3 +1,4 @@
+import { isoDate } from './transferDates.js';
 // KanbanFlow, imported through its API: what models/lib/apiImport/kanbanflow.js
 // fetches, read into the normalized board the generalized importer
 // (models/kanboardCreator.js) creates. Plain JavaScript without Meteor, so
@@ -45,12 +46,6 @@ export const KANBANFLOW_COLORS = {
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = value => (typeof value === 'string' ? value : typeof value === 'number' && Number.isFinite(value) ? String(value) : '');
 const hours = seconds => Math.round((seconds / 3600) * 100) / 100;
-
-function isoDate(value) {
-  if (value === undefined || value === null || value === '') return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
-}
 
 function readInput(input) {
   if (typeof input === 'string') {

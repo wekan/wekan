@@ -51,7 +51,10 @@ assert.equal(storageId('list1', undefined), 'list1',
 // --- every call site that reads/writes list collapse state resolves and
 // passes a swimlaneId, not just the bare list ---
 const listHeader = read('client/components/lists/listHeader.js');
-assert.match(listHeader, /function resolveContainerSwimlaneId\(list\)/);
+for (const view of [listHeader, read('client/components/lists/list.js')]) {
+  assert.ok(view.includes("import { resolveContainerSwimlaneId } from '/client/lib/containerSwimlane'"));
+}
+assert.match(read('client/lib/containerSwimlane.js'), /function resolveContainerSwimlaneId\(list\)/);
 // The helper the jade template's own `if collapsed` reads.
 assert.match(listHeader, /collapsed\(\) \{\s*const list = Template\.currentData\(\);\s*return Utils\.getListCollapseState\(list, resolveContainerSwimlaneId\(list\)\);/);
 // The click handler that actually toggles it.
@@ -63,7 +66,6 @@ assert.match(clickHandlerBody, /Utils\.getListCollapseState\(list, swimlaneId\)/
 assert.match(clickHandlerBody, /Utils\.setListCollapseState\(list, !status, swimlaneId\)/);
 
 const list = read('client/components/lists/list.js');
-assert.match(list, /function resolveContainerSwimlaneId\(list\)/);
 assert.match(list, /collapsed\(\) \{\s*return Utils\.getListCollapseState\(this, resolveContainerSwimlaneId\(this\)\);/);
 // The drag-resize-handle visibility logic runs from onCreated/async code with
 // no active Blaze render for Template.parentData() to read - it needs the

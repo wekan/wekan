@@ -29,7 +29,7 @@ const rulesHelperSrc = read('server/rulesHelper.js');
 const cardTriggersJadeSrc = read('client/components/rules/triggers/cardTriggers.jade');
 const cardTriggersJsSrc = read('client/components/rules/triggers/cardTriggers.js');
 // Workflow and Blocks share the same preset definitions.
-const rulesWorkflowSrc = read('models/lib/rulesWorkflowPalette.js');
+const { TRIGGER_PALETTE } = require('../models/lib/rulesWorkflowPalette');
 const enI18n = JSON.parse(read('imports/i18n/data/en.i18n.json'));
 
 let passed = 0;
@@ -198,10 +198,8 @@ test('the spec-assignee click handler stores the typed username, not the wildcar
 // --- client/components/rules/rulesWorkflow.js: the drag-and-drop palette ----
 
 test('the workflow palette offers assignee-added/removed triggers next to the member ones', () => {
-  assert.ok(/activityType: 'joinAssignee'/.test(rulesWorkflowSrc));
-  assert.ok(/activityType: 'unjoinAssignee'/.test(rulesWorkflowSrc));
-  assert.ok(/'r-w-assignee-added'/.test(rulesWorkflowSrc));
-  assert.ok(/'r-w-assignee-removed'/.test(rulesWorkflowSrc));
+  assert.ok(TRIGGER_PALETTE.some(t => t.doc.activityType === 'joinAssignee' && t.labelKey === 'r-w-assignee-added'));
+  assert.ok(TRIGGER_PALETTE.some(t => t.doc.activityType === 'unjoinAssignee' && t.labelKey === 'r-w-assignee-removed'));
 });
 
 // --- i18n: the new keys exist in English and are not equal to a member key --

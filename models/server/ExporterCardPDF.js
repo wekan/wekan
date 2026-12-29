@@ -438,11 +438,7 @@ class ExporterCardPDF extends PDFExporterBase {
   }
 
   async canExport(user) {
-    this._customFieldViewerId = user?._id;
-    await require('/server/lib/adminOnlyCustomFields').assertFieldExport(this._boardId, this._customFieldViewerId);
-    const board = await ReactiveCache.getBoard(this._boardId);
-    const { canExportBoardData } = require('/models/lib/exportAccess');
-    return canExportBoardData(board, user);
+    return require('/server/lib/boardExportAccess').authorizeBoardExport(this, user);
   }
 }
 
@@ -718,11 +714,7 @@ class ExporterBoardPDF extends PDFExporterBase {
   }
 
   async canExport(user) {
-    this._customFieldViewerId = user?._id;
-    await require('/server/lib/adminOnlyCustomFields').assertFieldExport(this._boardId, this._customFieldViewerId);
-    const board = await ReactiveCache.getBoard(this._boardId);
-    const { canExportBoardData } = require('/models/lib/exportAccess');
-    return canExportBoardData(board, user);
+    return require('/server/lib/boardExportAccess').authorizeBoardExport(this, user);
   }
 }
 

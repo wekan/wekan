@@ -1,3 +1,4 @@
+import { decodeHtml as decode } from './importEntities.js';
 // Microsoft OneNote, as models/lib/apiImport/onenote.js fetches it from
 // Microsoft Graph, read into WeKan's normalized board, and a board written
 // as OneNote pages. Plain JavaScript without Meteor, so
@@ -34,14 +35,6 @@ const TODO_CHECKLIST = 'To-do';
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const str = value => (typeof value === 'string' ? value : '');
 const list = value => (Array.isArray(value) ? value : []);
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-const decode = text => text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code) => {
-  if (code[0] === '#') {
-    const n = code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
-    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : whole;
-  }
-  return ENTITIES[code.toLowerCase()] ?? whole;
-});
 const stripTags = html => {
   let out = String(html || '');
   let prev;

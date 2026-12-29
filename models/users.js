@@ -1386,8 +1386,7 @@ Users.attachSchema(
        */
       type: String,
       optional: true,
-      allowedValues: ['YYYY-MM-DD', 'DD-MM-YYYY', 'MM-DD-YYYY',
-      'YYYY-MM-DD-date-only', 'DD-MM-YYYY-date-only', 'MM-DD-YYYY-date-only'],
+      allowedValues: require('/models/lib/dateFormatPolicy').DATE_FORMATS,
       defaultValue: 'YYYY-MM-DD',
     },
     'profile.calendarSystem': {

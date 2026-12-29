@@ -12,21 +12,7 @@
 // @mentions are never muted here: a reminder has its own per-board setting
 // (#5323), and a mention is addressed to the member by name.
 
-const NOTIFICATION_ACTIVITY_GROUPS = {
-  labels: ['addedLabel', 'removedLabel'],
-  members: ['joinMember', 'unjoinMember', 'addBoardMember', 'removeBoardMember'],
-  assignees: ['joinAssignee', 'unjoinAssignee'],
-  comments: ['addComment', 'editComment', 'deleteComment'],
-  moves: ['moveCard', 'moveCardToOtherBoard', 'moveCardBoard'],
-  dates: ['a-dueAt', 'a-endAt', 'a-startAt', 'a-receivedAt'],
-  checklists: ['addChecklist', 'addChecklistItem', 'removeChecklist', 'removeChecklistItem', 'removedChecklistItem',
-    'checkedItem', 'uncheckedItem', 'completeChecklist', 'uncompleteChecklist'],
-  attachments: ['addAttachment', 'deleteAttachment'],
-  customFields: ['setCustomField'],
-  archive: ['archivedCard', 'restoredCard', 'archivedList', 'archivedSwimlane', 'deleteCard', 'restoredList',
-    'restoredSwimlane'],
-  created: ['createCard', 'createList', 'createSwimlane', 'addSubtask', 'importCard', 'importList'],
-};
+const NOTIFICATION_ACTIVITY_GROUPS = require('./core/activity-groups.json');
 
 const GROUP_KEYS = Object.keys(NOTIFICATION_ACTIVITY_GROUPS);
 

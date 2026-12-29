@@ -1,0 +1,38 @@
+[
+  {
+    "kind": "swimlane",
+    "field": "allowsSwimlaneDragging",
+    "section": "swimlane",
+    "label": "swimlane"
+  },
+  {
+    "kind": "list",
+    "field": "allowsListDragging",
+    "section": "list",
+    "label": "list"
+  },
+  {
+    "kind": "card",
+    "field": "allowsCardDragging",
+    "section": "card",
+    "label": "card"
+  },
+  {
+    "kind": "checklist",
+    "field": "allowsChecklistDragging",
+    "section": "card",
+    "label": "checklists"
+  },
+  {
+    "kind": "item",
+    "field": "allowsChecklistItemDragging",
+    "section": "card",
+    "label": "r-item"
+  },
+  {
+    "kind": "subtask",
+    "field": "allowsSubtaskDragging",
+    "section": "card",
+    "label": "subtasks"
+  }
+]

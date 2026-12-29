@@ -23,6 +23,17 @@ details; WeKan's are below.
 | WeKan | [OpenProject backlog](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/OpenProject/#outstanding-openproject-work); [Jira backlog](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/Jira/#outstanding-jira-work) | Verify hosted security scans and restore Dependabot access where reports are unavailable |
 | [wekan.fi](https://github.com/wekan/wekan.fi/blob/main/TODO.md) | - | - |
 
+## WeKan Core follow-up
+
+- Review the remaining [duplicate function groups](releases/core/README.md#audit-repeated-code).
+  The initial pass left 44 groups. Compare captured values and permissions
+  before sharing attachment routes, comment hooks and UI handlers.
+- Check card and minicard order against native clients with saved layouts.
+  WeLite places risk and forecast as separate date entries, and WeNe only
+  renders the fields supported by its offline editor.
+- Measure startup memory and bundle size on the same board and platform.
+  Token counts alone cannot establish runtime savings.
+
 ## Feature requests: Import, Export and Sync with other programs
 
 Completed import, export and sync changes are recorded in the

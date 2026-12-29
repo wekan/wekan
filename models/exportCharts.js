@@ -13,6 +13,7 @@ const CHART_KEYS = new Set([
 ]);
 
 runOnServer(function() {
+  const { exportLocale } = require('/models/lib/exportPreferences');
   const { ExporterChartPDF } = require('./server/ExporterChartPDF');
   const { ExporterChartExcel } = require('./server/ExporterChartExcel');
   const { WebApp } = require('meteor/webapp');
@@ -37,25 +38,6 @@ runOnServer(function() {
       } catch (e) { /* logging must never break the response */ }
     })();
   }
-
-  const DATE_FORMATS = ['YYYY-MM-DD', 'DD-MM-YYYY', 'MM-DD-YYYY',
-      'YYYY-MM-DD-date-only', 'DD-MM-YYYY-date-only', 'MM-DD-YYYY-date-only'];
-  const exportLocale = async (req, user) => {
-    let language = (user && user.profile && user.profile.language)
-      || (req.query && req.query.lang) || 'en';
-    try {
-      await TAPi18n.loadLanguage(language);
-    } catch (error) {
-      language = 'en';
-    }
-    const timezone = (req.query && typeof req.query.tz === 'string' && req.query.tz.length <= 64)
-      ? req.query.tz : '';
-    const requested = req.query && req.query.dateFormat;
-    const dateFormat = DATE_FORMATS.includes(requested)
-      ? requested
-      : ((user && user.profile && user.profile.dateFormat) || 'YYYY-MM-DD');
-    return { language, timezone, dateFormat };
-  };
 
   async function authenticate(req, res) {
     const boardId = req.params.boardId;
@@ -129,7 +111,7 @@ runOnServer(function() {
     }
     const { board, user } = await authenticate(req, res);
     if (!board) return;
-    const { language, timezone, dateFormat } = await exportLocale(req, user);
+    const { language, timezone, dateFormat } = await exportLocale(req, user, TAPi18n);
     const exporter = new ExporterChartPDF(board._id, req.params.chartKey, language, timezone, dateFormat, req.query);
     if (await exporter.canExport(user)) {
       await buildExport(exporter, res);
@@ -162,7 +144,7 @@ runOnServer(function() {
     }
     const { board, user } = await authenticate(req, res);
     if (!board) return;
-    const { language } = await exportLocale(req, user);
+    const { language } = await exportLocale(req, user, TAPi18n);
     const exporter = new ExporterChartExcel(board._id, req.params.chartKey, language, req.query);
     if (await exporter.canExport(user)) {
       await buildExport(exporter, res);

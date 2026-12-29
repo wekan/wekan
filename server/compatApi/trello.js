@@ -5,20 +5,9 @@
 // A client sets its server to https://<wekan>/api/compat/trello and its token
 // to a WeKan API token (?token=, or Authorization: Bearer / OAuth
 // oauth_token=); Trello's ?key= is accepted and ignored.
-import { registerCompatApi, id, CompatError } from '/server/compatApi/core';
+import { registerCompatApi, id, CompatError, inBatches, cardIds } from '/server/compatApi/core';
 
 const t = require('/models/lib/trelloCompatApi');
-
-const MAX_CARDS = 2000;
-
-async function inBatches(items, size, fn) {
-  const out = [];
-  for (let i = 0; i < items.length; i += size) {
-    // eslint-disable-next-line no-await-in-loop
-    out.push(...await Promise.all(items.slice(i, i + size).map(fn)));
-  }
-  return out;
-}
 
 const me = async ctx => ctx.wekan('GET', '/api/user');
 const board = async (ctx, boardId) => ctx.wekan('GET', `/api/boards/${id(boardId)}`);
@@ -27,13 +16,8 @@ const fullCard = async (ctx, cardId) => ctx.wekan('GET', `/api/cards/${id(cardId
 async function cardsOf(ctx, boardId, listIds) {
   const b = await board(ctx, boardId);
   const lists = listIds || (await ctx.wekan('GET', `/api/boards/${id(boardId)}/lists`)).map(l => l._id);
-  const ids = [];
-  for (const listId of lists) {
-    // eslint-disable-next-line no-await-in-loop
-    for (const c of await ctx.wekan('GET', `/api/boards/${id(boardId)}/lists/${id(listId)}/cards`)) ids.push(c._id);
-    if (ids.length >= MAX_CARDS) break;
-  }
-  const cards = await inBatches(ids.slice(0, MAX_CARDS), 8, cardId => fullCard(ctx, cardId));
+  const ids = await cardIds(ctx, boardId, lists);
+  const cards = await inBatches(ids, 8, cardId => fullCard(ctx, cardId));
   return cards.filter(c => c && !c.archived).map(c => t.card(c, { board: b }));
 }
 

@@ -1,7 +1,5 @@
 import { BLOCK_FIELDS, ruleDocument, readableRuleType } from './rulesBlocks.js';
-import { TRIGGER_PALETTE, ACTION_PALETTE } from './rulesWorkflowPalette.js';
-
-const FIELD_KEYS = { listName: 'r-list-name', oldListName: 'r-moved-from', swimlaneName: 'r-swimlane-name', oldSwimlaneName: 'r-moved-from', cardTitle: 'title', checklistName: 'r-checklist', itemName: 'r-item', username: 'username', atTime: 'time', text: 'text', comment: 'comment', emailTo: 'r-to', emailSubject: 'r-subject', emailMsg: 'r-d-send-email-message' };
+import { TRIGGER_PALETTE, ACTION_PALETTE, RULE_FIELDS } from './rulesWorkflowPalette.js';
 
 export function registerRulesBlocks(Blockly, translate) {
 const label = (key, fallback, params) => translate ? translate(key, params) : fallback;
@@ -25,7 +23,7 @@ for (const kind of ['trigger', 'action']) {
       this.setTooltip(this.document.desc || label('r-edit-rule-trigger-action', 'Edit trigger/action'));
       for (const [key, fallback] of Object.entries(BLOCK_FIELDS)) {
         if (this.getInput(key)) this.removeInput(key);
-        if (typeof this.document[key] === 'string') this.appendDummyInput(key).appendField(label(FIELD_KEYS[key], fallback)).appendField(new Blockly.FieldTextInput(this.document[key]), key);
+        if (typeof this.document[key] === 'string') this.appendDummyInput(key).appendField(label(RULE_FIELDS[key].labelKey, fallback)).appendField(new Blockly.FieldTextInput(this.document[key]), key);
       }
     },
     ruleDocument() {
@@ -37,7 +35,7 @@ for (const kind of ['trigger', 'action']) {
         if (value !== document[key]) changed = true;
         document[key] = value;
       }
-      if (changed) document.desc = `${typeLabel(document)}: ${Object.keys(BLOCK_FIELDS).filter(key => typeof document[key] === 'string').map(key => `${label(FIELD_KEYS[key], BLOCK_FIELDS[key])} ${document[key]}`).join(', ')}`;
+      if (changed) document.desc = `${typeLabel(document)}: ${Object.keys(BLOCK_FIELDS).filter(key => typeof document[key] === 'string').map(key => `${label(RULE_FIELDS[key].labelKey, BLOCK_FIELDS[key])} ${document[key]}`).join(', ')}`;
       return document;
     },
   };

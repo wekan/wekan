@@ -38,6 +38,20 @@ const vm = require('node:vm');
   assert.equal(press(), false, 'never search another editor or page for its save button');
   assert.match(fs.readFileSync('client/imports.js', 'utf8'), /import '\/client\/lib\/editorSubmit'/);
   let destroyed = 0;
+  let submissions = 0;
+  const form = vm.runInNewContext(`${body}; submitCardForm`, {
+    isSubmitKey,
+    ReactiveCache: { getCurrentUser: () => ({ hasSubmitOnEnter: () => true }) },
+    $: () => ({ closest: () => ({ find: () => ({ click: () => submissions++ }) }) }),
+  });
+  const event = { key: 'Enter', preventDefault() {}, stopPropagation() {} };
+  form({ ...event, shiftKey: true });
+  form({ ...event, isComposing: true });
+  form({ ...event, defaultPrevented: true });
+  assert.equal(submissions, 0);
+  form(event);
+  assert.equal(submissions, 1);
+
   const resize = vm.runInNewContext(`${body}; beginEditorResize`, { isSubmitKey, autosize: { destroy(el) { destroyed++; el.style.height = ''; } } });
   const resizable = { tagName: 'TEXTAREA', style: { height: '80px', width: '220px' }, getBoundingClientRect: () => ({ left: 10, right: 230, bottom: 100, height: 80 }) };
   assert.equal(resize({ target: resizable, clientX: 225, clientY: 95 }), true);

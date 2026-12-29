@@ -1,3 +1,4 @@
+import { resolveContainerSwimlaneId } from '/client/lib/containerSwimlane';
 import { JIRA_SYNC_TEXT_FIELDS } from '/models/lib/jiraSyncTextFields';
 import { OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_BACKLOG_POSITION_FIELD, OPENPROJECT_TEXT_FIELDS } from '/models/lib/openProjectDurations';
 import { JIRA_COUNT_FIELDS } from '/models/lib/jiraVotes';
@@ -93,24 +94,6 @@ function listCardsForSummary(list, containerSwimlaneId) {
     }
   }
   return ReactiveCache.getCards(selector);
-}
-
-function resolveContainerSwimlaneId(list) {
-  if (!list || !['board-view-swimlanes', 'board-view-bigboard'].includes(Utils.boardContentView())) {
-    return undefined;
-  }
-  for (let depth = 1; depth <= 5; depth += 1) {
-    const candidate = Template.parentData(depth);
-    if (
-      candidate &&
-      candidate._id &&
-      candidate._id !== list._id &&
-      candidate.boardId === list.boardId
-    ) {
-      return candidate._id;
-    }
-  }
-  return undefined;
 }
 
 Template.listHeader.helpers({

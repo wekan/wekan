@@ -42,18 +42,9 @@ import RecoveryEvents from '/models/recoveryEvents';
 import { recordRecoveryAudit } from '/server/lib/recoveryAudit';
 import { publicErrorData } from '/server/lib/apiResponseHelpers';
 
-const getTAPi18n = () => require('/imports/i18n').TAPi18n;
+const { getTranslatedString } = require('/models/lib/modelTranslation');
 const { readableWithoutMembership, withoutMembershipSelectors, isOpenPermission } = require('/models/lib/boardPermission');
 const { nullSafeTimeIncrement } = require('/models/lib/spentTime');
-
-function getTranslatedString(key, fallback, options) {
-  const i18n = getTAPi18n && getTAPi18n();
-  if (!i18n || !i18n.i18n) {
-    return fallback;
-  }
-  const translated = i18n.__(key, options);
-  return typeof translated === 'string' ? translated : fallback;
-}
 
 async function boardRemover(doc) {
   for (const element of [

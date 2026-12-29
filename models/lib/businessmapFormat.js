@@ -53,6 +53,7 @@
 // that are not what the column documents, rows without a title.
 
 // WeKan's palette as hex, for Businessmap's hex-only Color column.
+import { csvDay as day } from './transferDates.js';
 import { NAMED_COLOR_HEX } from './contrastColor.js';
 
 export const BUSINESSMAP_PRIORITIES = ['low', 'average', 'high', 'critical'];
@@ -344,11 +345,6 @@ export function parseBusinessmapSheets(sheets) {
   };
 }
 
-const day = value => {
-  if (!value) return '';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
-};
 const PRIORITY_SYNONYMS = {
   low: 'low', lowest: 'low', minor: 'low',
   average: 'average', medium: 'average', normal: 'average',

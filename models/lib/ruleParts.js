@@ -4,7 +4,7 @@
 // #2953): a rule keeps its original triggerId/actionId and may add more in
 // extraTriggerIds/extraActionIds. It fires when ANY of its triggers fires,
 // once per activity, and runs its actions in order - the original first.
-const MAX_EXTRA_RULE_PARTS = 10;
+const { maxExtraRuleParts: MAX_EXTRA_RULE_PARTS } = require('./core/validation.json');
 
 function ids(first, extra) {
   const list = [first].concat(Array.isArray(extra) ? extra : []);

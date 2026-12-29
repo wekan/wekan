@@ -1,5 +1,4 @@
-const DATE_FORMATS = ['YYYY-MM-DD', 'DD-MM-YYYY', 'MM-DD-YYYY',
-  'YYYY-MM-DD-date-only', 'DD-MM-YYYY-date-only', 'MM-DD-YYYY-date-only'];
+const DATE_FORMATS = require('./core/date-formats.json');
 
 // hideDateFormat is the persisted legacy name for enabling the global default.
 function resolveDateFormat(preferred, setting, board, memberOverride = false) {

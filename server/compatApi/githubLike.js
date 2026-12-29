@@ -6,29 +6,12 @@
 // A client sets its API base URL to one of those and its token to a WeKan
 // API token (Authorization: token <t> or Bearer <t>; Gitea also ?token=).
 // A repository is a board: owner/<board key or id>, any owner name.
-import { registerCompatApi, id, CompatError } from '/server/compatApi/core';
+import { registerCompatApi, id, CompatError, myBoards, listCards } from '/server/compatApi/core';
 
 const g = require('/models/lib/githubCompatApi');
 const vcs = require('/models/lib/versionControlView');
 
-const MAX_CARDS = 2000;
 const OWNER = 'wekan';
-
-async function inBatches(items, size, fn) {
-  const out = [];
-  for (let i = 0; i < items.length; i += size) {
-    // eslint-disable-next-line no-await-in-loop
-    out.push(...await Promise.all(items.slice(i, i + size).map(fn)));
-  }
-  return out;
-}
-
-async function myBoards(ctx) {
-  const me = await ctx.wekan('GET', '/api/user');
-  const boards = await inBatches((me.boards || []).map(b => b.boardId).filter(Boolean), 8,
-    boardId => ctx.wekan('GET', `/api/boards/${id(boardId)}`).catch(() => null));
-  return { me, boards: boards.filter(b => b && !b.archived) };
-}
 
 async function boardFor(ctx, name) {
   const wanted = decodeURIComponent(String(name || '')).toLowerCase();
@@ -44,13 +27,7 @@ async function load(ctx, board) {
   if (ctx.cache.has(board._id)) return ctx.cache.get(board._id);
   const lists = await ctx.wekan('GET', `/api/boards/${id(board._id)}/lists`);
   const issueLists = lists.filter(l => ![vcs.RELEASES_LIST_TITLE, vcs.WIKI_LIST_TITLE].includes(l.title));
-  const ids = [];
-  for (const list of issueLists) {
-    // eslint-disable-next-line no-await-in-loop
-    for (const c of await ctx.wekan('GET', `/api/boards/${id(board._id)}/lists/${id(list._id)}/cards`)) ids.push(c._id);
-    if (ids.length >= MAX_CARDS) break;
-  }
-  const cards = (await inBatches(ids.slice(0, MAX_CARDS), 8, cardId => ctx.wekan('GET', `/api/cards/${id(cardId)}`).catch(() => null))).filter(Boolean);
+  const cards = await listCards(ctx, board, issueLists);
   const listTitle = new Map(lists.map(l => [l._id, l.title]));
   const issues = cards.map(card => ({ card, issue: g.issue(card, { board, listTitle: listTitle.get(card.listId) }) }));
   const data = { board, lists, issues };

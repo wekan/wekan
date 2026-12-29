@@ -20,12 +20,8 @@
 // registered via Notifications.subscribe() in server/notifications/*.js:
 // 'profile' == the in-app notification tray, 'email' == outgoing email
 // notifications.
-const NOTIFICATION_SERVICES = {
-  tray: 'profile',
-  email: 'email',
-};
-
-const HARDCODED_FALLBACK = true;
+const { services: NOTIFICATION_SERVICES, enabled: HARDCODED_FALLBACK } =
+  require('./core/notification-settings.json');
 
 function normalize(value) {
   return value === true || value === false ? value : undefined;

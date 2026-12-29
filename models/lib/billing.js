@@ -36,17 +36,7 @@ const CURRENCY = /^[A-Z]{3}$/;
 
 function fail(message) { throw new Error(message); }
 
-function plainObject(value, keys) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) fail('Expected an object');
-  for (const key of Object.keys(value)) if (!keys.includes(key)) fail(`Unsupported field: ${key}`);
-  return value;
-}
-
-function text(value, max, message) {
-  if (value === undefined || value === null) return '';
-  if (typeof value !== 'string' || value.length > max || value.includes('\0')) fail(message);
-  return value.trim();
-}
+const { plainObject, optionalText: text } = require('./inputValidation');
 
 function currency(value) {
   const code = typeof value === 'string' ? value.trim().toUpperCase() : '';

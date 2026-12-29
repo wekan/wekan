@@ -35,7 +35,7 @@ assert.equal(remapRuleParts({ triggerId: 't', actionId: 'a' }, { t: 'T' }, { a: 
 // Every place that runs, stores, copies or shows a rule handles all its parts.
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const checks = {
-  'models/rules.js': [/extraTriggerIds: \{/, /extraActionIds: \{/, /maxCount: 10/],
+  'models/rules.js': [/extraTriggerIds: \{/, /extraActionIds: \{/, /maxCount: MAX_EXTRA_RULE_PARTS/],
   'models/triggers.js': [/ReactiveCache\.getRule\(\{ \.\.\.ruleForTriggerSelector\(this\._id\), boardId: this\.boardId \}\)/],
   'server/rulesHelper.js': [/return uniqueRules\(matchingRules\.filter/, /for \(const extraId of ruleActionIds\(rule\)\.slice\(1\)\)/],
   'server/scheduledRules.js': [/getRule\(\{ \.\.\.ruleForTriggerSelector\(trigger\._id\), boardId: trigger\.boardId \}\)/, /for \(const actionId of ruleActionIds\(rule\)\)/],

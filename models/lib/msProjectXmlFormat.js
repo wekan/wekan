@@ -1,3 +1,4 @@
+import { decodeXml as decode } from './importEntities.js';
 // Microsoft Project's XML (MSPDI, the schema at
 // http://schemas.microsoft.com/project): what Project desktop writes with
 // File > Save As > "XML Format (*.xml)", opens with File > Open, and what
@@ -42,14 +43,6 @@ const MAX_DEPTH = 64;
 
 // ----------------------------------------------------------------- reading ---
 
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
-const decode = text => text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code) => {
-  if (code[0] === '#') {
-    const n = code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
-    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : whole;
-  }
-  return ENTITIES[code.toLowerCase()] ?? whole;
-});
 
 // A small XML reader: elements, text and CDATA. Comments, processing
 // instructions and a DOCTYPE are skipped - a DTD's entities are never

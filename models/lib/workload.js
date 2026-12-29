@@ -50,16 +50,7 @@ function number(value, min, max, message) {
   return value;
 }
 
-function plainObject(value, keys) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) fail('Expected an object');
-  for (const key of Object.keys(value)) if (!keys.includes(key)) fail(`Unsupported field: ${key}`);
-  return value;
-}
-
-function text(value, max, message) {
-  if (typeof value !== 'string' || value.length > max || value.includes('\0')) fail(message);
-  return value.trim();
-}
+const { plainObject, requiredText: text } = require('./inputValidation');
 
 // A person's own working time: 37.5 h a week, part-time 60 %, Monday to Friday.
 // A person's skills: "React 4", "Finnish 5" - a name and a level 1 to 5.

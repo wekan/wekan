@@ -1,3 +1,4 @@
+import { decodeHtml as decode } from './importEntities.js';
 import { windowsTimeZones } from './windowsTimeZones.js';
 import { zonedWallTime } from './zonedWallTime.js';
 
@@ -37,7 +38,6 @@ const HIGH_IMPORTANCE = { name: 'High importance', color: 'red' };
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = value => (typeof value === 'string' ? value : '');
 
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
 // A To Do body as plain text: Outlook writes HTML, with line breaks as <br>
 // and paragraphs or divs.
@@ -61,14 +61,7 @@ export function mstodoBodyText(body) {
     prev = out;
     out = out.replace(/<[^>]*>/g, '');
   } while (out !== prev);
-  return out
-    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code) => {
-      if (code[0] === '#') {
-        const n = code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
-        return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : whole;
-      }
-      return ENTITIES[code.toLowerCase()] ?? whole;
-    })
+  return decode(out)
     .replace(/ /g, ' ')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')

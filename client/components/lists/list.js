@@ -1,3 +1,4 @@
+import { resolveContainerSwimlaneId } from '/client/lib/containerSwimlane';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { setSortableOptions } from '/client/lib/sortableOptions';
 import { TAPi18n } from '/imports/i18n';
@@ -677,30 +678,6 @@ Template.listBody.onDestroyed(function () {
   }
   this.cardDragTargets = null;
 });
-
-// A board-wide list (no swimlaneId of its own) renders once per swimlane in
-// Swimlanes view - the SAME list document, one row per swimlane - so its
-// collapse state must be resolved per-swimlane, or collapsing it in one
-// swimlane's row collapses every other swimlane's row of it too. Mirrors
-// listHeader.js's resolveContainerSwimlaneId exactly (#6660's fix for card
-// visibility, extended here to the collapse toggle).
-function resolveContainerSwimlaneId(list) {
-  if (!list || !['board-view-swimlanes', 'board-view-bigboard'].includes(Utils.boardContentView())) {
-    return undefined;
-  }
-  for (let depth = 1; depth <= 5; depth += 1) {
-    const candidate = Template.parentData(depth);
-    if (
-      candidate &&
-      candidate._id &&
-      candidate._id !== list._id &&
-      candidate.boardId === list.boardId
-    ) {
-      return candidate._id;
-    }
-  }
-  return undefined;
-}
 
 // The same resolution as resolveContainerSwimlaneId above, but usable from
 // initializeListResize's async/deferred code, where there is no active

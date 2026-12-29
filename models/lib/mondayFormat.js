@@ -35,6 +35,7 @@
 // Updates become comments on the item they name. Summary rows are skipped.
 
 export const MONDAY_COLUMNS = ['Name', 'Group', 'Status', 'Person', 'Date', 'Timeline', 'Tags', 'Priority', 'Description', 'Item ID'];
+import { csvDay as day } from './transferDates.js';
 import { pagingOf } from './exportPaging.js';
 const ROLES = [
   ['title', /^name$/i],
@@ -195,12 +196,6 @@ export function parseMondaySheets(sheets) {
     unsupported,
   };
 }
-
-const day = value => {
-  if (!value) return '';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
-};
 
 // One flat table on the first sheet, header in row 1 and ISO dates: what
 // monday.com's own Excel import reads (it imports the first sheet only and

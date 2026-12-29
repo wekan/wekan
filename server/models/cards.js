@@ -65,18 +65,9 @@ import getSlug from 'limax';
 // ErrorBleed: refusals answer with their real status and a safe message.
 const { publicErrorData } = require('/server/lib/apiResponseHelpers');
 
-const getTAPi18n = () => require('/imports/i18n').TAPi18n;
+const { getTranslatedString } = require('/models/lib/modelTranslation');
 const { isOpenPermission } = require('/models/lib/boardPermission');
 const { parentFields } = require('/models/lib/cardParents');
-
-function getTranslatedString(key, fallback, options) {
-  const i18n = getTAPi18n && getTAPi18n();
-  if (!i18n || !i18n.i18n) {
-    return fallback;
-  }
-  const translated = i18n.__(key, options);
-  return typeof translated === 'string' ? translated : fallback;
-}
 
 // #6613 / LinkedWriteBleed: the one rule for creating a linked card, used by
 // the createLinkedCard method and the REST route (linkedId) alike. The REST

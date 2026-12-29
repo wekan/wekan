@@ -27,11 +27,12 @@
 
 const { GROUP_KEYS: WEBHOOK_FIELD_GROUPS } = require('./webhookPayload');
 
+const defaults = require('./core/notification-settings.json');
 const CHANNELS = Object.freeze(['email', 'tray', 'webhook']);
 const MEMBER_CHANNELS = Object.freeze(['email', 'tray']);
 
 // What an e-mail item or a tray entry shows, in the clearly arranged layout.
-const ITEM_PARTS = Object.freeze(['board', 'actor', 'card', 'list', 'swimlane', 'details', 'dates', 'link']);
+const ITEM_PARTS = Object.freeze([...defaults.itemParts]);
 const LAYOUTS = Object.freeze(['classic', 'clear']);
 const GROUPINGS = Object.freeze({
   email: Object.freeze(['all', 'board', 'card', 'none']),
@@ -53,12 +54,9 @@ const BUILT_IN = Object.freeze({
   // #4434: e-mail defaults to the clearly arranged layout (#5171) - board,
   // actor and card in bold and linked, with a plain-text alternative. Classic
   // stays one choice away at every level.
-  email: Object.freeze({ layout: 'clear', parts: Object.freeze([...ITEM_PARTS]), grouping: 'all',
-    schedule: 'immediate', intervalMinutes: 60, dailyTime: '08:00', quietStart: null, quietEnd: null, timezone: null }),
-  tray: Object.freeze({ layout: 'classic', parts: Object.freeze([...ITEM_PARTS]), grouping: 'none',
-    schedule: 'immediate', intervalMinutes: 60, dailyTime: '08:00', quietStart: null, quietEnd: null, timezone: null }),
-  webhook: Object.freeze({ text: true, fields: Object.freeze(['standard']), grouping: 'none',
-    schedule: 'immediate', intervalMinutes: 60, dailyTime: '08:00', quietStart: null, quietEnd: null, timezone: null }),
+  email: Object.freeze({ ...defaults.email, parts: ITEM_PARTS, ...defaults.schedule }),
+  tray: Object.freeze({ ...defaults.tray, parts: ITEM_PARTS, ...defaults.schedule }),
+  webhook: Object.freeze({ ...defaults.webhook, fields: Object.freeze([...defaults.webhook.fields]), ...defaults.schedule }),
 });
 
 class DeliverySettingsError extends Error {
@@ -358,14 +356,7 @@ function webhookQueueTarget(resolved, { boardId, cardId, eventId } = {}, created
 
 // ---------------------------------------------------------------- content
 
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
+const { escapeEmailHtml: escapeHtml } = require('./emailNotificationSafety');
 
 // A link target is only ever an http(s) URL.
 function safeUrl(value) {

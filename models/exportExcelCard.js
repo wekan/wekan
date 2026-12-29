@@ -5,6 +5,7 @@ import { runOnServer } from './runOnServer';
 import ImpersonatedUsers from '/models/impersonatedUsers';
 
 runOnServer(function() {
+  const { exportLocale } = require('/models/lib/exportPreferences');
   const { ExporterExcelCard, ALL_FIELDS } = require('./server/ExporterExcelCard');
   const { WebApp } = require('meteor/webapp');
   const { safeRoute } = require('/server/apiMiddleware');
@@ -76,12 +77,7 @@ runOnServer(function() {
         const fields = fieldsParam
           ? fieldsParam.split(',').map(f => f.trim()).filter(f => ALL_FIELDS.includes(f))
           : null;
-        let publicLanguage = (req.query && req.query.lang) || 'en';
-        try {
-          await TAPi18n.loadLanguage(publicLanguage);
-        } catch (_) {
-          publicLanguage = 'en';
-        }
+        const { language: publicLanguage } = await exportLocale(req, null, TAPi18n);
         const exporter = new ExporterExcelCard(
           boardId, paramListId, paramCardId, publicLanguage, fields,
         );
@@ -117,38 +113,7 @@ runOnServer(function() {
         user = await ReactiveCache.getUser({ _id: req.userId });
       }
 
-      // A saved profile language is authoritative. The browser language sent
-      // in ?lang= is used only when the account has no saved language.
-      let userLanguage =
-        (user && user.profile && user.profile.language) ||
-        (req.query && req.query.lang) ||
-        'en';
-
-      // Ensure the chosen language bundle is loaded into i18next.
-      try {
-        await TAPi18n.loadLanguage(userLanguage);
-      } catch (_) {
-        // Unknown / unsupported language – fall back to English silently.
-        userLanguage = 'en';
-      }
-
-      // #6586: the date format the OPENED CARD is showing, sent by the export
-      // link - for a reader who is not logged in it lives in localStorage, which
-      // this lookup cannot reach. The profile is the fallback, and only the
-      // three formats formatDateByUserPreference understands are accepted.
-      const DATE_FORMATS = ['YYYY-MM-DD', 'DD-MM-YYYY', 'MM-DD-YYYY',
-      'YYYY-MM-DD-date-only', 'DD-MM-YYYY-date-only', 'MM-DD-YYYY-date-only'];
-      const requestedFormat = req.query && req.query.dateFormat;
-      const dateFormat = DATE_FORMATS.includes(requestedFormat)
-        ? requestedFormat
-        : ((user && user.profile && user.profile.dateFormat) || 'YYYY-MM-DD');
-
-      // #6586: the reader's IANA zone, sent by the export link. Without it the
-      // dates come out in the server's zone, which is the "-2h wrong for
-      // Europe/Berlin" the PDF export was reported for and this export shared.
-      const timezone = (req.query && typeof req.query.tz === 'string' && req.query.tz.length <= 64)
-        ? req.query.tz
-        : '';
+      const { language: userLanguage, dateFormat, timezone } = await exportLocale(req, user, TAPi18n);
 
       // Parse optional ?fields=people,dates,... query param
       const fieldsParam = req.query.fields;

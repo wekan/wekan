@@ -65,8 +65,4 @@ export const csvCell = value => {
 };
 
 // A date as YYYY-MM-DD, which both apps' CSV import read in every locale.
-export const csvDay = value => {
-  if (!value) return '';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
-};
+export { csvDay } from './transferDates.js';

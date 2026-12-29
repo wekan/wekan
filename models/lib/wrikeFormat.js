@@ -56,6 +56,7 @@
 // on folders, bad dates and keys, and a task's repeated rows (Wrike's export
 // writes a task once per folder it is tagged in, with the same Key).
 
+import { csvDay as day } from './transferDates.js';
 import { wrikeGroupForName, wrikeWorkflowFromBoard } from './wrikeWorkflow.js';
 
 export const WRIKE_COLUMNS = ['Key', 'Parent Task', 'Title', 'Status', 'Priority', 'Assigned To', 'Start Date',
@@ -261,11 +262,6 @@ export function parseWrikeRows(rows) {
   };
 }
 
-const day = value => {
-  if (!value) return '';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
-};
 const PRIORITY_ALIASES = { urgent: 'High', highest: 'High', high: 'High', medium: 'Normal', normal: 'Normal', low: 'Low', lowest: 'Low' };
 
 // The import template on a "Tasks" sheet, as Wrike's Excel import reads it:

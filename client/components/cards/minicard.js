@@ -2,7 +2,7 @@ import { formatCurrencyValue } from '/imports/lib/customNumberFormat';
 import { riskOf } from '/client/lib/cardRiskOf';
 import { commentBadgeTitle } from '/models/lib/commentBadgeTitle';
 import { newLineLayer } from '/client/lib/dependencyLayers';
-import { isSubmitKey } from '/models/lib/editorSubmitKey';
+import { submitCardForm } from '/client/lib/editorSubmit';
 import { relativeCardSort } from '/client/lib/relativeCardPosition';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { TAPi18n } from '/imports/i18n';
@@ -854,14 +854,7 @@ Template.minicardChecklist.events({
       ChecklistItems.remove(item._id);
     }
   }),
-  'keydown textarea.js-add-checklist-item'(event) {
-    if (isSubmitKey(event, { submitOnEnter: !!ReactiveCache.getCurrentUser()?.hasSubmitOnEnter?.() })) {
-      event.preventDefault();
-      event.stopPropagation();
-      const $form = $(event.currentTarget).closest('form');
-      $form.find('button[type=submit]').click();
-    }
-  },
+  'keydown textarea.js-add-checklist-item': submitCardForm,
 });
 
 Template.editCardSortOrderPopup.events({

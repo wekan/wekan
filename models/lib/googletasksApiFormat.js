@@ -1,3 +1,4 @@
+import { isoDate } from './transferDates.js';
 // Google Tasks, as models/lib/apiImport/googletasks.js fetches it, read into
 // the normalized board the generalized importer creates (models/kanboardCreator.js).
 // Each task list is a list, each top-level task a card in `position` order,
@@ -9,12 +10,6 @@ const SUBTASKS_CHECKLIST = 'Subtasks';
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = value => (typeof value === 'string' ? value : '');
-
-function isoDate(value) {
-  if (value === undefined || value === null || value === '') return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
-}
 
 // Google's `due` is a date at midnight UTC; the time part is not used.
 export function dueDate(value) {

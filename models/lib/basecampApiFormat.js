@@ -12,6 +12,7 @@
 //                        comments; a completed to-do is archived
 // Basecamp writes rich text as HTML; it is read as plain text.
 
+import { isoDate } from './transferDates.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import importAttachmentAuth from './importAttachmentAuth.js';
 
@@ -23,12 +24,6 @@ const STEPS_CHECKLIST = 'Steps';
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = value => (typeof value === 'string' ? value : typeof value === 'number' && Number.isFinite(value) ? String(value) : '');
-
-function isoDate(value) {
-  if (value === undefined || value === null || value === '') return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
-}
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 

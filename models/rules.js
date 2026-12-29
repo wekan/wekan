@@ -1,3 +1,4 @@
+import { MAX_EXTRA_RULE_PARTS } from './lib/ruleParts';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { Mongo } from 'meteor/mongo';
 import { Meteor } from 'meteor/meteor';
@@ -58,13 +59,13 @@ Rules.attachSchema(
     extraTriggerIds: {
       type: Array,
       optional: true,
-      maxCount: 10,
+      maxCount: MAX_EXTRA_RULE_PARTS,
     },
     'extraTriggerIds.$': { type: String },
     extraActionIds: {
       type: Array,
       optional: true,
-      maxCount: 10,
+      maxCount: MAX_EXTRA_RULE_PARTS,
     },
     'extraActionIds.$': { type: String },
     boardId: {

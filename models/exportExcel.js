@@ -5,6 +5,7 @@ import { runOnServer } from './runOnServer';
 import ImpersonatedUsers from '/models/impersonatedUsers';
 
 runOnServer(function() {
+  const { exportPreferences } = require('/models/lib/exportPreferences');
   // the ExporterExcel class is only available on server and in order to import
   // it here we use runOnServer to have it inside a function instead of an
   // if (Meteor.isServer) block
@@ -12,10 +13,6 @@ runOnServer(function() {
   const { ExporterExcelBoard } = require('./server/ExporterExcelBoard');
   const { BOARD_EXPORT_FIELD_KEYS, parseExportFields, parseExportScope } =
     require('/models/lib/exportFields');
-
-  // What formatDateByUserPreference understands, and nothing else.
-  const DATE_FORMATS = ['YYYY-MM-DD', 'DD-MM-YYYY', 'MM-DD-YYYY',
-      'YYYY-MM-DD-date-only', 'DD-MM-YYYY-date-only', 'MM-DD-YYYY-date-only'];
 
   // The export the request asks for (#1173). `card-details` - every card in the
   // CARD export's layout - is what the popup ticks by default, and it needs an
@@ -25,14 +22,7 @@ runOnServer(function() {
   // too large to hold in memory. Both are real exports; the checkbox chooses.
   const boardExcelExporter = (req, boardId, user) => {
     const fields = parseExportFields(req.query && req.query.fields, BOARD_EXPORT_FIELD_KEYS);
-    const language = (user && user.profile && user.profile.language)
-      || (req.query && req.query.lang) || 'en';
-    const requested = req.query && req.query.dateFormat;
-    const dateFormat = DATE_FORMATS.includes(requested)
-      ? requested
-      : ((user && user.profile && user.profile.dateFormat) || 'YYYY-MM-DD');
-    const timezone = (req.query && typeof req.query.tz === 'string' && req.query.tz.length <= 64)
-      ? req.query.tz : '';
+    const { language, dateFormat, timezone } = exportPreferences(req, user);
     const scope = parseExportScope(req.query);
 
     if (fields && !fields.includes('card-details')) {

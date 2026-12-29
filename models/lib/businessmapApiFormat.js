@@ -3,14 +3,8 @@ import emailToCard from './emailToCard.js';
 import { importedColor } from './importedTaskPlan.js';
 import { businessmapOrigin, businessmapPlacementNames } from './apiImport/businessmapapi.js';
 
-const { isCalendarDate } = issueDates;
+const { zonedTimestamp: businessmapDate } = issueDates;
 const { htmlToText } = emailToCard;
-
-function businessmapDate(value) {
-  return typeof value === 'string' &&
-    /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
-    isCalendarDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value)) ? value : undefined;
-}
 
 const plainMarkdown = value => htmlToText(value).replace(/[\\`*_[\]~<>]/g, '\\$&');
 

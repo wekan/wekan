@@ -1,0 +1,16 @@
+{
+  "services": { "tray": "profile", "email": "email" },
+  "enabled": true,
+  "schedule": {
+    "schedule": "immediate",
+    "intervalMinutes": 60,
+    "dailyTime": "08:00",
+    "quietStart": null,
+    "quietEnd": null,
+    "timezone": null
+  },
+  "itemParts": ["board", "actor", "card", "list", "swimlane", "details", "dates", "link"],
+  "email": { "layout": "clear", "grouping": "all" },
+  "tray": { "layout": "classic", "grouping": "none" },
+  "webhook": { "text": true, "fields": ["standard"], "grouping": "none" }
+}

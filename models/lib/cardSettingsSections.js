@@ -36,38 +36,7 @@ const { CARD_SETTINGS_ROWS } = require('./cardSettingsRows');
 // tail: Checklists, Subtasks, Attachments (with Text notes) and Comments.
 // The minicard has its own default (DEFAULT_SECTION_ORDER.minicard below).
 // tests/cardSectionsOnCard.test.cjs pins both.
-const SECTIONS = Object.freeze([
-  { id: 'labels', icon: 'fa-tag', labelKey: 'labels',
-    keys: ['labels', 'labelsAboveTitle', 'labelText', 'labelTextPersonal', 'stickers', 'location', 'cardColor'] },
-  { id: 'date', icon: 'fa-calendar', labelKey: 'date',
-    keys: ['receivedDate', 'startDate', 'dueDate', 'endDate', 'dueComplete', 'dueFromTitle', 'atRisk', 'forecast'] },
-  { id: 'members', icon: 'fa-users', labelKey: 'members',
-    keys: ['members', 'assignee', 'creator', 'requestedBy', 'assignedBy', 'suggestedMembers'] },
-  // Card: what is not a field (asking for a move reason, the Draggable table,
-  // in its hamburger) and the card's own rows.
-  { id: 'card', icon: 'fa-id-card-o', labelKey: 'card', general: true,
-    keys: ['cardNumber', 'collapse', 'minicardMenu', 'parentCard', 'linkedCard', 'dependencies', 'blocked', 'classOfService', 'moscow',
-      'wsjf', 'cardSortingByNumber',
-      'showLists', 'listTitle', 'swimlaneName', 'cardButtons', 'similarCards'] },
-  { id: 'time', icon: 'fa-clock-o', labelKey: 'time',
-    keys: ['spentTime', 'flowtime', 'pomodoro'] },
-  { id: 'customFields', icon: 'fa-list-alt', labelKey: 'custom-fields',
-    keys: ['customFields'] },
-  { id: 'vote', icon: 'fa-thumbs-up', labelKey: 'vote-question',
-    keys: ['vote'] },
-  { id: 'poker', icon: 'fa-check-square', labelKey: 'poker-question', keys: ['poker'] },
-  { id: 'description', icon: 'fa-file-text-o', labelKey: 'description',
-    keys: ['descriptionTitle', 'descriptionText', 'descriptionBadge'] },
-  { id: 'scrum', icon: 'fa-repeat', labelKey: 'scrum-settings',
-    keys: ['scrumSprint', 'scrumPastSprints', 'scrumRelease', 'scrumIssueType', 'scrumAcceptanceCriteria', 'scrumBacklogRank'] },
-  { id: 'checklists', icon: 'fa-check', labelKey: 'checklists',
-    keys: ['checklists', 'checklistTitle', 'checklistDueDate', 'checklistCount', 'checklistFromDescription'] },
-  { id: 'subtasks', icon: 'fa-sitemap', labelKey: 'subtasks', keys: ['subtasks'] },
-  { id: 'attachments', icon: 'fa-paperclip', labelKey: 'attachments',
-    keys: ['cover', 'attachments', 'attachmentCount', 'attachmentPreviews', 'attachmentDetails', 'textNotes', 'whiteboard'] },
-  { id: 'comments', icon: 'fa-comment-o', labelKey: 'comments',
-    keys: ['comments', 'commentCount', 'unreadComments', 'activities', 'actionItems'] },
-]);
+const SECTIONS = Object.freeze(require('./core/card-sections.json'));
 
 const sectionOf = key => SECTIONS.find(s => s.keys.includes(key)) || null;
 

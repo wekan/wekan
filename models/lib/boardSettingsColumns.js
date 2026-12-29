@@ -1,7 +1,7 @@
 'use strict';
 const { DRAG_SETTINGS } = require('./boardDragging');
 const { CARD_SETTINGS_ROWS } = require('./cardSettingsRows');
-const { fieldKeyOfRow } = require('./cardFieldVisibility');
+const { fieldKeyOfRow, boardFieldOfSide } = require('./cardFieldVisibility');
 
 // Explicit columns rather than client-supplied field names. Reuse the row tables
 // so new board-level rows automatically participate in their column action.
@@ -20,7 +20,7 @@ function columnFields(section, column, hiddenKeys = []) {
       .map(row => row[column])
       .filter(row => row && !row.personal && !row.needsCard)
       .map(row => (row.scrum ? `${SCRUM_PATH}${row.scrum}`
-        : row.field === 'allowsLabelText' ? 'showLabelText' : row.field));
+        : boardFieldOfSide(row)));
   }
   if (column === 'settings') {
     if (section === 'swimlane') return ['swimlaneHeightResizeLocked'];

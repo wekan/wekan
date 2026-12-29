@@ -112,8 +112,8 @@ function cardFieldStatesValue(input) {
 
 // The board fields a hidden row's sides read. Every side of the table is a
 // board flag of the same name except the minicard's "Labels text", whose
-// helper reads the board's showLabelText (models/lib/boardSettingsColumns.js
-// knows the same exception). Scrum sides are a path in board.scrum.visibility;
+// helper reads the board's showLabelText.
+// Scrum sides are a path in board.scrum.visibility;
 // the personal sides (a user's or a card's own setting) have no board field
 // and are answered by isCardFieldHiddenOnBoard() where they are read.
 function boardFieldOfSide(spec) {

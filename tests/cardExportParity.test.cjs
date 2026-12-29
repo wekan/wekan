@@ -201,19 +201,16 @@ test('the client sends zone, language and the card\'s own date format', () => {
     'falling back to the browser language when the UI has not selected one');
 });
 
+const { exportPreferences } = require('../models/lib/exportPreferences');
 test('a saved user language wins, otherwise the browser language wins', () => {
-  for (const [name, source] of [
-    ['PDF', pdfRoute], ['card Excel', excelRoute], ['board Excel', boardExcelRoute],
-  ]) {
-    const compact = source.replace(/\s+/g, ' ');
-    const profile = compact.indexOf('user && user.profile && user.profile.language');
-    const query = compact.indexOf('req.query && req.query.lang', profile);
-    assert.ok(profile >= 0 && query > profile,
-      `${name} must prefer profile.language to the browser's ?lang=`);
+  for (const route of [pdfRoute, excelRoute, read('models/exportCharts.js')]) {
+    assert.ok(route.includes('await exportLocale(req, user, TAPi18n)'));
   }
-  assert.ok(/publicLanguage = \(req\.query && req\.query\.lang\) \|\| 'en'/.test(
-    excelRoute.replace(/\s+/g, ' ')),
-  'a logged-out public card Excel export still uses the browser language');
+  assert.ok(excelRoute.includes('await exportLocale(req, null, TAPi18n)'));
+  assert.ok(boardExcelRoute.includes('exportPreferences(req, user)'));
+  const req = { query: { lang: 'fi' } };
+  assert.equal(exportPreferences(req, { profile: { language: 'sv' } }).language, 'sv');
+  assert.equal(exportPreferences(req, null).language, 'fi');
 });
 
 test('every export link carries them - card, board, swimlane and list', () => {
@@ -227,16 +224,15 @@ test('every export link carries them - card, board, swimlane and list', () => {
 });
 
 test('the routes validate the date format instead of trusting the query', () => {
-  for (const [name, source] of [['PDF', pdfRoute], ['Excel', excelRoute]]) {
-    assert.ok(/DATE_FORMATS/.test(source) && /\.includes\(/.test(source),
-      `the ${name} route accepts only the formats the formatter understands`);
-    assert.ok(/profile && [a-z.]*\.profile\.dateFormat/.test(source.replace(/\n/g, ' '))
-      || /profile\.dateFormat/.test(source),
-      `and falls back to the ${name} reader's profile`);
-  }
-  assert.ok(/req\.query\.tz\.length <= 64/.test(pdfRoute)
-    && /req\.query\.tz\.length <= 64/.test(excelRoute),
-    'a zone name is bounded - it is a request parameter, not a free-text field');
+  const user = { profile: { dateFormat: 'DD-MM-YYYY' } };
+  const query = { dateFormat: 'unexpected', tz: 'x'.repeat(65) };
+  assert.equal(exportPreferences({ query }, user).dateFormat, 'DD-MM-YYYY');
+  assert.equal(exportPreferences({ query }, user).timezone, '');
+  query.dateFormat = 'YYYY-MM-DD-date-only';
+  query.tz = 'Europe/Helsinki';
+  assert.deepEqual(exportPreferences({ query }, user), {
+    language: 'en', timezone: query.tz, dateFormat: query.dateFormat,
+  });
 });
 
 console.log(`\ncardExportParity: ${passed} tests passed`);

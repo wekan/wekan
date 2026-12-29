@@ -267,12 +267,11 @@ test('PDF and Excel use one localized, scope-aware download-name helper', () => 
 });
 
 test('saved profile language wins and browser language is the fallback', () => {
-  for (const route of [pdfRoute, excelRoute, read('models/exportExcelCard.js')]) {
-    assert.ok(/user[^\n]*profile[^\n]*language|profile\.language/.test(route),
-      'the route reads the saved profile language');
-    assert.ok(/req\.query[^\n]*lang/.test(route),
-      'and accepts the browser language when the profile has none');
-  }
+  const { exportPreferences } = require('../models/lib/exportPreferences');
+  const req = { query: { lang: 'fi' } };
+  assert.equal(exportPreferences(req, { profile: { language: 'sv' } }).language, 'sv');
+  assert.equal(exportPreferences(req, null).language, 'fi');
+  assert.equal(exportPreferences({}, null).language, 'en');
 });
 
 test('JSON and .zip are the same export in two shapes', () => {

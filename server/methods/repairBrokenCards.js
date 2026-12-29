@@ -4,7 +4,7 @@ import Boards from '/models/boards';
 import Cards from '/models/cards';
 import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
-import { repairAllBoards } from '/server/lib/repairBoardData';
+import { firstSwimlaneId, repairAllBoards } from '/server/lib/repairBoardData';
 import { setBoardRepairStatus } from '/server/lib/systemStatus';
 import {
   brokenCardsSelector,
@@ -39,7 +39,7 @@ import {
 // collection hooks (activities, notifications) do not fire for a repair.
 
 // The board's first usable list / swimlane, creating a default one when the
-// board has none. Mirrors firstSwimlaneId() in /server/lib/repairBoardData.js.
+// board has none.
 async function firstListId(boardId, swimlaneId) {
   const usable = { boardId, type: { $ne: 'template-list' }, archived: false };
   const options = { sort: { sort: 1, _id: 1 } };
@@ -54,21 +54,6 @@ async function firstListId(boardId, swimlaneId) {
     sort: 0,
     type: 'list',
     swimlaneId: '',
-  });
-}
-
-async function firstSwimlaneId(boardId) {
-  const existing = await Swimlanes.findOneAsync(
-    { boardId, type: { $ne: 'template-swimlane' }, archived: false },
-    { sort: { sort: 1 } },
-  );
-  if (existing) return existing._id;
-  return Swimlanes.insertAsync({
-    title: 'Default',
-    boardId,
-    archived: false,
-    sort: 0,
-    type: 'swimlane',
   });
 }
 

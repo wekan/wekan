@@ -47,16 +47,7 @@ import { generateUniversalAttachmentUrl } from '/models/lib/universalUrlGenerato
 import { buildCardSearchOr, matchingCommentCardIds, literalSearchRegex } from '/models/lib/cardSearch';
 const { SimpleSchema } = require('/imports/simpleSchema');
 const { memberRoleOf, CUSTOM_ROLE_PREFIX, customRoleCapabilities, uiRoleFor } = require('/models/lib/boardRoleCapabilities');
-const getTAPi18n = () => require('/imports/i18n').TAPi18n;
-
-function getTranslatedString(key, fallback, options) {
-  const i18n = getTAPi18n && getTAPi18n();
-  if (!i18n || !i18n.i18n) {
-    return fallback;
-  }
-  const translated = i18n.__(key, options);
-  return typeof translated === 'string' ? translated : fallback;
-}
+const { getTAPi18n, getTranslatedString } = require('/models/lib/modelTranslation');
 
 function sanitizeBoardMembers(members) {
   return (members || []).map(member => ({

@@ -1,4 +1,4 @@
-import { isSubmitKey } from '/models/lib/editorSubmitKey';
+import { submitCardForm } from '/client/lib/editorSubmit';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 import Cards from '/models/cards';
@@ -116,15 +116,7 @@ Template.subtasks.events({
   'click .js-add-existing-subtask'(event, tpl) {
     Popup.open('addExistingSubtask').call(this, event);
   },
-  'keydown textarea'(event) {
-    // Follow the shared editor shortcut, leaving newline keys untouched.
-    if (isSubmitKey(event, { submitOnEnter: !!ReactiveCache.getCurrentUser()?.hasSubmitOnEnter?.() })) {
-      event.preventDefault();
-      event.stopPropagation();
-      const $form = $(event.currentTarget).closest('form');
-      $form.find('button[type=submit]').click();
-    }
-  },
+  'keydown textarea': submitCardForm,
 });
 
 Template.subtasks.onCreated(function () {

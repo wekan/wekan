@@ -33,6 +33,7 @@
 // it), the relative due date display, tags no card uses, the app settings.
 
 export const MAX_KANRI_CARDS = 20000;
+import { isoDate } from './transferDates.js';
 import { pagingOf, byListIdOrder } from './exportPaging.js';
 const TASKS_CHECKLIST = 'Tasks';
 const DEFAULT_SWIMLANE = 'Default';
@@ -98,12 +99,6 @@ export function kanriCardColor(value) {
   if (CARD_CLASS_TO_WEKAN[color]) return CARD_CLASS_TO_WEKAN[color];
   const hex = kanriHex(color);
   return hex ? wekanColorOf(hex) : undefined;
-}
-
-function isoDate(value) {
-  if (value === undefined || value === null || value === '') return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
 function readInput(input) {

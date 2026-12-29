@@ -1,4 +1,4 @@
-import { isSubmitKey } from '/models/lib/editorSubmitKey';
+import { submitCardForm } from '/client/lib/editorSubmit';
 import { Meteor } from 'meteor/meteor';
 import { Tracker } from 'meteor/tracker';
 import { Random } from 'meteor/random';
@@ -424,15 +424,7 @@ Template.checklists.events({
     event.preventDefault();
     Template.currentData().card.toggleHideFinishedChecklist();
   },
-  'keydown textarea.js-add-checklist-item'(event) {
-    // Follow the shared editor shortcut, leaving newline keys untouched.
-    if (isSubmitKey(event, { submitOnEnter: !!ReactiveCache.getCurrentUser()?.hasSubmitOnEnter?.() })) {
-      event.preventDefault();
-      event.stopPropagation();
-      const $form = $(event.currentTarget).closest('form');
-      $form.find('button[type=submit]').click();
-    }
-  },
+  'keydown textarea.js-add-checklist-item': submitCardForm,
 });
 
 // NOTE: boardsSwimlanesAndLists template was removed from jade but JS was left behind.

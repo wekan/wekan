@@ -48,6 +48,7 @@
 // Reported: other 🔁 recurrence, ❌ cancelled dates, other frontmatter keys and
 // dates that do not match the date format. Wikilinks stay text.
 
+import { csvDay as day } from './transferDates.js';
 import { pagingOf, byListOrder, outlineMarks, markKey, blockersOf } from './exportPaging.js';
 import { recurrenceFromText, everyOf } from './recurrenceMap.js';
 
@@ -262,11 +263,6 @@ export function parseObsidianKanban(text) {
   };
 }
 
-const day = value => {
-  if (!value) return '';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
-};
 const clock = value => {
   const date = new Date(value);
   const text = Number.isNaN(date.getTime()) ? '00:00' : date.toISOString().slice(11, 16);

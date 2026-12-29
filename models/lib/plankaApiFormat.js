@@ -17,6 +17,7 @@
 // Cards of the v2 archive list are imported archived, in the list they came
 // from (prevListId) or the first list; cards in the trash are not imported.
 
+import { isoDate } from './transferDates.js';
 import { assigneeEmailSnapshots } from './notionSyncMembers.js';
 
 export const MAX_PLANKA_CARDS = 20000;
@@ -46,12 +47,6 @@ const text = value => (typeof value === 'string' ? value : typeof value === 'num
 const id = value => text(value).trim();
 const array = value => (Array.isArray(value) ? value.filter(isObject) : []);
 const byPosition = (a, b) => (Number(a.position) || 0) - (Number(b.position) || 0);
-
-function isoDate(value) {
-  if (value === undefined || value === null || value === '') return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
-}
 
 export function addPlankaSyncDueDates(board, tasks) {
   const dates = new Map();

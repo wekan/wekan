@@ -3,6 +3,16 @@ import { Meteor } from 'meteor/meteor';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { isSubmitKey } from '/models/lib/editorSubmitKey';
 
+// Checklist and subtask forms use their own submit button. Consume the key
+// before it bubbles to the document fallback.
+export function submitCardForm(event) {
+  const submitOnEnter = !!ReactiveCache.getCurrentUser()?.hasSubmitOnEnter?.();
+  if (!isSubmitKey(event, { submitOnEnter })) return;
+  event.preventDefault();
+  event.stopPropagation();
+  $(event.currentTarget).closest('form').find('button[type=submit]').click();
+}
+
 // The fallback for multiline editors without a template-specific key handler.
 // Bubble after textarea autocomplete and Blaze handlers; an already handled key
 // must never submit twice. Explicit action selectors cover editors without forms.

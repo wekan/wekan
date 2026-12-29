@@ -100,3 +100,38 @@ export function registerCompatApi(key, routes, { errorBody = (status, message) =
 }
 
 export default registerCompatApi;
+
+export async function inBatches(items, size, fn) {
+  if (!Number.isSafeInteger(size) || size < 1) throw new RangeError('Invalid batch size');
+  const out = [];
+  for (let i = 0; i < items.length; i += size) {
+    // eslint-disable-next-line no-await-in-loop
+    out.push(...await Promise.all(items.slice(i, i + size).map(fn)));
+  }
+  return out;
+}
+
+export async function myBoards(ctx) {
+  const me = await ctx.wekan('GET', '/api/user');
+  const boards = await inBatches((me.boards || []).map(b => b.boardId).filter(Boolean), 8,
+    boardId => ctx.wekan('GET', `/api/boards/${id(boardId)}`).catch(() => null));
+  return { me, boards: boards.filter(b => b && !b.archived) };
+}
+
+const MAX_CARDS = 2000;
+
+export async function cardIds(ctx, boardId, listIds) {
+  const ids = [];
+  for (const listId of listIds) {
+    // eslint-disable-next-line no-await-in-loop
+    for (const c of await ctx.wekan('GET', `/api/boards/${id(boardId)}/lists/${id(listId)}/cards`)) ids.push(c._id);
+    if (ids.length >= MAX_CARDS) break;
+  }
+  return ids.slice(0, MAX_CARDS);
+}
+
+// GitHub and Jira omit unavailable cards. Trello propagates those errors.
+export async function listCards(ctx, board, lists) {
+  const ids = await cardIds(ctx, board._id, lists.map(list => list._id));
+  return (await inBatches(ids, 8, cardId => ctx.wekan('GET', `/api/cards/${id(cardId)}`).catch(() => null))).filter(Boolean);
+}

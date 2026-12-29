@@ -1,11 +1,9 @@
 // Blockly is only a presentation/editor layer. Documents remain WeKan rules.
-export const BLOCK_FIELDS = {
-  listName: 'List', oldListName: 'Previous list', swimlaneName: 'Swimlane',
-  oldSwimlaneName: 'Previous swimlane', cardTitle: 'Card title',
-  checklistName: 'Checklist', itemName: 'Checklist item', username: 'Username',
-  atTime: 'Time', text: 'Text', comment: 'Comment', emailTo: 'Email recipient',
-  emailSubject: 'Email subject', emailMsg: 'Email message',
-};
+import { RULE_FIELDS } from './rulesWorkflowPalette.js';
+
+export const BLOCK_FIELDS = Object.fromEntries(
+  Object.entries(RULE_FIELDS).map(([key, field]) => [key, field.fallback]),
+);
 export function ruleDocument(document) {
   if (!document || typeof document !== 'object' || Array.isArray(document)) throw new Error('Rule data is unavailable. Open the form editor to review this rule.');
   const { _id, createdAt, modifiedAt, updatedAt, ...data } = document;

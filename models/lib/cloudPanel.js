@@ -43,17 +43,7 @@ const IMPORT_COLLECTIONS = Object.freeze(['boards', 'lists', 'swimlanes', 'cards
 
 function fail(message) { throw new Error(message); }
 
-function plainObject(value, keys) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) fail('Expected an object');
-  for (const key of Object.keys(value)) if (!keys.includes(key)) fail(`Unsupported field: ${key}`);
-  return value;
-}
-
-function text(value, max, message) {
-  if (value === undefined || value === null) return '';
-  if (typeof value !== 'string' || value.length > max || value.includes('\0')) fail(message);
-  return value.trim();
-}
+const { plainObject, optionalText: text } = require('./inputValidation');
 
 // A hostname: letters, digits, hyphens and dots, at least two labels.
 function hostname(value, message = 'Use a domain name such as customer1.example.com') {

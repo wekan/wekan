@@ -28,7 +28,7 @@ async function loadBoardData(boardId) {
 
 // The board's first usable swimlane (non-archived, non-template, lowest sort);
 // creates a 'Default' swimlane if the board has none.
-async function firstSwimlaneId(boardId) {
+export async function firstSwimlaneId(boardId) {
   const existing = await Swimlanes.findOneAsync(
     { boardId, type: { $ne: 'template-swimlane' }, archived: false },
     { sort: { sort: 1 } },
