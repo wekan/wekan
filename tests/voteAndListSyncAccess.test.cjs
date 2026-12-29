@@ -106,14 +106,14 @@ test('ListSyncSourceBleed: list source changes require full access before leasin
 test('ListDeleteBleed: whole-list changes require unrestricted write access', async () => {
   const board = { members: [] };
   const list = { _id: 'list', boardId: 'board' };
-  let writable = true;
+  const access = require('../models/lib/listChangeAccess');
   let rules;
   const writes = [];
   const context = {
-    ...scope,
+    ...access,
     require: id => {
-      assert.equal(id, '/models/lib/boardCardScope');
-      return scope;
+      assert.equal(id, '/models/lib/listChangeAccess');
+      return access;
     },
     Boards: { findOneAsync: () => board },
     ReactiveCache: { getBoard: () => board },
@@ -121,8 +121,6 @@ test('ListDeleteBleed: whole-list changes require unrestricted write access', as
       allow: value => { rules = value; }, deny() {},
       findOneAsync: () => list, updateAsync: () => writes.push('restore'),
     },
-    hasBoardWriteAccess: () => writable,
-    allowIsBoardMemberWithWriteAccess: () => writable,
     assertListsWritable() {},
     softRemoveList: () => writes.push('delete'),
     restoreModifier: () => ({}),
@@ -136,7 +134,6 @@ test('ListDeleteBleed: whole-list changes require unrestricted write access', as
     const call = () => handler.call(caller, list._id);
     list.deletedAt = action === 'restore' ? new Date() : null;
     for (const role of [...roles, 'isReadOnly', 'normal']) {
-      writable = role !== 'isReadOnly';
       board.members = [{ userId: caller.userId, isActive: true, [role]: true }];
       const allowed = role === 'normal';
       for (const op of ['update', 'remove']) {
@@ -149,6 +146,6 @@ test('ListDeleteBleed: whole-list changes require unrestricted write access', as
   }
   for (const match of text.matchAll(/await softRemoveList\(/g)) {
     const route = text.slice(0, match.index).split(/WebApp\.handlers\.|async 'lists\./).pop();
-    assert.match(route, /isAssignedOnlyMember\(board, this.userId\)|Authentication.checkBoardWriteAccess\(/);
+    assert.match(route, /canChangeWholeList\(this\.userId, board\)|Authentication\.checkBoardWriteAccess\(/);
   }
 });

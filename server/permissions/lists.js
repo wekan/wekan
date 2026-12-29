@@ -3,13 +3,13 @@ import Lists from '/models/lists';
 import { allowIsBoardMemberWithWriteAccess, denyCrossBoardMove } from '/server/lib/utils';
 import { tripCanaryDeny } from '/server/lib/canary';
 
-const { isAssignedOnlyMember } = require('/models/lib/boardCardScope');
+const { canChangeWholeList } = require('/models/lib/listChangeAccess');
 
 // Existing lists can contain cards outside the caller's assignment. Direct
 // updates include archive and restore, and removal cascades to the cards.
 async function canChangeList(userId, doc) {
   const board = await Boards.findOneAsync(doc.boardId);
-  return allowIsBoardMemberWithWriteAccess(userId, board) && !isAssignedOnlyMember(board, userId);
+  return canChangeWholeList(userId, board);
 }
 
 Lists.allow({
