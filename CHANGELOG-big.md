@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.16 2026-12-29 WeKan ® release
 
 **In short:** WeKan checks whole-list edits, deletions and restores against
 the same access policy in Meteor. Archived and deleted boards refuse these
