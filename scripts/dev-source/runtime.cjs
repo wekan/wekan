@@ -97,7 +97,7 @@ require(path.join(tool, "tools/utils/fiber-helpers")).makeGlobalAsyncLocalStorag
   if (process.send) process.send({ type: 'source-mongo-started', port: mongoPort });
   process.env.MONGO_URL = mongo.mongoUrl().replace(/meteor$/, process.env.WEKAN_SOURCE_MONGO_DATABASE === 'wekan' ? 'wekan' : 'meteor');
   process.env.MONGO_OPLOG_URL = mongo.oplogUrl();
-  console.log(`Source server: ${process.env.ROOT_URL}; bundled development MongoDB: ${process.env.MONGO_URL}`);
+  console.log('Starting source server with bundled development MongoDB');
   const messages = await require(path.join(tool, "tools/utils/fiber-helpers")).makeGlobalAsyncLocalStorage().run({}, () => bm.capture(async () => {
     await require(path.join(tool, 'tools/packaging/catalog/catalog')).official.initialize({
       offline: true
@@ -251,7 +251,7 @@ require(path.join(tool, "tools/utils/fiber-helpers")).makeGlobalAsyncLocalStorag
     __meteor_bootstrap__.startupHooks = null;
     await Package.webapp.main([]);
     console.log('Ready');
-    if (process.env.WEKAN_SOURCE_VISUALIZE === '1') console.log('Source module visualizer: ' + process.env.ROOT_URL.replace(/\/+$/, '') + '/__source/visualizer');
+    if (process.env.WEKAN_SOURCE_VISUALIZE === '1') console.log('Source module visualizer: /__source/visualizer');
     if (process.env.WEKAN_SOURCE_TESTS === '1') stop(await require('./server-tests.cjs')({
       root,
       packagePath,

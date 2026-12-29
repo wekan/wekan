@@ -43,6 +43,7 @@ async function main(args) {
   const settingsFile = path.join(env.WRITABLE_PATH, 'settings.json');
   const settings = fs.existsSync(settingsFile) ? JSON.parse(fs.readFileSync(settingsFile, 'utf8')) : {};
   env.PORT ||= String(settings.port || 3000);
+  const useLocalUrl = !env.ROOT_URL && !settings.rootURL;
   env.ROOT_URL ||= settings.rootURL || 'http://localhost:' + env.PORT;
   env.WITH_API ||= 'true';
   const children = new Set();
@@ -83,7 +84,12 @@ async function main(args) {
       env.METEOR_REACTIVITY_ORDER = env.DEFAULT_METEOR_REACTIVITY_ORDER = 'polling';
     }
     if (stopped) return;
-    console.log('Open: ' + env.ROOT_URL);
+    // Only display a URL built here. Configured URLs may contain secrets.
+    if (useLocalUrl && /^\d{1,5}$/.test(env.PORT)) {
+      console.log('Open: http://localhost:' + Number(env.PORT));
+    } else {
+      console.log('Starting WeKan');
+    }
     if (aot) launch(path.join(__dirname, 'bunaot' + suffix), args);
     else launch(process.execPath, ['index.mjs', ...args]);
   } catch (error) {

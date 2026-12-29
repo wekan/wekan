@@ -5,6 +5,11 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+// Configured URLs may contain userinfo, private paths or query tokens.
+for (const file of ['releases/bun/start-bun.cjs', 'releases/ferretdb/start-wekan.sh',
+  'releases/ferretdb/start-wekan.bat', 'scripts/dev-source/runtime.cjs']) {
+  assert.doesNotMatch(read(file), /(?:console\.\w+\(|\becho\s|\bprintf\s).*?(?:ROOT_URL|rootURL)/i, file);
+}
 const targets = JSON.parse(read('releases/bun/targets.json'));
 const workflow = read('.github/workflows/bun.yml');
 assert.equal(targets.length, 12);
@@ -134,15 +139,35 @@ if (process.platform !== 'win32') {
     fs.unlinkSync(binary);
     fs.symlinkSync(process.execPath, binary);
     fs.writeFileSync(path.join(tmp, 'index.mjs'), `
-      console.log('server', process.env.MONGO_URL, process.env.ROOT_URL, process.env.METEOR_REACTIVITY_ORDER);
+      if (process.env.EXPECTED_URL) {
+        if (process.env.ROOT_URL !== process.env.EXPECTED_URL) process.exit(2);
+        console.log('configured URL received');
+      } else {
+        console.log('server', process.env.MONGO_URL, process.env.ROOT_URL, process.env.METEOR_REACTIVITY_ORDER);
+      }
     `);
-    const run = (mongo = '', flavor = '') => spawnSync('sh', ['start-wekan' + flavor + '.sh'], {
+    const run = (mongo = '', flavor = '', overrides = {}) => spawnSync('sh', ['start-wekan' + flavor + '.sh'], {
       cwd: tmp, encoding: 'utf8', timeout: 10000,
-      env: { ...process.env, WRITABLE_PATH: tmp, MONGO_URL: mongo, ROOT_URL: '', PORT: '3100' },
+      env: { ...process.env, WRITABLE_PATH: tmp, MONGO_URL: mongo, ROOT_URL: '', PORT: '3100', ...overrides },
     });
     const external = run('mongodb://db.example/wekan');
     assert.equal(external.status, 0, external.stderr);
     assert.match(external.stdout, /server mongodb:\/\/db.example\/wekan http:\/\/localhost:3100/);
+    assert.match(external.stdout, /Open: http:\/\/localhost:3100/);
+    fs.writeFileSync(path.join(tmp, 'bunaot'), '#!/bin/sh\necho aot\nexec ./bun index.mjs\n', { mode: 0o755 });
+    const secret = 'https://user:privatePassword@example.invalid/privatePath?token=privateToken#privateFragment';
+    for (const flavor of ['', '-bunaot']) {
+      fs.writeFileSync(path.join(tmp, 'settings.json'), JSON.stringify({ rootURL: secret }));
+      for (const url of ['', secret + 'Override']) {
+        const result = run('mongodb://db.example/wekan', flavor, {
+          ROOT_URL: url, EXPECTED_URL: url || secret,
+        });
+        assert.equal(result.status, 0, result.stderr);
+        assert.match(result.stdout, /configured URL received/);
+        assert.doesNotMatch(result.stdout + result.stderr, /private|example\.invalid|Open:/);
+      }
+      fs.unlinkSync(path.join(tmp, 'settings.json'));
+    }
     const missing = run();
     assert.notEqual(missing.status, 0);
     assert.match(missing.stderr, /ferretdb/);
@@ -152,7 +177,6 @@ if (process.platform !== 'win32') {
       const addr = args.find(x => x.startsWith('--listen-addr=')).split(':');
       require('node:net').createServer().listen(Number(addr[1]), '127.0.0.1');
     `, { mode: 0o755 });
-    fs.writeFileSync(path.join(tmp, 'bunaot'), '#!/bin/sh\necho aot\nexec ./bun index.mjs\n', { mode: 0o755 });
     for (const flavor of ['', '-bunaot']) {
       const local = run('', flavor);
       assert.equal(local.status, 0, local.stderr);

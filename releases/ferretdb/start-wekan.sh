@@ -308,7 +308,7 @@ while true; do
     wait "$RECOVERY_PID" 2>/dev/null || true
     RECOVERY_PID=""
   fi
-  echo "Starting WeKan on $ROOT_URL (port $PORT), files under $WRITABLE_PATH ..."
+  echo "Starting WeKan on port $PORT, files under $WRITABLE_PATH ..."
   ${CPU_EXEC:+"$CPU_EXEC"} "$NODE" "$DIR/main.js" <&0 &
   WEKAN_PID=$!
   wait "$WEKAN_PID" || true
