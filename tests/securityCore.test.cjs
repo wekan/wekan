@@ -69,3 +69,16 @@ test('Meteor list changes honor active membership, custom scopes and instance ed
   assert.equal(canChangeWholeList(user, board), false);
   assert.equal(canChangeWholeList('another', board), true);
 });
+
+test('OpenDocument text budget includes every copy and fails closed on malformed counts', () => {
+  const { allowsOdfText, MAX_ODF_TEXT } = require('../models/lib/securityCore');
+  assert.equal(allowsOdfText(0, MAX_ODF_TEXT), true);
+  assert.equal(allowsOdfText(MAX_ODF_TEXT - 6, 2, 3), true);
+  assert.equal(allowsOdfText(MAX_ODF_TEXT - 5, 2, 3), false);
+  for (const bad of [NaN, Infinity, -1, 0.1, '1', null]) {
+    assert.equal(allowsOdfText(bad, 1), false);
+    assert.equal(allowsOdfText(0, bad), false);
+    assert.equal(allowsOdfText(0, 1, bad), false);
+  }
+  assert.equal(allowsOdfText(0, 1, 0), false);
+});

@@ -4,6 +4,10 @@
 // (server/lib/attachmentPreviewStore.js) feeds it and writes the blocks as
 // rows the slideshow pages through.
 
+import securityCore from './securityCore.js';
+
+export class OdfTextLimit extends Error {}
+
 export const MAX_COLUMNS = 1024;
 
 const ODF_NS = {
@@ -49,7 +53,9 @@ export class OdfBlocks {
   }
 
   addText(text) {
-    if (!this.note && this.para !== null) this.para += text;
+    if (this.note || this.para === null) return;
+    if (!securityCore.allowsOdfText(this.para.length, text.length)) throw new OdfTextLimit();
+    this.para += text;
   }
 
   open(qname, attrs) {
@@ -70,10 +76,10 @@ export class OdfBlocks {
         this.emptyRows = 0;
       } else if (local === 'table-row') {
         const count = Math.max(1, Number(this.attr(attrs, map, ODF_NS.table, 'number-rows-repeated')) || 1);
-        this.row = { cells: [], count };
+        this.row = { cells: [], count, used: 0 };
       } else if ((local === 'table-cell' || local === 'covered-table-cell') && this.row) {
         const repeat = Number(this.attr(attrs, map, ODF_NS.table, 'number-columns-repeated')) || 1;
-        this.cell = { parts: [], repeat: Math.max(1, Math.min(repeat, MAX_COLUMNS)) };
+        this.cell = { text: null, repeat: Math.ceil(Math.max(1, Math.min(repeat, MAX_COLUMNS))) };
       }
     } else if (ns === ODF_NS.draw && local === 'page') {
       this.queue.push({ kind: 'page', name: this.attr(attrs, map, ODF_NS.draw, 'name') || '' });
@@ -89,13 +95,21 @@ export class OdfBlocks {
       if (local === 'note') this.note = Math.max(0, this.note - 1);
       else if (this.note) return;
       else if ((local === 'p' || local === 'h') && this.para !== null) {
-        if (this.cell) this.cell.parts.push(this.para);
-        else if (this.para.trim()) this.queue.push({ kind: this.heading ? 'heading' : 'paragraph', text: this.para });
+        if (this.cell && this.row) {
+          const previous = this.cell.text;
+          const added = this.para.length + (previous === null ? 0 : 1);
+          const copies = Math.min(this.cell.repeat, MAX_COLUMNS - this.row.cells.length);
+          if (copies) {
+            if (!securityCore.allowsOdfText(this.row.used, added, copies)) throw new OdfTextLimit();
+            this.row.used += added * copies;
+            this.cell.text = previous === null ? this.para : previous + '\n' + this.para;
+          }
+        } else if (this.para.trim()) this.queue.push({ kind: this.heading ? 'heading' : 'paragraph', text: this.para });
         this.para = null;
       }
     } else if (ns === ODF_NS.table) {
       if ((local === 'table-cell' || local === 'covered-table-cell') && this.cell && this.row) {
-        const text = this.cell.parts.join('\n');
+        const text = this.cell.text || '';
         for (let i = 0; i < this.cell.repeat && this.row.cells.length < MAX_COLUMNS; i += 1) this.row.cells.push(text);
         this.cell = null;
       } else if (local === 'table-row' && this.row) {

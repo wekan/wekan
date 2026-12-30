@@ -195,3 +195,26 @@ test('the file server: preview parts only after every check the original has, an
   assert.match(serve, /parseRange\(req\.headers\.range, size\)/);
   assert.match(read('models/attachments.js'), /after\.remove\([\s\S]*?removePreviews\(doc && doc\._id\)/);
 });
+
+test('OpenDocument stops before appending excess text even without a closing tag', async () => {
+  const { MAX_ODF_TEXT } = require('../models/lib/securityCore');
+  const { OdfBlocks, OdfTextLimit } = require('../models/lib/odfBlocks');
+  const blocks = new OdfBlocks();
+  blocks.open('t:p', { 'xmlns:t': 'urn:oasis:names:tc:opendocument:xmlns:text:1.0' });
+  blocks.addText('a'.repeat(MAX_ODF_TEXT));
+  assert.throws(() => blocks.addText('b'), OdfTextLimit);
+  assert.equal(blocks.para.length, MAX_ODF_TEXT);
+  assert.equal(blocks.take(), null);
+
+  for (const oversized of [
+    '<text:p>' + 'x'.repeat(MAX_ODF_TEXT + 1),
+    '<text:h>' + '<text:s text:c="1000"/>'.repeat(1050) + '</text:h>',
+    '<table:table-row><table:table-cell table:number-columns-repeated="1024">' +
+      '<text:p>' + 'x'.repeat(1024) + '</text:p><text:p></text:p></table:table-cell></table:table-row>',
+  ]) {
+    const file = odf(ODF('<text:p>Keep</text:p>' + oversized));
+    const preview = await store.ensurePreview(attachment(file, 'limit.odt'), storage(file), 'opendocument');
+    assert.equal(preview.info.truncated, true);
+    assert.deepEqual(rowsOf(preview), [{ k: 'p', v: 'Keep' }]);
+  }
+});

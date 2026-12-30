@@ -34,4 +34,14 @@ function allows(action, facts) {
   }
 }
 
-module.exports = { allows };
+// Bound one unfinished OpenDocument paragraph or expanded spreadsheet row.
+// JavaScript string lengths count UTF-16 code units. Check before appending.
+const MAX_ODF_TEXT = 1024 * 1024;
+function allowsOdfText(used, added, copies = 1) {
+  return Number.isSafeInteger(used) && used >= 0 && used <= MAX_ODF_TEXT &&
+    Number.isSafeInteger(added) && added >= 0 &&
+    Number.isSafeInteger(copies) && copies > 0 &&
+    added * copies <= MAX_ODF_TEXT - used;
+}
+
+module.exports = { allows, allowsOdfText, MAX_ODF_TEXT };

@@ -23,6 +23,7 @@
 // rebuilt when it changes, and removed with the attachment.
 
 const fs = require('fs');
+const { OdfBlocks, OdfTextLimit } = require('../../models/lib/odfBlocks');
 const path = require('path');
 const crypto = require('crypto');
 const { isFilesRoot } = require('../../models/lib/filesRoot');
@@ -164,7 +165,6 @@ async function convertOutlook(source, add) {
 
 async function convertOpenDocument(source, add) {
   const { ZipDirectory } = require('../../models/lib/zipDirectory');
-  const { OdfBlocks } = require('../../models/lib/odfBlocks');
   const { Inflate } = require('fflate');
   const { Parser } = require('htmlparser2');
   const zip = await new ZipDirectory(source).open();
@@ -177,7 +177,11 @@ async function convertOpenDocument(source, add) {
   const parser = new Parser({
     onopentag: (name, attrs) => blocks.open(name, attrs),
     ontext: text => blocks.addText(text),
-    onclosetag: name => blocks.close(name),
+    onclosetag: name => {
+      blocks.close(name);
+      // Flush before another expanded block can accumulate in this input chunk.
+      if (blocks.queue.length) drain();
+    },
   }, { xmlMode: true, decodeEntities: true });
   const decoder = new TextDecoder('utf-8');
   const feed = data => parser.write(decoder.decode(data, { stream: true }));
@@ -262,7 +266,14 @@ async function ensurePreview(attachment, strategy, kind) {
         try {
           await CONVERTERS[kind](storageReader(strategy, Number(attachment.size) || 0), row => writer.add(row));
         } catch (e) {
-          if (!(e instanceof StopConversion)) error = e;
+          if (e instanceof OdfTextLimit) {
+            writer.truncated = true;
+            try {
+              require('/server/lib/securityLog').record({
+                key: 'dos.odf-text', action: 'blocked', source: 'attachmentPreviewStore',
+              });
+            } catch (ignored) { /* logging must never break the guard */ }
+          } else if (!(e instanceof StopConversion)) error = e;
         }
         if (error) {
           writer.close();
