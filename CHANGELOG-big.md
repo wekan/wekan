@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.17 2026-12-30 WeKan ® release
 
 **In short:** Invited users stay signed in after setting their first password.
 If an invitation link has expired, WeKan shows the link error instead of

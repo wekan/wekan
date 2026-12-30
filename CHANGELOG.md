@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.17 2026-12-30 WeKan ® release
 
 Invited users stay signed in after setting their first password.
 If an invitation link has expired, WeKan shows the link error instead of
@@ -13,7 +13,7 @@ telling the user that their account does not exist. A **minimatch security
 update** limits CPU use when compiling patterns. Release builds also fix
 desktop and Android packaging and reduce the size of Sandstorm AOT grains.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.17](CHANGELOG-big.md#v1417-2026-12-30-wekan--release)
 
 # v14.16 2026-12-29 WeKan ® release
 
@@ -46,15 +46,3 @@ WeKan checks empty notification queues less often, reducing
 database work on idle servers. New outgoing mail wakes the local worker.
 
 [All changes in v14.13](CHANGELOG-big.md#v1413-2026-12-29-wekan--release)
-
-# v14.12 2026-12-29 WeKan ® release
-
-Two **security fixes** protect private automation settings
-and enforce list permissions when closing or reopening issues. Release
-builds improve macOS signing, Sandstorm startup checks and the wait for
-riscv64 Snaps. The **Veps** translation now covers account deletion,
-imports and bookmarks. **Swedish and Occitan** now use the correct
-administrator label on boards and in impersonation reports. Maintainers can
-sign macOS packages locally without waiting for a hosted runner.
-
-[All changes in v14.12](CHANGELOG-big.md#v1412-2026-12-29-wekan--release)
