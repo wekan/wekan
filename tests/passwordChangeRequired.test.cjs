@@ -47,7 +47,11 @@ function load(enforce, { changeFails = false, minLength = 12 } = {}) {
       if (changeFails) throw new Error('Incorrect password');
       return undefined;
     },
-    resetPassword: async function resetPassword() { calls.push('resetPassword'); return { id: 'alice', token: 't' }; },
+    resetPassword: async function resetPassword() {
+      calls.push('resetPassword');
+      users.alice.services.resume.loginTokens = [{ token: 't' }];
+      return { id: 'alice', token: 't' };
+    },
   };
   const update = (id, modifier) => {
     const user = users[id];
@@ -62,10 +66,17 @@ function load(enforce, { changeFails = false, minLength = 12 } = {}) {
     Error: class extends Error { constructor(e) { super(e); this.error = e; } },
     methods(defs) { Object.assign(handlers, defs); },
     server: { method_handlers: handlers },
-    users: { findOneAsync: async id => users[id] || null, updateAsync: async (id, m) => update(id, m) },
+    users: { findOneAsync: async id => {
+      if (typeof id === 'string') return users[id] || null;
+      const token = id['services.password.enroll.token'];
+      if (token === 'other') return { _id: 'bob' };
+      return token === 'invite' ? { _id: 'alice' } : null;
+    }, updateAsync: async (id, m) => update(id, m) },
   };
   const ctx = {
     Meteor, Object, Promise,
+    deferArgumentAudit: () => {},
+    applyAudited: (handler, context, args) => handler.apply(context, args),
     currentPasswordPolicy: () => ({ minLength, enforce, checkPwned: false }),
     recordShortPasswordLogin: async user => { reports.push(user._id); },
     markShortPasswordFixed: async id => { fixed.push(id); },
@@ -110,6 +121,17 @@ test('ANY change of one\'s own password signs every session out, with or without
     assert.deepStrictEqual(plain(result), { id: 'alice', token: 't' }, 'the answer is unchanged');
     assert.deepStrictEqual(plain(r.users.alice.services.resume.loginTokens), [], `resetPassword, min ${min}`);
   }
+});
+
+test('enrollment keeps the session Meteor issued for the matching invitee only', async () => {
+  const s = load(true);
+  await s.handlers.resetPassword.call(as(null), 'invite', {});
+  assert.deepStrictEqual(s.users.alice.services.resume.loginTokens, [{ token: 't' }]);
+  assert.deepStrictEqual(s.fixed, ['alice']);
+
+  const other = load(true);
+  await other.handlers.resetPassword.call(as(null), 'other', {});
+  assert.deepStrictEqual(plain(other.users.alice.services.resume.loginTokens), []);
 });
 
 test('an administrator\'s Set password ends the requirement too', async () => {

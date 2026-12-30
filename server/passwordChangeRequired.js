@@ -1,3 +1,4 @@
+import { deferArgumentAudit, applyAudited } from '/server/lib/argumentChecks';
 import { Meteor } from 'meteor/meteor';
 import { currentPasswordPolicy } from '/server/lib/passwordPolicy';
 import { recordShortPasswordLogin, markShortPasswordFixed } from '/server/lib/shortPasswordLogins';
@@ -65,21 +66,31 @@ export async function endPasswordChangeRequirement(userId, { signOut, fixed = tr
 }
 
 // accounts-password has no hook for a changed password, so its two methods
-// are wrapped. The original is called AT ONCE, before anything is awaited, so
-// audit-argument-checks still sees its own check() calls
-// (server/lib/argumentChecks.js).
+// are wrapped. Only resetPassword needs a lookup before the original handler.
 const handlers = Meteor.server && Meteor.server.method_handlers;
 function afterOwnPasswordChange(name, userIdOf) {
   const original = handlers && handlers[name];
   if (typeof original !== 'function' || original.__wekanPasswordChangeSignsOut) return;
-  const wrapped = function signsEverySessionOut(...args) {
+  const wrapped = async function (...args) {
     const userId = this.userId;
-    const result = original.apply(this, args);
-    // Only after the change worked: a wrong current password changes nothing.
-    return Promise.resolve(result).then(async value => {
-      await endPasswordChangeRequirement(userIdOf(userId, value), { signOut: true });
-      return value;
-    });
+    let invitee;
+    let value;
+    if (name === 'resetPassword' && typeof args[0] === 'string') {
+      // #7086: Meteor consumes the token before returning. Remember only its
+      // owner. Meteor still checks expiry, email and single use, and revokes
+      // all previous sessions before issuing the first enrollment session.
+      deferArgumentAudit(args);
+      invitee = await Meteor.users.findOneAsync(
+        { 'services.password.enroll.token': args[0] },
+        { fields: { _id: 1 } },
+      );
+      value = await applyAudited(original, this, args, "call to 'resetPassword'");
+    } else {
+      value = await original.apply(this, args);
+    }
+    const id = userIdOf(userId, value);
+    await endPasswordChangeRequirement(id, { signOut: !invitee || invitee._id !== id });
+    return value;
   };
   for (const symbol of Object.getOwnPropertySymbols(original)) wrapped[symbol] = original[symbol];
   wrapped.__wekanPasswordChangeSignsOut = true;

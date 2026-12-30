@@ -178,4 +178,10 @@ test('never throws on missing / malformed loginInfo', () => {
   assert.strictEqual(isCountableFailure(null), false);
 });
 
+test('a rejected enrollment or reset token keeps its error, a failed password login still counts', () => {
+  const attempt = { type: 'password', allowed: false, error: { error: 403, reason: 'Token expired' } };
+  assert.strictEqual(shouldProcessUnknownUser({ ...attempt, methodName: 'resetPassword' }), false);
+  assert.strictEqual(shouldProcessUnknownUser({ ...attempt, methodName: 'login' }), true);
+});
+
 console.log(`\nloginFailureDecision: all ${passed} tests passed`);

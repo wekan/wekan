@@ -77,6 +77,10 @@ function shouldProcessKnownUser(loginInfo) {
 // there is no success path to guard here.
 function shouldProcessUnknownUser(loginInfo) {
   if (!loginInfo || loginInfo.type !== 'password') return false;
+  // #7086: resetPassword also handles enrollment. Meteor reports a rejected
+  // token without a user. Preserve that error instead of counting a password
+  // guess and replacing it with "User not found".
+  if (loginInfo.methodName === 'resetPassword') return false;
   if (loginInfo.user !== undefined && loginInfo.user !== null) return false;
   return isCountableFailure(loginInfo.error);
 }
