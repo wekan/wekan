@@ -9,7 +9,9 @@ make changes there.
 
 Invited users stay signed in after setting their first password.
 If an invitation link has expired, WeKan shows the link error instead of
-telling the user that their account does not exist.
+telling the user that their account does not exist. A **minimatch security
+update** limits CPU use when compiling patterns. Release builds also fix
+desktop and Android packaging and reduce the size of Sandstorm AOT grains.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
