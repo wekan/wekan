@@ -3,7 +3,7 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import Org from '/models/org';
 import Team from '/models/team';
 import Boards from '/models/boards';
-const { grantOf, planGain, updateFor } = require('/models/lib/groupBoardMembership');
+const { grantOf, planGain, gainSelector, updateFor } = require('/models/lib/groupBoardMembership');
 
 // #4737 / #5850: implement the per-org/team "Propagate Members To Boards" flag
 // (orgPropagateMembersToBoards / teamPropagateMembersToBoards). Until now the
@@ -85,9 +85,8 @@ export async function propagateGroupMembersToBoards(kind, group) {
       const plan = planGain(members, userId, grant);
       const update = updateFor(plan, grant);
       if (!update) continue;
-      const selector = plan.action === 'push' ? { _id: board._id, 'members.userId': { $ne: userId } } : { _id: board._id };
-      await Boards.updateAsync(selector, update);
-      if (plan.action === 'push') {
+      const matched = await Boards.updateAsync(gainSelector(board._id, userId, plan), update);
+      if (matched && plan.action === 'push') {
         added += 1;
         members = [...(members || []), plan.entry];
       }

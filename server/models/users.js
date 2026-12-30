@@ -158,7 +158,7 @@ import {
 import { chooseInviteEmailLanguage } from '/models/lib/inviteEmailLanguage';
 import { paginateDomains } from '/models/lib/domainTablePage';
 import { verifiedEmailAddresses, orgsToAutoAddForEmail } from '/models/lib/orgAutoAddByDomain';
-const { grantOf, planGain, planLoss, updateFor, groupChanges } = require('/models/lib/groupBoardMembership');
+const { grantOf, planGain, gainSelector, planLoss, updateFor, groupChanges } = require('/models/lib/groupBoardMembership');
 
 // #4593: when a team is assigned to a board (addBoardTeamPopup), every user in
 // the team at that moment is pushed into board.members as a normal member — but
@@ -204,10 +204,7 @@ const syncUserGroupBoards = async (userId, kind, oldList, newList, { strict = fa
         const plan = planGain(board.members, userId, grant);
         const update = updateFor(plan, grant);
         if (!update) continue;
-        // A push is guarded, so a member who arrived through another path
-        // between the read and this write is not added twice.
-        const selector = plan.action === 'push' ? { _id: board._id, 'members.userId': { $ne: userId } } : { _id: board._id };
-        await Boards.updateAsync(selector, update);
+        await Boards.updateAsync(gainSelector(board._id, userId, plan), update);
       }
     }
     for (const groupId of lost) {
@@ -1915,12 +1912,19 @@ Meteor.methods({
       }
     }
 
+    // An ownership transfer can change who occupies a member's slot while
+    // the invitation is pending. Match the invitee when the write runs.
+    const reactivateMember = async targetBoardId => {
+      const matched = await Boards.updateAsync(
+        { _id: targetBoardId, 'members.userId': user._id },
+        { $set: { 'members.$.isActive': true, modifiedAt: new Date() } },
+      );
+      if (!matched) throw new Meteor.Error('board-members-changed');
+    };
     const invitedAt = new Date();
     const memberIndex = board.members.findIndex(m => m.userId === user._id);
     if (memberIndex >= 0) {
-      await Boards.updateAsync(boardId, {
-        $set: { [`members.${memberIndex}.isActive`]: true, modifiedAt: new Date() },
-      });
+      await reactivateMember(boardId);
     } else {
       await Boards.updateAsync(boardId, {
         $push: {
@@ -1953,11 +1957,8 @@ Meteor.methods({
       // Not recorded: an inviter without invite rights on the deposit board is
       // also an ordinary configuration, so skipping it is not an attempt.
       if (depositInvite) {
-        const subMemberIndex = subBoard.members.findIndex(m => m.userId === user._id);
-        if (subMemberIndex >= 0) {
-          await Boards.updateAsync(board.subtasksDefaultBoardId, {
-            $set: { [`members.${subMemberIndex}.isActive`]: true, modifiedAt: new Date() },
-          });
+        if (subBoard.members.some(m => m.userId === user._id)) {
+          await reactivateMember(subBoard._id);
         } else {
           await Boards.updateAsync(board.subtasksDefaultBoardId, {
             $push: {
@@ -2935,17 +2936,24 @@ WebApp.handlers.put('/api/users/:userId', async function(req, res) {
         return;
       }
       const boards = await ReactiveCache.getBoards(
-        // Both conditions must describe the same member; another member's
-        // admin role does not make this user's ordinary membership ownership.
-        { members: { $elemMatch: { userId: id, isAdmin: true } } },
+        { members: { $elemMatch: { userId: id, isActive: true, isAdmin: true } } },
         { sort: { sort: 1 } },
       );
       data = [];
       for (const board of boards) {
-        if (board.hasMember(req.userId)) {
-          await board.removeMember(req.userId);
+        const matched = await board.changeOwnership(id, req.userId);
+        if (!matched) {
+          // A retry will no longer select the boards already transferred.
+          sendJsonResult(res, {
+            code: 409,
+            data: {
+              error: 'Board members changed during ownership transfer',
+              boardId: board._id,
+              transferred: data,
+            },
+          });
+          return;
         }
-        await board.changeOwnership(id, req.userId);
         data.push({ _id: board._id, title: board.title });
       }
     } else {
@@ -3048,20 +3056,25 @@ WebApp.handlers.post('/api/boards/:boardId/members/:userId/add', async function(
             isReadAssignedOnly: isTrue(isReadAssignedOnly),
           };
           const memberIndex = board.members.findIndex(m => m.userId === userId);
+          let update;
           if (memberIndex >= 0) {
             // Re-activate an existing (inactive) member and apply the new flags.
             const flagSet = { [`members.${memberIndex}.isActive`]: true };
             for (const [flag, value] of Object.entries(memberFlags)) {
               flagSet[`members.${memberIndex}.${flag}`] = value;
             }
-            await Boards.updateAsync(boardId, { $set: flagSet });
+            update = { $set: flagSet };
           } else {
             // Brand-new member: push the member document with its flags applied
             // atomically. Computing the index after the push would read a stale
             // in-memory `board.members`, so the flags must be part of the $push.
-            await Boards.updateAsync(boardId, {
-              $push: { members: { userId, isActive: true, ...memberFlags } },
-            });
+            update = { $push: { members: { userId, isActive: true, ...memberFlags } } };
+          }
+          // A transfer can change both the member index and whether to push.
+          const matched = await Boards.updateAsync({ _id: boardId, members: board.members }, update);
+          if (!matched) {
+            sendJsonResult(res, { code: 409, data: { error: 'Board members changed during addition' } });
+            return;
           }
         }
         data.push({ _id: board._id, title: board.title });

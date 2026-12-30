@@ -26,9 +26,9 @@ function fixture({ missing = false, denied = false, boards = [] } = {}) {
       async getUser() { calls.push(['user']); return missing ? null : { _id: 'target' }; },
       async getBoards(selector, options) {
         calls.push(['boards', plain(selector), plain(options)]);
-        // Require both criteria on ONE member. The live suite exercises this
+        // Require all criteria on ONE member. The live suite exercises this
         // query against MongoDB with a different administrator on the board.
-        assert.deepEqual(plain(selector), { members: { $elemMatch: { userId: 'target', isAdmin: true } } });
+        assert.deepEqual(plain(selector), { members: { $elemMatch: { userId: 'target', isActive: true, isAdmin: true } } });
         return boards;
       },
     },
@@ -43,25 +43,92 @@ function fixture({ missing = false, denied = false, boards = [] } = {}) {
   } };
 }
 
-test('ownership selection binds the user and administrator flag to the same member', async () => {
+test('ownership selection requires an active administrator membership for the target', async () => {
   const f = fixture();
   assert.deepEqual(await f.put(), { code: 200, data: [] });
   assert.deepEqual(f.calls, [
     ['authorize', 'admin'], ['user'],
-    ['boards', { members: { $elemMatch: { userId: 'target', isAdmin: true } } }, { sort: { sort: 1 } }],
+    ['boards', { members: { $elemMatch: { userId: 'target', isActive: true, isAdmin: true } } }, { sort: { sort: 1 } }],
   ]);
 });
 
-test('selected boards retain the existing ownership helper and response format', async () => {
+test('ownership changes in one operation without first removing the recipient', async () => {
   const calls = [];
   const board = {
     _id: 'owned', title: 'Owned board',
-    hasMember(id) { calls.push(['hasMember', id]); return false; },
-    async changeOwnership(from, to) { calls.push(['changeOwnership', from, to]); },
+    async changeOwnership(from, to) { calls.push(['changeOwnership', from, to]); return 1; },
   };
   const f = fixture({ boards: [board] });
   assert.deepEqual(await f.put(), { code: 200, data: [{ _id: 'owned', title: 'Owned board' }] });
-  assert.deepEqual(calls, [['hasMember', 'admin'], ['changeOwnership', 'target', 'admin']]);
+  assert.deepEqual(calls, [['changeOwnership', 'target', 'admin']]);
+});
+
+test('a member add cannot grant a role to the former owner after a transfer', async () => {
+  const before = [
+    { userId: 'owner', isActive: true, isAdmin: true },
+    { userId: 'recipient', isActive: false, isAdmin: false },
+  ];
+  const board = { _id: 'board', members: before };
+  const stop = source.indexOf("WebApp.handlers.post('/api/boards/:boardId/members/:userId/remove'", end);
+  let add;
+  vm.runInNewContext(source.slice(end, stop), {
+    WebApp: { handlers: { post(route, callback) { add = callback; } } },
+    ReactiveCache: {
+      getBoard: async () => board,
+      getBoards: async () => [board],
+      getUser: async () => ({ _id: 'recipient' }),
+    },
+    allowIsBoardAdmin: () => true,
+    Boards: { async updateAsync(selector) {
+      // The transfer has committed since getBoards returned the old positions.
+      assert.deepEqual(plain(selector), { _id: board._id, members: before });
+      return 0;
+    } },
+    publicErrorData,
+    sendJsonResult(res, result) { res.code = result.code; },
+  });
+  const res = {};
+  await add({ userId: 'admin', params: { boardId: board._id, userId: 'recipient' },
+    body: { action: 'add', isAdmin: true } }, res);
+  assert.equal(res.code, 409);
+});
+
+test('a pending invitation stops if the invitee no longer has a board entry', async () => {
+  const start = source.indexOf('async inviteUserToBoard(');
+  const end = source.indexOf('async impersonate(', start);
+  assert.ok(start >= 0 && end > start);
+  const invite = vm.runInNewContext(`({ ${source.slice(start, end)} }).inviteUserToBoard`, {
+    check() {},
+    ReactiveCache: {
+      getCurrentUser: async () => ({ _id: 'inviter', isAdmin: true }),
+      getBoard: async () => ({ members: [{ userId: 'recipient', isActive: false }] }),
+      getUser: async () => ({ _id: 'recipient' }),
+    },
+    Boards: { async updateAsync(selector, modifier) {
+      // A transfer can put a different person in the old slot during getUser.
+      assert.deepEqual(plain(selector), { _id: 'board', 'members.userId': 'recipient' });
+      assert.equal(modifier.$set['members.$.isActive'], true);
+      return 0;
+    } },
+    Meteor: { Error },
+  });
+  await assert.rejects(invite.call({ unblock() {} }, 'recipient', 'board'), /board-members-changed/);
+});
+
+test('a membership conflict identifies the board and reports only completed transfers', async () => {
+  const f = fixture({ boards: [
+    { _id: 'owned', title: 'Owned board', async changeOwnership() { return 1; } },
+    { _id: 'changed', title: 'Changed board', async changeOwnership() { return 0; } },
+    { _id: 'pending', title: 'Pending board', async changeOwnership() { assert.fail('transfer after conflict'); } },
+  ] });
+  assert.deepEqual(await f.put(), {
+    code: 409,
+    data: {
+      error: 'Board members changed during ownership transfer',
+      boardId: 'changed',
+      transferred: [{ _id: 'owned', title: 'Owned board' }],
+    },
+  });
 });
 
 test('denied callers and missing users do not select boards', async () => {
@@ -76,8 +143,7 @@ test('ownership changes finish before the response, and their failures are repor
   let finished = false;
   const board = {
     _id: 'owned', title: 'Owned board',
-    hasMember() { return false; },
-    async changeOwnership() { await new Promise(r => setImmediate(r)); finished = true; },
+    async changeOwnership() { await new Promise(r => setImmediate(r)); finished = true; return 1; },
   };
   const f = fixture({ boards: [board] });
   assert.equal((await f.put()).code, 200);
@@ -85,7 +151,7 @@ test('ownership changes finish before the response, and their failures are repor
   assert.equal(finished, true);
 
   const failing = fixture({ boards: [{
-    _id: 'owned', title: 'Owned board', hasMember() { return false; },
+    _id: 'owned', title: 'Owned board',
     async changeOwnership() { throw Object.assign(new Error('update failed'), { statusCode: 500 }); },
   }] });
   // Previously an unhandled rejection with a 200 reply; now a reported error.

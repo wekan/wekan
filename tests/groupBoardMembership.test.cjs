@@ -9,7 +9,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { grantOf, planGain, planLoss, updateFor, groupChanges } = require('../models/lib/groupBoardMembership');
+const { grantOf, planGain, gainSelector, planLoss, updateFor, groupChanges } = require('../models/lib/groupBoardMembership');
 
 const read = rel => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 const T = grantOf('team', 't1');
@@ -27,6 +27,16 @@ test('gaining a team: a new member through it; a member through groups gains it;
   assert.deepEqual(planGain([{ userId: 'u', isActive: true }], 'u', T), { action: 'none' }, 'direct');
   assert.deepEqual(planGain([{ userId: 'u', isActive: false }], 'u', T), { action: 'none' }, 'removed by a board admin: final');
   assert.deepEqual(planGain([{ userId: 'u', isActive: true, grantedBy: [T] }], 'u', T), { action: 'none' }, 'already');
+});
+
+test('a group gain targets only the same group-derived member at the planned position', () => {
+  const plan = planGain([{ userId: 'other' }, { userId: 'u', isActive: false, grantedBy: [] }], 'u', T);
+  assert.deepEqual(gainSelector('b', 'u', plan), {
+    _id: 'b', 'members.1.userId': 'u', 'members.1.grantedBy': { $exists: true },
+  });
+  assert.deepEqual(gainSelector('b', 'u', planGain([], 'u', T)), {
+    _id: 'b', 'members.userId': { $ne: 'u' },
+  });
 });
 
 test('losing a team: only what it gave; the last group deactivates; a board admin stays', () => {
