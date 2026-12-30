@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Automatic OpenDocument previews now stop before oversized
+text can exhaust server memory. Windows desktop packaging uses 7-Zip,
+and the security downloader can retrieve colored logs during a release.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.17 2026-12-30 WeKan ® release
 
 Invited users stay signed in after setting their first password.

@@ -98,6 +98,45 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Automatic OpenDocument previews now stop before oversized
+text can exhaust server memory. Windows desktop packaging uses 7-Zip,
+and the security downloader can retrieve colored logs during a release.
+
+This release fixes the following CRITICAL SECURITY ISSUE of [OdfTextBleed](https://wekan.fi/hall-of-fame/odftextbleed/):
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0522c6c49f">Bound OpenDocument preview text while parsing</a>. Thanks to PH-Duong and xet7 !</summary>
+
+Security Core limits each paragraph, heading and expanded spreadsheet
+row to 1,048,576 UTF-16 code units. The preview keeps completed rows
+and marks the result as truncated. Admin Panel → Problems groups these
+events without storing document text. The original file stays intact.
+
+</details>
+
+and fixes the following bugs:
+
+**Release builds** — Windows packaging and job log collection.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f6d2156c6b">Extract the Windows desktop build tool with 7-Zip</a>. Thanks to xet7 !</summary>
+
+The Windows and Bun jobs now extract the verified compiler helper
+with 7-Zip and check that the executable exists before running it.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/fa06c3af65">Recover colored job logs during an active release</a>. Thanks to xet7 !</summary>
+
+When GitHub CLI refuses terminal escape sequences, the downloader
+retries with captured output and removes terminal controls before
+saving the log and its last 200 lines.
+
+</details>
+
 # v14.17 2026-12-30 WeKan ® release
 
 **In short:** Invited users stay signed in after setting their first password.
