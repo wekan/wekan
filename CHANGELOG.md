@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.19 2026-12-31 WeKan ® release
 
 Linked card assignments now return the saved members and
 assignees. Repeated ownership transfers select the active administrator,
@@ -13,7 +13,7 @@ and old invitations cannot restore a former owner's membership.
 Windows builds skip macOS application links, and queued RISC-V snaps
 get a second wait on a fresh runner.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.19](CHANGELOG-big.md#v1419-2026-12-31-wekan--release)
 
 # v14.18 2026-12-30 WeKan ® release
 
@@ -49,11 +49,3 @@ WeKan launchers keep configured URLs out of startup logs.
 Bun still shows the local address when it generates one.
 
 [All changes in v14.15](CHANGELOG-big.md#v1415-2026-12-29-wekan--release)
-
-# v14.14 2026-12-29 WeKan ® release
-
-WeKan Desktop brings server controls and logs to a native
-window on supported standalone platforms. Bun bundles start with local
-SQLite by default. Board members can export attachments with an API token.
-
-[All changes in v14.14](CHANGELOG-big.md#v1414-2026-12-29-wekan--release)

@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.19 2026-12-31 WeKan ® release
 
 **In short:** Linked card assignments now return the saved members and
 assignees. Repeated ownership transfers select the active administrator,
