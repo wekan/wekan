@@ -98,6 +98,28 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Invited users stay signed in after setting their first password.
+If an invitation link has expired, WeKan shows the link error instead of
+telling the user that their account does not exist.
+
+This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5a9a0a4f63">Keep invited users signed in after enrollment</a>. Thanks to Chemist0601 and xet7 !</summary>
+
+Meteor uses the same method for enrollment and password resets. WeKan now
+keeps the session created for the matching invitee. Resetting an existing
+password still signs out every session.
+
+Rejected enrollment and reset links no longer count as password guesses
+for an unknown user. The form shows the original token error.
+
+Fixes <a href="https://github.com/wekan/wekan/issues/7086">#7086</a>.
+
+</details>
+
 # v14.16 2026-12-29 WeKan ® release
 
 **In short:** WeKan checks whole-list edits, deletions and restores against

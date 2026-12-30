@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Invited users stay signed in after setting their first password.
+If an invitation link has expired, WeKan shows the link error instead of
+telling the user that their account does not exist.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.16 2026-12-29 WeKan ® release
 
 WeKan checks whole-list edits, deletions and restores against
