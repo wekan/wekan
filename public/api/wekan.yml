@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v14.14
+  version: v14.16
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -10444,12 +10444,6 @@ definitions:
       globalDateFormat:
         type: string
         enum:
-          - yyyy-mm-dd
-          - dd-mm-yyyy
-          - mm-dd-yyyy
-          - yyyy-mm-dd-date-only
-          - dd-mm-yyyy-date-only
-          - mm-dd-yyyy-date-only
         x-nullable: true
       showCardAvatarFullNames:
         type: boolean
@@ -11686,12 +11680,6 @@ definitions:
            User-specified date format for displaying dates (includes time HH:MM).
         type: string
         enum:
-          - yyyy-mm-dd
-          - dd-mm-yyyy
-          - mm-dd-yyyy
-          - yyyy-mm-dd-date-only
-          - dd-mm-yyyy-date-only
-          - mm-dd-yyyy-date-only
       calendarSystem:
         description: |
            Member-selected calendar for rendered dates and calendar inputs.
