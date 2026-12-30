@@ -34,7 +34,7 @@ test('ownership transfer leaves ordinary memberships unchanged and transfers adm
     expect(await response.json()).toEqual([{ _id: owned.boardId, title: 'Owned board' }]);
     await expect.poll(() => db.findOne('boards', { _id: owned.boardId }).members.some(m => m.userId === adminUser.id && m.isAdmin)).toBe(true);
     expect(db.findOne('boards', { _id: owned.boardId }).members.some(m => m.userId === user.id)).toBe(false);
-    // A member removal already in progress will still write to this index.
+    // The transfer preserves unrelated members and their positions.
     expect(db.getBoard(owned.boardId).members[1]).toEqual(memberBefore);
     expect(db.findOne('boards', { _id: ordinary.boardId })).toEqual(ordinaryBefore);
     expect(db.findOne('boards', { _id: absent.boardId })).toEqual(absentBefore);
@@ -119,4 +119,22 @@ test('ordinary users cannot request ownership transfer', async ({ request, user,
     expect([401, 403]).toContain(response.status());
     expect(db.findOne('boards', { _id: board.boardId })).toEqual(before);
   }
+});
+
+test('accepting an old invitation after a transfer cannot restore the former owner', async ({
+  page, request, adminUser, user, board,
+}) => {
+  test.skip(targetsWeLite, 'Exercises the Meteor invitation method');
+  db.addBoardMember({ boardId: board.boardId, userId: adminUser.id });
+  db.updateOne('users', { _id: user.id }, { $addToSet: { 'profile.invitedBoards': board.boardId } });
+  await loginWithToken(page, user.id, user.token);
+  const response = await request.put(`/api/users/${user.id}`, {
+    headers: { Authorization: `Bearer ${adminUser.token}` }, data: { action: 'takeOwnership' },
+  });
+  expect(response.status()).toBe(200);
+  const before = db.getBoard(board.boardId).members;
+  expect(before.find(m => m.userId === user.id)).toMatchObject({ isActive: false, isAdmin: false });
+  expect(await page.evaluate(id => window.Meteor.callAsync('acceptInvite', id), board.boardId)).toBe(false);
+  expect(db.getBoard(board.boardId).members).toEqual(before);
+  expect(db.findOne('users', { _id: user.id }).profile.invitedBoards).not.toContain(board.boardId);
 });

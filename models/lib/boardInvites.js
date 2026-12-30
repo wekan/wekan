@@ -20,14 +20,8 @@
 // themselves simply by calling `Meteor.call('acceptInvite', boardId)` — the
 // "adding and removing user A again doesn't fix it" half of Case 1.
 //
-// Fix: activating a membership through acceptInvite is only legitimate while
-// the user actually holds an invitation (profile.invitedBoards contains the
-// board id). Declining is made robust by having quitBoard clear the pending
-// invitation itself, so the follow-up acceptInvite call finds no invitation
-// and becomes a no-op. quitBoard also succeeds (instead of throwing
-// error-board-notAMember) for a user who holds a stale invitation without a
-// member entry — e.g. after an admin removed them — so a stuck invited board
-// can always be removed from the personal overview.
+// Invitations grant membership when sent. Acceptance only clears the
+// notification, so an old invitation cannot undo a later removal.
 
 // Whether the given user profile holds a pending invitation to boardId.
 function isInvitedToBoard(profile, boardId) {
@@ -85,20 +79,9 @@ function hiddenBoardsAfter(current, boardId, hide) {
   return hide ? [...list, boardId].slice(-1000) : list;
 }
 
-// Decide what `acceptInvite` must do. Only a user actually holding an
-// invitation may (re)activate their member entry; for anyone else the call is
-// a no-op (#4730: this is what used to re-activate declined/removed members).
-function planAcceptInvite({ isInvited }) {
-  if (!isInvited) {
-    return { ok: false, pullInvite: false, activateMember: false };
-  }
-  return { ok: true, pullInvite: true, activateMember: true };
-}
-
 module.exports = {
   reachesBoardOtherwise,
   hiddenBoardsAfter,
   isInvitedToBoard,
   planQuitBoard,
-  planAcceptInvite,
 };

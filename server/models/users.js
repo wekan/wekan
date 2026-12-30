@@ -1914,37 +1914,35 @@ Meteor.methods({
 
     // An ownership transfer can change who occupies a member's slot while
     // the invitation is pending. Match the invitee when the write runs.
-    const reactivateMember = async targetBoardId => {
+    const inviteMember = async (targetBoard, index) => {
+      const modifier = index >= 0
+        ? { $set: { [`members.${index}.isActive`]: true, modifiedAt: new Date() } }
+        : {
+          $push: {
+            members: {
+              userId: user._id,
+              isAdmin: false,
+              isActive: true,
+              isNoComments: false,
+              isCommentOnly: false,
+              isWorker: false,
+              isNormalAssignedOnly: false,
+              isCommentAssignedOnly: false,
+              isReadOnly: false,
+              isReadAssignedOnly: false,
+            },
+          },
+          $set: { modifiedAt: new Date() },
+        };
       const matched = await Boards.updateAsync(
-        { _id: targetBoardId, 'members.userId': user._id },
-        { $set: { 'members.$.isActive': true, modifiedAt: new Date() } },
+        { _id: targetBoard._id, members: targetBoard.members }, modifier,
       );
       if (!matched) throw new Meteor.Error('board-members-changed');
+      await Users.updateAsync(user._id, { $addToSet: { 'profile.invitedBoards': targetBoard._id } });
     };
     const invitedAt = new Date();
     const memberIndex = board.members.findIndex(m => m.userId === user._id);
-    if (memberIndex >= 0) {
-      await reactivateMember(boardId);
-    } else {
-      await Boards.updateAsync(boardId, {
-        $push: {
-          members: {
-            userId: user._id,
-            isAdmin: false,
-            isActive: true,
-            isNoComments: false,
-            isCommentOnly: false,
-            isWorker: false,
-            isNormalAssignedOnly: false,
-            isCommentAssignedOnly: false,
-            isReadOnly: false,
-            isReadAssignedOnly: false,
-          },
-        },
-        $set: { modifiedAt: new Date() },
-      });
-    }
-    await Users.updateAsync(user._id, { $push: { 'profile.invitedBoards': boardId } });
+    await inviteMember(board, memberIndex);
 
     if (board.subtasksDefaultBoardId) {
       const subBoard = await ReactiveCache.getBoard(board.subtasksDefaultBoardId);
@@ -1957,28 +1955,7 @@ Meteor.methods({
       // Not recorded: an inviter without invite rights on the deposit board is
       // also an ordinary configuration, so skipping it is not an attempt.
       if (depositInvite) {
-        if (subBoard.members.some(m => m.userId === user._id)) {
-          await reactivateMember(subBoard._id);
-        } else {
-          await Boards.updateAsync(board.subtasksDefaultBoardId, {
-            $push: {
-              members: {
-                userId: user._id,
-                isAdmin: false,
-                isActive: true,
-                isNoComments: false,
-                isCommentOnly: false,
-                isWorker: false,
-                isNormalAssignedOnly: false,
-                isCommentAssignedOnly: false,
-                isReadOnly: false,
-                isReadAssignedOnly: false,
-              },
-            },
-            $set: { modifiedAt: new Date() },
-          });
-        }
-        await Users.updateAsync(user._id, { $push: { 'profile.invitedBoards': subBoard._id } });
+        await inviteMember(subBoard, subBoard.members.findIndex(m => m.userId === user._id));
       }
     }
 
@@ -2792,27 +2769,7 @@ Users.after.insert(async (userId, doc) => {
     } else {
       for (const boardId of invitationCode.boardsToBeInvited) {
         const board = await ReactiveCache.getBoard(boardId);
-        const memberIndex = board.members.findIndex(m => m.userId === doc._id);
-        if (memberIndex >= 0) {
-          await Boards.updateAsync(boardId, { $set: { [`members.${memberIndex}.isActive`]: true } });
-        } else {
-          await Boards.updateAsync(boardId, {
-            $push: {
-              members: {
-                userId: doc._id,
-                isAdmin: false,
-                isActive: true,
-                isNoComments: false,
-                isCommentOnly: false,
-                isWorker: false,
-                isNormalAssignedOnly: false,
-                isCommentAssignedOnly: false,
-                isReadOnly: false,
-                isReadAssignedOnly: false,
-              },
-            },
-          });
-        }
+        if (!(await board.addMember(doc._id))) throw new Meteor.Error('board-members-changed');
       }
       if (!doc.profile) {
         doc.profile = {};
@@ -3137,12 +3094,16 @@ WebApp.handlers.post('/api/boards/:boardId/members/:userId/remove', async functi
       sendJsonResult(res, { code: 409, data: { error: 'The last board admin cannot be removed' } });
       return;
     }
-    await Boards.updateAsync(boardId, {
+    const matched = await Boards.updateAsync({ _id: boardId, members: authBoard.members }, {
       $set: {
         [`members.${memberIndex}.isActive`]: false,
         [`members.${memberIndex}.isAdmin`]: false,
       },
     });
+    if (!matched) {
+      sendJsonResult(res, { code: 409, data: { error: 'Board members changed during removal' } });
+      return;
+    }
     const data = [{ _id: authBoard._id, title: authBoard.title }];
     sendJsonResult(res, { code: 200, data });
   } catch (error) {

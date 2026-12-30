@@ -101,13 +101,13 @@ test('a pending invitation stops if the invitee no longer has a board entry', as
     check() {},
     ReactiveCache: {
       getCurrentUser: async () => ({ _id: 'inviter', isAdmin: true }),
-      getBoard: async () => ({ members: [{ userId: 'recipient', isActive: false }] }),
+      getBoard: async () => ({ _id: 'board', members: [{ userId: 'recipient', isActive: false }] }),
       getUser: async () => ({ _id: 'recipient' }),
     },
     Boards: { async updateAsync(selector, modifier) {
       // A transfer can put a different person in the old slot during getUser.
-      assert.deepEqual(plain(selector), { _id: 'board', 'members.userId': 'recipient' });
-      assert.equal(modifier.$set['members.$.isActive'], true);
+      assert.deepEqual(plain(selector), { _id: 'board', members: [{ userId: 'recipient', isActive: false }] });
+      assert.equal(modifier.$set['members.0.isActive'], true);
       return 0;
     } },
     Meteor: { Error },
@@ -171,4 +171,38 @@ test('every board ownership change in the server code is awaited', () => {
       }
     }
   }
+});
+
+test('stale member edits cannot change the user who inherited a slot', async () => {
+  const model = fs.readFileSync('models/boards.js', 'utf8');
+  const methods = model.slice(model.indexOf('  async changeOwnership('), model.indexOf('  async setAllowsSubtasks('));
+  const members = [
+    { userId: 'owner', isAdmin: true, isActive: true },
+    { userId: 'recipient', isAdmin: false, isActive: false },
+  ];
+  let stored = members;
+  const board = vm.runInNewContext(`({ ${methods} })`, {
+    Meteor: { userId: () => 'admin' },
+    ReactiveCache: { getUser: async id => ({ _id: id }) },
+    Boards: { async updateAsync(selector, modifier) {
+      assert.deepEqual(plain(selector), { _id: 'b', members });
+      if (stored !== members) return 0;
+      stored = plain(modifier.$set.members);
+      return 1;
+    } },
+  });
+  Object.assign(board, {
+    _id: 'b', members,
+    memberIndex: id => members.findIndex(m => m.userId === id),
+    activeAdmins: () => members.filter(m => m.isActive && m.isAdmin),
+  });
+  assert.equal(await board.changeOwnership('owner', 'recipient'), 1);
+  assert.equal(await board.addMember('recipient'), 0);
+  assert.equal(await board.addMember('new'), 0);
+  assert.equal(await board.removeMember('recipient'), 0);
+  assert.equal(await board.setMemberPermission('owner', false), 0);
+  assert.deepEqual(stored, [
+    { userId: 'recipient', isActive: true, isAdmin: true },
+    { userId: 'owner', isActive: false, isAdmin: false },
+  ]);
 });

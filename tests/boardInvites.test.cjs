@@ -20,7 +20,6 @@ const assert = require('assert');
 const {
   isInvitedToBoard,
   planQuitBoard,
-  planAcceptInvite,
 } = require('../models/lib/boardInvites');
 
 let passed = 0;
@@ -93,31 +92,6 @@ test('quitting a board one is neither member of nor invited to is an error', () 
   assert.strictEqual(plan.pullInvite, false);
 });
 
-// --- planAcceptInvite: POSITIVE ----------------------------------------------
-test('accepting a real invitation activates the membership and clears the invite', () => {
-  const plan = planAcceptInvite({ isInvited: true });
-  assert.deepStrictEqual(plan, {
-    ok: true,
-    pullInvite: true,
-    activateMember: true,
-  });
-});
-
-// --- planAcceptInvite: NEGATIVE (the #4730 regression) -------------------------
-test('#4730 regression: acceptInvite without an invitation must NOT activate membership', () => {
-  // The old code set members.$.isActive = true unconditionally. This is what
-  // re-activated a declined membership (decline = quitBoard + acceptInvite)
-  // and let removed members re-add themselves.
-  const plan = planAcceptInvite({ isInvited: false });
-  assert.strictEqual(plan.ok, false);
-  assert.strictEqual(
-    plan.activateMember,
-    false,
-    'a user without a pending invitation must never be (re)activated',
-  );
-  assert.strictEqual(plan.pullInvite, false);
-});
-
 // --- End-to-end simulation of the decline flow --------------------------------
 // Mirrors how server/models/boards.js applies the plans, driving the exact
 // client sequence from client/components/boards/boardsList.js
@@ -150,17 +124,11 @@ function makeWorld() {
     return true;
   };
   world.acceptInvite = (userId, boardId) => {
-    const plan = planAcceptInvite({
-      isInvited: isInvitedToBoard(world.profile, boardId),
-    });
-    if (!plan.ok) return false;
+    if (!isInvitedToBoard(world.profile, boardId)) return false;
     world.profile.invitedBoards = world.profile.invitedBoards.filter(
       (id) => id !== boardId,
     );
-    world.board.members.forEach((m) => {
-      if (m.userId === userId) m.isActive = true;
-    });
-    return true;
+    return world.activeMember(userId);
   };
   return world;
 }
@@ -194,9 +162,9 @@ test('#4730 Case 1: a removed member cannot re-activate themselves via acceptInv
   );
 });
 
-test('accept flow still works: invited user becomes an active member', () => {
+test('accept flow still works: invited user remains an active member', () => {
   const world = makeWorld();
-  world.board.members[0].isActive = false; // e.g. re-invited after removal
+  world.board.members[0].isActive = true;
   world.profile.invitedBoards = ['board1'];
   assert.strictEqual(world.acceptInvite('userA', 'board1'), true);
   assert.strictEqual(world.activeMember('userA'), true);

@@ -79,10 +79,11 @@ test('the reported attack: inviting to a board does not admit the invitee to a d
 test('negative: every member write to a deposit board is behind the inviter check', () => {
   const users = fs.readFileSync('server/models/users.js', 'utf8');
   const at = users.indexOf('if (board.subtasksDefaultBoardId) {');
-  const block = users.slice(at, users.indexOf("'profile.invitedBoards': subBoard._id", at));
+  const block = users.slice(at, users.indexOf('\n    }', at));
   const guard = block.indexOf('canInviteToBoard(inviter, subBoard, await InviteToBoardRolesSettings.allowedRoles())');
   assert.ok(guard > 0, 'the deposit propagation checks the inviter on the deposit board');
   assert.ok(block.indexOf('if (depositInvite) {') > guard);
+  assert.ok(block.indexOf('await inviteMember(subBoard,') > block.indexOf('if (depositInvite) {'));
   for (const write of [...block.matchAll(/Boards\.updateAsync\(board\.subtasksDefaultBoardId/g)]) {
     assert.ok(write.index > block.indexOf('if (depositInvite) {'), 'no deposit write before the check');
   }
@@ -92,5 +93,5 @@ test('negative: every member write to a deposit board is behind the inviter chec
     ? (e.name === 'tests' || e.name.startsWith('_build') ? [] : walk(`${dir}/${e.name}`)) : [`${dir}/${e.name}`]);
   const writers = ['server', 'models'].flatMap(walk).filter(f => f.endsWith('.js'))
     .filter(f => /Boards\.(direct\.)?updateAsync\([^)]*subtasksDefaultBoardId[\s\S]{0,200}members/.test(fs.readFileSync(f, 'utf8')));
-  assert.deepEqual(writers, ['server/models/users.js']);
+  assert.deepEqual(writers, [], 'all deposit invitations use the guarded helper');
 });

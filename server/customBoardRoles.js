@@ -64,7 +64,10 @@ async function refreshMembersOf(roleId, capabilities) {
     board.members.forEach((member, index) => {
       if (member && member.customRoleId === roleId) Object.assign($set, memberFields(index, roleId, capabilities));
     });
-    if (Object.keys($set).length) await Boards.direct.updateAsync(board._id, { $set });
+    if (Object.keys($set).length) {
+      const matched = await Boards.direct.updateAsync({ _id: board._id, members: board.members }, { $set });
+      if (!matched) throw new Meteor.Error('board-members-changed');
+    }
   }
 }
 
@@ -119,9 +122,10 @@ Meteor.methods({
       const admins = board.members.filter(m => m && m.isActive && m.isAdmin);
       if (admins.length <= 1) throw new Meteor.Error('last-board-admin');
     }
-    await Boards.direct.updateAsync(boardId, {
+    const matched = await Boards.direct.updateAsync({ _id: boardId, members: board.members }, {
       $set: memberFields(index, roleId, normalizeCustomCapabilities(role.capabilities)),
     });
+    if (!matched) throw new Meteor.Error('board-members-changed');
     return true;
   },
 });

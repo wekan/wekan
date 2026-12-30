@@ -14,7 +14,6 @@ import { reconcileBoardTeamMembers } from '/models/lib/reconcileBoardTeamMembers
 import {
   isInvitedToBoard,
   planQuitBoard,
-  planAcceptInvite,
 } from '/models/lib/boardInvites';
 import { buildBoardLabel } from '/models/lib/restLabel';
 import { isCsvMappingShape } from '/models/lib/csvImportMapping';
@@ -363,7 +362,7 @@ Meteor.methods({
       });
     }
     if (plan.removeMember) {
-      await board.removeMember(userId);
+      if (!(await board.removeMember(userId))) throw new Meteor.Error('board-members-changed');
     }
     if (plan.hide) {
       await Users.updateAsync(userId, { $set: {
@@ -392,39 +391,13 @@ Meteor.methods({
       throw new Meteor.Error('error-board-doesNotExist');
     }
 
-    // #4730: only a user actually holding an invitation to this board may
-    // (re)activate their member entry. Previously this method set
-    // members.$.isActive = true unconditionally, which (a) re-activated the
-    // membership right after the decline flow's quitBoard call, so a declined
-    // board stayed in the personal overview, and (b) let a member an admin had
-    // removed re-add themselves by calling this method directly.
-    const user = await ReactiveCache.getUser(this.userId);
-    const plan = planAcceptInvite({
-      isInvited: isInvitedToBoard(user && user.profile, boardId),
-    });
-    if (!plan.ok) {
-      return false;
-    }
-
-    await Meteor.users.updateAsync(this.userId, {
-      $pull: {
-        'profile.invitedBoards': boardId,
-      },
-    });
-
-    await Boards.updateAsync(
-      {
-        _id: boardId,
-        'members.userId': this.userId,
-      },
-      {
-        $set: {
-          'members.$.isActive': true,
-          modifiedAt: new Date(),
-        },
-      },
+    // Invitations already activate the member when issued. A pending
+    // notification must never undo a later removal or ownership transfer.
+    const consumed = await Meteor.users.updateAsync(
+      { _id: this.userId, 'profile.invitedBoards': boardId },
+      { $pull: { 'profile.invitedBoards': boardId } },
     );
-    return true;
+    return !!consumed && board.hasMember(this.userId);
   },
 
   async myLabelNames() {
@@ -1789,6 +1762,10 @@ WebApp.handlers.post('/api/boards/:boardId/members/:memberId', async function(re
       req.userId,
     );
 
+    if (!query) {
+      sendJsonResult(res, { code: 409, data: { error: 'Board members changed during role update' } });
+      return;
+    }
     sendJsonResult(res, {
       code: 200,
       data: query,

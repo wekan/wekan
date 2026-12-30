@@ -347,7 +347,7 @@ test('negative: renaming a dropdown item the field does not have is 404 and noth
   assert.deepEqual(r.writes, []);
 });
 
-function memberRoute(action, members) {
+function memberRoute(action, members, count = 1) {
   const board = { _id: 'b', title: 'Board', members };
   const users = { member: { _id: 'member' }, admin: { _id: 'admin' }, outsider: { _id: 'outsider' } };
   const cache = {
@@ -355,7 +355,8 @@ function memberRoute(action, members) {
     getBoards: () => [board],
     getUser: sel => (typeof sel === 'string' ? users[sel] : undefined),
   };
-  const extra = () => ({
+  const extra = writes => ({
+    Boards: collection('Boards', writes, { count }),
     allowIsBoardAdmin: (_userId, b) => !!b,
     boardMemberRoleToFlags: () => ({}),
   });
@@ -363,11 +364,12 @@ function memberRoute(action, members) {
 }
 
 test('member removal: an unknown board, user or non-member is 404, the last admin is 409, nothing is written', async () => {
-  const run = memberRoute('remove', [
+  const members = [
     { userId: 'admin', isActive: true, isAdmin: true },
     { userId: 'member', isActive: true, isAdmin: false },
     { userId: 'gone', isActive: false, isAdmin: false },
-  ]);
+  ];
+  const run = memberRoute('remove', members);
   for (const [params, expected] of [
     [{ boardId: 'missing', userId: 'member' }, { code: 404, data: { error: 'Board not found' } }],
     [{ boardId: 'b', userId: 'nobody' }, { code: 404, data: { error: 'User not found' } }],
@@ -380,17 +382,24 @@ test('member removal: an unknown board, user or non-member is 404, the last admi
   }
   const ok = await run({ boardId: 'b', userId: 'member' });
   assert.deepEqual(ok.response, { code: 200, data: [{ _id: 'b', title: 'Board' }] });
-  assert.deepEqual(ok.writes, [['Boards', 'update', 'b', { $set: { 'members.1.isActive': false, 'members.1.isAdmin': false } }]]);
+  assert.deepEqual(ok.writes, [['Boards', 'update', { _id: 'b', members }, { $set: { 'members.1.isActive': false, 'members.1.isAdmin': false } }]]);
+});
+
+test('member removal reports a concurrent ownership change', async () => {
+  const run = memberRoute('remove', [{ userId: 'member', isActive: true }], 0);
+  const result = await run({ boardId: 'b', userId: 'member' });
+  assert.equal(result.response.code, 409);
 });
 
 test('negative: an inactive entry before the active one is not the one deactivated', async () => {
-  const run = memberRoute('remove', [
+  const members = [
     { userId: 'admin', isActive: true, isAdmin: true },
     { userId: 'member', isActive: false, isAdmin: false },
     { userId: 'member', isActive: true, isAdmin: false },
-  ]);
+  ];
+  const run = memberRoute('remove', members);
   const ok = await run({ boardId: 'b', userId: 'member' });
-  assert.deepEqual(ok.writes, [['Boards', 'update', 'b', { $set: { 'members.2.isActive': false, 'members.2.isAdmin': false } }]]);
+  assert.deepEqual(ok.writes, [['Boards', 'update', { _id: 'b', members }, { $set: { 'members.2.isActive': false, 'members.2.isAdmin': false } }]]);
 });
 
 test('member addition: an unknown board or user is 404, not 200 with no data', async () => {

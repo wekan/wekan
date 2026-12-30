@@ -54,25 +54,28 @@ test('acceptInvite consumes only a real invitation for the authenticated user', 
   const source = fs.readFileSync('server/models/boards.js', 'utf8');
   const start = source.indexOf('  async acceptInvite(boardId)');
   const end = source.indexOf('\n  async myLabelNames()', start);
-  const plans = require('../models/lib/boardInvites');
-  for (const [userId, invited, expected] of [['alice', true, true], ['alice', false, false], [null, true, 'error-notAuthorized']]) {
+  for (const [userId, invited, active, expected] of [
+    ['alice', true, true, true],
+    ['alice', true, false, false], // former owner with a stale invitation
+    ['alice', false, true, false],
+    [null, true, true, 'error-notAuthorized'],
+  ]) {
     const writes = [];
     const method = vm.runInNewContext(`({${source.slice(start, end)}}).acceptInvite`, {
-      check() {}, ...plans,
-      Meteor: { Error: class extends Error {}, users: { async updateAsync(id, modifier) { writes.push({ id, modifier }); } } },
-      ReactiveCache: { async getBoard() { return {}; }, async getUser(id) {
-        assert.equal(id, 'alice');
-        return { profile: { invitedBoards: invited ? ['board'] : [] } };
-      } },
-      Boards: { async updateAsync(selector, modifier) { writes.push({ selector, modifier }); } },
+      check() {},
+      Meteor: { Error, users: { async updateAsync(selector, modifier) {
+        writes.push({ selector, modifier });
+        return invited ? 1 : 0;
+      } } },
+      ReactiveCache: { async getBoard() { return { hasMember: id => active && id === userId }; } },
+      Boards: { async updateAsync() { assert.fail('an invitation must never restore membership'); } },
     });
     if (!userId) await assert.rejects(method.call({ userId }, 'board'), /error-notAuthorized/);
     else assert.equal(await method.call({ userId }, 'board'), expected);
-    assert.equal(writes.length, expected === true ? 2 : 0);
-    if (expected === true) {
-      assert.equal(writes[0].id, 'alice');
+    assert.equal(writes.length, userId ? 1 : 0);
+    if (userId) {
+      assert.deepEqual({ ...writes[0].selector }, { _id: 'alice', 'profile.invitedBoards': 'board' });
       assert.equal(writes[0].modifier.$pull['profile.invitedBoards'], 'board');
-      assert.equal(writes[1].selector['members.userId'], 'alice');
     }
   }
 });
