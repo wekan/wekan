@@ -73,7 +73,13 @@ if [[ -z "${LAZARUS_DIR:-}" ]]; then
   fi
   [[ $(sha256sum "$work/lcl.tar.gz" | awk '{print $1}') = 816c95c7d82d72921bf35ae9b03c3102011363985cb45f64a84bb17232c98c03 ]] || { echo "Invalid Lazarus archive checksum" >&2; exit 1; }
   # OpenBSD tar has no --strip-components.
-  (cd "$work" && tar -xzf lcl.tar.gz)
+  # Git for Windows tar cannot create the dangling links inside the
+  # macOS IDE bundles. The Windows dashboard only needs the Pascal sources.
+  if [[ "$widget" = win32 ]]; then
+    (cd "$work" && tar -xzf lcl.tar.gz --exclude='*.app')
+  else
+    (cd "$work" && tar -xzf lcl.tar.gz)
+  fi
   LAZARUS_DIR="$work/lazarus-lazarus_4_4"
   test -d "$LAZARUS_DIR/lcl"
 fi

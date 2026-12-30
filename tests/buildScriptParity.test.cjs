@@ -1032,4 +1032,38 @@ test('desktop release dependencies are checked before compiling', () => {
   assert.match(script, /if \[\[ "\$widget" = cocoa \]\]; then[\s\S]*-WM10\.15 -XR/);
 });
 
+test('Windows extracts Lazarus sources without the dangling macOS application links', () => {
+  const script = read('releases/desktop/build.sh');
+  const block = script.slice(script.indexOf('  if [[ "$widget" = win32 ]]', script.indexOf('Invalid Lazarus archive checksum')), script.indexOf('  LAZARUS_DIR='));
+  assert.ok(block.includes('if [[ "$widget" = win32 ]]'));
+  const tmp = path.join(__dirname, '../.tools/tmp');
+  fs.mkdirSync(tmp, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(tmp, 'lazarus-'));
+  try {
+    const result = spawnSync('bash', ['-ec', `
+      work="$PWD"
+      widget=win32
+      mkdir -p src/components/lhelp.app/Contents/MacOS src/lcl
+      touch src/lcl/forms.pp
+      ln -s ../../../lhelp src/components/lhelp.app/Contents/MacOS/lhelp || touch src/components/lhelp.app/Contents/MacOS/lhelp
+      tar -czf lcl.tar.gz src
+      mkdir extract
+      mv lcl.tar.gz extract/
+      work="$PWD/extract"
+      ${block}
+      test -f extract/src/lcl/forms.pp
+      test ! -e extract/src/components/lhelp.app
+      echo extracted
+      printf broken > extract/lcl.tar.gz
+      ${block}
+      exit 42
+    `], { cwd: dir, encoding: 'utf8' });
+    assert.match(result.stdout, /extracted/, result.stderr);
+    assert.notEqual(result.status, 0);
+    assert.notEqual(result.status, 42, 'a damaged archive must fail the build');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 console.log(`\n${passed} tests passed`);
