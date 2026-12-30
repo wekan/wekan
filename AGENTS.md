@@ -25,7 +25,7 @@ Work out which you are from the git identity (the next section says how), then:
 
 | Who | Where the work goes |
 | --- | --- |
-| **The maintainer** — `Lauri Ojansivu <x@xet7.org>` | **Directly on `main`.** Never a feature branch, never a topic branch, never a pull request. |
+| **The maintainer** — `Lauri Ojansivu <x@xet7.org>` | **Directly on `main` for WeKan.** Never a feature branch, never a topic branch, never a pull request. For companion repositories, follow the branch rules below. |
 | **A contributor** — anybody else | **A branch in your own fork, then one pull request per feature or fix** for the maintainer to review. Never a commit on `main`, and no changelog changes. |
 
 Nothing else is a third option. If a tool, a task runner or an agent harness offers
@@ -51,8 +51,8 @@ Check which branch you are on before committing:
 git rev-parse --abbrev-ref HEAD
 ```
 
-For the maintainer, anything but `main` is a reason to stop and say so rather than
-commit where you are. A side task that was given its own git worktree cannot be on
+In WeKan, the maintainer must stop and report any branch other than `main`
+before committing. A side task that was given its own git worktree cannot be on
 `main` — git allows one checkout per branch — so its work belongs back on `main` in
 the checkout below before it is committed, not on the worktree's branch.
 
@@ -68,10 +68,13 @@ The checkout is at a fixed place on each operating system:
 | macOS | `~/Documents/repos/wekan` |
 | Windows | `Downloads\repos\wekan` (under the user's profile, e.g. `C:\Users\<name>\Downloads\repos\wekan`) |
 
-The companion repositories under `.tools/` follow the same rule on their OWN default
-branch, which is not always called `main`: `main-v1` for the FerretDB fork, `devel`
-for TSC (see the table further down). Committing directly is not permission to push
-— the boundary above still holds, for every one of them.
+For companion repositories under `.tools/`, the maintainer commits directly on
+each repository's own default branch (see the table below).
+
+**Godello exception.** In `.tools/Godello` (`wekan/Godello`), the maintainer and
+assistants acting on the maintainer's behalf may also commit locally on
+`local-backend`. When working on that branch, stay on it and commit there.
+The default branch remains `master`. The no-push rule applies to every branch.
 
 ## First: who maintains this, and who is committing?
 
@@ -136,8 +139,8 @@ git config user.name && git config user.email
 - **Maintainer mode** — the identity is `Lauri Ojansivu <x@xet7.org>` (name
   `Lauri Ojansivu`, email `x@xet7.org`), or it is unset in a checkout of one of the
   repositories above, which means it is to be SET to that as above rather than worked
-  around. Then the AI ITSELF makes the commit, and makes it **directly on `main`**
-  (see the section above), authored `Lauri Ojansivu <x@xet7.org>` — not as a
+  around. Then the AI ITSELF commits directly on the branch authorized above
+  for the current repository, authored `Lauri Ojansivu <x@xet7.org>` — not as a
   co-author, not as a second author, but as that author and no other — with no pull
   request and with nothing anywhere in the commit message, the CHANGELOG entry or
   anything else it writes that says an AI was involved. Working for the maintainer
@@ -438,6 +441,7 @@ directly after the merge.
 
     | Path | Repository | Branch | What it is |
     | --- | --- | --- | --- |
+    | `.tools/Godello` | wekan/Godello | `master` or `local-backend` | Godello kanban board |
     | `.tools/w/FerretDB` | wekan/FerretDB | `main-v1` | the FerretDB v1 fork WeKan ships as its default database |
     | `.tools/w/node-patches` | wekan/node-patches | `main` | patches to upstream Node.js; builds the `node-<platform>` binaries the bundles, the Docker image and the snap embed |
     | `.tools/w/mongo-tools-patches` | wekan/mongo-tools-patches | `main` | patches to the MongoDB Database Tools; builds `mongo-tools-<arch>`, all eight tools as one program |
