@@ -50,14 +50,23 @@ test('REST removal through an instance-editable link reads the source and keeps 
   t.after(() => caps.setInstanceEditingLookup(null));
   const board = { _id: 'board', permission: 'instance', allowsInstanceEditing: true, members: [] };
   const origin = { _id: 'origin', permission: 'public', members: [] };
-  let source = { _id: 'source', boardId: origin._id, members: ['member'], assignees: ['stale', 'other'] };
+  let source = { _id: 'source', boardId: origin._id, listId: 'original', members: ['member'], assignees: ['stale', 'other'] };
   const link = {
     _id: 'link', boardId: board._id, members: [], assignees: [],
     type: 'cardType-linkedCard', linkedId: source._id, archived: false,
     isLinkedCard: () => true,
     getRealId: () => 'source',
-    async unassignAssignee(id) {
-      source = { ...source, assignees: source.assignees.filter(userId => userId !== id) };
+  };
+  let moved = false;
+  const Cards = {
+    async updateAsync(selector, modifier) {
+      assert.deepStrictEqual({ ...selector }, {
+        _id: 'source', boardId: 'origin', listId: 'original', archived: false, deletedAt: null,
+      });
+      if (moved) return 0;
+      assert.strictEqual(modifier.$pull.assignees, 'stale');
+      source = { ...source, assignees: ['other'] };
+      return 1;
     },
   };
   const policy = {
@@ -73,6 +82,7 @@ test('REST removal through an instance-editable link reads the source and keeps 
     viaLink: { card: link, board: { ...board, _id: 'unrelated' } },
   }), false);
   const remove = vm.runInNewContext(`(${handler[0]})`, {
+    Cards,
     Authentication: {
       async checkBoardWriteAccess() {},
       checkBoardExists(board) { assert.ok(board); },
@@ -98,6 +108,10 @@ test('REST removal through an instance-editable link reads the source and keeps 
   assert.deepStrictEqual({ ...responses[0].data }, {
     _id: 'link', members: ['member'], assignees: ['other'],
   });
+  moved = true;
+  await remove(req, responses, 'assignees', 'assigneeId', false);
+  assert.strictEqual(responses[1].code, 404);
+  assert.strictEqual(responses[1].data.assignees, undefined);
 });
 
 // Poker votes now go through the server's guarded update. pokerModifier

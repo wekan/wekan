@@ -2834,13 +2834,15 @@ async function cardMemberFieldHandler(req, res, field, paramUserKey, addNotRemov
     }
   }
 
-  if (field === 'members') {
-    await (addNotRemove ? card.assignMember(targetUserId) : card.unassignMember(targetUserId));
-  } else {
-    await (addNotRemove ? card.assignAssignee(targetUserId) : card.unassignAssignee(targetUserId));
-  }
-
-  const updated = await ReactiveCache.getCard({ _id: target._id, boardId: target.boardId });
+  // The card may move while the permission checks await the database.
+  // Write and read back only in the board and list we checked.
+  const selector = {
+    _id: target._id, boardId: target.boardId, listId: target.listId,
+    archived: false, deletedAt: null,
+  };
+  const operator = addNotRemove ? '$addToSet' : '$pull';
+  const matched = await Cards.updateAsync(selector, { [operator]: { [field]: targetUserId } });
+  const updated = matched && await ReactiveCache.getCard(selector);
   if (!updated) {
     sendJsonResult(res, { code: 404, data: { error: 'Card not found' } });
     return;
