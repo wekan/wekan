@@ -45,7 +45,10 @@ const serverTranslationLoader = function serverTranslationLoader(source) {
   const asset = `build-assets/i18n/${hash}.json`;
   if (!SAFE_ASSET.test(asset)) throw new Error(`refusing translation asset ${JSON.stringify(asset)}`);
   this.emitFile(asset, source);
-  return `module.exports = JSON.parse(require('node:fs').readFileSync(Assets.absoluteFilePath(${jsStringLiteral(asset)}), 'utf8'));\n`;
+  return `const file = Assets.absoluteFilePath(${jsStringLiteral(asset)});
+const data = require('node:fs').readFileSync(file);
+module.exports = JSON.parse(file.endsWith('.gz') ? require('node:zlib').gunzipSync(data) : data);
+`;
 };
 
 module.exports = serverTranslationLoader;

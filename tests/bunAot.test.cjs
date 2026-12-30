@@ -102,6 +102,12 @@ try {
     load: [{ path: 'packages/npm-mongo.js', node_modules: modules },
       { path: 'app/app.js', node_modules: { 'npm/node_modules': { local: false } } }],
   }));
+  const badName = 'lib/bad name.js';
+  const mongo = path.join(server, modules, 'mongodb');
+  fs.writeFileSync(path.join(mongo, badName), '');
+  fs.writeFileSync(path.join(mongo, 'package.json'), JSON.stringify({ main: badName }));
+  assert.match(generate().stderr, /Unexpected npm-mongo driver path/);
+  fs.writeFileSync(path.join(mongo, 'package.json'), '{"main":"lib/client.js"}');
   const result = generate();
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.stdout.split('\n'), ['programs/server/' + driver, 'packages/npm-mongo.js', 'app/app.js']);

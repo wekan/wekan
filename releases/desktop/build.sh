@@ -21,18 +21,20 @@ if [[ -n ${PLATFORM:-} && -n ${IMAGE:-} && "$widget" = gtk2 && ${WEKAN_DESKTOP_T
   docker run --rm --platform "$PLATFORM" -v "$PWD/../..:/src:ro" -v "$work:/src/.tools/tmp" \
     -v "$out:/out" -w /src -e WEKAN_DESKTOP_TARGET_VM=1 "$IMAGE" bash -ec '
       apt-get update
-      if ! apt-cache show fp-compiler >/dev/null 2>&1; then
-        echo "::warning::The target has no Free Pascal compiler. Packaging the headless server."
+      units="fp-compiler fp-units-fcl fp-units-gtk2 fp-units-misc fp-units-gfx fp-units-db"
+      # apt-cache show also succeeds for packages without a candidate.
+      if ! apt-get -s install --no-install-recommends $units libgtk2.0-dev; then
+        echo "::warning::Free Pascal or the required GTK units are unavailable. Packaging the headless server."
         exit 0
       fi
-      apt-get install -y --no-install-recommends ca-certificates curl perl python3 binutils fp-compiler fp-units-fcl fp-units-gtk2 fp-units-misc fp-units-gfx fp-units-db libgtk2.0-dev
+      apt-get install -y --no-install-recommends ca-certificates curl perl python3 binutils $units libgtk2.0-dev
       bash releases/desktop/build.sh /out "$1"
     ' -- "$target"
   exit
 fi
 case "$target" in
   freebsd-*) compiler+=(-Fl/usr/local/lib); pkg install -y fpc gtk2 || { echo "::warning::Free Pascal/LCL unavailable on $target"; exit 0; } ;;
-  openbsd-*) pkg_add fpc gtk+2 || { echo "::warning::Free Pascal/LCL unavailable on $target"; exit 0; } ;;
+  openbsd-*) compiler+=(-Fl/usr/local/lib); pkg_add fpc gtk+2 && command -v fpc >/dev/null || { echo "::warning::Free Pascal/LCL unavailable on $target"; exit 0; } ;;
   netbsd-*) pkgin -y install fpc gtk2+ || { echo "::warning::Free Pascal/LCL unavailable on $target"; exit 0; } ;;
 esac
 if [[ ${GITHUB_ACTIONS:-} = true ]]; then
@@ -41,18 +43,26 @@ if [[ ${GITHUB_ACTIONS:-} = true ]]; then
     win32)
       bash ../fetch.sh -o "$work/fpc.exe" https://downloads.freepascal.org/fpc/dist/3.2.2/i386-win32/fpc-3.2.2.win32.and.win64.exe
       echo "8c255390544b051388b577eb61c6191a04883264afe0e3369b3600a56daf7bde  $work/fpc.exe" | sha256sum -c -
-      MSYS2_ARG_CONV_EXCL='*' "$work/fpc.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$(cygpath -aw "$work/fpc")"
-      export PATH="$work/fpc/bin/i386-win32:$PATH"
-      if [[ "$target" != win32 ]]; then compiler+=(-Px86_64 -Twin64); fi ;;
+      # Extract only the tools and target units. Inno Setup exits 4 on the
+      # hosted runners before it writes a usable compiler configuration.
+      bash ../fetch.sh -o "$work/inno.zip" https://constexpr.org/innoextract/files/innoextract-1.9-windows.zip
+      echo "6989342c9b026a00a72a38f23b62a8e6a22cc5de69805cf47d68ac2fec993065  $work/inno.zip" | sha256sum -c -
+      unzip -q "$work/inno.zip" innoextract.exe -d "$work"
+      cpu=i386-win32
+      if [[ "$target" != win32 ]]; then cpu=x86_64-win64; compiler+=(-Px86_64 -Twin64); fi
+      (cd "$work" && ./innoextract.exe -s -I app/bin/i386-win32 -I "app/units/$cpu" fpc.exe)
+      export PATH="$work/app/bin/i386-win32:$PATH"
+      compiler+=(-n "-Fu$(cygpath -am "$work/app/units/$cpu")/*") ;;
     gtk2)
       if [[ "$(uname)" = Linux ]]; then
         bash ../apt-install.sh --no-install-recommends fp-compiler fp-units-fcl fp-units-gtk2 fp-units-misc fp-units-gfx fp-units-db libgtk2.0-dev
       fi ;;
   esac
 fi
-if [[ "$widget" = cocoa && "$(fpc -iTP)" = aarch64 ]]; then
+if [[ "$widget" = cocoa ]]; then
   # Current Apple ld rejects FPC 3.2.2 Objective-C method lists at -WM11.
-  compiler+=(-WM10.15)
+  # Give ld the active SDK on Intel too, before signing and notarization.
+  compiler+=(-WM10.15 -XR"$(xcrun --sdk macosx --show-sdk-path)")
 fi
 if [[ -z "${LAZARUS_DIR:-}" ]]; then
   bash ../fetch.sh -o "$work/lcl.tar.gz" https://gitlab.com/freepascal.org/lazarus/lazarus/-/archive/lazarus_4_4/lazarus-lazarus_4_4.tar.gz
@@ -60,9 +70,10 @@ if [[ -z "${LAZARUS_DIR:-}" ]]; then
     sha256sum() { openssl dgst -sha256 -r "$1"; }
   fi
   [[ $(sha256sum "$work/lcl.tar.gz" | awk '{print $1}') = 816c95c7d82d72921bf35ae9b03c3102011363985cb45f64a84bb17232c98c03 ]] || { echo "Invalid Lazarus archive checksum" >&2; exit 1; }
-  LAZARUS_DIR="$work/lazarus"
-  mkdir "$LAZARUS_DIR"
-  tar -xzf "$work/lcl.tar.gz" --strip-components=1 -C "$LAZARUS_DIR"
+  # OpenBSD tar has no --strip-components.
+  (cd "$work" && tar -xzf lcl.tar.gz)
+  LAZARUS_DIR="$work/lazarus-lazarus_4_4"
+  test -d "$LAZARUS_DIR/lcl"
 fi
 # Compile just the units the app uses. Embed the tray PNG so SEA and the
 # Windows real-file extractor both need only one extra executable.
@@ -71,6 +82,12 @@ od -An -v -tu1 ../../public/android-chrome-192x192.png | awk '
   { for (i=1;i<=NF;i++) {if(n++) printf ","; printf "%s",$i} print "" }
 ' >> "$work/wekantray.inc"
 echo ');' >> "$work/wekantray.inc"
+if [[ "$widget" = win32 && ${GITHUB_ACTIONS:-} = true ]]; then
+  # MSYS does not translate paths embedded in Pascal options like -Fu.
+  LAZARUS_DIR=$(cygpath -am "$LAZARUS_DIR")
+  out=$(cygpath -am "$out")
+  work=$(cygpath -am "$work")
+fi
 lcl="$LAZARUS_DIR/lcl"
 "${compiler[@]}" -MObjFPC -Scghi -O2 -Xs -d"$widget" -FU"$work" -FE"$out" \
   -Fi"$work" -Fi"$lcl/include" -Fu"$lcl/interfaces/$widget" -Fu"$lcl/interfaces" \

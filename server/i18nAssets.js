@@ -14,6 +14,8 @@
 import { WebApp } from 'meteor/webapp';
 
 const fs = require('fs');
+const { createGunzip } = require('zlib');
+const { pipeline } = require('stream');
 const { i18nAssetPath } = require('/models/lib/i18nAsset');
 
 function notFound(res) {
@@ -37,11 +39,12 @@ WebApp.handlers.get('/i18n/:file', (req, res) => {
   fs.stat(file, (statError, stat) => {
     if (statError || !stat.isFile()) return notFound(res);
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Content-Length', String(stat.size));
+    const compressed = file.endsWith('.gz');
+    if (!compressed) res.setHeader('Content-Length', String(stat.size));
     res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    const stream = fs.createReadStream(file);
-    stream.on('error', () => { if (!res.headersSent) res.statusCode = 500; res.end(); });
-    stream.pipe(res);
+    const streams = [fs.createReadStream(file)];
+    if (compressed) streams.push(createGunzip());
+    pipeline(...streams, res, () => {}); // Pipeline closes the response on read or decode errors.
   });
 });

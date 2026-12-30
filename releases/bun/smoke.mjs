@@ -16,17 +16,18 @@ const child = spawn(resolve(bundle, process.platform === 'win32' ? 'bun.exe' : '
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 let output = '';
+const reachedDatabase = () => probe ? handshake : /MongoServerSelectionError|ECONNREFUSED.*127\.0\.0\.1:1/.test(output);
 // Expected database errors are evidence for this gate, not CI annotations.
 for (const stream of [child.stdout, child.stderr]) stream.on('data', data => { output += data; });
 const timer = setTimeout(() => {
-  console.error('Bun did not reach database selection within 60 seconds');
+  if (!reachedDatabase()) console.error('Bun did not reach database selection within 60 seconds');
   child.kill('SIGKILL');
 }, 60000);
 child.on('error', error => { clearTimeout(timer); throw error; });
 child.on('close', () => {
   probe?.close();
   clearTimeout(timer);
-  if (!(probe ? handshake : /MongoServerSelectionError|ECONNREFUSED.*127\.0\.0\.1:1/.test(output)) ||
+  if (!reachedDatabase() ||
       /Cannot find module|ERR_MODULE_NOT_FOUND|SyntaxError|ReferenceError|TypeError|ERR_DLOPEN_FAILED|invalid ELF/.test(output)) {
     for (const line of output.split(/\r?\n/)) console.error(`[bun smoke] ${line}`);
     console.error('Bun bundle did not load cleanly up to database connection');

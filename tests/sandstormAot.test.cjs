@@ -44,6 +44,7 @@ assert.match(missing.sandstorm.with.release_version, /needs.plan.outputs.version
 assert.match(build.at(-1).run, /github-release-upload.sh.*"v\$VERSION"/);
 const slim = read('releases/sandstorm-slim-spk.sh');
 assert.match(slim, /--format=esm[\s\S]*build-aot-target.sh --compile-only[\s\S]*pack "\$@"/);
+assert.match(slim, /sandstorm-aot-assets.mjs[\s\S]*--compile-only[\s\S]*rm -rf "\$bundle\/programs\/server\/app" "\$bundle\/programs\/server\/packages"/);
 const launcher = read('sandstorm-src/start.js');
 assert.match(launcher, /if \(fs.existsSync\(aot\)\)[\s\S]*DDP_TRANSPORT: 'bun'[\s\S]*cpuExec\(aot, \[\]\)[\s\S]*return;[\s\S]*require\('\.\/main.js'\)/);
 

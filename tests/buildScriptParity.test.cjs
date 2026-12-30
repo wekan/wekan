@@ -274,6 +274,9 @@ test('every script in releases/ is reachable from BOTH menus', () => {
     'check-arch-binaries.sh': 'release-workflow preflight: called per build job',
     'add-standalone-launcher.sh': 'stages target Caddy and settings into a built bundle',
     'windows/add-launcher.sh': 'stages WinSW and the target launcher into a built bundle',
+    'core/card-settings.cjs': 'exports the portable card settings catalog for tooling',
+    'core/duplicates.cjs': 'developer source audit that writes JSON to stdout',
+    'sandstorm-aot-assets.mjs': 'sandstorm-slim-spk.sh runs this on the unpacked AOT grain',
     'desktop/build.sh': 'builds the release GUI in the target OS',
     'bun/stage.sh': 'stages the Bun database and desktop',
     'bun/start-bun.cjs': 'supervises the Bun server and local database',
@@ -1016,6 +1019,16 @@ test('menus 1 and 6 start with Git and release actions on both platforms', () =>
   assert.ok(bat.includes('if "%choice%"=="6" goto menu_releases'));
   assert.ok(bat.includes('if "%choice%"=="1" goto gitpull'));
   assert.ok(bat.includes('if "%choice%"=="2" goto gitpush'));
+});
+
+test('desktop release dependencies are checked before compiling', () => {
+  const script = fs.readFileSync(path.join(__dirname, '../releases/desktop/build.sh'), 'utf8');
+  assert.match(script, /apt-get -s install .*\$units libgtk2.*[\s\S]*Packaging the headless server/);
+  assert.match(script, /pkg_add fpc gtk\+2 && command -v fpc/);
+  assert.doesNotMatch(script, /^\s*tar .*--strip-components/m);
+  assert.match(script, /inno\.zip" \| sha256sum -c -[\s\S]*innoextract\.exe -s .*app\/units\/\$cpu/);
+  assert.doesNotMatch(script, /VERYSILENT/);
+  assert.match(script, /if \[\[ "\$widget" = cocoa \]\]; then[\s\S]*-WM10\.15 -XR/);
 });
 
 console.log(`\n${passed} tests passed`);

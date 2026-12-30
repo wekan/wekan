@@ -138,3 +138,45 @@ test('identical dictionaries are one asset that each of them reads (#ENOENT: en-
   // be the same bytes under two names.
   for (const file of byHash.keys()) assert.match(file, /^build-assets\/i18n\/[0-9a-f]{20}\.json$/);
 });
+
+test('Sandstorm AOT preserves dictionary hashes, server imports and browser responses', async t => {
+  const { execFileSync } = require('node:child_process');
+  const { Writable } = require('node:stream');
+  const { finished } = require('node:stream/promises');
+  const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'grain-assets-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const server = path.join(dir, 'programs/server');
+  const source = '{"accept":"Hyväksy"}\n';
+  const assets = {};
+  const code = loader.call({ resourcePath: 'fi.i18n.json', emitFile(name, data) {
+    assets[name] = 'assets/app/' + name;
+    const file = path.join(server, assets[name]);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, data);
+  } }, source);
+  const name = Object.keys(assets)[0];
+  const manifest = path.join(server, 'program.json');
+  fs.writeFileSync(manifest, JSON.stringify({ load: [{ assets }, { assets }] }), { mode: 0o444 });
+  execFileSync(process.execPath, [path.join(root, 'releases/sandstorm-aot-assets.mjs'), dir]);
+  const { load } = JSON.parse(fs.readFileSync(manifest));
+  assert.deepEqual(load[0], load[1]);
+  assert.equal(load[0].assets[name], assets[name] + '.gz');
+  assert(!fs.existsSync(path.join(server, assets[name])));
+  const Assets = { absoluteFilePath: key => path.join(server, load[0].assets[key]) };
+  const context = { module: {}, require, Assets };
+  vm.runInNewContext(code, context);
+  assert.equal(context.module.exports.accept, 'Hyväksy');
+
+  let handler;
+  const route = fs.readFileSync(path.join(root, 'server/i18nAssets.js'), 'utf8');
+  vm.runInNewContext(route.replace("import { WebApp } from 'meteor/webapp';", ''), {
+    Assets, WebApp: { handlers: { get: (_, fn) => { handler = fn; } } },
+    require: id => require(id.startsWith('/') ? path.join(root, id) : id),
+  });
+  const chunks = [];
+  const res = new Writable({ write(chunk, _, done) { chunks.push(chunk); done(); } });
+  res.setHeader = key => assert.notEqual(key, 'Content-Length');
+  handler({ params: { file: path.basename(name) } }, res);
+  await finished(res);
+  assert.equal(Buffer.concat(chunks).toString(), source);
+});

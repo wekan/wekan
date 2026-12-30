@@ -12,6 +12,9 @@ for (const file of ['releases/bun/start-bun.cjs', 'releases/ferretdb/start-wekan
 }
 const targets = JSON.parse(read('releases/bun/targets.json'));
 const workflow = read('.github/workflows/bun.yml');
+assert.match(workflow, /bash releases\/bun\/stage.sh[\s\S]*termux\/termux-docker/);
+assert.match(read('releases/bun/stage.sh'), /chmod \+x "\$bundle\/start-wekan.sh"/);
+assert.doesNotMatch(read('releases/bun/build-target.sh'), /chmod .*start-wekan/);
 assert.equal(targets.length, 12);
 assert.equal(new Set(targets.map(x => x.target)).size, 12);
 for (const os of ['linux', 'macos', 'windows', 'freebsd', 'android']) {
@@ -152,7 +155,7 @@ if (process.platform !== 'win32') {
     });
     const external = run('mongodb://db.example/wekan');
     assert.equal(external.status, 0, external.stderr);
-    assert.match(external.stdout, /server mongodb:\/\/db.example\/wekan http:\/\/localhost:3100/);
+    assert.match(external.stdout, /server mongodb:\/\/db\.example\/wekan http:\/\/localhost:3100/);
     assert.match(external.stdout, /Open: http:\/\/localhost:3100/);
     fs.writeFileSync(path.join(tmp, 'bunaot'), '#!/bin/sh\necho aot\nexec ./bun index.mjs\n', { mode: 0o755 });
     const secret = 'https://user:privatePassword@example.invalid/privatePath?token=privateToken#privateFragment';

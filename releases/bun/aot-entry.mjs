@@ -18,9 +18,12 @@ if (typeof pkg?.node_modules !== 'string') throw new Error('Missing npm-mongo mo
 const modules = path.resolve(server, pkg.node_modules);
 const driver = createRequire(loader).resolve(path.join(modules, 'mongodb'));
 const relative = path.relative(server, driver).split(path.sep).join('/');
-if (!relative.startsWith('npm/node_modules/meteor/npm-mongo/node_modules/mongodb/')) {
+const mongoRoot = 'npm/node_modules/meteor/npm-mongo/node_modules/mongodb/';
+if (!relative.startsWith(mongoRoot) || !/^[\w./-]+\.js$/.test(relative)) {
   throw new Error('Unexpected npm-mongo driver path: ' + relative);
 }
+
+const driverLiteral = JSON.stringify('./' + relative);
 
 // Older JIT archives predate the manifest emitted by bun.yml.
 const index = path.join(server, 'aot-inputs.json');
@@ -87,7 +90,7 @@ const entry = (source.slice(0, scan) + `
       if (process.env.WEKAN_AOT_SMOKE === '1') console.log('AOT MongoDB driver loaded');
       return driver;
     }`) + `
-function requireDriver() { return require(${JSON.stringify('./' + relative)}); }
+function requireDriver() { return require(${driverLiteral}); }
 function loadNpm(serverDir, file, fallback) {
   switch (path.relative(serverDir, file).split(path.sep).join('/')) {
 ${[...entries].map(f => '    case ' + JSON.stringify(f) + ': return require(' + JSON.stringify('./' + f) + ');').join('\n')}

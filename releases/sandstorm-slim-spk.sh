@@ -90,10 +90,14 @@ if [[ "${SANDSTORM_AOT:-0}" == 1 ]]; then
   # Compile this grain's ESM bundle, including the Sandstorm accounts package.
   # Keep the on-disk Mongo driver for the Node migration launcher.
   bundle=.meteor-spk/bundle
+  node releases/sandstorm-aot-assets.mjs "$bundle"
   cp "$(command -v bun)" "$bundle/bun"
   TARGET=linux-x64 BUNDLE_DIR="$bundle" DDP_TRANSPORT=bun \
     bash releases/bun/build-aot-target.sh --compile-only
   test -x "$bundle/bunaot"
+  # The AOT smoke test ran with these two directories hidden. The grain
+  # has no JIT launcher, so omit the embedded scripts and their source maps.
+  rm -rf "$bundle/programs/server/app" "$bundle/programs/server/packages"
   rm -f "$bundle/bun" "$bundle/.bunaot-smoke-ok"
 fi
 python3 releases/check-telemetry.py --bundle .meteor-spk/bundle

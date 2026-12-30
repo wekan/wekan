@@ -36,7 +36,9 @@ if [ -n "${BUN_SMOKE_MONGO_URL:-}" ]; then
 else
   node releases/bun/smoke.mjs bundle
 fi
-cp releases/bun/start-wekan.sh releases/bun/start-wekan.cmd bundle/
-chmod +x bundle/start-wekan.sh
+# stage.sh already installed the launchers on the host. Termux can read
+# and execute them but cannot chmod files owned by the Actions runner.
+test -x bundle/start-wekan.sh
+test -s bundle/start-wekan.cmd
 cp releases/bun/README.md bundle/README-bun.md
 python3 releases/bun/assets.py package "$RELEASE_TAG" "$TARGET"
