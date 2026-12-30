@@ -101,7 +101,11 @@ if (p.startsWith('/orgs/acme/security-advisories')) {
 } else if (['9001', '9003'].some(id => p.startsWith('/repos/acme/app/actions/jobs/' + id + '/logs')) && process.env.FAKE_GH_LOGS === 'redirect') {
   process.stderr.write('gh: Found (HTTP 302)\\n'); process.exit(1);
 } else if (p.startsWith('/repos/acme/app/actions/jobs/9001/logs')) {
-  out(Array.from({ length: 300 }, (_, i) => 'line ' + i).join('\\n') + '\\nError: 3 tests failed\\n');
+  if (!args.includes('--allow-escape-sequences')) {
+    process.stderr.write('the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway');
+    process.exit(1);
+  }
+  out(Array.from({ length: 300 }, (_, i) => 'line ' + i).join('\\n') + '\\n\\x1b[31mError: 3 tests failed\\x1b[0m\\x07\\n');
 } else if (p.startsWith('/repos/acme/app/actions/jobs/9003/logs')) {
   out('The operation was canceled.');
 } else if (p.startsWith('/repos/acme/app/actions/jobs/')) {
@@ -196,6 +200,8 @@ test('builds: the newest run of each workflow, and the failed jobs\' logs of tho
     const log = fs.readFileSync(path.join(runPath, 'job-9001-Build-arm64.log'), 'utf8');
     assert.match(log, /Error: 3 tests failed/);
     const tail = fs.readFileSync(path.join(runPath, 'job-9001-Build-arm64.tail.txt'), 'utf8').trim().split('\n');
+    assert.doesNotMatch(log, /[\x1b\x07]|\[31m/);
+    assert.equal(tail.at(-1), 'Error: 3 tests failed');
     assert.equal(tail.length, 200, 'the last 200 lines');
     assert.match(tail[tail.length - 1], /3 tests failed/);
     // Negative: only failed jobs' logs (the fake gh exits on any other), an

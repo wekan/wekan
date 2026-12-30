@@ -164,6 +164,10 @@ def gh_text(path):
     redirect to the log file; gh follows it."""
     args = ["gh", "api", "-H", "X-GitHub-Api-Version: 2022-11-28", path]
     proc = subprocess.run(args, capture_output=True)
+    # Older gh versions lack this flag. Retry only when gh asks for it,
+    # always into a pipe, never directly to the terminal.
+    if proc.returncode and b"--allow-escape-sequences" in proc.stderr:
+        proc = subprocess.run([*args[:-1], "--allow-escape-sequences", path], capture_output=True)
     if proc.returncode != 0:
         message = (proc.stderr or proc.stdout or b"gh api failed").decode(errors="replace").strip()
         m = re.search(r"HTTP (\d{3})", message)
@@ -250,6 +254,11 @@ def download_builds(org, repo, run_dir, runs_limit, log):
                         raise GhError(f"{first}; gh run view: "
                                       f"{(proc.stderr or b'').decode(errors='replace').strip()}", first.status)
                     text = proc.stdout
+                # Remove ANSI formatting and remaining control characters
+                # from both log sources before saving the log or its tail.
+                decoded = text.decode("utf-8", errors="replace")
+                decoded = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", decoded)
+                text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]", "", decoded.replace("\r\n", "\n")).encode()
                 cut = len(text) > MAX_LOG_BYTES
                 with open(os.path.join(rdir, f"{name}.log"), "wb") as fh:
                     fh.write(text[:MAX_LOG_BYTES])
