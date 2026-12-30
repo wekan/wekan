@@ -50,7 +50,7 @@
     "chai-as-promised": "^8.0.2",
     "css-loader": "^7.1.4",
     "enhanced-resolve": "5.27.2",
-    "minimatch": "^11.0.13",
+    "minimatch": "^11.0.25",
     "mongodb": "^8.0.0",
     "puppeteer": "^26.0.0",
     "sinon": "^22.1.0",
@@ -145,13 +145,13 @@
       "glob": "$glob"
     },
     "readdir-glob": {
-      "minimatch": "^11.0.1"
+      "minimatch": "^11.0.25"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.1"
+      "minimatch": "^11.0.25"
     },
     "@babel/cli": {
-      "minimatch": "^11.0.1",
+      "minimatch": "^11.0.25",
       "glob": "$glob"
     },
     "uuid": "^14.0.0",

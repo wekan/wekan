@@ -78,8 +78,12 @@ for (const file of new Set(lockfiles)) {
   for (const [key, entry] of Object.entries(read(file).packages || {})) {
     if (!/(^|\/)node_modules\/minimatch$/.test(key)) continue;
     assert.doesNotMatch(entry.version, /^10\./, `${file}: ${key} ${entry.version}`);
-    assert.notEqual(entry.version, '11.0.0', `${file}: ${key}`);
+    // GHSA-p9q2-3w37-w9wr (alert #201) also affects the vendored Jade lock.
+    const [major, minor, patch] = entry.version.split('.').map(Number);
+    if (major === 11 && minor === 0) {
+      assert.ok(patch >= 25, `${file}: ${key} ${entry.version}`);
+    }
   }
 }
 
-console.log('minimatchGlobparts: no minimatch 10.x in any lockfile, archiver, typescript-estree, babel and exceljs use 11.0.1 or later');
+console.log('minimatchGlobparts: no minimatch 10.x in any lockfile, archiver, typescript-estree, babel and exceljs use 11.0.25 or later');

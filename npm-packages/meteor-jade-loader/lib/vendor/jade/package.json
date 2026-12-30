@@ -64,10 +64,10 @@
   "_resolved": "https://github.com/mquandalle/jade/tarball/f3f956fa1031e05f85be7bc7b67f12e9ec80ba37",
   "overrides": {
     "glob@^13.0.0": {
-      "minimatch": "^11.0.1"
+      "minimatch": "^11.0.25"
     },
     "test-exclude": {
-      "minimatch": "^11.0.1"
+      "minimatch": "^11.0.25"
     }
   }
 }
