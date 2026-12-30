@@ -3319,10 +3319,24 @@ Boards.helpers({
   },
 
   async changeOwnership(fromId, toId) {
-    const memberIndex = this.memberIndex(fromId);
-    return await Boards.updateAsync(this._id, {
-      $set: { [`members.${memberIndex}.userId`]: toId },
+    const owner = this.activeAdmins().find(m => m.userId === fromId);
+    if (fromId === toId || !owner) return 0;
+
+    // Member removals and role edits address array positions. Keep the admin
+    // in its slot so a pending edit for another member still reaches them.
+    const members = this.members.map(member => {
+      if (member === owner) return { userId: toId, isActive: true, isAdmin: true };
+      // Leave the former owner inactive in the recipient's previous slot.
+      // Older transfers could also leave duplicate entries for either user.
+      if (member.userId === toId || member.userId === fromId) {
+        return { userId: fromId, isActive: false, isAdmin: false };
+      }
+      return member;
     });
+    return await Boards.updateAsync(
+      { _id: this._id, members: this.members },
+      { $set: { members } },
+    );
   },
 
   async addMember(memberId) {

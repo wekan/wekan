@@ -59,6 +59,17 @@ function planGain(members, userId, grant) {
   return { action: 'addGrant', index };
 }
 
+// An ownership transfer can replace a member between planning and writing.
+// Only reactivate the same user while the membership is still group-derived.
+function gainSelector(boardId, userId, plan) {
+  if (plan.action === 'push') return { _id: boardId, 'members.userId': { $ne: userId } };
+  return {
+    _id: boardId,
+    [`members.${plan.index}.userId`]: userId,
+    [`members.${plan.index}.grantedBy`]: { $exists: true },
+  };
+}
+
 /**
  * What losing `grant` does to this user's entry in `members`.
  * @return {{action: 'pullGrant', index: number} | {action: 'deactivate', index: number}
@@ -115,4 +126,4 @@ function groupChanges(oldList, newList, idField) {
   };
 }
 
-module.exports = { grantOf, isGroupDerived, planGain, planLoss, updateFor, groupChanges, ROLE_FLAGS_OFF };
+module.exports = { grantOf, isGroupDerived, planGain, gainSelector, planLoss, updateFor, groupChanges, ROLE_FLAGS_OFF };
