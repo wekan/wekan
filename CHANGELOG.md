@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Linked card assignments now return the saved members and
+assignees. Repeated ownership transfers select the active administrator,
+and old invitations cannot restore a former owner's membership.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.18 2026-12-30 WeKan ® release
 
 Automatic OpenDocument previews now stop before oversized

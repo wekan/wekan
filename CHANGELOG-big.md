@@ -98,6 +98,53 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Linked card assignments now return the saved members and
+assignees. Repeated ownership transfers select the active administrator,
+and old invitations cannot restore a former owner's membership.
+
+This release fixes the following bugs:
+
+**Cards and boards** — REST assignments, ownership transfers and invitations.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/aa645ce22f">Return saved assignments for linked cards</a>. Thanks to AhmedLukman and xet7 !</summary>
+
+Adding or removing a member or assignee through a link returns the source
+card's updated lists and keeps the link's ID. The server checks the source
+card's permissions and the restrictions on both lists.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/fc5f2cb483">Keep assignment changes on the list that granted access</a>. Thanks to xet7 !</summary>
+
+If the card moves to another list or board during the permission checks,
+the REST request stops without changing assignments at the new location.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d41faea41f">Transfer the active board administrator role</a>. Thanks to AhmedLukman and xet7 !</summary>
+
+An inactive entry for the same person could leave the previous owner in
+charge. Transfers now use the active administrator entry and report which
+boards were completed if another membership change interrupts the operation.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7f4b79462f">Prevent stale membership edits after ownership transfers</a>. Thanks to xet7 !</summary>
+
+Member and role changes check that the board still has the same members
+before writing. Accepting an invitation clears the notification without
+restoring a membership removed since the invitation was sent.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v14.18 2026-12-30 WeKan ® release
 
 **In short:** Automatic OpenDocument previews now stop before oversized
