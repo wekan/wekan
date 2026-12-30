@@ -10,6 +10,8 @@ make changes there.
 Linked card assignments now return the saved members and
 assignees. Repeated ownership transfers select the active administrator,
 and old invitations cannot restore a former owner's membership.
+Windows builds skip macOS application links, and queued RISC-V snaps
+get a second wait on a fresh runner.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
