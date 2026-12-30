@@ -29,7 +29,7 @@ async function assignedCardIdSet(cards, userId) {
 // board itself or at least one board containing a live link to that source.
 // Merely knowing a source id is insufficient: the linked Card document must
 // exist and its destination board must grant write access.
-export async function canEditCardOrLinkedCard(userId, card, knownSourceBoard, { recordDenial = true } = {}) {
+export async function canEditCardOrLinkedCard(userId, card, knownSourceBoard, { recordDenial = true, viaLink } = {}) {
   if (!userId || !card) return false;
 
   const sourceBoard = knownSourceBoard || await Boards.findOneAsync(card.boardId);
@@ -61,6 +61,15 @@ export async function canEditCardOrLinkedCard(userId, card, knownSourceBoard, { 
   // access is revoked, a stale link on another board must not remain a write
   // tunnel into the now-hidden card.
   if (!(await canUserSeeBoard(userId, card.boardId))) return false;
+
+  // The REST route already loaded the requested link and its board by id.
+  // Keep the board's instance editing settings and avoid looking up other links.
+  if (viaLink) {
+    const { card: link, board } = viaLink;
+    return link.boardId === board._id && link.linkedId === card._id &&
+      link.type === 'cardType-linkedCard' && !link.archived && !link.deletedAt &&
+      allowIsBoardMemberWithWriteAccess(userId, board);
+  }
 
   const links = await Cards.find(
     {

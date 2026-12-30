@@ -8,6 +8,7 @@ import { canWriteSubtaskDeposit, recordSubtaskDepositDenial } from '/server/lib/
 import { getFeatureFlags } from '/models/lib/featureFlags';
 import { recordLinkedWriteDenial } from '/models/lib/linkedWritePolicy';
 const { isAssignedOnlyMember, assignedOnlyAllowsCard, assignedOnlyCardScope } = require('/models/lib/boardCardScope');
+const { workerMayUpdateCard } = require('/models/lib/workerCardWrite');
 const { restCardListItem } = require('/models/lib/restCardListItem');
 import { Meteor } from 'meteor/meteor';
 import { WebApp } from 'meteor/webapp';
@@ -2782,7 +2783,8 @@ async function cardMemberFieldHandler(req, res, field, paramUserKey, addNotRemov
   const paramCardId = req.params.cardId;
   const targetUserId = req.params[paramUserKey];
   await Authentication.checkBoardWriteAccess(req.userId, paramBoardId);
-  await assertListNotRefused(req.userId, await ReactiveCache.getBoard(paramBoardId), paramListId); // #4527
+  const board = await ReactiveCache.getBoard(paramBoardId);
+  await assertListNotRefused(req.userId, board, paramListId); // #4527
 
   const card = await ReactiveCache.getCard({
     _id: paramCardId,
@@ -2790,14 +2792,22 @@ async function cardMemberFieldHandler(req, res, field, paramUserKey, addNotRemov
     boardId: paramBoardId,
     archived: false,
   });
-  if (!card) {
+  // The assignment helpers write through a link. Read the response from
+  // that same card, while keeping membership validation on the URL board.
+  const linked = card?.isLinkedCard();
+  let target = card;
+  if (linked) {
+    target = card.deletedAt ? null : await ReactiveCache.getCard({
+      _id: card.getRealId(), archived: false, deletedAt: null,
+    });
+  }
+  if (!target) {
     sendJsonResult(res, { code: 404, data: { error: 'Card not found' } });
     return;
   }
 
   if (addNotRemove) {
     // Only validate board membership when ADDING; removing a stale id is allowed.
-    const board = await ReactiveCache.getBoard(paramBoardId);
     if (!canAssignCardMember(board, targetUserId)) {
       sendJsonResult(res, {
         code: 400,
@@ -2807,13 +2817,34 @@ async function cardMemberFieldHandler(req, res, field, paramUserKey, addNotRemov
     }
   }
 
+  if (linked) {
+    const sourceBoard = await ReactiveCache.getBoard(target.boardId);
+    Authentication.checkBoardExists(sourceBoard);
+    const canEdit = await canEditCardOrLinkedCard(req.userId, target, sourceBoard, {
+      recordDenial: false,
+      viaLink: { card, board },
+    });
+    if (!canEdit) {
+      // As in the card update rule, a Worker may add or remove only themselves as an assignee.
+      const selfAssignment = sourceBoard.hasWorker(req.userId) &&
+        assignedOnlyAllowsCard(sourceBoard, req.userId, target) &&
+        workerMayUpdateCard(req.userId, { [addNotRemove ? '$addToSet' : '$pull']: { [field]: targetUserId } });
+      await Authentication.checkAdminOrCondition(req.userId, selfAssignment);
+      await assertListNotRefused(req.userId, sourceBoard, target.listId);
+    }
+  }
+
   if (field === 'members') {
     await (addNotRemove ? card.assignMember(targetUserId) : card.unassignMember(targetUserId));
   } else {
     await (addNotRemove ? card.assignAssignee(targetUserId) : card.unassignAssignee(targetUserId));
   }
 
-  const updated = await ReactiveCache.getCard(paramCardId);
+  const updated = await ReactiveCache.getCard({ _id: target._id, boardId: target.boardId });
+  if (!updated) {
+    sendJsonResult(res, { code: 404, data: { error: 'Card not found' } });
+    return;
+  }
   sendJsonResult(res, {
     code: 200,
     data: { _id: paramCardId, members: updated.members || [], assignees: updated.assignees || [] },

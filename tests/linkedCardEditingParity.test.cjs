@@ -42,6 +42,64 @@ test('every linked-card content mutator writes the source id', () => {
   assert.match(methodBody('move'), /Cards\.updateAsync\(this\._id/);
 });
 
+test('REST removal through an instance-editable link reads the source and keeps the link id', async t => {
+  const handler = /^async function cardMemberFieldHandler\([\s\S]*?^\}/m.exec(read('server/models/cards.js'));
+  assert.ok(handler);
+  const caps = require('../models/lib/boardRoleCapabilities');
+  caps.setInstanceEditingLookup(() => true);
+  t.after(() => caps.setInstanceEditingLookup(null));
+  const board = { _id: 'board', permission: 'instance', allowsInstanceEditing: true, members: [] };
+  const origin = { _id: 'origin', permission: 'public', members: [] };
+  let source = { _id: 'source', boardId: origin._id, members: ['member'], assignees: ['stale', 'other'] };
+  const link = {
+    _id: 'link', boardId: board._id, members: [], assignees: [],
+    type: 'cardType-linkedCard', linkedId: source._id, archived: false,
+    isLinkedCard: () => true,
+    getRealId: () => 'source',
+    async unassignAssignee(id) {
+      source = { ...source, assignees: source.assignees.filter(userId => userId !== id) };
+    },
+  };
+  const policy = {
+    require: name => require('..' + name),
+    ...require('../models/lib/linkedWritePolicy'),
+    allowIsBoardMemberWithWriteAccess: (id, board) => caps.memberCan(board, id, 'write'),
+    canUserSeeBoard: async () => true,
+    listException: async () => undefined,
+    Cards: { find: () => assert.fail('the requested link is already loaded') },
+  };
+  vm.runInNewContext(permission.replace(/^import .*;\r?\n/gm, '').replace(/^export async function/gm, 'async function'), policy);
+  assert.strictEqual(await policy.canEditCardOrLinkedCard('editor', source, origin, {
+    viaLink: { card: link, board: { ...board, _id: 'unrelated' } },
+  }), false);
+  const remove = vm.runInNewContext(`(${handler[0]})`, {
+    Authentication: {
+      async checkBoardWriteAccess() {},
+      checkBoardExists(board) { assert.ok(board); },
+      async checkAdminOrCondition(_userId, allowed) { assert.strictEqual(allowed, true); },
+    },
+    async assertListNotRefused() {},
+    canEditCardOrLinkedCard: policy.canEditCardOrLinkedCard,
+    ReactiveCache: {
+      async getBoard(id) { return [board, origin].find(item => item._id === id); },
+      async getCard(selector) {
+        const id = typeof selector === 'string' ? selector : selector._id;
+        return [link, source].find(card => card._id === id);
+      },
+    },
+    sendJsonResult(res, result) { res.push(result); },
+  });
+  const req = { userId: 'editor', params: {
+    boardId: board._id, listId: 'list', cardId: link._id, assigneeId: 'stale',
+  } };
+  const responses = [];
+  await remove(req, responses, 'assignees', 'assigneeId', false);
+  assert.strictEqual(responses[0].code, 200);
+  assert.deepStrictEqual({ ...responses[0].data }, {
+    _id: 'link', members: ['member'], assignees: ['other'],
+  });
+});
+
 // Poker votes now go through the server's guarded update. pokerModifier
 // builds the changes only, so the client must send the real card id.
 test('every Planning Poker choice on a link is sent to the source card', () => {
