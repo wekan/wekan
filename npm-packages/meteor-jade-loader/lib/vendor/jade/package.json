@@ -63,9 +63,7 @@
   "_from": "https://github.com/mquandalle/jade/tarball/f3f956fa1031e05f85be7bc7b67f12e9ec80ba37",
   "_resolved": "https://github.com/mquandalle/jade/tarball/f3f956fa1031e05f85be7bc7b67f12e9ec80ba37",
   "overrides": {
-    "glob@^13.0.0": {
-      "minimatch": "^11.0.25"
-    },
+    "glob@>=10.4.0": "^15.0.20",
     "test-exclude": {
       "minimatch": "^11.0.25"
     }

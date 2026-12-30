@@ -97,7 +97,7 @@
     "file-type": "^22.2.0",
     "filesize": "^11.0.40",
     "frappe-gantt": "^1.2.2",
-    "glob": "^15.0.0",
+    "glob": "^15.0.20",
     "highlight.js": "^11.13.0",
     "hotkeys-js": "^4.0.8",
     "htmlparser2": "^12.0.0",

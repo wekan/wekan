@@ -76,6 +76,14 @@ const lockfiles = ['package-lock.json', ...fs.readdirSync(path.join(__dirname, '
   .filter(e => e.isDirectory() && !/^(node_modules|\.|_build)/.test(e.name)).flatMap(e => walk(e.name))];
 for (const file of new Set(lockfiles)) {
   for (const [key, entry] of Object.entries(read(file).packages || {})) {
+    // GHSA-ph72-6qx5-m2gq spans glob 10.4.0 through 15.0.4, including
+    // Jade's nested development tools. Browserify's glob 7 is outside it.
+    if (key.endsWith('/glob')) {
+      const [major, minor, patch] = entry.version.split('.').map(Number);
+      assert.ok(major < 10 || (major === 10 && minor < 4) ||
+        major > 15 || (major === 15 && (minor > 0 || patch >= 5)),
+        `${file}: ${key} ${entry.version} needs a patched glob`);
+    }
     if (!/(^|\/)node_modules\/minimatch$/.test(key)) continue;
     assert.doesNotMatch(entry.version, /^10\./, `${file}: ${key} ${entry.version}`);
     // GHSA-p9q2-3w37-w9wr (alert #201) also affects the vendored Jade lock.
