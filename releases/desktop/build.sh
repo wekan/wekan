@@ -47,7 +47,9 @@ if [[ ${GITHUB_ACTIONS:-} = true ]]; then
       # hosted runners before it writes a usable compiler configuration.
       bash ../fetch.sh -o "$work/inno.zip" https://constexpr.org/innoextract/files/innoextract-1.9-windows.zip
       echo "6989342c9b026a00a72a38f23b62a8e6a22cc5de69805cf47d68ac2fec993065  $work/inno.zip" | sha256sum -c -
-      unzip -q "$work/inno.zip" innoextract.exe -d "$work"
+      # Git for Windows lacks unzip. Run 7-Zip inside the scratch directory
+      # so MSYS need not rewrite an embedded output path.
+      (cd "$work" && 7z e -y inno.zip innoextract.exe && test -s innoextract.exe)
       cpu=i386-win32
       if [[ "$target" != win32 ]]; then cpu=x86_64-win64; compiler+=(-Px86_64 -Twin64); fi
       (cd "$work" && ./innoextract.exe -s -I app/bin/i386-win32 -I "app/units/$cpu" fpc.exe)

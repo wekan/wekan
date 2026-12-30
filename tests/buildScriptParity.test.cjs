@@ -1027,7 +1027,8 @@ test('desktop release dependencies are checked before compiling', () => {
   assert.match(script, /pkg_add fpc gtk\+2 && command -v fpc/);
   assert.doesNotMatch(script, /^\s*tar .*--strip-components/m);
   assert.match(script, /inno\.zip" \| sha256sum -c -[\s\S]*innoextract\.exe -s .*app\/units\/\$cpu/);
-  assert.doesNotMatch(script, /VERYSILENT/);
+  assert.doesNotMatch(script, /VERYSILENT|^\s*unzip /m);
+  assert.match(script, /cd "\$work" && 7z e -y inno\.zip innoextract\.exe && test -s innoextract\.exe/);
   assert.match(script, /if \[\[ "\$widget" = cocoa \]\]; then[\s\S]*-WM10\.15 -XR/);
 });
 
