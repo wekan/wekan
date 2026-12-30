@@ -215,3 +215,32 @@ test('the cancellation summary links to the recipe left by the interrupted waite
   assert.equal(result.status, 0, result.stderr);
   assert.ok(fs.readFileSync(summary, 'utf8').includes('/+snap/' + recipe));
 }));
+
+test('only a queued riscv64 leg hands off once, and a second timeout stays retryable', () => {
+  const jobs = require('js-yaml').load(workflow).jobs;
+  const initial = jobs['snap-launchpad'];
+  const recovery = jobs['snap-launchpad-recover'];
+  assert.equal(initial.outputs.riscv_pending, '${{ steps.waiter.outputs.riscv_pending }}');
+  assert.match(recovery.if, /!cancelled\(\).*needs\.snap-launchpad\.outputs\.riscv_pending == 'true'/);
+  assert.deepEqual(recovery.strategy.matrix.arch, ['riscv64']);
+  assert.deepEqual(recovery.steps, initial.steps);
+  assert.ok(jobs['snap-store'].needs.includes('snap-launchpad-recover'));
+  const waiter = initial.steps.find(step => step.id === 'waiter');
+  assert.equal(waiter.if, "steps.launchpad.outputs.pending == 'true'");
+  for (const [job, arch, handoff] of [
+    ['snap-launchpad', 'riscv64', true],
+    ['snap-launchpad', 'armhf', false],
+    ['snap-launchpad-recover', 'riscv64', false],
+  ]) {
+    fixture(dir => {
+      const output = path.join(dir, 'output');
+      fs.writeFileSync(output, '');
+      const result = spawnSync('bash', ['-ec', waiter.run], { cwd: dir, env: {
+        ...process.env, MATRIX_ARCH: arch, GITHUB_JOB: job,
+        GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: path.join(dir, 'summary'),
+      } });
+      assert.equal(result.status, handoff ? 0 : 1);
+      assert.equal(fs.readFileSync(output, 'utf8').trim(), handoff ? 'riscv_pending=true' : '');
+    });
+  }
+});

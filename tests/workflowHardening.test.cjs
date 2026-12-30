@@ -37,7 +37,7 @@ const workflows = fs.readdirSync(DIR).filter(f => /\.ya?ml$/.test(f))
 // Jobs that push with the checkout's own credentials, directly or through the
 // release scripts they run. Each keeps persist-credentials; nothing else may.
 const PUSHING_JOBS = {
-  'release-all.yml': ['bump', 'prepare', 'website', 'charts', 'snap-native', 'snap-launchpad', 'snap-variants'],
+  'release-all.yml': ['bump', 'prepare', 'website', 'charts', 'snap-native', 'snap-variants'],
   'release-all-missing.yml': ['charts'],
   'update-ondra-gantt-repos.yml': ['update'],
 };

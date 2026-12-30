@@ -85,9 +85,13 @@ test('tolerated job failures still print a final result', () => {
   const hidden = [];
   for (const file of files) {
     const source = fs.readFileSync(path.join(directory, file), 'utf8');
-    for (const job of jobs(source)) {
-      if (!/^    continue-on-error:\s*true/m.test(job.body)) continue;
-      if (!/- name: Job result/.test(job.body)) hidden.push(`${file}:${job.name}`);
+    // Resolve shared step lists so recovery jobs must report their result too.
+    const parsed = require('js-yaml').load(source);
+    for (const [name, job] of Object.entries(parsed.jobs)) {
+      if (job['continue-on-error'] !== true) continue;
+      if (!job.steps?.some(step => step.name === 'Job result' && step.if === 'always()')) {
+        hidden.push(`${file}:${name}`);
+      }
     }
   }
   assert.deepEqual(hidden, [],

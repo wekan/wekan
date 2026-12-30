@@ -5060,7 +5060,10 @@ jobs:
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
-    steps:
+    outputs:
+      # Only the riscv64 leg writes this output, regardless of matrix order.
+      riscv_pending: ${{ steps.waiter.outputs.riscv_pending }}
+    steps: &launchpad-steps
       # First step on purpose: a missing secret is then ONE named line at the top of
       # the log, instead of a failure deep inside a tool that only says the login
       # was refused. GITHUB_TOKEN is provided by Actions itself and is never listed.
@@ -5114,6 +5117,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.bundle.outputs.available == 'true'
         with:
+          # Launchpad uses its own repository. Release uploads use GH_TOKEN.
+          persist-credentials: false
           ref: refs/tags/v${{ needs.prepare.outputs.version }}
           # Shallow is enough: remote-build (Launchpad) rejects a SHALLOW repository,
           # but what it gets is not this checkout - prepare-launchpad-source.sh
@@ -5517,7 +5522,7 @@ jobs:
         continue-on-error: true
         if: always() && steps.bundle.outputs.available == 'true'
         with:
-          name: snap-launchpad-logs-${{ matrix.arch }}
+          name: snap-launchpad-logs-${{ matrix.arch }}-${{ github.job }}-${{ github.run_attempt }}
           path: snap-logs/
           if-no-files-found: ignore
           retention-days: 30
@@ -5655,10 +5660,18 @@ jobs:
       # step that failed has already printed an ::error:: saying why; this names the
       # job it was in.
       - name: Say what an unfinished ${{ matrix.arch }} build leaves behind
+        id: waiter
         if: steps.launchpad.outputs.pending == 'true'
         env:
           MATRIX_ARCH: ${{ matrix.arch }}
         run: |
+          # v14.18 was still queued after 330 minutes. Hand off once to
+          # a fresh runner, which tries --recover on the same tagged source.
+          if [ "$MATRIX_ARCH" = riscv64 ] && [ "$GITHUB_JOB" = snap-launchpad ]; then
+            echo "riscv_pending=true" >> "$GITHUB_OUTPUT"
+            echo "Launchpad is still pending. Continuing in snap-launchpad-recover." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           # Release All Missing retries failed jobs only. A successful waiter
           # with no artifact stranded both riscv64 snaps in v13.90.
           echo "::error::snap-launchpad ${MATRIX_ARCH} is still pending. Re-run this job or Release All Missing after Launchpad finishes to retrieve the snap."
@@ -5696,6 +5709,7 @@ jobs:
         # where the default shell is PowerShell / not necessarily this bash.
         shell: bash
         env:
+          HANDOFF: ${{ steps.waiter.outputs.riscv_pending }}
           JOB_STATUS: ${{ job.status }}
           MATRIX_ARCH: ${{ matrix.arch }}
         run: |
@@ -5705,11 +5719,29 @@ jobs:
             cancelled) mark='CANCELLED' ;;
             *)         mark="${JOB_STATUS}" ;;
           esac
-          echo "$mark snap-launchpad ${MATRIX_ARCH}"
-          echo "$mark snap-launchpad ${MATRIX_ARCH}" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$HANDOFF" = true ]; then mark='PENDING  '; fi
+          echo "$mark $GITHUB_JOB ${MATRIX_ARCH}"
+          echo "$mark $GITHUB_JOB ${MATRIX_ARCH}" >> "$GITHUB_STEP_SUMMARY"
           if [ "${JOB_STATUS}" = "failure" ]; then
             echo "::error::snap-launchpad ${MATRIX_ARCH} FAILED. The ::error:: line in this job's log, above, says which step and why."
           fi
+
+  # GitHub limits a hosted job to six hours. Reuse the same checks,
+  # recovery, validation and upload steps, without repeating other legs.
+  snap-launchpad-recover:
+    needs: [prepare, snap-launchpad, snap-auth-check]
+    if: ${{ !cancelled() && needs.snap-auth-check.result == 'success' && needs.snap-launchpad.outputs.riscv_pending == 'true' }}
+    permissions:
+      contents: write
+    continue-on-error: true
+    timeout-minutes: 360
+    strategy:
+      matrix:
+        arch: [riscv64]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps: *launchpad-steps
 
   # Repository synchronization is a required, separately visible release job.
   # It used to be an optional step inside snap-variants, so continue-on-error and
@@ -5994,7 +6026,7 @@ jobs:
   # the store already has by number, a missing one by uploading it - and is red
   # when one did not get there. It also runs by hand as "Push Snap to Store".
   snap-store:
-    needs: [prepare, snap-native, snap-launchpad, snap-variants]
+    needs: [prepare, snap-native, snap-launchpad, snap-launchpad-recover, snap-variants]
     # A failed base build skips every Snap producer. Partial builds can
     # still publish the architectures that finished.
     if: >-

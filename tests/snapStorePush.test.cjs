@@ -230,7 +230,7 @@ test('Release All builds both snaps, attaches them to the release and finishes t
   const job = name => { const i = all.indexOf(`\n  ${name}:\n`); assert.ok(i > 0, name); const rest = all.slice(i + 1); const end = rest.search(/\n  [a-z0-9-]+:\n/); return rest.slice(0, end); };
   const store = job('snap-store');
   assert.match(store, /needs\.snap-native\.result != 'skipped' \|\| needs\.snap-launchpad\.result != 'skipped' \|\| needs\.snap-variants\.result != 'skipped'/);
-  assert.match(store, /needs: \[prepare, snap-native, snap-launchpad, snap-variants\]/);
+  assert.match(store, /needs: \[prepare, snap-native, snap-launchpad, snap-launchpad-recover, snap-variants\]/);
   assert.match(store, /uses: \.\/\.github\/workflows\/snap-store\.yml/);
   assert.match(store, /tag: v\$\{\{ needs\.prepare\.outputs\.version \}\}/);
   assert.match(store, /snaps: wekan wekan-ondra\n/);

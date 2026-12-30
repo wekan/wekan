@@ -65,6 +65,7 @@ function jobs(text) {
 }
 
 function steps(jobBody) {
+  jobBody = jobBody.replace(/\n    steps: &[\w-]+\n/, '\n    steps:\n');
   const at = jobBody.indexOf('\n    steps:\n');
   if (at === -1) return [];
   const parts = jobBody.slice(at + 11).split(/\n(?= {6}- )/);
