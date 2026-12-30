@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.18 2026-12-30 WeKan ® release
 
 **In short:** Automatic OpenDocument previews now stop before oversized
 text can exhaust server memory. Windows desktop packaging uses 7-Zip,
