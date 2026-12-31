@@ -97,3 +97,33 @@ test('Confluence export creates parents first and never follows links outside th
   await assert.rejects(createPages(credentials, '23', cards, send, async () => true), /Circular/);
   assert.equal(calls.length, 2);
 });
+
+test('A Confluence database link imports entries in order with field and option names', async () => {
+  const api = await load();
+  const clean = cleanApiImportCredentials('confluence', { ...credentials,
+    url: origin + '/wiki/spaces/~abc/database/65914?atl_f=PAGETREE' });
+  const request = async url => {
+    assert.ok(url.startsWith(origin + '/wiki/api/v2/databases/65914'));
+    if (url.endsWith('65914')) return { id: '65914', title: 'Contacts' };
+    if (url.includes('/fields?')) return { data: { results: [
+      { id: 'n', type: 'text', name: 'Name' }, { id: 'r', name: 'Rooli', type: 'text' },
+      { id: 'i', name: 'Toimiala', type: 'select', settings: { options: [{ id: 'o', label: 'Teknologia' }] } },
+    ] } };
+    const next = url.includes('cursor=next');
+    return { data: { results: [{ id: next ? 'row-b' : 'row-a', databaseId: '65914',
+      values: { n: { plain: next ? 'B' : 'A' }, r: { plain: 'CEO' }, i: { value: [{ id: 'o' }] } } }],
+    meta: { hasMore: !next, cursor: 'next' } } };
+  };
+  const [choice] = await api.list(clean, request);
+  assert.deepEqual(choice, { id: 'database-65914', name: 'Contacts' });
+  assert.equal(plannedApiImportSource('confluence', clean.url, choice.id).projectKey, choice.id);
+  const raw = await api.fetch(clean, choice.id, request);
+  const { parseConfluenceApi } = await import('../models/lib/confluenceApiFormat.js');
+  const { tasks } = parseConfluenceApi(raw);
+  assert.deepEqual(tasks.map(t => t.title), ['A', 'B']);
+  assert.deepEqual(tasks[0].tags, ['Teknologia']);
+  assert.match(tasks[0].description, /Rooli.*CEO/);
+  await assert.rejects(api.fetch(clean, '23', request), /linked/);
+  raw.results[0].databaseId = '23';
+  assert.throws(() => parseConfluenceApi(raw), /one Confluence database/);
+});

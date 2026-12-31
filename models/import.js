@@ -654,7 +654,7 @@ Meteor.methods({
             linkedImportSource = plannedApiImportSource(importSource, base, data.apiImportProject);
           }
           if (Meteor.isServer && importSource === 'confluence' && data.apiImportProject &&
-              data.apiImportProject === board.space?.id && data.apiImportUrl) {
+              data.apiImportProject === (board.database ? `database-${board.database.id}` : board.space?.id) && data.apiImportUrl) {
             const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
             linkedImportSource = plannedApiImportSource(importSource, data.apiImportUrl, data.apiImportProject);
           }

@@ -21,9 +21,50 @@ function pageText(value) {
   return parts.join('').trim();
 }
 
+function fieldText(cell, field) {
+  if (cell == null) return '';
+  if (typeof cell !== 'object') return String(cell);
+  if (Array.isArray(cell)) return cell.map(part => fieldText(part, field)).filter(Boolean).join(', ');
+  if (typeof cell.plain === 'string') return cell.plain;
+  if (Object.hasOwn(cell, 'value')) return fieldText(cell.value, field);
+  const options = field.settings?.options;
+  const option = Array.isArray(options) && options.find(o => o.id === cell.id);
+  return String(option?.name ?? option?.label ?? option?.value ?? cell.displayName ?? cell.name ??
+    cell.title ?? cell.url ?? cell.text ?? cell.id ?? cell.accountId ?? JSON.stringify(cell));
+}
+
+function databaseCards({ database, fields, results }) {
+  if (!validId(database.id) || typeof database.name !== 'string' || !Array.isArray(fields) ||
+      !fields.length || fields.some(f => !f?.id || typeof f.name !== 'string')) {
+    throw new Error('Invalid Confluence database fields.');
+  }
+  const titleField = fields.find(f => f.type === 'text') || fields[0];
+  const seen = new Set();
+  const tasks = results.map(row => {
+    if (row?.databaseId !== database.id || typeof row.id !== 'string' || !row.id ||
+        seen.has(row.id) || !row.values || typeof row.values !== 'object') {
+      throw new Error('Expected unique entries from one Confluence database.');
+    }
+    seen.add(row.id);
+    const value = field => fieldText(row.values[field.id], field).trim();
+    const title = value(titleField) || row.id;
+    const description = fields.filter(f => f !== titleField).map(f => {
+      const text = value(f);
+      return text && '**' + f.name + '** — ' + text;
+    }).filter(Boolean).join('\n\n');
+    const tags = fields.filter(f => f.type === 'select').flatMap(f =>
+      [row.values[f.id]?.value].flat().map(option => fieldText(option, f)).filter(Boolean));
+    return { ref: row.id, externalId: row.id, title, description, tags,
+      column_name: 'Confluence', swimlane_name: 'Default' };
+  });
+  return { board: { name: database.name }, columns: [{ title: 'Confluence' }],
+    swimlanes: [{ name: 'Default' }], tasks, warnings: [], unsupported: [] };
+}
+
 // Accept both a saved REST v2 pages response and a complete space from the client.
 export function parseConfluenceApi(doc) {
   if (!Array.isArray(doc?.results) || doc.results.length > 10000) throw new Error('Invalid Confluence pages.');
+  if (doc.database) return databaseCards(doc);
   if (doc.space && (typeof doc.space.name !== 'string' || !validId(doc.space.id))) throw new Error('Invalid Confluence space.');
   const name = doc.space?.name || 'Confluence';
   const spaceId = doc.space?.id || doc.results[0]?.spaceId;

@@ -147,7 +147,7 @@ function normalizeSyncSource(source) {
   }
   if (source.type === 'confluence') {
     const { confluenceOrigin, validId } = require('./confluenceCloud');
-    if (!validId(projectKey)) throw new Error('Choose a Confluence space by ID.');
+    if (!validId(projectKey.replace(/^database-/, ''))) throw new Error('Choose a Confluence space or database by ID.');
     url = confluenceOrigin(url);
   }
   let parsed;

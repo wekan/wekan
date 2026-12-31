@@ -328,7 +328,7 @@ Meteor.methods({
     check(credentials, Match.Any);
     const { clean } = await prepareScopedApiExport(this.userId, 'confluence', boardId, scope, credentials);
     try {
-      return apiProjectChoices(await confluence.list(clean, apiImportRequest));
+      return apiProjectChoices(await confluence.list({ ...clean, url: new URL(clean.url).origin }, apiImportRequest));
     } catch (error) {
       throw failure(error);
     }

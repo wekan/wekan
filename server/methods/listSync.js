@@ -250,7 +250,7 @@ async function scopedSettingsLists(userId, type, id) {
 }
 
 const boardSyncTargetPatterns = {
-  confluence: /^[1-9]\d{0,19}$/,
+  confluence: /^(?:database-)?[1-9]\d{0,19}$/,
   tasksorgcaldav: /^calendar$/,
   mslistsapi: msListsSyncTargetPattern,
   github: /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}(?:\/(?:none|[1-9]\d{0,15}))?$/i,

@@ -1,4 +1,4 @@
-import { confluenceOrigin, validId } from '../confluenceCloud.js';
+import { confluenceOrigin, validId, databaseId } from '../confluenceCloud.js';
 
 export const MAX_EXPORT_CARDS = 100;
 const MAX_PAGES = 10000;
@@ -13,7 +13,7 @@ function connection(credentials) {
   };
 }
 
-async function collection({ api, headers }, path, request) {
+async function collection({ api, headers }, path, request, acceptsId = validId) {
   const rows = [];
   const ids = new Set();
   const cursors = new Set();
@@ -28,15 +28,15 @@ async function collection({ api, headers }, path, request) {
       throw new Error('Confluence collection is too large.');
     }
     for (const row of data.results) {
-      if (!validId(row?.id) || ids.has(row.id)) throw new Error('Invalid or repeated Confluence ID.');
+      if (!acceptsId(row?.id) || ids.has(row.id)) throw new Error('Invalid or repeated Confluence ID.');
       ids.add(row.id);
       rows.push(row);
     }
     const next = data._links?.next || /<([^>]+)>\s*;\s*rel="?next"?/i.exec(link || '')?.[1];
-    if (!next) return rows;
+    if (!next && !data.meta?.hasMore) return rows;
     // Keep the original route and options, even if a Link names another host.
-    const cursor = new URL(next, url).searchParams.get('cursor');
-    if (!cursor || cursor.length > 4096 || cursors.has(cursor) || cursors.size >= 500) {
+    const cursor = next ? new URL(next, url).searchParams.get('cursor') : data.meta?.cursor;
+    if (typeof cursor !== 'string' || !cursor || cursor.length > 4096 || cursors.has(cursor) || cursors.size >= 500) {
       throw new Error('Invalid Confluence pagination.');
     }
     cursors.add(cursor);
@@ -44,12 +44,35 @@ async function collection({ api, headers }, path, request) {
   }
 }
 
+async function databaseInfo(site, id, request) {
+  const db = await request(site.api + '/databases/' + id, { method: 'GET', headers: site.headers });
+  if (db?.id !== id || !db.title) throw new Error('Invalid Confluence database.');
+  return { id, name: db.title };
+}
+
 export async function list(credentials, request) {
+  const id = databaseId(credentials.url);
+  if (id) {
+    const db = await databaseInfo(connection(credentials), id, request);
+    return [{ id: 'database-' + id, name: db.name }];
+  }
   const spaces = await collection(connection(credentials), '/spaces?status=current', request);
   return spaces.map(({ id, name, key }) => ({ id, name: name || key || id }));
 }
 
 export async function fetch(credentials, id, request) {
+  const dbId = /^database-([1-9]\d{0,19})$/.exec(id)?.[1];
+  const linked = databaseId(credentials.url);
+  if (linked && linked !== dbId) throw new Error('Choose the linked Confluence database.');
+  if (dbId) {
+    const site = connection(credentials);
+    const database = await databaseInfo(site, dbId, request);
+    const path = '/databases/' + dbId;
+    const opaqueId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value);
+    const fields = await collection(site, path + '/fields', request, opaqueId);
+    const results = await collection(site, path + '/entries', request, opaqueId);
+    return { database, fields, results };
+  }
   if (!validId(id)) throw new Error('Choose a Confluence space.');
   const site = connection(credentials);
   const space = await request(site.api + '/spaces/' + id, { method: 'GET', headers: site.headers });

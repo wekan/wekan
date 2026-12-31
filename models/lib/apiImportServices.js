@@ -235,7 +235,9 @@ function cleanApiImportCredentials(key, input) {
   }
   if (clean.url !== undefined) {
     if (key === 'confluence') {
-      clean.url = require('./confluenceCloud').confluenceOrigin(clean.url);
+      const { confluenceOrigin, databaseId } = require('./confluenceCloud');
+      const id = databaseId(clean.url);
+      clean.url = confluenceOrigin(clean.url) + (id ? '/wiki/database/' + id : '');
       return clean;
     }
     let parsed;

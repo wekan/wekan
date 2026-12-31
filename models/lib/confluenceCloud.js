@@ -12,4 +12,8 @@ function confluenceOrigin(value) {
 
 const validId = id => typeof id === 'string' && /^[1-9]\d{0,19}$/.test(id);
 
-module.exports = { confluenceOrigin, validId };
+function databaseId(url) {
+  return new URL(url).pathname.match(/^\/wiki\/(?:spaces\/[^/]+\/)?database\/([1-9]\d{0,19})\/?$/)?.[1];
+}
+
+module.exports = { confluenceOrigin, validId, databaseId };
