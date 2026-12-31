@@ -166,6 +166,8 @@ template(name="importTextarea")
         else if importAccept
           p.import-file-row
             label(for='import-file') {{_ 'import-file-label'}}
+            if isFreeform
+              span.quiet.import-file-hint Apple Freeform (.pdf) → {{_ 'whiteboard-open'}}
             if isConfluenceFile
               span.quiet.import-file-hint Confluence Whiteboard (.pdf) → {{_ 'cardDrawingPopup-title'}} → {{_ 'whiteboard-open'}}
             if isTrelloImport

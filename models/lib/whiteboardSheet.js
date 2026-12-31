@@ -26,7 +26,11 @@ function editSheet(drawing, action) {
       piece.hidden = true;
     } else if (action.type === 'restore') {
       if (piece.manual) pieces.splice(action.index, 1);
-      else Object.assign(piece, { x: piece.sx, y: piece.sy, text: '', hidden: false });
+      else {
+        Object.assign(piece, { x: piece.sx, y: piece.sy });
+        delete piece.hidden;
+        delete piece.text;
+      }
     } else return null;
   }
   return pieces;
@@ -42,23 +46,39 @@ function sheetSvg(sheet, width, height) {
   for (const p of sheet.pieces.slice(0, 300)) {
     if (!p || ![p.x, p.y, p.sx, p.sy, p.w, p.h].every(n => Number.isInteger(n) && n >= 0 && n <= 4000) ||
         !p.w || !p.h || typeof p.color !== 'string' || !/^#[a-f0-9]{6}$/i.test(p.color)) continue;
-    if (!p.hidden && !p.text && p.x === p.sx && p.y === p.sy) continue;
+    if (!p.hidden && p.text === undefined && p.x === p.sx && p.y === p.sy) continue;
     const size = 'width="' + p.w + '" height="' + p.h + '"';
-    masks.push('<rect x="' + p.sx + '" y="' + p.sy + '" ' + size + ' fill="white"/>');
+    let clip = '';
+    if (Array.isArray(p.spans)) {
+      const runs = p.spans.slice(0, 1000).filter(row => Array.isArray(row) && row.length === 3 &&
+        row.every(n => Number.isInteger(n) && n >= 0 && n <= 4000));
+      const path = runs.map(([y, x, w]) => 'M' + x + ' ' + y + 'h' + w + 'v4h-' + w + 'z').join('');
+      const id = 'wb-clip-' + masks.length;
+      masks.push('<clipPath id="' + id + '"><path d="' + path + '"/></clipPath>');
+      clip = ' clip-path="url(#' + id + ')"';
+    }
+    masks.push('<g transform="translate(' + p.sx + ' ' + p.sy + ')"' + clip + '><rect ' + size + ' fill="white"/></g>');
     if (p.hidden) continue;
     let content;
-    if (typeof p.text === 'string' && p.text) {
+    if (typeof p.text === 'string') {
       const text = p.text.slice(0, 240);
-      const cols = Math.max(4, Math.ceil(Math.sqrt(text.length * 2 * p.w / p.h)));
+      const cols = Math.max(10, Math.ceil(Math.sqrt(text.length * 2 * p.w / p.h)));
       const lines = [];
-      for (let i = 0; i < text.length; i += cols) lines.push(text.slice(i, i + cols));
-      const font = Math.min(p.h / (lines.length + 1), p.w / cols * 1.4);
+      let rest = text;
+      while (rest) {
+        const space = rest.length > cols ? rest.lastIndexOf(' ', cols) : -1;
+        const end = space > 0 ? space : cols;
+        lines.push(rest.slice(0, end));
+        rest = rest.slice(end).trimStart();
+      }
+      const longest = Math.max(1, ...lines.map(line => line.length));
+      const font = Math.min(p.h / (lines.length + 1), p.w / longest * 1.35);
       content = '<rect ' + size + ' fill="' + p.color + '"/>' + lines.map((line, i) =>
         '<text text-anchor="middle" font-family="sans-serif" font-size="' + font + '" x="' + p.w / 2 +
         '" y="' + (p.h / 2 + font * (i - lines.length / 2 + 0.84)) + '">' +
         line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</text>').join('');
     } else content = '<use href="#wb-original" x="-' + p.sx + '" y="-' + p.sy + '"/>';
-    objects.push('<svg overflow="hidden" x="' + p.x + '" y="' + p.y + '" ' + size + '>' + content + '</svg>');
+    objects.push('<svg overflow="hidden" x="' + p.x + '" y="' + p.y + '" ' + size + '><g' + (typeof p.text === 'string' ? '' : clip) + '>' + content + '</g></svg>');
   }
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '">' +
     '<image id="wb-original" width="' + width + '" height="' + height + '" href="data:image/jpeg;base64,' +

@@ -525,7 +525,7 @@ Template.import.onCreated(function () {
           results.push({ name, boardId, ok: true, error: '' });
           continue;
         }
-        if (source === 'taiga' || source === 'confluence') {
+        if (source === 'taiga' || source === 'confluence' || source === 'applefreeform') {
           const upload = await postImportUpload(source, new File([bytes], name.split('/').pop()));
           const fields = selectedFields();
           const boardId = await Meteor.callAsync('importBoard', {}, {
@@ -940,6 +940,7 @@ Template.importTextarea.helpers({
   hackerNewsUrl() {
     return Session.get('importSource') === 'hackernews' && Template.instance().method.get() === 'api';
   },
+  isFreeform() { return Template.instance().selectedSource() === 'applefreeform'; },
   isConfluenceFile() { return Template.instance().selectedSource() === 'confluence' && Template.instance().method.get() === 'file'; },
   isHackerNews() { return Session.get('importSource') === 'hackernews'; },
   isJiraImport() { return Session.get('importSource') === 'jira'; },

@@ -96,3 +96,17 @@ test('a line from somebody who may not edit the card is refused (negative)', asy
   expect(await ask()).toBe('ok');
   expect(db.findOne('cards', { _id: alpha._id }).drawings[0].strokes).toHaveLength(1);
 });
+
+test('whiteboard region edits check board permissions and reject stale edits', async ({ boardPage, board }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  db.updateOne('cards', { _id: card._id }, { $set: { drawings: [{ _id: 'sheet1', width: 800, height: 500,
+    strokes: [], sheet: { revision: 0, pieces: [] } }] } });
+  const cut = () => boardPage.evaluate(id => Meteor.callAsync('cards.whiteboardEditSheet', id, 'sheet1', 0,
+    { type: 'cut', x: 10, y: 30, w: 60, h: 40 }).then(() => 'ok', e => e.error), card._id);
+  db.updateOne('boards', { _id: board.boardId }, { $set: { allowsWhiteboardOnCard: false } });
+  expect(await cut()).toBe('not-authorized');
+  db.updateOne('boards', { _id: board.boardId }, { $unset: { allowsWhiteboardOnCard: 1 } });
+  expect(await cut()).toBe('ok');
+  expect(await cut()).toBe('invalid');
+  expect(db.findOne('cards', { _id: card._id }).drawings[0].sheet.pieces).toHaveLength(1);
+});

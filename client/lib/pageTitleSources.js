@@ -37,6 +37,7 @@ const IMPORT_SOURCE_NAMES = {
   excel: 'Excel',
   jira: 'Jira',
   confluence: 'Confluence',
+  applefreeform: 'Apple Freeform',
   hackernews: 'Hacker News',
   kanboard: 'Kanboard',
   deck: 'NextCloud Deck',

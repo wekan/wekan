@@ -132,7 +132,8 @@ Template.cardWhiteboard.helpers({
   },
   selectedPiece() {
     const tpl = Template.instance();
-    return tpl.editing.get() && drawingOf(tpl).drawing?.sheet?.pieces?.[tpl.selected.get()];
+    const piece = tpl.editing.get() && drawingOf(tpl).drawing?.sheet?.pieces?.[tpl.selected.get()];
+    return piece && { ...piece, text: piece.text ?? piece.originalText ?? '' };
   },
   sheetPieces() {
     const tpl = Template.instance();
@@ -212,20 +213,28 @@ Template.cardWhiteboard.events({
     if (sheet && tpl.editing.get()) {
       const index = event.target.hasAttribute('data-index') ? Number(event.target.getAttribute('data-index')) : null;
       tpl.selected.set(index);
+      // Selecting a region can wrap the toolbar and resize the viewport.
+      // Keep the pointer's initial scale for the entire drag.
+      const inverse = event.currentTarget.getScreenCTM().inverse();
+      const e = event.originalEvent || event;
       const [x, y] = pointFrom(tpl, event).map(Math.round);
-      tpl.drag = { x, y, index, piece: sheet.pieces[index], revision: sheet.revision };
+      tpl.drag = { x, y, index, piece: sheet.pieces[index], revision: sheet.revision,
+        startX: e.clientX, startY: e.clientY, inverse };
       return;
     }
     tpl.current.set({ _id: Random.id(), color: tpl.color.get(), width: tpl.width.get(), points: [pointFrom(tpl, event)] });
   },
   'pointermove .js-whiteboard-surface.can-draw'(event, tpl) {
     if (tpl.drag) {
-      const { x, y, piece } = tpl.drag;
+      const { x, y, piece, startX, startY, inverse } = tpl.drag;
+      const e = event.originalEvent || event;
+      const dx = Math.round((e.clientX - startX) * inverse.a);
+      const dy = Math.round((e.clientY - startY) * inverse.d);
       const [a, b] = pointFrom(tpl, event).map(Math.round);
       const { width, height } = size(drawingOf(tpl).drawing);
       tpl.dragBox.set(piece ? {
-        x: Math.max(0, Math.min(width - piece.w, piece.x + a - x)),
-        y: Math.max(0, Math.min(height - piece.h, piece.y + b - y)),
+        x: Math.max(0, Math.min(width - piece.w, piece.x + dx)),
+        y: Math.max(0, Math.min(height - piece.h, piece.y + dy)),
         w: piece.w, h: piece.h,
       } : { x: Math.min(x, a), y: Math.min(y, b), w: Math.abs(x - a), h: Math.abs(y - b) });
       return;

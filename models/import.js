@@ -152,9 +152,11 @@ Meteor.methods({
           setting: (await Settings.findOneAsync({}, { fields: { importMaxMegabytes: 1 } })) || {},
           spec: require('/models/lib/importSources').importSource(importSource),
         });
-        if (board === WHITEBOARD_PDF && importSource === 'confluence') {
+        if (board === WHITEBOARD_PDF) {
           if (data.previewPeople === true) return [];
-          whiteboard = await require('/server/lib/confluenceWhiteboard').readWhiteboard(uploadedFile);
+          whiteboard = importSource === 'applefreeform'
+            ? await require('/server/lib/appleFreeform').readFreeform(uploadedFile)
+            : await require('/server/lib/confluenceWhiteboard').readWhiteboard(uploadedFile);
           board = { results: [] };
         }
       } catch (error) {
@@ -628,12 +630,14 @@ Meteor.methods({
         importedBoard = sanitizeImported(importedBoard, 'planner', this);
         creator = new KanboardCreator(data, 'planner');
         break;
+      case 'applefreeform':
       case 'confluence':
         if (whiteboard) {
-          const title = 'Confluence Whiteboard';
-          importedBoard = { board: { name: title }, columns: [{ title: 'Confluence' }],
+          const product = importSource === 'applefreeform' ? 'Apple Freeform' : 'Confluence';
+          const title = product === 'Confluence' ? 'Confluence Whiteboard' : product;
+          importedBoard = { board: { name: title }, columns: [{ title: product }],
             swimlanes: [{ name: 'Default' }], warnings: [], unsupported: [],
-            tasks: [{ title, column_name: 'Confluence', swimlane_name: 'Default' }] };
+            tasks: [{ title, column_name: product, swimlane_name: 'Default' }] };
           creator = new KanboardCreator(data, importSource);
           creator.whiteboard = whiteboard;
           break;

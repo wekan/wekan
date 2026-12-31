@@ -40,3 +40,36 @@ test('edits are bounded, reversible and text cannot inject SVG', () => {
   const cut = edit({ type: 'cut', x: 15, y: 20, w: 10, h: 10 });
   assert.deepEqual(editSheet({ ...drawing, sheet: { pieces: cut } }, { type: 'restore', index: 1 }), [piece]);
 });
+
+test('Freeform keeps a note label and separate table cells editable', () => {
+  const { regions } = require('../server/lib/appleFreeform');
+  const data = Buffer.alloc(100 * 100 * 3, 255);
+  for (let y = 10; y < 40; y++) {
+    for (let x = 10; x < 40; x++) data[(y * 100 + x) * 3 + 2] = 90;
+  }
+  const labels = [
+    { x: 70, y: 100, w: 60, h: 12, text: 'Note' },
+    { x: 210, y: 100, w: 30, h: 12, text: '12' },
+    { x: 280, y: 100, w: 30, h: 12, text: '45' },
+  ];
+  const pieces = regions(data, 100, 100, labels);
+  assert.deepEqual(pieces.map(p => p.originalText), ['Note', '12', '45']);
+  assert.equal(pieces[0].color, '#ffff5a');
+  const board = { width: 400, height: 400, sheet: { ...drawing.sheet, pieces } };
+  board.sheet.pieces = editSheet(board, { type: 'text', index: 0, text: 'Changed' });
+  assert.equal(board.sheet.pieces[0].text, 'Changed');
+  assert.deepEqual(editSheet(board, { type: 'restore', index: 0 }), pieces);
+});
+
+test('Freeform rejects malformed uploads before starting the renderer', async () => {
+  const { uploadedImportValue } = require('../server/lib/importUploadSource');
+  const { receiveUpload, removeUpload } = require('../server/lib/importUpload');
+  const input = require('node:stream').Readable.from([Buffer.from('not a PDF')]);
+  input.headers = {};
+  const { uploadId } = await receiveUpload(input, { userId: 'owner', source: 'applefreeform',
+    dir: process.env.TMPDIR, room: async () => Infinity });
+  try {
+    await assert.rejects(uploadedImportValue(uploadId, 'someone', 'applefreeform'), /choose it again/);
+    await assert.rejects(uploadedImportValue(uploadId, 'owner', 'applefreeform'), /Freeform PDF/);
+  } finally { await removeUpload(uploadId); }
+});

@@ -42,11 +42,13 @@ test('Confluence PDF opens as an editable whiteboard', async ({ loggedInPage: pa
     await expect(wb.locator('#wb-original')).toBeVisible();
     const note = wb.locator('.sheet-piece').first();
     const box = await note.boundingBox();
+    const start = Number(await note.getAttribute('x'));
+    const delta = await note.evaluate(el => Math.round(40 / el.getScreenCTM().a));
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2, { steps: 4 });
     await page.mouse.up();
-    await expect.poll(async () => Math.round((await note.boundingBox()).x - box.x)).toBe(40);
+    await expect(note).toHaveAttribute('x', String(start + delta));
     await wb.locator('.js-sheet-text').fill('Edited');
     await wb.locator('.js-sheet-write').click();
     await expect(wb.locator('svg text').first()).toBeVisible();
@@ -72,7 +74,7 @@ test('Confluence PDF opens as an editable whiteboard', async ({ loggedInPage: pa
     await wb.locator('.js-sheet-delete').click();
     await expect(wb.locator('.js-sheet-text')).toHaveCount(0);
     await wb.locator('.js-sheet-restore').click();
-    await expect.poll(async () => Math.round((await note.boundingBox()).x - box.x)).toBe(0);
+    await expect(note).toHaveAttribute('x', String(start));
     await wb.locator('.js-sheet-plus').click();
     await expect(wb.locator('.js-whiteboard-surface')).toHaveAttribute('style', /200%/);
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
