@@ -12,6 +12,7 @@ async function asOwner(job, run) {
 }
 
 const queue = restartQueue(rows, {
+  storage: (job, control) => require('/server/attachmentBulkMove').resumeStorage(job, control),
   rss: (job, control) => asOwner(job, () => require('/server/rssFeeds').runFeed(job, control)),
   lane: (job, control) => asOwner(job, () => require('./resumeMove').moveLane(job, control)),
   list: (job, control) => asOwner(job, () => require('./resumeMove').moveList(job, control)),
@@ -20,6 +21,7 @@ const queue = restartQueue(rows, {
 }, Meteor);
 
 export const startOperation = queue.start;
+export const storagePending = () => rows.findOne({ _id: 'storage:bulk' }, { projection: { _id: 1 } });
 export async function movingLanes(boardId) {
   return rows.distinct('payload.laneId', { kind: 'lane', 'payload.source': boardId });
 }
@@ -27,7 +29,7 @@ export async function movingLanes(boardId) {
 Meteor.startup(async () => {
   const scan = () => queue.recover().catch(() => console.warn('[restart] recovery scan failed'));
   Meteor.setInterval(scan, 30000);
-  await scan();
+  Meteor.defer(scan);
   await rows.createIndex({ kind: 1, until: 1 }).catch(() => console.warn('[restart] index unavailable'));
 });
 

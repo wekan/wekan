@@ -38,9 +38,13 @@ function restartQueue(rows, handlers, timers, now = Date.now) {
       timers.clearInterval(timer);
     }
   }
-  async function start(kind, key, payload, userId) {
+  async function start(kind, key, payload, userId, background = false) {
     const job = { _id: kind + ':' + key, kind, payload, userId, worker: randomUUID(), until: expiry() };
     await rows.insertOne(job);
+    if (background) {
+      timers.defer(() => execute(job).catch(() => console.warn('[restart] could not finish', kind)));
+      return;
+    }
     return execute(job);
   }
   async function recover() {

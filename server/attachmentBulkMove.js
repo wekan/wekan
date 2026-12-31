@@ -22,6 +22,8 @@
  * Progress is persisted in the `attachmentBulkMoveStatus` collection (_id 'bulk').
  */
 
+import { startOperation, storagePending } from './lib/restartOperations';
+import { Random } from 'meteor/random';
 import { Meteor } from 'meteor/meteor';
 import { check } from 'meteor/check';
 import { MongoInternals } from 'meteor/mongo';
@@ -53,13 +55,6 @@ const ALLOWED_SOURCES = ['all', STORAGE_NAME_COLLECTIONFS, STORAGE_NAME_FILESYST
 const ALLOWED_DESTINATIONS = [STORAGE_NAME_COLLECTIONFS, STORAGE_NAME_FILESYSTEM, 'gridfs', ...CLOUD_STORAGE_NAMES];
 const ALLOWED_SCOPES = ['attachments', 'avatars', 'both'];
 
-// In-memory control flags for the currently running job (one per server process).
-const controller = {
-  running: false,
-  paused: false,
-  cancelled: false,
-};
-
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
@@ -79,25 +74,13 @@ async function setStatus(fields) {
   );
 }
 
-// If the server restarted (e.g. crashed) while a bulk move was running, the
-// persisted status is left as `running` forever and the admin UI stays stuck on
-// the last processed file (e.g. "File 1 / 4"). The in-memory controller always
-// starts fresh, so reconcile a stale running status on startup by marking it
-// interrupted, freeing the UI and allowing a new move to be started.
+// Only pre-queue versions have a running status without a durable job.
 Meteor.startup(async () => {
-  try {
-    const status = await AttachmentBulkMoveStatus.findOneAsync({ _id: STATUS_ID });
-    if (status && status.running) {
-      await setStatus({
-        running: false,
-        paused: false,
-        cancelled: false,
-        interrupted: true,
-        finishedAt: new Date(),
-      });
-    }
-  } catch (error) {
-    console.error('[attachmentBulkMove] Failed to reconcile stale status on startup:', error);
+  if (!await storagePending()) {
+    await AttachmentBulkMoveStatus.updateAsync(
+      { _id: STATUS_ID, running: true },
+      { $set: { running: false, paused: false, interrupted: true, updatedAt: new Date() } },
+    );
   }
 });
 
@@ -203,7 +186,7 @@ async function buildItems(cfg, source, settings) {
 // shape the app produces on upload. Returns the new _id.
 async function createMeteorFilesDocFromStream(cfg, info) {
   const { ObjectId } = MongoInternals.NpmModule;
-  const newId = new ObjectId().toString();
+  const newId = info.reservedId || new ObjectId().toString();
   const name = info.name || newId;
   const dot = name.lastIndexOf('.');
   // FloppyBleed / BackupFileBleed shape: the stored name is user-supplied (a
@@ -304,7 +287,7 @@ async function remapReferences(cfg, oldId, newId) {
 }
 
 // Move a single item to the destination backend.
-async function moveItem(item, dest) {
+async function moveItem(item, dest, reservedId) {
   const cfg = item.cfg;
 
   // Source is legacy CollectionFS.
@@ -312,7 +295,10 @@ async function moveItem(item, dest) {
     if (dest === STORAGE_NAME_COLLECTIONFS) {
       return; // already there
     }
-    const newId = await createMeteorFilesDocFromStream(cfg, {
+    const completed = await cfg.Collection.collection.findOneAsync({ _id: reservedId });
+    if (completed && completed.meta?.migratedFromId !== item.sourceId) throw new Error('conflicting migration target');
+    const newId = completed ? reservedId : await createMeteorFilesDocFromStream(cfg, {
+      reservedId,
       stream: openCollectionFsStream(item),
       name: item.name,
       type: item.type,
@@ -324,7 +310,7 @@ async function moveItem(item, dest) {
     });
     if (dest !== STORAGE_NAME_FILESYSTEM) {
       const newDoc = await cfg.Collection.collection.findOneAsync({ _id: newId });
-      if (newDoc) {
+      if (newDoc && resolveDocStorage(cfg, newDoc) !== dest) {
         await moveToStorage(newDoc, dest, cfg.factory);
       }
     }
@@ -340,7 +326,9 @@ async function moveItem(item, dest) {
   // entry, then remove the Meteor-Files document and its binary.
   if (dest === STORAGE_NAME_COLLECTIONFS) {
     const strategy = cfg.factory.getFileStrategy(doc, 'original');
-    const written = await writeCollectionFsRecord(cfg.coll, {
+    const record = await getDb().collection('cfs.' + cfg.coll + '.filerecord').findOne({ _id: reservedId });
+    const written = record ? { sourceId: reservedId } : await writeCollectionFsRecord(cfg.coll, {
+      reservedId,
       name: doc.name,
       type: doc.type,
       size: doc.size,
@@ -365,33 +353,74 @@ async function moveItem(item, dest) {
   await moveToStorage(doc, dest, cfg.factory);
 }
 
-async function runMigration(items, dest, source, scope) {
+function storageKey(item) {
+  return [item.cfg.coll, item.backend, item.sourceId || item.doc._id].join(':');
+}
+
+export async function resumeStorage(job, control) {
+  const { ids, dest, source, scope } = job.payload;
+  try {
+    const user = await requireAdmin(job.userId);
+    if (user.loginDisabled) throw new Meteor.Error('not-authorized');
+    const settings = await AttachmentStorageSettings.findOneAsync({});
+    if (!storageWritable(settings, dest)) throw new Meteor.Error('invalid-storage');
+    // Re-read the current storage locations, keeping the original selection
+    // and order. Files uploaded during the outage are outside this command.
+    const remaining = new Map();
+    for (const cfg of collectionConfigs(scope)) {
+      for (const item of await buildItems(cfg, source, settings)) {
+        if (item.currentStorage !== dest) remaining.set(storageKey(item), item);
+      }
+    }
+    control.check();
+    const previous = await AttachmentBulkMoveStatus.findOneAsync(STATUS_ID);
+    if (previous?.runId !== job.payload.runId) {
+      await setStatus({ runId: job.payload.runId, running: true, paused: false, cancelled: false, interrupted: false,
+        total: ids.length, done: 0, current: 0, name: '', size: 0, source, dest, scope,
+        startedAt: new Date(), finishedAt: null });
+    }
+    await runMigration(ids.map(id => remaining.get(id)), dest, source, scope, job, control);
+  } catch (error) {
+    control.check();
+    await setStatus({ running: false, paused: false, interrupted: true, finishedAt: new Date() });
+    throw error;
+  }
+}
+
+async function runMigration(items, dest, source, scope, job, control) {
   const total = items.length;
   // Counted so the summary can say how many of the total actually moved, and
   // how many had nothing to move (#6596).
-  let skipped = 0;
-  let failed = 0;
+  let cancelled = false;
+  let skipped = job.progress?.skipped || 0;
+  let failed = job.progress?.failed || 0;
   try {
-    for (let i = 0; i < total; i++) {
-      if (controller.cancelled) break;
-      while (controller.paused && !controller.cancelled) {
-        await sleep(200);
+    for (let i = job.progress?.index || 0; i < total; i++) {
+      control.check();
+      let status = await AttachmentBulkMoveStatus.findOneAsync(STATUS_ID);
+      while (status?.paused && !status.cancelled) {
+        await sleep(1000);
+        control.check();
+        status = await AttachmentBulkMoveStatus.findOneAsync(STATUS_ID);
       }
-      if (controller.cancelled) break;
-
+      cancelled = !!status?.cancelled;
+      if (cancelled) break;
       const item = items[i];
+      if (!item) continue;
+      const reservedId = job.progress?.index === i ? job.progress.reservedId :
+        (item.backend === STORAGE_NAME_COLLECTIONFS ? new MongoInternals.NpmModule.ObjectId().toString() : Random.id());
+      await control.checkpoint({ index: i, reservedId, skipped, failed });
       const name = item.name || item.sourceId || (item.doc && item.doc._id) || '';
       await setStatus({
         done: i,
         current: i + 1,
         name,
         size: item.size || 0,
-        paused: false,
       });
 
       // Defensive: one bad file must only skip itself, never abort the job.
       try {
-        await moveItem(item, dest);
+        await moveItem(item, dest, reservedId);
       } catch (error) {
         // #6596: a record whose binary is not in the bucket is not a failure of
         // the move - there is nothing to move. It is worth ONE clear line
@@ -407,10 +436,6 @@ async function runMigration(items, dest, source, scope) {
       }
     }
   } finally {
-    const cancelled = controller.cancelled;
-    controller.running = false;
-    controller.paused = false;
-    controller.cancelled = false;
     const finishedAt = new Date();
     const finalStatus = {
       running: false,
@@ -433,6 +458,7 @@ async function runMigration(items, dest, source, scope) {
     if (!cancelled) {
       finalStatus.done = total;
     }
+    control.check();
     await setStatus(finalStatus);
   }
 }
@@ -575,7 +601,7 @@ Meteor.methods({
   // is out of sync with where the binary actually lives.
   async repairAttachmentStorageLocations() {
     await requireAdmin(this.userId);
-    if (controller.running) {
+    if (await storagePending()) {
       throw new Meteor.Error(
         'bulk-move-already-running',
         'A bulk attachment move is running; try the repair again after it finishes',
@@ -602,7 +628,7 @@ Meteor.methods({
 
     await requireAdmin(this.userId);
 
-    if (controller.running) {
+    if (await storagePending()) {
       throw new Meteor.Error('bulk-move-already-running', 'A bulk attachment move is already running');
     }
 
@@ -651,67 +677,29 @@ Meteor.methods({
       return { total: 0 };
     }
 
-    controller.running = true;
-    controller.paused = false;
-    controller.cancelled = false;
-
-    await setStatus({
-      running: true,
-      paused: false,
-      total: items.length,
-      done: 0,
-      current: 0,
-      name: '',
-      size: 0,
-      source,
-      dest,
-      scope,
-      cancelled: false,
-      startedAt: new Date(),
-      finishedAt: null,
-    });
-
-    // Guard the deferred job: an unhandled rejection would crash the server
-    // (SyncedCron treats it as fatal).
-    Meteor.defer(() => {
-      Promise.resolve()
-        .then(() => runMigration(items, dest, source, scope))
-        .catch(async error => {
-          console.error('[attachmentMigration] Migration aborted:', error);
-          controller.running = false;
-          controller.paused = false;
-          controller.cancelled = false;
-          try {
-            await setStatus({ running: false, paused: false, finishedAt: new Date() });
-          } catch (statusError) {
-            console.error('[attachmentMigration] Failed to reset status after abort:', statusError);
-          }
-        });
-    });
-
+    const ids = items.map(storageKey);
+    await startOperation('storage', STATUS_ID, { ids, dest, source, scope, runId: Random.id() }, this.userId, true);
     return { total: items.length };
   },
 
   async pauseBulkAttachmentMove() {
     await requireAdmin(this.userId);
-    if (!controller.running) return false;
-    controller.paused = true;
+    if (!await storagePending()) return false;
     await setStatus({ paused: true });
     return true;
   },
 
   async resumeBulkAttachmentMove() {
     await requireAdmin(this.userId);
-    if (!controller.running) return false;
-    controller.paused = false;
+    if (!await storagePending()) return false;
     await setStatus({ paused: false });
     return true;
   },
 
   async cancelBulkAttachmentMove() {
     await requireAdmin(this.userId);
-    controller.cancelled = true;
-    controller.paused = false;
+    if (!await storagePending()) return false;
+    await setStatus({ cancelled: true, paused: false });
     return true;
   },
 });
@@ -725,13 +713,4 @@ Meteor.publish('attachmentBulkMoveStatus', async function () {
     return this.ready();
   }
   return AttachmentBulkMoveStatus.find({});
-});
-
-Meteor.startup(() => {
-  // A move job cannot survive a server restart (its in-memory controller is
-  // gone), so clear any stale "running" flag left over from a previous process.
-  AttachmentBulkMoveStatus.updateAsync(
-    { _id: STATUS_ID, running: true },
-    { $set: { running: false, paused: false, interrupted: true, updatedAt: new Date() } },
-  ).catch(() => {});
 });

@@ -73,3 +73,28 @@ test('cron heartbeat only retires stale records from another process', async () 
   assert.equal(writes[1][0].$or[0].leaseUntil.$lte, now);
   assert.equal(writes[1][0].finishedAt.$exists, false);
 });
+
+test('storage recovery uses the reserved file ID and skips completed and newly uploaded files', async () => {
+  const src = fs.readFileSync(require.resolve('../server/attachmentBulkMove'), 'utf8');
+  const moved = [];
+  const status = { runId: 'run', running: true };
+  const entry = id => ({ cfg: { coll: 'attachments' }, backend: 'meteorfiles', doc: { _id: id } });
+  const deps = {
+    requireAdmin: () => ({}), AttachmentStorageSettings: { findOneAsync: () => ({}) }, storageWritable: () => true,
+    collectionConfigs: () => [{}], buildItems: () => ['extra', 'unfinished', 'old'].map(entry),
+    AttachmentBulkMoveStatus: { findOneAsync: () => status }, STATUS_ID: 'bulk',
+    setStatus: props => Object.assign(status, props), moveItem: (item, dest, id) => moved.push([item.doc._id, dest, id]),
+  };
+  const fn = Function(...Object.keys(deps), src.slice(src.indexOf('function storageKey('), src.indexOf('// Repair file locations'))
+    .replace('export async', 'async') + '\nreturn resumeStorage;')(...Object.values(deps));
+  const job = {
+    payload: { ids: ['old', 'done', 'unfinished'].map(id => 'attachments:meteorfiles:' + id), runId: 'run', dest: 'gridfs' },
+    progress: { index: 2, reservedId: 'same' },
+  };
+  await fn(job, { check() {}, checkpoint() {} });
+  assert.deepEqual(moved, [['unfinished', 'gridfs', 'same']]);
+  assert.equal(status.running, false);
+  status.cancelled = true;
+  await fn(job, { check() {}, checkpoint() {} });
+  assert.equal(moved.length, 1);
+});

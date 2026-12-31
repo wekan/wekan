@@ -158,7 +158,7 @@ export async function writeCollectionFsRecord(coll, info, source) {
   const size = info.size || written;
 
   const now = info.uploadedAt || new Date();
-  const recordId = Random.id();
+  const recordId = info.reservedId || Random.id();
   const filerecord = {
     _id: recordId,
     original: {
