@@ -11,8 +11,8 @@ import { assertExportEnabled, refuseDisabledExport } from '/models/lib/importExp
 import { Random } from 'meteor/random';
 import { WebApp } from 'meteor/webapp';
 import { ZipArchive } from 'archiver';
-import { Readable } from 'node:stream';
-const { append } = require('/server/lib/fullBackup');
+import { randomBytes } from 'node:crypto';
+const { deadline, leaseMs, reportLock, recoverReport, runReport, finishReport } = require('/server/lib/problemReportJob');
 import { pipeline } from 'node:stream/promises';
 import { EVENT_STREAMS } from '/models/eventLog';
 import { pageInfo } from '/models/lib/tablePage';
@@ -47,64 +47,67 @@ async function admin(userId) {
   return user;
 }
 
-async function generate(job, steps) {
-  const { _id, startedAt } = job;
-  const archive = new ZipArchive({ zlib: { level: 6 } });
-  let failures = 0;
-  let phase = 'create-zip';
-  let firstFailure;
-  let remaining;
-  let storageError;
-  let writing;
+function stepsFor(job, actor, lock, completed, authorize) {
+  const { kind, confirmed } = job;
+  return reportSteps(getRawDb(), kind, confirmed, {
+    aliasKey: job.aliasKey, completed,
+    pause: () => pauseIfBusy(100), streams: [...EVENT_STREAMS, 'api'],
+    repair: (id, opts) => protectedRepair(getRawDb(), id, opts, bucket(), actor, authorize),
+    cpu: getCurrentCpu, memory: getCurrentMemory, disks: getCurrentDisks,
+    recovery: recoverySources(getRawDb(), 500),
+    overview: getProblemsOverview, history: latestHistoryIntegrityScan,
+    compliance: readComplianceChecks, files: reportFileStatusAudit,
+    instrumentation: instrumentationSnapshot, broken: runBrokenCardRepair, lists: restoreListSwimlanes,
+    saveScan: async scan => {
+      const saved = await DataHealth.rawCollection().updateOne(lock.selector,
+        { $set: { ...scan, error: null } });
+      if (!saved.matchedCount) throw new Error('lost-claim');
+    },
+  });
+}
+
+async function generate(id, claimedAt) {
+  const lock = reportLock(DataHealth.rawCollection(), id, claimedAt);
+  await lock.renew();
+  const jobs = reports();
+  const worker = Random.id();
+  const selector = { _id: id, state: 'running', kind: { $in: ['check', 'repair'] } };
+  const claimed = await jobs.updateOne(selector, { $set: { worker } });
+  // A crash between reserving the scan and inserting the report, or between
+  // publishing a finished ZIP and releasing the scan, leaves only the lock.
+  if (!claimed.matchedCount) {
+    const ended = await jobs.findOne({ _id: id, state: { $in: ['ready', 'failed'] } },
+      { projection: { cleanup: 1 } });
+    if (ended?.cleanup) return finishReport(jobs, bucket(), lock, id, ended.cleanup);
+    return lock.release();
+  }
+  const job = await jobs.findOne({ ...selector, worker });
+  if (!job) return;
+  const timer = Meteor.setInterval(() => lock.renew().catch(() => {}), leaseMs / 3);
   try {
-    const upload = bucket().openUploadStreamWithId(_id, job.filename);
-    writing = pipeline(archive, upload).catch(error => { storageError = error; });
-    const manifest = [];
-    for (const { name, run, stream } of steps) {
-      if (storageError) throw storageError;
-      phase = name;
-      const owner = await DataHealth.rawCollection().findOne({ _id: 'scan', runningSince: startedAt }, { projection: { _id: 1 } });
-      if (!owner) throw new Error('lost-claim');
-      if (name.startsWith('repair/')) await admin(job.adminId);
-      let result;
-      let failed = false;
-      function fail(error) {
-        result = { state: 'failed', phase, reason: failureReason(error) };
-        if (!firstFailure) firstFailure = { phase, reason: result.reason };
-        failures++;
-        failed = true;
-      }
-      if (stream) {
-        await append(archive, name + '.json', Readable.from(stream(fail)));
-      } else {
-        try {
-          result = await run();
-          if (name === 'after/data-health') {
-            remaining = result.checks.reduce((sum, check) => sum + check.count, 0);
-          }
-        } catch (error) { fail(error); }
-        archive.append(JSON.stringify(result, null, 2), { name: name + '.json' });
-      }
-      manifest.push({ name, failed, state: result?.state, skipped: result?.skipped,
-        reason: failed ? result.reason : undefined });
-      await reports().updateOne({ _id }, { $set: { done: manifest.length, failures } });
-    }
-    archive.append(JSON.stringify({ kind: job.kind, startedAt, finishedAt: new Date(),
-      confirmed: job.confirmed, failures, reports: manifest }, null, 2), { name: 'manifest.json' });
-    phase = 'save-zip';
-    await archive.finalize();
-    await writing;
-    if (storageError) throw storageError;
-    await reports().updateOne({ _id }, { $set: { state: 'ready', at: new Date(), remaining, ...firstFailure } });
-  } catch (error) {
-    archive.destroy();
-    await writing;
-    await bucket().delete(_id).catch(() => {});
-    await reports().updateOne({ _id }, { $set: { state: 'failed', phase, reason: failureReason(storageError || error), at: new Date() } });
+    let actor;
+    const authorize = async () => {
+      await lock.renew();
+      actor = await admin(job.adminId);
+    };
+    await runReport({ job, jobs, lock, bucket: bucket(), authorize,
+      createArchive: () => new ZipArchive({ zlib: { level: 6 } }),
+      makeSteps: completed => stepsFor(job, actor, lock, completed, authorize) });
   } finally {
-    await release(startedAt);
+    Meteor.clearInterval(timer);
   }
 }
+
+function launchReport(id, claimedAt) {
+  return generate(id, claimedAt).catch(() => console.error('[problemReports] worker stopped, will retry'));
+}
+
+Meteor.startup(() => {
+  const scan = () => recoverReport(DataHealth.rawCollection(), launchReport)
+    .catch(() => console.error('[problemReports] recovery scan failed'));
+  scan();
+  Meteor.setInterval(scan, leaseMs / 3);
+});
 
 // A private backup uses administrator backup authority, independent of board
 // membership. A tenant administrator needs both historical and current scope.
@@ -173,9 +176,9 @@ Meteor.methods({
       if (!await audit(false, 'ZIP purge started')) throw new Meteor.Error('audit-failed');
       const storage = bucket();
       // Keep the audit and download records outside the ZIP bucket.
-      for await (const job of reports().find({ state: 'ready' }, { projection: { _id: 1 } })) {
+      for await (const job of reports().find({ state: 'ready' }, { projection: { _id: 1, archiveId: 1 } })) {
         if ((await Settings.findOneAsync({}))?.enablePermanentDelete !== true) throw new Meteor.Error('not-authorized');
-        await storage.delete(job._id);
+        await storage.delete(job.archiveId || job._id);
         await reports().updateOne({ _id: job._id }, { $set: { state: 'deleted', deletedAt: new Date() } });
         removed++;
       }
@@ -254,29 +257,25 @@ Meteor.methods({
     if (kind !== 'repair' && confirmed) throw new Meteor.Error('invalid-confirmation');
     const startedAt = await claim();
     if (!startedAt) throw new Meteor.Error('already-running');
+    const id = Random.id();
+    const scan = DataHealth.rawCollection();
+    const lock = reportLock(scan, id, startedAt);
     try {
-      const steps = reportSteps(getRawDb(), kind, confirmed, {
-        pause: () => pauseIfBusy(100), streams: [...EVENT_STREAMS, 'api'],
-        repair: (id, opts) => protectedRepair(getRawDb(), id, opts, bucket(), actor, () => admin(actor._id)),
-        cpu: getCurrentCpu, memory: getCurrentMemory, disks: getCurrentDisks,
-        recovery: recoverySources(getRawDb(), 500),
-        overview: getProblemsOverview, history: latestHistoryIntegrityScan,
-        compliance: readComplianceChecks, files: reportFileStatusAudit,
-        instrumentation: instrumentationSnapshot, broken: runBrokenCardRepair, lists: restoreListSwimlanes,
-        saveScan: async scan => {
-          const saved = await DataHealth.rawCollection().updateOne({ _id: 'scan', runningSince: startedAt },
-            { $set: { ...scan, error: null } });
-          if (!saved.matchedCount) throw new Error('lost-claim');
-        },
-      });
-      const job = { _id: Random.id(), kind, confirmed, startedAt, filename: filename(kind, startedAt),
-        adminId: actor._id, username: actor.username || actor._id, state: 'running', total: steps.length, done: 0 };
+      const reserved = await scan.updateOne({ _id: 'scan', runningSince: startedAt },
+        { $set: { reportId: id, reportUntil: deadline() } });
+      if (!reserved.matchedCount) throw new Error('lost-claim');
+      const job = { _id: id, kind, confirmed, startedAt, filename: filename(kind, startedAt),
+        adminId: actor._id, username: actor.username || actor._id, state: 'running', done: 0,
+        aliasKey: randomBytes(32).toString('hex') };
+      job.plan = stepsFor(job, actor, lock, []).map(step => step.name);
+      job.total = job.plan.length;
       await reports().updateMany({ state: 'running' }, { $set: { state: 'failed', reason: 'interrupted', at: new Date() } });
-      await reports().insertOne(job);
       await recordAdminRouteAction(actor, 'startProblemReport', [kind, confirmed], this.connection?.clientAddress);
-      Meteor.defer(() => generate(job, steps).catch(() => console.error('[problemReports] job failed')));
+      await reports().insertOne(job);
+      Meteor.defer(() => launchReport(id, startedAt));
       return { _id: job._id, state: job.state, kind, done: 0, total: job.total };
     } catch (error) {
+      await lock.release();
       await release(startedAt);
       throw error;
     }
@@ -289,8 +288,9 @@ Meteor.methods({
       latest({ kind: { $in: ['check', 'repair', 'board-operation'] } }), latest({ kind: 'check', state: 'ready' }), latest({ kind: 'repair', state: 'ready' }),
     ]);
     if (current?.state === 'running') {
-      const lock = await DataHealth.rawCollection().findOne({ _id: 'scan' }, { projection: { runningSince: 1 } });
-      if (lock?.runningSince?.getTime() !== current.startedAt.getTime() || Date.now() - current.startedAt > 6 * 3600000) {
+      const lock = await DataHealth.rawCollection().findOne({ _id: 'scan' }, { projection: { runningSince: 1, reportId: 1 } });
+      if (lock?.reportId !== current._id &&
+          (lock?.runningSince?.getTime() !== current.startedAt.getTime() || Date.now() - current.startedAt > 6 * 3600000)) {
         const finished = await latest({ _id: current._id });
         if (finished?.state === 'ready') {
           return { current: finished, checkReport: finished.kind === 'check' ? finished : checkReport,
@@ -358,7 +358,7 @@ const download = safeRoute(async (req, res) => {
     username: actor.username || actor._id, at: new Date(), ip, location: locationFromHeaders(req.headers) });
   res.setHeader('Content-Type', 'application/zip');
   res.setHeader('Content-Disposition', 'attachment; filename="' + job.filename + '"');
-  await pipeline(bucket().openDownloadStream(id), res);
+  await pipeline(bucket().openDownloadStream(job.archiveId || id), res);
 });
 WebApp.handlers.get('/admin-download/problem-logs/:id', download);
 WebApp.handlers.post('/admin-download/problem-logs/:id', download);

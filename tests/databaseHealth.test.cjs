@@ -135,7 +135,7 @@ test('the snap deletes the spill directory before every mongod start, and explai
 });
 
 test('the storage page documents the spill-directory loop with its log signature and the one command', () => {
-  const doc = fs.readFileSync(path.join(ROOT, H.DOCS), 'utf8');
+  const doc = fs.readFileSync(path.join(ROOT, '.tools/w/wekan.fi', H.DOCS), 'utf8');
   assert.ok(doc.includes('Failed to open the spill WiredTiger instance'));
   assert.ok(doc.includes('Failed to clear dbpath of the internal WiredTiger instance'));
   assert.ok(doc.includes('rm -rf /data/db/_tmp/spilldb'));

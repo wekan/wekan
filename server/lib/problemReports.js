@@ -31,10 +31,9 @@ function filename(kind, at) {
   return (kind === 'repair' ? 'Kaikki_korjattu_logit_' : 'Kokonaistilanne_') + stamp + '.zip';
 }
 
-function anonymizer() {
+function anonymizer(key = randomBytes(32)) {
   // A fresh key for each archive permits matching records within that ZIP
   // without retaining a lookup table or exporting even a custom ID verbatim.
-  const key = randomBytes(32);
   return value => value == null ? undefined :
     createHmac('sha256', key).update(String(value)).digest('hex').slice(0, 24);
 }
@@ -64,12 +63,21 @@ function finding(row, alias) {
 }
 
 function reportSteps(db, kind, confirmed, services) {
-  const alias = anonymizer();
+  const alias = anonymizer(services.aliasKey);
+  const completed = services.completed || [];
+  const previous = name => {
+    const part = completed.find(row => row.name === name && !row.failed);
+    return part && JSON.parse(part.json);
+  };
   const steps = [];
   const add = (name, run) => steps.push({ name, run });
   const options = { pause: services.pause, confirmed };
-  let scan;
-  let overview;
+  // The repair planner only needs counts and problem IDs from the first
+  // two steps. Reuse those snapshots even after a partial repair changed them.
+  const baseline = previous('data-health');
+  const problems = previous('overview');
+  let scan = baseline && { results: baseline.checks };
+  let overview = problems && { problems };
   async function check() {
     const next = await scanDataHealth(db, options);
     await services.saveScan(next);

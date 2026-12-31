@@ -40,7 +40,9 @@ const status = () => DataHealth.rawCollection();
 export async function claim({ nightly = false } = {}) {
   const now = new Date();
   const filter = {
-    _id: SCAN_ID,
+    // Durable reports have their own heartbeat and takeover. Even after a
+    // long outage the nightly scanner must leave their reservation intact.
+    _id: SCAN_ID, reportId: null,
     $and: [{ $or: [{ runningSince: null }, { runningSince: { $lt: new Date(now.getTime() - STALE_MS) } }] }],
   };
   if (nightly) {
@@ -99,7 +101,7 @@ export async function dataHealthNow() {
   return {
     at: (doc && doc.at) || null,
     durationMs: (doc && doc.durationMs) || 0,
-    running: !!(doc && doc.runningSince && Date.now() - new Date(doc.runningSince).getTime() < STALE_MS),
+    running: !!(doc && doc.runningSince && (doc.reportId || Date.now() - new Date(doc.runningSince).getTime() < STALE_MS)),
     checks: CHECKS.length,
     found: doc && Array.isArray(doc.results) ? doc.results.filter(r => r.count > 0).length : 0,
     error: (doc && doc.error) || null,
