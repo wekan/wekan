@@ -337,3 +337,11 @@ test('Gitea and Forgejo milestone lookup and Sync use the stable ID after a rena
     assert.equal(missing.calls.length, 1);
   }
 });
+
+test('GitHub skips comment requests only for empty repositories or confirmed zero comments', async () => {
+  for (const body of [[], [{ number: 1, comments: 0 }], [{ number: 1 }], [{ number: 1, comments: 1 }]]) {
+    const { context, calls } = harness([{ body }, { body: [] }]);
+    await context.fetchGithubIssues({ ...config, issueDetails: true }, {});
+    assert.equal(calls.length, !body.length || body[0].comments === 0 ? 1 : 2);
+  }
+});

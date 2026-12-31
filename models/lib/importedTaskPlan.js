@@ -316,7 +316,8 @@ export function planImportedTask(task, { members = {}, allowedColors = [], board
       .map(comment => {
         const imported = importedComment(comment, members);
         if (imported && typeof comment.externalId === 'string' &&
-            ((source === 'taiga' && /^taiga:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(comment.externalId)) ||
+            ((source === 'github' && /^[1-9]\d{0,19}$/.test(comment.externalId)) ||
+             (source === 'taiga' && /^taiga:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(comment.externalId)) ||
              (source === 'redmineapi' && /^redmine:[1-9]\d{0,14}$/.test(comment.externalId)) ||
              (source === 'kanboard' && /^kanboard:[1-9]\d{0,15}$/.test(comment.externalId)) ||
              (source === 'youtrackapi' && /^youtrack:\d{1,15}-\d{1,15}$/.test(comment.externalId)) ||

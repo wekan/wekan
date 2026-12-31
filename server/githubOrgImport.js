@@ -1,3 +1,6 @@
+import { githubImportContext } from '/server/lib/githubImportContext';
+import { liveAttachments } from '/models/lib/attachmentSoftDelete';
+import { placeImportedBoards } from '/server/lib/importWorkspace';
 // The GitHub organization import: every repository of an organization (or a
 // user), each as its own board, opened in Board View / Version Control
 // (docs/Features/Board-Header/Board-Views/Version-Control-View.md, "GitHub organization").
@@ -58,28 +61,38 @@ async function listFor(board, title) {
     sort: lists.reduce((m, l) => Math.max(m, Number(l.sort) || 0), -1) + 1 });
 }
 
-async function importReleases({ board, owner, repo, token, userId, withFiles }) {
-  const releases = releaseCards(await fetchGithubApiPages(`/repos/${owner}/${repo}/releases?per_page=100`, token));
+async function importReleases({ board, releases, userId, withFiles }) {
   if (!releases.length) return { releases: 0, files: 0 };
   const listId = await listFor(board, RELEASES_LIST_TITLE);
   const swimlane = await board.getDefaultSwimlineAsync();
+  const existing = await Cards.find({ boardId: board._id, $or: [
+    { listId }, { githubImportKey: /^release:/ },
+  ] }).fetchAsync();
+  const byKey = new Map(existing.filter(c => c.githubImportKey).map(c => [c.githubImportKey, c._id]));
+  const legacy = new Map(existing.filter(c => !c.githubImportKey && c.description?.includes('Source: https://github.com/'))
+    .map(c => [c.description.split('\n').pop(), c._id]));
   let files = 0;
   for (let i = 0; i < releases.length; i += 1) {
     const r = releases[i];
-    // eslint-disable-next-line no-await-in-loop
-    const cardId = await Cards.insertAsync({ title: r.title, description: r.description, boardId: board._id, listId,
+    let cardId = byKey.get(r.key) || legacy.get(r.description.split('\n').pop());
+    if (cardId && !byKey.has(r.key)) await Cards.direct.updateAsync(cardId, { $set: { githubImportKey: r.key } });
+    if (!cardId) cardId = await Cards.insertAsync({ githubImportKey: r.key, title: r.title, description: r.description, boardId: board._id, listId,
       swimlaneId: swimlane._id, userId, sort: i, cardNumber: await board.getNextCardNumber(),
       ...(r.receivedAt ? { receivedAt: new Date(r.receivedAt) } : {}) });
-    if (!withFiles) continue;
+    byKey.set(r.key, cardId);
+    if (!withFiles || !r.assets.length) continue;
+    const attached = await ReactiveCache.getAttachments(liveAttachments({ 'meta.boardId': board._id, 'meta.cardId': cardId }));
     for (const asset of r.assets) {
       if (files >= MAX_RELEASE_FILES) break;
+      if (attached.some(file => file.meta?.syncUrl === asset.url ||
+          (!file.meta?.syncUrl && file.meta?.source === 'import' && file.name === asset.name && file.size === asset.size))) continue;
       try {
         // eslint-disable-next-line no-await-in-loop
         const downloaded = await fetchImportedAttachment(asset.url);
         if (downloaded.blocked) continue;
         // eslint-disable-next-line no-await-in-loop
         await Attachments.writeAsync(downloaded.buffer, { fileName: asset.name, type: downloaded.type || 'application/octet-stream',
-          userId, meta: { boardId: board._id, cardId, source: 'import' } }, true);
+          userId, meta: { boardId: board._id, cardId, source: 'import', syncUrl: asset.url } }, true);
         files += 1;
       } catch (e) { /* one file never stops the import */ }
     }
@@ -99,24 +112,44 @@ async function labelIdFor(board, name) {
   return label && label._id;
 }
 
-async function importActions({ board, owner, repo, token }) {
+async function fetchWorkflows(owner, repo, token) {
   let files;
   try {
     files = await fetchGithubApi(`/repos/${owner}/${repo}/contents/.github/workflows`, token);
   } catch (error) {
-    if (error && error.status === 404) return { rules: 0, disabled: 0, unmapped: [] };
+    if (error && error.status === 404) return [];
     throw error;
   }
-  let rules = 0;
-  let disabled = 0;
-  const unmapped = [];
+  const workflows = [];
   for (const file of (Array.isArray(files) ? files : []).filter(f => f && f.type === 'file' && /\.ya?ml$/i.test(f.name)).slice(0, 100)) {
     // eslint-disable-next-line no-await-in-loop
     const content = await fetchGithubApi(`/repos/${owner}/${repo}/contents/.github/workflows/${encodeURIComponent(file.name)}`, token);
     const yaml = content && content.encoding === 'base64' ? Buffer.from(content.content || '', 'base64').toString('utf8') : '';
-    const mapped = workflowToRules(file.name, yaml);
+    workflows.push({ file: file.name, ...workflowToRules(file.name, yaml) });
+  }
+  return workflows;
+}
+
+async function importActions({ board, repo, workflows }) {
+  let rules = 0;
+  let disabled = 0;
+  const unmapped = [];
+  if (!workflows.length) return { rules, disabled, unmapped };
+  const existing = await Rules.find({ boardId: board._id }).fetchAsync();
+  for (const mapped of workflows) {
     unmapped.push(...mapped.unmapped);
     for (const rule of mapped.rules) {
+      const githubImportKey = JSON.stringify([mapped.file, rule.jobId]);
+      const title = `${repo}: ${rule.title}`.slice(0, 200);
+      const prior = existing.find(row => row.githubImportKey === githubImportKey ||
+        (!row.githubImportKey && row.title === title && row.description?.startsWith(`GitHub Actions workflow ${mapped.file}\n`)));
+      if (prior) {
+        if (!prior.githubImportKey) {
+          await Rules.updateAsync(prior._id, { $set: { githubImportKey } });
+          prior.githubImportKey = githubImportKey;
+        }
+        continue;
+      }
       const save = async (part, Collection, desc) => {
         const doc = { ...part, boardId: board._id, desc };
         if (doc.labelName !== undefined) {
@@ -135,7 +168,7 @@ async function importActions({ board, owner, repo, token }) {
       for (const a of actionParts.slice(0, 11)) actionIds.push(await save(a, Actions, describe(a))); // eslint-disable-line no-await-in-loop
       // eslint-disable-next-line no-await-in-loop
       await Rules.insertAsync({
-        title: `${repo}: ${rule.title}`.slice(0, 200), boardId: board._id,
+        title, githubImportKey, boardId: board._id,
         triggerId: triggerIds[0], actionId: actionIds[0],
         ...(triggerIds.length > 1 ? { extraTriggerIds: triggerIds.slice(1) } : {}),
         ...(actionIds.length > 1 ? { extraActionIds: actionIds.slice(1) } : {}),
@@ -149,30 +182,55 @@ async function importActions({ board, owner, repo, token }) {
   return { rules, disabled, unmapped: unmapped.slice(0, 200) };
 }
 
+function repoLabel(repo) {
+  return repo.owner ? `${repo.owner}/${repo.name}` : repo.name;
+}
+
 async function importRepo(job, repo, token) {
-  const { owner, parts } = job.options;
+  const { parts } = job.options;
+  const owner = repo.owner || job.options.owner;
   const userId = job.userId;
-  const result = { repo: repo.name };
-  const raw = await fetchGithubIssues({ projectKey: `${owner}/${repo.name}`, issueDetails: true }, { token });
-  const boardId = await Meteor.callAsync('importBoard', raw, { membersMode: job.options.membersMode }, 'github', null);
+  const result = { repo: repoLabel(repo) };
+  // Only look up explicitly requested repositories, including private ones.
+  const metadata = repo.owner ? await fetchGithubApi(`/repos/${owner}/${repo.name}`, token) : repo;
+  const hasWiki = repo.owner ? metadata.has_wiki !== false : repo.hasWiki;
+  const issues = await fetchGithubIssues({ projectKey: `${owner}/${repo.name}`, issueDetails: true }, { token });
+  // An issue can appear on both sides of a page boundary during a long fetch.
+  const raw = [...new Map(issues.map(issue => [issue.number, issue])).values()];
+  // Finish rate-limited API reads before creating a board. Resume retries
+  // this repository, so writing earlier would leave duplicates behind.
+  const releases = parts.includes('releases')
+    ? releaseCards(await fetchGithubApiPages(`/repos/${owner}/${repo.name}/releases?per_page=100`, token)) : null;
+  const workflows = parts.includes('actions') ? await fetchWorkflows(owner, repo.name, token) : null;
+  const pages = parts.includes('wiki') && hasWiki ? await readGithubWiki({ owner, repo: repo.name, token }) : null;
+  const projectKey = `${owner}/${repo.name}`.toLowerCase();
+  const context = { source: { type: 'github', url: 'https://api.github.com', projectKey } };
+  const boardId = await githubImportContext.run(context, () =>
+    Meteor.callAsync('importBoard', raw, { membersMode: job.options.membersMode }, 'github', null));
   const board = await ReactiveCache.getBoard(boardId);
   if (!board || !board.hasAdmin(userId)) throw new Meteor.Error('not-authorized');
   result.boardId = boardId;
+  result.reused = !!context.reused;
   result.issues = raw.filter(i => i && !i.pull_request).length;
-  await Boards.updateAsync(boardId, { $set: {
-    title: `${owner}/${repo.name}`,
-    ...(repo.description ? { description: repo.description } : {}),
-    ...defaultBoardViewModifier(board, VCS_VIEW, 'private'),
-    ...defaultBoardViewModifier(board, VCS_VIEW, 'public'),
-  } });
+  if (!context.reused) {
+    await Boards.updateAsync(boardId, { $set: {
+      title: `${owner}/${repo.name}`,
+      ...(metadata.description ? { description: metadata.description } : {}),
+      ...defaultBoardViewModifier(board, VCS_VIEW, 'private'),
+      ...defaultBoardViewModifier(board, VCS_VIEW, 'public'),
+    } });
+  } else if (!board.description && metadata.description) {
+    await Boards.updateAsync({ _id: boardId, description: { $in: [null, ''] } },
+      { $set: { description: metadata.description } });
+  }
+  await placeImportedBoards(userId, [boardId], job.options.workspaceName || owner);
   const fresh = await ReactiveCache.getBoard(boardId);
-  if (parts.includes('releases')) Object.assign(result, await importReleases({ board: fresh, owner, repo: repo.name, token, userId, withFiles: parts.includes('releaseFiles') }));
-  if (parts.includes('actions')) Object.assign(result, await importActions({ board: fresh, owner, repo: repo.name, token }));
-  if (parts.includes('wiki') && repo.hasWiki) {
-    const pages = await readGithubWiki({ owner, repo: repo.name, token });
+  if (releases) Object.assign(result, await importReleases({ board: fresh, releases, userId, withFiles: parts.includes('releaseFiles') }));
+  if (workflows) Object.assign(result, await importActions({ board: fresh, repo: repo.name, workflows }));
+  if (pages) {
     const swimlane = await fresh.getDefaultSwimlineAsync();
-    result.wikiPages = pages ? await writeWikiCards({ board: fresh, swimlaneId: swimlane._id, pages, userId,
-      repoWikiUrl: `https://github.com/${owner}/${repo.name}/wiki` }) : 0;
+    result.wikiPages = await writeWikiCards({ board: fresh, swimlaneId: swimlane._id, pages, userId,
+      repoWikiUrl: `https://github.com/${owner}/${repo.name}/wiki` });
   }
   return result;
 }
@@ -185,7 +243,7 @@ async function runJob(jobId) {
     const token = tokens.get(jobId) || '';
     await asUser(job.userId, async () => {
       if (!job.repos) {
-        const repos = selectRepos(await listRepos(job.options.owner, token), job.options);
+        const repos = job.options.selected || selectRepos(await listRepos(job.options.owner, token), job.options);
         await GithubImportJobs.updateAsync(jobId, { $set: { repos, total: repos.length, currentIndex: 0 } });
         job = await GithubImportJobs.findOneAsync(jobId);
       }
@@ -202,24 +260,19 @@ async function runJob(jobId) {
           // eslint-disable-next-line no-await-in-loop
           result = { ...(await importRepo(job, repo, token)), success: true };
         } catch (error) {
-          result = { repo: repo.name, success: false, error: errorText(error) };
-          // A rate limit or a refused token stops the job; it can be started again.
-          if (error && (error.rateLimited || error.status === 401)) {
-            // eslint-disable-next-line no-await-in-loop
-            await GithubImportJobs.updateAsync(jobId, { $set: { status: 'error', lastError: result.error, currentIndex: i },
-              $push: { errorLog: `${repo.name}: ${result.error}` } });
-            return;
-          }
+          // currentIndex still points at this repository for Resume.
+          if (error?.rateLimited || error?.status === 401) throw error;
+          result = { repo: repoLabel(repo), success: false, error: errorText(error) };
         }
         // eslint-disable-next-line no-await-in-loop
         await GithubImportJobs.updateAsync(jobId, { $set: { currentIndex: i + 1, updatedAt: new Date() },
-          $push: { results: result, ...(result.success ? {} : { errorLog: `${repo.name}: ${result.error}` }),
-            ...(result.boardId ? { createdBoardIds: result.boardId } : {}) } });
+          $push: { results: result, ...(result.success ? {} : { errorLog: `${result.repo}: ${result.error}` }),
+            ...(result.boardId && !result.reused ? { createdBoardIds: result.boardId } : {}) } });
       }
       await GithubImportJobs.updateAsync(jobId, { $set: { status: 'done', finishedAt: new Date() } });
     });
   } catch (error) {
-    await GithubImportJobs.updateAsync(jobId, { $set: { status: 'error', lastError: errorText(error) },
+    await GithubImportJobs.updateAsync(jobId, { $set: { status: error?.rateLimited ? 'paused' : 'error', lastError: errorText(error) },
       $push: { errorLog: errorText(error) } });
   } finally {
     running.delete(jobId);
@@ -229,13 +282,14 @@ async function runJob(jobId) {
 
 Meteor.methods({
   async githubOrgStartImport(input) {
-    check(input, { owner: String, membersMode: Match.Optional(Match.OneOf('username', 'numbered', 'me')), token: Match.Optional(String), parts: Match.Optional([String]),
+    check(input, { owner: String, workspaceName: Match.Optional(String), membersMode: Match.Optional(Match.OneOf('username', 'numbered', 'me')), token: Match.Optional(String), parts: Match.Optional([String]),
       repos: Match.Optional([String]), includeForks: Match.Optional(Boolean), includeArchived: Match.Optional(Boolean) });
     if (!this.userId) throw new Meteor.Error('not-authorized');
     // Admin Panel / Features / Security: the switch that turns every import off.
     await assertImportEnabled();
     let options;
     try { options = cleanOrgImport(input); } catch (e) { throw new Meteor.Error(e.message); }
+    if (input.workspaceName?.trim()) options.workspaceName = input.workspaceName.trim();
     if (input.membersMode) options.membersMode = input.membersMode;
     if (await GithubImportJobs.findOneAsync({ userId: this.userId, status: 'running' })) throw new Meteor.Error('github-org-import-running');
     const jobId = await GithubImportJobs.insertAsync({ userId: this.userId, options, status: 'running', total: 0,

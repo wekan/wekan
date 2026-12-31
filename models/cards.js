@@ -403,6 +403,8 @@ Cards.attachSchema(
     // - together they are how the reconcile step (models/lib/listSyncReconcile.js)
     // matches an already-imported card back to its external item on the next
     // run, instead of creating a duplicate.
+    githubImportKey: { type: String, optional: true },
+    githubWikiCommit: { type: String, optional: true },
     syncSourceKey: { type: String, optional: true },
     // The original key identifies synced checklist items and attachments after a move.
     syncChecklistSourceKey: { type: String, optional: true },

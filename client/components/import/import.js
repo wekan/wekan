@@ -188,11 +188,11 @@ async function postImportUpload(source, file) {
 // A WeKan .zip export (the document and its attachment files) imported as a
 // NEW board: posted as it is to /api/import/zip?newBoard=1 (models/importZip.js),
 // which opens it on the server under its limits. Returns the new board's id.
-async function postWekanZipAsNewBoard(body, membersMode = 'placeholder') {
+async function postWekanZipAsNewBoard(body, membersMode = 'placeholder', workspaceName = '') {
   const token =
     (window.localStorage && window.localStorage.getItem('Meteor.loginToken')) || '';
   const fields = selectedFields();
-  const query = new URLSearchParams({ newBoard: '1', membersMode, ...(fields.length ? { fields: fields.join(',') } : {}) });
+  const query = new URLSearchParams({ newBoard: '1', membersMode, workspaceName, ...(fields.length ? { fields: fields.join(',') } : {}) });
   const resp = await fetch(`/api/import/zip?${query.toString()}`, {
     method: 'POST',
     credentials: 'same-origin',
@@ -262,33 +262,8 @@ function openOrReportImportedBoard(boardId, slug) {
   });
 }
 
-// Find a workspace node by name anywhere in the user's personal workspace tree.
-function findWorkspaceByName(nodes, name) {
-  for (const node of nodes || []) {
-    if (node.name === name) return node;
-    if (node.children) {
-      const found = findWorkspaceByName(node.children, name);
-      if (found) return found;
-    }
-  }
-  return null;
-}
-
-// Assign an imported board to a personal workspace named `wsName`, creating the
-// workspace (under an optional parent) only if one with that name doesn't exist.
-function assignBoardToNamedWorkspace(boardId, wsName, parentId = null) {
-  const user = ReactiveCache.getCurrentUser();
-  const tree = (user && user.profile && user.profile.boardWorkspacesTree) || [];
-  const existing = findWorkspaceByName(tree, wsName);
-  if (existing) {
-    Meteor.call('assignBoardToWorkspace', boardId, existing.id);
-    return;
-  }
-  Meteor.call('createWorkspace', { parentId, name: wsName }, (err, node) => {
-    if (!err && node) {
-      Meteor.call('assignBoardToWorkspace', boardId, node.id);
-    }
-  });
+function chosenWorkspace() {
+  return document.getElementById('import-workspace-name')?.value.trim() || '';
 }
 
 Template.import.onCreated(function () {
@@ -332,6 +307,7 @@ Template.import.onCreated(function () {
     evt.preventDefault();
     // Who the file's people become (models/lib/importMembersMode.js): the
     // page's choice, or placeholders when the import skips the people step.
+    this.workspaceName = chosenWorkspace();
     this.membersMode = chosenMembersMode(skipMapping);
     this.trelloZipUploadId = null;
     // "Import many boards": files chosen there are imported, each as its own
@@ -372,7 +348,7 @@ Template.import.onCreated(function () {
         // and streams its attachments into storage.
         let boardId;
         try {
-          boardId = await postWekanZipAsNewBoard(file, unattendedMode(this.membersMode));
+          boardId = await postWekanZipAsNewBoard(file, unattendedMode(this.membersMode), this.workspaceName);
         } catch (e) {
           this.setError((e && e.message) || 'import-failed');
           return;
@@ -451,12 +427,6 @@ Template.import.onCreated(function () {
       // An uploaded file is read on the server: the mapping goes with the call.
       if (this.upload && doc.wekanScrumMapping) this.uploadExtras = { wekanScrumMapping: doc.wekanScrumMapping };
     }
-    // Trello: remember the target personal-workspace name for finishImport.
-    this.workspaceName = '';
-    if (dataSource === 'trello') {
-      const wsEl = this.find('.js-import-workspace-name');
-      this.workspaceName = wsEl && wsEl.value ? wsEl.value.trim() : '';
-    }
     this.importedData.set(doc);
     // The people: the generalized importer's are read by the server's parser
     // (mapPeopleOrImport); WeKan, Trello and Jira read their own.
@@ -520,6 +490,7 @@ Template.import.onCreated(function () {
     this.setError('');
     this.manyResults.set(null);
     const membersMode = batchMembersMode();
+    const workspaceName = this.workspaceName || importSourceSpec(source)?.name || source;
     const { chosen, skipped: unreadable } = await readBulkImportFiles(Array.from(fileList));
     const { files, skipped } = expandFiles(source, chosen);
     const results = [...unreadable, ...skipped].map(reason => ({ name: reason, ok: false, error: '' }));
@@ -533,7 +504,7 @@ Template.import.onCreated(function () {
         let doc;
         if (source === 'wekan' && /\.zip$/i.test(name)) {
           // Unpacked on the server, with its attachment files.
-          const boardId = await postWekanZipAsNewBoard(bytes, membersMode);
+          const boardId = await postWekanZipAsNewBoard(bytes, membersMode, workspaceName);
           results.push({ name, boardId, ok: true, error: '' });
           continue;
         }
@@ -541,7 +512,7 @@ Template.import.onCreated(function () {
           const upload = await postImportUpload(source, new File([bytes], name.split('/').pop()));
           const fields = selectedFields();
           const boardId = await Meteor.callAsync('importBoard', {}, {
-            membersMapping: {}, membersMode, importFields: fields, uploadId: upload.uploadId,
+            membersMapping: {}, membersMode, workspaceName, importFields: fields, uploadId: upload.uploadId,
             ...auth, ...(split ? { splitBy: 'swimlane' } : {}),
           }, source, null);
           results.push({ name, boardId, ok: !!boardId, error: boardId ? '' : TAPi18n.__('error-json-malformed') });
@@ -555,11 +526,11 @@ Template.import.onCreated(function () {
         }
         let boardId;
         if (source === 'trello') {
-          const result = await postTrelloImport(JSON.stringify({ board: doc, membersMapping: {}, membersMode }), 'application/json');
+          const result = await postTrelloImport(JSON.stringify({ board: doc, membersMapping: {}, membersMode, workspaceName }), 'application/json');
           boardId = (result.boardIds || [])[0];
         } else {
           boardId = await Meteor.callAsync('importBoard', pruneImportDocument(doc, selectedFields()),
-            { membersMapping: {}, membersMode, importFields: selectedFields(), ...auth, ...(split ? { splitBy: 'swimlane' } : {}) }, source, null);
+            { membersMapping: {}, membersMode, workspaceName, importFields: selectedFields(), ...auth, ...(split ? { splitBy: 'swimlane' } : {}) }, source, null);
         }
         results.push({ name, boardId, ok: !!boardId, error: boardId ? '' : TAPi18n.__('error-json-malformed') });
       } catch (e) {
@@ -572,14 +543,12 @@ Template.import.onCreated(function () {
 
   this.importTrelloZip = async (zipFile, previewPeople) => {
     this.setError('');
-    const wsEl = this.find('.js-import-workspace-name');
-    this.workspaceName = wsEl && wsEl.value ? wsEl.value.trim() : '';
 
     this.zipImporting.set(true);
     let result;
     try {
       result = await postTrelloImport(zipFile, 'application/zip', previewPeople
-        ? { previewPeople: '1' } : { membersMode: unattendedMode(this.membersMode) });
+        ? { previewPeople: '1' } : { membersMode: unattendedMode(this.membersMode), workspaceName: this.workspaceName });
     } catch (e) {
       this.setError((e && e.message) || 'import-trello-failed');
       return;
@@ -602,9 +571,6 @@ Template.import.onCreated(function () {
       this.setError('import-trello-failed');
       return;
     }
-    if (this.workspaceName) {
-      boardIds.forEach(boardId => assignBoardToNamedWorkspace(boardId, this.workspaceName));
-    }
     Session.set('fromBoard', null);
     if (boardIds.length === 1) {
       openOrReportImportedBoard(boardIds[0], '');
@@ -615,6 +581,7 @@ Template.import.onCreated(function () {
   };
 
   this.finishImport = async () => {
+    this.workspaceName = chosenWorkspace();
     // #6506: build the member mapping from the (optional) map-members step —
     // { importedMemberId: existingWekanUserId } for members the user mapped (or that
     // auto-matched by username). Members left unmapped, or skipped entirely, are sent
@@ -640,7 +607,7 @@ Template.import.onCreated(function () {
       this.zipImporting.set(true);
       try {
         const result = await postTrelloImport(
-          JSON.stringify({ uploadId: this.trelloZipUploadId, membersMapping: mappingById }),
+          JSON.stringify({ uploadId: this.trelloZipUploadId, workspaceName: this.workspaceName, membersMapping: mappingById }),
           'application/json', { commitZip: '1' },
         );
         this.completeTrelloZip(result);
@@ -658,7 +625,7 @@ Template.import.onCreated(function () {
       let result;
       try {
         result = await postTrelloImport(
-          JSON.stringify({ board: importedData, membersMapping: mappingById, membersMode: this.membersMode || 'map' }),
+          JSON.stringify({ board: importedData, workspaceName: this.workspaceName, membersMapping: mappingById, membersMode: this.membersMode || 'map' }),
           'application/json',
         );
       } catch (e) {
@@ -671,9 +638,6 @@ Template.import.onCreated(function () {
         return;
       }
       Session.set('fromBoard', null);
-      if (this.workspaceName) {
-        assignBoardToNamedWorkspace(boardId, this.workspaceName);
-      }
       openOrReportImportedBoard(boardId, boardSlug(importedData));
       return;
     }
@@ -708,7 +672,7 @@ Template.import.onCreated(function () {
       importDocument,
       // The selection again, for the parts only a creator can leave out:
       // the Scrum planning external parsers find (models/kanboardCreator.js).
-      { membersMapping: mappingById, importFields: selectedFields(), membersMode: this.membersMode || 'map', ...csvMappingData(this),
+      { workspaceName: this.workspaceName, membersMapping: mappingById, importFields: selectedFields(), membersMode: this.membersMode || 'map', ...csvMappingData(this),
         ...attachmentAuthData(this), ...uploadData(this),
         ...(transfer?.service === 'kanboard' ? { kanboardOperation: transfer.id }
           : transfer ? { plankaTransferId: transfer.id } : {}),
@@ -1407,7 +1371,7 @@ Template.importTrelloApi.events({
     tpl.error.set('');
     // Start the server-side job; progress shows up via the subscription. The
     // user is free to navigate away and come back.
-    Meteor.call('trelloStartImport', key, token, boardIds, parentId, batchMembersMode(), err => {
+    Meteor.call('trelloStartImport', key, token, boardIds, parentId, batchMembersMode(), chosenWorkspace(), err => {
       if (err) {
         tpl.error.set(err.reason || err.error || 'trello-api-error');
       }
@@ -1523,6 +1487,7 @@ Template.importGithubOrg.events({
     tpl.error.set('');
     const input = {
       membersMode: batchMembersMode(),
+      workspaceName: chosenWorkspace(),
       owner: String(tpl.$('.js-github-org-owner').val() || ''),
       parts: tpl.$('.js-github-org-part:checked').toArray().map(el => el.value),
       includeForks: tpl.$('.js-github-org-forks').is(':checked'),
@@ -1642,7 +1607,7 @@ Template.apiImportFetch.events({
     try {
       const result = await Meteor.applyAsync('apiImportProjects',
         [service, credentials, selected.map(option => option.value), selectedFields(), batchMembersMode(),
-          !!tpl.find('.js-api-import-remember-sync')?.checked, ...(transfer ? [transfer.id] : [])],
+          !!tpl.find('.js-api-import-remember-sync')?.checked, transfer?.id ?? null, chosenWorkspace()],
         { noRetry: true, returnServerResultPromise: true });
       const names = new Map(selected.map(option => [option.value, option.text]));
       const completed = new Set(result.filter(row => row.ok).map(row => row.id));

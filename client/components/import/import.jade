@@ -70,6 +70,9 @@ template(name="import")
                   span {{_ label}}
     if hasImportSource
       hr
+      p.import-file-row
+        label(for='import-workspace-name') {{_ 'import-trello-workspace'}}
+        input.js-import-workspace-name(type="text" maxlength="200" id='import-workspace-name' placeholder="{{_ 'import-trello-workspace-placeholder'}}")
       +Template.dynamic(template=currentTemplate)
 
 template(name="importTextarea")
@@ -121,9 +124,6 @@ template(name="importTextarea")
         label(for='import-zip-file') {{_ 'import-trello-zip-file'}}
         span.quiet.import-file-hint {{_ 'import-trello-zip-file-hint'}}
         input.js-import-zip-file(id='import-zip-file' type="file" accept=".zip,application/zip")
-      p.import-file-row
-        label(for='import-workspace-name') {{_ 'import-trello-workspace'}}
-        textarea.js-import-workspace-name(rows="2" id='import-workspace-name' placeholder="{{_ 'import-trello-workspace-placeholder'}}")
     //- The file and batch controls share the people choice for this page.
     .import-members-mode
       p
@@ -260,16 +260,19 @@ template(name="importTrelloApi")
                 span.quiet  {{_ 'copied'}}
             textarea.js-trello-errors-text(readonly rows="8" wrap="off")= jobErrorText
 
-//- A whole GitHub organization (or user): every repository as its own
+//- GitHub repositories or a whole account: every repository as its own
   board, opened in Board View / Version Control (server/githubOrgImport.js).
 template(name="importGithubOrg")
   .github-org-import
-    h2 {{_ 'github-org-import'}}
-    p.quiet {{_ 'github-org-import-desc'}}
+    h2 GitHub · {{_ 'repositories'}}
+    details
+      summary {{_ 'github-org-import'}}
+      p.quiet {{_ 'github-org-import-desc'}}
     form.js-github-org-form
       p.import-file-row
-        label(for='github-org-owner') {{_ 'github-org-import-owner'}}
-        input.js-github-org-owner(id='github-org-owner' type="text" autocomplete="off" placeholder="wekan" required)
+        label(for='github-org-owner') {{_ 'github-org-import-owner'}} {{_ 'or'}} {{_ 'repositories'}}
+        input.js-github-org-owner(id='github-org-owner' type="text" autocomplete="off" placeholder="wekan/wekan,wekan/wami" aria-describedby="github-org-examples" required)
+        span.quiet.import-file-hint(id="github-org-examples") wekan {{_ 'or'}} wekan/wekan,wekan/wami
       p.import-file-row
         label(for='github-org-token') {{_ 'github-org-import-token'}}
         input.js-github-org-token(id='github-org-token' type="password" autocomplete="off")
@@ -286,7 +289,7 @@ template(name="importGithubOrg")
         .warning {{_ error.get}}
       unless jobIsRunning
         +batchImportPeople
-        button.primary.wide(type="submit") {{_ 'github-org-import-start'}}
+        button.primary.wide(type="submit") {{_ 'import'}}
     if currentJob
       hr
       with currentJob

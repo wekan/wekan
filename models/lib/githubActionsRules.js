@@ -208,7 +208,7 @@ function workflowToRules(fileName, yamlText) {
     const steps = job && Array.isArray(job.steps) ? job.steps : [];
     const stale = staleRule(name, steps);
     if (stale) {
-      rules.push({ ...stale, extraTriggers: [], enabled: true, description });
+      rules.push({ jobId, ...stale, extraTriggers: [], enabled: true, description });
       continue;
     }
     const { actions, unmapped: stepLoss } = mapSteps(steps);
@@ -222,6 +222,7 @@ function workflowToRules(fileName, yamlText) {
     const complete = triggers.length > 0 && actions.length > 0 && stepLoss.length === 0 && !(job && job.uses)
       && !scheduledCardActions;
     rules.push({
+      jobId,
       title: Object.keys(doc.jobs).length > 1 ? `${name}: ${(job && job.name) || jobId}` : name,
       trigger: triggers[0] || { activityType: 'button', buttonType: 'board' },
       extraTriggers: triggers.slice(1, 11),

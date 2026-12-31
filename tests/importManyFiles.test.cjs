@@ -127,7 +127,7 @@ async function main() {
     assert.match(page, /const \{ files, skipped \} = expandFiles\(source, chosen\);/);
     assert.match(page, /await Meteor\.callAsync\('importBoard', pruneImportDocument\(doc, selectedFields\(\)\),/);
     assert.match(page, /if \(source === 'trello'\) \{\s*const result = await postTrelloImport\(/);
-    assert.match(page, /if \(source === 'wekan' && \/\\\.zip\$\/i\.test\(name\)\) \{[\s\S]*?await postWekanZipAsNewBoard\(bytes, membersMode\);/);
+    assert.match(page, /if \(source === 'wekan' && \/\\\.zip\$\/i\.test\(name\)\) \{[\s\S]*?await postWekanZipAsNewBoard\(bytes, membersMode, workspaceName\);/);
     assert.match(read('client/components/import/import.jade'), /input\.js-import-many-files\(id='import-many-files' type="file" multiple\)/);
     const api = read('api.py');
     assert.match(api, /sys\.argv\[1\] == 'importboardsfrom'/);

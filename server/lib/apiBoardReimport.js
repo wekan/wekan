@@ -15,10 +15,22 @@ export async function importApiBoard(creator, userId, data, create) {
   if (running.has(key)) throw new Meteor.Error('import-in-progress');
   running.add(key);
   try {
-    const candidates = await Boards.find({
-      archived: false, 'members.userId': userId,
+    const match = {
       'importSyncSource.type': source.type, 'importSyncSource.url': source.url,
       'importSyncSource.projectKey': source.projectKey,
+    };
+    // Older GitHub jobs wrote both defaults and the repository title before
+    // importing the wiki. A failed wiki may have left no job result at all.
+    // Require a verified GitHub run below, even for an exact title match.
+    const github = source.type === 'github';
+    const selector = github ? { $or: [match, {
+      importSyncSource: { $exists: false },
+      title: new RegExp('^' + source.projectKey.replace(/\./g, '\\.') + '$', 'i'),
+      defaultPrivateBoardView: 'board-view-version-control',
+      defaultPublicBoardView: 'board-view-version-control',
+    }] } : match;
+    const candidates = await Boards.find({
+      archived: false, 'members.userId': userId, ...selector,
     }).fetchAsync();
     for (const board of candidates) {
       if (!board.hasAdmin(userId) || !board.importRunId) continue;
@@ -34,6 +46,10 @@ export async function importApiBoard(creator, userId, data, create) {
           }
           continue;
         }
+        if (github && !board.importSyncSource) {
+          const Jobs = require('/models/githubImportJobs').default;
+          if (!await Jobs.findOneAsync({ userId, 'results.boardId': board._id })) continue;
+        }
         // KanboardCreator writes this marker for every format it handles.
         // The source type, URL and project are checked on the board above.
         const Activities = require('/models/activities').default;
@@ -45,6 +61,10 @@ export async function importApiBoard(creator, userId, data, create) {
     }
     // Never mark an existing board as a new, discardable import run.
     if (!creator.resumeBoard) return await create();
+    if (github && !creator.resumeBoard.importSyncSource) {
+      await Boards.direct.updateAsync({ _id: creator.resumeBoard._id, importSyncSource: { $exists: false } },
+        { $set: { importSyncSource: source } });
+    }
     return await creator.create(data);
   } finally {
     running.delete(key);
@@ -94,11 +114,20 @@ export async function loadApiBoard(creator, data) {
     }
   }
   creator.importedCards = new Map();
-  for (const card of await ReactiveCache.getCards({ boardId, syncSourceType: type })) {
+  const query = type === 'github' ? { boardId } : { boardId, syncSourceType: type };
+  for (const card of await ReactiveCache.getCards(query)) {
+    if (type === 'github' && !card.syncSourceKey && !card.syncExternalId) {
+      // The old importer retained the issue number and full repository URL.
+      const footer = /(?:^|\n)Source: #([1-9]\d*) https:\/\/github\.com\/([^/\s]+\/[^/\s]+)\/issues\/\1\s*$/i.exec(card.description);
+      if (!footer || footer[2].toLowerCase() !== creator.importSyncSource.projectKey) continue;
+      const identity = { syncSourceType: type, syncExternalId: footer[1], syncSourceKey: key };
+      await Cards.direct.updateAsync({ boardId, _id: card._id }, { $set: identity });
+      Object.assign(card, identity);
+    }
     if (!card.syncExternalId || !card.syncSourceKey) continue;
     const source = linkedSyncSource(card.syncSourceKey, type);
     if (!source || source.url !== creator.importSyncSource.url ||
-        source.projectKey.split('/')[0] !== creator.importSyncSource.projectKey) continue;
+        (type === 'github' ? source.projectKey : source.projectKey.split('/')[0]) !== creator.importSyncSource.projectKey) continue;
     if (creator.importedCards.has(card.syncExternalId)) {
       throw new Meteor.Error('ambiguous-' + type + '-card');
     }

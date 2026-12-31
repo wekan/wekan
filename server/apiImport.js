@@ -216,8 +216,9 @@ Meteor.methods({
     } catch (error) { throw failure(error); }
   },
 
-  async apiImportProjects(service, credentials, ids, fields, membersMode, rememberSyncCredential, transferId) {
-    check(transferId, Match.Optional(String));
+  async apiImportProjects(service, credentials, ids, fields, membersMode, rememberSyncCredential, transferId, workspaceName) {
+    check(workspaceName, Match.Optional(String));
+    check(transferId, Match.Optional(Match.OneOf(String, null)));
     check(service, String);
     check(credentials, Match.Any);
     check(ids, [String]);
@@ -266,6 +267,7 @@ Meteor.methods({
           const importSource = boardApiImportService(service)?.importSource || service;
           const boardId = await Meteor.callAsync('importBoard', pruneImportDocument(document, fields),
             { membersMapping: {}, membersMode, importFields: fields, apiImportProject: id,
+              workspaceName: workspaceName?.trim() || boardApiImportService(service).name,
               ...(transfer ? { plankaBatchId: transferId, plankaBatchKey: transfer.batchKey } : {}),
               ...(['planka', 'kanboard', 'vikunjaapi', 'focalboardapi'].includes(service) ? { apiImportUrl: clean.url } : { attachmentAuth: clean }),
               ...(job ? { kanboardOperation: transferId, kanboardBatchKey: job.batchKey } : {}),

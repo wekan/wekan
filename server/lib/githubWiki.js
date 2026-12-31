@@ -44,8 +44,8 @@ function guardedHttp(origin, token) {
         timeoutMs: 120000, totalTimeoutMs: 300000, maxResponseBytes: MAX_WIKI_BYTES,
       });
       const buffer = Buffer.from(await res.arrayBuffer());
-      const out = {};
-      res.headers.forEach((value, key) => { out[key] = value; });
+      // fetchSafe returns lower-case Node headers with a non-enumerable get().
+      const out = { ...res.headers };
       return { url, method, statusCode: res.status, statusMessage: res.statusText || '', headers: out, body: [new Uint8Array(buffer)] };
     },
   };
@@ -141,27 +141,56 @@ export async function writeWikiCards({ board, swimlaneId, pages, userId, repoWik
     list = await Lists.findOneAsync(listId);
   }
   const cardByKey = new Map();
+  const existing = await Cards.find({ boardId: board._id, $or: [
+    { listId: list._id }, { githubImportKey: /^wiki:/ },
+  ] }).fetchAsync();
+  const byPath = new Map(existing.filter(c => c.githubImportKey).map(c => [c.githubImportKey, c]));
+  const legacy = existing.filter(c => !c.githubImportKey && c.description);
+  let added = 0;
   for (let i = 0; i < pages.length; i += 1) {
     const page = pages[i];
-    // eslint-disable-next-line no-await-in-loop
-    const cardId = await Cards.insertAsync({
-      title: page.name, description: '', boardId: board._id, listId: list._id, swimlaneId,
-      userId, sort: i, cardNumber: await board.getNextCardNumber(),
-    });
-    // eslint-disable-next-line no-await-in-loop
-    const card = await Cards.findOneAsync(cardId);
-    cardByKey.set(wiki.pageKey(page.name), { _id: cardId, url: card.originRelativeUrl(board), card });
+    const githubImportKey = `wiki:${page.path}`;
+    let card = byPath.get(githubImportKey);
+    // For older wiki imports require a matching title and actual revision text.
+    if (!card && legacy.length) {
+      const index = legacy.findIndex(c => c.title === page.name && page.revisions.some(r => r.text === c.description));
+      if (index >= 0) {
+        [card] = legacy.splice(index, 1);
+        const revision = page.revisions.findLast(r => r.text === card.description);
+        const fields = { githubImportKey, githubWikiCommit: revision.commit };
+        await Cards.direct.updateAsync({ _id: card._id, boardId: board._id }, { $set: fields });
+        Object.assign(card, fields);
+        byPath.set(githubImportKey, card);
+      }
+    }
+    if (!card) {
+      const cardId = await Cards.insertAsync({
+        githubImportKey, title: page.name, description: '', boardId: board._id, listId: list._id, swimlaneId,
+        userId, sort: i, cardNumber: await board.getNextCardNumber(),
+      });
+      card = await Cards.findOneAsync(cardId);
+      byPath.set(githubImportKey, card);
+      added++;
+    }
+    cardByKey.set(wiki.pageKey(page.name), { _id: card._id, url: card.originRelativeUrl(board), card });
   }
   const cardFor = key => cardByKey.get(key) || null;
   for (const page of pages) {
-    const { card } = cardByKey.get(wiki.pageKey(page.name));
+    const card = byPath.get(`wiki:${page.path}`);
+    const edits = wiki.pageHistory(page.revisions);
+    if (!edits.length || edits.at(-1).commit === card.githubWikiCommit) continue;
+    const last = edits.findIndex(edit => edit.commit === card.githubWikiCommit);
+    // Leave local edits alone, including after a rewrite of the upstream history.
+    if (card.githubWikiCommit && last < 0) continue;
+    const prior = last < 0 ? '' : wiki.rewriteWikiLinks(edits[last].next || '', { repoWikiUrl, cardFor }).text;
+    if ((card.description || '') !== prior) continue;
     // The history first, oldest to newest, each revision with its links
     // pointing at the cards; then the card holds the newest text.
-    let previous = '';
-    for (const edit of wiki.pageHistory(page.revisions)) {
+    let previous = prior;
+    for (const edit of edits.slice(last + 1)) {
       const next = edit.next === null ? '' : wiki.rewriteWikiLinks(edit.next, { repoWikiUrl, cardFor }).text;
       if (next === previous) continue;
-      const base = { _id: card._id, boardId: board._id, listId: list._id, swimlaneId };
+      const base = { _id: card._id, boardId: board._id, listId: card.listId, swimlaneId: card.swimlaneId };
       const plan = prepareCardFieldHistory({
         before: { ...base, description: previous }, after: { ...base, description: next },
         effectId: crypto.createHash('sha256').update(`wiki:${card._id}:${edit.commit}`).digest('hex'),
@@ -174,11 +203,11 @@ export async function writeWikiCards({ board, swimlaneId, pages, userId, repoWik
     const { text, linkedCardIds } = wiki.rewriteWikiLinks(page.text, { repoWikiUrl, cardFor });
     // `.direct`: the history above already records this text as the newest
     // edit; a hooked write would record it a second time, dated today.
-    // eslint-disable-next-line no-await-in-loop
-    await Cards.direct.updateAsync(card._id, { $set: {
-      description: text,
-      ...(linkedCardIds.length ? { attachedCardIds: linkedCardIds.filter(id => id !== card._id).slice(0, 100) } : {}),
-    } });
+    const links = linkedCardIds.filter(id => id !== card._id).slice(0, 100);
+    await Cards.direct.updateAsync({ _id: card._id, boardId: board._id, description: card.description ?? null }, {
+      $set: { description: text, githubWikiCommit: edits.at(-1).commit },
+      ...(links.length ? { $addToSet: { attachedCardIds: { $each: links } } } : {}),
+    });
   }
-  return pages.length;
+  return added;
 }

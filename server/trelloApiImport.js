@@ -1,6 +1,6 @@
+import { placeImportedBoards } from '/server/lib/importWorkspace';
 import { Meteor } from 'meteor/meteor';
 import { Mongo } from 'meteor/mongo';
-import { EJSON } from 'meteor/ejson';
 import { Random } from 'meteor/random';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { TrelloCreator } from '/models/trelloCreator';
@@ -531,63 +531,7 @@ async function buildMembersMapping(board) {
   return mapping;
 }
 
-// --- Personal workspace tree helpers (same shape as server/models/users.js) -
-function findNodeByName(nodes, name) {
-  for (const node of nodes || []) {
-    if (node.name === name) return node;
-    if (node.children) {
-      const found = findNodeByName(node.children, name);
-      if (found) return found;
-    }
-  }
-  return null;
-}
 
-// Ensure a workspace node named `name` exists for the user (under parentId if
-// given), creating it only if absent. Returns its id.
-async function ensureWorkspaceNode(userId, name, parentId) {
-  const user = (await Users.findOneAsync(userId)) || {};
-  const tree =
-    user.profile && user.profile.boardWorkspacesTree
-      ? EJSON.clone(user.profile.boardWorkspacesTree)
-      : [];
-
-  const existing = findNodeByName(tree, name);
-  if (existing) return existing.id;
-
-  const newNode = { id: Random.id(), name, children: [] };
-  if (!parentId) {
-    tree.push(newNode);
-  } else {
-    const insertInto = nodes => {
-      for (const n of nodes) {
-        if (n.id === parentId) {
-          n.children = n.children || [];
-          n.children.push(newNode);
-          return true;
-        }
-        if (n.children && n.children.length && insertInto(n.children)) return true;
-      }
-      return false;
-    };
-    if (!insertInto(tree)) tree.push(newNode);
-  }
-  await Users.updateAsync(userId, {
-    $set: { 'profile.boardWorkspacesTree': tree },
-  });
-  return newNode.id;
-}
-
-async function assignBoardToNode(userId, boardId, spaceId) {
-  const user = await Users.findOneAsync(userId, {
-    fields: { 'profile.boardWorkspaceAssignments': 1 },
-  });
-  const assignments = (user.profile && user.profile.boardWorkspaceAssignments) || {};
-  assignments[boardId] = spaceId;
-  await Users.updateAsync(userId, {
-    $set: { 'profile.boardWorkspaceAssignments': assignments },
-  });
-}
 
 Meteor.methods({
   // Save the user's Trello API key + token server-side (never returned to the
@@ -869,16 +813,11 @@ async function runJob(jobId) {
 
         // The sanitized copy, like the creator above: the organization name is
         // stored as a workspace title, so it is imported text too.
-        const wsName =
+        const wsName = job.workspaceName ||
           (sanitized.organization && sanitized.organization.displayName) ||
           (sanitized.organization && sanitized.organization.name) ||
           'Personal Boards';
-        const spaceId = await ensureWorkspaceNode(
-          job.userId,
-          wsName,
-          job.parentWorkspaceNodeId || null,
-        );
-        await assignBoardToNode(job.userId, newBoardId, spaceId);
+        await placeImportedBoards(job.userId, [newBoardId], wsName, job.parentWorkspaceNodeId);
 
         await TrelloImportJobs.updateAsync(jobId, {
           $set: {
@@ -945,7 +884,8 @@ function launchJob(jobId) {
 Meteor.methods({
   // Start a background import of the selected boards. Returns the job id; the
   // client watches progress via the trelloImportJobs publication.
-  async trelloStartImport(key, token, boardIds, parentWorkspaceNodeId, membersMode) {
+  async trelloStartImport(key, token, boardIds, parentWorkspaceNodeId, membersMode, workspaceName) {
+    check(workspaceName, Match.Optional(String));
     check(membersMode, Match.Optional(Match.OneOf('username', 'numbered', 'me')));
     check(key, String);
     check(token, String);
@@ -976,6 +916,7 @@ Meteor.methods({
       status: 'running',
       boardIds,
       membersMode,
+      workspaceName: workspaceName?.trim() || null,
       parentWorkspaceNodeId: parentWorkspaceNodeId || null,
       currentIndex: 0,
       total: boardIds.length,

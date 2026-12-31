@@ -1199,6 +1199,7 @@ WebApp.handlers.post('/api/boards/import', async function(req, res) {
       return;
     }
     const additionalData = {};
+    if (typeof req.body.workspaceName === 'string') additionalData.workspaceName = req.body.workspaceName;
     if (req.body.membersMapping && typeof req.body.membersMapping === 'object') {
       additionalData.membersMapping = req.body.membersMapping;
     }
@@ -1245,6 +1246,7 @@ WebApp.handlers.post('/api/boards/import/:source', async function(req, res) {
     if (body.membersMapping && typeof body.membersMapping === 'object') {
       additionalData.membersMapping = body.membersMapping;
     }
+    if (typeof body.workspaceName === 'string') additionalData.workspaceName = body.workspaceName;
     // "One board per project" (models/lib/importSplit.js).
     if (body.splitBy === 'swimlane') additionalData.splitBy = 'swimlane';
     // Who the file's people become: map, placeholder or me (models/lib/importMembersMode.js).

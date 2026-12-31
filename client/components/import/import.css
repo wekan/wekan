@@ -331,3 +331,10 @@ a.show-mapping {
   min-height: 0;
   margin: 0;
 }
+
+/* Keep longer workspace names and repository lists readable on desktop. */
+.import-page .js-import-workspace-name,
+.import-page .js-github-org-owner {
+  width: min(100%, 42rem);
+  box-sizing: border-box;
+}

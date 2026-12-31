@@ -61,7 +61,7 @@ test('the parsers pass them on and the creator downloads them safely into defaul
   const creator = read('models/kanboardCreator.js');
   // Through the import's sign-in plan (models/lib/importAttachmentAuth.js),
   // which ends in the same SSRF-guarded fetchImportedAttachment.
-  assert.match(creator, /downloadImportAttachment\(this\.source, att, attachmentAuth\.get\(this\)\)/);
+  assert.match(creator, /downloadImportAttachment\(this\.source, att, attachmentAuth\.get\(this\), \{ transfer: this\.plankaTransfer \}\)/);
   assert.match(read('models/lib/importAttachmentDownload.js'), /await fetchImportedAttachment\(request\.url, \{ headers: request\.headers, maxRedirects: request\.maxRedirects \}\)/);
   assert.match(creator, /const options = \{[\s\S]*?fileName: att\.name[\s\S]*?meta,[\s\S]*?Attachments\.writeAsync\(downloaded\.buffer, options, true\)/);
   // negative: Meteor-Files' own download follows redirects unchecked (FollowBleed)

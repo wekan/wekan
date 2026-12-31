@@ -42,6 +42,7 @@ test('batch API import creates one board per unique project and continues after 
   await assert.rejects(methods.apiImportProjects.call({ userId: 'u' }, 'todoistapi', { token: 'secret' },
     ['A'], ['labels'], 'me'), /unknown-service/);
   const result = await methods.apiImportProjects.call({ userId: 'u' }, 'jira', input, ['A', 'BAD', 'A', 'B'], ['labels'], 'me');
+  assert.deepEqual(calls.map(call => call[2].workspaceName), ['Jira', 'Jira']);
   assert.deepEqual(JSON.parse(JSON.stringify(result)), [
     { id: 'A', ok: true, boardId: 'board-id' }, { id: 'BAD', ok: false, error: 'api-import-failed' }, { id: 'B', ok: true, boardId: 'board-id' },
   ]);
@@ -52,7 +53,8 @@ test('batch API import creates one board per unique project and continues after 
   ]);
   calls.length = 0;
   const openProjectResult = await methods.apiImportProjects.call({ userId: 'u' },
-    'openproject', input, ['1', '404', '2'], ['dates'], 'placeholder');
+    'openproject', input, ['1', '404', '2'], ['dates'], 'placeholder', false, null, ' Team ');
+  assert.deepEqual(calls.map(call => call[2].workspaceName), ['Team', 'Team']);
   assert.deepEqual(JSON.parse(JSON.stringify(openProjectResult)), [
     { id: '1', ok: true, boardId: 'board-id' }, { id: '404', ok: false, error: 'api-import-failed' }, { id: '2', ok: true, boardId: 'board-id' },
   ]);

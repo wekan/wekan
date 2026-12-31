@@ -198,6 +198,8 @@ runOnServer(function () {
           () => require('/server/importRuns').trackImport({ userId: user._id, source: 'wekan-zip', creator,
             execute: () => creator.create(doc, null) }).promise,
         );
+        const { placeImportedBoards, workspaceName } = require('/server/lib/importWorkspace');
+        await placeImportedBoards(user._id, [newBoardId], workspaceName(req.query?.workspaceName));
         answer(200, { ok: true, boardId: newBoardId });
         return;
       }

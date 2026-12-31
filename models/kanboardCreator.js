@@ -481,7 +481,7 @@ export class KanboardCreator {
       const comments = urls && Object.keys(urls).length
         ? plan.comments.map(comment => restorePortableAttachmentComment(comment, urls)) : plan.comments;
       await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user(),
-        keepSyncIds: ['taiga', 'openproject', 'redmineapi', 'kanboard', 'quireapi', 'youtrackapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'planka', 'focalboardapi', 'vikunjaapi'].includes(this.source) && !!cardToCreate.syncSourceKey });
+        keepSyncIds: ['github', 'taiga', 'openproject', 'redmineapi', 'kanboard', 'quireapi', 'youtrackapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'planka', 'focalboardapi', 'vikunjaapi'].includes(this.source) && !!cardToCreate.syncSourceKey });
       // Reactions WeKan could not keep (models/lib/importedReactions.js).
       const unknown = plan.comments.reduce((sum, c) => sum + (c.reactionsUnknown || 0), 0);
       const unmapped = plan.comments.reduce((sum, c) => sum + (c.reactionsUnmapped || 0), 0);
@@ -529,11 +529,11 @@ export class KanboardCreator {
     const existing = new Map();
     const legacy = [];
     const remoteKey = {
-      deck: 'deckId', kanboard: 'kanboardFileId', redmineapi: 'redmineId',
+      github: 'syncUrl', deck: 'deckId', kanboard: 'kanboardFileId', redmineapi: 'redmineId',
       openproject: 'syncUrl', taiga: 'syncUrl', fizzyapi: 'syncUrl',
       planka: 'plankaId', vikunjaapi: 'vikunjaId',
     }[this.source];
-    const matchLegacy = ['redmineapi', 'kanboard'].includes(this.source);
+    const matchLegacy = ['github', 'redmineapi', 'kanboard'].includes(this.source);
     if (remoteKey && this.resumeBoard) {
       const { liveAttachments } = require('/models/lib/attachmentSoftDelete');
       const files = await ReactiveCache.getAttachments(liveAttachments({ 'meta.boardId': boardId, 'meta.cardId': cardId }));
@@ -549,7 +549,8 @@ export class KanboardCreator {
       await this.kanboardJob?.checkpoint();
       const lost = reason => this.losses.push({ path: `/tasks/${index}/attachments`, reason: `${att.name || 'attachment'}: ${reason}` });
       try {
-        let remoteId = this.source === 'deck' && att.deck ? String(att.deck.id)
+        let remoteId = this.source === 'github' ? att.url
+          : this.source === 'deck' && att.deck ? String(att.deck.id)
           : remoteKey === 'syncUrl' ? att.path : remoteKey && att[remoteKey];
         if (this.source === 'fizzyapi' && syncSourceKey && !att.file) {
           const { planFizzyAttachments } = require('/server/lib/fizzySyncAttachments');
@@ -564,7 +565,7 @@ export class KanboardCreator {
         // Earlier imports did not keep file IDs. Consume a matching imported
         // file once so distinct same-name files are still counted separately.
         if (matchLegacy && remoteId && !att.file) {
-          const match = legacy.findIndex(file => file.name === att.name && file.size === att.size);
+          const match = legacy.findIndex(file => file.name === att.name && (file.size === att.size || (this.source === 'github' && !att.size)));
           if (match >= 0) {
             legacy.splice(match, 1);
             continue;
@@ -584,7 +585,7 @@ export class KanboardCreator {
           continue;
         }
         const meta = { boardId, cardId, source: 'import' };
-        if (remoteId && (remoteKey !== 'syncUrl' || (this.source === 'fizzyapi' && syncSourceKey && !att.file))) {
+        if (remoteId && (remoteKey !== 'syncUrl' || this.source === 'github' || (this.source === 'fizzyapi' && syncSourceKey && !att.file))) {
           meta[remoteKey] = remoteId;
         }
         if (this.source === 'taiga' && syncSourceKey && !att.file && att.path) {

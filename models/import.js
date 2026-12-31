@@ -112,6 +112,7 @@ Meteor.methods({
     // List Sync setup. Credentials are never logged.
     check(data.attachmentAuth, Match.Maybe(Match.Where(isAttachmentAuthShape)));
     check(data.apiImportProject, Match.Optional(String));
+    check(data.workspaceName, Match.Optional(String));
     check(data.plankaTransferId, Match.Optional(String));
     check(data.plankaBatchId, Match.Optional(String));
     check(data.plankaBatchKey, Match.Optional(String));
@@ -797,6 +798,11 @@ Meteor.methods({
     if (data.previewPeople === true && creator instanceof KanboardCreator) {
       return creator.peopleForMapping(importedBoard);
     }
+    const placeBoard = async (boardId, batch = false) => {
+      if (!boardId || (!batch && !data.workspaceName)) return;
+      const { placeImportedBoards, workspaceName } = require('/server/lib/importWorkspace');
+      await placeImportedBoards(this.userId, [boardId], workspaceName(data.workspaceName, batch ? importSource : null));
+    };
     const createWithProfile = async (target, input, replaceId) => {
       const { featureProfileBoardTemplate, applyProfileDefaultsToExternalImport } = require('/server/lib/featureProfileBoardTemplate');
       const template = await featureProfileBoardTemplate(this.userId);
@@ -830,6 +836,7 @@ Meteor.methods({
           importDeadlineFor(importDeadlineMs(), part.rows),
           () => { tracked.abort(); return new Meteor.Error('import-timeout', 'Import took too long and was aborted'); },
         );
+        await placeBoard(boardId, true);
         if (!firstBoardId) firstBoardId = boardId;
       }
       return firstBoardId;
@@ -854,6 +861,7 @@ Meteor.methods({
             importDeadlineFor(importDeadlineMs(), part),
             () => { tracked.abort(); return new Meteor.Error('import-timeout', 'Import took too long and was aborted'); },
           );
+          await placeBoard(boardId, true);
           if (!firstBoardId) firstBoardId = boardId;
         }
         return firstBoardId;
@@ -861,6 +869,8 @@ Meteor.methods({
     }
     if (Meteor.isServer) {
       if (linkedImportSource) creator.importSyncSource = linkedImportSource;
+      const github = importSource === 'github' && require('/server/lib/githubImportContext').githubImportContext.getStore();
+      if (github) creator.importSyncSource = github.source;
       const projectId = importSource === 'businessmapapi' && Number.isSafeInteger(board.board?.board_id)
         ? String(board.board.board_id)
         : importSource === 'wrikeapi' ? board.folder?.id
@@ -966,7 +976,7 @@ Meteor.methods({
           execute: () => createWithProfile(creator, importedBoard, replaceId) });
         return tracked.promise;
       };
-      const begin = () => (importSource === 'kanboard' || resumableApiImport(importSource)) && creator.importSyncSource && !Meteor.settings.public?.sandstorm
+      const begin = () => (github || importSource === 'kanboard' || resumableApiImport(importSource)) && creator.importSyncSource && !Meteor.settings.public?.sandstorm
         ? require('/server/lib/apiBoardReimport').importApiBoard(creator, this.userId, importedBoard, create)
         : create();
       const operation = creator.importSyncSource?.type === 'kanboard' && data.kanboardOperation;
@@ -1004,6 +1014,8 @@ Meteor.methods({
           () => { creator.importAborted = true; tracked?.abort(); return new Meteor.Error('import-timeout', 'Import took too long and was aborted'); },
         );
       }
+      if (github) github.reused = !!creator.resumeBoard;
+      await placeBoard(boardId);
       if (boardId && importSource !== 'planka' && data.rememberSyncCredential && data.attachmentAuth && creator.importSyncSource) {
         const { rememberImportSyncCredential } = require('/server/lib/importSyncCredentials');
         await rememberImportSyncCredential(boardId, this.userId, creator.importSyncSource, data.attachmentAuth);

@@ -1,3 +1,4 @@
+import { placeImportedBoards, workspaceName } from '/server/lib/importWorkspace';
 import { WebApp } from 'meteor/webapp';
 const { declaredZipEntrySize, readZipEntryBounded, boundedZipEntryStream } = require('/server/lib/boundedZipEntry');
 import { Meteor } from 'meteor/meteor';
@@ -383,6 +384,7 @@ Meteor.startup(() => {
         const payload = req.body || {};
         const result = req.query?.commitZip === '1'
           ? await commitZipPreview(payload, userId) : await importSingleBoard(payload, userId);
+        await placeImportedBoards(userId, result.boardIds, workspaceName(payload.workspaceName, req.query?.commitZip === '1' ? 'trello' : null));
         sendJson(200, result);
       } catch (e) {
         sendJson(400, { error: e?.reason || e?.message || 'import-trello-failed' });
@@ -409,6 +411,7 @@ Meteor.startup(() => {
     }
     try {
       const result = await importZipFile(upload.file, userId, membersMode, await trelloZipLimits(upload.file), { preview });
+      if (!preview) await placeImportedBoards(userId, result.boardIds, workspaceName(req.query?.workspaceName, 'trello'));
       sendJson(200, preview ? { ...result, uploadId: upload.uploadId } : result);
       retained = preview;
     } catch (e) {

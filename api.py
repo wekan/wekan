@@ -75,7 +75,7 @@ If *nix:  chmod +x api.py => ./api.py users
     python3 api.py exportboardpdf BOARDID OUTPUT.pdf # Export a whole board to PDF
     python3 api.py importboardfrom SOURCE FILE [--csv-mapping MAPPING.json] # Import a tool's export file (csv and excel: --csv-mapping says which column is which field); SOURCE is a key of the import page (trello, jira, csv, excel, planner, wrike, notion, ...), see docs/Features/Board-Sidebar/Board-Settings/Import-Export
     python3 api.py exportboardformat BOARDID FORMAT OUTPUTFILE # Export to a tool's format; FORMAT is a key of the export menu (kanboard, trello, planner, wrike, wrikeworkflow, ...)
-    python3 api.py importboardsfrom SOURCE [--split] FILE_OR_DIR ... # Import many boards: each file (or each file of a directory or .zip) becomes a board; --split makes one board per project
+    python3 api.py importboardsfrom SOURCE [--split] [--workspace NAME] FILE_OR_DIR ... # Import many boards: each file (or each file of a directory or .zip) becomes a board; --split makes one board per project
     python3 api.py exportallboards FORMAT OUTPUTFILE [--boards ID1,ID2] # Export all boards: Excel as one workbook with a sheet per board, other formats as a .zip with a file per board
     python3 api.py importics BOARDID SWIMLANEID LISTID CALENDAR.ics # Import an iCalendar (.ics) file into a board as cards (one card per VEVENT)
 
@@ -2239,11 +2239,11 @@ def import_document(source, filepath):
 
 # A WeKan .zip export (the document and its attachment files) is imported as
 # a new board by /api/import/zip?newBoard=1, which unpacks it on the server.
-def post_wekan_zip(filepath):
+def post_wekan_zip(filepath, workspace=None):
     with open(filepath, 'rb') as f:
         data = f.read()
     headers = {'Accept': 'application/json', 'Authorization': 'Bearer {}'.format(apikey), 'Content-Type': 'application/zip'}
-    return requests.post(wekanurl + 'api/import/zip', headers=headers, params={'newBoard': '1'}, data=data)
+    return requests.post(wekanurl + 'api/import/zip', headers=headers, params={'newBoard': '1', 'workspaceName': workspace}, data=data)
 
 if arguments >= 3 and sys.argv[1] == 'importboardfrom' and sys.argv[2] == 'wekan' and sys.argv[3].lower().endswith('.zip'):
     print(post_wekan_zip(sys.argv[3]).text)
@@ -2267,7 +2267,7 @@ elif arguments >= 3 and sys.argv[1] == 'importboardfrom':
 # not itself one export of SOURCE gives the files inside it), each as its own
 # board - what the import page's "Import many boards" does. --split makes one
 # board per project (per swimlane) of each file, for the generalized importer.
-#   python3 api.py importboardsfrom SOURCE [--split] FILE_OR_DIR ...
+#   python3 api.py importboardsfrom SOURCE [--split] [--workspace NAME] FILE_OR_DIR ...
 def many_import_files(source, paths, extraction_root):
     import os, tempfile, zipfile, zlib
     files = []
@@ -2327,6 +2327,13 @@ def many_import_files(source, paths, extraction_root):
 if arguments >= 3 and sys.argv[1] == 'importboardsfrom':
     source = sys.argv[2]
     rest = sys.argv[3:]
+    workspace = source
+    if '--workspace' in rest:
+        index = rest.index('--workspace')
+        if index + 1 >= len(rest) or not rest[index + 1].strip():
+            sys.exit('--workspace requires a name')
+        workspace = rest[index + 1].strip()
+        del rest[index:index + 2]
     split = '--split' in rest
     paths = [path for path in rest if path != '--split']
     headers = {'Accept': 'application/json', 'Authorization': 'Bearer {}'.format(apikey), 'Content-Type': 'application/json'}
@@ -2336,9 +2343,9 @@ if arguments >= 3 and sys.argv[1] == 'importboardsfrom':
         for filepath in many_import_files(source, paths, extraction_root):
             try:
                 if source == 'wekan' and filepath.lower().endswith('.zip'):
-                    print('{}: {}'.format(filepath, post_wekan_zip(filepath).text))
+                    print('{}: {}'.format(filepath, post_wekan_zip(filepath, workspace).text))
                     continue
-                body = {'board': import_document(source, filepath)}
+                body = {'board': import_document(source, filepath), 'workspaceName': workspace}
                 if split:
                     body['splitBy'] = 'swimlane'
                 response = requests.post(url, headers=headers, json=body)

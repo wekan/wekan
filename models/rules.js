@@ -46,6 +46,7 @@ Rules.attachSchema(
         this.unset();
       },
     },
+    githubImportKey: { type: String, optional: true },
     triggerId: {
       type: String,
       optional: false,

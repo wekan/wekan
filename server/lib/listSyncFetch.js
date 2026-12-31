@@ -510,7 +510,10 @@ export async function fetchGithubIssues(syncSource, credential) {
     throw new Error('GitHub returned an issue outside the configured milestone.');
   }
   if (syncSource.issueDetails) {
-    const comments = await fetchArrayPages(`https://api.github.com/repos/${syncSource.projectKey}/issues/comments?per_page=100`, headers);
+    // Avoid a repository-wide request when every issue reports zero comments.
+    const comments = issues.some(issue => issue.comments !== 0)
+      ? await fetchArrayPages(`https://api.github.com/repos/${syncSource.projectKey}/issues/comments?per_page=100`, headers)
+      : [];
     issues = attachRepositoryComments(issues, comments);
   }
   return withRepositoryMembers(syncSource, issues,
