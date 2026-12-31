@@ -123,6 +123,17 @@ the displayed reset time or supply a GitHub token with available quota.
 
 </details>
 
+This release updates the following tests:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3365b1b1b81d2aa2f2f6684f0c316131a9dcbef7">Check bookmark import permissions and Trello attachment limits</a>. Thanks to xet7.</summary>
+
+The tests verify that disabling imports blocks bookmarks even when exports
+remain enabled. They also stream attachments in chunks to check the default
+and custom byte limits.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v14.21 2026-12-31 WeKan ® release
