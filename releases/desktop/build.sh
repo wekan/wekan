@@ -9,6 +9,7 @@ export TMPDIR="$(cd ../../.tools/tmp && pwd)"
 work="$(mktemp -d "$TMPDIR/lcl.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 compiler=(fpc)
+windowsUnits=
 case "$target" in
   android-*) exit 0 ;;
   mac-*) widget=cocoa ;;
@@ -66,7 +67,8 @@ if [[ ${GITHUB_ACTIONS:-} = true ]]; then
       }
       # -FD locates the toolchain. Putting it on PATH also replaces Git
       # Bash's rm with the very rm.exe that the EXIT trap must delete.
-      compiler=("$bin/$backend" -n "-FD$(cygpath -aw "$bin")" "-Fu$(cygpath -aw "$work/app/units/$cpu")/*")
+      compiler=("$bin/$backend" -n "-FD$(cygpath -aw "$bin")")
+      windowsUnits="-Fu$(cygpath -aw "$work/app/units/$cpu")/*"
       if [[ "$target" != win32 ]]; then compiler+=(-Twin64); fi ;;
     gtk2)
       if [[ "$(uname)" = Linux ]]; then
@@ -113,9 +115,11 @@ if [[ "$widget" = win32 && ${GITHUB_ACTIONS:-} = true ]]; then
 else
   compilerWork=$work
 fi
+# Search Lazarus before the Windows unit wildcard. Free Vision also ships
+# Menus, but its menus.ppu lacks the TPopupMenu that LCL Controls needs.
 lcl="$LAZARUS_DIR/lcl"
 "${compiler[@]}" -MObjFPC -Scghi -O2 -Xs -d"$widget" -FU"$compilerWork" -FE"$out" \
   -Fi"$compilerWork" -Fi"$lcl/include" -Fu"$lcl/interfaces/$widget" -Fu"$lcl/interfaces" \
   -Fu"$lcl" -Fu"$lcl/nonwin32" -Fu"$lcl/forms" -Fu"$lcl/widgetset" \
   -Fu"$LAZARUS_DIR/packager/registration" -Fu"$LAZARUS_DIR/components/lazutils" \
-  -Fu"$LAZARUS_DIR/components/freetype" WeKanDesktop.lpr
+  -Fu"$LAZARUS_DIR/components/freetype" ${windowsUnits:+"$windowsUnits"} WeKanDesktop.lpr

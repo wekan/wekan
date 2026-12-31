@@ -1038,6 +1038,27 @@ test('desktop release dependencies are checked before compiling', () => {
   assert.match(script, /if \[\[ "\$widget" = cocoa \]\]; then[\s\S]*-WM10\.15 -XR/);
 });
 
+test('Windows desktop searches Lazarus before Free Vision for Menus', () => {
+  const script = read('releases/desktop/build.sh');
+  const args = script.slice(script.indexOf('lcl="$LAZARUS_DIR/lcl"'));
+  for (const units of ['', '-FuC:/Program Files/FPC/units/x86_64-win64/*']) {
+    const result = spawnSync('bash', ['-ec', `
+      compiler=(echoArg)
+      echoArg() { printf '%s\\n' "$@"; }
+      LAZARUS_DIR=Lazarus
+      windowsUnits="$1"
+      ${args}
+    `, 'compile', units], { encoding: 'utf8' });
+    assert.strictEqual(result.status, 0, result.stderr);
+    const paths = result.stdout.split('\n');
+    assert.ok(paths.includes('-FuLazarus/lcl'));
+    if (units) assert.ok(paths.indexOf(units) > paths.indexOf('-FuLazarus/lcl'));
+    else assert.ok(!paths.slice(0, -1).includes(''));
+  }
+  assert.doesNotMatch(script, /compiler=\([^\n]*-Fu/);
+  assert.ok(script.includes('windowsUnits="-Fu$(cygpath -aw "$work/app/units/$cpu")/*"'));
+});
+
 test('Windows extracts Lazarus sources without the dangling macOS application links', () => {
   const script = read('releases/desktop/build.sh');
   const block = script.slice(script.indexOf('  if [[ "$widget" = win32 ]]', script.indexOf('Invalid Lazarus archive checksum')), script.indexOf('  LAZARUS_DIR='));
