@@ -8,7 +8,8 @@ test('Jira PostgreSQL import is admin-only and imports every listed project', as
   const boardIds = [];
   try {
     await loginWithToken(page, user.id, user.token);
-    await navigateInApp(page, '/import');
+    await navigateInApp(page, '/import/jira');
+    await expect(page.locator('.js-jira-postgres')).toHaveCount(0);
     await expect(page.locator('.js-select-import-source[data-source="jirapostgres"]')).toHaveCount(0);
     const denied = await page.evaluate(async () => {
       try {
@@ -22,7 +23,9 @@ test('Jira PostgreSQL import is admin-only and imports every listed project', as
 
     await loginWithToken(page, adminUser.id, adminUser.token);
     expect(await page.evaluate(() => Meteor.user()?.isAdmin)).toBe(true);
-    await navigateInApp(page, '/import/jirapostgres');
+    await navigateInApp(page, '/import/jira');
+    await expect(page.locator('.js-select-import-source[data-source="jirapostgres"]')).toHaveCount(0);
+    await page.locator('.js-jira-postgres').check();
     await expect(page.locator('.js-api-import-notice')).toContainText('read-only PostgreSQL');
     await expect(page.locator('.js-api-import-field')).toHaveCount(0);
     await page.locator('.js-api-import-list').click();
@@ -69,4 +72,48 @@ test('Jira PostgreSQL import is admin-only and imports every listed project', as
     db.deleteMany('customFields', { boardIds: { $in: boardIds } });
     db.cleanup({ boardIds });
   }
+});
+
+test('one Jira source offers four isolated methods for admins and supports old bookmarks', async ({ page, adminUser }) => {
+  await loginWithToken(page, adminUser.id, adminUser.token);
+  await navigateInApp(page, '/import/jira');
+  await expect(page.locator('.js-select-import-source[data-source^="jira"]')).toHaveCount(1);
+  await expect(page.locator('.jira-import-method label')).toHaveText([
+    'File', 'Jira Cloud API', 'Jira Data Center 12.0.0 API', 'Jira Data Center 12.0.0 PostgreSQL',
+  ]);
+  await expect(page.locator('.jira-import-method input:checked')).toHaveCount(0);
+  await page.locator('.js-jira-api').check();
+  await page.locator('#api-import-token').fill('cloud-test');
+  await page.locator('#api-import-username').fill('cloud@example.test');
+  await page.locator('.js-jira-dc').check();
+  await expect(page.locator('#api-import-token')).toBeEmpty();
+  await expect(page.locator('#api-import-username')).toBeEmpty();
+  await expect(page.locator('label[for="api-import-username"]')).toContainText('Username');
+  await expect(page.locator('label[for="api-import-token"]')).toContainText('Password');
+  await page.locator('#api-import-token').fill('dc-test');
+  await page.locator('.js-jira-postgres').check();
+  await expect(page.locator('.js-api-import-notice')).toContainText('read-only PostgreSQL');
+  await expect(page.locator('.js-api-import-field, .js-import-file, .import-attachment-auth')).toHaveCount(0);
+  await page.evaluate(() => {
+    const call = Meteor.call;
+    Meteor.call = function(name, ...args) {
+      if (name === 'apiImportList' || name === 'apiImportFetch') {
+        if (args[0] !== 'jirapostgres' || Object.keys(args[1]).length) throw new Error('Wrong Jira connection');
+        return args.at(-1)(null, name === 'apiImportList' ? [{ id: 'TEST', name: 'Test' }] :
+          { issues: [], jiraPostgresExport: true });
+      }
+      return call.call(this, name, ...args);
+    };
+  });
+  await page.locator('.js-api-import-list').click();
+  await page.locator('.js-api-import-item').selectOption('TEST');
+  await page.locator('.js-api-import-fetch').click();
+  await expect(page.locator('#import-textarea')).toHaveValue(/jiraPostgresExport/);
+  await expect(page.locator('.js-import-file, .import-attachment-auth')).toHaveCount(0);
+  await page.locator('.js-jira-back').click();
+  await expect(page.locator('.js-jira-postgres')).toBeChecked();
+  await page.locator('.js-jira-file').check();
+  await navigateInApp(page, '/import/jirapostgres');
+  await expect(page.locator('.js-jira-postgres')).toBeChecked();
+  await expect(page.locator('.js-api-import-notice')).toContainText('read-only PostgreSQL');
 });

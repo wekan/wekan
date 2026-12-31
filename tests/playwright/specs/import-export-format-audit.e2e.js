@@ -46,6 +46,7 @@ for (const source of sources) {
     let boardId;
     try {
       await navigateInApp(page, `/import/${source}`);
+      if (source === 'jira') await page.locator('.js-jira-file').check();
       await page.locator('#import-textarea').fill(JSON.stringify(read(source)));
       await page.locator('.js-import-without-mapping').click();
       await waitForImportedBoard(page);
@@ -71,6 +72,7 @@ for (const source of sources) {
   });
   test(`${source}: malformed JSON and wrong document shapes are rejected`, async ({ loggedInPage: page }) => {
     await navigateInApp(page, `/import/${source}`);
+    if (source === 'jira') await page.locator('.js-jira-file').check();
     await page.locator('#import-textarea').fill('{broken');
     await page.locator('.js-import-without-mapping').click();
     await expect(page.locator('.warning').first()).toBeVisible();
@@ -322,6 +324,7 @@ for (const [source, want] of Object.entries(FIDELITY)) {
     let boardId;
     try {
       await navigateInApp(page, `/import/${source}`);
+      if (source === 'jira') await page.locator('.js-jira-file').check();
       const input = read(source);
       if (source === 'asana') input.data[0].actual_time_minutes = 75;
       if (source === 'jira') input.issues[0].fields.creator = { displayName: 'Original Author' };
@@ -453,6 +456,7 @@ test('imports with losses record one Recovery row; a complete import records non
   const reports = {};
   const importText = async (source, doc) => {
     await navigateInApp(page, `/import/${source}`);
+    if (source === 'jira') await page.locator('.js-jira-file').check();
     await page.locator('#import-textarea').fill(JSON.stringify(doc));
     await page.locator('.js-import-without-mapping').click();
     reports[source] = await waitForImportedBoard(page);

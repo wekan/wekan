@@ -763,6 +763,7 @@ Template.import.helpers({
     // and a company with several products by the company's name.
     const { groupTools } = require('/models/lib/toolGroups');
     return groupTools(IMPORT_SOURCES
+      .filter(source => source.key !== 'jirapostgres')
       .filter(source => !source.adminOnly || Meteor.user()?.isAdmin === true)
       .map(source => ({
       key: source.key,
@@ -901,18 +902,62 @@ Template.importTextarea.helpers({
   importPaste() { return Boolean((importSourceSpec(Session.get('importSource')) || {}).paste); },
   isJiraImport() { return Session.get('importSource') === 'jira'; },
   // Jira, Deck, OpenProject, Asana and GitLab: the sign-in for the files.
-  attachmentAuth() { return attachmentAuthFields(Session.get('importSource')); },
+  attachmentAuth() {
+    const source = Session.get('importSource');
+    if (source === 'jira' && Template.instance().jiraMode.get() !== 'file') return null;
+    return attachmentAuthFields(source);
+  },
+  jiraMethod() {
+    const mode = Template.instance().jiraMode.get();
+    return { file: mode === 'file', cloud: mode === 'cloud', dc: mode === 'dc', postgres: mode === 'postgres' };
+  },
+  canImportJiraPostgres() { return Meteor.user()?.isAdmin === true; },
+  jiraConnection() {
+    const tpl = Template.instance();
+    const mode = tpl.jiraMode.get();
+    if (!mode || mode === 'file' || tpl.jiraPreview.get()) return [];
+    if (mode === 'postgres' && Meteor.user()?.isAdmin !== true) return [];
+    // Key by method so even the two REST forms get fresh inputs and results.
+    return [{ _id: mode, service: mode === 'postgres' ? 'jirapostgres' : 'jira' }];
+  },
+  jiraPreview() { return Template.instance().jiraPreview.get(); },
+  showImportForm() {
+    const tpl = Template.instance();
+    return Session.get('importSource') !== 'jira' || tpl.jiraMode.get() === 'file' || !!tpl.jiraPreview.get();
+  },
   // A service the page can fetch from (models/lib/apiImportServices.js).
-  apiImport() { const key = Session.get('importSource'); return isApiImport(key) ? key : null; },
+  apiImport() {
+    const key = Session.get('importSource');
+    return key !== 'jira' && isApiImport(key) ? key : null;
+  },
   // The numeric fields the pasted Jira export declares, to pick the estimate.
   jiraEstimateCandidates() { return Template.instance().jiraCandidates.get(); },
 });
 
 Template.importTextarea.onCreated(function () {
   this.jiraCandidates = new ReactiveVar([]);
+  this.jiraMode = new ReactiveVar(null);
+  this.jiraPreview = new ReactiveVar(null);
+  this.resetJira = mode => {
+    this.fetchedAttachmentAuth = null;
+    this.jiraPreview.set(null);
+    this.jiraCandidates.set([]);
+    this.jiraMode.set(mode);
+  };
+  this.autorun(() => {
+    const postgresLink = Session.get('importSource') === 'jira' &&
+      FlowRouter.getQueryParam('method') === 'postgres' && Meteor.user({ fields: { isAdmin: 1 } })?.isAdmin === true;
+    this.resetJira(postgresLink ? 'postgres' : null);
+  });
 });
 
 Template.importTextarea.events({
+  'change .jira-import-method input, click .js-jira-back'(event, tpl) {
+    tpl.resetJira(event.currentTarget.value || tpl.jiraMode.get());
+    const parent = findParentTemplateInstance(tpl, 'import');
+    parent.setError('');
+    parent.manyResults.set(null);
+  },
   'change .js-import-file, input .js-import-json'(event, tpl) {
     tpl.fetchedAttachmentAuth = null;
   },
@@ -1541,7 +1586,18 @@ Template.apiImportFetch.onCreated(function () {
 });
 
 Template.apiImportFetch.helpers({
-  fields() { return (apiImportService(Template.currentData().service) || { fields: [] }).fields; },
+  fields() {
+    const { service, jiraMode } = Template.currentData();
+    const fields = apiImportService(service)?.fields || [];
+    if (!jiraMode) return fields;
+    return fields.map(field => {
+      if (field.name === 'username') return jiraMode === 'cloud'
+        ? { ...field, label: 'email', required: true }
+        : { ...field, optionalUsername: true };
+      if (field.name === 'token') return { ...field, cloudToken: jiraMode === 'cloud', passwordOrToken: jiraMode === 'dc' };
+      return field;
+    });
+  },
   plankaBoards() { return !Template.currentData().scopedImport && Template.currentData().service === 'planka'; },
   batch() { return !Template.currentData().scopedImport && apiImportService(Template.currentData().service)?.batch; },
   notice() { return apiImportService(Template.currentData().service)?.notice || ''; },
@@ -1612,6 +1668,7 @@ Template.apiImportFetch.events({
         [service, credentials, selected.map(option => option.value), selectedFields(), batchMembersMode(),
           !!tpl.find('.js-api-import-remember-sync')?.checked, transfer?.id ?? null, chosenWorkspace()],
         { noRetry: true, returnServerResultPromise: true });
+      if (tpl.view.isDestroyed) return;
       const names = new Map(selected.map(option => [option.value, option.text]));
       const completed = new Set(result.filter(row => row.ok).map(row => row.id));
       tpl.items.set(tpl.items.get().filter(item => !completed.has(item.id)));
@@ -1619,7 +1676,7 @@ Template.apiImportFetch.events({
         name: names.get(row.id), boardId: row.boardId, ok: row.ok, error: row.ok ? '' : row.reason || TAPi18n.__(row.error || 'error-json-malformed'),
       })));
     } catch (error) {
-      apiImportFailed(tpl, error);
+      if (!tpl.view.isDestroyed) apiImportFailed(tpl, error);
     } finally {
       transfer?.finish();
       parent.manyProgress.set('');
@@ -1654,9 +1711,23 @@ Template.apiImportFetch.events({
     if (parent) parent.fetchedAttachmentAuth = null;
     const fields = selectedFields();
     const applyFetchedDocument = (error, data) => {
+      if (tpl.view.isDestroyed) return;
       if (error) return apiImportFailed(tpl, error);
       tpl.busy.set(false);
       tpl.$('.js-api-import-field[type="password"]').val('');
+      if (parent && (service === 'jira' || service === 'jirapostgres')) {
+        // Keep credentials outside reactive template data. Only the matching
+        // read-only preview can consume them, once, in takeAttachmentAuth.
+        const text = JSON.stringify(data);
+        if (service === 'jira') {
+          parent.fetchedAttachmentAuth = {
+            text, credentials: cleanApiImportCredentials(service, credentials), projectId: id, rememberSyncCredential,
+          };
+        }
+        parent.jiraCandidates.set(jiraEstimateCandidates(data));
+        parent.jiraPreview.set({ name: selected[0].text, text, mapping: discoveredJiraEstimateMapping(data) });
+        return;
+      }
       const textarea = parent?.find('.js-import-json');
       if (textarea) {
         const text = JSON.stringify(data);
@@ -1679,9 +1750,7 @@ Template.apiImportFetch.events({
         } else if ((apiImportService(service)?.batch || attachmentAuthFields(service)) && credentials.token && isAttachmentAuthShape(credentials)) {
           // This credential is for the fetched document only, through the
           // upcoming import. Editing or replacing the document drops it.
-          // Keep the same Jira base URL for attachments and subsequent List Sync.
-          const auth = service === 'jira' ? cleanApiImportCredentials(service, credentials) : credentials;
-          parent.fetchedAttachmentAuth = { text, credentials: auth, projectId: id, rememberSyncCredential };
+          parent.fetchedAttachmentAuth = { text, credentials, projectId: id, rememberSyncCredential };
         }
       }
       tpl.message.set(TAPi18n.__('api-import-fetched'));

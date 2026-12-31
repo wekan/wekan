@@ -338,3 +338,20 @@ a.show-mapping {
   width: min(100%, 42rem);
   box-sizing: border-box;
 }
+
+.jira-import-method {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-bottom: 16px;
+}
+.jira-import-method label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.jira-import-method input[type="radio"] {
+  margin: 0;
+  width: auto;
+}

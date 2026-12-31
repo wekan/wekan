@@ -512,6 +512,7 @@ test('Jira HTML issue table imports into a card scope and a new board', async ({
   let boardId;
   try {
     await navigateInApp(page, '/import/jira');
+    await page.locator('.js-jira-file').check();
     await page.locator('.js-import-file').setInputFiles({ name: 'jira.html', mimeType: 'text/html', buffer: html });
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -529,6 +530,7 @@ test('Jira Word HTML imports multiple issues and comments into a new board', asy
   let boardId;
   try {
     await navigateInApp(page, '/import/jira');
+    await page.locator('.js-jira-file').check();
     await page.locator('.js-import-file').setInputFiles({ name: 'jira.doc', mimeType: 'application/msword', buffer: word });
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -562,6 +564,7 @@ test('Jira CSV imports repeated comments and labels in scoped and board uploads'
   let boardId;
   try {
     await navigateInApp(page, '/import/jira');
+    await page.locator('.js-jira-file').check();
     await page.locator('.js-import-file').setInputFiles({
       name: 'jira.csv', mimeType: 'text/csv', buffer: Buffer.from(csv),
     });
@@ -599,6 +602,7 @@ test('Jira RSS imports issues into a card scope and comment feeds into a new boa
   let boardId;
   try {
     await navigateInApp(page, '/import/jira');
+    await page.locator('.js-jira-file').check();
     await page.locator('.js-import-file').setInputFiles({
       name: 'comments.rss', mimeType: 'application/rss+xml', buffer: Buffer.from(commentFeed),
     });
@@ -639,6 +643,7 @@ test('Jira XML uploaded on the import page creates a board', async ({ loggedInPa
   let boardId;
   try {
     await navigateInApp(page, '/import/jira');
+    await page.locator('.js-jira-file').check();
     await page.locator('.js-import-file').setInputFiles({ name: 'jira.xml', mimeType: 'application/xml', buffer: xml });
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);

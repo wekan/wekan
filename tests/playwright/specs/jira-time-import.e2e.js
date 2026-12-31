@@ -12,6 +12,7 @@ test('Jira time import reuses spent hours and hidden numeric estimates, retainin
  ]};
  try{
   await navigateInApp(page,'/import/jira');
+  await page.locator('.js-jira-file').check();
   await page.locator('#import-textarea').fill(JSON.stringify(source));
   await page.locator('.js-import-without-mapping').click();
   await waitForImportedBoard(page);boardId=page.url().match(/\/b\/([^/]+)/)[1];
@@ -98,6 +99,7 @@ test('Jira import section controls exclude estimates and spent time independentl
  try{
   for(const selected of ['dates','custom-fields']){
    await navigateInApp(page,'/import/jira');
+   await page.locator('.js-jira-file').check();
    for(const toggle of await page.locator('.js-import-part-toggle').all()){
     const wanted=(await toggle.getAttribute('data-field'))===selected;
     const checked=await toggle.locator('.materialCheckBox').evaluate(el=>el.classList.contains('is-checked'));

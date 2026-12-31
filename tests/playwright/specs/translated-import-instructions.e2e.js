@@ -11,6 +11,7 @@ for (const format of [...(language === 'gd' ? ['todoist', 'planner', 'jira', 'ex
   test(`Import instructions and limits for ${format} in ${language}`, async ({ loggedInPage: page }) => {
     await page.evaluate(language => Meteor.callAsync('setLanguage', language), language);
     await navigateInApp(page, `/import/${format}`);
+    if (format === 'jira') await page.locator('.js-jira-file').check();
     const label = page.locator('label[for="import-textarea"]');
     await expect(label).toContainText(strings[`import-board-instruction-${format}`]);
     await expect(label).not.toContainText(en[`import-board-instruction-${format}`]);

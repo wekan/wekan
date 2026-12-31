@@ -105,13 +105,15 @@ const FETCHED = {
 test('the import page offers the fetch form for every API service, secrets as password fields', async ({ loggedInPage: page }) => {
   for (const [key, fields] of Object.entries(FIELDS)) {
     await navigateInApp(page, `/import/${key}`);
+    if (key === 'jira') await page.locator('.js-jira-api').check();
     await expect(page.locator('.api-import-fetch')).toBeVisible();
     for (const field of fields) await expect(page.locator(`#api-import-${field}`)).toBeVisible();
     for (const secret of ['password', 'token'].filter(f => fields.includes(f))) {
       await expect(page.locator(`#api-import-${secret}`)).toHaveAttribute('type', 'password');
     }
     await expect(page.locator('.js-api-import-list')).toBeVisible();
-    // The fetched JSON can also be pasted.
+    // Jira accepts pasted exports in file mode.
+    if (key === 'jira') await page.locator('.js-jira-file').check();
     await expect(page.locator('#import-textarea')).toBeVisible();
   }
   // Negative: a file source has no fetch form.
@@ -732,6 +734,7 @@ test('YouTrack import saves the project used to prefill List Sync', async ({ log
 test('API batch selection reports each project and keeps failed projects available', async ({ loggedInPage: page }) => {
   for (const service of ['jira', 'openproject', 'notionapi', 'planka', 'kanboard']) {
     await navigateInApp(page, `/import/${service}`);
+    if (service === 'jira') await page.locator('.js-jira-api').check();
     await page.evaluate(() => {
       const meteor = window.Meteor;
       if (window.__projectImportCalls) return;
@@ -773,6 +776,7 @@ test('API batch selection reports each project and keeps failed projects availab
       await remember.check();
       await secret.press('Enter');
       await expect(page.locator('.import-page > .warning')).toHaveCount(0);
+    } else if (service === 'openproject') {
       await page.locator('.js-import-json').fill('{');
       await page.locator('.js-import-json').locator('xpath=ancestor::form').locator('[type=submit]').click();
       await expect(page.locator('.import-page > .warning')).toBeVisible();
@@ -2855,6 +2859,7 @@ test('Jira API import rejects issues with restricted or unknown security', async
   let boardId;
   try {
     await navigateInApp(page, '/import/jira');
+    await page.locator('.js-jira-dc').check();
     await page.locator('#api-import-url').fill(url);
     await page.locator('#api-import-token').fill('jira-visibility-fixture');
     await page.locator('.js-api-import-list').click();
@@ -2863,15 +2868,18 @@ test('Jira API import rejects issues with restricted or unknown security', async
       security = value;
       await page.locator('.js-api-import-fetch').click();
       await expect(page.locator('.js-api-import-message')).toContainText('cannot preserve their visibility');
-      await expect(page.locator('#import-textarea')).not.toHaveValue(/Visibility test issue/);
+      await expect(page.locator('#import-textarea')).toHaveCount(0);
     }
     security = null;
     await page.locator('.js-api-import-fetch').click();
     await expect(page.locator('#import-textarea')).toHaveValue(/Visibility test issue/);
+    await page.locator('.js-jira-back').click();
+    await page.locator('#api-import-url').fill(url);
     await page.locator('#api-import-token').fill('jira-visibility-fixture');
+    await page.locator('.js-api-import-list').click();
+    await page.locator('.js-api-import-item').selectOption({ label: 'Visibility project' });
     security = undefined;
     includeSnapshot = true;
-    await page.locator('#import-textarea').fill('');
     await page.locator('.js-api-import-fetch').click();
     await expect(page.locator('#import-textarea')).toHaveValue(/"security":null/);
     expect(verificationRequests).toBe(1);
@@ -2892,6 +2900,7 @@ test('Jira Data Center live import and Sync verify omitted issue security', asyn
   let listId;
   try {
     await navigateInApp(page, '/import/jira');
+    await page.locator('.js-jira-dc').check();
     for (const toggle of await page.locator('.js-import-part-toggle').all()) {
       const wanted = await toggle.getAttribute('data-field') === 'description';
       const checked = await toggle.locator('.materialCheckBox').evaluate(element => element.classList.contains('is-checked'));
@@ -2960,6 +2969,7 @@ test('Jira Data Center live import refuses restricted comments and worklogs', as
     expect(comment.visibility).toMatchObject({ type: 'role', value: 'Administrators' });
     const before = db.countDocuments('boards', {});
     await navigateInApp(page, '/import/jira');
+    await page.locator('.js-jira-dc').check();
     for (const toggle of await page.locator('.js-import-part-toggle').all()) {
       const wanted = ['description', 'comments', 'dates'].includes(await toggle.getAttribute('data-field'));
       const checked = await toggle.locator('.materialCheckBox').evaluate(element => element.classList.contains('is-checked'));
@@ -2975,7 +2985,7 @@ test('Jira Data Center live import refuses restricted comments and worklogs', as
     await page.locator('.js-api-import-item').selectOption(project);
     await page.locator('.js-api-import-fetch').click();
     await expect(page.locator('.js-api-import-message')).toContainText('cannot preserve their visibility');
-    await expect(page.locator('#import-textarea')).not.toHaveValue(/Restricted test comment/);
+    await expect(page.locator('#import-textarea')).toHaveCount(0);
     expect(db.countDocuments('boards', {})).toBe(before);
 
     await jira(`/rest/api/2/issue/${issueId}/comment/${encodeURIComponent(comment.id)}`, 'DELETE');

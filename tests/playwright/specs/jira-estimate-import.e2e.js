@@ -8,6 +8,7 @@ test('explicit Jira estimate mapping imports through the UI and survives export 
   const source = { board: { name: `Jira points ${db.uniqueSuffix()}` }, issues: [0, 2.5, null].map((value, index) => ({ key: `POINTS-${index}`, fields: { summary: `Estimate ${index}`, customfield_10016: value } })) };
   try {
     await navigateInApp(page, '/import/jira');
+    await page.locator('.js-jira-file').check();
     await page.locator('#import-textarea').fill(JSON.stringify(source));
     await page.locator('.js-jira-estimate-field').fill('customfield_10016');
     await page.locator('.js-jira-estimate-unit').fill('points');

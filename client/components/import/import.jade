@@ -76,80 +76,110 @@ template(name="import")
       +Template.dynamic(template=currentTemplate)
 
 template(name="importTextarea")
+  if isJiraImport
+    fieldset.jira-import-method
+      legend {{_ 'import-source-heading'}}
+      label
+        input.js-jira-file(type="radio" name="jira-method" value="file" checked=jiraMethod.file)
+        | {{_ 'file'}}
+      label
+        input.js-jira-api(type="radio" name="jira-method" value="cloud" checked=jiraMethod.cloud)
+        | Jira Cloud API
+      label
+        input.js-jira-dc(type="radio" name="jira-method" value="dc" checked=jiraMethod.dc)
+        | Jira Data Center 12.0.0 API
+      if canImportJiraPostgres
+        label
+          input.js-jira-postgres(type="radio" name="jira-method" value="postgres" checked=jiraMethod.postgres)
+          | Jira Data Center 12.0.0 PostgreSQL
+    each jiraConnection
+      +apiImportFetch(service=service jiraMode=_id)
   //- API batches import directly. Enter in a credential field must never
     submit the separate file or pasted text form.
   if apiImport
     +apiImportFetch(service=apiImport)
-  form
-    p: label(for='import-textarea') {{instruction}} {{_ 'import-board-instruction-about-errors'}}
-    //- One file chooser and one text box for every source
-      (models/lib/importSources.js): the chooser accepts that source's
-      files, and the text box shows where its export can be pasted.
-    if importAccept
-      p.import-file-row
-        label(for='import-file') {{_ 'import-file-label'}}
-        if isTrelloImport
-          span.quiet.import-file-hint {{_ 'import-trello-json-file-hint'}}
-        input.js-import-file(id='import-file' type="file" accept="{{importAccept}}")
-    if importPaste
-      textarea.js-import-json(id='import-textarea' placeholder="{{_ importPlaceHolder}}" autofocus)
-        | {{jsonText}}
-    if isJiraImport
-      label(for='jira-estimate-field') Jira: {{_ 'scrum-estimate'}} / {{_ 'custom-fields'}}
-      //- The export's numeric fields, offered as the user types (models/lib/jiraEstimateMapping.js).
-      input.js-jira-estimate-field(id='jira-estimate-field' type='text' placeholder='customfield_10016' maxlength='32' list='jira-estimate-fields')
-      datalist#jira-estimate-fields
-        each jiraEstimateCandidates
-          option(value=fieldId) {{name}}
-      label(for='jira-estimate-unit') {{_ 'scrum-estimate-unit'}}
-      input.js-jira-estimate-unit(id='jira-estimate-unit' type='text' maxlength='80')
-    //- The export names its files without carrying them; the service's
-      documented download needs its sign-in (models/lib/importAttachmentAuth.js).
-      Used for this import only, sent only to the address typed here.
-    if attachmentAuth
-      fieldset.import-attachment-auth
-        legend {{_ 'import-attachment-auth'}}
-        p.quiet {{_ 'import-attachment-auth-hint'}}
-        if attachmentAuth.url
-          label(for='import-attachment-url') {{_ 'import-attachment-auth-url'}}
-          input.js-import-attachment-url(id='import-attachment-url' type='url' autocomplete='off' maxlength='2048' placeholder='https://')
-        if attachmentAuth.username
-          label(for='import-attachment-username') {{_ 'username'}} / {{_ 'email'}}
-          input.js-import-attachment-username(id='import-attachment-username' type='text' autocomplete='off' maxlength='2048')
-        label(for='import-attachment-token') {{_ 'import-attachment-auth-token'}}
-        input.js-import-attachment-token(id='import-attachment-token' type='password' autocomplete='new-password' maxlength='2048')
-    if isTrelloImport
-      p.import-file-row
-        label(for='import-zip-file') {{_ 'import-trello-zip-file'}}
-        span.quiet.import-file-hint {{_ 'import-trello-zip-file-hint'}}
-        input.js-import-zip-file(id='import-zip-file' type="file" accept=".zip,application/zip")
-    //- The file and batch controls share the people choice for this page.
-    .import-members-mode
-      p
-        strong {{_ 'import-members-mode-heading'}}
-      each membersModes
-        a.flex.js-import-members-mode(data-mode="{{mode}}" href="#")
-          .materialCheckBox(class="{{#if checked}}is-checked{{/if}}")
-          span {{_ label}} {{#if active}}— {{_ 'active'}} · {{_ 'username'}}{{/if}} {{example}}
-    //- "Import many boards" (models/lib/importManyFiles.js): several export
-      files of this source, or one .zip holding them, each its own board -
-      what the Trello .zip does, for every source. When files are chosen here,
-      the Import buttons import them instead of the field above.
-    p.import-file-row.import-many
-      label(for='import-many-files') {{_ 'import-many-boards'}}
-      span.quiet.import-file-hint {{_ 'import-many-boards-hint'}}
-      +batchImportPeople
-      input.js-import-many-files(id='import-many-files' type="file" multiple)
-    if isGeneralizedImport
-      //- "One board per project" (models/lib/importSplit.js): each swimlane the
-        import would make becomes its own board.
-      p.import-file-row
-        a.flex.js-import-split-toggle(href="#")
-          .materialCheckBox(class="{{#if splitByProject}}is-checked{{/if}}")
-          span {{_ 'import-one-board-per-project'}}
-        span.quiet.import-file-hint {{_ 'import-one-board-per-project-hint'}}
-    input.primary.wide(type="submit" value="{{_ 'import'}}")
-    button.primary.wide.js-import-without-mapping(type="button") {{_ 'import-without-mapping-members'}}
+  if showImportForm
+    form
+      if jiraPreview
+        p
+          strong= jiraPreview.name
+          |  — {{_ 'api-import-fetched'}}
+        details
+          summary {{_ 'preview'}} (JSON)
+          textarea.js-import-json(id='import-textarea' readonly)
+            | {{jiraPreview.text}}
+        button.js-jira-back(type="button") {{_ 'back'}}
+      else
+        p: label(for='import-textarea') {{instruction}} {{_ 'import-board-instruction-about-errors'}}
+        //- One file chooser and one text box for every source
+          (models/lib/importSources.js): the chooser accepts that source's
+          files, and the text box shows where its export can be pasted.
+        if importAccept
+          p.import-file-row
+            label(for='import-file') {{_ 'import-file-label'}}
+            if isTrelloImport
+              span.quiet.import-file-hint {{_ 'import-trello-json-file-hint'}}
+            input.js-import-file(id='import-file' type="file" accept="{{importAccept}}")
+        if importPaste
+          textarea.js-import-json(id='import-textarea' placeholder="{{_ importPlaceHolder}}" autofocus)
+            | {{jsonText}}
+      if isJiraImport
+        label(for='jira-estimate-field') Jira: {{_ 'scrum-estimate'}} / {{_ 'custom-fields'}}
+        //- The export's numeric fields, offered as the user types (models/lib/jiraEstimateMapping.js).
+        input.js-jira-estimate-field(id='jira-estimate-field' type='text' placeholder='customfield_10016' maxlength='32' value=jiraPreview.mapping.estimateFieldId list='jira-estimate-fields')
+        datalist#jira-estimate-fields
+          each jiraEstimateCandidates
+            option(value=fieldId) {{name}}
+        label(for='jira-estimate-unit') {{_ 'scrum-estimate-unit'}}
+        input.js-jira-estimate-unit(id='jira-estimate-unit' type='text' maxlength='80' value=jiraPreview.mapping.estimateUnit)
+      //- The export names its files without carrying them; the service's
+        documented download needs its sign-in (models/lib/importAttachmentAuth.js).
+        Used for this import only, sent only to the address typed here.
+      if attachmentAuth
+        fieldset.import-attachment-auth
+          legend {{_ 'import-attachment-auth'}}
+          p.quiet {{_ 'import-attachment-auth-hint'}}
+          if attachmentAuth.url
+            label(for='import-attachment-url') {{_ 'import-attachment-auth-url'}}
+            input.js-import-attachment-url(id='import-attachment-url' type='url' autocomplete='off' maxlength='2048' placeholder='https://')
+          if attachmentAuth.username
+            label(for='import-attachment-username') {{_ 'username'}} / {{_ 'email'}}
+            input.js-import-attachment-username(id='import-attachment-username' type='text' autocomplete='off' maxlength='2048')
+          label(for='import-attachment-token') {{_ 'import-attachment-auth-token'}}
+          input.js-import-attachment-token(id='import-attachment-token' type='password' autocomplete='new-password' maxlength='2048')
+      if isTrelloImport
+        p.import-file-row
+          label(for='import-zip-file') {{_ 'import-trello-zip-file'}}
+          span.quiet.import-file-hint {{_ 'import-trello-zip-file-hint'}}
+          input.js-import-zip-file(id='import-zip-file' type="file" accept=".zip,application/zip")
+      //- The file and batch controls share the people choice for this page.
+      .import-members-mode
+        p
+          strong {{_ 'import-members-mode-heading'}}
+        each membersModes
+          a.flex.js-import-members-mode(data-mode="{{mode}}" href="#")
+            .materialCheckBox(class="{{#if checked}}is-checked{{/if}}")
+            span {{_ label}} {{#if active}}— {{_ 'active'}} · {{_ 'username'}}{{/if}} {{example}}
+      unless jiraPreview
+        //- "Import many boards" (models/lib/importManyFiles.js): several export
+          files of this source, or one .zip holding them, each its own board -
+          what the Trello .zip does, for every source. When files are chosen here,
+          the Import buttons import them instead of the field above.
+        p.import-file-row.import-many
+          label(for='import-many-files') {{_ 'import-many-boards'}}
+          span.quiet.import-file-hint {{_ 'import-many-boards-hint'}}
+          +batchImportPeople
+          input.js-import-many-files(id='import-many-files' type="file" multiple)
+        if isGeneralizedImport
+          //- "One board per project" (models/lib/importSplit.js): each swimlane the
+            import would make becomes its own board.
+          p.import-file-row
+            a.flex.js-import-split-toggle(href="#")
+              .materialCheckBox(class="{{#if splitByProject}}is-checked{{/if}}")
+              span {{_ 'import-one-board-per-project'}}
+            span.quiet.import-file-hint {{_ 'import-one-board-per-project-hint'}}
+      input.primary.wide(type="submit" value="{{_ 'import'}}")
+      button.primary.wide.js-import-without-mapping(type="button") {{_ 'import-without-mapping-members'}}
   if isTrelloImport
     hr
     +importTrelloApi
@@ -384,7 +414,14 @@ template(name="apiImportFetch")
     //- API buttons validate credentials independently of the pasted-file form.
     each fields
       p
-        label(for="api-import-{{name}}") {{_ label}}
+        label(for="api-import-{{name}}")
+          if cloudToken
+            | API ·
+          | {{_ label}}
+          if optionalUsername
+            |  ({{_ 'optional'}})
+          if passwordOrToken
+            |  / {{_ 'password'}}
         if secret
           input.js-api-import-field(id="api-import-{{name}}" data-name="{{name}}" type="password" autocomplete="off" aria-required="{{#if required}}true{{else}}false{{/if}}")
         else

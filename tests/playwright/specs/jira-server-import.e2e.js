@@ -247,6 +247,7 @@ test('Jira import refuses explicitly restricted comments and worklogs before cre
     const name = `Jira restricted ${db.uniqueSuffix()}`;
     try {
       await navigateInApp(page, '/import/jira');
+      await page.locator('.js-jira-file').check();
       await page.locator('#import-textarea').fill(JSON.stringify({ board: { name }, issues: [{
         key: 'OPS-1', fields: { summary: 'Issue', security: null, ...restricted },
       }] }));
@@ -279,12 +280,10 @@ test('a Jira Server export: wiki markup becomes formatted text and every person 
   let boardId;
   try {
     await navigateInApp(page, '/import/jira');
+    await page.locator('.js-jira-file').check();
     await page.locator('#import-textarea').fill(JSON.stringify(source));
     await page.locator('.js-import-members-mode[data-mode="map"]').click();
-    await expect(page.locator('#api-import-token')).toHaveValue('');
-    await expect(page.locator('#api-import-url')).toHaveValue('');
-    await page.locator('.js-api-import-list').click();
-    await expect(page.locator('.js-api-import-message')).toContainText('url is required');
+    await expect(page.locator('.api-import-fetch')).toHaveCount(0);
     await page.locator('input.primary.wide[type="submit"]').click();
 
     // The mapping step: the assignee, the reporter and the comment's author.
@@ -390,6 +389,7 @@ westernTimeZoneTest('a Jira Server issue brings its affected versions, votes, we
   const placeholders = [];
   try {
     await navigateInApp(page, '/import/jira');
+    await page.locator('.js-jira-file').check();
     await page.locator('#import-textarea').fill(JSON.stringify(source));
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);

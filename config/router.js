@@ -955,6 +955,11 @@ FlowRouter.route('/import/:source', {
     Session.set('currentCard', null);
     Session.set('popupCardId', null);
     Session.set('popupCardBoardId', null);
+    // Old PostgreSQL bookmarks now select a method under the single Jira source.
+    if (params.source === 'jirapostgres') {
+      FlowRouter.go('/import/jira?method=postgres');
+      return;
+    }
     Session.set('importSource', params.source);
 
     Filter.reset();

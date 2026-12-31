@@ -50,6 +50,7 @@ test('Jira Scrum metadata imports hidden, exports and survives native import', a
   ] };
   try {
     await navigateInApp(page, '/import/jira');
+    await page.locator('.js-jira-file').check();
     await page.locator('#import-textarea').fill(JSON.stringify(source));
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -78,6 +79,7 @@ test('Jira Scrum metadata imports hidden, exports and survives native import', a
       expect(db.findOne('lists', { boardId: copied, title: 'Finished' }).scrum.category).toBe('done');
     }
     await navigateInApp(page, '/import/jira');
+    await page.locator('.js-jira-file').check();
     const titleWithoutScrum = `${source.board.name} without Scrum`;
     await page.locator('#import-textarea').fill(JSON.stringify({ ...source, board: { name: titleWithoutScrum } }));
     const toggle = page.locator('.js-import-part-toggle[data-field="scrum"]');
