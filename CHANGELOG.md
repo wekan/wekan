@@ -7,7 +7,9 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-Import **Confluence Cloud** spaces, sync page text and
+Import **Hacker News** discussions with nested replies.
+Bring **Confluence Cloud** database entries into WeKan as cards.
+Import spaces, sync page text and
 export cards as new pages. Choose a product once, then select the
 import method.
 You can paste a Jira Cloud board link and use one sign-in for projects

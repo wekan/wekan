@@ -99,7 +99,9 @@ the full list of tested versions and FerretDB backends.
 
 # Upcoming WeKan ® release
 
-**In short:** Import **Confluence Cloud** spaces, sync page text and
+**In short:** Import **Hacker News** discussions with nested replies.
+Bring **Confluence Cloud** database entries into WeKan as cards.
+Import spaces, sync page text and
 export cards as new pages. Choose a product once, then select the
 import method.
 You can paste a Jira Cloud board link and use one sign-in for projects
@@ -126,6 +128,48 @@ regular expression characters in the repository name.
 </details>
 
 and adds the following features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ace6502656574dba45d034d6b6befd10d172296e">Keep imported comment order in WeKan backups</a>. Thanks to xet7.</summary>
+
+WeKan validates the saved display order when restoring comments. GitHub
+reimport identifiers stay with their original board.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/31a35a00870b7fefa9ad839fca1e628c70bffd61">Import Hacker News listings and discussions</a>. Thanks to xet7.</summary>
+
+Use a public URL or a saved HTML file. The streaming reader keeps news
+in page order, preserves links and groups replies under each comment.
+A saved file includes only the discussions present in that file.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5953fb7f64627dac33d07f3cb6f62de6ac79debf">Keep nested replies on cards and across imports</a>. Thanks to xet7.</summary>
+
+Reply to a reply and see the conversation indented under its parent.
+Imports preserve reply chains from chat, issue and website exports when
+the source identifies the parent.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/bca918af2807a54f057c5dd1495de849ac67155f">Import and sync Confluence database entries</a>. Thanks to xet7.</summary>
+
+Paste a Confluence database URL to import one card per entry. The API
+reads the entire database, including entries outside the current view.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4a5a7f28f7f9d9177e0b09e9b3505b5b48cd4594">Read Confluence database CSV and HTML exports</a>. Thanks to xet7.</summary>
+
+Choose File to import a saved view. When a contact name is unavailable,
+WeKan uses the email address or row ID as the title.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/664c102a8a365de00b7743fa9b4a67eba2808f1f">Import and sync Confluence Cloud pages and export cards as pages</a>. Thanks to xet7.</summary>
