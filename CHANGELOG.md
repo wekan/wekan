@@ -5,14 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.21 2026-12-31 WeKan ® release
 
 **Version Control** history now shows custom field names
 and values. The database guide explains the **MongoDB 4.4** minimum
 for direct connections since WeKan 14.20. Older servers can supply data
 for migration to a newer MongoDB server or to a database through **FerretDB**.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.21](CHANGELOG-big.md#v1421-2026-12-31-wekan--release)
 
 # v14.20 2026-12-31 WeKan ® release
 
@@ -53,13 +53,3 @@ update** limits CPU use when compiling patterns. Release builds also fix
 desktop and Android packaging and reduce the size of Sandstorm AOT grains.
 
 [All changes in v14.17](CHANGELOG-big.md#v1417-2026-12-30-wekan--release)
-
-# v14.16 2026-12-29 WeKan ® release
-
-WeKan checks whole-list edits, deletions and restores against
-the same access policy in Meteor. Archived and deleted boards refuse these
-changes. WeLite and WeNe can now generate card settings from the same
-field definitions as WeKan. A stale comment form no longer causes
-WeKan to disable the account after a card moves to another board.
-
-[All changes in v14.16](CHANGELOG-big.md#v1416-2026-12-29-wekan--release)
