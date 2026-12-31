@@ -123,6 +123,17 @@ the displayed reset time or supply a GitHub token with available quota.
 
 </details>
 
+This release fixes the following build issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7694170d91912dfcb0db8f6bb60c79501831ae8c">Allow the GitHub reimport URLs in the release check</a>. Thanks to xet7.</summary>
+
+The release check now recognizes the two GitHub URLs used to identify
+repositories and older release cards. The exceptions apply only to the
+GitHub importer.
+
+</details>
+
 This release updates the following tests:
 
 <details>
