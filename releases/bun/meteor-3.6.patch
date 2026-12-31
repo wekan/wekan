@@ -2098,7 +2098,7 @@ new file mode 100644
 index 0000000..1d3b2c2
 --- /dev/null
 +++ b/tools/static-assets/server/esm-loader.mjs
-@@ -0,0 +1,672 @@
+@@ -0,0 +1,675 @@
 +// ESM Loader for Meteor server bundles
 +//
 +// Alternative to the legacy boot chain (boot.js + runtime.js + npm-require.js).
@@ -2188,6 +2188,9 @@ index 0000000..1d3b2c2
 +  let currentPackagePath = null;
 +
 +  function resolveInDirs(name, dirs) {
++    // Meteor email names files directly. Bun enforces the package export map.
++    if (name === 'nodemailer/dist/cjs/mail-composer/index.js') name = 'nodemailer/lib/mail-composer';
++    if (name === 'nodemailer/dist/cjs/well-known/index.js') name = 'nodemailer/lib/well-known';
 +    for (const dir of dirs) {
 +      try {
 +        return createRequire(path.join(dir, '_v.js')).resolve(name);

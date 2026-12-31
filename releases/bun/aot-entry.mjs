@@ -42,6 +42,9 @@ function addFile(resolved) {
 }
 
 function resolveRequest(dir, name) {
+  // Meteor email names files directly. Bun enforces the package export map.
+  if (name === 'nodemailer/dist/cjs/mail-composer/index.js') name = 'nodemailer/lib/mail-composer';
+  if (name === 'nodemailer/dist/cjs/well-known/index.js') name = 'nodemailer/lib/well-known';
   try {
     addFile(createRequire(path.resolve(server, dir, '_v.js')).resolve(name));
     return true;
