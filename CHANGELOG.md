@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.22 2026-12-31 WeKan ® release
 
 Choose a **workspace** for a batch of boards. Import selected
 **GitHub repositories** together and run the import again to add missing
 items while keeping local edits.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.22](CHANGELOG-big.md#v1422-2026-12-31-wekan--release)
 
 # v14.21 2026-12-31 WeKan ® release
 
@@ -51,13 +51,3 @@ text can exhaust server memory. Windows desktop packaging uses 7-Zip,
 and the security downloader can retrieve colored logs during a release.
 
 [All changes in v14.18](CHANGELOG-big.md#v1418-2026-12-30-wekan--release)
-
-# v14.17 2026-12-30 WeKan ® release
-
-Invited users stay signed in after setting their first password.
-If an invitation link has expired, WeKan shows the link error instead of
-telling the user that their account does not exist. A **minimatch security
-update** limits CPU use when compiling patterns. Release builds also fix
-desktop and Android packaging and reduce the size of Sandstorm AOT grains.
-
-[All changes in v14.17](CHANGELOG-big.md#v1417-2026-12-30-wekan--release)

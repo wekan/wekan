@@ -97,7 +97,7 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.22 2026-12-31 WeKan ® release
 
 **In short:** Choose a **workspace** for a batch of boards. Import selected
 **GitHub repositories** together and run the import again to add missing
