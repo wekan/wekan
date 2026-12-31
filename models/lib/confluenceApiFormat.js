@@ -34,11 +34,13 @@ function fieldText(cell, field) {
 }
 
 function databaseCards({ database, fields, results }) {
-  if (!validId(database.id) || typeof database.name !== 'string' || !Array.isArray(fields) ||
+  if ((database.file !== true && !validId(database.id)) || typeof database.name !== 'string' || !Array.isArray(fields) ||
       !fields.length || fields.some(f => !f?.id || typeof f.name !== 'string')) {
     throw new Error('Invalid Confluence database fields.');
   }
-  const titleField = fields.find(f => f.type === 'text') || fields[0];
+  const titleField = fields.find(f => /^(name|title|nimi|otsikko)$/i.test(f.name)) ||
+    fields.find(f => f.type === 'text' && !/^(profiilikuva|image|photo|profile picture)$/i.test(f.name)) || fields[0];
+  const email = fields.find(f => /^(e-?mail|sähköposti)$/i.test(f.name));
   const seen = new Set();
   const tasks = results.map(row => {
     if (row?.databaseId !== database.id || typeof row.id !== 'string' || !row.id ||
@@ -47,12 +49,13 @@ function databaseCards({ database, fields, results }) {
     }
     seen.add(row.id);
     const value = field => fieldText(row.values[field.id], field).trim();
-    const title = value(titleField) || row.id;
+    const primary = value(titleField);
+    const title = (primary && primary !== 'Unlicensed user' && primary) || (email && value(email)) || row.id;
     const description = fields.filter(f => f !== titleField).map(f => {
       const text = value(f);
       return text && '**' + f.name + '** — ' + text;
     }).filter(Boolean).join('\n\n');
-    const tags = fields.filter(f => f.type === 'select').flatMap(f =>
+    const tags = fields.filter(f => f.type === 'select' || /^(toimiala|industry)$/i.test(f.name)).flatMap(f =>
       [row.values[f.id]?.value].flat().map(option => fieldText(option, f)).filter(Boolean));
     return { ref: row.id, externalId: row.id, title, description, tags,
       column_name: 'Confluence', swimlane_name: 'Default' };

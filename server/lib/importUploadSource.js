@@ -67,6 +67,15 @@ async function uploadedImportValue(uploadId, userId, source, { setting = {}, spe
     const room = await roomFor(require('path').dirname(file));
     return { zipFile: file, maxBytes: limit, inflateLimit: limit || (room === Infinity ? 0 : room) };
   }
+  if (source === 'confluence') {
+    const fd = await fs.promises.open(file, 'r');
+    const head = Buffer.alloc(4096);
+    try { await fd.read(head, 0, head.length, 0); } finally { await fd.close(); }
+    const first = head.toString('utf8').trimStart()[0];
+    if (first && !['{', '['].includes(first)) {
+      return require('./confluenceDatabaseFile').readDatabaseFile(fs.createReadStream(file, { encoding: 'utf8' }), first === '<');
+    }
+  }
   if (source === 'mail') return { mboxFile: file };
   // An Outlook .msg or the Teams export's .tar: read as bytes from the disk.
   if (spec && Array.isArray(spec.binaryFiles) && spec.binaryFiles.some(ext => String(upload.name || '').toLowerCase().endsWith(ext))) {

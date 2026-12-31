@@ -127,3 +127,19 @@ test('A Confluence database link imports entries in order with field and option 
   raw.results[0].databaseId = '23';
   assert.throws(() => parseConfluenceApi(raw), /one Confluence database/);
 });
+
+test('Database CSV and HTML preserve multiline cells, omit signed media and handle unavailable names', async () => {
+  const { readDatabaseFile } = require('../server/lib/confluenceDatabaseFile');
+  const { Readable } = require('node:stream');
+  const { parseConfluenceApi } = await import('../models/lib/confluenceApiFormat.js');
+  const csv = '\uFEFFProfiilikuva,Nimi,Sähköposti,Kuvaus\r\ncover,,a@example.org,"One, two\nthree"';
+  const html = '<table class="confluenceTable"><tr><th>Profiilikuva</th><th>Nimi</th><th>S&#228;hk&#246;posti</th><th>Kuvaus</th></tr>' +
+    '<tr><td><img src="image?token=private"></td><td>Unlicensed user</td><td>a@example.org</td><td>One, two<br>three</td></tr></table>';
+  for (const data of [csv, html]) {
+    const doc = await readDatabaseFile(Readable.from([data.slice(0, 20), data.slice(20)]), data === html);
+    const [task] = parseConfluenceApi(doc).tasks;
+    assert.equal(task.title, 'a@example.org');
+    assert.match(task.description, /One, two\nthree/);
+    assert.ok(!JSON.stringify(doc).includes('private'));
+  }
+});
