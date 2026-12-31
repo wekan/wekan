@@ -102,7 +102,17 @@ the full list of tested versions and FerretDB backends.
 **In short:** You can now paste a **Jira Cloud** board or issue link into
 the import form and list the projects available to your account.
 
-This release fixes the following bug:
+This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4fd03d2d723d6f3387b79cc42721af6e8da8034c">Clear stale JSON warnings during API imports and order Jira columns by workflow category</a>. Thanks to xet7.</summary>
+
+Entering API credentials no longer submits the pasted text form. Starting
+an API import clears earlier file or text errors. New Jira project imports
+group columns by To Do, In Progress and Done, keeping the original order
+within each category.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/c32bbe81abc2588c4dcd9a7ef9558253975e9a0f">Fix HTTP 404 when listing projects from a Jira Cloud board link</a>. Thanks to xet7.</summary>
