@@ -104,7 +104,26 @@ You can paste a Jira Cloud board link and use one sign-in for projects
 and attachments. The new **Hierarchy** view shows epics, tasks and
 subtasks in an expandable tree.
 
-This release adds the following features:
+This release fixes the following security issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5a84c3e2f441e452c2a3978e4a9b32f4a49e76d4">Respect list restrictions when editing or reordering lists</a>. Thanks to MerttTuran and xet7 !</summary>
+
+The <a href="https://wekan.fi/hall-of-fame/listlockbleed/">ListLockBleed</a>
+follow-up applies per-list write restrictions to REST edits and list moves.
+Members limited to assigned cards cannot reorder a whole list.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e9b671f3c77c7a5aae5f506ad91fc91c5a1fa67c">Match GitHub repository names literally during reimport</a>. Thanks to GitHub CodeQL and xet7 !</summary>
+
+When checking older imports by board title, WeKan now escapes all
+regular expression characters in the repository name.
+
+</details>
+
+and adds the following features:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/f4e3be68abc8ca425449af094a0db1fadefc1a46">Find import sources alphabetically within each category</a>. Thanks to xet7.</summary>
