@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v14.22
+  version: v14.23
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -6535,6 +6535,7 @@ definitions:
         enum:
           - github
           - jira
+          - confluence
           - openproject
           - taiga
           - ticktickapi
@@ -7531,6 +7532,9 @@ definitions:
         x-nullable: true
       webhookResponseRevision:
         type: string
+        x-nullable: true
+      importedOrder:
+        type: number
         x-nullable: true
       parentId:
         description: |
@@ -11465,6 +11469,7 @@ definitions:
           - board-view-gantt
           - board-view-gantt-frappe
           - board-view-gantt-dhtmlx
+          - board-view-hierarchy
           - board-view-table
           - board-view-overview
           - board-view-stats

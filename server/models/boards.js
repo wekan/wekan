@@ -1402,7 +1402,9 @@ WebApp.handlers.put('/api/boards/:boardId/labels', async function(req, res) {
 WebApp.handlers.delete('/api/boards/:boardId/labels/:labelId', async function(req, res) {
   try {
     const { boardId, labelId } = req.params;
-    await Authentication.checkBoardAdmin(req.userId, boardId);
+    // The card label picker offers Delete to members. As in the UI, refuse
+    // the board change without disabling a member's account.
+    await Authentication.checkBoardAdmin(req.userId, boardId, { blockMemberAccounts: false });
     const scope = { _id: boardId };
     const board = await Boards.findOneAsync(scope, { transform: null });
     Authentication.checkBoardExists(board);
