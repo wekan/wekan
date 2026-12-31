@@ -2,6 +2,29 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
+test('listing projects from a Jira Cloud board URL uses the site root', async () => {
+  const { cleanApiImportCredentials } = require('../models/lib/apiImportServices.js');
+  const { list } = await import('../models/lib/apiImport/jira.js');
+  const site = 'https://team.atlassian.net';
+  const credentials = { username: 'test@example.test', token: 'fixture' };
+  const clean = url => cleanApiImportCredentials('jira', { ...credentials, url });
+  const board = '/jira/software/projects/MBA/boards/1?filter=&groupBy=none';
+  const projects = await list(clean(site + board), async (url, options) => {
+    assert.equal(url, site + '/rest/api/3/project/search?startAt=0&maxResults=100');
+    assert.equal(options.method, 'GET');
+    assert.equal(options.headers.Authorization, 'Basic ' + Buffer.from('test@example.test:fixture').toString('base64'));
+    return { startAt: 0, isLast: true, values: [{ key: 'MBA', name: 'Team board' }] };
+  });
+  assert.deepEqual(projects, [{ id: 'MBA', name: 'Team board' }]);
+  assert.deepEqual(clean(site + '/browse/MBA-1#comments'), clean(site));
+  assert.equal(clean('https://team.atlassian.net.example/jira/').url, 'https://team.atlassian.net.example/jira');
+  assert.throws(() => clean('https://user:pass@team.atlassian.net/jira'), /url is not valid/);
+  await list(clean('https://example.test/jira/'), async url => {
+    assert.equal(url, 'https://example.test/jira/rest/api/2/project');
+    return [];
+  });
+});
+
 test('Jira project roles render once and only when present', () => {
   const fs = require('node:fs');
   const path = require('node:path');

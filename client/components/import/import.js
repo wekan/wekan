@@ -1521,7 +1521,7 @@ Template.importGithubOrg.events({
 // --- Fetch from a service's API (server/apiImport.js) -----------------------
 // Clear secret fields after fetch. A file sign-in lives only until the
 // fetched document is edited, replaced or sent to importBoard.
-const { apiImportService } = require('/models/lib/apiImportServices');
+const { apiImportService, cleanApiImportCredentials } = require('/models/lib/apiImportServices');
 
 Template.plankaTransfer.helpers({
   transfer() { return plankaProgress.get(); },
@@ -1675,7 +1675,9 @@ Template.apiImportFetch.events({
         } else if ((apiImportService(service)?.batch || attachmentAuthFields(service)) && credentials.token && isAttachmentAuthShape(credentials)) {
           // This credential is for the fetched document only, through the
           // upcoming import. Editing or replacing the document drops it.
-          parent.fetchedAttachmentAuth = { text, credentials, projectId: id, rememberSyncCredential };
+          // Keep the same Jira base URL for attachments and subsequent List Sync.
+          const auth = service === 'jira' ? cleanApiImportCredentials(service, credentials) : credentials;
+          parent.fetchedAttachmentAuth = { text, credentials: auth, projectId: id, rememberSyncCredential };
         }
       }
       tpl.message.set(TAPi18n.__('api-import-fetched'));

@@ -230,7 +230,11 @@ function cleanApiImportCredentials(key, input) {
     let parsed;
     try { parsed = new URL(clean.url); } catch (error) { throw new Error('url is not valid'); }
     if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error('url is not valid');
-    clean.url = `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}`;
+    // Jira Cloud board and issue links point inside the web UI. The REST
+    // API starts at the site root. Data Center may be installed under /jira.
+    clean.url = key === 'jira' && parsed.hostname.endsWith('.atlassian.net')
+      ? parsed.origin
+      : `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}`;
   }
   return clean;
 }
