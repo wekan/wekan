@@ -1,6 +1,6 @@
 'use strict';
 
-const { putWithRevision } = require('../helpers/restRevision');
+const { putWithRevision, writeWithRevision } = require('../helpers/restRevision');
 
 /**
  * Spec 17 — REST API: data correctness + permissions
@@ -31,6 +31,9 @@ const { putWithRevision } = require('../helpers/restRevision');
 
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
+const { loginWithToken, openBoard } = require('../helpers/auth');
+const BoardPage = require('../pages/BoardPage');
+const CardPage = require('../pages/CardPage');
 
 // --- small API helper ------------------------------------------------------
 function authHeaders(token, json = false) {
@@ -292,6 +295,32 @@ test.describe('REST API: data + permissions', () => {
     expect(res.status()).toBe(403);
     const after = db.getBoard(board.boardId).labels || [];
     expect(after.length).toBe(before.length);
+  });
+
+  test('denied board label deletion keeps the member signed in and able to apply the label', async ({ page, request, user, user2, board }) => {
+    db.addBoardMember({ boardId: board.boardId, userId: user2.id });
+    const labelId = await createLabel(request, user.token, board.boardId, 'Review', 'green');
+    await loginWithToken(page, user2.id, user2.token);
+    await openBoard(page, board.boardId, board.slug);
+
+    const boardUrl = `/api/boards/${board.boardId}`;
+    const headers = authHeaders(user2.token);
+    const recorded = () => db.findOne('eventlog', { source: 'rest:board-admin', action: 'blocked' })?.count || 0;
+    const before = recorded();
+    const denied = await writeWithRevision(request, 'DELETE', `${boardUrl}/labels/${labelId}`, { headers }, boardUrl);
+    expect(denied.status()).toBe(403);
+    await expect.poll(recorded).toBeGreaterThan(before);
+    expect(db.findOne('users', { _id: user2.id }).loginDisabled).not.toBe(true);
+    expect((await request.get(boardUrl, { headers })).status()).toBe(200);
+    expect(db.getBoard(board.boardId).labels.map(label => label._id)).toContain(labelId);
+
+    const bp = new BoardPage(page);
+    const card = new CardPage(page);
+    await bp.clickCard(board.listIds[0], 'Alpha Card');
+    await card.waitForOpen();
+    await card.openLabelSelector();
+    await page.locator('.js-card-label-item').filter({ hasText: 'Review' }).locator('.js-select-label').click();
+    await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' }).labelIds).toContain(labelId);
   });
 
   // ---- #5998: board member role + card member validation -----------------
