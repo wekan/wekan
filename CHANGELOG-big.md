@@ -100,7 +100,20 @@ the full list of tested versions and FerretDB backends.
 # Upcoming WeKan ® release
 
 **In short:** You can now paste a **Jira Cloud** board or issue link into
-the import form and list the projects available to your account.
+the import form and list the projects available to your account. The new
+**Hierarchy** view shows epics, tasks and subtasks in an expandable tree.
+
+This release adds the following feature:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/15f567a4175e6f3b1b44bbafaedf7ffddffc0005">Explore parent cards and subtasks in the Hierarchy board view</a>. Thanks to xet7.</summary>
+
+Choose Board View → Hierarchy to follow parent links across lists.
+Expand a branch to see its subtasks or select a card title to open it.
+Each card appears once, with its list and issue type where available.
+Existing WeKan boards and Jira imports can use the view immediately.
+
+</details>
 
 This release fixes the following bugs:
 

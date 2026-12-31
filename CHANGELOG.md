@@ -8,7 +8,8 @@ make changes there.
 # Upcoming WeKan ® release
 
 You can now paste a **Jira Cloud** board or issue link into
-the import form and list the projects available to your account.
+the import form and list the projects available to your account. The new
+**Hierarchy** view shows epics, tasks and subtasks in an expandable tree.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
