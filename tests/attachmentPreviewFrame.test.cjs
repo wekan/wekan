@@ -57,7 +57,8 @@ test('the board cover is the attachment, drawn as an img only when it has a URL'
   assert.ok(jade.indexOf('.minicard-cover') < jade.indexOf('each group in minicardGroups'));
   const details = read('client/components/cards/cardDetails.jade');
   assert.match(details, /if currentBoard\.allowsCoverAttachmentOnCard[\s\S]*?if attachmentPreviewUrl cover\s+\.card-details-cover\s+img\.card-details-cover-image\(/);
-  assert.match(read('client/components/cards/cardDetails.js'), /Template\.cardDetails\.helpers\(\{\s*\/\/[^\n]*\n[^\n]*\n\s*sess\(\) \{/);
+  const helpers = read('client/components/cards/cardDetails.js').split('Template.cardDetails.helpers({')[1].split('\n});')[0];
+  assert.match(helpers, /sess\(\) \{\s*return Meteor\.connection && Meteor\.connection\._lastSessionId\s*\? Meteor\.connection\._lastSessionId\s*: null;/);
 });
 
 test('no cover is a CSS background any more, and no invalid border-radius remains (negative)', () => {
