@@ -64,29 +64,29 @@ function withoutCompany(text, company) {
   return text.startsWith(prefix) && text.length > prefix.length ? text.slice(prefix.length) : text;
 }
 
-// items (each with `key`) grouped in TOOL_GROUPS order, their own order kept
-// inside a group; the first of each group carries `groupStart: true` and its
-// heading: `groupLabelKey` (a translation key) or `groupLabel` (a company's
-// name), both null for WeKan's own, whose heading is the product name. Under
-// a company's heading `name` and `label` drop the company's name.
-function groupTools(items) {
-  const sorted = (items || []).map((item, i) => ({ item, i, g: INDEX.get(toolGroupOf(item.key)) }))
-    .sort((a, b) => (a.g - b.g) || (a.i - b.i));
-  return sorted.map(({ item, g }, n) => {
-    const start = n === 0 || sorted[n - 1].g !== g;
-    const def = TOOL_GROUPS[g];
-    const out = {
-      ...item,
+// Keep the caller's order within each group unless it supplies a name
+// comparator. Sort on the displayed names before assigning group headings.
+function groupTools(items, compareNames) {
+  const sorted = (items || []).map(item => {
+    const index = INDEX.get(toolGroupOf(item.key));
+    const { label } = TOOL_GROUPS[index];
+    const tool = { ...item };
+    if (label) {
+      if ('name' in tool) tool.name = withoutCompany(tool.name, label);
+      if ('label' in tool) tool.label = withoutCompany(tool.label, label);
+    }
+    return { tool, index };
+  }).sort((a, b) => a.index - b.index || (compareNames ? compareNames(a.tool.name, b.tool.name) : 0));
+  return sorted.map(({ tool, index }, n) => {
+    const start = n === 0 || sorted[n - 1].index !== index;
+    const def = TOOL_GROUPS[index];
+    return {
+      ...tool,
       group: def.group,
       groupStart: start,
       groupLabelKey: start ? def.labelKey || null : null,
       groupLabel: start ? def.label || null : null,
     };
-    if (def.label) {
-      if ('name' in out) out.name = withoutCompany(out.name, def.label);
-      if ('label' in out) out.label = withoutCompany(out.label, def.label);
-    }
-    return out;
   });
 }
 

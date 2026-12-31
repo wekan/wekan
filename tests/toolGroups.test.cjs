@@ -99,3 +99,18 @@ test('both pages draw the headings', () => {
   assert.match(read('client/components/boards/exportScope.js'), /entry\.groupLabel \|\| group\.heading/);
   assert.match(read('client/components/boards/exportScope.js'), /if \(group\.key !== 'json'\) return \[group\];[\s\S]*groupTools\(group\.entries\)/);
 });
+
+test('import sorts displayed names within categories using the chosen language', () => {
+  const items = [
+    { key: 'zenkit', name: 'Ääni' },
+    { key: 'github', name: 'GitHub' },
+    { key: 'asana', name: 'Zebra' },
+    { key: 'azuredevops', name: 'Microsoft Azure DevOps Boards', selected: true },
+    { key: 'monday', name: 'monday.com' },
+  ];
+  const sorted = groupTools(items, new Intl.Collator('fi', { sensitivity: 'base' }).compare);
+  assert.deepStrictEqual(sorted.map(t => t.name), ['Azure DevOps Boards', 'GitHub', 'monday.com', 'Zebra', 'Ääni']);
+  assert.deepStrictEqual(sorted.map(t => t.groupStart), [true, false, true, false, false]);
+  assert.strictEqual(sorted[0].selected, true);
+  assert.strictEqual(items[3].name, 'Microsoft Azure DevOps Boards');
+});

@@ -3521,3 +3521,21 @@ test('Sandstorm Radicale selects one backup type and clears the old ZIP', async 
   await expect(calendar).toBeChecked();
   await expect(page.locator('label[for="import-textarea"]')).toContainText('Radicale calendar');
 });
+
+test('import picker alphabetizes the visible products under each heading', async ({ loggedInPage: page }) => {
+  await navigateInApp(page, '/import');
+  const groups = await page.locator('.import-source-list').evaluate(list => {
+    const result = [];
+    for (const row of list.children) {
+      if (row.matches('.import-source-group')) result.push([]);
+      else result.at(-1).push(row.querySelector('span').textContent.trim());
+    }
+    return result;
+  });
+  expect(groups.length).toBeGreaterThan(5);
+  const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+  for (const names of groups) {
+    expect(names.length).toBeGreaterThan(0);
+    expect(names).toEqual([...names].sort(collator.compare));
+  }
+});

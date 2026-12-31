@@ -22,6 +22,7 @@ import { importDeadlineFor } from '/models/lib/importDeadline';
 import { readBulkImportFiles, expandFiles, documentForFile, isGeneralizedSource } from '/models/lib/importManyFiles';
 import { IMPORT_SOURCES, importSource as importSourceSpec, acceptFor, isApiImport } from '/models/lib/importSources';
 import { importProductKey, importMethods, isRadicale, radicaleTypes } from '/models/lib/importMethods';
+import { intlLocaleFor } from '/client/lib/ganttLocale';
 import { TAPi18n } from '/imports/i18n';
 import TrelloImportJobs from '/models/trelloImportJobs';
 import GithubImportJobs from '/models/githubImportJobs';
@@ -760,20 +761,20 @@ Template.import.helpers({
     const setting = ReactiveCache.getCurrentSetting();
     const product = productNameOrDefault(setting && setting.productName);
     const current = importProductKey(Session.get('importSource'));
-    // Grouped by kind under headings (models/lib/toolGroups.js), the same
-    // groups the Export menu uses; WeKan's own is headed by the product name,
-    // and a company with several products by the company's name.
+    const collator = new Intl.Collator(intlLocaleFor(TAPi18n.getLanguage()), { sensitivity: 'base', numeric: true });
     const { groupTools } = require('/models/lib/toolGroups');
     return groupTools(IMPORT_SOURCES
       .filter(source => !source.adminOnly || Meteor.user()?.isAdmin === true)
       .filter(source => importProductKey(source.key) === source.key)
       .map(source => ({
         key: source.key,
-        name: source.product ? `${product} (JSON, .zip)` : source.key === 'wordpress' ? 'WordPress' : source.name,
+        name: source.product ? `${product} (JSON, .zip)`
+          : isRadicale(source.key) ? 'Radicale'
+          : source.key === 'wordpress' ? 'WordPress' : source.name,
         selected: source.key === current,
-      }))).map(source => ({
+      })), collator.compare).map(source => ({
       ...source,
-      ...(isRadicale(source.key) ? { key: 'sandstormradicale', name: 'Radicale' } : {}),
+      key: isRadicale(source.key) ? 'sandstormradicale' : source.key,
       groupHeading: source.groupStart
         ? (source.groupLabelKey ? TAPi18n.__(source.groupLabelKey) : source.groupLabel || product)
         : '',
