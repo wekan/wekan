@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+You can now paste a **Jira Cloud** board or issue link into
+the import form and list the projects available to your account.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.22 2026-12-31 WeKan ® release
 
 Choose a **workspace** for a batch of boards. Import selected

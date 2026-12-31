@@ -97,6 +97,24 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** You can now paste a **Jira Cloud** board or issue link into
+the import form and list the projects available to your account.
+
+This release fixes the following bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c32bbe81abc2588c4dcd9a7ef9558253975e9a0f">Fix HTTP 404 when listing projects from a Jira Cloud board link</a>. Thanks to xet7.</summary>
+
+WeKan appended the REST API path to the board address. It now uses the
+Jira Cloud site root for API requests and keeps installation paths such
+as `/jira` for self-hosted Jira Data Center.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v14.22 2026-12-31 WeKan ® release
 
 **In short:** Choose a **workspace** for a batch of boards. Import selected
