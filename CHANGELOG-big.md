@@ -109,9 +109,8 @@ This release adds the following features:
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/789de0b5fe12e3d9902901aae2db727fd3becf8d">Choose Calendar or Address Book under Sandstorm Radicale</a>. Thanks to xet7.</summary>
 
-Choose Sandstorm → Radicale once, then select Calendar for events and
-tasks or Address Book for contacts before choosing the ZIP backup.
-Existing links still open the corresponding backup type.
+Select the backup type before choosing the ZIP file. Existing links
+still select the correct type.
 
 </details>
 
