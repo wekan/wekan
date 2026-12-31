@@ -449,6 +449,10 @@ Template.listHeader.events({
 });
 
 Template.listActionPopup.helpers({
+  publicRss() {
+    return ReactiveCache.getBoard(this.boardId)?.permission === 'public'
+      && Meteor.absoluteUrl('rss/' + encodeURIComponent(this._id));
+  },
   showsSplitLists() {
     const board = ReactiveCache.getBoard(this.boardId);
     return board?.allowsSplitLists === true
@@ -547,6 +551,19 @@ Template.listActionPopup.events({
       });
     }
     Popup.back();
+  },
+  async 'click .js-export-rss'(event) {
+    event.preventDefault();
+    try {
+      const xml = await Meteor.callAsync('exportRssList', this._id);
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([xml], { type: 'application/rss+xml' }));
+      link.download = 'list.rss.xml';
+      link.click();
+      Meteor.setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    } catch (error) {
+      window.alert(error.reason || TAPi18n.__('server-error'));
+    }
   },
   'click .js-export-list': Popup.open('exportList'),
   'click .js-import-list': Popup.open('importList'),

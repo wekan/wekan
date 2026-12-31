@@ -123,7 +123,11 @@ test('negative: no unexpected Meteor board-insert path exists', () => {
       }
     }
   })(serverDir);
-  assert.deepStrictEqual(new Set(found), KNOWN_EXCEPTIONS,
+  // The queued RSS import rechecks board creation rights after a restart.
+  const rss = read('server/rssFeeds.js');
+  assert.match(rss, /await assertMayCreateBoard\(userId, \{ source: 'import:rss', type: 'board' \}\);[\s\S]*?await Boards\.insertAsync\(/);
+  assert.strictEqual(rss.match(/Boards\.insertAsync\(/g).length, 1);
+  assert.deepStrictEqual(new Set(found.filter(file => file !== 'server/rssFeeds.js')), KNOWN_EXCEPTIONS,
     'only the known, deliberately-ungated board-insert call sites exist');
 });
 

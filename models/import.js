@@ -174,6 +174,10 @@ Meteor.methods({
     if (importSource === 'openproject') pruneImportDocument(board, data.importFields, importSource);
     try { validateImportSourceShape(importSource, board, { uploadedFile }); }
     catch (error) { throw new Meteor.Error('invalid-import-format', error.message); }
+    if (importSource === 'rss') {
+      if (!Meteor.isServer || data.previewPeople === true) return [];
+      return require('/server/rssFeeds').importRss(this.userId, board, data.workspaceName);
+    }
     let creator;
     let linkedImportSource;
     // The boards of an Excel workbook: one per sheet that has a header.

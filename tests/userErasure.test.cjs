@@ -66,7 +66,7 @@ const BOB = { _id: 'bob', username: 'bob', emails: [{ address: 'bob@example.com'
 function seed() {
   const both = c => [{ _id: `${c}-ann`, userId: 'ann' }, { _id: `${c}-bob`, userId: 'bob' }];
   const s = {};
-  for (const c of ['board_email_addresses', 'cloudChatMessages', 'github_import_jobs', 'github_import_recovery', 'restartOperations', 'idleSessions', 'notificationEmailCommands',
+  for (const c of ['board_email_addresses', 'cloudChatMessages', 'github_import_jobs', 'github_import_recovery', 'restartOperations', 'rssFeeds', 'idleSessions', 'notificationEmailCommands',
     'notificationEmailJobs', 'notificationTrayReceipts', 'orgUser', 'passkeyChallenges', 'personalApiTokens', 'personalApiTokenUsage', 'presences', 'sandstorm_api_grants',
     'sessiondata', 'shortPasswordLogins', 'trello_export_jobs', 'trello_import_jobs', 'unsaved-edits', 'userPositionHistory',
     'windowsSsoTokens', 'userBookmarks', 'cfs.avatars.filerecord']) s[c] = both(c);
@@ -93,7 +93,7 @@ function seed() {
 test('every rule erases a collection the inventory points here for, and every such entry has a rule', () => {
   const here = INVENTORY.filter(e => e.erasureWhere === 'models/lib/userErasure.js').map(e => e.collection).sort();
   assert.deepEqual(here, [...ERASED_COLLECTIONS]);
-  assert.equal(here.length, 40);
+  assert.equal(here.length, 41);
 });
 
 test('deleting Ann removes or unlinks her data everywhere, and leaves Bob as he was', async () => {
@@ -101,7 +101,7 @@ test('deleting Ann removes or unlinks her data everywhere, and leaves Bob as he 
   const errors = [];
   await applyUserErasure(buildUserErasure(ANN, 'delete'), db.coll, (c, e) => errors.push(`${c}: ${e.message}`));
   assert.deepEqual(errors, []);
-  for (const c of ['board_email_addresses', 'cloudChatMessages', 'github_import_recovery', 'restartOperations', 'idleSessions', 'notificationEmailJobs', 'sessiondata', 'windowsSsoTokens', 'userBookmarks', 'cfs.avatars.filerecord']) {
+  for (const c of ['board_email_addresses', 'cloudChatMessages', 'github_import_recovery', 'restartOperations', 'rssFeeds', 'idleSessions', 'notificationEmailJobs', 'sessiondata', 'windowsSsoTokens', 'userBookmarks', 'cfs.avatars.filerecord']) {
     assert.deepEqual(db.dump(c).map(d => d._id), [`${c}-bob`], c);
   }
   assert.deepEqual(db.dump('sqrlSessions').map(d => d._id), ['s2']);

@@ -97,6 +97,8 @@ export async function prepareActivityNotification(userId, doc) {
   let notificationCard = null;
   let participants = [];
   let watchers = [];
+  const episodeUserId = doc.activityType === 'createCard' && doc.cardId?.startsWith('rss')
+    ? await require('/server/rssFeeds').episodeRecipient(doc) : null;
   const scopedWatchers = new Set();
   let title = 'act-activity-notify';
   const board = activity.boardId
@@ -477,6 +479,10 @@ export async function prepareActivityNotification(userId, doc) {
     // #6658: mute board-wide notifications, while honoring an explicit
     // subscription to this list/card. Assignment and mentions alone do not
     // opt a muted board member back in.
+    if (episodeUserId) {
+      watchers.push(episodeUserId);
+      scopedWatchers.add(episodeUserId);
+    }
     watchers = boardNotificationRecipients(
       watchers,
       board.members,
@@ -488,7 +494,7 @@ export async function prepareActivityNotification(userId, doc) {
   const users = (await Notifications.getUsers(watchers)).filter((user) => {
     if (!user || !user._id) return false;
     const isSelfMention = user._id === userId && title === 'act-atUserComment';
-    return user._id !== userId || isSelfMention;
+    return user._id !== userId || isSelfMention || user._id === episodeUserId;
   });
   return { users, title, description, params, watchers, board, card: notificationCard };
 }

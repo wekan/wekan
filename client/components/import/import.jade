@@ -62,7 +62,7 @@ template(name="import")
               a.flex.js-select-import-source(data-source="{{key}}" href="#")
                 .materialCheckBox(class="{{#if selected}}is-checked{{/if}}")
                 span {{name}}
-      if hasImportSource
+      if showImportParts
         .import-parts
           h2 {{_ 'export-select-what-to-include'}}
           p.quiet {{_ 'import-parts-instruction'}}
@@ -551,3 +551,36 @@ template(name="plankaTransfer")
         else if attempt
           button.js-planka-retry(type="button") {{_ 'history-request-retry'}}
         button.js-planka-cancel(type="button") {{_ 'cancel'}}
+
+template(name="importRss")
+  form.js-rss-import
+    label(for="rss-url") RSS / Atom {{_ 'list-sync-url'}}
+    input#rss-url(type="url" required maxlength="4096" autocomplete="off")
+    label
+      input#rss-media(type="checkbox")
+      | {{_ 'trello-export-include-attachments'}} (MP3, MP4, …)
+    label(for="rss-interval") {{_ 'list-sync-menu'}}
+    select#rss-interval
+      option(value="0") {{_ 'list-sync-last-synced-never'}}
+      option(value="5") {{_ 'every-5-minutes'}}
+      option(value="10") {{_ 'every-10-minutes'}}
+      option(value="30") {{_ 'every-30-minutes'}}
+      option(value="1440") {{_ 'checklist-reset-interval-daily'}}
+    label
+      input#rss-notify(type="checkbox")
+      | {{_ 'notifications'}} (RSS)
+    if busy
+      p {{_ 'loading'}}
+    else
+      button.primary(type="submit") {{_ 'import'}} RSS
+    if failure
+      p.warning {{_ 'api-import-failed'}} {{failure}}
+  each subscriptions
+    hr
+    button.js-rss-edit(type="button") {{label}}
+    if interval
+      button.js-rss-stop(type="button") {{_ 'pause'}}
+    if error
+      p.warning {{_ 'api-import-failed'}}
+    if failed
+      p.warning {{_ 'attachments'}} – {{_ 'error'}} ({{failed}})

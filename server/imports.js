@@ -393,6 +393,7 @@ import '/server/publications/users';
 import '/server/publications/trelloImportJobs';
 import '/server/publications/githubImportJobs';
 import '/server/githubOrgImport';
+import '/server/rssFeeds';
 // Optional APIs, off until ticked (models/lib/optionalApis.js): Trello, Jira,
 // GitHub and Gitea in front of WeKan's REST API.
 import '/server/compatApi/trello';

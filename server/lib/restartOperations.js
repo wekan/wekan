@@ -12,6 +12,7 @@ async function asOwner(job, run) {
 }
 
 const queue = restartQueue(rows, {
+  rss: (job, control) => asOwner(job, () => require('/server/rssFeeds').runFeed(job, control)),
   lane: (job, control) => asOwner(job, () => require('./resumeMove').moveLane(job, control)),
   list: (job, control) => asOwner(job, () => require('./resumeMove').moveList(job, control)),
   recurrence: job => require('/server/cardRecurrenceSchedule').resumeRecurrence(job.payload),

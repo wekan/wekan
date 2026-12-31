@@ -813,7 +813,11 @@ Template.import.helpers({
       checked: importSelection.get(field),
     }));
   },
+  showImportParts() {
+    return !!Session.get('importSource') && Session.get('importSource') !== 'rss';
+  },
   currentTemplate() {
+    if (Session.get('importSource') === 'rss') return 'importRss';
     return Template.instance().steps[Template.instance()._currentStepIndex.get()];
   },
   zipImporting() {
@@ -1881,6 +1885,63 @@ Template.apiImportFetch.events({
       applyFetchedDocument(null, tpl.notionImportProgress.progress.document);
     } catch (error) {
       if (!tpl.view.isDestroyed) applyFetchedDocument(error);
+    }
+  },
+});
+
+Template.importRss.onCreated(function () {
+  this.busy = new ReactiveVar(false);
+  this.failure = new ReactiveVar('');
+  this.subscriptions = new ReactiveVar([]);
+  this.refresh = async () => {
+    try {
+      const rows = await Meteor.callAsync('rssSubscriptions');
+      this.subscriptions.set(rows.map(row => ({ ...row, label: new URL(row.url).hostname + ' · ' +
+        (row.lastSync ? new Date(row.lastSync).toLocaleString() : 'RSS') })));
+    } catch (_) {
+      this.failure.set(TAPi18n.__('server-error'));
+    }
+  };
+  this.refresh();
+});
+
+Template.importRss.helpers({
+  busy() { return Template.instance().busy.get(); },
+  failure() { return Template.instance().failure.get(); },
+  subscriptions() { return Template.instance().subscriptions.get(); },
+});
+
+Template.importRss.events({
+  'click .js-rss-edit'(event, tpl) {
+    tpl.find('#rss-url').value = this.url;
+    tpl.find('#rss-interval').value = this.interval;
+    tpl.find('#rss-media').checked = this.media;
+    tpl.find('#rss-notify').checked = this.notify;
+    tpl.find('#rss-url').focus();
+  },
+  async 'click .js-rss-stop'(event, tpl) {
+    try {
+      await Meteor.callAsync('stopRss', this._id);
+      await tpl.refresh();
+    } catch (_) {
+      tpl.failure.set(TAPi18n.__('server-error'));
+    }
+  },
+  async 'submit .js-rss-import'(event, tpl) {
+    event.preventDefault();
+    if (tpl.busy.get()) return;
+    tpl.busy.set(true);
+    tpl.failure.set('');
+    const feed = { url: tpl.find('#rss-url').value.trim(), interval: Number(tpl.find('#rss-interval').value),
+      media: tpl.find('#rss-media').checked, notify: tpl.find('#rss-notify').checked };
+    try {
+      const boardId = await Meteor.callAsync('importBoard', feed, { workspaceName: chosenWorkspace() }, 'rss', null);
+      goToImportedBoard(boardId, 'board');
+    } catch (error) {
+      tpl.failure.set(error.reason || TAPi18n.__('server-error'));
+      await tpl.refresh();
+    } finally {
+      tpl.busy.set(false);
     }
   },
 });

@@ -10,6 +10,7 @@ export function validateImportSourceShape(source, value, { uploadedFile } = {}) 
     case 'confluence': valid = arrayAt(value, 'results'); break;
     case 'youtrackapi': valid = typeof value?.project?.name === 'string' && arrayAt(value, 'issues'); break;
     case 'focalboardapi': valid = typeof value?.board?.title === 'string' && arrayAt(value, 'blocks'); break;
+    case 'rss': valid = typeof value?.url === 'string'; break;
     case 'hackernews': valid = Boolean(uploadedFile) || typeof value?.url === 'string'; break;
     case 'kanboard': valid = arrayAt(value, 'tasks'); break;
     case 'linearapi': valid = typeof value?.team?.name === 'string' && arrayAt(value, 'issues'); break;

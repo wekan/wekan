@@ -48,7 +48,7 @@ const MEMBERS = {
   messages: ['mail', 'mbox', 'ical', 'slack', 'mattermost', 'telegram', 'whatsapp', 'discord', 'rocketchat', 'evernote', 'enex'],
   // Sandstorm's WordPress and Hacker CMS stay under Sandstorm, by the rule
   // above: a platform's apps are listed under it.
-  website: ['hackernews', 'wordpress', 'wordpressjson', 'ghost', 'blogger', 'markdownsite', 'htmlsite', 'substack'],
+  website: ['rss', 'hackernews', 'wordpress', 'wordpressjson', 'ghost', 'blogger', 'markdownsite', 'htmlsite', 'substack'],
 };
 const GROUP_OF = new Map(Object.entries(MEMBERS).flatMap(([group, keys]) => keys.map(key => [key, group])));
 const INDEX = new Map(TOOL_GROUPS.map((g, i) => [g.group, i]));

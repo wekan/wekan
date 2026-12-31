@@ -66,7 +66,7 @@ const DIRECTORY = {
   mail: 'Mail', mbox: 'Mail', googletakeout: 'Google-Takeout', slack: 'Slack', mattermost: 'Mattermost',
   telegram: 'Telegram', whatsapp: 'WhatsApp', discord: 'Discord', evernote: 'Evernote', enex: 'Evernote',
   rocketchat: 'Rocket-Chat', fizzy: 'Fizzy',
-  wordpress: 'Website', wordpressjson: 'Website', ghost: 'Website', blogger: 'Website', markdownsite: 'Website',
+  rss: 'Website', wordpress: 'Website', wordpressjson: 'Website', ghost: 'Website', blogger: 'Website', markdownsite: 'Website',
   applefreeform: 'Apple-Freeform', hackernews: 'Hacker-News', htmlsite: 'Website', substack: 'Website',
   planeapi: 'Plane', vikunjaapi: 'Vikunja',
   azuredevops: 'Azure-DevOps', azuredevopsapi: 'Azure-DevOps', mslists: 'Microsoft-Lists', mslistsapi: 'Microsoft-Lists', msproject: 'Microsoft-Project', outlook: 'Microsoft-Outlook',

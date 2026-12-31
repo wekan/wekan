@@ -28,6 +28,7 @@ const FIELD = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/;
 // inventory is either queried or listed here; the test fails on one that is
 // neither.
 const NOT_QUERIED = Object.freeze({
+  rssFeeds: 'private feed addresses may contain access tokens',
   restartOperations: 'temporary in-progress operation data for multiple board members',
   github_import_recovery: 'temporary private credentials and cached GitHub responses',
   users: 'the account itself: exported as user.json, without services (password hash, login tokens)',

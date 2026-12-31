@@ -197,6 +197,13 @@ template(name="listActionPopup")
     (client/components/boards/exportScope.js).
   h4.menu-group-heading {{_ 'menu-group-export'}}
   ul.pop-over-list
+    li: a.js-export-rss
+      i.fa.fa-rss
+      span {{_ 'export'}} RSS
+    if publicRss
+      li: a(href="{{publicRss}}" target="_blank" rel="noopener")
+        i.fa.fa-link
+        span RSS URL
     li: a.js-export-list
       i.fa.fa-upload
       span {{_ 'export'}}

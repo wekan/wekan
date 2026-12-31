@@ -1948,6 +1948,18 @@ const INVENTORY = Object.freeze([
     notes: 'Server-only work in progress.',
   },
   {
+    collection: 'rssFeeds',
+    definedIn: 'server/rssFeeds.js',
+    categories: ['usage'],
+    subjectField: 'userId',
+    purpose: 'Remember private feed URLs, import destinations and polling preferences.',
+    legalBasisHint: 'contract',
+    retention: { env: null, default: 'until account deletion', where: 'server/rssFeeds.js' },
+    erasure: 'delete',
+    erasureWhere: 'models/lib/userErasure.js',
+    notes: 'Server-only subscription settings. URLs can contain access tokens.',
+  },
+  {
     collection: 'rules',
     definedIn: 'models/rules.js',
     categories: ['content'],
