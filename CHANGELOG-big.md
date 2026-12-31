@@ -107,6 +107,15 @@ subtasks in an expandable tree.
 This release adds the following features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/789de0b5fe12e3d9902901aae2db727fd3becf8d">Choose Calendar or Address Book under Sandstorm Radicale</a>. Thanks to xet7.</summary>
+
+Choose Sandstorm → Radicale once, then select Calendar for events and
+tasks or Address Book for contacts before choosing the ZIP backup.
+Existing links still open the corresponding backup type.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/c827ed615ae4b96fc57fba6667a732fd97c52413">Choose file or API import under one product name</a>. Thanks to xet7.</summary>
 
 Select monday.com or another service to see its import methods. Each
