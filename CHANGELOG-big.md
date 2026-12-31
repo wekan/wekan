@@ -98,7 +98,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.20 2026-12-31 WeKan ® release
 
 **In short:** **Meteor 3.6.5-beta.0** keeps server code out of browser
 bundles and limits memory use when decompressing WebSocket messages.

@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.20 2026-12-31 WeKan ® release
 
 **Meteor 3.6.5-beta.0** keeps server code out of browser
 bundles and limits memory use when decompressing WebSocket messages.
@@ -15,7 +15,7 @@ using FerretDB need no new migration. If you use an external MongoDB server,
 check that both the application and oplog servers run **MongoDB 4.4 or newer**
 before upgrading.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.20](CHANGELOG-big.md#v1420-2026-12-31-wekan--release)
 
 # v14.19 2026-12-31 WeKan ® release
 
@@ -54,10 +54,3 @@ field definitions as WeKan. A stale comment form no longer causes
 WeKan to disable the account after a card moves to another board.
 
 [All changes in v14.16](CHANGELOG-big.md#v1416-2026-12-29-wekan--release)
-
-# v14.15 2026-12-29 WeKan ® release
-
-WeKan launchers keep configured URLs out of startup logs.
-Bun still shows the local address when it generates one.
-
-[All changes in v14.15](CHANGELOG-big.md#v1415-2026-12-29-wekan--release)
