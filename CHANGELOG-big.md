@@ -111,6 +111,18 @@ before upgrading.
 This release updates the following dependencies:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/32b09764185672e4ac07ff35ece87aa4258c44a2">Update ws to 8.23.4 in development tools and Bun builds</a>. Thanks to dependabot and xet7 !</summary>
+
+The update fixes two WebSocket denial-of-service issues. Parsing frames
+could block the event loop
+([GHSA-25qv-j4h4-x525](https://github.com/advisories/GHSA-25qv-j4h4-x525)),
+and decompression could continue after a message exceeded the payload limit
+([GHSA-8862-65x6-997w](https://github.com/advisories/GHSA-8862-65x6-997w)).
+The npm lockfile moves from 8.23.2 and the Bun transport from 8.23.0.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b5dcc287c2c8d8075ca55985135f092a885148ac">Update Meteor and Rspack for account and browser security fixes</a>. Thanks to the Meteor team and xet7 !</summary>
 
 The [Meteor beta](https://forums.meteor.com/t/security-and-regression-fixes-in-meteor-3-6-5-beta-0-3-5-8-beta-0-and-3-4-7-beta-0/65004)
