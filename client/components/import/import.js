@@ -269,6 +269,7 @@ function chosenWorkspace() {
 }
 
 Template.import.onCreated(function () {
+  this.hackerNewsError = new ReactiveVar('');
   this.error = new ReactiveVar('');
   // A report belongs to the import that just finished, not to the next visit.
   Session.set('importReport', null);
@@ -299,6 +300,7 @@ Template.import.onCreated(function () {
   };
 
   this.setError = (error) => {
+    this.hackerNewsError.set('');
     this.error.set(error);
   };
 
@@ -363,6 +365,17 @@ Template.import.onCreated(function () {
       }
       this.upload = null;
       this.uploadExtras = null;
+      if (dataSource === 'hackernews') {
+        if (!file && !this.find('.js-hackernews-url')) {
+          this.setError('import-file-label');
+          return;
+        }
+        if (file) this.upload = await postImportUpload(dataSource, file);
+        this.importedData.set(file ? {} : { url: this.find('.js-hackernews-url').value.trim() });
+        this.membersMode = 'me';
+        await this.finishImport();
+        return;
+      }
       const pastedTaiga = !file && dataSource === 'taiga' ? this.find('.js-import-json')?.value : '';
       const uploadFile = file || (pastedTaiga?.trim() ? new Blob([pastedTaiga], { type: 'application/json' }) : null);
       // Large Taiga dumps can also arrive as pasted JSON.
@@ -389,7 +402,7 @@ Template.import.onCreated(function () {
             : spec.send === 'text' ? text : JSON.parse(text);
       }
     } catch (e) {
-      this.setError(dataSource === 'jira' && e?.message ? e.message : 'error-json-malformed');
+      this.setError(['hackernews', 'jira'].includes(dataSource) && e?.message ? e.message : 'error-json-malformed');
       return;
     }
 
@@ -512,7 +525,7 @@ Template.import.onCreated(function () {
           results.push({ name, boardId, ok: true, error: '' });
           continue;
         }
-        if (source === 'taiga') {
+        if (source === 'taiga' || source === 'confluence') {
           const upload = await postImportUpload(source, new File([bytes], name.split('/').pop()));
           const fields = selectedFields();
           const boardId = await Meteor.callAsync('importBoard', {}, {
@@ -689,6 +702,10 @@ Template.import.onCreated(function () {
         settled = true;
         Meteor.clearTimeout(watchdog);
         if (err) {
+          if (this.importSource === 'hackernews' && err.error === 'hackernews-read-failed') {
+            this.hackerNewsError.set(err.reason);
+            return;
+          }
           this.setError(err.error === 'invalid-jira-visibility' ? err.reason : err.error);
         } else {
           Session.set('fromBoard', null);
@@ -744,6 +761,9 @@ function splitByProject(source) {
 // their screen.
 
 Template.import.helpers({
+  hackerNewsError() {
+    return Session.get('importSource') === 'hackernews' && Template.instance().hackerNewsError.get();
+  },
   error() {
     return Template.instance().error;
   },
@@ -917,6 +937,10 @@ Template.importTextarea.helpers({
   // export can be pasted (models/lib/importSources.js).
   importAccept() { return acceptFor(Template.instance().selectedSource()); },
   importPaste() { return Boolean((importSourceSpec(Template.instance().selectedSource()) || {}).paste); },
+  hackerNewsUrl() {
+    return Session.get('importSource') === 'hackernews' && Template.instance().method.get() === 'api';
+  },
+  isHackerNews() { return Session.get('importSource') === 'hackernews'; },
   isJiraImport() { return Session.get('importSource') === 'jira'; },
   // Jira, Deck, OpenProject, Asana and GitLab: the sign-in for the files.
   attachmentAuth() {
@@ -942,7 +966,7 @@ Template.importTextarea.helpers({
   importForms() {
     const tpl = Template.instance();
     const key = tpl.selectedSource();
-    if (tpl.method.get() === 'file' || tpl.apiText.get() || tpl.jiraPreview.get() ||
+    if (key === 'hackernews' || tpl.method.get() === 'file' || tpl.apiText.get() || tpl.jiraPreview.get() ||
         key === 'wordpressjson') return [{ _id: `${key}:${tpl.method.get()}` }];
     return [];
   },

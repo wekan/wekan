@@ -7,7 +7,7 @@ const { resumableApiImport, apiImportService } = require('/models/lib/apiImportS
 let current;
 
 export function startPlankaTransfer(service) {
-  if (service !== 'kanboard' && !resumableApiImport(service)) return;
+  if (service !== 'hackernews' && service !== 'kanboard' && !resumableApiImport(service)) return;
   if (current) throw new Meteor.Error('import-in-progress');
   const id = Random.id();
   let pending = false;
@@ -23,7 +23,7 @@ export function startPlankaTransfer(service) {
     current = null;
     plankaProgress.set(null);
   } };
-  plankaProgress.set({ name: apiImportService(service).name, kanboard: service === 'kanboard' });
+  plankaProgress.set({ name: apiImportService(service)?.name || 'Hacker News', kanboard: service === 'kanboard' });
   return current;
 }
 
@@ -34,7 +34,7 @@ export async function controlPlankaTransfer(action) {
     const kanboard = operation.service === 'kanboard';
     const method = kanboard ? 'kanboardImportControl' : 'plankaTransferControl';
     const status = await Meteor.applyAsync(method, [operation.id, action], { noRetry: true, returnServerResultPromise: true });
-    if (current === operation && status) plankaProgress.set({ ...status, name: apiImportService(operation.service).name, kanboard });
+    if (current === operation && status) plankaProgress.set({ ...status, name: apiImportService(operation.service)?.name || 'Hacker News', kanboard });
   } catch {
     // Poll again after the browser reconnects.
   }

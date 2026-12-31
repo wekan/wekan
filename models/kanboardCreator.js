@@ -478,7 +478,7 @@ export class KanboardCreator {
         });
       }
       const urls = await this.createAttachments(task.attachments, { boardId, cardId, index, syncSourceKey: cardToCreate.syncSourceKey });
-      const comments = urls && Object.keys(urls).length
+      const comments = this.hackerNewsComments ? this.hackerNewsComments(index) : urls && Object.keys(urls).length
         ? plan.comments.map(comment => restorePortableAttachmentComment(comment, urls)) : plan.comments;
       await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user(),
         keepSyncIds: ['github', 'taiga', 'openproject', 'redmineapi', 'kanboard', 'quireapi', 'youtrackapi', 'businessmapapi', 'basecamp', 'fizzyapi', 'planka', 'focalboardapi', 'vikunjaapi'].includes(this.source) && !!cardToCreate.syncSourceKey });

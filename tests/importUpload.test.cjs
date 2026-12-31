@@ -283,5 +283,5 @@ test('a Jira file is uploaded too: its people and its estimate mapping come from
     'negative: a mapping without its field is refused before anything is read');
   assert.match(importJs, /if \(data\.previewPeople === true && importSource === 'jira'\) \{\s*return require\('\/models\/lib\/jiraMembersMapper'\)/);
   // The preview reads the same upload the import reads after it: it is not removed then.
-  assert.match(importJs, /if \(uploadId && data\.previewPeople !== true\) await require\('\/server\/lib\/importUpload'\)\.removeUpload\(uploadId\);/);
+  assert.match(importJs, /if \(uploadId && importSource !== 'hackernews' && data\.previewPeople !== true\) await require\('\/server\/lib\/importUpload'\)\.removeUpload\(uploadId\);/);
 });

@@ -31,6 +31,8 @@
     "4221c252d2f11ad658d60d2a0ab6147feb3d984e62e204a64c9ce8562e2410b0"
   ],
   "allowUrlPatternsByFile": {
+    "server/lib/hackerNewsImport.js": ["^https://news\\.ycombinator\\.com/?$"],
+    "client/components/import/import.jade": ["^https://news\\.ycombinator\\.com/?$"],
     "client/components/main/favoriteBookmarks.jade": [
       "https://kanban\\.example\\.org"
     ],

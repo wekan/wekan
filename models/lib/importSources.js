@@ -17,6 +17,7 @@
 //                 'excel' { excelBase64 } (Plane's workbook: { xlsxBase64 })
 //                 'zip'   { zipBase64 } - the .zip is ONE export of the tool
 //                 'rows'  CSV/TSV rows
+//                 'upload' streamed HTML file or a public URL
 //                 'own'   the source's own upload route (WeKan .zip, Trello .zip)
 //                 'binary' its bytes (see binaryFiles): an Outlook .msg
 //                 'zip'   only ever a .zip, sent as { zipBase64 } (a Sandstorm grain)
@@ -152,6 +153,7 @@ export const IMPORT_SOURCES = [
   { key: 'ghost', name: 'Ghost', ...JSON_SOURCE },
   { key: 'blogger', name: 'Blogger (.xml)', ...TEXT, files: ['.xml', '.atom'] },
   { key: 'markdownsite', name: 'Hugo, Jekyll, Eleventy, Astro (.zip)', paste: false, files: ['.zip'], send: 'zip', zipSend: 'zip', creator: 'generalized' },
+  { key: 'hackernews', name: 'Hacker News', paste: false, files: ['.html', '.htm'], send: 'upload', creator: 'generalized' },
   { key: 'htmlsite', name: 'HTML website, Medium (.zip)', paste: false, files: ['.zip'], send: 'zip', zipSend: 'zip', creator: 'generalized' },
   { key: 'substack', name: 'Substack (.zip)', paste: false, files: ['.zip'], send: 'zip', zipSend: 'zip', creator: 'generalized' },
   { key: 'sandstormwordpress', name: 'Sandstorm WordPress', ...GRAIN },

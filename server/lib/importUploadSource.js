@@ -61,6 +61,7 @@ async function startsAsJiraCsv(file) {
 async function uploadedImportValue(uploadId, userId, source, { setting = {}, spec } = {}) {
   const upload = takeUpload(uploadId, userId, source);
   if (!upload) throw new UploadError('import-upload-not-found', 'The uploaded file is not there any more; choose it again');
+  if (source === 'hackernews') return {}; // withStories streams the owner-checked file.
   const { file } = upload;
   const limit = importLimitBytes(setting);
   if (spec && spec.zipSend === 'zip' && await startsAsZip(file)) {
