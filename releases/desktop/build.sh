@@ -64,8 +64,9 @@ if [[ ${GITHUB_ACTIONS:-} = true ]]; then
         echo "::error::Missing Free Pascal compiler or target units for $cpu" >&2
         exit 1
       }
-      export PATH="$bin:$PATH"
-      compiler=("$bin/$backend" -n "-FD$(cygpath -am "$bin")" "-Fu$(cygpath -am "$work/app/units/$cpu")/*")
+      # -FD locates the toolchain. Putting it on PATH also replaces Git
+      # Bash's rm with the very rm.exe that the EXIT trap must delete.
+      compiler=("$bin/$backend" -n "-FD$(cygpath -aw "$bin")" "-Fu$(cygpath -aw "$work/app/units/$cpu")/*")
       if [[ "$target" != win32 ]]; then compiler+=(-Twin64); fi ;;
     gtk2)
       if [[ "$(uname)" = Linux ]]; then
@@ -103,14 +104,18 @@ od -An -v -tu1 ../../public/android-chrome-192x192.png | awk '
 ' >> "$work/wekantray.inc"
 echo ');' >> "$work/wekantray.inc"
 if [[ "$widget" = win32 && ${GITHUB_ACTIONS:-} = true ]]; then
-  # MSYS does not translate paths embedded in Pascal options like -Fu.
-  LAZARUS_DIR=$(cygpath -am "$LAZARUS_DIR")
-  out=$(cygpath -am "$out")
-  work=$(cygpath -am "$work")
+  # Pass native paths verbatim. MSYS can rewrite the /a in D:/a/...
+  # inside -FE as another drive, giving the compiler D:A:\... .
+  export MSYS2_ARG_CONV_EXCL='*'
+  LAZARUS_DIR=$(cygpath -aw "$LAZARUS_DIR")
+  out=$(cygpath -aw "$out")
+  compilerWork=$(cygpath -aw "$work")
+else
+  compilerWork=$work
 fi
 lcl="$LAZARUS_DIR/lcl"
-"${compiler[@]}" -MObjFPC -Scghi -O2 -Xs -d"$widget" -FU"$work" -FE"$out" \
-  -Fi"$work" -Fi"$lcl/include" -Fu"$lcl/interfaces/$widget" -Fu"$lcl/interfaces" \
+"${compiler[@]}" -MObjFPC -Scghi -O2 -Xs -d"$widget" -FU"$compilerWork" -FE"$out" \
+  -Fi"$compilerWork" -Fi"$lcl/include" -Fu"$lcl/interfaces/$widget" -Fu"$lcl/interfaces" \
   -Fu"$lcl" -Fu"$lcl/nonwin32" -Fu"$lcl/forms" -Fu"$lcl/widgetset" \
   -Fu"$LAZARUS_DIR/packager/registration" -Fu"$LAZARUS_DIR/components/lazutils" \
   -Fu"$LAZARUS_DIR/components/freetype" WeKanDesktop.lpr
