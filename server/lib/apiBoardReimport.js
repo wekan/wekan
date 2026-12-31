@@ -37,13 +37,26 @@ export async function importApiBoard(creator, userId, data, create) {
       if (!board.hasAdmin(userId) || !board.importRunId) continue;
       const run = await ImportRuns.findOneAsync({ _id: board.importRunId, boardId: board._id,
         userId, source: source.type, state: { $in: ['finished', 'kept'] } });
+      if (github && creator.githubJobId && run?.githubJobId === creator.githubJobId) creator.githubOwnBoard = true;
       if (!run) {
         // Recovery records expire. An original import activity still identifies
         // the importer, but never bypass an unresolved recovery decision.
         const pending = await ImportRuns.findOneAsync({ _id: board.importRunId });
         if (pending) {
           if (pending.userId === userId && pending.source === source.type && pending.boardId === board._id) {
-            throw new Meteor.Error('import-in-progress');
+            // Before jobs carried IDs on their runs, a manual resume can
+            // claim only the exact source in the interrupted job's time span.
+            const legacy = creator.githubLegacy;
+            const adopt = legacy && !pending.githubJobId && pending.startedAt >= legacy.since &&
+              pending.startedAt <= legacy.until && pending.touchedAt <= legacy.until;
+            if (!github || !creator.githubJobId || (!adopt && pending.githubJobId !== creator.githubJobId) ||
+                !board.importSyncSource || !['running', 'interrupted'].includes(pending.state) ||
+                pending.interruptedFrom === 'failed') throw new Meteor.Error('import-in-progress');
+            if (creator.resumeBoard) throw new Meteor.Error('ambiguous-github-import');
+            creator.githubOwnBoard = true;
+            creator.resumeBoard = board;
+            creator.resumeRun = pending;
+            continue;
           }
           continue;
         }
@@ -61,7 +74,7 @@ export async function importApiBoard(creator, userId, data, create) {
       creator.resumeBoard = board;
     }
     // Never mark an existing board as a new, discardable import run.
-    if (!creator.resumeBoard) return await create();
+    if (!creator.resumeBoard || creator.resumeRun) return await create();
     if (github && !creator.resumeBoard.importSyncSource) {
       await Boards.direct.updateAsync({ _id: creator.resumeBoard._id, importSyncSource: { $exists: false } },
         { $set: { importSyncSource: source } });

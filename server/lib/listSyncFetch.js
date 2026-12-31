@@ -189,13 +189,14 @@ async function fetchJson(url, headers, retried = false) {
 
 // Follow provider pagination only within the configured origin. No partial
 // collection escapes: failures or bounds abort before reconciliation starts.
-async function fetchArrayPages(initial, headers) {
+async function fetchArrayPages(initial, headers, cachedPage) {
   const rows = [], seen = new Set();
   let url = initial, total;
   while (url) {
     if (seen.has(url) || seen.size >= MAX_SYNC_PAGES) throw new Error('Sync pagination did not finish');
     seen.add(url);
-    const { body, headers: responseHeaders } = await fetchJson(url, headers);
+    const { body, headers: responseHeaders } = cachedPage
+      ? await cachedPage(url, () => fetchJson(url, headers)) : await fetchJson(url, headers);
     if (!Array.isArray(body)) throw new Error('Invalid sync issue page');
     const advertised = responseHeaders.get('x-total-count') ?? responseHeaders.get('x-total');
     if (advertised !== null) {
@@ -494,7 +495,7 @@ async function withRepositoryMembers(source, issues, readProfile) {
 // GET /repos/{owner}/{repo}/issues/comments - every comment of the repository
 // in one paged list, each naming its issue - rather than one call per issue
 // (models/lib/listSyncIssueDetails.js).
-export async function fetchGithubIssues(syncSource, credential) {
+export async function fetchGithubIssues(syncSource, credential, cachedPage) {
   const milestone = syncSource.filterId;
   const unassigned = milestone === 'none';
   if (milestone && !unassigned && !/^[1-9]\d{0,15}$/.test(milestone)) throw new Error('Invalid GitHub milestone number.');
@@ -505,7 +506,7 @@ export async function fetchGithubIssues(syncSource, credential) {
     const record = await fetchGithubApi('/repos/' + syncSource.projectKey + '/milestones/' + milestone, credential.token);
     if (String(record?.number) !== milestone) throw new Error('GitHub did not confirm the configured milestone.');
   }
-  let issues = await fetchArrayPages(url, headers);
+  let issues = await fetchArrayPages(url, headers, cachedPage);
   if (milestone && issues.some(issue => unassigned
     ? issue?.milestone !== null : String(issue?.milestone?.number) !== milestone)) {
     throw new Error('GitHub returned an issue outside the configured milestone.');
@@ -513,7 +514,7 @@ export async function fetchGithubIssues(syncSource, credential) {
   if (syncSource.issueDetails) {
     // Avoid a repository-wide request when every issue reports zero comments.
     const comments = issues.some(issue => issue.comments !== 0)
-      ? await fetchArrayPages(`https://api.github.com/repos/${syncSource.projectKey}/issues/comments?per_page=100`, headers)
+      ? await fetchArrayPages(`https://api.github.com/repos/${syncSource.projectKey}/issues/comments?per_page=100`, headers, cachedPage)
       : [];
     issues = attachRepositoryComments(issues, comments);
   }

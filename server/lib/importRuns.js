@@ -59,11 +59,12 @@ function newBoardId() {
 }
 
 // Before the first write. Returns the run, whose boardId the creator must use.
-async function startRun({ runs, userId, source, now = () => new Date() }) {
+async function startRun({ runs, userId, source, githubJobId, now = () => new Date() }) {
   if (typeof source !== 'string' || !SOURCE.test(source)) fail('invalid');
   const at = now();
   const run = { _id: randomUUID(), version: 1, state: 'running', userId: typeof userId === 'string' ? userId : null,
     source, boardId: newBoardId(), startedAt: at, touchedAt: at, stage: 'start' };
+  if (source === 'github' && githubJobId) run.githubJobId = githubJobId;
   await runs.insertOne(run);
   return run;
 }
@@ -292,7 +293,17 @@ function trackImport({ runs, boards, userId, source, creator, execute, heartbeat
   let timer = null;
   const stop = () => { if (timer) { timers.clearInterval(timer); timer = null; } };
   const promise = (async () => {
-    const run = await startRun({ runs, userId, source, now });
+    const { githubJobId, resumeRun } = creator;
+    const run = resumeRun || await startRun({ runs, userId, source, githubJobId, now });
+    if (resumeRun) {
+      if (source !== 'github' || !githubJobId) fail('invalid');
+      const identity = creator.githubLegacy && !run.githubJobId
+        ? { githubJobId: { $exists: false }, touchedAt: run.touchedAt } : { githubJobId };
+      const claim = await runs.updateOne({ _id: run._id, boardId: run.boardId, userId, source, ...identity,
+        state: { $in: ['running', 'interrupted'] }, interruptedFrom: { $ne: 'failed' } },
+      { $set: { state: 'running', githubJobId, touchedAt: now() }, $unset: { interruptedAt: '', interruptedFrom: '' } });
+      if (!claim.matchedCount) fail('interrupted');
+    }
     creator.importRun = { runId: run._id, boardId: run.boardId };
     instrumentCreator(creator, name => {
       if (state.fenced || state.aborted) {

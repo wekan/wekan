@@ -42,6 +42,10 @@ test('GitHub form shows and submits the repository list intact', () => {
       is: () => false, toArray: () => [],
     }),
   });
+  let remember;
+  events['change .js-github-org-remember']({ currentTarget: { checked: true } },
+    { rememberToken: { set(value) { remember = value; } } });
+  assert.equal(remember, true);
   assert.deepEqual(submitted, { method: 'githubOrgStartImport', owner: 'wekan/wekan,wekan/wami', workspaceName: 'Team' });
 });
 
@@ -52,12 +56,15 @@ test('rate limit pauses before creating a board and resume only retries the inte
   let limited = true;
   const run = vm.runInNewContext(source.slice(source.indexOf('async function listRepos'), source.indexOf('Meteor.methods(')) + '\nrunJob', {
     githubImportContext: { run: (_, fn) => fn() }, placeImportedBoards: async () => {},
-    ...org, running: new Set(), tokens: new Map(), asUser: (_, fn) => fn(), errorText: e => e.message,
+    ...org, running: new Set(), randomUUID: () => 'worker', assertImportEnabled: async () => {},
+    recovery: { pages() {}, clear() {}, clearPages() {}, restore: async () => '' }, asUser: (_, fn) => fn(), errorText: e => e.message,
     GithubImportJobs: {
       findOneAsync: () => job,
       updateAsync(_, update) {
         Object.assign(job, update.$set);
+        for (const key of Object.keys(update.$unset || {})) delete job[key];
         if (update.$push?.results) job.results.push(update.$push.results);
+        return 1;
       },
     },
     fetchGithubApi: url => {
@@ -69,7 +76,7 @@ test('rate limit pauses before creating a board and resume only retries the inte
     },
     fetchGithubApiPages: url => { requests.push(url); return []; },
     fetchGithubIssues: ({ projectKey }) => { requests.push(projectKey); return []; },
-    Meteor: { callAsync: () => 'board' },
+    Meteor: { startup() {}, setInterval() {}, users: { findOneAsync: () => ({}) }, callAsync: () => 'board' },
     ReactiveCache: { getBoard: () => ({ hasAdmin: () => true }) },
     Boards: { updateAsync: (_, update) => titles.push(update.$set.title) },
     VCS_VIEW: 'version-control', defaultBoardViewModifier: () => ({}),

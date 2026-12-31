@@ -563,3 +563,19 @@ test('every interface key the section uses exists in English', () => {
   const en = JSON.parse(read('imports/i18n/data/en.i18n.json'));
   assert.deepEqual([...used].filter(key => !Object.hasOwn(en, key)), []);
 });
+
+test('only the originating GitHub job can finish its interrupted board run', async () => {
+  const runs = collection(), boards = collection();
+  const args = { runs, boards, userId: 'owner', source: 'github' };
+  const run = await R.startRun({ ...args, githubJobId: 'mine' });
+  await runs.updateOne({ _id: run._id }, { $set: { state: 'interrupted', interruptedFrom: 'running' } });
+  let calls = 0;
+  const resume = githubJobId => R.trackImport({ ...args, creator: { resumeRun: run, githubJobId },
+    execute: async () => { calls++; return run.boardId; } }).promise;
+  await assert.rejects(resume('other'), /interrupted/);
+  assert.equal(await resume('mine'), run.boardId);
+  assert.equal((await runs.findOne({ _id: run._id })).state, 'finished');
+  await assert.rejects(resume('mine'), /interrupted/);
+  assert.equal(calls, 1);
+  assert.equal(runs.rows.size, 1);
+});

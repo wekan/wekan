@@ -1580,11 +1580,13 @@ function currentOrgJob() {
 }
 
 Template.importGithubOrg.onCreated(function () {
+  this.rememberToken = new ReactiveVar(false);
   this.error = new ReactiveVar('');
   this.subscribe('githubImportJobs');
 });
 
 Template.importGithubOrg.helpers({
+  rememberToken() { return Template.instance().rememberToken; },
   error() { return Template.instance().error; },
   orgParts() { return ORG_PARTS.map(p => ({ ...p, checked: !p.off })); },
   currentJob() {
@@ -1601,6 +1603,9 @@ Template.importGithubOrg.helpers({
 });
 
 Template.importGithubOrg.events({
+  'change .js-github-org-remember'(event, tpl) {
+    tpl.rememberToken.set(event.currentTarget.checked);
+  },
   'submit .js-github-org-form'(event, tpl) {
     event.preventDefault();
     tpl.error.set('');
@@ -1613,6 +1618,7 @@ Template.importGithubOrg.events({
     };
     const token = String(tpl.$('.js-github-org-token').val() || '');
     if (token) input.token = token;
+    if (token) input.rememberToken = tpl.rememberToken.get();
     Meteor.call('githubOrgStartImport', input, (error) => {
       if (error) tpl.error.set(String(error.error || error.reason || 'error'));
       // The token is not kept on the page once it was handed to the server.
@@ -1626,7 +1632,7 @@ Template.importGithubOrg.events({
   'click .js-github-org-resume'(event, tpl) {
     const job = currentOrgJob();
     const token = String(tpl.$('.js-github-org-token').val() || '');
-    if (job) Meteor.call('githubOrgResumeImport', job._id, token || undefined, (error) => {
+    if (job) Meteor.call('githubOrgResumeImport', job._id, token || undefined, tpl.rememberToken.get(), (error) => {
       if (error) tpl.error.set(String(error.error || error.reason || 'error'));
       tpl.$('.js-github-org-token').val('');
     });

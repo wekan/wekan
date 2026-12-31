@@ -361,7 +361,11 @@ template(name="importGithubOrg")
       p.import-file-row
         label(for='github-org-token') {{_ 'github-org-import-token'}}
         input.js-github-org-token(id='github-org-token' type="password" autocomplete="off")
-      p.quiet {{_ 'github-org-import-token-hint'}}
+      label.flex
+        input.js-github-org-remember(type="checkbox")
+        span  {{_ 'save'}} GitHub {{_ 'api-import-token'}} ({{_ 'trello-resume'}})
+      unless rememberToken.get
+        p.quiet {{_ 'github-org-import-token-hint'}}
       .github-org-parts
         each orgParts
           label.flex

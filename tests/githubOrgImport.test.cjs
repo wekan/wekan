@@ -64,9 +64,10 @@ test('it imports through importBoard, as the person who started it', () => {
   assert.match(server, /await assertImportEnabled\(\);/);
 });
 
-test('negative: the token is never stored', () => {
+test('negative: credentials stay outside the published job and storage requires consent', () => {
   assert.doesNotMatch(server, /insertAsync\(\{[^}]*token/);
-  assert.match(server, /const tokens = new Map\(\); \/\/ jobId -> token, never persisted/);
+  assert.match(server, /recovery.prepare\(this.userId, input.token, input.rememberToken\)/);
+  assert.match(read('client/components/import/import.jade'), /input.js-github-org-remember\(type="checkbox"\)/);
   assert.match(read('models/githubImportJobs.js'), /deny\(\{ insert: \(\) => true, update: \(\) => true, remove: \(\) => true \}\)/);
 });
 

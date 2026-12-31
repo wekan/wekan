@@ -951,6 +951,18 @@ const INVENTORY = Object.freeze([
     notes: 'The GitHub token is never stored here.',
   },
   {
+    collection: 'github_import_recovery',
+    definedIn: 'server/githubOrgImport.js',
+    categories: ['usage'],
+    subjectField: 'userId',
+    purpose: 'Temporary pages and optional encrypted token for GitHub import restart.',
+    legalBasisHint: 'contract',
+    retention: { env: null, default: 'until the worker stops or 24 hours of inactivity', where: 'server/githubOrgImport.js' },
+    erasure: 'delete',
+    erasureWhere: 'models/lib/userErasure.js',
+    notes: 'Server-only. The encryption key is outside MongoDB.',
+  },
+  {
     collection: 'historyChainHeads',
     definedIn: 'server/lib/storedHistoryChain.js',
     categories: ['none'],

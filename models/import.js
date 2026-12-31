@@ -933,7 +933,11 @@ Meteor.methods({
     if (Meteor.isServer) {
       if (linkedImportSource) creator.importSyncSource = linkedImportSource;
       const github = importSource === 'github' && require('/server/lib/githubImportContext').githubImportContext.getStore();
-      if (github) creator.importSyncSource = github.source;
+      if (github) {
+        creator.importSyncSource = github.source;
+        creator.githubJobId = github.jobId;
+        creator.githubLegacy = github.legacy;
+      }
       const projectId = importSource === 'businessmapapi' && Number.isSafeInteger(board.board?.board_id)
         ? String(board.board.board_id)
         : importSource === 'wrikeapi' ? board.folder?.id
@@ -1077,7 +1081,7 @@ Meteor.methods({
           () => { creator.importAborted = true; tracked?.abort(); return new Meteor.Error('import-timeout', 'Import took too long and was aborted'); },
         );
       }
-      if (github) github.reused = !!creator.resumeBoard;
+      if (github) github.reused = !!creator.resumeBoard && !creator.githubOwnBoard;
       await placeBoard(boardId);
       if (boardId && importSource !== 'planka' && data.rememberSyncCredential && data.attachmentAuth && creator.importSyncSource) {
         const { rememberImportSyncCredential } = require('/server/lib/importSyncCredentials');

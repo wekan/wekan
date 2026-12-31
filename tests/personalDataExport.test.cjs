@@ -22,6 +22,7 @@ test('every collection the inventory says holds personal data is exported, or na
   const plan = X.exportPlan(ANN);
   const queried = new Set(plan.queries.map(q => q.collection));
   const skipped = new Set(plan.skipped.map(s => s.collection));
+  assert.ok(skipped.has('github_import_recovery'));
   for (const entry of INVENTORY.filter(X.isPersonal)) {
     assert.ok(queried.has(entry.collection) !== skipped.has(entry.collection),
       `${entry.collection}: exported or named as not exported, exactly one`);
