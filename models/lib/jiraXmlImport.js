@@ -167,14 +167,16 @@ export function parseJiraIssueXml(input) {
   if (typeof input !== 'string' || !input.trim() || input.length > MAX_XML_CHARS || /<!DOCTYPE|<!ENTITY/i.test(input)) {
     throw new Error('Invalid or oversized Jira XML export.');
   }
+  // The XML declaration must start at byte zero for both parsers.
+  const xml = input.replace(/^\uFEFF?[ \t\r\n]*/, '');
   try {
-    sax.parser(true, { strictEntities: true }).write(input).close();
+    sax.parser(true, { strictEntities: true }).write(xml).close();
   } catch {
     throw new Error('Invalid Jira XML export.');
   }
   const invalidXml = () => { throw new Error('Invalid Jira XML export.'); };
   const root = new DOMParser({ onError: invalidXml })
-    .parseFromString(input.replace(/^\uFEFF?[ \t\r\n]*/, ''), 'application/xml').documentElement;
+    .parseFromString(xml, 'application/xml').documentElement;
   const channel = root?.localName === 'rss' && child(root, 'channel');
   const page = child(channel, 'issue') || child(channel, 'comment');
   if (!channel || !page) throw new Error('Not a Jira issue-navigator XML export.');
