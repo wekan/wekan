@@ -7,6 +7,10 @@ make changes there.
 
 # Upcoming WeKan ® release
 
+**RSS and Atom** feeds can create cards, download podcast
+episodes and notify you of new ones. Export lists as RSS. Imported boards
+appear in the workspace you choose while the import runs.
+Cross-board list and swimlane moves, storage moves, scheduled rules,
 **GitHub imports** and **Admin Panel → Problems** checks
 and repairs can continue after a WeKan update.
 WeKan skips completed repositories and fills gaps in the current board.

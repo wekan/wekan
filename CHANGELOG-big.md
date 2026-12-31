@@ -99,12 +99,62 @@ the full list of tested versions and FerretDB backends.
 
 # Upcoming WeKan ® release
 
-**In short:** **GitHub imports** and **Admin Panel → Problems** checks
+**In short:** **RSS and Atom** feeds can create cards, download podcast
+episodes and notify you of new ones. Export lists as RSS. Imported boards
+appear in the workspace you choose while the import runs.
+Cross-board list and swimlane moves, storage moves, scheduled rules,
+**GitHub imports** and **Admin Panel → Problems** checks
 and repairs can continue after a WeKan update.
 WeKan skips completed repositories and fills gaps in the current board.
 If you use a token, you can save it encrypted for the duration of the job.
 
 This release adds the following new features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/add09a3c0e5a0c8b2154c2fffc060c0fd007e926">Import podcasts and other RSS or Atom feeds and export a list as RSS</a>. Thanks to xet7.</summary>
+
+Choose Websites → RSS. Each episode gets a card with Markdown and links.
+Optionally download media as attachments. Check for new episodes every
+5, 10 or 30 minutes or daily, and receive alerts through your notification
+settings. List menus offer an XML download and public boards also offer
+a subscription URL.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a370fcaa5d597792ca2ee6f13e4af489f13b06c8">Show imported boards in the requested workspace as soon as they are created</a>. Thanks to xet7.</summary>
+
+Open All Boards to find the workspace while GitHub is still downloading
+attachments. WeKan keeps the workspace name through member mapping and
+reuses an existing workspace with that name.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3a1b84f1034c3a3d1ee91f3cc55151181be04d06">Resume cross-board moves, scheduled rules and recurring cards after a restart</a>. Thanks to xet7.</summary>
+
+WeKan records the destination of a list or swimlane move and checks
+access again before continuing. Scheduled rules keep their place within
+a card. The <a href="https://github.com/wekan/wekan/commit/e5ac6dc031c23b5a616ec155501e490dcace885e">rule tests</a> check that an email can
+follow only a move made by that run.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8fab6b06a8f17d7a07e09d98eb6a8670dd28ce72">Continue moving attachments and avatars after a restart</a>. Thanks to xet7.</summary>
+
+The migration keeps the original file selection and reuses the reserved
+destination ID when converting to or from CollectionFS.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a43bdaff3ab340b0aaea7623933ff73b9fbb52ff">Check card cover previews alongside whiteboard controls</a>. Thanks to xet7.</summary>
+
+The test checks the session used to load a cover image independently
+of the order of the card detail helpers.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/369a3fbcd48e65b7b06a0b42b932780c3d6e81f7">Continue Fix all and Check overall status after a restart</a>. Thanks to xet7.</summary>
