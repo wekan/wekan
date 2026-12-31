@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.23 2026-12-31 WeKan ® release
 
 Edit **Apple Freeform and Confluence Whiteboard PDFs**
 on WeKan cards. Import **Hacker News** discussions with nested replies.
@@ -17,7 +17,7 @@ You can paste a Jira Cloud board link and use one sign-in for projects
 and attachments. The new **Hierarchy** view shows epics, tasks and
 subtasks in an expandable tree.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.23](CHANGELOG-big.md#v1423-2026-12-31-wekan--release)
 
 # v14.22 2026-12-31 WeKan ® release
 
@@ -57,11 +57,3 @@ Windows builds skip macOS application links, and queued RISC-V snaps
 get a second wait on a fresh runner.
 
 [All changes in v14.19](CHANGELOG-big.md#v1419-2026-12-31-wekan--release)
-
-# v14.18 2026-12-30 WeKan ® release
-
-Automatic OpenDocument previews now stop before oversized
-text can exhaust server memory. Windows desktop packaging uses 7-Zip,
-and the security downloader can retrieve colored logs during a release.
-
-[All changes in v14.18](CHANGELOG-big.md#v1418-2026-12-30-wekan--release)

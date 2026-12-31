@@ -97,7 +97,7 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.23 2026-12-31 WeKan ® release
 
 **In short:** Edit **Apple Freeform and Confluence Whiteboard PDFs**
 on WeKan cards. Import **Hacker News** discussions with nested replies.
