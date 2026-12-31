@@ -21,7 +21,7 @@ import { pruneImportDocument } from '/models/lib/importParts';
 import { importDeadlineFor } from '/models/lib/importDeadline';
 import { readBulkImportFiles, expandFiles, documentForFile, isGeneralizedSource } from '/models/lib/importManyFiles';
 import { IMPORT_SOURCES, importSource as importSourceSpec, acceptFor, isApiImport } from '/models/lib/importSources';
-import { importProductKey, importMethods } from '/models/lib/importMethods';
+import { importProductKey, importMethods, isRadicale, radicaleTypes } from '/models/lib/importMethods';
 import { TAPi18n } from '/imports/i18n';
 import TrelloImportJobs from '/models/trelloImportJobs';
 import GithubImportJobs from '/models/githubImportJobs';
@@ -773,6 +773,7 @@ Template.import.helpers({
         selected: source.key === current,
       }))).map(source => ({
       ...source,
+      ...(isRadicale(source.key) ? { key: 'sandstormradicale', name: 'Radicale' } : {}),
       groupHeading: source.groupStart
         ? (source.groupLabelKey ? TAPi18n.__(source.groupLabelKey) : source.groupLabel || product)
         : '',
@@ -831,6 +832,11 @@ Template.import.events({
 });
 
 Template.importTextarea.helpers({
+  radicaleOptions() {
+    const source = Session.get('importSource');
+    if (!isRadicale(source)) return null;
+    return radicaleTypes.map(type => ({ ...type, checked: type.key === source }));
+  },
   methods() { return importMethods(Session.get('importSource')); },
   fileMode() { return Template.instance().method.get() === 'file'; },
   apiMode() { return Template.instance().method.get() === 'api'; },
@@ -972,6 +978,10 @@ Template.importTextarea.onCreated(function () {
   };
   this.autorun(() => {
     const key = Session.get('importSource');
+    if (key === 'sandstormradicale') {
+      this.resetMethod(null);
+      return;
+    }
     if (key === 'jira') {
       const postgresLink = FlowRouter.getQueryParam('method') === 'postgres' &&
         Meteor.user({ fields: { isAdmin: 1 } })?.isAdmin === true;
@@ -987,7 +997,8 @@ Template.importTextarea.onCreated(function () {
 Template.importTextarea.events({
   'change .import-method input, change .js-import-format, click .js-jira-back'(event, tpl) {
     const target = event.currentTarget;
-    if (target.matches('.js-import-format')) tpl.resetMethod('file', target.value);
+    if (target.matches('.js-radicale-type')) FlowRouter.go(`/import/${target.value}`);
+    else if (target.matches('.js-import-format')) tpl.resetMethod('file', target.value);
     else tpl.resetMethod(target.value || tpl.method.get());
     const parent = findParentTemplateInstance(tpl, 'import');
     parent.setError('');

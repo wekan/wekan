@@ -28,6 +28,9 @@ export function accessibilityPageTitle() {
 }
 
 const IMPORT_SOURCE_NAMES = {
+  sandstormradicale: 'Sandstorm Radicale',
+  sandstormradicalecalendar: 'Sandstorm Radicale Calendar',
+  sandstormradicalecontacts: 'Sandstorm Radicale Address Book',
   trello: 'Trello',
   wekan: 'JSON',
   csv: 'CSV-TSV',

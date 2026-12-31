@@ -4,16 +4,22 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 test('each adapter stays reachable from exactly one product, regardless of registry order', async () => {
-  const { importMethods, importProductKey } = await import('../models/lib/importMethods.js');
+  const { importMethods, importProductKey, radicaleTypes } = await import('../models/lib/importMethods.js');
   const { IMPORT_SOURCES, isApiImport } = await import('../models/lib/importSources.js');
   const { toolGroupOf } = require('../models/lib/toolGroups.js');
   const keys = new Set(IMPORT_SOURCES.map(s => s.key));
+  for (const type of radicaleTypes) {
+    assert.ok(keys.has(type.key));
+    assert.equal(importProductKey(type.key), importProductKey('sandstormradicale'));
+    assert.equal(toolGroupOf(type.key), 'sandstorm');
+    assert.equal(importMethods(type.key), null);
+  }
   for (const key of keys) {
     const product = importProductKey(key);
     assert.ok(keys.has(product), key);
     assert.equal(toolGroupOf(key), toolGroupOf(product), key);
     assert.equal(importProductKey(product), product);
-    if (product === 'jira') continue;
+    if (product === 'jira' || radicaleTypes.some(type => type.key === key)) continue;
     const methods = importMethods(key);
     if (isApiImport(key)) assert.equal(methods.api, key);
     if (key !== product) {

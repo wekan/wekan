@@ -3496,3 +3496,28 @@ test('import picker groups methods and discards stale files and credentials', as
   await expect(page.locator('#github-org-owner')).toHaveCount(0);
   await expect(page.locator('#import-file')).toBeVisible();
 });
+
+test('Sandstorm Radicale selects one backup type and clears the old ZIP', async ({ loggedInPage: page }) => {
+  await navigateInApp(page, '/import');
+  const source = page.locator('.js-select-import-source[data-source^="sandstormradicale"]');
+  await expect(source).toHaveText('Radicale');
+  await source.click();
+  const calendar = page.getByRole('radio', { name: 'Calendar', exact: true });
+  const contacts = page.getByRole('radio', { name: 'Address Book', exact: true });
+  await expect(calendar).toBeVisible();
+  await expect(contacts).toBeVisible();
+  const file = page.locator('#import-file');
+  await expect(file).toHaveCount(0);
+  await calendar.check();
+  await expect(page).toHaveURL(/\/import\/sandstormradicalecalendar$/);
+  await expect(file).toHaveAttribute('accept', '.zip');
+  await file.setInputFiles({ name: 'calendar.zip', mimeType: 'application/zip', buffer: Buffer.from('test') });
+  await contacts.check();
+  await expect(page).toHaveURL(/\/import\/sandstormradicalecontacts$/);
+  await expect(file).toBeEmpty();
+  await expect(file).toHaveAttribute('accept', '.zip');
+  await expect(page.locator('label[for="import-textarea"]')).toContainText('Radicale address book');
+  await page.goBack();
+  await expect(calendar).toBeChecked();
+  await expect(page.locator('label[for="import-textarea"]')).toContainText('Radicale calendar');
+});

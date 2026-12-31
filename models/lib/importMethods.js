@@ -7,6 +7,12 @@ const apiInstructions = new Set([
   'planka', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'basecamp', 'googletasks', 'googlekeep',
 ]);
 
+// A picker entry only. Each backup type keeps its own URL and ZIP parser.
+export const radicaleTypes = [
+  { key: 'sandstormradicalecalendar', name: 'Calendar' },
+  { key: 'sandstormradicalecontacts', name: 'Address Book' },
+];
+
 const products = new Map([
   ['jirapostgres', 'jira'],
   ['tasksorgcaldav', 'tasksorg'],
@@ -20,7 +26,9 @@ for (const { key } of IMPORT_SOURCES) {
 
 const alternatives = new Map([...products].map(([key, product]) => [product, key]));
 
-export const importProductKey = key => products.get(key) || key;
+// Use the calendar row for the product's position in the Sandstorm group.
+export const isRadicale = key => key === 'sandstormradicale' || radicaleTypes.some(type => type.key === key);
+export const importProductKey = key => isRadicale(key) ? radicaleTypes[0].key : products.get(key) || key;
 
 export function importMethods(key) {
   const product = importProductKey(key);

@@ -94,6 +94,13 @@ template(name="importTextarea")
           | Jira Data Center 12.0.0 PostgreSQL
     each jiraConnection
       +apiImportFetch(service=service jiraMode=_id)
+  if radicaleOptions
+    fieldset.import-method
+      legend {{_ 'type'}}
+      each radicaleOptions
+        label
+          input.js-radicale-type(type="radio" name="radicale-type" value=key checked=checked)
+          = name
   if methods
     fieldset.import-method
       legend {{_ 'import-source-heading'}}
