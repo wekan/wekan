@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The database guide now explains the **MongoDB 4.4** minimum
+for direct connections since WeKan 14.20. Older servers can supply data
+for migration to a newer MongoDB server or to a database through **FerretDB**.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.20 2026-12-31 WeKan ® release
 
 **Meteor 3.6.5-beta.0** keeps server code out of browser

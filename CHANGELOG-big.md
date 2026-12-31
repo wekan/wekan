@@ -97,6 +97,25 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The database guide now explains the **MongoDB 4.4** minimum
+for direct connections since WeKan 14.20. Older servers can supply data
+for migration to a newer MongoDB server or to a database through **FerretDB**.
+
+This release updates the following documentation:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8f292e6ebb7beaa227a73790fe771ef7c35ee4c2">Clarify MongoDB requirements and migration options</a>. Thanks to xet7.</summary>
+
+The README and Compose instructions cover both the application and oplog
+connections. The [database guide](https://wekan.fi/docs/Databases/Supported/)
+distinguishes the driver minimum from the versions tested with WeKan.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v14.20 2026-12-31 WeKan ® release
 
 **In short:** **Meteor 3.6.5-beta.0** keeps server code out of browser
