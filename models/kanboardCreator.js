@@ -234,6 +234,9 @@ export class KanboardCreator {
       return board._id;
     }
     const boardId = await Boards.direct.insertAsync(boardToCreate);
+    if (this.importWorkspaceName) {
+      await require('/server/lib/importWorkspace').placeImportedBoards(this._user(), [boardId], this.importWorkspaceName);
+    }
     await Activities.direct.insertAsync({
       activityType: 'importBoard',
       boardId,

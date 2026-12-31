@@ -37,6 +37,10 @@ test('imports reuse personal workspaces, keep other assignments and handle compe
   assert.equal(profile.boardWorkspacesTree[0].children.length, 1);
   assert.equal(profile.boardWorkspaceAssignments.a, profile.boardWorkspaceAssignments.b);
   await assert.rejects(place('u', ['a.b'], 'Team'));
+  await place('u', [], 'Podcast');
+  assert.equal(profile.boardWorkspacesTree.at(-1).name, 'Podcast');
+  await place('u', ['episode'], 'podcast');
+  assert.equal(profile.boardWorkspaceAssignments.episode, profile.boardWorkspacesTree.at(-1).id);
 });
 
 test('one workspace input feeds all batch destinations, including every sheet and split project', () => {

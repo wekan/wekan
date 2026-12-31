@@ -214,7 +214,8 @@ async function importRepo(job, repo, token, save) {
   const pages = parts.includes('wiki') && result.hasWiki && result.wikiPages === undefined
     ? await readGithubWiki({ owner, repo: repo.name, token }) : null;
   const projectKey = `${owner}/${repo.name}`.toLowerCase();
-  const context = { jobId: job._id, legacy: job.legacy, source: { type: 'github', url: 'https://api.github.com', projectKey } };
+  const context = { jobId: job._id, legacy: job.legacy, workspaceName: job.options.workspaceName || owner,
+    source: { type: 'github', url: 'https://api.github.com', projectKey } };
   await save({ $set: { leaseUntil: leaseUntil() } });
   const boardId = result.boardId || await githubImportContext.run(context, () =>
     Meteor.callAsync('importBoard', raw, { membersMode: job.options.membersMode }, 'github', null));
@@ -351,6 +352,10 @@ Meteor.startup(async () => {
   } catch (error) {
     console.warn('GitHub import recovery indexes unavailable');
   }
+  // Older imports assigned a workspace only after all attachments. Recover
+  // an exact unfinished board once, without overriding a later manual move.
+  Meteor.defer(() => recoverWorkspaceAssignments().catch(error =>
+    console.warn('GitHub workspace recovery failed', error?.error || error?.name)));
   const scan = () => recoverJobs().catch(() => console.warn('GitHub import recovery scan failed'));
   scan();
   Meteor.setInterval(scan, LEASE_MS / 3);
@@ -368,6 +373,7 @@ Meteor.methods({
     if (input.workspaceName?.trim()) options.workspaceName = input.workspaceName.trim();
     if (input.membersMode) options.membersMode = input.membersMode;
     if (await GithubImportJobs.findOneAsync({ userId: this.userId, status: 'running' })) throw new Meteor.Error('github-org-import-running');
+    if (options.workspaceName) await placeImportedBoards(this.userId, [], options.workspaceName);
     const auth = await recovery.prepare(this.userId, input.token, input.rememberToken);
     let jobId;
     try {
@@ -415,3 +421,30 @@ Meteor.methods({
     await GithubImportJobs.removeAsync({ _id: jobId, userId: this.userId, status: { $ne: 'running' } });
   },
 });
+
+async function recoverWorkspaceAssignments() {
+  const { ImportRuns } = require('/server/importRuns');
+  const jobs = GithubImportJobs.rawCollection().find({
+    status: { $in: ['paused', 'running', 'error'] }, workspaceChecked: { $ne: true },
+    'options.workspaceName': { $exists: true },
+  });
+  for await (const job of jobs) {
+    const repo = job.repos?.[job.currentIndex];
+    if (!repo || !job.options.workspaceName?.trim()) continue;
+    const owner = repo.owner || job.options.owner;
+    const candidates = await Boards.find({
+      'members.userId': job.userId, archived: false,
+      'importSyncSource.type': 'github', 'importSyncSource.url': 'https://api.github.com',
+      'importSyncSource.projectKey': (owner + '/' + repo.name).toLowerCase(),
+    }).fetchAsync();
+    if (candidates.length !== 1 || !candidates[0].hasAdmin(job.userId)) continue;
+    const board = candidates[0];
+    if (!board.importRunId || !await ImportRuns.findOneAsync({
+      _id: board.importRunId, boardId: board._id, userId: job.userId, source: 'github',
+      state: { $in: ['running', 'interrupted'] }, startedAt: { $gte: job.updatedAt || job.createdAt },
+      $or: [{ githubJobId: job._id }, { githubJobId: { $exists: false } }],
+    })) continue;
+    await placeImportedBoards(job.userId, [board._id], job.options.workspaceName, null, true);
+    await GithubImportJobs.updateAsync(job._id, { $set: { workspaceChecked: true } });
+  }
+}

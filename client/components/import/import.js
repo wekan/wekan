@@ -598,7 +598,8 @@ Template.import.onCreated(function () {
   };
 
   this.finishImport = async () => {
-    this.workspaceName = chosenWorkspace();
+    // The member mapping step can replace the source form, including its workspace input.
+    if (document.getElementById('import-workspace-name')) this.workspaceName = chosenWorkspace();
     // #6506: build the member mapping from the (optional) map-members step —
     // { importedMemberId: existingWekanUserId } for members the user mapped (or that
     // auto-matched by username). Members left unmapped, or skipped entirely, are sent

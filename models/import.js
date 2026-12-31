@@ -835,7 +835,11 @@ Meteor.methods({
       const { placeImportedBoards, workspaceName } = require('/server/lib/importWorkspace');
       await placeImportedBoards(this.userId, [boardId], workspaceName(data.workspaceName, batch ? importSource : null));
     };
+    if (data.workspaceName?.trim()) {
+      await require('/server/lib/importWorkspace').placeImportedBoards(this.userId, [], data.workspaceName);
+    }
     const createWithProfile = async (target, input, replaceId) => {
+      if (data.workspaceName?.trim()) target.importWorkspaceName = data.workspaceName;
       const { featureProfileBoardTemplate, applyProfileDefaultsToExternalImport } = require('/server/lib/featureProfileBoardTemplate');
       const template = await featureProfileBoardTemplate(this.userId);
       if (template && target instanceof WekanCreator) target.featureProfileBoardTemplate = template;
@@ -936,6 +940,7 @@ Meteor.methods({
       if (github) {
         creator.importSyncSource = github.source;
         creator.githubJobId = github.jobId;
+        creator.importWorkspaceName = github.workspaceName;
         creator.githubLegacy = github.legacy;
       }
       const projectId = importSource === 'businessmapapi' && Number.isSafeInteger(board.board?.board_id)
