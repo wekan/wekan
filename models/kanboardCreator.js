@@ -1,5 +1,6 @@
 import { restorePortableAttachmentComment, restorePortableAttachmentLinks } from './lib/portableAttachments';
 import { membersMode, membersMappingFor, importedPeople } from '/models/lib/importMembersMode';
+import { Random } from 'meteor/random';
 import { Meteor } from 'meteor/meteor';
 import { ReactiveCache } from '/imports/reactiveCache';
 import Activities from '/models/activities';
@@ -373,6 +374,9 @@ export class KanboardCreator {
         userId: this._user(),
         labelIds: [],
       };
+      if (this.whiteboard && index === 0) {
+        cardToCreate.drawings = [{ ...this.whiteboard, _id: Random.id(), updatedAt: this._now() }];
+      }
       // Keep the values read by the API import
       // so the normal three-way merge can distinguish a rename from a local edit.
       if ([

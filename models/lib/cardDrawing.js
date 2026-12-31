@@ -67,13 +67,13 @@ function pathData(points) {
   return points.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join('');
 }
 
-function strokesToSvg(strokes, { width = 800, height = 500 } = {}) {
+function strokesToSvg(strokes, { width = 800, height = 500, sheet } = {}) {
   const w = num(width, 4000) || 800;
   const h = num(height, 4000) || 500;
   const paths = cleanStrokes(strokes, { width: w, height: h }).map(s =>
     `<path d="${pathData(s.points)}" stroke="${s.color}" stroke-width="${s.width}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`
-    + `<rect width="100%" height="100%" fill="#ffffff"/>${paths.join('')}</svg>`;
+    + `<rect width="100%" height="100%" fill="#ffffff"/>${sheet ? require('./whiteboardSheet').sheetSvg(sheet, w, h) : ''}${paths.join('')}</svg>`;
 }
 
 // The card's drawings after saving `drawing` (a new one, or an edit of one).

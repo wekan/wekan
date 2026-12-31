@@ -130,6 +130,12 @@ template(name="cardDetails")
       else
         p.warning {{_ 'card-archived'}}
 
+    unless $eq currentBoard.allowsWhiteboardOnCard false
+      if importedWhiteboard
+        button.primary.js-imported-whiteboard(type="button" data-id=importedWhiteboard)
+          i.fa.fa-expand
+          |  {{_ 'whiteboard-open'}}
+
     // Upload progress indicator for drag-and-drop uploads
     if hasActiveUploads
       .card-details-upload-progress

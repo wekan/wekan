@@ -940,6 +940,7 @@ Template.importTextarea.helpers({
   hackerNewsUrl() {
     return Session.get('importSource') === 'hackernews' && Template.instance().method.get() === 'api';
   },
+  isConfluenceFile() { return Template.instance().selectedSource() === 'confluence' && Template.instance().method.get() === 'file'; },
   isHackerNews() { return Session.get('importSource') === 'hackernews'; },
   isJiraImport() { return Session.get('importSource') === 'jira'; },
   // Jira, Deck, OpenProject, Asana and GitLab: the sign-in for the files.

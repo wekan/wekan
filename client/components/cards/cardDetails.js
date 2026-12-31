@@ -1,3 +1,4 @@
+import { openWhiteboard } from '/client/components/cards/whiteboard';
 import { submitInlineEditor } from '/client/lib/editorSubmit';
 import { copyEditorText, leaveCard, dragOverCard } from '/client/lib/cardEvents';
 import { jiraDescriptionWithoutLinks, jiraRemoteLinkRecords } from '/models/lib/jiraRemoteLinks';
@@ -1124,6 +1125,9 @@ Template.cardFieldSectionChecklists.helpers({
 });
 
 Template.cardDetails.helpers({
+  importedWhiteboard() {
+    return ReactiveCache.getCard(this._id)?.drawings?.find(drawing => drawing?.sheet)?._id;
+  },
   // The cover image's session query, as the minicard has it (the
   // Meteor-Files workaround for veliovgroup/Meteor-Files#763).
   sess() {
@@ -1400,6 +1404,10 @@ function beginCardWindowDrag(jqEvent, press) {
 }
 
 Template.cardDetails.events({
+  'click .js-imported-whiteboard'(event) {
+    event.preventDefault();
+    openWhiteboard(this._id, event.currentTarget.dataset.id);
+  },
   // #1591 folded each FIELD by its own title, storing a class per card in the
   // profile. The section carets replaced it: one handle per section, on the
   // heading, and every field lives in a section now. Both were still running,

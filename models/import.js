@@ -140,16 +140,23 @@ Meteor.methods({
     await assertMayCreateBoardOnServer(this.userId, 'method:importBoard');
     let uploadId = null;
     let uploadedFile;
+    let whiteboard;
     if (data.uploadId) {
       if (!Meteor.isServer) return undefined;
       uploadId = data.uploadId;
       try {
         const Settings = require('/models/settings').default;
         uploadedFile = require('/server/lib/importUpload').takeUpload(uploadId, this.userId, importSource)?.file;
-        board = await require('/server/lib/importUploadSource').uploadedImportValue(uploadId, this.userId, importSource, {
+        const { WHITEBOARD_PDF, uploadedImportValue } = require('/server/lib/importUploadSource');
+        board = await uploadedImportValue(uploadId, this.userId, importSource, {
           setting: (await Settings.findOneAsync({}, { fields: { importMaxMegabytes: 1 } })) || {},
           spec: require('/models/lib/importSources').importSource(importSource),
         });
+        if (board === WHITEBOARD_PDF && importSource === 'confluence') {
+          if (data.previewPeople === true) return [];
+          whiteboard = await require('/server/lib/confluenceWhiteboard').readWhiteboard(uploadedFile);
+          board = { results: [] };
+        }
       } catch (error) {
         throw new Meteor.Error(error.code || 'invalid-import-format', error.message);
       }
@@ -622,6 +629,16 @@ Meteor.methods({
         creator = new KanboardCreator(data, 'planner');
         break;
       case 'confluence':
+        if (whiteboard) {
+          const title = 'Confluence Whiteboard';
+          importedBoard = { board: { name: title }, columns: [{ title: 'Confluence' }],
+            swimlanes: [{ name: 'Default' }], warnings: [], unsupported: [],
+            tasks: [{ title, column_name: 'Confluence', swimlane_name: 'Default' }] };
+          creator = new KanboardCreator(data, importSource);
+          creator.whiteboard = whiteboard;
+          break;
+        }
+        // falls through
       case 'focalboardapi':
       case 'planka':
       case 'vikunjaapi':

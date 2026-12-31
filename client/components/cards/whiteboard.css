@@ -51,3 +51,39 @@
 .card-whiteboard-surface.can-draw {
   cursor: crosshair;
 }
+
+.whiteboard-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  direction: ltr;
+}
+.whiteboard-viewport > svg {
+  display: block;
+  max-width: none;
+  max-height: none;
+}
+.card-whiteboard-toolbar .js-sheet-text {
+  width: 14em;
+  margin: 0;
+}
+.card-whiteboard-toolbar button[aria-pressed=true] {
+  background: #1868ab;
+  color: white;
+}
+.sheet-piece, .sheet-preview {
+  fill: transparent;
+  stroke: #1762ab;
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+  cursor: move;
+}
+.sheet-piece.is-selected, .sheet-preview {
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+.sheet-preview {
+  pointer-events: none;
+  fill: rgba(36, 114, 198, .15);
+}

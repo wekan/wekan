@@ -73,6 +73,7 @@ async function uploadedImportValue(uploadId, userId, source, { setting = {}, spe
     const head = Buffer.alloc(4096);
     try { await fd.read(head, 0, head.length, 0); } finally { await fd.close(); }
     const first = head.toString('utf8').trimStart()[0];
+    if (first === '%' && head.toString('ascii', 0, 5) === '%PDF-') return WHITEBOARD_PDF;
     if (first && !['{', '['].includes(first)) {
       return require('./confluenceDatabaseFile').readDatabaseFile(fs.createReadStream(file, { encoding: 'utf8' }), first === '<');
     }
@@ -150,4 +151,6 @@ async function uploadedImportValue(uploadId, userId, source, { setting = {}, spe
 }
 const MAX_TEXT_BYTES = 256 * 1024 * 1024;
 
-module.exports = { uploadedImportValue, UploadError, MAX_TEXT_BYTES };
+// A private marker. Neither a JSON upload nor DDP can supply this value.
+const WHITEBOARD_PDF = Symbol('Confluence whiteboard PDF');
+module.exports = { WHITEBOARD_PDF, uploadedImportValue, UploadError, MAX_TEXT_BYTES };

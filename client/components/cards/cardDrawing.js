@@ -20,8 +20,8 @@ function pathD(points) {
 
 // The drawing as a PNG file, the size it is drawn at - for the popup's Save
 // and the whiteboard's Save picture (docs/Features/Cards/Whiteboard.md).
-export async function drawingPngFile(target, strokes, { width = W, height = H } = {}) {
-  const svg = d.strokesToSvg(strokes, { width, height });
+export async function drawingPngFile(target, strokes, { width = W, height = H, sheet } = {}) {
+  const svg = d.strokesToSvg(strokes, { width, height, sheet });
   const img = new Image();
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = url; });
@@ -269,7 +269,7 @@ Template.cardDrawingPopup.onDestroyed(function () {
 Template.cardDrawingPopup.helpers({
   drawings() { return (card(Template.instance()).drawings || []); },
   isEditing() { return Template.instance().editingId.get() === this._id; },
-  thumbSvg() { return d.strokesToSvg(this.strokes, { width: this.width || W, height: this.height || H }); },
+  thumbSvg() { return d.strokesToSvg(this.strokes, { sheet: this.sheet, width: this.width || W, height: this.height || H }); },
   colors() { return d.COLORS; },
   customColors() { return customColorsOf(Template.instance()); },
   isCustom(c) { return customColorsOf(Template.instance()).includes(c); },
@@ -448,6 +448,11 @@ Template.cardDrawingPopup.events({
     event.preventDefault();
     const drawing = (card(tpl).drawings || []).find(x => x._id === event.currentTarget.dataset.id);
     if (!drawing) return;
+    if (drawing.sheet) {
+      openWhiteboard(card(tpl)._id, drawing._id);
+      Popup.close();
+      return;
+    }
     // A drawing keeps the size it was made at (older ones are 800 x 500).
     const size = d.drawingSize(drawing.width || W, drawing.height || H);
     tpl.editingId.set(drawing._id);

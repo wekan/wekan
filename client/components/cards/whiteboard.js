@@ -59,6 +59,10 @@ function pointFrom(tpl, event) {
 }
 
 Template.cardWhiteboard.onCreated(function () {
+  this.editing = new ReactiveVar(true);
+  this.selected = new ReactiveVar(null);
+  this.dragBox = new ReactiveVar(null);
+  this.zoom = new ReactiveVar(1);
   this.color = new ReactiveVar(d.COLORS[0]);
   this.width = new ReactiveVar(d.WIDTHS[1]);
   this.current = new ReactiveVar(null);
@@ -77,6 +81,11 @@ Template.cardWhiteboard.onCreated(function () {
       .filter(r => r.height > 0)
       .map(r => r.bottom);
     this.top.set(bottoms.length ? Math.round(Math.max(...bottoms)) : 0);
+    this.selected.set(null);
+    this.editing.set(true);
+    this.drag = null;
+    this.dragBox.set(null);
+    this.zoom.set(1);
     this.pending.set([]);
     this.message.set('');
   });
@@ -86,7 +95,52 @@ Template.cardWhiteboard.onDestroyed(function () {
   document.removeEventListener('keydown', this.onKey);
 });
 
+function sheetEdit(tpl, action, revision) {
+  const t = target();
+  const sheet = drawingOf(tpl).drawing?.sheet;
+  if (!t || !sheet) return;
+  tpl.message.set('');
+  Meteor.call('cards.whiteboardEditSheet', t.cardId, t.drawingId, revision ?? sheet.revision,
+    { index: tpl.selected.get(), ...action }, err => {
+      if (err) tpl.message.set(err.reason || err.message);
+      else if (action.type === 'restore') tpl.selected.set(null);
+      else if (action.type === 'cut') tpl.selected.set(sheet.pieces.length);
+    });
+}
+
 Template.cardWhiteboard.helpers({
+  hasSheet() { return !!drawingOf(Template.instance()).drawing?.sheet; },
+  sheetLayer() {
+    const drawing = drawingOf(Template.instance()).drawing;
+    return require('/models/lib/whiteboardSheet').sheetSvg(drawing.sheet, drawing.width, drawing.height);
+  },
+  zoomPercent() { return Template.instance().zoom.get() * 100; },
+  zoomStyle() {
+    const percent = Template.instance().zoom.get() * 100;
+    return 'width:' + percent + '%;height:' + percent + '%;';
+  },
+  editing() {
+    const tpl = Template.instance();
+    const { card, drawing } = drawingOf(tpl);
+    return !!drawing?.sheet && tpl.editing.get() && Utils.canModifyCard(card);
+  },
+  penMode() { return !Template.instance().editing.get(); },
+  lastDeleted() {
+    const tpl = Template.instance();
+    return tpl.editing.get() && tpl.selected.get() === null &&
+      drawingOf(tpl).drawing?.sheet?.pieces?.some(p => p.hidden);
+  },
+  selectedPiece() {
+    const tpl = Template.instance();
+    return tpl.editing.get() && drawingOf(tpl).drawing?.sheet?.pieces?.[tpl.selected.get()];
+  },
+  sheetPieces() {
+    const tpl = Template.instance();
+    const selected = tpl.selected.get();
+    return drawingOf(tpl).drawing.sheet.pieces.map((p, index) =>
+      ({ ...p, index, active: index === selected ? 'is-selected' : '' })).filter(p => !p.hidden);
+  },
+  dragBox() { return Template.instance().dragBox.get(); },
   open() {
     const t = target();
     if (!t) return false;
@@ -127,6 +181,17 @@ Template.cardWhiteboard.helpers({
 });
 
 Template.cardWhiteboard.events({
+  'click .js-sheet-plus'(event, tpl) { tpl.zoom.set(Math.min(8, tpl.zoom.get() * 2)); },
+  'click .js-sheet-minus'(event, tpl) { tpl.zoom.set(Math.max(1, tpl.zoom.get() / 2)); },
+  'click .js-sheet-edit'(event, tpl) { tpl.editing.set(true); },
+  'click .js-sheet-pen'(event, tpl) { tpl.editing.set(false); },
+  'click .js-sheet-write'(event, tpl) { sheetEdit(tpl, { type: 'text', text: tpl.find('.js-sheet-text').value }); },
+  'click .js-sheet-delete'(event, tpl) { sheetEdit(tpl, { type: 'delete' }); },
+  'click .js-sheet-restore'(event, tpl) {
+    const pieces = drawingOf(tpl).drawing.sheet.pieces;
+    const index = tpl.selected.get() ?? pieces.map(p => p.hidden).lastIndexOf(true);
+    sheetEdit(tpl, { type: 'restore', index });
+  },
   'click .js-whiteboard-close'(event) { event.preventDefault(); closeWhiteboard(); },
   'click .js-whiteboard-color'(event, tpl) { event.preventDefault(); tpl.color.set(event.currentTarget.dataset.color); },
   'click .js-whiteboard-width'(event, tpl) { event.preventDefault(); tpl.width.set(Number(event.currentTarget.dataset.width)); },
@@ -143,14 +208,43 @@ Template.cardWhiteboard.events({
   'pointerdown .js-whiteboard-surface.can-draw'(event, tpl) {
     event.preventDefault();
     event.currentTarget.setPointerCapture?.((event.originalEvent || event).pointerId);
+    const sheet = drawingOf(tpl).drawing?.sheet;
+    if (sheet && tpl.editing.get()) {
+      const index = event.target.hasAttribute('data-index') ? Number(event.target.getAttribute('data-index')) : null;
+      tpl.selected.set(index);
+      const [x, y] = pointFrom(tpl, event).map(Math.round);
+      tpl.drag = { x, y, index, piece: sheet.pieces[index], revision: sheet.revision };
+      return;
+    }
     tpl.current.set({ _id: Random.id(), color: tpl.color.get(), width: tpl.width.get(), points: [pointFrom(tpl, event)] });
   },
   'pointermove .js-whiteboard-surface.can-draw'(event, tpl) {
+    if (tpl.drag) {
+      const { x, y, piece } = tpl.drag;
+      const [a, b] = pointFrom(tpl, event).map(Math.round);
+      const { width, height } = size(drawingOf(tpl).drawing);
+      tpl.dragBox.set(piece ? {
+        x: Math.max(0, Math.min(width - piece.w, piece.x + a - x)),
+        y: Math.max(0, Math.min(height - piece.h, piece.y + b - y)),
+        w: piece.w, h: piece.h,
+      } : { x: Math.min(x, a), y: Math.min(y, b), w: Math.abs(x - a), h: Math.abs(y - b) });
+      return;
+    }
     const current = tpl.current.get();
     if (!current || current.points.length >= 5000) return;
     tpl.current.set({ ...current, points: [...current.points, pointFrom(tpl, event)] });
   },
   'pointerup .js-whiteboard-surface, pointercancel .js-whiteboard-surface'(event, tpl) {
+    if (tpl.drag) {
+      const { piece, index, revision } = tpl.drag;
+      const box = tpl.dragBox.get();
+      tpl.drag = null;
+      tpl.dragBox.set(null);
+      if (event.type === 'pointerup' && box && box.w >= 5 && box.h >= 5) {
+        sheetEdit(tpl, { type: piece ? 'move' : 'cut', index, ...box }, revision);
+      }
+      return;
+    }
     const stroke = tpl.current.get();
     tpl.current.set(null);
     const t = target();
@@ -169,7 +263,7 @@ Template.cardWhiteboard.events({
     if (!t || !card || !drawing) return;
     tpl.saving.set(true);
     try {
-      const file = await drawingPngFile(card, d.cleanStrokes(drawing.strokes, size(drawing)), size(drawing));
+      const file = await drawingPngFile(card, d.cleanStrokes(drawing.strokes, size(drawing)), { ...size(drawing), sheet: drawing.sheet });
       const attachmentId = await uploadDrawingPng(card, file);
       await Meteor.callAsync('cards.whiteboardSetPicture', t.cardId, t.drawingId, attachmentId);
       tpl.message.set(TAPi18n.__('card-drawing-saved'));

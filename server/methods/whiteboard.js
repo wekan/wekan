@@ -31,6 +31,26 @@ async function editableDrawing(userId, cardId, drawingId) {
 }
 
 Meteor.methods({
+  async 'cards.whiteboardEditSheet'(cardId, drawingId, revision, action) {
+    check(cardId, String);
+    check(drawingId, String);
+    check(revision, Number);
+    check(action, Object);
+    const { card, drawing } = await editableDrawing(this.userId, cardId, drawingId);
+    if (!Array.isArray(drawing.sheet?.pieces) || !Number.isSafeInteger(revision) ||
+        revision !== drawing.sheet.revision) throw new Meteor.Error('invalid', 'Refresh the whiteboard');
+    const pieces = require('/models/lib/whiteboardSheet').editSheet(drawing, action);
+    if (!pieces) throw new Meteor.Error('invalid', 'Invalid whiteboard selection');
+    // Match the revision of this drawing only. Simultaneous pen strokes
+    // and saved pictures are independent of edits to imported content.
+    const key = 'drawings.' + card.drawings.indexOf(drawing);
+    const updated = await Cards.updateAsync({
+      _id: cardId, boardId: card.boardId, [key + '._id']: drawingId, [key + '.sheet.revision']: revision,
+    }, { $set: { [key + '.sheet.pieces']: pieces, [key + '.sheet.revision']: revision + 1,
+      [key + '.updatedAt']: new Date() } });
+    if (!updated) throw new Meteor.Error('conflict', 'Refresh the whiteboard');
+  },
+
   async 'cards.whiteboardAddStroke'(cardId, drawingId, input) {
     check(cardId, String);
     check(drawingId, String);
@@ -87,6 +107,8 @@ Meteor.methods({
     return true;
   },
 });
+
+DDPRateLimiter.addRule({ type: 'method', name: 'cards.whiteboardEditSheet', connectionId: () => true }, 30, 10000);
 
 // A line per pen lift: generous for drawing fast, bounded for a script.
 DDPRateLimiter.addRule({ type: 'method', name: 'cards.whiteboardAddStroke', connectionId: () => true }, 60, 10000);

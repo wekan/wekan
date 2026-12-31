@@ -9,7 +9,22 @@ template(name="cardWhiteboard")
         span.card-whiteboard-title
           i.fa.fa-pencil-square-o
           |  {{cardTitle}}
+        if hasSheet
+          button.js-sheet-minus(type="button" title="{{_ 'zoom-out'}}") −
+          span {{zoomPercent}}%
+          button.js-sheet-plus(type="button" title="{{_ 'zoom-in'}}") +
         if canDraw
+          if hasSheet
+            button.js-sheet-edit(type="button" aria-pressed=editing) {{_ 'edit'}}
+            button.js-sheet-pen(type="button" aria-pressed=penMode) {{_ 'cardDrawingPopup-title'}}
+            if selectedPiece
+              unless selectedPiece.hidden
+                input.js-sheet-text(type="text" maxlength="240" placeholder="{{_ 'text'}}" value=selectedPiece.text)
+                button.js-sheet-write(type="button") {{_ 'save'}}
+                button.js-sheet-delete(type="button") {{_ 'delete'}}
+              button.js-sheet-restore(type="button") {{_ 'restore'}}
+            else if lastDeleted
+              button.js-sheet-restore(type="button") {{_ 'restore'}}
           each colors
             a.card-drawing-color.js-whiteboard-color(data-color=this style="background:{{this}}" class="{{#if isColor this}}is-active{{/if}}" title=this)
           each widths
@@ -25,7 +40,15 @@ template(name="cardWhiteboard")
           span.quiet {{_ 'whiteboard-read-only'}}
         a.card-whiteboard-close.js-whiteboard-close(title="{{_ 'close'}}" aria-label="{{_ 'close'}}")
           i.fa.fa-times-thin
-      svg.card-whiteboard-surface.js-whiteboard-surface(viewBox="0 0 {{width}} {{height}}" preserveAspectRatio="xMidYMid meet" class="{{#if canDraw}}can-draw{{/if}}")
-        rect(width=width height=height fill="#ffffff")
-        each strokes
-          path(d=pathD stroke=color stroke-width=strokeWidth fill="none" stroke-linecap="round" stroke-linejoin="round")
+      .whiteboard-viewport
+        svg.card-whiteboard-surface.js-whiteboard-surface(style=zoomStyle viewBox="0 0 {{width}} {{height}}" preserveAspectRatio="xMidYMid meet" class="{{#if canDraw}}can-draw{{/if}}")
+          rect(width=width height=height fill="#ffffff")
+          if hasSheet
+            != sheetLayer
+          each strokes
+            path(d=pathD stroke=color stroke-width=strokeWidth fill="none" stroke-linecap="round" stroke-linejoin="round")
+          if editing
+            each sheetPieces
+              rect.sheet-piece(x=x y=y width=w height=h data-index=index class=active)
+            if dragBox
+              rect.sheet-preview(x=dragBox.x y=dragBox.y width=dragBox.w height=dragBox.h)
