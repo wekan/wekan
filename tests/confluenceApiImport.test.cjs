@@ -78,7 +78,9 @@ test('Confluence creates escaped pages once and stops on lost permission or unce
   const uncertain = await createPages(credentials, '23', cards, async () => ({}), async () => true);
   assert.equal(uncertain.outcome, 'unknown');
   assert.equal(uncertain.remaining, 1);
-  await assert.rejects(createPages(credentials, '23', [cards[0], cards[0]], request, async () => true), /unique/);
+  await assert.rejects(createPages(credentials, '23', [cards[0], cards[0]], request, async () => true), /Repeated/);
+  const sameTitle = [cards[0], { ...cards[1], title: 'a' }];
+  await assert.rejects(createPages(credentials, '23', sameTitle, request, async () => true), /unique/);
   assert.equal(sent.length, 1);
 });
 
