@@ -54,7 +54,7 @@ test('member mapping is OPTIONAL: skip buttons import immediately', () => {
   // Step 1 (textarea): import without mapping at all.
   assert.ok(/js-import-without-mapping/.test(jade), 'step-1 "import without mapping" button exists');
   assert.ok(/'click \.js-import-without-mapping'/.test(js), 'its handler exists');
-  assert.ok(/importData\(evt, Session\.get\('importSource'\), true\)/.test(js),
+  assert.ok(/importData\(evt, tpl\.selectedSource\(\), true\)/.test(js),
     'import without mapping calls importData with skipMapping=true');
   // Map step: skip remaining mapping and import now.
   assert.ok(/js-import-skip-mapping/.test(jade), 'in-step "skip mapping" button exists');

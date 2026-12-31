@@ -21,4 +21,17 @@ async function waitForImportedBoard(page, { timeout = 30_000 } = {}) {
   return null;
 }
 
-module.exports = { waitForImportedBoard };
+// Single-format sources open their file form immediately. Others first
+// offer a choice, including the saved JSON variant of an API adapter.
+async function selectFileMethod(page, source) {
+  await page.locator('.import-method, #import-file').first().waitFor();
+  const choice = page.locator('.js-method-file, .js-jira-file');
+  if (await choice.count()) await choice.check();
+  if (source && source !== 'youtrackapi' && (source.endsWith('api') || source === 'tasksorgcaldav')) {
+    const format = page.locator('.js-import-format');
+    await format.selectOption(source);
+    await page.locator('#import-file[accept=".json"]').waitFor();
+  }
+}
+
+module.exports = { waitForImportedBoard, selectFileMethod };

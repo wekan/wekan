@@ -92,6 +92,7 @@ test('a Trello card attachment to a card of the same export is imported as an at
   let boardId;
   try {
     await navigateInApp(page, '/import/trello');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill(JSON.stringify(doc));
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);

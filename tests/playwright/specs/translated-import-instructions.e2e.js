@@ -1,4 +1,5 @@
 'use strict';
+const { selectFileMethod } = require('../helpers/import');
 const { test, expect } = require('../fixtures');
 const { navigateInApp } = require('../helpers/auth');
 const en = require('../../../imports/i18n/data/en.i18n.json');
@@ -11,7 +12,7 @@ for (const format of [...(language === 'gd' ? ['todoist', 'planner', 'jira', 'ex
   test(`Import instructions and limits for ${format} in ${language}`, async ({ loggedInPage: page }) => {
     await page.evaluate(language => Meteor.callAsync('setLanguage', language), language);
     await navigateInApp(page, `/import/${format}`);
-    if (format === 'jira') await page.locator('.js-jira-file').check();
+    await selectFileMethod(page, format);
     const label = page.locator('label[for="import-textarea"]');
     await expect(label).toContainText(strings[`import-board-instruction-${format}`]);
     await expect(label).not.toContainText(en[`import-board-instruction-${format}`]);
@@ -35,7 +36,9 @@ test('Latin malformed JSON import reports the translated error and retains the i
 test('Latin Trello import labels identify files and credential inputs', async ({ loggedInPage: page }) => {
   await page.evaluate(() => Meteor.callAsync('setLanguage', 'la'));
   await navigateInApp(page, '/import/trello');
+  await page.locator('.js-method-file').check();
   await expect(page.locator('label[for="import-zip-file"]')).toHaveText('Fasciculus .zip Trello');
+  await page.locator('.js-method-api').check();
   await expect(page.locator('label[for="trello-api-key"]')).toContainText('Clavis API Trello');
   await expect(page.locator('label[for="trello-api-token"]')).toContainText('Tessera API Trello');
   await expect(page.locator('#trello-api-token')).toHaveAttribute('type', 'password');

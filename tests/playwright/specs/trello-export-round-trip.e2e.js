@@ -15,6 +15,7 @@ const expected = require('../../fixtures/import-formats/expectations.json');
 
 async function importTrello(page, document) {
   await navigateInApp(page, '/import/trello');
+  await page.locator('.js-method-file').check();
   await page.locator('#import-textarea').fill(JSON.stringify(document));
   await page.locator('.js-import-without-mapping').click();
   await waitForImportedBoard(page);
@@ -81,6 +82,7 @@ test('a Trello .zip export carries the attachment files and imports back with th
   const bytes = fs.readFileSync(path.join(fixtures, 'audit.txt'));
   const importZip = async (zipBuffer) => {
     await navigateInApp(page, '/import/trello');
+    await page.locator('.js-method-file').check();
     await page.locator('.js-import-zip-file').setInputFiles({ name: 'trello.zip', mimeType: 'application/zip', buffer: zipBuffer });
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);

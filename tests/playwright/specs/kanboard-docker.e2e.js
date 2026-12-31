@@ -245,6 +245,7 @@ test('Kanboard import controls respect throttling and resume the same file', asy
   const boards = () => db.find('boards', { 'importSyncSource.url': url }).map(board => board._id);
   try {
     await navigateInApp(page, '/import/kanboard');
+    await page.locator('.js-method-api').check();
     await page.locator('#api-import-url').fill(url);
     await page.locator('#api-import-username').fill('fixture');
     await page.locator('#api-import-token').fill('fixture');

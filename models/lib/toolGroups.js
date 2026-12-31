@@ -28,7 +28,6 @@ const TOOL_GROUPS = [
   // Websites and CMSes, read into a board and written from one
   // (docs/Features/Board-Sidebar/Board-Settings/Import-Export/Website/README.md).
   { group: 'website', labelKey: 'tool-group-website' },
-  { group: 'api', labelKey: 'tool-group-api' },
 ];
 
 const MEMBERS = {
@@ -39,10 +38,10 @@ const MEMBERS = {
   google: ['googletakeout', 'googletasks', 'googlekeep'],
   microsoft: ['planner', 'plannerapi', 'mstodo', 'azuredevops', 'azuredevopsapi', 'mslists', 'mslistsapi', 'msproject', 'outlook', 'teams', 'onenote', 'excel', 'github'],
   sandstorm: ['sandstormwekan', 'sandstormprioritize', 'sandstormyatl', 'sandstormmutodo', 'sandstormsandchat', 'sandstormethercalc', 'sandstormradicalecalendar', 'sandstormradicalecontacts', 'sandstormdavros', 'sandstormhackercms', 'sandstormgogs', 'sandstormwordpress'],
-  kanban: ['kanboard', 'deck', 'openproject', 'asana', 'zenkit', 'monday', 'mondayapi', 'wrike',
+  kanban: ['kanboard', 'deck', 'openproject', 'asana', 'zenkit', 'monday', 'mondayapi', 'wrike', 'wrikeapi',
     'wrikeworkflow', 'teamwork', 'teamworkapi', 'businessmap', 'businessmapapi', 'clickup', 'clickupapi', 'notion', 'notionapi', 'plane', 'planeapi', 'taiga', 'focalboard', 'focalboardapi', 'nullboard', 'kanri',
-    'obsidian', 'meistertask', 'meistertaskapi', 'quire', 'quireapi'],
-  issues: ['gitlab', 'gitea', 'forgejo', 'redmine', 'redmineapi', 'wrikeapi', 'linear', 'linearapi', 'youtrackapi', 'pivotal'],
+    'obsidian', 'meistertask', 'meistertaskapi', 'quire', 'quireapi', 'planka', 'kanbanflow'],
+  issues: ['gitlab', 'gitea', 'forgejo', 'redmine', 'redmineapi', 'linear', 'linearapi', 'youtrackapi', 'pivotal'],
   tasks: ['todoist', 'todoistapi', 'ticktick', 'ticktickapi', 'tasksorg', 'tasksorgcaldav', 'superproductivity', 'todotxt', 'taskwarrior', 'vikunja', 'vikunjaapi'],
   spreadsheets: ['csv'],
   text: ['markdown', 'leo', 'opml', 'orgmode'],
@@ -50,7 +49,6 @@ const MEMBERS = {
   // Sandstorm's WordPress and Hacker CMS stay under Sandstorm, by the rule
   // above: a platform's apps are listed under it.
   website: ['wordpress', 'wordpressjson', 'ghost', 'blogger', 'markdownsite', 'htmlsite', 'substack'],
-  api: ['planka', 'kanbanflow'],
 };
 const GROUP_OF = new Map(Object.entries(MEMBERS).flatMap(([group, keys]) => keys.map(key => [key, group])));
 const INDEX = new Map(TOOL_GROUPS.map((g, i) => [g.group, i]));

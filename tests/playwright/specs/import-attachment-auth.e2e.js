@@ -10,7 +10,7 @@
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
 const { navigateInApp } = require('../helpers/auth');
-const { waitForImportedBoard } = require('../helpers/import');
+const { selectFileMethod, waitForImportedBoard } = require('../helpers/import');
 
 const FIELDS = {
   jira: [true, true], deck: [true, true], openproject: [true, false], asana: [false, false], gitlab: [true, false],
@@ -19,7 +19,7 @@ const FIELDS = {
 test('Attachment files: the fields each service needs', async ({ loggedInPage: page }) => {
   for (const [source, [url, username]] of Object.entries(FIELDS)) {
     await navigateInApp(page, `/import/${source}`);
-    if (source === 'jira') await page.locator('.js-jira-file').check();
+    await selectFileMethod(page, source);
     const box = page.locator('fieldset.import-attachment-auth');
     await expect(box).toBeVisible();
     await expect(box.locator('legend')).toHaveText('Attachment files');
@@ -30,6 +30,7 @@ test('Attachment files: the fields each service needs', async ({ loggedInPage: p
   // Negative: Trello and Zenkit get no such fields.
   for (const source of ['trello', 'zenkit']) {
     await navigateInApp(page, `/import/${source}`);
+    await selectFileMethod(page, source);
     await expect(page.locator('.js-import-json, #import-textarea').first()).toBeVisible();
     await expect(page.locator('fieldset.import-attachment-auth')).toHaveCount(0);
   }

@@ -21,6 +21,7 @@ import { pruneImportDocument } from '/models/lib/importParts';
 import { importDeadlineFor } from '/models/lib/importDeadline';
 import { readBulkImportFiles, expandFiles, documentForFile, isGeneralizedSource } from '/models/lib/importManyFiles';
 import { IMPORT_SOURCES, importSource as importSourceSpec, acceptFor, isApiImport } from '/models/lib/importSources';
+import { importProductKey, importMethods } from '/models/lib/importMethods';
 import { TAPi18n } from '/imports/i18n';
 import TrelloImportJobs from '/models/trelloImportJobs';
 import GithubImportJobs from '/models/githubImportJobs';
@@ -43,7 +44,7 @@ function takeAttachmentAuth(tpl, importTpl) {
   const fetched = tpl.fetchedAttachmentAuth;
   tpl.fetchedAttachmentAuth = null;
   importTpl.syncProject = null;
-  const source = Session.get('importSource');
+  const source = tpl.selectedSource?.() || Session.get('importSource');
   if (fetched?.syncProject && fetched.service === source && !tpl.find('.js-import-file')?.files.length &&
       fetched.text === tpl.find('.js-import-json')?.value) {
     importTpl.syncProject = fetched.syncProject;
@@ -307,6 +308,7 @@ Template.import.onCreated(function () {
     evt.preventDefault();
     // Who the file's people become (models/lib/importMembersMode.js): the
     // page's choice, or placeholders when the import skips the people step.
+    this.importSource = dataSource;
     this.manyResults.set(null);
     this.workspaceName = chosenWorkspace();
     this.membersMode = chosenMembersMode(skipMapping);
@@ -757,21 +759,19 @@ Template.import.helpers({
   importSources() {
     const setting = ReactiveCache.getCurrentSetting();
     const product = productNameOrDefault(setting && setting.productName);
-    const current = Session.get('importSource');
+    const current = importProductKey(Session.get('importSource'));
     // Grouped by kind under headings (models/lib/toolGroups.js), the same
     // groups the Export menu uses; WeKan's own is headed by the product name,
     // and a company with several products by the company's name.
     const { groupTools } = require('/models/lib/toolGroups');
     return groupTools(IMPORT_SOURCES
-      .filter(source => source.key !== 'jirapostgres')
       .filter(source => !source.adminOnly || Meteor.user()?.isAdmin === true)
+      .filter(source => importProductKey(source.key) === source.key)
       .map(source => ({
-      key: source.key,
-      // "a previous export of <Product name>", which for an unbranded WeKan is
-      // "WeKan" and for a rebranded one is whatever it was rebranded to.
-      name: source.product ? `${product} (JSON, .zip)` : source.name,
-      selected: source.key === current,
-    }))).map(source => ({
+        key: source.key,
+        name: source.product ? `${product} (JSON, .zip)` : source.key === 'wordpress' ? 'WordPress' : source.name,
+        selected: source.key === current,
+      }))).map(source => ({
       ...source,
       groupHeading: source.groupStart
         ? (source.groupLabelKey ? TAPi18n.__(source.groupLabelKey) : source.groupLabel || product)
@@ -831,8 +831,15 @@ Template.import.events({
 });
 
 Template.importTextarea.helpers({
+  methods() { return importMethods(Session.get('importSource')); },
+  fileMode() { return Template.instance().method.get() === 'file'; },
+  apiMode() { return Template.instance().method.get() === 'api'; },
+  apiText() { return Template.instance().apiText.get(); },
+  isTrelloApi() {
+    return Session.get('importSource') === 'trello' && Template.instance().method.get() === 'api';
+  },
   isGeneralizedImport() {
-    return isGeneralizedSource(Session.get('importSource'));
+    return isGeneralizedSource(Template.instance().selectedSource());
   },
   membersModes() {
     const current = chosenMembersMode(false);
@@ -846,7 +853,7 @@ Template.importTextarea.helpers({
     return !!Session.get('importSplitByProject');
   },
   instruction() {
-    const importSource = Session.get('importSource');
+    const importSource = Template.instance().selectedSource();
     const issueSourceConfig = {
       github: {
         sourceName: 'GitHub',
@@ -879,10 +886,13 @@ Template.importTextarea.helpers({
     if (spec && spec.instruction === 'sandstorm') {
       return TAPi18n.__('import-board-instruction-sandstorm', { app: spec.name.replace(/^Sandstorm /, '') });
     }
+    if (spec?.instructionKey === 'api-import-desc' || importMethods(importSource)?.instruction) {
+      return spec.files.join(', ');
+    }
     return TAPi18n.__(`import-board-instruction-${importSource}`);
   },
   importPlaceHolder() {
-    const importSource = Session.get('importSource');
+    const importSource = Template.instance().selectedSource();
     if (importSource === 'csv') {
       return 'import-csv-placeholder';
     } else {
@@ -890,45 +900,50 @@ Template.importTextarea.helpers({
     }
   },
   isTrelloImport() {
-    return Session.get('importSource') === 'trello';
+    return Template.instance().selectedSource() === 'trello';
   },
   isGithubImport() {
-    return Session.get('importSource') === 'github';
+    return Template.instance().selectedSource() === 'github' && Template.instance().method.get() === 'api';
   },
   // #1173: a previous export of this WeKan, as a .json or as a .zip.
   // What the one file chooser accepts for this source, and whether its
   // export can be pasted (models/lib/importSources.js).
-  importAccept() { return acceptFor(Session.get('importSource')); },
-  importPaste() { return Boolean((importSourceSpec(Session.get('importSource')) || {}).paste); },
+  importAccept() { return acceptFor(Template.instance().selectedSource()); },
+  importPaste() { return Boolean((importSourceSpec(Template.instance().selectedSource()) || {}).paste); },
   isJiraImport() { return Session.get('importSource') === 'jira'; },
   // Jira, Deck, OpenProject, Asana and GitLab: the sign-in for the files.
   attachmentAuth() {
-    const source = Session.get('importSource');
-    if (source === 'jira' && Template.instance().jiraMode.get() !== 'file') return null;
-    return attachmentAuthFields(source);
+    const tpl = Template.instance();
+    return tpl.method.get() === 'file' && attachmentAuthFields(tpl.selectedSource());
   },
   jiraMethod() {
-    const mode = Template.instance().jiraMode.get();
+    const mode = Template.instance().method.get();
     return { file: mode === 'file', cloud: mode === 'cloud', dc: mode === 'dc', postgres: mode === 'postgres' };
   },
   canImportJiraPostgres() { return Meteor.user()?.isAdmin === true; },
   jiraConnection() {
     const tpl = Template.instance();
-    const mode = tpl.jiraMode.get();
+    const mode = tpl.method.get();
     if (!mode || mode === 'file' || tpl.jiraPreview.get()) return [];
     if (mode === 'postgres' && Meteor.user()?.isAdmin !== true) return [];
     // Key by method so even the two REST forms get fresh inputs and results.
     return [{ _id: mode, service: mode === 'postgres' ? 'jirapostgres' : 'jira' }];
   },
   jiraPreview() { return Template.instance().jiraPreview.get(); },
-  showImportForm() {
+  // Recreate file controls when the parser changes so a previously
+  // selected file or attachment sign-in can never follow another format.
+  importForms() {
     const tpl = Template.instance();
-    return Session.get('importSource') !== 'jira' || tpl.jiraMode.get() === 'file' || !!tpl.jiraPreview.get();
+    const key = tpl.selectedSource();
+    if (tpl.method.get() === 'file' || tpl.apiText.get() || tpl.jiraPreview.get() ||
+        key === 'wordpressjson') return [{ _id: `${key}:${tpl.method.get()}` }];
+    return [];
   },
-  // A service the page can fetch from (models/lib/apiImportServices.js).
-  apiImport() {
-    const key = Session.get('importSource');
-    return key !== 'jira' && isApiImport(key) ? key : null;
+  apiConnections() {
+    const tpl = Template.instance();
+    const key = tpl.selectedSource();
+    if (tpl.method.get() !== 'api' || !isApiImport(key)) return [];
+    return [{ _id: key, apiImport: key, apiInstruction: importMethods(key)?.instruction }];
   },
   // The numeric fields the pasted Jira export declares, to pick the estimate.
   jiraEstimateCandidates() { return Template.instance().jiraCandidates.get(); },
@@ -936,24 +951,44 @@ Template.importTextarea.helpers({
 
 Template.importTextarea.onCreated(function () {
   this.jiraCandidates = new ReactiveVar([]);
-  this.jiraMode = new ReactiveVar(null);
+  this.method = new ReactiveVar(null);
   this.jiraPreview = new ReactiveVar(null);
-  this.resetJira = mode => {
+  this.apiText = new ReactiveVar('');
+  this.fileFormat = new ReactiveVar(null);
+  this.selectedSource = () => {
+    const key = Session.get('importSource');
+    const methods = importMethods(key);
+    if (!methods) return key;
+    if (this.method.get() === 'api') return methods.api;
+    return this.fileFormat.get() || methods.product;
+  };
+  this.resetMethod = (mode, format = null) => {
+    this.apiText.set('');
+    this.fileFormat.set(format);
     this.fetchedAttachmentAuth = null;
     this.jiraPreview.set(null);
     this.jiraCandidates.set([]);
-    this.jiraMode.set(mode);
+    this.method.set(mode);
   };
   this.autorun(() => {
-    const postgresLink = Session.get('importSource') === 'jira' &&
-      FlowRouter.getQueryParam('method') === 'postgres' && Meteor.user({ fields: { isAdmin: 1 } })?.isAdmin === true;
-    this.resetJira(postgresLink ? 'postgres' : null);
+    const key = Session.get('importSource');
+    if (key === 'jira') {
+      const postgresLink = FlowRouter.getQueryParam('method') === 'postgres' &&
+        Meteor.user({ fields: { isAdmin: 1 } })?.isAdmin === true;
+      this.resetMethod(postgresLink ? 'postgres' : null);
+      return;
+    }
+    const methods = importMethods(key);
+    // Keep old links such as /import/mondayapi working.
+    this.resetMethod(!methods ? 'file' : methods.product === key ? null : 'api');
   });
 });
 
 Template.importTextarea.events({
-  'change .jira-import-method input, click .js-jira-back'(event, tpl) {
-    tpl.resetJira(event.currentTarget.value || tpl.jiraMode.get());
+  'change .import-method input, change .js-import-format, click .js-jira-back'(event, tpl) {
+    const target = event.currentTarget;
+    if (target.matches('.js-import-format')) tpl.resetMethod('file', target.value);
+    else tpl.resetMethod(target.value || tpl.method.get());
     const parent = findParentTemplateInstance(tpl, 'import');
     parent.setError('');
     parent.manyResults.set(null);
@@ -987,7 +1022,7 @@ Template.importTextarea.events({
     const importTpl = findParentTemplateInstance(tpl, 'import');
     if (importTpl) {
       takeAttachmentAuth(tpl, importTpl);
-      return importTpl.importData(evt, Session.get('importSource'));
+      return importTpl.importData(evt, tpl.selectedSource());
     }
   },
   // Import immediately, skipping the "map members" step (members can be mapped
@@ -996,7 +1031,7 @@ Template.importTextarea.events({
     const importTpl = findParentTemplateInstance(tpl, 'import');
     if (importTpl) {
       takeAttachmentAuth(tpl, importTpl);
-      return importTpl.importData(evt, Session.get('importSource'), true);
+      return importTpl.importData(evt, tpl.selectedSource(), true);
     }
   },
 });
@@ -1708,7 +1743,10 @@ Template.apiImportFetch.events({
     findParentTemplateInstance(tpl, 'import')?.setError('');
     const parent = findParentTemplateInstance(tpl, 'importTextarea');
     const rememberSyncCredential = !!tpl.find('.js-api-import-remember-sync')?.checked;
-    if (parent) parent.fetchedAttachmentAuth = null;
+    if (parent) {
+      parent.fetchedAttachmentAuth = null;
+      parent.apiText.set('');
+    }
     const fields = selectedFields();
     const applyFetchedDocument = (error, data) => {
       if (tpl.view.isDestroyed) return;
@@ -1728,11 +1766,9 @@ Template.apiImportFetch.events({
         parent.jiraPreview.set({ name: selected[0].text, text, mapping: discoveredJiraEstimateMapping(data) });
         return;
       }
-      const textarea = parent?.find('.js-import-json');
-      if (textarea) {
+      if (parent) {
         const text = JSON.stringify(data);
-        textarea.value = text;
-        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        parent.apiText.set(text);
         if (['youtrackapi', 'azuredevopsapi', 'ticktickapi', 'todoistapi', 'planeapi', 'mondayapi', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'wrikeapi', 'teamworkapi', 'planka', 'kanboard', 'zenkit', 'focalboardapi', 'vikunjaapi'].includes(service)) {
           // These providers only need the selected project and server for Sync.
           const syncProject = { apiImportProject: id, apiImportUrl: credentials.url || '' };

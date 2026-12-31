@@ -77,7 +77,7 @@ template(name="import")
 
 template(name="importTextarea")
   if isJiraImport
-    fieldset.jira-import-method
+    fieldset.import-method.jira-import-method
       legend {{_ 'import-source-heading'}}
       label
         input.js-jira-file(type="radio" name="jira-method" value="file" checked=jiraMethod.file)
@@ -94,11 +94,33 @@ template(name="importTextarea")
           | Jira Data Center 12.0.0 PostgreSQL
     each jiraConnection
       +apiImportFetch(service=service jiraMode=_id)
+  if methods
+    fieldset.import-method
+      legend {{_ 'import-source-heading'}}
+      label
+        input.js-method-file(type="radio" name="import-method" value="file" checked=fileMode)
+        if methods.fileLabel
+          = methods.fileLabel
+        else
+          | {{_ 'file'}}
+      label
+        input.js-method-api(type="radio" name="import-method" value="api" checked=apiMode)
+        = methods.apiLabel
+      if fileMode
+        if methods.formats.length
+          label
+            | {{_ 'type'}}
+            select.js-import-format
+              each methods.formats
+                option(value=key) {{name}}
   //- API batches import directly. Enter in a credential field must never
     submit the separate file or pasted text form.
-  if apiImport
-    +apiImportFetch(service=apiImport)
-  if showImportForm
+  each apiConnections
+    if apiInstruction
+      p.quiet {{_ apiInstruction}}
+    if apiImport
+      +apiImportFetch(service=apiImport)
+  each importForms
     form
       if jiraPreview
         p
@@ -109,6 +131,10 @@ template(name="importTextarea")
           textarea.js-import-json(id='import-textarea' readonly)
             | {{jiraPreview.text}}
         button.js-jira-back(type="button") {{_ 'back'}}
+      else if apiText
+        label(for='import-textarea') {{_ 'preview'}} (JSON)
+        textarea.js-import-json(id='import-textarea')
+          | {{apiText}}
       else
         p: label(for='import-textarea') {{instruction}} {{_ 'import-board-instruction-about-errors'}}
         //- One file chooser and one text box for every source
@@ -160,27 +186,28 @@ template(name="importTextarea")
           a.flex.js-import-members-mode(data-mode="{{mode}}" href="#")
             .materialCheckBox(class="{{#if checked}}is-checked{{/if}}")
             span {{_ label}} {{#if active}}— {{_ 'active'}} · {{_ 'username'}}{{/if}} {{example}}
-      unless jiraPreview
-        //- "Import many boards" (models/lib/importManyFiles.js): several export
-          files of this source, or one .zip holding them, each its own board -
-          what the Trello .zip does, for every source. When files are chosen here,
-          the Import buttons import them instead of the field above.
-        p.import-file-row.import-many
-          label(for='import-many-files') {{_ 'import-many-boards'}}
-          span.quiet.import-file-hint {{_ 'import-many-boards-hint'}}
-          +batchImportPeople
-          input.js-import-many-files(id='import-many-files' type="file" multiple)
-        if isGeneralizedImport
-          //- "One board per project" (models/lib/importSplit.js): each swimlane the
-            import would make becomes its own board.
-          p.import-file-row
-            a.flex.js-import-split-toggle(href="#")
-              .materialCheckBox(class="{{#if splitByProject}}is-checked{{/if}}")
-              span {{_ 'import-one-board-per-project'}}
-            span.quiet.import-file-hint {{_ 'import-one-board-per-project-hint'}}
+      unless apiText
+        unless jiraPreview
+          //- "Import many boards" (models/lib/importManyFiles.js): several export
+            files of this source, or one .zip holding them, each its own board -
+            what the Trello .zip does, for every source. When files are chosen here,
+            the Import buttons import them instead of the field above.
+          p.import-file-row.import-many
+            label(for='import-many-files') {{_ 'import-many-boards'}}
+            span.quiet.import-file-hint {{_ 'import-many-boards-hint'}}
+            +batchImportPeople
+            input.js-import-many-files(id='import-many-files' type="file" multiple)
+      if isGeneralizedImport
+        //- "One board per project" (models/lib/importSplit.js): each swimlane the
+          import would make becomes its own board.
+        p.import-file-row
+          a.flex.js-import-split-toggle(href="#")
+            .materialCheckBox(class="{{#if splitByProject}}is-checked{{/if}}")
+            span {{_ 'import-one-board-per-project'}}
+          span.quiet.import-file-hint {{_ 'import-one-board-per-project-hint'}}
       input.primary.wide(type="submit" value="{{_ 'import'}}")
       button.primary.wide.js-import-without-mapping(type="button") {{_ 'import-without-mapping-members'}}
-  if isTrelloImport
+  if isTrelloApi
     hr
     +importTrelloApi
   if isGithubImport

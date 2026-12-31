@@ -12,7 +12,7 @@ const allocatedPrincipals = [
   { href: '/api/v3/users/5', title: 'Visible allocation' },
   { href: 'urn:openproject-org:api:v3:undisclosed' },
 ];
-const { waitForImportedBoard } = require('../helpers/import');
+const { selectFileMethod, waitForImportedBoard } = require('../helpers/import');
 const sources = ['jira', 'kanboard', 'deck', 'openproject', 'github', 'gitlab', 'gitea', 'forgejo', 'asana', 'zenkit'];
 const read = source => JSON.parse(fs.readFileSync(path.join(fixtures, `${source === 'zenkit' ? 'zenkit-adapter' : source}.json`)));
 
@@ -46,7 +46,7 @@ for (const source of sources) {
     let boardId;
     try {
       await navigateInApp(page, `/import/${source}`);
-      if (source === 'jira') await page.locator('.js-jira-file').check();
+      await selectFileMethod(page, source);
       await page.locator('#import-textarea').fill(JSON.stringify(read(source)));
       await page.locator('.js-import-without-mapping').click();
       await waitForImportedBoard(page);
@@ -72,7 +72,7 @@ for (const source of sources) {
   });
   test(`${source}: malformed JSON and wrong document shapes are rejected`, async ({ loggedInPage: page }) => {
     await navigateInApp(page, `/import/${source}`);
-    if (source === 'jira') await page.locator('.js-jira-file').check();
+    await selectFileMethod(page, source);
     await page.locator('#import-textarea').fill('{broken');
     await page.locator('.js-import-without-mapping').click();
     await expect(page.locator('.warning').first()).toBeVisible();
@@ -217,6 +217,7 @@ test('zenkit: API entries import stages, checklists, fields and hierarchy', asyn
   let boardId;
   try {
     await navigateInApp(page, '/import/zenkit');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill(JSON.stringify(doc));
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -266,6 +267,7 @@ test('openproject: parent hierarchy and relations link the imported cards', asyn
   let boardId;
   try {
     await navigateInApp(page, '/import/openproject');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill(JSON.stringify(doc));
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -324,7 +326,7 @@ for (const [source, want] of Object.entries(FIDELITY)) {
     let boardId;
     try {
       await navigateInApp(page, `/import/${source}`);
-      if (source === 'jira') await page.locator('.js-jira-file').check();
+      await selectFileMethod(page, source);
       const input = read(source);
       if (source === 'asana') input.data[0].actual_time_minutes = 75;
       if (source === 'jira') input.issues[0].fields.creator = { displayName: 'Original Author' };
@@ -456,7 +458,7 @@ test('imports with losses record one Recovery row; a complete import records non
   const reports = {};
   const importText = async (source, doc) => {
     await navigateInApp(page, `/import/${source}`);
-    if (source === 'jira') await page.locator('.js-jira-file').check();
+    await selectFileMethod(page, source);
     await page.locator('#import-textarea').fill(JSON.stringify(doc));
     await page.locator('.js-import-without-mapping').click();
     reports[source] = await waitForImportedBoard(page);
@@ -556,6 +558,7 @@ test('Trello ZIP imports comment, checklist and exact attachment bytes; JSON rou
   const boardIds = [];
   try {
     await navigateInApp(page, '/import/trello');
+    await page.locator('.js-method-file').check();
     await page.locator('.js-import-zip-file').setInputFiles({ name: 'trello.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer' }) });
     await page.locator('.js-import-without-mapping').click();
     await expect.poll(() => db.find('boards', { title: document.name }).length).toBe(1);
@@ -596,6 +599,7 @@ test('Trello ZIP imports comment, checklist and exact attachment bytes; JSON rou
     const trello = await page.request.get(`/api/boards/${restored}/export/trellozip?authToken=${encodeURIComponent(user.token)}`);
     expect(trello.status()).toBe(200);
     await navigateInApp(page, '/import/trello');
+    await page.locator('.js-method-file').check();
     await page.locator('.js-import-zip-file').setInputFiles({ name: 'trello.zip', mimeType: 'application/zip', buffer: await trello.body() });
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -1080,6 +1084,7 @@ test('Trello JSON export preserves typed custom fields and protected access', as
   let restoredId;
   try {
     await navigateInApp(page, '/import/trello');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill(JSON.stringify(output));
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -1158,6 +1163,7 @@ test('Trello ZIP export keeps same-named attachments separate and supports field
   let importedId;
   try {
     await navigateInApp(page, '/import/trello');
+    await page.locator('.js-method-file').check();
     await page.locator('.js-import-zip-file').setInputFiles({
       name: 'trello.zip', mimeType: 'application/zip', buffer: await reordered.generateAsync({ type: 'nodebuffer' }),
     });
@@ -1192,6 +1198,7 @@ test('Trello ZIP uses the importer for source people when chosen', async ({ logg
   let boardId;
   try {
     await navigateInApp(page, '/import/trello');
+    await page.locator('.js-method-file').check();
     await page.locator('.js-import-members-mode[data-mode="me"]').click();
     await page.locator('.js-import-zip-file').setInputFiles({
       name: 'board.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer' }),
@@ -1220,6 +1227,7 @@ test('Trello rejects malformed lists before creating a board and still imports v
   const boards = () => db.find('boards', { title: { $in: [valid.name, invalid.name] } }, { title: 1 });
   try {
     await navigateInApp(page, '/import/trello');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill(JSON.stringify(invalid));
     const response = page.waitForResponse('**/import-trello');
     await page.locator('.js-import-without-mapping').click();
@@ -1272,6 +1280,7 @@ test('Trello ZIP imports multiple boards without mixing same-named attachments',
   const importedIds = [];
   try {
     await navigateInApp(page, '/import/trello');
+    await page.locator('.js-method-file').check();
     await page.locator('.js-import-zip-file').setInputFiles({
       name: 'boards.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer' }),
     });
@@ -1311,6 +1320,7 @@ test('Trello import resolves existing usernames and keeps unmatched people inact
   let boardId, placeholder;
   try {
     await navigateInApp(page, '/import/trello');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill(JSON.stringify(document));
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -1351,6 +1361,7 @@ for (const source of ['ZIP', 'JSON']) test(`Trello ${source} member mapping over
   let imported;
   try {
     await navigateInApp(page, '/import/trello');
+    await page.locator('.js-method-file').check();
     if (source === 'ZIP') {
       const archive = new JSZip();
       archive.file('board.json', trello);
@@ -1429,6 +1440,7 @@ test('Deck export separates same-named stacks and preserves completed cards', as
   let importedId;
   try {
     await navigateInApp(page, '/import/deck');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill(JSON.stringify(output));
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -1944,6 +1956,7 @@ test('Redmine: an issues CSV imports with its statuses, tracker, parent task and
   let boardId;
   try {
     await navigateInApp(page, '/import/redmine');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill('﻿' + [
       '#;Tracker;Status;Priority;Subject;Assignee;Due date;Estimated time;Parent task;Related issues;Description',
       `42;Bug;In Progress;High;${expected.title};;10/05/2026;3,00;;Blocked by #41;"Two of them; DN50"`,
@@ -2008,6 +2021,7 @@ test('Tasks.org: a backup imports with its lists, notes, tags, priority, due dat
   let boardId;
   try {
     await navigateInApp(page, '/import/tasksorg');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill(JSON.stringify(backup));
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -2129,6 +2143,7 @@ test('Taiga: a project dump imports with its stories, tasks, epics, issues, comm
   let boardId;
   try {
     await navigateInApp(page, '/import/taiga');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill(fs.readFileSync(path.resolve(__dirname, '../../fixtures/taiga/project-dump.json'), 'utf8'));
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -2207,6 +2222,7 @@ test('Taiga: a project dump imports with its stories, tasks, epics, issues, comm
 
 test('Taiga: malformed JSON and a document that is not a dump are rejected', async ({ loggedInPage: page }) => {
   await navigateInApp(page, '/import/taiga');
+  await page.locator('.js-method-file').check();
   await page.locator('#import-textarea').fill('{broken');
   await page.locator('.js-import-without-mapping').click();
   await expect(page.locator('.warning').first()).toBeVisible();
@@ -2223,6 +2239,7 @@ test('ClickUp: a task export imports with its status, list, tags, due date and s
   let boardId;
   try {
     await navigateInApp(page, '/import/clickup');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill([
       'Task ID,Task Name,Task Content,Status,Due date,Parent ID,Subtask IDs,Tags,Priority,List Name,Space Name,Time Spent',
       // A cell holding a comma is quoted, as ClickUp's export (and WeKan's,
@@ -2272,6 +2289,7 @@ test('TickTick: a backup imports with its list, column, tags, due date and check
   const q = value => `"${String(value).replace(/"/g, '""')}"`;
   try {
     await navigateInApp(page, '/import/ticktick');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill([
       q('Date: 2026-10-08+0000'), q('Version: 7.2'), q('Status: \n0 Normal\n1 Completed\n2 Archived'),
       ['Folder Name', 'List Name', 'Title', 'Kind', 'Tags', 'Content', 'Is Check list', 'Due Date', 'Priority', 'Status', 'Column Name', 'taskId', 'parentId'].map(q).join(','),
@@ -2314,6 +2332,7 @@ test('Linear: a CSV export imports with its statuses, team, labels, priority and
   let boardId;
   try {
     await navigateInApp(page, '/import/linear');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill([
       'ID,Team,Title,Description,Status,Priority,Labels,Due Date,Parent issue',
       `ENG-1,Engineering,${expected.title},"Two of them, DN50",In Progress,High,"${expected.label}, UI",2026-10-10,`,
@@ -2362,6 +2381,7 @@ test('Quire: a project CSV imports with its statuses, subtask, tags, dates and p
   let boardId;
   try {
     await navigateInApp(page, '/import/quire');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill([
       '"ID","ID",Name,Status,Completed,Priority,Start,Due,Assignee,Tag,Tag,Created,Created by,Description',
       `#1,,${expected.title},In progress,,High,"Oct 1, 2026","Oct 10, 2026",,${expected.label},UI,"Sep 30, 2026",Peggy,"Two of them, DN50"`,
@@ -2463,6 +2483,7 @@ test('MeisterTask: a project CSV imports with its sections, notes, due date and 
   let boardId;
   try {
     await navigateInApp(page, '/import/meistertask');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill([
       'project,section,name,notes,due_date,status,tags',
       `From MeisterTask,Doing,${expected.title},"Two of them, DN50",2026-10-10T08:00:00+00:00,1,${expected.label}; urgent`,
@@ -2545,6 +2566,7 @@ test('monday.com: a board export imports with its group, status, person, date an
     [['From monday', 'Updates'], ['Item ID', 'Item Name', 'Content Type', 'Content Type', 'User', 'Created At', 'Update Content', 'Likes Count'],
       ['', expected.title, 'Update', '', 'Alice Example', '27/May/2025 03:26:42 PM', 'Ordered', 0]].forEach(row => updates.addRow(row));
     await navigateInApp(page, '/import/monday');
+    await page.locator('.js-method-file').check();
     await page.locator('.js-import-file').setInputFiles({
       name: 'monday.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       buffer: Buffer.from(await workbook.xlsx.writeBuffer()),
@@ -2577,6 +2599,7 @@ test('Wrike: an import template imports with its folder, status, dates and depen
       [14, expected.title, 'Active', 'Normal', 'Name Surname <name@company.com>', new Date(Date.UTC(2026, 9, 3)), '4 days', new Date(Date.UTC(2026, 9, 10)), '13FS', '', 'task description'],
     ].forEach(row => sheet.addRow(row));
     await navigateInApp(page, '/import/wrike');
+    await page.locator('.js-method-file').check();
     await page.locator('.js-import-file').setInputFiles({
       name: 'wrike.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       buffer: Buffer.from(await workbook.xlsx.writeBuffer()),
@@ -2611,6 +2634,7 @@ test('Wrike: custom statuses of a workflow import as lists, the workflow as the 
       [3, '', 'Second task', '', '', 'Delivery', 'Completed', 'Shipped', ''],
     ].forEach(row => sheet.addRow(row));
     await navigateInApp(page, '/import/wrike');
+    await page.locator('.js-method-file').check();
     await page.locator('.js-import-file').setInputFiles({
       name: 'wrike-workflow.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       buffer: Buffer.from(await workbook.xlsx.writeBuffer()),
@@ -2640,6 +2664,7 @@ test('Teamwork.com: an import template imports with its task list, fields and su
       ['Audit list', expected.title, expected.description, 'ann@example.com', '', '2026-10-10', 'high', '1h 30m', expected.label, 'Active'],
       ['', '-Audit child', '', '', '', '', '', '', '', 'Complete']].forEach(row => sheet.addRow(row));
     await navigateInApp(page, '/import/teamwork');
+    await page.locator('.js-method-file').check();
     await page.locator('.js-import-file').setInputFiles({
       name: 'teamwork.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       buffer: Buffer.from(await workbook.xlsx.writeBuffer()),
@@ -2675,6 +2700,7 @@ test('Businessmap: a workbook imports with its column, lane, deadline, priority,
       [101, expected.title, 'From Businessmap', 'Requested', 'Expedite', '10/28/2026', 'high', expected.label, '#067DB7', 'Ordered', 'Children: 102'],
       [102, 'Businessmap child', 'From Businessmap', 'Requested', 'Expedite', '', '', '', '', '', '']].forEach(row => sheet.addRow(row));
     await navigateInApp(page, '/import/businessmap');
+    await page.locator('.js-method-file').check();
     await page.locator('.js-import-file').setInputFiles({
       name: 'businessmap.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       buffer: Buffer.from(await workbook.xlsx.writeBuffer()),
@@ -2766,6 +2792,7 @@ test('Microsoft Planner: an exported plan imports through the page', async ({ lo
   let boardId;
   try {
     await navigateInApp(page, '/import/planner');
+    await page.locator('.js-method-file').check();
     await page.locator('.js-import-file').setInputFiles(path.resolve(__dirname, '../../fixtures/planner/plannr-test_plan.xlsx'));
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -2854,6 +2881,7 @@ test('Vikunja: a renamed bulk ZIP imports each board', async ({ boardPage: page,
     });
     expect(response.status()).toBe(200);
     await navigateInApp(page, '/import/vikunja');
+    await page.locator('.js-method-file').check();
     await page.locator('.js-import-many-files').setInputFiles({
       name: 'Renamed backup.zip', mimeType: 'application/zip', buffer: await response.body(),
     });
@@ -2874,6 +2902,7 @@ test('Vikunja: an export .zip imports through the page with its buckets, checkli
   let boardId;
   try {
     await navigateInApp(page, '/import/vikunja');
+    await page.locator('.js-method-file').check();
     await page.locator('.js-import-file').setInputFiles({ name: 'vikunja-export.zip', mimeType: 'application/zip', buffer: vikunjaExportZip() });
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -2904,6 +2933,7 @@ test('Vikunja: a pasted data.json imports, and a broken one or an unrelated zip 
   let boardId;
   try {
     await navigateInApp(page, '/import/vikunja');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill('{broken');
     await page.locator('.js-import-without-mapping').click();
     await expect(page.locator('.warning').first()).toBeVisible();
@@ -2945,6 +2975,7 @@ test('Notion: an export .zip imports through the page with its status lists, pag
   let boardId;
   try {
     await navigateInApp(page, '/import/notion');
+    await page.locator('.js-method-file').check();
     await page.locator('.js-import-file').setInputFiles({ name: 'notion-export.zip', mimeType: 'application/zip', buffer: notionExportZip() });
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -2970,6 +3001,7 @@ test('Notion: a pasted database CSV imports, and a zip without a database is ref
   let boardId;
   try {
     await navigateInApp(page, '/import/notion');
+    await page.locator('.js-method-file').check();
     const refused = await page.evaluate(async zipBase64 => {
       try { await Meteor.callAsync('importBoard', { zipBase64 }, {}, 'notion'); return 'allowed'; }
       catch (e) { return `${e.error} ${e.reason}`; }
@@ -3037,6 +3069,7 @@ test('Plane: an export .zip imports through the page with its states, projects, 
   let boardId;
   try {
     await navigateInApp(page, '/import/plane');
+    await page.locator('.js-method-file').check();
     await page.locator('.js-import-file').setInputFiles({ name: 'export-acme-abc123-2026-10-08.zip', mimeType: 'application/zip', buffer: planeExportZip() });
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -3068,6 +3101,7 @@ test('Plane: a pasted JSON export imports, and broken text or a zip without expo
   let boardId;
   try {
     await navigateInApp(page, '/import/plane');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill('[broken');
     await page.locator('.js-import-without-mapping').click();
     await expect(page.locator('.warning').first()).toBeVisible();
@@ -3093,6 +3127,7 @@ test('Focalboard: a board.jsonl imports with its lists, labels, description, che
   const line = (type, data) => JSON.stringify({ type, data });
   try {
     await navigateInApp(page, '/import/focalboard');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill([
       JSON.stringify({ version: 1, date: 1 }),
       line('board', { id: 'b1', title: 'From Focalboard', cardProperties: [
@@ -3159,6 +3194,7 @@ test('Todoist: a project template imports with its sections, labels, description
   const label = expected.label.replace(/ /g, '_');
   try {
     await navigateInApp(page, '/import/todoist');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill([
       'TYPE,CONTENT,DESCRIPTION,PRIORITY,INDENT,AUTHOR,RESPONSIBLE,DATE,DATE_LANG,TIMEZONE,DURATION,DURATION_UNIT,DEADLINE,DEADLINE_LANG',
       'meta,view_style=board,,,,,,,,,,,,',
@@ -3583,6 +3619,7 @@ for (const language of ['ary', 'ckb', 'ku', 'bho', 'mai', 'or_IN', 'kok', 'tk_TM
     try {
       await page.evaluate(language => Meteor.callAsync('setLanguage', language), language);
       await navigateInApp(page, '/import/deck');
+      await page.locator('.js-method-file').check();
       await page.locator('#import-textarea').fill('{broken');
       await page.locator('.js-import-without-mapping').click();
       await expect(page.locator('.warning').first()).toBeVisible();
@@ -3619,6 +3656,7 @@ test('kanboard: task links import as a parent card and one dependency per link',
   let boardId;
   try {
     await navigateInApp(page, '/import/kanboard');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill(JSON.stringify(doc));
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -3660,6 +3698,7 @@ test('github: an embedded issue comment becomes a card comment, not description 
   let boardId, roundTripId;
   try {
     await navigateInApp(page, '/import/github');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill(JSON.stringify(issues));
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -3706,6 +3745,7 @@ test('github: an embedded issue comment becomes a card comment, not description 
     const exported = await exportFields(page, `/api/boards/${boardId}/export/github`, 'description,dates', user);
     expect(exported.status()).toBe(200);
     await navigateInApp(page, '/import/github');
+    await page.locator('.js-method-file').check();
     await page.locator('#import-textarea').fill(await exported.text());
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);

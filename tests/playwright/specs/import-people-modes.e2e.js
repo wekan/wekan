@@ -14,6 +14,7 @@ const peopleOf = card => [...(card.members || []), ...(card.assignees || [])];
 
 async function fillClickUp(page, person) {
   await navigateInApp(page, '/import/clickup');
+  await page.locator('.js-method-file').check();
   await page.locator('#import-textarea').fill(csv(person));
 }
 
@@ -101,6 +102,7 @@ test('Batch people choices reuse an active username or isolate it, then an admin
     await loginWithToken(page, adminUser.id, adminUser.token);
     for (const mode of ['username', 'numbered']) {
       await navigateInApp(page, '/import/clickup');
+      await page.locator('.js-method-file').check();
       await page.locator('.import-many .js-batch-import-people').selectOption(mode);
       await page.locator('.js-import-many-files').setInputFiles([1, 2].map(n => ({
         name: 'board' + n + '.csv', mimeType: 'text/csv', buffer: Buffer.from(csv(username)),
