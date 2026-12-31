@@ -5,12 +5,12 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.27 2026-12-31 WeKan ® release
 
 Windows desktop builds now use the Lazarus menu controls
 for both Node.js and Bun bundles.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.27](CHANGELOG-big.md#v1427-2026-12-31-wekan--release)
 
 # v14.26 2026-12-31 WeKan ® release
 
@@ -55,11 +55,3 @@ and attachments. The new **Hierarchy** view shows epics, tasks and
 subtasks in an expandable tree.
 
 [All changes in v14.23](CHANGELOG-big.md#v1423-2026-12-31-wekan--release)
-
-# v14.22 2026-12-31 WeKan ® release
-
-Choose a **workspace** for a batch of boards. Import selected
-**GitHub repositories** together and run the import again to add missing
-items while keeping local edits.
-
-[All changes in v14.22](CHANGELOG-big.md#v1422-2026-12-31-wekan--release)

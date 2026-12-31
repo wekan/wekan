@@ -97,7 +97,7 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.27 2026-12-31 WeKan ® release
 
 **In short:** Windows desktop builds now use the Lazarus menu controls
 for both Node.js and Bun bundles.
