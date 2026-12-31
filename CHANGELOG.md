@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+**Attachment moves** now affect only the file the caller has
+permission to move. Windows desktop builds pass native paths to Free Pascal.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.25 2026-12-31 WeKan ® release
 
 WeKan blocks HTTP requests with distinctive **ARTEX** markers.

@@ -97,6 +97,34 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** **Attachment moves** now affect only the file the caller has
+permission to move. Windows desktop builds pass native paths to Free Pascal.
+
+This release fixes the following CRITICAL SECURITY ISSUE of [AttachmentMoveBleed](https://wekan.fi/hall-of-fame/attachmentmovebleed/):
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/237a0668b49fb16a8f070a337ed3afc1fb001a1d">Keep attachment moves on the authorized file</a>. Thanks to florian-leotrace and xet7 !</summary>
+
+The REST API and Meteor methods reject structured attachment and destination
+IDs. A move stops if the file changed location or was deleted during the
+permission checks. Admin Panel → Problems groups blocked attempts under
+AttachmentMoveBleed.
+
+</details>
+
+This release fixes the following build issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d6db9dad5582275d465507c2cdf88b4cd36d4467">Fix Windows desktop build paths and cleanup</a>. Thanks to xet7.</summary>
+
+Git Bash passes the bundle path to Free Pascal without a second path
+conversion. Cleanup uses Git Bash's own tools so it can remove the temporary
+compiler directory on win32, win64 and Windows ARM64.
+
+</details>
+
 # v14.25 2026-12-31 WeKan ® release
 
 **In short:** WeKan blocks HTTP requests with distinctive **ARTEX** markers.
