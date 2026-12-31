@@ -7,7 +7,8 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-Import **Hacker News** discussions with nested replies.
+Edit **Apple Freeform and Confluence Whiteboard PDFs**
+on WeKan cards. Import **Hacker News** discussions with nested replies.
 Bring **Confluence Cloud** database entries into WeKan as cards.
 Import spaces, sync page text and
 export cards as new pages. Choose a product once, then select the

@@ -99,7 +99,8 @@ the full list of tested versions and FerretDB backends.
 
 # Upcoming WeKan ® release
 
-**In short:** Import **Hacker News** discussions with nested replies.
+**In short:** Edit **Apple Freeform and Confluence Whiteboard PDFs**
+on WeKan cards. Import **Hacker News** discussions with nested replies.
 Bring **Confluence Cloud** database entries into WeKan as cards.
 Import spaces, sync page text and
 export cards as new pages. Choose a product once, then select the
@@ -128,6 +129,23 @@ regular expression characters in the repository name.
 </details>
 
 and adds the following features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f10825aa3ef4aa0d3e64d8325a34967ec358732f">Edit Apple Freeform PDF exports in WeKan Whiteboard</a>. Thanks to xet7.</summary>
+
+Import a single-page PDF and open the new card as a whiteboard.
+Move detected objects and edit labels that the PDF stores as text.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/65e0adb515d89367397a75e967b15888a0d7ad69">Import Confluence Whiteboard PDFs</a>. Thanks to xet7.</summary>
+
+Choose Confluence and File. WeKan finds coloured notes in the embedded
+picture. Move a note, replace its text, select another region or draw
+over the board. Save a PNG or return to edit the card later.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/ace6502656574dba45d034d6b6befd10d172296e">Keep imported comment order in WeKan backups</a>. Thanks to xet7.</summary>
