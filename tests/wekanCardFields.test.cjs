@@ -190,8 +190,9 @@ async function main() {
       showSumAtTopOfList: true, sort: 0 }),
     { adminOnly: true, readOnly: true, cardKinds: ['task'], showSumAtTopOfList: true, sort: 0 });
     assert.deepEqual(records.wekanRecordFields('customFields', { sort: 'bad' }), {});
-    assert.deepEqual(records.wekanRecordFields('cardComments', { parentId: 'p1', webhookResponsePending: true }, { comments: { p1: 'n1' } }),
-      { parentId: 'n1' });
+    assert.deepEqual(records.wekanRecordFields('cardComments', { parentId: 'p1', importedOrder: 2, webhookResponsePending: true }, { comments: { p1: 'n1' } }),
+      { parentId: 'n1', importedOrder: 2 });
+    assert.deepEqual(records.wekanRecordFields('cardComments', { importedOrder: -1 }), {});
   });
 
   test('negative: a list role exception that opens a list to a role is not set by a file; one that closes it is', () => {

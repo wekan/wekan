@@ -32,6 +32,8 @@ export const WRITTEN_ELSEWHERE = ['parentId', 'parentIds', 'reminderAt'];
 
 // The card fields a WeKan import does not write, and why.
 export const NOT_COPIED = {
+  githubImportKey: 'GitHub reimport identity belongs to the source board',
+  githubWikiCommit: 'last imported wiki revision belongs to the source board',
   deletedAt: 'trash state: an imported card is not in the trash',
   deletedBy: 'trash state',
   deleteBatchId: 'trash state',

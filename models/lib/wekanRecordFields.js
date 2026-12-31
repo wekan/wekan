@@ -106,6 +106,7 @@ export function wekanRecordFields(kind, doc, {
     if (doc.linkedCardId && cards[doc.linkedCardId]) out.linkedCardId = cards[doc.linkedCardId];
   }
   if (kind === 'cardComments') {
+    if (!Number.isSafeInteger(out.importedOrder) || out.importedOrder < 0) delete out.importedOrder;
     if (doc.parentId && comments[doc.parentId]) out.parentId = comments[doc.parentId];
     Object.assign(out, importedOpenProjectJournal(doc));
   }
