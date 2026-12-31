@@ -1,4 +1,5 @@
 'use strict';
+// Regression coverage for ImportAvatarBleed.
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

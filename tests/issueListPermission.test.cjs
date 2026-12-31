@@ -1,4 +1,5 @@
 'use strict';
+// Regression coverage for IssueListBleed.
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');

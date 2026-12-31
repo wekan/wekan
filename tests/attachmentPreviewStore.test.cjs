@@ -1,4 +1,5 @@
 'use strict';
+// Regression coverage for OdfTextBleed.
 // The slideshow's converted previews (server/lib/attachmentPreviewStore.js):
 // an Outlook .msg and an OpenDocument - whose content is scattered through the
 // file - are read a piece at a time from their storage and written once as

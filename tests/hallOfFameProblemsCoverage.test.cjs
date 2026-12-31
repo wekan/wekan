@@ -46,6 +46,11 @@ function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
 // response CARRIED, or only takes effect at build time, so there is no attempt to
 // attribute - not merely when nobody has written the key yet.
 const DELIBERATE = {
+  ListEditBleed: 'The REST guard reports refused edits through the existing ListLockBleed category. A stale drag can be refused normally.',
+  AssignedRenameBleed: 'The shared attachment write guard already records this under UnassignedAttachBleed.',
+  CommentAccessBleed: 'Access can change during editing. Refusing a stale editor is ordinary use.',
+  RuleVisibilityBleed: 'Board buttons subscribe automatically for public visitors as well as members.',
+  ListRestoreBleed: 'Restoring a history row after a permission change can legitimately be refused.',
   LoginMetadataBleed: 'Ordinary profile lookups never specify fields. Omitting login metadata denies no identifiable request.',
   ImportAvatarBleed: 'Ordinary board exports include pictures for existing members, including on reimport.',
   MarkupBleed: 'Conversion runs locally in the editor and rejects no server request.',

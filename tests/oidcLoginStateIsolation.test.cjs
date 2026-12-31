@@ -1,4 +1,5 @@
 'use strict';
+// Regression coverage for OidcEmailBleed.
 
 // Plain-Node unit test (no Meteor) for #4897 — OAuth2/OIDC users intermittently
 // showing stale, missing or ANOTHER user's data. It guards OidcRaceBleed

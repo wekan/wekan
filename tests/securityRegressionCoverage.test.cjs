@@ -56,6 +56,23 @@ const NOT_COVERAGE = new Set([
 // GUARDED: vulnerability -> the suite(s) that name it.
 // ─────────────────────────────────────────────────────────────────────────────
 const GUARDED = {
+  assignedrenamebleed: ['tests/currentBoardPermissions.test.cjs'],
+  commentaccessbleed: ['tests/currentBoardPermissions.test.cjs'],
+  rulevisibilitybleed: ['tests/rulesBleed.test.cjs'],
+  listrestorebleed: ['tests/currentBoardPermissions.test.cjs'],
+  listeditbleed: ['tests/listPermissions.test.cjs'],
+  assigneddeletebleed: ['tests/boardAccessSecurity.test.cjs'],
+  boardstylebleed: ['tests/boardAccessSecurity.test.cjs'],
+  groupgrantbleed: ['tests/boardAccessSecurity.test.cjs'],
+  listdestinationbleed: ['tests/boardAccessSecurity.test.cjs'],
+  importavatarbleed: ['tests/importAvatarBleed.test.cjs'],
+  issuelistbleed: ['tests/issueListPermission.test.cjs'],
+  loginmetadatableed: ['tests/loginMetadataBleed.test.cjs'],
+  markupbleed: ['tests/htmlToMarkdown.test.cjs'],
+  odftextbleed: ['tests/attachmentPreviewStore.test.cjs'],
+  oidcemailbleed: ['tests/oidcLoginStateIsolation.test.cjs'],
+  rulelinkbleed: ['tests/repointBleed.test.cjs'],
+  sharedfieldbleed: ['tests/playwright/specs/rest-custom-field-update.e2e.js'],
   cloudcustomerbleed: ['tests/cloudPanelAccess.test.cjs'],
   listlockselectionbleed: ['tests/listLockStructure.test.cjs'],
   domainproofbleed: ['tests/verifiedDomainAccess.test.cjs'],
@@ -410,7 +427,8 @@ test('the whole published list is accounted for', () => {
   // 163 -> 165: DomainProofBleed and TemplatePointerBleed.
   // 165 -> 166: DependencyBleed (GHSA awaited), guarded.
   // 166 -> 168: PeopleBleed and SamlReturnBleed.
-  assert.strictEqual(total, 168, 'the Hall of Fame and this list disagree on how many there are');
+  // 168 -> 185: December's board, import, profile and automation fixes.
+  assert.strictEqual(total, 185, 'the Hall of Fame and this list disagree on how many there are');
 });
 
 test('the companion Hall of Fame names match the inventory when available', () => {

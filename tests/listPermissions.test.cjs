@@ -1,4 +1,5 @@
 'use strict';
+// Regression coverage for ListEditBleed.
 
 // #4527: per-list exceptions on top of the role matrix (decided 2026-10-14).
 // A board admin may say, for one list, that a role may - or may not - edit or

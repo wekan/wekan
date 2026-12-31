@@ -1,4 +1,5 @@
 'use strict';
+// Regression coverage for RuleLinkBleed.
 
 // Guard: RepointBleed (2026-10-02). Rule Triggers, Actions and Rules, and
 // webhook Integrations, are allowed to a board admin of the board the document
