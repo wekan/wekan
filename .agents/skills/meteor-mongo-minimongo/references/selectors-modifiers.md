@@ -10,6 +10,13 @@
 { "address.city": "Berlin" }         // dotted path
 ```
 
+On 3.4.7-beta.0, MongoDB-backed collections reject function selectors and
+function-valued `$where`. Earlier 3.4 packages could silently broaden the
+query. Use operators or `$expr` and verify the matched records. Polling
+cannot fix an invalid selector. Server-side Minimongo rejects string
+`$where` by default on this backport. Prefer a trusted function for a local
+collection. `packages.minimongo.allowStringWhere` cannot change MongoDB.
+
 ## Live-selector compatibility
 
 MongoDB can evaluate queries that Minimongo cannot faithfully re-match against

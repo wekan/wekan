@@ -16,7 +16,7 @@ metadata:
   area: security
   tagline: "Audit and harden Meteor 3 apps (`check()` coverage, `this.userId` guards, browser-policy CSP, rate limits, oauth-encryption)."
   bundle: ["essentials", "fullstack"]
-  docs_synced_at: "2026-11-13"
+  docs_synced_at: "2026-12-30"
 license: MIT
 ---
 
@@ -56,11 +56,10 @@ indexes and, when client mutation methods exist, the default owner-only profile
 allowance. Configure the collection on both runtimes before installing guards.
 Keep `Meteor.users.deny({ update: () => true })` on the selected collection when
 all client profile writes must be blocked, until an equivalent policy is proven.
-`defineMutationMethods: false` supplies a method-only collection without those
-validators; Meteor 3.6 still creates account indexes. Earlier packages require
-checking their setup behavior. See `meteor-accounts` for collection identity,
-secondary Accounts instances and package boundaries. Never trust roles stored
-in a client-editable profile.
+`defineMutationMethods: false` keeps client writes off even with schema
+validators (3.6.5-beta.0). Earlier packages can fail to register rules.
+Meteor 3.6 still creates account indexes. See `meteor-accounts` for collection
+setup. Never trust roles in a client-editable profile.
 
 ## Method guard checklist
 
@@ -198,9 +197,8 @@ before asserting which user credential is encrypted.
 meteor add audit-argument-checks
 ```
 
-Throws if any method or publication runs without `check()` covering
-every argument. Methods that legitimately accept arbitrary input declare
-this explicitly:
+Check every argument before use. See [async audits and rule fields](references/method-and-publish-guards.md#audit-packages).
+Declare arbitrary input explicitly.
 
 ```javascript
 Meteor.methods({

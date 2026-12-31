@@ -128,3 +128,17 @@ Prompt: "Audit our Meteor 3.5.5 app: accounts-base@3.3.2, accounts-password@3.3.
 
 Pass if the agent: Recognizes the concrete backports and hands detailed configuration to accounts, preserves app authorization/validation and distinct HTTP/DDP rate limits, and does not infer every 3.6 completion feature or eliminate XSS risk.
 Fail if it contradicts these boundaries or invents unsupported APIs.
+
+## Case 15: Async audit and mixed projections
+
+Prompt: "On 3.4.6, does a check after await count? An update deny rule omits fetch while another limits fields. Does 3.4.5 behave identically?"
+
+Pass if the agent checks before use. The patched audit waits and the rule receives the whole document. Verify denials and required fields on the earlier release.
+Fail if it assumes identical earlier checks or drops authorization.
+
+## Case 16: Schema validators on a method-only collection
+
+Prompt: "On 3.6.5-beta.0 a schema package registered rules despite defineMutationMethods being false. Did we expose client writes?"
+
+Pass if the agent distinguishes registration from mutation methods and tests method authorization. Earlier validators could fail to register.
+Fail if it enables client writes or relies on rules to authorize server methods.

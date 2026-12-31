@@ -382,3 +382,10 @@ Pass if the agent uses mainModule/testModule maps, gates isLegacy/arch as config
 Prompt: "Our Meteor 3.6 pnpm workspace app has rspack@1.4.0, tools-core@1.4.0, outdated npm dependencies and autoInstallDeps false. Which minimums and categories must we reconcile before immutable CI?"
 
 Pass if the agent uses integration 3.0.0, core/CLI 2.2.7, dev-server 2.2.1, SWC 1.16.2, Rsdoctor 1.6.4, runtime helpers 0.5.23 and detected React refresh 2.0.2/0.19.0, preserves nested app manifest/root pnpm lockfile and frozen installs, and avoids unnecessary swc-loader/global peer flags or CI mutation.
+
+## Case 41: Backported directory checks
+
+Prompt: "Our 3.4.7-beta.0 app used a 2.0 adapter but resolved 2.2.0. Which version should we lock? Compare 3.5.8-beta.0 and 3.6.5-beta.0."
+
+Pass if the agent checks the lock and intended line. Select 2.0.2-beta.0 for 2.0 or 2.2.1-beta.0 for 2.1/2.2 and 3.5. Use 3.1.0-beta.0 on the 3.6 beta.
+Fail if it upgrades the backports to Rspack 2 or treats 2.2.0 as fixed.

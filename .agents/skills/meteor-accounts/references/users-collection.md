@@ -42,9 +42,9 @@ Preserve existing restrictive denial until replacement authenticated methods
 and a verified client-write policy are active. Removing application `allow`
 rules does not remove the Accounts package's allowance. A collection created
 with `defineMutationMethods: false` still receives account indexes on Meteor 3.6
-but has no client mutation validators for Accounts to register. Prefer that
-explicit method-only policy when it matches the application's requirements;
-do not call `.allow()`/`.deny()` on such a collection.
+without enabling client writes. Older packages can fail on validator
+registration. With `allow-deny@2.1.4-beta365.0` (3.6.5-beta.0), schema packages
+can register rules even here. Server methods must still authorize writes.
 
 Verify the selected collection, account lookup/publication results, indexes,
 and denied direct client writes. Configure early; this is not a transaction

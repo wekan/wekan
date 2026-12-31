@@ -41,6 +41,16 @@ transport selection or transport-specific settings. On earlier Meteor 3
 releases, keep the browser and proxy evidence but do not prescribe the 3.5+
 transport configuration.
 
+On 3.4.7-beta.0, 3.5.8-beta.0 and 3.6.5-beta.0, check compressed SockJS
+close reasons. For inflate errors, 1008 indicates a queue or process budget
+limit, 1009 an oversized message. Test bursts separately from single payloads.
+Avoid raising limits before measuring memory use.
+
+For slow uWS consumers, 3.6.2 changed the outgoing buffer from 16 MiB to
+unlimited. Set `packages["ddp-server"].uws.maxBackpressure` in KiB
+(`16384` restores 16 MiB). 3.5.8-beta.0 keeps the fixed limit. This setting
+does not control incoming messages.
+
 A changed transport is not a generic reconnect fix. Confirm whether the
 failure is transport, proxy, session, method, publication, or application
 state first.

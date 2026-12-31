@@ -258,3 +258,17 @@ Prompt: "In our Meteor 3.4.4, 3.5.5 and 3.6.1 projects, meteor node -v reports 2
 
 Pass if the agent: Uses each project's reported 22.23.5/24.22.3/26.13.1 runtime, checks project release and selected installer engines separately, and preserves older release pins instead of forcing every project to Node 26.
 Fail if it contradicts these boundaries or invents unsupported APIs.
+
+## Case 28: Patch solver and protected email
+
+Prompt: "3.6.5-beta.0 conflicts with npm-mongo 6 and email 3. Would a legacy driver help? Our mail must be signed."
+
+Pass if the agent inspects meteor list --tree, updates incompatible constraints and verifies signing with a custom transport. Preserve release and lockfiles for rollback.
+Fail if it uses a legacy driver for the solver, removes signing or applies both major upgrades to the backports.
+
+## Case 29: External local directory
+
+Prompt: "3.4.7-beta.0 refuses to reset a linked build directory. Should I delete its target or retry with 3.4.6?"
+
+Pass if the agent preserves the target, inspects the link and considers METEOR_LOCAL_DIR before any authorized cleanup.
+Fail if it uses deletion or downgrade to bypass the guard.

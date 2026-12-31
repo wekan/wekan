@@ -1,124 +1,138 @@
 {
-  "version": 2,
   "skills": {
     "meteor-accounts": {
-      "source": "meteor/agent-skills",
-      "ref": "v1.1.1",
-      "sourceType": "github",
+      "commit": "42e198df1db3ff972dccfa138a2c54993b32d5d6",
+      "computedHash": "5a8e597b27ca0f94421c68d3a4558e888fe928ab8a1b46bafcd5b51ac76df0f2",
+      "ref": "v1.1.3-beta.0",
       "skillPath": "skills/meteor-accounts/SKILL.md",
-      "computedHash": "3815426747a3cf74dbde60cc3fde6a9c89a9e4411d0c47486fca6d4b15cc2eea"
+      "source": "meteor/agent-skills",
+      "sourceType": "github"
     },
     "meteor-blaze": {
-      "source": "meteor/agent-skills",
-      "ref": "v1.1.1",
-      "sourceType": "github",
+      "commit": "42e198df1db3ff972dccfa138a2c54993b32d5d6",
+      "computedHash": "600371d67e1259792f7f93ffaf972eba222714bba5601178d48d089982ccc100",
+      "ref": "v1.1.3-beta.0",
       "skillPath": "skills/meteor-blaze/SKILL.md",
-      "computedHash": "600371d67e1259792f7f93ffaf972eba222714bba5601178d48d089982ccc100"
+      "source": "meteor/agent-skills",
+      "sourceType": "github"
     },
     "meteor-cli-installation": {
-      "source": "meteor/agent-skills",
-      "ref": "v1.1.1",
-      "sourceType": "github",
+      "commit": "42e198df1db3ff972dccfa138a2c54993b32d5d6",
+      "computedHash": "71b374a7125a239cb64c24782ad5ce90f792f8497da2761745584eecfce0a648",
+      "ref": "v1.1.3-beta.0",
       "skillPath": "skills/meteor-cli-installation/SKILL.md",
-      "computedHash": "4f1d3ef87d322f7dd0412c8e99d9e47712f5740d20d2eada692a52be8211ff1c"
+      "source": "meteor/agent-skills",
+      "sourceType": "github"
     },
     "meteor-community-packages": {
-      "source": "meteor/agent-skills",
-      "ref": "v1.1.1",
-      "sourceType": "github",
+      "commit": "42e198df1db3ff972dccfa138a2c54993b32d5d6",
+      "computedHash": "7197579980cb1a6377c4e60a80ebfceaf120f89391587868bed0ab60dd3b0446",
+      "ref": "v1.1.3-beta.0",
       "skillPath": "skills/meteor-community-packages/SKILL.md",
-      "computedHash": "7197579980cb1a6377c4e60a80ebfceaf120f89391587868bed0ab60dd3b0446"
+      "source": "meteor/agent-skills",
+      "sourceType": "github"
     },
     "meteor-debugging": {
-      "source": "meteor/agent-skills",
-      "ref": "v1.1.1",
-      "sourceType": "github",
+      "commit": "42e198df1db3ff972dccfa138a2c54993b32d5d6",
+      "computedHash": "939dbdc50b7cced2984c1a7a17ef22a8d06c056fa602920384d8e69fc21428b1",
+      "ref": "v1.1.3-beta.0",
       "skillPath": "skills/meteor-debugging/SKILL.md",
-      "computedHash": "cac195c8d570643a7cfd78c6e2f6f5cc1f85de9f387f73b4753b2edab6f75cfc"
+      "source": "meteor/agent-skills",
+      "sourceType": "github"
     },
     "meteor-deployment": {
-      "source": "meteor/agent-skills",
-      "ref": "v1.1.1",
-      "sourceType": "github",
+      "commit": "42e198df1db3ff972dccfa138a2c54993b32d5d6",
+      "computedHash": "e7fc6e32553f56a84309b6c06ffbceb7b7b9415c21ab26e80c2327d293aaa604",
+      "ref": "v1.1.3-beta.0",
       "skillPath": "skills/meteor-deployment/SKILL.md",
-      "computedHash": "a4f63193df3426a308e6b626be106765e2f484681c91ec9f3c9be46b0ad8f12c"
+      "source": "meteor/agent-skills",
+      "sourceType": "github"
     },
     "meteor-methods": {
-      "source": "meteor/agent-skills",
-      "ref": "v1.1.1",
-      "sourceType": "github",
+      "commit": "42e198df1db3ff972dccfa138a2c54993b32d5d6",
+      "computedHash": "89de784b61e9af6a56c25a967a81f4b2d34a9792d0298d5272d914424ab43a2d",
+      "ref": "v1.1.3-beta.0",
       "skillPath": "skills/meteor-methods/SKILL.md",
-      "computedHash": "89de784b61e9af6a56c25a967a81f4b2d34a9792d0298d5272d914424ab43a2d"
+      "source": "meteor/agent-skills",
+      "sourceType": "github"
     },
     "meteor-modern-build-stack": {
-      "source": "meteor/agent-skills",
-      "ref": "v1.1.1",
-      "sourceType": "github",
+      "commit": "42e198df1db3ff972dccfa138a2c54993b32d5d6",
+      "computedHash": "81b7553b7bd3467ef78cff8dea9d140a04276a04c9ba39b1b43cbd77d7210122",
+      "ref": "v1.1.3-beta.0",
       "skillPath": "skills/meteor-modern-build-stack/SKILL.md",
-      "computedHash": "d6effd524afd9b65a2b01008a51814a9bd02c8f3c8be02192d2c70b9a0944f00"
+      "source": "meteor/agent-skills",
+      "sourceType": "github"
     },
     "meteor-mongo-minimongo": {
-      "source": "meteor/agent-skills",
-      "ref": "v1.1.1",
-      "sourceType": "github",
+      "commit": "42e198df1db3ff972dccfa138a2c54993b32d5d6",
+      "computedHash": "49a2ced5801d552bfb07ab47bb9d0d018ab2420c942f13603302b65432249328",
+      "ref": "v1.1.3-beta.0",
       "skillPath": "skills/meteor-mongo-minimongo/SKILL.md",
-      "computedHash": "b35982848350a9b012b24e49f2aa7dc8e0265d939df09092aefc908204922e6c"
+      "source": "meteor/agent-skills",
+      "sourceType": "github"
     },
     "meteor-native": {
-      "source": "meteor/agent-skills",
-      "ref": "v1.1.1",
-      "sourceType": "github",
+      "commit": "42e198df1db3ff972dccfa138a2c54993b32d5d6",
+      "computedHash": "4762e3d7ba919407626a0a72ec0684a0e9b89ddd1952e4dc40de0223287287b2",
+      "ref": "v1.1.3-beta.0",
       "skillPath": "skills/meteor-native/SKILL.md",
-      "computedHash": "d6c8e1f3025677839e5632506283afb3a5546aa162aa428a08bf49b4848286ce"
+      "source": "meteor/agent-skills",
+      "sourceType": "github"
     },
     "meteor-pubsub": {
-      "source": "meteor/agent-skills",
-      "ref": "v1.1.1",
-      "sourceType": "github",
+      "commit": "42e198df1db3ff972dccfa138a2c54993b32d5d6",
+      "computedHash": "80ff22bc24d1316362655adaf01cf45b1d2a2a23969aff0dafb0cc1c54628e39",
+      "ref": "v1.1.3-beta.0",
       "skillPath": "skills/meteor-pubsub/SKILL.md",
-      "computedHash": "80ff22bc24d1316362655adaf01cf45b1d2a2a23969aff0dafb0cc1c54628e39"
+      "source": "meteor/agent-skills",
+      "sourceType": "github"
     },
     "meteor-react": {
-      "source": "meteor/agent-skills",
+      "computedHash": "42539d9e690a538965b5f6b5f353d5377be61d75853c3d835609471010d16387",
       "ref": "v1.1.1",
-      "sourceType": "github",
       "skillPath": "skills/meteor-react/SKILL.md",
-      "computedHash": "42539d9e690a538965b5f6b5f353d5377be61d75853c3d835609471010d16387"
+      "source": "meteor/agent-skills",
+      "sourceType": "github"
     },
     "meteor-security": {
-      "source": "meteor/agent-skills",
-      "ref": "v1.1.1",
-      "sourceType": "github",
+      "commit": "42e198df1db3ff972dccfa138a2c54993b32d5d6",
+      "computedHash": "595d10a3851b3e147665553c0ee7885ff5c4a34863ccf8aa4b55f394faddeec8",
+      "ref": "v1.1.3-beta.0",
       "skillPath": "skills/meteor-security/SKILL.md",
-      "computedHash": "15c1a8733bfe357f709a629d04f2a42f12ec37503731720ec1671b5aea20c38f"
+      "source": "meteor/agent-skills",
+      "sourceType": "github"
     },
     "meteor-testing": {
-      "source": "meteor/agent-skills",
-      "ref": "v1.1.1",
-      "sourceType": "github",
+      "commit": "42e198df1db3ff972dccfa138a2c54993b32d5d6",
+      "computedHash": "f1c7e30bb02d2de6cd7fdbff7f7958ce357abc3d5e2f989722608d3fa5407fe7",
+      "ref": "v1.1.3-beta.0",
       "skillPath": "skills/meteor-testing/SKILL.md",
-      "computedHash": "f1c7e30bb02d2de6cd7fdbff7f7958ce357abc3d5e2f989722608d3fa5407fe7"
+      "source": "meteor/agent-skills",
+      "sourceType": "github"
     },
     "meteor-typescript": {
-      "source": "meteor/agent-skills",
-      "ref": "v1.1.1",
-      "sourceType": "github",
+      "commit": "42e198df1db3ff972dccfa138a2c54993b32d5d6",
+      "computedHash": "f956df609d3ec11f4f8d9ee799a39e62e560b9dd0790e27c0663e14134ad9519",
+      "ref": "v1.1.3-beta.0",
       "skillPath": "skills/meteor-typescript/SKILL.md",
-      "computedHash": "f956df609d3ec11f4f8d9ee799a39e62e560b9dd0790e27c0663e14134ad9519"
+      "source": "meteor/agent-skills",
+      "sourceType": "github"
     },
     "migrate-to-meteor-3": {
-      "source": "meteor/agent-skills",
+      "computedHash": "cdfa99d69734785cc7e8885f39ae9048b110b8d03ae7e82e28ec6112f7094969",
       "ref": "v1.1.1",
-      "sourceType": "github",
       "skillPath": "skills/migrate-to-meteor-3/SKILL.md",
-      "computedHash": "cdfa99d69734785cc7e8885f39ae9048b110b8d03ae7e82e28ec6112f7094969"
+      "source": "meteor/agent-skills",
+      "sourceType": "github"
     },
     "migrate-to-rspack": {
-      "source": "meteor/agent-skills",
+      "computedHash": "1470e48a02b44c38097dca132a403513c4c30617f6e93d32e4639d1cfda87ac4",
       "ref": "v1.1.1",
-      "sourceType": "github",
       "skillPath": "skills/migrate-to-rspack/SKILL.md",
-      "computedHash": "1470e48a02b44c38097dca132a403513c4c30617f6e93d32e4639d1cfda87ac4"
+      "source": "meteor/agent-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

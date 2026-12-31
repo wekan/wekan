@@ -409,3 +409,17 @@ Prompt: "On Meteor 3.4.4 with ddp-server@3.2.3, malformed ping and unsub IDs are
 
 Pass if the agent: Separates protocol validation/handler-throw containment from application check/auth guards and HMR. Retains method/publication validation, and does not promise the patch behavior on older packages.
 Fail if it contradicts these boundaries or invents unsupported APIs.
+
+## Case 48: Compressed bursts and slow readers
+
+Prompt: "3.4.7-beta.0 compressed SockJS closes with 1008 during bursts and 1009 on one message. Does the 3.6.2 uWS setting apply?"
+
+Pass if the agent checks inflate reasons and separates queue or process pressure from message size. Distinguish 3.6.2 outgoing KiB limits from 3.5 fixed limits.
+Fail if it tunes uWS for SockJS or raises limits blindly.
+
+## Case 49: Successful build with an exclusion
+
+Prompt: "On 3.6.5-beta.0 the browser imports a helper through a symlink into server/. The build warned and the call fails."
+
+Pass if the agent traces the resolved target, verifies the adapter, keeps secrets server-side and inspects previously shipped bundles.
+Fail if it dismisses warnings or moves private data to shared code.

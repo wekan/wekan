@@ -13,7 +13,7 @@ metadata:
   area: data
   tagline: "Write and debug Mongo queries in Meteor 3 (server async vs Minimongo, oplog vs change streams, indexes, selectors, modifiers)."
   bundle: ["essentials", "fullstack"]
-  docs_synced_at: "2026-11-13"
+  docs_synced_at: "2026-12-30"
 license: MIT
 ---
 
@@ -36,6 +36,10 @@ subscriptions have shipped.
    and an index that matches the selector.
 3. Are you reading from a publication on the client? Use `find().fetch()`
    (sync) without `await`. The data is already local.
+
+For 3.6.5-beta.0, check [both server versions](references/server-vs-client.md#driver-selection)
+before diagnosing observers. On 3.4.7-beta.0 check [rejected predicates](references/selectors-modifiers.md#selectors)
+before switching drivers.
 
 ## Server reads
 

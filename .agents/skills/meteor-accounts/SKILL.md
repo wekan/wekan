@@ -18,7 +18,7 @@ metadata:
   area: auth
   tagline: "Wire up authentication in Meteor 3 (accounts-password, OAuth providers, 2FA, passwordless, email verification)."
   bundle: ["fullstack"]
-  docs_synced_at: "2026-11-13"
+  docs_synced_at: "2026-12-30"
 license: MIT
 ---
 
@@ -170,8 +170,8 @@ Meteor.loginWithGoogle(
 
 For native Google/Facebook login, see
 [native token validation](references/oauth-services.md#native-google-and-facebook-tokens).
-For production setup on 3.4.4, 3.5.5 and 3.6.1, use server configuration;
-see [client configuration restrictions](references/oauth-services.md#production-service-configuration).
+Use server configuration in production on 3.4.4, 3.5.5 and 3.6.1.
+Check [service restrictions, signup domains and return URLs](references/oauth-services.md).
 
 For `accounts-express` authenticated fetch, check the resolved version and
 [trusted destinations](references/authenticated-fetch.md) before forwarding
@@ -183,9 +183,8 @@ and the OAuth reference for supported fields and key requirements.
 
 ## Email verification and reset
 
-The 3.4.4, 3.5.5 and 3.6.1 security releases add verification-link expiry
-and password-change revocation. Follow [password flows](references/password-flows.md)
-for exact package pairings, configuration and earlier-version behavior.
+Check [password flows](references/password-flows.md) for verification expiry,
+which links a password change revokes, and when a rejected resume ends a session.
 
 Use the client callbacks for `forgotPassword`, `resetPassword` and
 `verifyEmail`; await their server email APIs. The reference also covers

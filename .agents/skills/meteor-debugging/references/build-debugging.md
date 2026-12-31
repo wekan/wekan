@@ -14,6 +14,14 @@ Meteor tool or bundler. Start with:
 3. `meteor run --verbose` for build output hidden by normal formatting.
 4. One profile or build-specific log source selected below.
 
+On 3.4.7-beta.0, 3.5.8-beta.0 or 3.6.5-beta.0, trace Rspack exclusion
+warnings to the first cross-target import, even after a successful build.
+Check the locked adapter against the release notes, move shared code out of
+`client/` or `server/` and exercise the failing call in development and
+production. Check older browser output for leaked private assets or secrets.
+On the two backports, a missing `rspack.config.js` only with
+`NODE_ENV=production` also warrants checking build-time dev dependencies.
+
 ## Blaze compile errors in the browser
 
 During `meteor run`, the development proxy's `Meteor App - Error` page

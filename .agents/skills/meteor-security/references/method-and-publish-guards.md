@@ -81,9 +81,14 @@ explicitly authorized audience.
 meteor add audit-argument-checks
 ```
 
-Crashes the request when a method or publish handler runs without
-`check()` covering every argument. Dev-time signal; safe to leave on in
-production too.
+Validate every argument before use. On 3.4.6, 3.5.7 and 3.6.3, the audit
+waits for async methods and publications, so checks after an await count.
+On earlier patches check before the first await.
+
+On those same patches, an update/remove rule without `fetch` gets the whole
+document again. Earlier mixed lists could leave a deny rule missing fields.
+Specify the required fields on every rule to bound reads and test denied
+writes. Server methods still need their own authorization.
 
 ---
 Source: https://github.com/meteor/meteor/blob/devel/v3-docs/docs/tutorials/security/security.md

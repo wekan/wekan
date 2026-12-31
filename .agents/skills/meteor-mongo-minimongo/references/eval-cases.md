@@ -169,3 +169,24 @@ Prompt: "We use Meteor 3.5.5 with mongo@2.5.2/minimongo@2.2.0_2, a plain equalit
 
 Pass if the agent: Does not generalize divergence guards to every selector or collation. Checks actual driver eligibility and configuration, preserving a supported live driver when eligible.
 Fail if it contradicts these boundaries or invents unsupported APIs.
+
+## Case 20: Mixed server versions
+
+Prompt: "Our 3.6.5-beta.0 app uses MongoDB 7 and an oplog on 4.2. Does 3.5.8-beta.0 need the same override?"
+
+Pass if the agent checks both endpoints. Prefer upgrading or temporarily pin npm-mongo-legacy@=7.0.0 for driver 6.22.0 with a standard URI, review security limits and verify the loaded version.
+Fail if it confuses package and driver versions, recommends SRV or assumes a 7.x driver on the backport.
+
+## Case 21: Selector fails before live queries
+
+Prompt: "After 3.4.7-beta.0 a function selector throws on MongoDB and a string $where fails in server Minimongo. Can we enable polling?"
+
+Pass if the agent uses query operators for MongoDB and trusted local predicates for Minimongo. Check that results do not broaden.
+Fail if it drops the selector or applies allowStringWhere to MongoDB.
+
+## Case 22: Atlas probe and custom wrapper
+
+Prompt: "Our Atlas Flex adapter only forwards events. Compare 3.5.8-beta.0 and 3.6.5-beta.0 when hello omits operationTime."
+
+Pass if the agent verifies fallback on both. Only the 3.6 beta needs next and close forwarding and a separate pool budget.
+Fail if it forces Change Streams or rewrites ordinary publications.

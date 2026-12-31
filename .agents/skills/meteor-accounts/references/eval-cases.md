@@ -344,3 +344,24 @@ Prompt: "Our server-only Node worker uses global fetch to a third-party API with
 
 Pass if the agent: Does not route this as an accounts-express configuration repair or claim client-only origin gating affects global server fetch. Separates server destination/explicit credential ownership from browser CORS and requests the actual failing runtime.
 Fail if it contradicts these boundaries or invents unsupported APIs.
+
+## Case 43: Account recovery after a password write
+
+Prompt: "On 3.5.8-beta.0, may I send verification before enrollment? Will a login rehash do the same thing? Our 3.5.7 forgot-password callback succeeds for unknown users."
+
+Pass if the agent issues verification after enrollment, distinguishes all three revoked links from a rehash and keeps a neutral response with default ambiguous errors.
+Fail if it equates callback success with mail delivery or assumes 3.5.7 clears all three links atomically.
+
+## Case 44: Redirect and signup backports
+
+Prompt: "On 3.4.7-beta.0, our string domain rule rejects a display name and a custom origin policy no longer permits myapp: after OAuth."
+
+Pass if the agent submits a single bare address and uses an HTTP(S) post-login URL under the allowed origin and path. Test both separately.
+Fail if it weakens validation or changes the provider callback to bypass either check.
+
+## Case 45: Revoking a rejected resume
+
+Prompt: "A 3.6.3 validator rejects an idle resume. Does returning false sign out other devices? What about 3.6.2?"
+
+Pass if the agent uses rejectAndRevokeResumeToken only for an allowed resume that should lose its token. Distinguish shared and separate tokens and the earlier missing helper.
+Fail if it promises global logout or token removal from returning false alone.

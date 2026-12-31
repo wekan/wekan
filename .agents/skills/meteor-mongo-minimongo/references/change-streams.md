@@ -9,6 +9,15 @@ classification and the new fence holds during resync. Do not describe all
 recovery as new in 3.6. An independent package update/backport must be checked
 by its resolved version and source.
 
+On 3.5.8-beta.0 and 3.6.5-beta.0 check `hello.operationTime` on Atlas Free
+or Flex. A missing value triggers fallback. A failed probe can retry. Verify
+the active driver and a live update. 3.4.7-beta.0 uses oplog or polling.
+
+Only 3.6.5-beta.0 adds a separate pool. Budget both pools and size the stream
+pool with `packages.mongo.changeStream.maxPoolSize`. Custom wrappers must
+forward `next()` and `close()`. Use another stream for event listeners.
+3.5.8-beta.0 keeps the event API. Ordinary publications need no rewrite.
+
 | Evidence | Action |
 |---|---|
 | MongoDB 6.0.8 or standalone server | Verify fallback to a configured eligible driver. Oplog needs `MONGO_OPLOG_URL`; otherwise retain polling. Do not remove the server eligibility check. |

@@ -14,6 +14,17 @@ Match both integration packages to the Meteor release:
 | 3.5.1 | `1.2.0` | `2.1.0` | Revised client polyfills and app-extension discovery; retains the v2 helper API. |
 | 3.5.2 | `1.3.0` | `2.2.0` | Required-dependency diagnostics, mode isolation, TypeScript config dependency tracking, and full-app/TLA fixes. |
 | 3.6 | `1.4.0` | `3.0.0` | Rspack core/CLI 2.2.7+, dev server 2.2.1+, React Compiler, workspace installs and separate architecture graphs. |
+| 3.4.7-beta.0 | `1.1.2-beta347.0` | `2.0.2-beta.0` on 2.0, `2.2.1-beta.0` on 2.1/2.2 | Keep Rspack 1. Check for caret drift to 2.2.0. |
+| 3.5.8-beta.0 | `1.3.3-beta358.0` | `2.2.1-beta.0` | Keep Rspack 1. |
+| 3.6.5-beta.0 | `1.5.0-beta365.0` | `3.1.0-beta.0` | Keep Rspack 2. |
+
+For these betas, verify with `meteor npm ls @meteorjs/rspack`. If stale,
+pin the matching adapter exactly in dev dependencies. A warning can leave
+an import unusable at runtime. Browser builds exclude app `server/` directories
+and top-level `private/`. Server builds exclude `client/`. Check nested
+imports and symlinks. Move shared logic to `imports/shared/`, read private
+files through server `Assets` and test both builds in development and production.
+Inspect earlier browser bundles and rotate any exposed credentials.
 
 Inspect `.meteor/versions`, `package.json`, and the lockfile. Do not install an
 arbitrary `@meteorjs/rspack` major to obtain one helper; upgrade the Meteor

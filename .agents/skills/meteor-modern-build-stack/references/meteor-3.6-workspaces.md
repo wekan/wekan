@@ -1,14 +1,13 @@
 # Meteor 3.6 dependencies and workspaces
 
 Workspace integration starts with Meteor 3.6. Select the
-[release pairing](rspack-config.md); `tools-core` and `rspack` both resolve
-to 1.4.0. Inspect the manifest and workspace lockfile. Earlier 3.x releases
+[release pairing](rspack-config.md) for the exact patch. Inspect the manifest and workspace lockfile. Earlier 3.x releases
 retain their manually managed workspace setup.
 
 ## Rspack 2 dependency set
 
-Meteor 3.6 pairs Atmosphere `rspack@1.4.0` and `tools-core@1.4.0` with npm
-`@meteorjs/rspack@3.0.0`. Inspect the actual release and resolved packages.
+These are the initial 3.6 minimums. For 3.6.5-beta.0 use the newer adapter
+in the release pairing above.
 
 | Package | Meteor 3.6 minimum | Category |
 |---|---|---|

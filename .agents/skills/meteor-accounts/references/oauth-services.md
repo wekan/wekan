@@ -4,6 +4,16 @@ Each provider ships its own `accounts-<service>` package and a
 `Meteor.loginWith<Service>()` client API. Configure credentials via
 `ServiceConfiguration.configurations.upsertAsync` on the server.
 
+For a rejected post-login redirect, check the app's origin and `ROOT_URL`
+path (3.4.6, 3.5.7, 3.6.3). On 3.4.7-beta.0, 3.5.8-beta.0 and 3.6.5-beta.0
+even a custom origin policy requires an HTTP(S) destination. Test the final
+URL with its query intact. Keep the provider callback separate.
+
+On 3.4.7-beta.0, a string `restrictCreationByEmailDomain` accepts one bare
+address. Remove display names and reject lists. For quoted addresses, use
+a function that parses one mailbox and checks its domain. Validate input
+explicitly on earlier 3.4 patches.
+
 ## Provider packages
 
 | Provider | Atmosphere package | Client API                |

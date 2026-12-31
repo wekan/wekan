@@ -8,7 +8,12 @@ Accounts.forgotPassword({ email }, (err) => {
 });
 ```
 
-The server sends an email containing a single-use token-bearing URL. The
+On 3.4.6, 3.5.7 and 3.6.3, the default `ambiguousErrorMessages: true`
+also reports success for unknown addresses. Show the same confirmation either
+way. Earlier versions or an explicit `false` can return “User not found”.
+Callback success alone never proves delivery.
+
+For a matching account, the email contains a single-use token. The
 URL pattern is controlled by `Accounts.urls.resetPassword`; the message
 template is controlled by `Accounts.emailTemplates.resetPassword.*`.
 
@@ -65,8 +70,12 @@ Links expire after three days. Server `emailVerificationTokenExpirationInDays`
 sets a positive lifetime; positive `emailVerificationTokenExpiration` in
 milliseconds overrides it. Zero/null are not a supported expiry opt-out.
 
-Changing, resetting, enrolling or setting a password revokes outstanding
-links. Request a fresh link; changing expiry cannot restore a revoked token.
+The patches above revoke verification links on password changes. On 3.4.7-beta.0, 3.5.8-beta.0 and
+3.6.5-beta.0, changing or resetting a password, completing enrollment or
+calling `Accounts.setPasswordAsync` clears reset, enrollment and verification
+tokens in the same write. Send any required verification link afterward.
+Login-time rehashing preserves pending links. Test both paths before relying
+on this across package versions.
 
 ```javascript
 Accounts.verifyEmail(token, (err) => {
@@ -91,6 +100,13 @@ Email verification and login are separate outcomes: with 2FA enabled,
 `2fa-enabled` can mean the email was verified but the user was not logged in.
 Continue through the normal 2FA login flow; do not bypass it.
 
+## Rejecting a resume
+
+On 3.4.6, 3.5.7 and 3.6.3, a server `Accounts.validateLoginAttempt` hook
+can `return attempt.rejectAndRevokeResumeToken()` for an allowed resume that
+violates session policy. Only sessions sharing that verified token lose it.
+Returning false alone denies this attempt. Earlier packages lack the helper.
+
 ## Server APIs (async)
 
 - `await Accounts.createUserAsync(options)`
@@ -99,8 +115,10 @@ Continue through the normal 2FA login flow; do not bypass it.
 - `await Accounts.sendEnrollmentEmail(userId, email?)`
 - `await Accounts.sendResetPasswordEmail(userId, email?)`
 
-The email functions keep their historical names but return Promises on the
-server. Await them so delivery or configuration failures propagate.
+Await the email APIs to surface delivery failures. With `email@4.0.0-beta365.0`
+(3.6.5-beta.0), the built-in transport rejects nonempty `encryptionKeys` or
+`shouldSign: true`. Earlier versions could silently send unprotected mail.
+Use `Email.customTransport` and verify decryption or signatures at the recipient.
 
 ---
 Source: https://github.com/meteor/meteor/blob/devel/v3-docs/docs/api/accounts.md

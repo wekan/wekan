@@ -32,6 +32,21 @@ Do not edit `.meteor/release` alone as an upgrade workflow. `meteor update`
 also resolves compatible core package versions and reports constraint
 failures.
 
+For a patch beta, use a test branch and database. Restore `.meteor/release`,
+`.meteor/packages`, `.meteor/versions`, `package.json` and the lockfile together
+on rollback. Check the target's migration steps before starting the app.
+
+On [3.6.5-beta.0](https://github.com/meteor/meteor/releases/tag/release/METEOR%403.6.5-beta.0),
+check both MongoDB endpoints for 4.4+ and run `meteor list --tree`. Update
+dependencies that require `npm-mongo` 6 or `email` 3. The legacy driver
+cannot satisfy an `npm-mongo` constraint. For OpenPGP, verify signing or
+encryption through `Email.customTransport` before migrating to Email 4.
+
+The [3.5.8-beta.0](https://github.com/meteor/meteor/releases/tag/release/METEOR%403.5.8-beta.0)
+and [3.4.7-beta.0](https://github.com/meteor/meteor/releases/tag/release/METEOR%403.4.7-beta.0)
+backports keep the previous driver and mailer. Still test account recovery,
+OAuth return URLs and Rspack exclusions on all three lines.
+
 ## Preserve local data before MongoDB 8
 
 Before selecting Meteor 3.6 for retained local data,
@@ -41,6 +56,11 @@ and recovery, inspect the previous server and FCV, complete required MongoDB
 Do not use `meteor reset --db` to migrate data you intend to keep.
 
 ## Reset project state
+
+Inspect symlinks and Windows junctions before resetting. The 3.4.7-beta.0
+backport refuses links that take local cleanup outside the app. Preserve the
+target and use `METEOR_LOCAL_DIR` for external build state. Do not rely on
+the guard on older 3.4 releases.
 
 For a build, bundler, generated-type, or resolver-cache failure confined to one
 application, suggest a project reset before any global cleanup. Explain the
