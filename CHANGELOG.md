@@ -7,7 +7,7 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-Choose **Jira** once, then select your import method.
+Choose a product once, then select your import method.
 You can paste a Jira Cloud board link and use one sign-in for projects
 and attachments. The new **Hierarchy** view shows epics, tasks and
 subtasks in an expandable tree.

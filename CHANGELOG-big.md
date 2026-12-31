@@ -99,12 +99,22 @@ the full list of tested versions and FerretDB backends.
 
 # Upcoming WeKan ® release
 
-**In short:** Choose **Jira** once, then select your import method.
+**In short:** Choose a product once, then select your import method.
 You can paste a Jira Cloud board link and use one sign-in for projects
 and attachments. The new **Hierarchy** view shows epics, tasks and
 subtasks in an expandable tree.
 
 This release adds the following features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c827ed615ae4b96fc57fba6667a732fd97c52413">Choose file or API import under one product name</a>. Thanks to xet7.</summary>
+
+Select monday.com or another service to see its import methods. Each
+method shows only its own fields. For a saved monday.com API response,
+choose File and select API (.json) as the type. Find Planka and
+KanbanFlow under Kanban and project tools.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/c5dbb307b81bae34afd42d7324df7a222aae8bab">Choose the Jira import method before entering credentials</a>. Thanks to xet7.</summary>
@@ -128,6 +138,14 @@ Existing WeKan boards and Jira imports can use the view immediately.
 </details>
 
 This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9b590a39992ca25937b90e31ca1c8f87d21f375d">Accept Jira XML with whitespace before the declaration</a>. Thanks to xet7.</summary>
+
+Jira XML validation and import now handle a leading byte order mark
+and whitespace the same way.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/4fd03d2d723d6f3387b79cc42721af6e8da8034c">Clear stale JSON warnings during API imports and order Jira columns by workflow category</a>. Thanks to xet7.</summary>
