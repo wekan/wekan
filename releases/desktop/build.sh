@@ -51,10 +51,22 @@ if [[ ${GITHUB_ACTIONS:-} = true ]]; then
       # so MSYS need not rewrite an embedded output path.
       (cd "$work" && 7z e -y inno.zip innoextract.exe && test -s innoextract.exe)
       cpu=i386-win32
-      if [[ "$target" != win32 ]]; then cpu=x86_64-win64; compiler+=(-Px86_64 -Twin64); fi
-      (cd "$work" && ./innoextract.exe -s -I app/bin/i386-win32 -I "app/units/$cpu" fpc.exe)
-      export PATH="$work/app/bin/i386-win32:$PATH"
-      compiler+=(-n "-Fu$(cygpath -am "$work/app/units/$cpu")/*") ;;
+      backend=ppc386.exe
+      if [[ "$target" != win32 ]]; then cpu=x86_64-win64; backend=ppcrossx64.exe; fi
+      # Inno paths are archive names. Do not let MSYS translate them.
+      (cd "$work" && MSYS2_ARG_CONV_EXCL='*' ./innoextract.exe -s -I app/bin/i386-win32 -I "app/units/$cpu" fpc.exe)
+      bin="$work/app/bin/i386-win32"
+      if [[ ! -s "$bin/$backend" || ! -s "$work/app/units/$cpu/rtl/system.ppu" ]]; then
+        # Some Windows extractors silently match no files with directory filters.
+        (cd "$work" && ./innoextract.exe -s fpc.exe)
+      fi
+      test -s "$bin/$backend" && test -s "$work/app/units/$cpu/rtl/system.ppu" || {
+        echo "::error::Missing Free Pascal compiler or target units for $cpu" >&2
+        exit 1
+      }
+      export PATH="$bin:$PATH"
+      compiler=("$bin/$backend" -n "-FD$(cygpath -am "$bin")" "-Fu$(cygpath -am "$work/app/units/$cpu")/*")
+      if [[ "$target" != win32 ]]; then compiler+=(-Twin64); fi ;;
     gtk2)
       if [[ "$(uname)" = Linux ]]; then
         bash ../apt-install.sh --no-install-recommends fp-compiler fp-units-fcl fp-units-gtk2 fp-units-misc fp-units-gfx fp-units-db libgtk2.0-dev
