@@ -99,11 +99,22 @@ the full list of tested versions and FerretDB backends.
 
 # Upcoming WeKan ® release
 
-**In short:** **GitHub imports** can continue after a WeKan update.
+**In short:** **GitHub imports** and **Admin Panel → Problems** checks
+and repairs can continue after a WeKan update.
 WeKan skips completed repositories and fills gaps in the current board.
 If you use a token, you can save it encrypted for the duration of the job.
 
-This release adds the following new feature:
+This release adds the following new features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/369a3fbcd48e65b7b06a0b42b932780c3d6e81f7">Continue Fix all and Check overall status after a restart</a>. Thanks to xet7.</summary>
+
+WeKan keeps finished steps and their results for the downloadable ZIP.
+It retries the interrupted step and rechecks the administrator's access.
+Fix all keeps the original confirmation. Repairs introduced by the update
+wait for a new run.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/24ecc7bb0c56672a128d83b136442e7d1be78a97">Resume GitHub imports after a server restart</a>. Thanks to xet7.</summary>

@@ -7,7 +7,8 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-**GitHub imports** can continue after a WeKan update.
+**GitHub imports** and **Admin Panel → Problems** checks
+and repairs can continue after a WeKan update.
 WeKan skips completed repositories and fills gaps in the current board.
 If you use a token, you can save it encrypted for the duration of the job.
 
