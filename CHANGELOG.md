@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.25 2026-12-31 WeKan ® release
 
 WeKan blocks HTTP requests with distinctive **ARTEX** markers.
 **Admin Panel → Problems → Security Report** shows the source IP and, when
 available, the country flag and location.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.25](CHANGELOG-big.md#v1425-2026-12-31-wekan--release)
 
 # v14.24 2026-12-31 WeKan ® release
 
@@ -58,15 +58,3 @@ for direct connections since WeKan 14.20. Older servers can supply data
 for migration to a newer MongoDB server or to a database through **FerretDB**.
 
 [All changes in v14.21](CHANGELOG-big.md#v1421-2026-12-31-wekan--release)
-
-# v14.20 2026-12-31 WeKan ® release
-
-**Meteor 3.6.5-beta.0** keeps server code out of browser
-bundles and limits memory use when decompressing WebSocket messages.
-Changing a password now revokes outstanding account recovery, enrollment
-and email verification links. **Snap and Sandstorm** installations already
-using FerretDB need no new migration. If you use an external MongoDB server,
-check that both the application and oplog servers run **MongoDB 4.4 or newer**
-before upgrading.
-
-[All changes in v14.20](CHANGELOG-big.md#v1420-2026-12-31-wekan--release)

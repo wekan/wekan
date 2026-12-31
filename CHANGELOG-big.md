@@ -97,7 +97,7 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.25 2026-12-31 WeKan ® release
 
 **In short:** WeKan blocks HTTP requests with distinctive **ARTEX** markers.
 **Admin Panel → Problems → Security Report** shows the source IP and, when
