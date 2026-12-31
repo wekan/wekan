@@ -32,7 +32,10 @@ test('the ordinary engine follows only the run\'s own move to a board that opted
   // One fresh run per rule, per button press and per scheduled card.
   assert.match(helper, /const ruleRun = \{\};\s*const action = await rule\.getAction\(\);/);
   assert.match(read('server/rulesButton.js'), /const ruleRun = \{\};\s*for \(const action of actions\)/);
-  assert.match(read('server/scheduledRules.js'), /for await \(const cardId of cardIds\) \{[\s\S]*?const ruleRun = \{\};/);
+  const scheduled = read('server/scheduledRules.js');
+  assert.match(scheduled, /async function apply\(cardId, next = 0, ruleRun = \{\}\)/);
+  assert.match(scheduled, /for await \(const cardId of cardIds\) \{\s*await apply\(cardId\);/);
+  assert.match(scheduled, /if \(saved\) await apply\(saved.cardId, saved.next, \{ movedTo: saved.movedTo \}\)/);
 });
 
 test('durable Sync follows only a saved move of the same plan, and rechecks it before sending', () => {
