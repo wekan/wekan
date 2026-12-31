@@ -103,7 +103,10 @@ Which databases WeKan supports
 **In short:** **Meteor 3.6.5-beta.0** keeps server code out of browser
 bundles and limits memory use when decompressing WebSocket messages.
 Changing a password now revokes outstanding account recovery, enrollment
-and email verification links.
+and email verification links. **Snap and Sandstorm** installations already
+using FerretDB need no new migration. If you use an external MongoDB server,
+check that both the application and oplog servers run **MongoDB 4.4 or newer**
+before upgrading.
 
 This release updates the following dependencies:
 
@@ -111,11 +114,23 @@ This release updates the following dependencies:
 <summary><a href="https://github.com/wekan/wekan/commit/b5dcc287c2c8d8075ca55985135f092a885148ac">Update Meteor and Rspack for account and browser security fixes</a>. Thanks to the Meteor team and xet7 !</summary>
 
 The [Meteor beta](https://forums.meteor.com/t/security-and-regression-fixes-in-meteor-3-6-5-beta-0-3-5-8-beta-0-and-3-4-7-beta-0/65004)
-uses MongoDB driver 7.10.0. Both the application and oplog connections
-require MongoDB 4.4 or newer. WeKan's local DDP and allow-deny packages
+uses MongoDB driver 7.10.0. WeKan's local DDP and allow-deny packages
 include the upstream fixes. Shared helpers for card copies, swimlane
 labels and board membership now live in the models directory so Rspack
 can include them in the browser.
+
+**Snap** and **Sandstorm** continue to use FerretDB v1 with SQLite by
+default. Older installations still use separate migration tools to read
+the old databases. Snap can migrate bundled MongoDB 3.2 and 7 data.
+Sandstorm first converts Niscu (MongoDB 2.x) data to MongoDB 3.0, then
+imports the MongoDB 3.0 data into FerretDB.
+
+If your Snap uses an external MongoDB server older than 4.4, upgrade that
+server before refreshing WeKan. The bundled migration tools only handle
+local data.
+
+All 52 checks in seven Snap and Sandstorm test suites passed.
+They did not run a full upgrade of an installed Snap or a Sandstorm grain.
 
 </details>
 

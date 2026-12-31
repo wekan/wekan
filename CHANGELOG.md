@@ -10,7 +10,10 @@ make changes there.
 **Meteor 3.6.5-beta.0** keeps server code out of browser
 bundles and limits memory use when decompressing WebSocket messages.
 Changing a password now revokes outstanding account recovery, enrollment
-and email verification links.
+and email verification links. **Snap and Sandstorm** installations already
+using FerretDB need no new migration. If you use an external MongoDB server,
+check that both the application and oplog servers run **MongoDB 4.4 or newer**
+before upgrading.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
