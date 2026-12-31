@@ -4,7 +4,7 @@ import {
   filterCopiedLabelIds,
   resolveRealCardId,
   remapCoverId,
-} from '../cardCopyHelpers';
+} from '../../../models/lib/cardCopyHelpers';
 
 /**
  * Unit tests for the pure helpers behind three card fixes:

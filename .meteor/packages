@@ -6,9 +6,9 @@
 meteor-base@1.5.2
 
 # Build system
-ecmascript@0.19.3
-standard-minifier-js@3.3.1
-rspack@1.4.0
+ecmascript@0.19.4-beta365.0
+standard-minifier-js@3.3.2-beta365.0
+rspack@1.5.0-beta365.0
 # Declared explicitly because server/modernBrowsers.js imports it, to say that
 # Yandex Browser is modern and must not be served the legacy bundle (#6557).
 modern-browsers@0.2.4
@@ -19,10 +19,10 @@ blaze@3.0.2
 aldeed:collection2
 aldeed:schema-index@4.0.0-beta.5
 reywood:publish-composite
-mongo@2.6.3
+mongo@2.7.0-beta365.0
 
 # Account system
-accounts-password@3.3.5
+accounts-password@3.4.0-beta365.0
 accounts-2fa@3.1.1
 accounts-express@1.0.1
 communitypackages:core
@@ -50,7 +50,7 @@ audit-argument-checks@1.0.8
 ostrio:i18n
 reactive-var@1.0.13
 shell-server@0.7.2
-email@3.2.1
+email@4.0.0-beta365.0
 dynamic-import@0.8.2
 wekan-markdown
 quave:synced-cron
@@ -60,9 +60,9 @@ ostrio:files
 meteortesting:mocha@3.0.0
 matb33:collection-hooks
 service-configuration@1.3.6
-minifier-css@2.0.2
+minifier-css@2.1.0-beta365.0
 ejson@1.4.2
-logging@1.3.7
+logging@1.3.8
 wekan-fullcalendar
 wekan-fontawesome
 accounts-google@1.4.2
@@ -72,7 +72,7 @@ accounts-twitter@1.5.3
 accounts-meteor-developer@1.5.2
 accounts-weibo@1.4.2
 accounts-meetup@1.5.2
-accounts-passwordless@3.1.2
+accounts-passwordless@3.2.0-beta365.0
 instrumentation@0.0.1
 
 # Prevent Meteor build/run tools from sending application package statistics.

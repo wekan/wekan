@@ -1,6 +1,6 @@
 /* eslint-env mocha */
 import { expect } from 'chai';
-import { pullMemberById } from '../removeMember';
+import { pullMemberById } from '../../../models/lib/removeMember';
 
 // Issue #5330: removing a board member whose user account has been deleted did
 // nothing. The member entry references the user only by userId, so removal must

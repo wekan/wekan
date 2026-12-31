@@ -1292,7 +1292,7 @@ export async function runStoredSyncRuleCopyCard({ index, completeDelivery = runS
 const { commandId: ruleCopyCardCommandId, prepareRuleCopyCardCommand, recordCopiedAttachments,
   validateRuleCopyCardCommand } = require('/server/lib/syncRuleCopyCardCommand');
 const { buildCopiedSubtaskFields } = require('/models/lib/subtaskCopy');
-const { filterCopiedLabelIds } = require('/server/lib/cardCopyHelpers');
+const { filterCopiedLabelIds } = require('/models/lib/cardCopyHelpers');
 const { scrumPlanningPair } = require('/server/lib/scrumPlanningPair');
 const { buildCopiedComment } = require('/models/lib/copiedComment');
 const { copiedCardScrum } = require('/models/lib/scrumCopy');

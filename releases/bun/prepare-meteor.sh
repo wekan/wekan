@@ -19,6 +19,7 @@ if [ ! -f "$meteor_dir/tools/static-assets/server/esm-loader.mjs" ]; then
     3.6.2) commit=c1e0b2237244a248f85f45b939b543bd98bccdda ;;
     3.6.3) commit=d130dc4f43c1ce922ab0c452226f93d750b6d461 ;;
     3.6.4) commit=e10e3147b37900c0961d9c700ff279e8ded18777 ;;
+    3.6.5-beta.0) commit=6b03f29edf6f2bad30af474ab55f116d922c3216 ;;
     *) echo "Port the Bun patch to Meteor $release before building"; exit 1 ;;
   esac
   [ "$(git -C "$meteor_dir" rev-parse HEAD)" = "$commit" ] || exit 1

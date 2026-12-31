@@ -26,9 +26,9 @@ const { METEOR_SECURITY_KEYS, meteorSecurityEvent } = require('../models/lib/met
 const { CATALOG } = require('../models/lib/securityCategories.js');
 
 const { METEOR_PACKAGE_FORKS: FORKS } = require('./lib/meteorPackageForks.cjs');
-const BASE_RELEASE = 'METEOR@3.6.4';
+const BASE_RELEASE = 'METEOR@3.6.5-beta.0';
 // The wrap number a fork adds to the release's own version of the package.
-const FORK_VERSION = /^\d+\.\d+\.\d+_1$/;
+const FORK_VERSION = /^\d+\.\d+\.\d+(?:-beta365\.0)?_1$/;
 
 let passed = 0;
 let failed = 0;
@@ -79,6 +79,14 @@ test(`the forks are for ${BASE_RELEASE}, and none outlives it`, () => {
   assert.strictEqual(read('.meteor/release').trim(), BASE_RELEASE,
     `.meteor/release moved past ${BASE_RELEASE}: re-check the forks in packages/ (${FORKS.join(', ')}) ` +
     'against the new release - remove each whose fix the release carries, rebase the rest');
+});
+
+test('Docker and the npm lock use the security release and its Rspack plugin', () => {
+  assert.ok(read('Dockerfile').includes(`METEOR_RELEASE=${BASE_RELEASE} `));
+  const plugin = '@meteorjs/rspack';
+  const version = JSON.parse(read('package.json')).devDependencies[plugin];
+  assert.strictEqual(version, '3.1.0-beta.0');
+  assert.strictEqual(JSON.parse(read('package-lock.json')).packages[`node_modules/${plugin}`].version, version);
 });
 
 test('every fork is marked as one, and .meteor/versions resolves to it', () => {

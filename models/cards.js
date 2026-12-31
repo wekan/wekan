@@ -45,7 +45,7 @@ import {
 } from '/models/metadata/dependencies';
 import {
   remapCoverId,
-} from '/server/lib/cardCopyHelpers';
+} from '/models/lib/cardCopyHelpers';
 const {
   cardParentIds, parentFields, withParentAdded, withParentRemoved, childrenSelector,
   onlyChildrenSelector, sharedChildrenSelector, collectAllAncestorIdsSync, wouldCreateParentCycle,

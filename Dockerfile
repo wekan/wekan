@@ -298,7 +298,7 @@ ENV \
     DEBUG=false \
     DDP_TRANSPORT=sockjs \
     NODE_VERSION=v26.15.1 \
-    METEOR_RELEASE=METEOR@3.6.4 \
+    METEOR_RELEASE=METEOR@3.6.5-beta.0 \
     USE_EDGE=false \
     NPM_VERSION=12.2.3 \
     SRC_PATH=./ \

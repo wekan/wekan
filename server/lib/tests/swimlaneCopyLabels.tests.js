@@ -1,6 +1,6 @@
 /* eslint-env mocha */
 import { expect } from 'chai';
-import { remapLabelIds } from '../labelRemap';
+import { remapLabelIds } from '../../../models/lib/labelRemap';
 
 // #5158 "Copy Swimlane does not copy labels".
 // The swimlane copy uses remapLabelIds() to discover which source-board labels

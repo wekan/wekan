@@ -34,7 +34,7 @@ import Rules from '/models/rules';
 import Swimlanes from '/models/swimlanes';
 import Triggers from '/models/triggers';
 import { Counters, incrementCounterAsync } from '/models/counters';
-import { pullMemberById } from '/server/lib/removeMember';
+import { pullMemberById } from '/models/lib/removeMember';
 import getSlug from 'limax';
 import { findWhere, where, groupBy } from '/imports/lib/collectionHelpers';
 import {

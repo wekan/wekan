@@ -8,7 +8,7 @@ import Activities from '/models/activities';
 import Boards from '/models/boards';
 import Cards from '/models/cards';
 import Lists, { normalizeListColor } from '/models/lists';
-import { remapLabelIds } from '/server/lib/labelRemap';
+import { remapLabelIds } from '/models/lib/labelRemap';
 import { createdAtAutoValue, modifiedAtAutoValue } from '/models/lib/schemaTimestamps';
 const { SimpleSchema } = require('/imports/simpleSchema');
 

@@ -43,9 +43,7 @@ index 6ff8db7..b457ddb 100644
    api.addFiles("transports/index.js", "server");
    api.addFiles("stream_server.js", "server");
  
-@@ -87,5 +89,6 @@ Package.onTest(function (api) {
-   api.addFiles("crossbar_tests.js", ["server"]);
-   api.addFiles("raw_websocket_tests.js", "server");
+@@ -90,3 +92,4 @@ Package.onTest(function (api) {
    api.addFiles("transports/uws_tests.js", "server");
 +  api.addFiles("transports/bun_tests.js", "server");
    api.addFiles("transports/sockjs_tests.js", "server");
@@ -1777,9 +1775,7 @@ index 278352c..bc3221d 100644
        testMetadata: self.testMetadata,
        autoRestart: self.autoRestart,
        hmrSecret: self.hmrSecret
-@@ -897,13 +930,16 @@ Object.assign(AppRunner.prototype, {
-     var serverWatcher;
-     var clientWatcher;
+@@ -899,11 +932,14 @@ Object.assign(AppRunner.prototype, {
  
 -    appProcess.proc.onMessage("shell-server", message => {
 -      if (message && message.command === "reload") {
