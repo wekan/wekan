@@ -111,7 +111,7 @@ export const Authentication = {
   },
 
   // Helper function. Will throw an error if the user is not a board admin.
-  async checkBoardAdmin(userId, boardId) {
+  async checkBoardAdmin(userId, boardId, { blockMemberAccounts = true } = {}) {
     Authentication.checkLoggedIn(userId);
     const board = await ReactiveCache.getBoard(boardId);
     Authentication.checkBoardExists(board);
@@ -123,6 +123,7 @@ export const Authentication = {
         require('/server/lib/securityLog').record({
           key: 'authz.manage-board', action: 'blocked',
           source: 'rest:board-admin',
+          ...(!blockMemberAccounts && board.hasMember(userId) ? { blocksAccount: false } : {}),
           detail: 'Board management denied because the caller is not an administrator.',
         });
       } catch (e) { /* logging must never break the guard */ }

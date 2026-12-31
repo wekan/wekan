@@ -5,24 +5,46 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
-test('actual board-admin guard denies normal members and accepts board/site admins', async () => {
+
+function boardAdminGuard({ isAdmin = false, siteAdmin = false, isActive = true } = {}) {
   const text = read('server/authentication.js');
   const at = text.indexOf('  async checkBoardAdmin(');
-  const end = text.indexOf('\n  },', at);
-  const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-  const run = new AsyncFunction('userId', 'boardId', 'Authentication', 'ReactiveCache', 'require', text.slice(text.indexOf('\n', at) + 1, end));
+  const end = text.indexOf('\n  },', at) + 4;
+  const load = new Function('Authentication', 'ReactiveCache', 'require', `return ({${text.slice(at, end)}}).checkBoardAdmin;`);
+  const logs = [];
+  const board = {
+    members: [{ userId: 'u', isActive, isAdmin }],
+    hasMember: id => id === 'u' && isActive,
+  };
+  const checkBoardAdmin = load({
+    checkLoggedIn() {}, checkBoardExists() {},
+    async checkAdminOrCondition(id, allowed) { if (!allowed && !siteAdmin) throw Object.assign(Error('Forbidden'), { statusCode: 403 }); },
+  }, { getBoard: async () => board }, () => ({ record: event => logs.push(event) }));
+  return { checkBoardAdmin, logs };
+}
+
+test('actual board-admin guard denies normal members and accepts board/site admins', async () => {
   for (const [isAdmin, siteAdmin] of [[false, false], [true, false], [false, true]]) {
-    const logs = [];
-    const call = run('u', 'b', {
-      checkLoggedIn() {}, checkBoardExists() {},
-      async checkAdminOrCondition(id, allowed) { if (!allowed && !siteAdmin) throw Object.assign(Error('Forbidden'), { statusCode: 403 }); },
-    }, { getBoard: async () => ({ members: [{ userId: 'u', isActive: true, isAdmin }] }) },
-    () => ({ record: event => logs.push(event) }));
+    const { checkBoardAdmin, logs } = boardAdminGuard({ isAdmin, siteAdmin });
+    const call = checkBoardAdmin('u', 'b');
     if (isAdmin || siteAdmin) await call;
     else await assert.rejects(call, { statusCode: 403 });
     assert.equal(logs.length, isAdmin || siteAdmin ? 0 : 1);
+    if (logs.length) assert.notEqual(logs[0].blocksAccount, false);
   }
 });
+
+test('only active members are exempt from account blocking when a route opts out', async () => {
+  for (const [id, isActive] of [['u', true], ['u', false], ['outsider', true]]) {
+    const { checkBoardAdmin, logs } = boardAdminGuard({ isActive });
+    await assert.rejects(checkBoardAdmin(id, 'b', { blockMemberAccounts: false }), { statusCode: 403 });
+    assert.equal(logs.length, 1);
+    assert.equal(logs[0].key, 'authz.manage-board');
+    assert.equal(logs[0].action, 'blocked');
+    assert.equal(logs[0].blocksAccount === false, id === 'u' && isActive);
+  }
+});
+
 test('negative inventory: REST board management and all rule mutations require admin', () => {
   for (const file of ['server/models/boards.js', 'server/models/rules.js']) {
     assert.doesNotMatch(read(file), /Authentication\.checkBoardWriteAccess\(/, file);
