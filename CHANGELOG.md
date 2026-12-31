@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+**GitHub imports** can continue after a WeKan update.
+WeKan skips completed repositories and fills gaps in the current board.
+If you use a token, you can save it encrypted for the duration of the job.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.23 2026-12-31 WeKan ® release
 
 Edit **Apple Freeform and Confluence Whiteboard PDFs**

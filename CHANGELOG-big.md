@@ -97,6 +97,25 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** **GitHub imports** can continue after a WeKan update.
+WeKan skips completed repositories and fills gaps in the current board.
+If you use a token, you can save it encrypted for the duration of the job.
+
+This release adds the following new feature:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/24ecc7bb0c56672a128d83b136442e7d1be78a97">Resume GitHub imports after a server restart</a>. Thanks to xet7.</summary>
+
+A Snap refresh can interrupt a large import. WeKan remembers the current
+repository, reuses saved issue and comment pages, and skips completed
+stages. To resume automatically with a token, select **Save GitHub Access
+token (Resume import)**. For older jobs or tokens kept only in memory,
+return to Import → GitHub and choose **Resume import**.
+
+</details>
+
 # v14.23 2026-12-31 WeKan ® release
 
 **In short:** Edit **Apple Freeform and Confluence Whiteboard PDFs**
