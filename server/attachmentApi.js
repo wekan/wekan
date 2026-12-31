@@ -1,6 +1,6 @@
+import { validAttachmentIds, attachmentMoveSelector } from '/server/lib/attachmentApiIds';
 import { attachmentSummary } from '/server/lib/attachmentSummary';
 import { Meteor } from 'meteor/meteor';
-import { check } from 'meteor/check';
 import { ReactiveCache } from '/imports/reactiveCache';
 import Attachments from '/models/attachments';
 import { fileStoreStrategyFactory } from '/models/attachments.server';
@@ -42,6 +42,9 @@ Meteor.methods({
     async 'api.attachment.upload'(boardId, swimlaneId, listId, cardId, fileData, fileName, fileType, storageBackend) {
       if (!this.userId) {
         throw new Meteor.Error('not-authorized', 'Must be logged in');
+      }
+      if (!validAttachmentIds([boardId, swimlaneId, listId, cardId], 'attachment-method:upload', this.userId)) {
+        throw new Meteor.Error('invalid-parameters', 'Invalid attachment API identifier');
       }
 
       // Validate parameters
@@ -165,6 +168,9 @@ Meteor.methods({
       if (!this.userId) {
         throw new Meteor.Error('not-authorized', 'Must be logged in');
       }
+      if (!validAttachmentIds([attachmentId], 'attachment-method:download', this.userId)) {
+        throw new Meteor.Error('invalid-parameters', 'Invalid attachment API identifier');
+      }
 
       // Get attachment
       const attachment = await ReactiveCache.getAttachment(attachmentId);
@@ -267,6 +273,9 @@ Meteor.methods({
       if (!this.userId) {
         throw new Meteor.Error('not-authorized', 'Must be logged in');
       }
+      if (!validAttachmentIds([boardId], 'attachment-method:uploadBackground', this.userId)) {
+        throw new Meteor.Error('invalid-parameters', 'Invalid attachment API identifier');
+      }
       if (!boardId || !fileData || !fileName) {
         throw new Meteor.Error('invalid-parameters', 'Missing required parameters');
       }
@@ -352,6 +361,9 @@ Meteor.methods({
     async 'api.board.downloadBackground'(boardId) {
       if (!this.userId) {
         throw new Meteor.Error('not-authorized', 'Must be logged in');
+      }
+      if (!validAttachmentIds([boardId], 'attachment-method:downloadBackground', this.userId)) {
+        throw new Meteor.Error('invalid-parameters', 'Invalid attachment API identifier');
       }
       const board = await ReactiveCache.getBoard(boardId);
       if (!board || !board.hasMember(this.userId)) {
@@ -439,6 +451,9 @@ Meteor.methods({
       if (!this.userId) {
         throw new Meteor.Error('not-authorized', 'Must be logged in');
       }
+      if (!validAttachmentIds([boardId, ...[swimlaneId, listId, cardId].filter(Boolean)], 'attachment-method:list', this.userId)) {
+        throw new Meteor.Error('invalid-parameters', 'Invalid attachment API identifier');
+      }
 
       // Check permissions
       const board = await ReactiveCache.getBoard(boardId);
@@ -482,6 +497,9 @@ Meteor.methods({
     async 'api.attachment.copy'(attachmentId, targetBoardId, targetSwimlaneId, targetListId, targetCardId) {
       if (!this.userId) {
         throw new Meteor.Error('not-authorized', 'Must be logged in');
+      }
+      if (!validAttachmentIds([attachmentId, targetBoardId, targetSwimlaneId, targetListId, targetCardId], 'attachment-method:copy', this.userId)) {
+        throw new Meteor.Error('invalid-parameters', 'Invalid attachment API identifier');
       }
 
       // Get source attachment
@@ -623,6 +641,9 @@ Meteor.methods({
       if (!this.userId) {
         throw new Meteor.Error('not-authorized', 'Must be logged in');
       }
+      if (!validAttachmentIds([attachmentId, targetBoardId, targetSwimlaneId, targetListId, targetCardId], 'attachment-method:move', this.userId)) {
+        throw new Meteor.Error('invalid-parameters', 'Invalid attachment API identifier');
+      }
 
       // Get source attachment
       const sourceAttachment = await ReactiveCache.getAttachment(attachmentId);
@@ -672,7 +693,7 @@ Meteor.methods({
 
       try {
         // Update attachment metadata
-        await Attachments.updateAsync(attachmentId, {
+        const moved = await Attachments.updateAsync(attachmentMoveSelector(sourceAttachment), {
           $set: {
             'meta.boardId': targetBoardId,
             'meta.swimlaneId': targetSwimlaneId,
@@ -682,6 +703,7 @@ Meteor.methods({
             'meta.movedAt': new Date()
           }
         });
+        if (!moved) throw new Meteor.Error('move-conflict', 'Attachment changed during move');
 
         return {
           success: true,
@@ -693,6 +715,7 @@ Meteor.methods({
           message: 'Attachment moved successfully'
         };
       } catch (error) {
+        if (error.error === 'move-conflict') throw error;
         console.error('API attachment move error:', error);
         throw new Meteor.Error('move-error', error.message);
       }
@@ -702,6 +725,9 @@ Meteor.methods({
     async 'api.attachment.delete'(attachmentId) {
       if (!this.userId) {
         throw new Meteor.Error('not-authorized', 'Must be logged in');
+      }
+      if (!validAttachmentIds([attachmentId], 'attachment-method:delete', this.userId)) {
+        throw new Meteor.Error('invalid-parameters', 'Invalid attachment API identifier');
       }
 
       // Get attachment
@@ -745,6 +771,9 @@ Meteor.methods({
     async 'api.attachment.info'(attachmentId) {
       if (!this.userId) {
         throw new Meteor.Error('not-authorized', 'Must be logged in');
+      }
+      if (!validAttachmentIds([attachmentId], 'attachment-method:info', this.userId)) {
+        throw new Meteor.Error('invalid-parameters', 'Invalid attachment API identifier');
       }
 
       // Get attachment

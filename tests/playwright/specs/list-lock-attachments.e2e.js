@@ -34,6 +34,11 @@ test('a list refusing a role write refuses its attachment API writes (ListLockAt
   db.updateOne('lists', { _id: lockedListId }, { $set: { roleExceptions: { normal: { write: false } } } });
   try {
     const before = live(locked);
+    for (const action of ['move', 'copy']) {
+      const bad = { attachmentId: { _id: inOpen }, ...target(open) };
+      expect((await request.post('/api/attachment/' + action, json(user.token, bad))).status()).toBe(400);
+    }
+    await expect.poll(() => db.findOne('eventlog', { bleed: 'AttachmentMoveBleed', source: 'attachment-api:move' })?.action).toBe('blocked');
     // The reporter's two routes, then copy and move onto and off the locked card.
     const up = await request.post(uploadUrl(locked, 'locked.txt'), {
       headers: { ...auth(user2.token), 'Content-Type': 'text/plain' }, data: 'synthetic file 1' });
@@ -48,6 +53,10 @@ test('a list refusing a role write refuses its attachment API writes (ListLockAt
 
     // The DDP twins refuse too.
     await loginWithToken(page, user2.id, user2.token);
+    const invalidMove = await page.evaluate(({ id, dest }) =>
+      Meteor.callAsync('api.attachment.move', { _id: id }, ...Object.values(dest)).then(() => 'ok', e => e.error),
+    { id: inOpen, dest: target(open) });
+    expect(invalidMove).toBe('invalid-parameters');
     const ddp = await page.evaluate(id => Meteor.callAsync('api.attachment.delete', id).then(() => 'ok', e => e.error), inLocked);
     expect(ddp).toBe('not-authorized');
     expect(db.findOne('attachments', { _id: inLocked }).deletedAt).toBeFalsy();
@@ -65,6 +74,9 @@ test('a list refusing a role write refuses its attachment API writes (ListLockAt
     const openId = (await openUp.json()).attachmentId;
     uploaded.push(openId);
     expect((await request.delete(`/api/attachment/delete/${openId}`, { headers: auth(user2.token) })).status()).toBe(200);
+    const moved = await request.post('/api/attachment/move', json(user.token, { attachmentId: inOpen, ...target(locked) }));
+    expect(moved.status()).toBe(200);
+    expect(db.findOne('attachments', { _id: inOpen }).meta.cardId).toBe(locked._id);
     // And the board admin deletes the locked list's file.
     expect((await request.delete(`/api/attachment/delete/${inLocked}`, { headers: auth(user.token) })).status()).toBe(200);
     await expect.poll(() => !!db.findOne('attachments', { _id: inLocked }).deletedAt).toBe(true);

@@ -1,3 +1,4 @@
+import { validAttachmentIds, attachmentMoveSelector } from '/server/lib/attachmentApiIds';
 import { attachmentSummary } from '/server/lib/attachmentSummary';
 import { Meteor } from 'meteor/meteor';
 import { WebApp } from 'meteor/webapp';
@@ -127,6 +128,9 @@ WebApp.handlers.use('/api', function activeAccountsExpressAuth(req, res, next) {
 // and list belong together, the user may write to the board, and the board
 // takes attachments. Returns { board, card } or { status, message }.
 async function checkCardUploadTarget({ boardId, swimlaneId, listId, cardId }, userId) {
+  if (!validAttachmentIds([boardId, swimlaneId, listId, cardId], 'attachment-api:upload', userId)) {
+    return { status: 400, message: 'Invalid attachment destination ID' };
+  }
   const card = await ReactiveCache.getCard(cardId);
   if (!card) return { status: 404, message: 'Card not found' };
   const board = await ReactiveCache.getBoard(boardId);
@@ -873,7 +877,11 @@ WebApp.handlers.use('/api/boards/:boardId/attachments', async (req, res, next) =
 
         try {
           const data = JSON.parse(body);
-          const { attachmentId, targetBoardId, targetSwimlaneId, targetListId, targetCardId } = data;
+          const { attachmentId, targetBoardId, targetSwimlaneId, targetListId, targetCardId } = data ?? {};
+          if (!validAttachmentIds([attachmentId, targetBoardId, targetSwimlaneId, targetListId, targetCardId],
+              'attachment-api:copy', userId, req)) {
+            return sendErrorResponse(res, 400, 'Invalid attachment or destination ID');
+          }
 
           // Get source attachment
           const sourceAttachment = await ReactiveCache.getAttachment(attachmentId);
@@ -1060,7 +1068,11 @@ WebApp.handlers.use('/api/boards/:boardId/attachments', async (req, res, next) =
 
         try {
           const data = JSON.parse(body);
-          const { attachmentId, targetBoardId, targetSwimlaneId, targetListId, targetCardId } = data;
+          const { attachmentId, targetBoardId, targetSwimlaneId, targetListId, targetCardId } = data ?? {};
+          if (!validAttachmentIds([attachmentId, targetBoardId, targetSwimlaneId, targetListId, targetCardId],
+              'attachment-api:move', userId, req)) {
+            return sendErrorResponse(res, 400, 'Invalid attachment or destination ID');
+          }
 
           // Get source attachment
           const sourceAttachment = await ReactiveCache.getAttachment(attachmentId);
@@ -1122,7 +1134,7 @@ WebApp.handlers.use('/api/boards/:boardId/attachments', async (req, res, next) =
           }
 
           // Update attachment metadata
-          await Attachments.updateAsync(attachmentId, {
+          const moved = await Attachments.updateAsync(attachmentMoveSelector(sourceAttachment), {
             $set: {
               'meta.boardId': targetBoardId,
               'meta.swimlaneId': targetSwimlaneId,
@@ -1132,6 +1144,7 @@ WebApp.handlers.use('/api/boards/:boardId/attachments', async (req, res, next) =
               'meta.movedAt': new Date()
             }
           });
+          if (!moved) return sendErrorResponse(res, 409, 'Attachment changed during move');
 
           sendJsonResponse(res, 200, {
             success: true,

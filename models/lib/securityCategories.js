@@ -208,6 +208,7 @@ const CATALOG = {
   // No WeKan client calls those methods, so it is an attempt; it does not block
   // the account, since the answer is refused either way.
   'authz.migration-board': { category: 'authz', bleed: 'AttachmentMigrationBleed', severity: 'medium', cwe: 'CWE-862', blocksAccount: false },
+  'authz.attachment-selector': { category: 'authz', bleed: 'AttachmentMoveBleed', severity: 'high', cwe: 'CWE-863', blocksAccount: false },
   // UploadBleed: an attachment upload through Meteor-Files' own pipeline, which
   // inserts past the allow rules, by somebody not signed in or onto a card or
   // board they cannot write to. models/lib/attachmentUploadAuth.js
