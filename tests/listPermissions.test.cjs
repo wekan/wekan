@@ -219,3 +219,42 @@ test('the canary for a direct write is catalogued (Admin Panel -> Problems)', ()
   assert.equal(canaryFor('list.role-exceptions-direct').known, true);
   assert.match(read('models/lists.js'), /roleExceptions: \{[\s\S]*?blackbox: true/);
 });
+
+test('list edits and reorders check list write permission before changing data', async () => {
+  const src = read('server/models/lists.js');
+  const put = src.slice(src.indexOf("WebApp.handlers.put('/api/boards/:boardId/lists/:listId'"), src.indexOf("WebApp.handlers.delete('/api/boards/:boardId/lists/:listId'"));
+  const guard = put.indexOf("await assertListNotRefused(req.userId, await ReactiveCache.getBoard(paramBoardId), list._id, 'write'");
+  assert.ok(put.indexOf('await Authentication.checkBoardWriteAccess') >= 0);
+  assert.ok(guard > put.indexOf('await Authentication.checkBoardWriteAccess'));
+  assert.ok(guard < put.indexOf('checkRevision('));
+  assert.ok(guard < put.indexOf('writeRevision('));
+
+  const start = src.indexOf('  async updateListSort(');
+  const method = src.slice(start, src.indexOf('\n  },', start) + 4);
+  const target = list({ normal: { write: false } });
+  const doc = board();
+  doc.members.push({ userId: 'limited', isActive: true, isNormalAssignedOnly: true });
+  const writes = [];
+  const { updateListSort } = require('node:vm').runInNewContext('({' + method + '})', {
+    check() {},
+    Meteor: { Error },
+    ReactiveCache: { getBoard: () => doc, getList: () => target },
+    canChangeWholeList: require('../models/lib/listChangeAccess').canChangeWholeList,
+    async assertListsWritable(user, value, ids) {
+      assert.equal(value, doc);
+      assert.deepEqual([...ids], [target._id]);
+      if (exceptionFor(value, target, user, 'write') === false) throw new Error('refused');
+    },
+    Lists: { updateAsync: id => writes.push(id) },
+    UserPositionHistory: { trackChange() {} },
+    ChangeHistory: { record() {} },
+  });
+  const reorder = userId => updateListSort.call({ userId }, target._id, doc._id, { sort: 2 });
+  await assert.rejects(reorder('limited'), /permission-denied/);
+  await assert.rejects(reorder('normal'), /refused/);
+  assert.deepEqual(writes, []);
+  await reorder('admin');
+  target.roleExceptions = {};
+  await reorder('normal');
+  assert.deepEqual(writes, ['l', 'l']);
+});

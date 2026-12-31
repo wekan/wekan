@@ -628,11 +628,8 @@ Meteor.methods({
       throw new Meteor.Error('board-not-found', 'Board not found');
     }
 
-    // Reordering / re-assigning lists is a write operation, so require board
-    // write access. (The previous guard referenced an unimported
-    // `allowIsBoardMember`, so `typeof ... === 'function'` was always false and
-    // the check never ran — any caller could mutate any board's lists by ID.)
-    if (!hasBoardWriteAccess(this.userId, board)) {
+    // A reorder or swimlane move affects the entire list.
+    if (!canChangeWholeList(this.userId, board)) {
       throw new Meteor.Error('permission-denied', 'User does not have permission to modify this board');
     }
 
@@ -643,6 +640,8 @@ Meteor.methods({
     if (list.boardId !== boardId) {
       throw new Meteor.Error('permission-denied', 'List does not belong to this board');
     }
+
+    await assertListsWritable(this.userId, board, [listId]);
 
     const validUpdateFields = ['sort', 'swimlaneId', 'updatedAt', 'modifiedAt'];
     Object.keys(updateData).forEach(field => {
@@ -976,6 +975,7 @@ WebApp.handlers.put('/api/boards/:boardId/lists/:listId', async function(req, re
       sendJsonResult(res, { code: 404, data: { error: 'List not found' } });
       return;
     }
+    await assertListNotRefused(req.userId, await ReactiveCache.getBoard(paramBoardId), list._id, 'write', 'rest:list-update');
     if (!checkRevision(req, res, list)) return;
 
     // #5396: edit a list's title/color (and starred/wipLimit) via the REST API,

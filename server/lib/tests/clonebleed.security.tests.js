@@ -150,22 +150,10 @@ describe('CloneBleed authorization', function() {
 
   describe('updateListSort (server/models/lists.js)', function() {
     const handler = () => Meteor.server.method_handlers['updateListSort'];
-    // updateListSort gates on hasBoardWriteAccess, which (when the optional
-    // allowIsBoardMemberWithWriteAccess helper is not present) calls board
-    // predicate methods — so the mock must expose them, not just a members array.
-    const writeMember = (userId) => {
-      const members = [{ userId, isActive: true, isNoComments: false, isCommentOnly: false, isWorker: false, isReadOnly: false, isReadAssignedOnly: false }];
-      const flag = (id, key) => { const m = members.find(x => x.userId === id); return !!(m && m[key]); };
-      return {
-        members,
-        hasMember: id => members.some(m => m.userId === id && m.isActive),
-        hasNoComments: id => flag(id, 'isNoComments'),
-        hasCommentOnly: id => flag(id, 'isCommentOnly'),
-        hasWorker: id => flag(id, 'isWorker'),
-        hasReadOnly: id => flag(id, 'isReadOnly'),
-        hasReadAssignedOnly: id => flag(id, 'isReadAssignedOnly'),
-      };
-    };
+    const writeMember = userId => ({
+      _id: 'board-1',
+      members: [{ userId, isActive: true }],
+    });
 
     it('denies anonymous callers', async function() {
       let thrown;
