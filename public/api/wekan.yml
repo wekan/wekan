@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v14.21
+  version: v14.22
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -4324,6 +4324,11 @@ paths:
           type: string
           format: json
           required: true
+        - name: workspaceName
+          in: formData
+          description: the workspaceName value
+          type: string
+          required: true
         - name: membersMapping
           in: formData
           description: |
@@ -6528,6 +6533,7 @@ definitions:
       type:
         type: string
         enum:
+          - github
           - jira
           - openproject
           - taiga
@@ -7811,6 +7817,12 @@ definitions:
       assignedBy:
         description: |
            display name entered manually or copied from the selected user
+        type: string
+        x-nullable: true
+      githubImportKey:
+        type: string
+        x-nullable: true
+      githubWikiCommit:
         type: string
         x-nullable: true
       syncSourceKey:
@@ -10213,6 +10225,9 @@ definitions:
     properties:
       title:
         type: string
+      githubImportKey:
+        type: string
+        x-nullable: true
       triggerId:
         type: string
       actionId:
