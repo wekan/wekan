@@ -9,7 +9,7 @@
 //
 // This holds the shape tree-wide: every server Meteor method or REST route
 // whose name says it imports must ask assertImportEnabled() - directly, or
-// by handing the request to the importBoard method, which asks it - or be
+// through importBoard, or through bookmark authorization - or be
 // listed below with the reason it is not an import of board data.
 // Run: node tests/importDisabledEverywhere.test.cjs
 
@@ -104,7 +104,18 @@ test('every import method and route asks assertImportEnabled, or says why it is 
       const name = m[1];
       seen.add(name);
       if (NOT_AN_IMPORT[name]) continue;
-      if (!asks(blockAt(src, src.indexOf(')', m.index)))) missing.push(`${rel} ${name}`);
+      // A private BookmarkStore helper chooses the first batch's folder.
+      // Only the Meteor method below accepts an import request.
+      if (rel === 'server/lib/bookmarkStore.js' && name === 'importRoot') continue;
+      const body = blockAt(src, src.indexOf(')', m.index));
+      if (rel === 'server/bookmarks.js' && name === 'importBookmarks') {
+        const authorize = blockAt(src, src.indexOf('async function authorize('));
+        assert.match(authorize, /disableAllImport: 1/);
+        assert.match(authorize, /action === 'import' && settings\.disableAllImport/);
+        assert.match(body, /await authorize\(this\.userId, 'import'\);[\s\S]*return append\(/);
+        continue;
+      }
+      if (!asks(body)) missing.push(`${rel} ${name}`);
     }
     for (const m of src.matchAll(/WebApp\.handlers\.(?:post|put)\(\s*'([^']*import[^']*|[^']*\/ics)'/gi)) {
       seen.add(m[1]);

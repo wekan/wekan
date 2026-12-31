@@ -57,8 +57,11 @@ test('server checks the switch and writes only the signed-in profile', async () 
   await assert.rejects(user.addFavoriteUrl('Home', 'file:///local'), /invalid-url/);
   await assert.rejects(user.bookmarkWindow(0, 101, []), /invalid-window/);
   await assert.rejects(user.importBookmarks(Array(65).fill(website)), /invalid-bookmarks/);
-  settings.disableAllImport = settings.disableAllExport = true;
+  settings.disableAllImport = true;
   await assert.rejects(user.importBookmarks([website]), /not-authorized/);
+  await assert.rejects(user.importBookmarks([website], 'existing-folder'), /not-authorized/);
+  settings.disableAllImport = false;
+  settings.disableAllExport = true;
   await assert.rejects(user.exportBookmarks(), /not-authorized/);
   assert.match(src, /await authorize\(owner._id, 'export'\)/);
   assert.match(src, /await pipeline\(writeBookmarks/);
