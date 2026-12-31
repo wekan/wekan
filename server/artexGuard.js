@@ -1,6 +1,6 @@
 import { WebApp } from 'meteor/webapp';
 
-// https://stopartex.com/ttps and https://stopartex.com/iocs
+// See the StopARTEX techniques and indicators linked in the Security Report guide.
 // Require an identifiable agent token or a compound probe name. A pause,
 // "nonexistent", an i-number or a board slug called "artex" alone is ordinary.
 const agent = /(?:^|[^a-z0-9])art(?:ex|x)(?:verify|recon|fleet)?(?=$|[^a-z0-9])/i;
