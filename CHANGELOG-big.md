@@ -99,11 +99,23 @@ the full list of tested versions and FerretDB backends.
 
 # Upcoming WeKan ® release
 
-**In short:** You can now paste a **Jira Cloud** board or issue link into
-the import form and list the projects available to your account. The new
-**Hierarchy** view shows epics, tasks and subtasks in an expandable tree.
+**In short:** Choose **Jira** once, then select your import method.
+You can paste a Jira Cloud board link and use one sign-in for projects
+and attachments. The new **Hierarchy** view shows epics, tasks and
+subtasks in an expandable tree.
 
-This release adds the following feature:
+This release adds the following features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c5dbb307b81bae34afd42d7324df7a222aae8bab">Choose the Jira import method before entering credentials</a>. Thanks to xet7.</summary>
+
+Under Atlassian → Jira, choose File, Jira Cloud API or Jira Data Center
+12.0.0 API. Site administrators can also select Jira Data Center 12.0.0
+PostgreSQL. Each method shows its own fields. API imports reuse the same
+sign-in for attachments. Separate attachment credentials appear only for
+file imports.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/15f567a4175e6f3b1b44bbafaedf7ffddffc0005">Explore parent cards and subtasks in the Hierarchy board view</a>. Thanks to xet7.</summary>
