@@ -49,6 +49,16 @@ function jiraScrumListCategories(issues, portable = false, listCategories) {
   return result;
 }
 
+// Search results arrive in issue order. Keep the order within each
+// category and preserve explicit list positions in WeKan round trips.
+function jiraListOrder(names, listCategories, portable) {
+  const order = [...names];
+  if (portable) return order;
+  const rank = new Map([['todo', 0], ['doing', 1], ['done', 2]]);
+  const position = name => rank.get(listCategories.get(name)) ?? 3;
+  return order.sort((a, b) => position(a) - position(b));
+}
+
 // A release as the Jira fix version the importer reads back
 // (models/lib/jiraScrumPlanning.js): its Jira id when it came from Jira, its
 // WeKan id otherwise; released or not; its planned end as the release date.
@@ -90,4 +100,4 @@ function jiraScrumMetadataExport(card, list, wanted = null, releases = null) {
   };
 }
 
-module.exports = { jiraImportListName, validJiraStatusCategory, jiraScrumMetadata, jiraScrumListCategories, jiraScrumMetadataExport, jiraFixVersion };
+module.exports = { jiraListOrder, jiraImportListName, validJiraStatusCategory, jiraScrumMetadata, jiraScrumListCategories, jiraScrumMetadataExport, jiraFixVersion };

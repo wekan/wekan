@@ -12,7 +12,7 @@ import Boards from './boards';
 import Cards from '/models/cards';
 import CustomFields from '/models/customFields';
 const { jiraTimeTracking, JIRA_ESTIMATE_FIELDS } = require('./lib/jiraTimeTracking');
-const { jiraImportListName, jiraScrumMetadata, jiraScrumListCategories } = require('./lib/jiraScrumMetadata');
+const { jiraListOrder, jiraImportListName, jiraScrumMetadata, jiraScrumListCategories } = require('./lib/jiraScrumMetadata');
 const { validateJiraEstimateMapping, jiraEstimateValue } = require('./lib/jiraEstimateMapping');
 const { jiraProjectComponents, mapJiraComponentPeople } = require('./lib/jiraProjectComponents');
 const { jiraScrumPlanning } = require('./lib/jiraScrumPlanning');
@@ -272,7 +272,7 @@ export class JiraCreator {
       ? statusIdsByList(this._issues(data).map(issue =>
         [jiraImportListName(issue, false), issue.fields?.status?.id]))
       : new Map();
-    for (const statusName of statusNames) {
+    for (const statusName of jiraListOrder(statusNames, categories, portable)) {
       const listId = await Lists.direct.insertAsync({
         archived: archived.has(statusName),
         boardId,

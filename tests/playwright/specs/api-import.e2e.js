@@ -769,10 +769,18 @@ test('API batch selection reports each project and keeps failed projects availab
     const remember = page.locator('.js-api-import-remember-sync');
     if (['notionapi', 'planka', 'kanboard'].includes(service)) await expect(remember).toHaveCount(0);
     else await expect(remember).not.toBeChecked();
-    if (service === 'jira') await remember.check();
+    if (service === 'jira') {
+      await remember.check();
+      await secret.press('Enter');
+      await expect(page.locator('.import-page > .warning')).toHaveCount(0);
+      await page.locator('.js-import-json').fill('{');
+      await page.locator('.js-import-json').locator('xpath=ancestor::form').locator('[type=submit]').click();
+      await expect(page.locator('.import-page > .warning')).toBeVisible();
+    }
     await page.locator('.js-api-import-projects').click();
     const results = page.locator('.js-import-many-results');
     await expect(results.locator('.is-imported')).toContainText('First project');
+    await expect(page.locator('.import-page > .warning')).toHaveCount(0);
     await expect(results.locator('.is-failed')).toContainText('Second project');
     if (service === 'notionapi') await expect(results.locator('.is-failed')).toContainText('Try again');
     const remaining = service === 'planka' ? '.planka-board-picker label' : '.js-api-import-item option';

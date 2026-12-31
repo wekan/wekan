@@ -76,6 +76,10 @@ template(name="import")
       +Template.dynamic(template=currentTemplate)
 
 template(name="importTextarea")
+  //- API batches import directly. Enter in a credential field must never
+    submit the separate file or pasted text form.
+  if apiImport
+    +apiImportFetch(service=apiImport)
   form
     p: label(for='import-textarea') {{instruction}} {{_ 'import-board-instruction-about-errors'}}
     //- One file chooser and one text box for every source
@@ -87,11 +91,6 @@ template(name="importTextarea")
         if isTrelloImport
           span.quiet.import-file-hint {{_ 'import-trello-json-file-hint'}}
         input.js-import-file(id='import-file' type="file" accept="{{importAccept}}")
-    //- Fetch it from the service's API with the member's credentials
-      (models/lib/apiImportServices.js, server/apiImport.js): the fetched
-      JSON fills the text box, and the import goes on from there.
-    if apiImport
-      +apiImportFetch(service=apiImport)
     if importPaste
       textarea.js-import-json(id='import-textarea' placeholder="{{_ importPlaceHolder}}" autofocus)
         | {{jsonText}}

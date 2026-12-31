@@ -307,6 +307,7 @@ Template.import.onCreated(function () {
     evt.preventDefault();
     // Who the file's people become (models/lib/importMembersMode.js): the
     // page's choice, or placeholders when the import skips the people step.
+    this.manyResults.set(null);
     this.workspaceName = chosenWorkspace();
     this.membersMode = chosenMembersMode(skipMapping);
     this.trelloZipUploadId = null;
@@ -1592,6 +1593,7 @@ Template.apiImportFetch.events({
     for (const input of tpl.findAll('.js-planka-board')) input.checked = true;
   },
   async 'click .js-api-import-projects'(event, tpl) {
+    event.preventDefault();
     const selected = selectedApiProjects(tpl);
     if (!selected.length || tpl.busy.get()) return;
     const parent = findParentTemplateInstance(tpl, 'import');
@@ -1600,6 +1602,7 @@ Template.apiImportFetch.events({
     const credentials = apiImportCredentials(tpl);
     tpl.busy.set(true);
     tpl.message.set('');
+    parent.setError('');
     parent.manyResults.set(null);
     parent.manyProgress.set(TAPi18n.__('import-many-boards'));
     tpl.$('.js-api-import-field[type="password"]').val('');
@@ -1645,6 +1648,7 @@ Template.apiImportFetch.events({
       }
       return;
     }
+    findParentTemplateInstance(tpl, 'import')?.setError('');
     const parent = findParentTemplateInstance(tpl, 'importTextarea');
     const rememberSyncCredential = !!tpl.find('.js-api-import-remember-sync')?.checked;
     if (parent) parent.fetchedAttachmentAuth = null;

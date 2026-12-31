@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { jiraScrumMetadata, jiraScrumListCategories, jiraScrumMetadataExport } = require('../models/lib/jiraScrumMetadata');
+const { jiraListOrder, jiraScrumMetadata, jiraScrumListCategories, jiraScrumMetadataExport } = require('../models/lib/jiraScrumMetadata');
 
 test('Jira issue types and stable category keys map to existing Scrum metadata', () => {
   for (const [key, category] of [['new','todo'], ['indeterminate','doing'], ['done','done']]) {
@@ -46,4 +46,15 @@ test('Scrum import selection prunes Jira fields before validation without removi
   const excluded = input();
   pruneImportDocument(excluded, ['dates']);
   assert.deepEqual(excluded.issues[0].fields, { status: { name: 'Done' } });
+});
+
+test('Jira columns follow workflow categories while portable boards retain list order', () => {
+  const names = ['To Do', 'Done', 'In Progress', 'Review', 'Other'];
+  const categories = jiraScrumListCategories(names.map((name, i) => ({
+    fields: { status: { name, statusCategory: { key: ['new', 'done', 'indeterminate', 'indeterminate'][i] } } },
+  })));
+  assert.deepEqual(jiraListOrder(new Set(names), categories, false),
+    ['To Do', 'In Progress', 'Review', 'Done', 'Other']);
+  assert.deepEqual(jiraListOrder(new Set(names), categories, true), names);
+  assert.deepEqual(jiraListOrder(new Set(names), new Map(), false), names);
 });
