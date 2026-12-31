@@ -114,10 +114,17 @@ test('reimport uses the original GitHub run, matches full issue paths and preser
   const code = read('server/lib/apiBoardReimport.js').replace(/^import .*;$/gm, '').replace(/^export /gm, '');
   const rows = entries => ({ find: () => ({ fetchAsync: async () => entries }) });
   const updates = [];
+  const escapeModule = require('escape-string-regexp');
+  let title;
   const { importApiBoard, loadApiBoard, fillImportedCard, missingImportedComments } = Function(
-    'require', 'Boards', 'ImportRuns', 'Meteor', 'ReactiveCache', 'Cards', 'CardComments',
+    'escapeForRegex', 'require', 'Boards', 'ImportRuns', 'Meteor', 'ReactiveCache', 'Cards', 'CardComments',
     code + '\nreturn { importApiBoard, loadApiBoard, fillImportedCard, missingImportedComments };')(
-    () => identity, { ...rows([board]), direct: { updateAsync: (_, op) => Object.assign(board, op.$set) } },
+    escapeModule.default || escapeModule, () => identity, {
+      find(selector) {
+        title = selector.$or[1].title;
+        return rows([board]).find();
+      },
+      direct: { updateAsync: (_, op) => Object.assign(board, op.$set) } },
     { findOneAsync: async selector => selector.userId === 'me' && selector.source === 'github' },
     { users: rows([]), Error },
     { getLists: () => [], getSwimlanes: () => [], getCustomFields: () => [], getCards: () => cards },
@@ -126,6 +133,14 @@ test('reimport uses the original GitHub run, matches full issue paths and preser
   assert.equal(await importApiBoard(creator, 'me', {}, () => 'duplicate'), 'b');
   assert.equal(board.importSyncSource.projectKey, 'wekan/wami');
   assert.equal(await importApiBoard({ importSyncSource: source }, 'other', {}, () => 'separate'), 'separate');
+  const literal = { ...source, projectKey: 'org/repo.v2' };
+  await importApiBoard({ importSyncSource: literal }, 'other', {}, () => 'separate');
+  assert.ok(title.test('Org/Repo.v2'));
+  assert.ok(!title.test('org/repo-v2'));
+  literal.projectKey = String.raw`org/repo\(old)+`;
+  await importApiBoard({ importSyncSource: literal }, 'other', {}, () => 'separate');
+  assert.ok(title.test(literal.projectKey));
+  assert.ok(!title.test('org/repo(old)+'));
   await loadApiBoard(creator, {});
   assert.deepEqual([...creator.importedCards.keys()], ['12', '13']);
   assert.equal(creator.importedCards.get('13')._id, 'new');

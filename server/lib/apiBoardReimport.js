@@ -1,5 +1,6 @@
 // Reuse only a completed import by this user, while they still administer it.
 // A matching title or a list set up for Sync is not proof of an import.
+import escapeForRegex from 'escape-string-regexp';
 import Boards from '/models/boards';
 import Cards from '/models/cards';
 import CardComments from '/models/cardComments';
@@ -25,7 +26,7 @@ export async function importApiBoard(creator, userId, data, create) {
     const github = source.type === 'github';
     const selector = github ? { $or: [match, {
       importSyncSource: { $exists: false },
-      title: new RegExp('^' + source.projectKey.replace(/\./g, '\\.') + '$', 'i'),
+      title: new RegExp('^' + escapeForRegex(source.projectKey) + '$', 'i'),
       defaultPrivateBoardView: 'board-view-version-control',
       defaultPublicBoardView: 'board-view-version-control',
     }] } : match;
