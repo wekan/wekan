@@ -113,6 +113,17 @@ as `/jira` for self-hosted Jira Data Center.
 
 </details>
 
+This release updates the server build:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5cce41c3ff26ac96024afdf35046bad052c47eae">Reduce optional database driver warnings in Rspack</a>. Thanks to xet7.</summary>
+
+The server build skips missing-module warnings when the MongoDB or PostgreSQL
+driver checks for a package it declares optional. The drivers still load
+installed packages and use their usual fallbacks.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v14.22 2026-12-31 WeKan ® release
