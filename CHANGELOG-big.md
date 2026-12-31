@@ -97,6 +97,34 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Choose a **workspace** for a batch of boards. Import selected
+**GitHub repositories** together and run the import again to add missing
+items while keeping local edits.
+
+This release adds the following new features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7211aa91b9a9c881ed63fd6b8da704df79396a66">Choose repositories and a workspace for bulk imports</a>. Thanks to xet7.</summary>
+
+Enter `wekan/wekan,wekan/wami` to import two repositories or `wekan` for the
+whole organization. By default, GitHub boards go into a personal workspace
+named for their owner. Enter a workspace name to group the whole batch there.
+WeKan creates the workspace if needed. The same choice works for file batches,
+API projects, Trello imports, split projects and multi-sheet workbooks.
+The `api.py importboardsfrom` command accepts `--workspace NAME`.
+
+A repeat GitHub import looks for a board you imported and still administer.
+It adds missing issues, comments, files, releases, workflow rules and wiki
+pages. Wiki imports now read the response headers correctly. If GitHub
+limits requests, the job pauses before creating the next board. Resume after
+the displayed reset time or supply a GitHub token with available quota.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v14.21 2026-12-31 WeKan ® release
 
 **In short:** **Version Control** history now shows custom field names

@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Choose a **workspace** for a batch of boards. Import selected
+**GitHub repositories** together and run the import again to add missing
+items while keeping local edits.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.21 2026-12-31 WeKan ® release
 
 **Version Control** history now shows custom field names
