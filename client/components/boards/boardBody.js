@@ -863,6 +863,9 @@ Template.boardSurface.helpers({
     return Utils.boardContentView() === 'board-view-gantt-dhtmlx';
   },
 
+  isViewHierarchy() {
+    return Utils.boardContentView() === 'board-view-hierarchy';
+  },
   isViewTable() {
     return Utils.boardContentView() === 'board-view-table';
   },

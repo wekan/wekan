@@ -293,6 +293,7 @@
   "board-view-gantt-frappe": "Frappe Gantt",
   "board-view-gantt-dhtmlx": "DHTMLX Gantt",
   "board-view-lists": "リスト",
+  "board-view-hierarchy": "階層",
   "board-view-table": "テーブル",
   "board-view-stats": "統計",
   "board-view-time": "時間",

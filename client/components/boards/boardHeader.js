@@ -350,6 +350,10 @@ Template.boardChangeViewPopup.events({
     Utils.setBoardView('board-view-gantt-dhtmlx');
     Popup.back();
   },
+  'click .js-open-hierarchy-view'() {
+    Utils.setBoardView('board-view-hierarchy');
+    Popup.back();
+  },
   'click .js-open-table-view'() {
     Utils.setBoardView('board-view-table');
     Popup.back();
@@ -984,6 +988,7 @@ Template.boardViewMenu.helpers({
       'board-view-gantt': 'gantt',
       'board-view-gantt-frappe': 'board-view-gantt-frappe',
       'board-view-gantt-dhtmlx': 'board-view-gantt-dhtmlx',
+      'board-view-hierarchy': 'board-view-hierarchy',
       'board-view-table': 'board-view-table',
       'board-view-overview': 'board-view-group-overview',
       'board-view-stats': 'board-view-stats',

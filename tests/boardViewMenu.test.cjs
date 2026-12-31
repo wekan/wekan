@@ -34,6 +34,7 @@ const en = JSON.parse(read('imports/i18n/data/en.i18n.json'));
 const VIEWS = [
   { view: 'board-view-swimlanes', jsClass: 'js-open-swimlanes-view', icon: 'fa-th-large' },
   { view: 'board-view-lists', jsClass: 'js-open-lists-view', icon: 'fa-trello' },
+  { view: 'board-view-hierarchy', jsClass: 'js-open-hierarchy-view', icon: 'fa-sitemap', template: 'hierarchyView', helper: 'isViewHierarchy' },
   { view: 'board-view-table', jsClass: 'js-open-table-view', icon: 'fa-table' },
   { view: 'board-view-cal', jsClass: 'js-open-cal-view', icon: 'fa-calendar' },
   { view: 'board-view-calendar-mode', jsClass: 'js-open-calendar-mode-view', icon: 'fa-calendar-check-o', template: 'calendarModeView', helper: 'isViewCalendarMode' },

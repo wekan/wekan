@@ -22,6 +22,7 @@
 const BOARD_VIEWS = [
   { view: 'board-view-swimlanes', labelKey: 'swimlanes', icon: 'fa-th-large', group: 'board' },
   { view: 'board-view-lists', labelKey: 'board-view-lists', icon: 'fa-trello', group: 'board' },
+  { view: 'board-view-hierarchy', labelKey: 'board-view-hierarchy', icon: 'fa-sitemap', group: 'board' },
   { view: 'board-view-table', labelKey: 'board-view-table', icon: 'fa-table', group: 'board' },
   { view: 'board-view-cal', labelKey: 'board-view-cal', icon: 'fa-calendar', group: 'calendar' },
   // #3194: Trello's calendar - a card on its due day, with its labels.
@@ -125,6 +126,7 @@ const VIEW_KEYS = BOARD_VIEWS.map(v => v.view);
 const DEFAULT_BOARD_VIEW_ORDER = [
   'board-view-swimlanes',
   'board-view-lists',
+  'board-view-hierarchy',
   'board-view-table',
   'board-view-cal',
   'board-view-calendar-mode',
@@ -185,7 +187,7 @@ const DEFAULT_BOARD_VIEW_ORDER = [
 // Views added to the default order after a board could save an order of its
 // own (Board Settings / Board View). A saved order that lacks only these is
 // the default order of its time, not a custom one (normalizeBoardViewOrder).
-const VIEWS_ADDED_LATER = ['board-view-calendar-mode', 'board-view-email', 'board-view-chat', 'board-view-version-control',
+const VIEWS_ADDED_LATER = ['board-view-hierarchy', 'board-view-calendar-mode', 'board-view-email', 'board-view-chat', 'board-view-version-control',
   'board-view-overview',
   'board-view-column-sets',
   'board-view-created-resolved',

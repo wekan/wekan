@@ -293,6 +293,7 @@
   "board-view-gantt-frappe": "Frappe Gantt",
   "board-view-gantt-dhtmlx": "DHTMLX Gantt",
   "board-view-lists": "Mga Lista",
+  "board-view-hierarchy": "Ginikanan nga card → Mga Subtask",
   "board-view-table": "Lamesa",
   "board-view-stats": "Estadistika",
   "board-view-time": "Oras",

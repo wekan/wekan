@@ -99,10 +99,10 @@ test('saving stores a decision for every feature and records the catalog', () =>
 });
 
 test('the board view menu, rows, moves and fallback skip what the instance disabled', () => {
-  const allow = view => view !== 'board-view-table' && view !== 'board-view-cal';
+  const allow = view => !['board-view-hierarchy', 'board-view-table', 'board-view-cal'].includes(view);
   const board = { permission: 'private' };
   const menu = views.boardViewMenuEntries(board, 'board-view-swimlanes', allow).map(entry => entry.view);
-  assert.ok(!menu.includes('board-view-table') && !menu.includes('board-view-cal'));
+  assert.ok(menu.every(allow));
   assert.ok(menu.includes('board-view-lists'));
   // A user left on a disabled view is moved to the board default...
   assert.equal(views.resolveBoardView(board, 'board-view-table', allow), 'board-view-swimlanes');
@@ -111,7 +111,7 @@ test('the board view menu, rows, moves and fallback skip what the instance disab
     'board-view-swimlanes');
   // Without a filter nothing changes (negative).
   assert.equal(views.resolveBoardView(board, 'board-view-table'), 'board-view-table');
-  // Moving Lists down passes the hidden Table and lands after the next visible row.
+  // Moving Lists down passes the hidden Hierarchy, Table and Calendar and lands after the next visible row.
   const order = views.moveBoardView(undefined, 'board-view-lists', 'down', allow);
   const visible = order.filter(allow);
   assert.equal(visible.indexOf('board-view-lists'), 2, 'one visible row passed');
@@ -134,6 +134,12 @@ test('wiring: every place that draws or picks a board view asks the instance', (
     const src = fs.readFileSync(file, 'utf8');
     for (const call of src.match(/\b(?:boardViewMenuEntries|resolveBoardView)\(.*$/gm) || []) {
       if (/^(?:boardViewMenuEntries|resolveBoardView)\(\) \{/.test(call)) continue; // helper definitions
+      // A room preview uses the public visitor's permissions, even for an admin.
+      if (file === path.join(ROOT, 'client/components/boards/roomView.js') &&
+          /^(resolveBoardView\(b, null|boardViewMenuEntries\(b, initial), allowed, null\);$/.test(call)) {
+        assert.match(src, /const allowed = view => isBoardViewAvailable\(setting, null, view\);/);
+        continue;
+      }
       assert.match(call, /allowBoardView/, `${path.relative(ROOT, file)}: ${call}`);
     }
   }

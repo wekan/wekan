@@ -1055,6 +1055,7 @@ Users.attachSchema(
         'board-view-gantt',
         'board-view-gantt-frappe',
         'board-view-gantt-dhtmlx',
+        'board-view-hierarchy',
         'board-view-table',
         'board-view-overview',
         'board-view-stats',

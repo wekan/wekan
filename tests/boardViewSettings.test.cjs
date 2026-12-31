@@ -351,7 +351,7 @@ test('normalizeBoardViewOrder drops unknown keys and duplicates and appends miss
   assert.strictEqual(bvs.isDefaultBoardViewOrder(undefined), true);
   assert.strictEqual(bvs.isDefaultBoardViewOrder(all.slice()), true);
   assert.strictEqual(bvs.isDefaultBoardViewOrder(['board-view-lists']), false);
-  assert.deepStrictEqual(bvs.orderedBoardViews({ boardViewOrder: ['board-view-cal'] })[0], bvs.BOARD_VIEWS[3]);
+  assert.deepStrictEqual(bvs.orderedBoardViews({ boardViewOrder: ['board-view-cal'] })[0], bvs.BOARD_VIEWS.find(entry => entry.view === 'board-view-cal'));
 });
 
 test('moveBoardView moves one step, and the first up / last down / unknown are no-ops (negative)', () => {
@@ -421,6 +421,7 @@ test('the four column headers exist in English and are translated in every non-E
 const PRE_FEATURE_MENU = [
   'board-view-swimlanes',
   'board-view-lists',
+  'board-view-hierarchy',
   'board-view-table',
   'hr',
   'board-view-cal',
@@ -516,8 +517,8 @@ test('the default order is the pre-feature menu order (525bcab1b), literally', (
   // 34 before the Map view (#3256) was appended, 35 before Calendar Mode
   // (#3194), 36 before Email (#794) and Chat, 38 before Version Control,
   // 39 before Column sets (#211), 40 before the twelve reports of 2026-11-20,
-  // 52 before Website, 53 before Shop, 55 before Geographic map.
-  assert.strictEqual(PRE_FEATURE_ORDER.length, 57);
+  // 52 before Website, 53 before Shop, 55 before Geographic map, 57 before Hierarchy.
+  assert.strictEqual(PRE_FEATURE_ORDER.length, 58);
   // The literal in the model is a list of its own, not a slice of the table
   // (negative: re-sorting BOARD_VIEWS must not be able to change the default).
   assert.match(bvsSrc, /const DEFAULT_BOARD_VIEW_ORDER = \[\n\s*'board-view-swimlanes',/);

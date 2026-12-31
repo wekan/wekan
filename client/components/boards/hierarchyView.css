@@ -1,0 +1,94 @@
+.hierarchy-toolbar,
+.hierarchy-row,
+.hierarchy-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hierarchy-toolbar {
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.hierarchy-toolbar .stats-view-title {
+  margin: 0;
+  margin-inline-end: auto;
+}
+.hierarchy-view button {
+  margin: 0;
+}
+.hierarchy-toolbar i,
+.hierarchy-type i {
+  margin-inline-end: 6px;
+}
+.hierarchy-tree {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.hierarchy-row {
+  border-bottom: 1px solid rgba(128, 128, 128, .28);
+  padding: 7px 0;
+  padding-inline-start: min(var(--level-indent), 30%);
+  overflow-wrap: anywhere;
+}
+.hierarchy-row:hover,
+.hierarchy-row:focus-within {
+  background: rgba(128, 128, 128, .09);
+}
+.hierarchy-view .js-hierarchy-toggle,
+.hierarchy-leaf {
+  flex: 0 0 32px;
+  height: 32px;
+  box-sizing: border-box;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  border: none;
+  box-shadow: none;
+}
+.hierarchy-view .js-hierarchy-toggle:hover {
+  background: rgba(128, 128, 128, .2);
+}
+[dir="rtl"] .hierarchy-view .fa-chevron-right {
+  transform: rotate(180deg);
+}
+.hierarchy-leaf {
+  border-inline-start: 2px solid rgba(128, 128, 128, .35);
+  transform: translateX(15px);
+}
+[dir="rtl"] .hierarchy-leaf {
+  transform: translateX(-15px);
+}
+.hierarchy-item {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.hierarchy-title {
+  color: inherit;
+  font-weight: 600;
+}
+.hierarchy-count,
+.hierarchy-status {
+  border-radius: 6px;
+  background: rgba(128, 128, 128, .16);
+  padding: 2px 8px;
+  font-size: .9em;
+}
+.hierarchy-status {
+  max-width: 28%;
+}
+.hierarchy-row p {
+  margin: 0;
+}
+.hierarchy-type .issue-type-purple { color: #9661dd; }
+.hierarchy-type .issue-type-blue { color: #3982d8; }
+.hierarchy-type .issue-type-green { color: #299761; }
+.hierarchy-type .issue-type-orange { color: #c26a00; }
+.hierarchy-type .issue-type-red { color: #d04437; }
+@media (max-width: 600px) {
+  .hierarchy-view .stats-view-content { padding: 12px; }
+  .hierarchy-row { gap: 4px; }
+  .hierarchy-item { gap: 4px; }
+  .hierarchy-title { order: 1; flex-basis: 100%; }
+}

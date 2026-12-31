@@ -218,6 +218,7 @@ const SCRUM_CHART_VIEWS = [
 const BOARD_VIEW_HELP = {
   'board-view-swimlanes': 'board-view-swimlanes',
   'board-view-lists': 'board-view-lists',
+  'board-view-hierarchy': 'card-subtasks',
   'board-view-table': 'board-view-table',
   'board-view-cal': 'board-view-cal',
   'board-view-calendar-mode': 'board-view-calendar-mode',

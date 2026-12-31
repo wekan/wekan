@@ -1,0 +1,36 @@
+template(name="hierarchyView")
+  .stats-view.hierarchy-view
+    .stats-view-content
+      .hierarchy-toolbar
+        h1.stats-view-title {{_ 'board-view-hierarchy'}}
+        if hasBranches
+          button.js-hierarchy-expand(type="button")
+            i.fa.fa-angle-double-down(aria-hidden="true")
+            | {{_ 'uncollapse'}}
+          button.js-hierarchy-collapse(type="button")
+            i.fa.fa-angle-double-up(aria-hidden="true")
+            | {{_ 'collapse'}}
+      ul.hierarchy-tree
+        each rows
+          li.hierarchy-row(data-id=_id style="--level-indent: {{indent}}em")
+            if count
+              button.js-hierarchy-toggle(type="button" aria-expanded=expandedState aria-label=card.title)
+                i.fa(class="{{#if expanded}}fa-chevron-down{{else}}fa-chevron-right{{/if}}" aria-hidden="true")
+            else
+              span.hierarchy-leaf(aria-hidden="true")
+            .hierarchy-item
+              if badge
+                span.hierarchy-type
+                  i.fa(class="{{badge.icon}} issue-type-{{badge.tone}}" aria-hidden="true")
+                  = badge.name
+              a.hierarchy-title(href=card.originRelativeUrl)
+                +viewer
+                  = card.title
+              if count
+                span.hierarchy-count(title="{{_ 'subtasks'}}") {{count}}
+            if status
+              span.hierarchy-status
+                +viewer
+                  = status
+        else
+          li.quiet {{_ 'no-cards-found'}}

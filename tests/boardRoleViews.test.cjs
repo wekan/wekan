@@ -155,6 +155,7 @@ test('negative: every server path that returns card data applies the board role,
     'server/migrations/migrateAttachments.js': 'moves storage, returns no card content',
     'server/shareTarget.js': 'creates a card; returns only its id',
     'server/tableViewCards.js': 'creates a card; returns only its id',
+    'server/githubOrgImport.js': 'board admins only, release matching returns no card data',
     'server/trelloApiImport.js': 'imports into a board; returns no other card',
     'server/methods/ruleSuggestions.js': 'board admins only; returns list, label and member names, no card content',
     'server/cloudPanel.js': 'a Cloud Panel support board: its Cloud Admins (board admins) and its customers (Comment only, who see every card), checked by readableDomain',
@@ -169,6 +170,8 @@ test('negative: every server path that returns card data applies the board role,
   };
   walk('server'); walk('models'); walk('imports');
   const serving = files.filter(f => { const t = read(f); return SERVES.test(t) && READS.test(t); });
+  assert.match(read('server/githubOrgImport.js'),
+    /if \(!board \|\| !board\.hasAdmin\(userId\)\) throw[\s\S]*?await importReleases\(/);
   const unguarded = serving.filter(f => !GUARD.test(read(f)) && !EXEMPT[f]);
   assert.deepEqual(unguarded, [], 'a server path returns card data without the board role');
   assert.deepEqual(Object.keys(EXEMPT).filter(f => !serving.includes(f) || GUARD.test(read(f))), [],

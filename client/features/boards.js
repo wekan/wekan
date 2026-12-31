@@ -15,6 +15,7 @@ import '/client/components/boards/statsView.jade';
 import '/client/components/boards/timeView.jade';
 import '/client/components/boards/timelineView.jade';
 import '/client/components/boards/groupByAssigneeView.jade';
+import '/client/components/boards/hierarchyView.jade';
 import '/client/components/boards/roadmapView.jade';
 import '/client/components/boards/charts/boardCharts.jade';
 import '/client/components/boards/charts/exportChart.jade';
@@ -61,6 +62,7 @@ import '/client/components/boards/versionControlView.js';
 import '/client/components/boards/columnSetsView.js';
 import '/client/components/boards/calendarModeView.js';
 import '/client/components/boards/multiboardCalendarView.js';
+import '/client/components/boards/hierarchyView.js';
 import '/client/components/boards/roadmapView.js';
 
 import '/client/components/boards/boardBody.css';
@@ -84,6 +86,7 @@ import '/client/components/boards/versionControlView.css';
 import '/client/components/boards/columnSetsView.css';
 import '/client/components/boards/calendarModeView.css';
 import '/client/components/boards/multiboardCalendarView.css';
+import '/client/components/boards/hierarchyView.css';
 import '/client/components/boards/roadmapView.css';
 
 
