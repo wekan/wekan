@@ -129,6 +129,19 @@ const foreachRemovedMember = (doc, modifier, callback) => {
 };
 
 Meteor.methods({
+  // A membership compare-and-set needs a full server selector. Untrusted
+  // client collection updates are restricted to a single id.
+  async 'boards.removeMember'(boardId, memberId) {
+    check(boardId, String);
+    check(memberId, String);
+    if (!this.userId || !boardId || !memberId) throw new Meteor.Error('not-authorized');
+    const board = await Boards.findOneAsync(boardId);
+    if (!board?.hasAdmin(this.userId)) throw new Meteor.Error('not-authorized');
+    if (!board.hasMember(memberId)) return false;
+    if (board.hasAdmin(memberId) && board.activeAdmins().length <= 1) throw new Meteor.Error('not-authorized');
+    if (!await board.removeMember(memberId)) throw new Meteor.Error('board-members-changed');
+    return true;
+  },
   async 'boards.addLabel'(boardId, name, color, dueAt) {
     check(boardId, String);
     check(name, String);
@@ -879,6 +892,7 @@ Boards.before.update((userId, doc, fieldNames, modifier) => {
       {
         $pull: {
           members: memberId,
+          assignees: memberId,
           requesters: memberId,
           assigners: memberId,
           watchers: memberId,

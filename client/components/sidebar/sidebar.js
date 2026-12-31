@@ -1462,17 +1462,12 @@ Template.memberPopup.events({
   'click .js-change-role': Popup.open('changePermissions'),
   'click .js-map-imported-member': Popup.open('mapImportedMember'),
   'click .js-remove-member': Popup.afterConfirm('removeMember', async function() {
-    // This works from removing member from board, card members and assignees.
-    const boardId = Session.get('currentBoard');
-    const memberId = this.userId;
-    ReactiveCache.getCards({ boardId, members: memberId }).forEach(card => {
-      card.unassignMember(memberId);
-    });
-    ReactiveCache.getCards({ boardId, assignees: memberId }).forEach(card => {
-      card.unassignAssignee(memberId);
-    });
-    await ReactiveCache.getBoard(boardId).removeMember(memberId);
-    Popup.back();
+    try {
+      await Meteor.callAsync('boards.removeMember', Session.get('currentBoard'), this.userId);
+      Popup.back();
+    } catch (error) {
+      window.alert(error.reason || error.message);
+    }
   }),
   'click .js-leave-member': Popup.afterConfirm('leaveBoard', () => {
     const boardId = Session.get('currentBoard');

@@ -48,12 +48,30 @@ test('confirmation removes card roles before deactivating board membership', () 
     events.indexOf("'click .js-remove-member'"),
     events.indexOf("'click .js-leave-member'"),
   );
-  const memberCards = handler.indexOf('members: memberId');
-  const assigneeCards = handler.indexOf('assignees: memberId');
-  const boardRemoval = handler.indexOf('.removeMember(memberId)');
-  assert.ok(memberCards >= 0 && memberCards < boardRemoval);
-  assert.ok(assigneeCards >= 0 && assigneeCards < boardRemoval);
-  assert.match(handler, /await ReactiveCache\.getBoard\(boardId\)\.removeMember\(memberId\)/);
+  assert.match(handler, /await Meteor\.callAsync\('boards.removeMember', Session\.get\('currentBoard'\), this\.userId\)/);
+  const server = read('server/models/boards.js');
+  const removal = server.slice(server.indexOf("async 'boards.removeMember'"), server.indexOf("async 'boards.addLabel'"));
+  assert.match(removal, /!board\?\.hasAdmin\(this\.userId\)[\s\S]*await board\.removeMember\(memberId\)/);
+  assert.match(server, /Boards\.before\.update[\s\S]*foreachRemovedMember[\s\S]*members: memberId,\s*assignees: memberId,/);
 });
 
 console.log(`\n${passed} passed`);
+
+require('node:test')('server removes a member only for an active board admin and preserves the last admin', async () => {
+  const server = read('server/models/boards.js');
+  const body = server.slice(server.indexOf("async 'boards.removeMember'"), server.indexOf("async 'boards.addLabel'"));
+  const writes = [];
+  const board = {
+    hasAdmin: id => id === 'admin', activeAdmins: () => ['admin'], hasMember: () => true,
+    async removeMember(id) { writes.push(id); return true; },
+  };
+  const remove = Function('Boards', 'Meteor', 'check', 'return ({' + body + '})["boards.removeMember"];')(
+    { findOneAsync: () => board }, { Error }, () => {});
+  for (const userId of [null, 'visitor', 'member']) {
+    await assert.rejects(remove.call({ userId }, 'board', 'member'), /not-authorized/);
+  }
+  await assert.rejects(remove.call({ userId: 'admin' }, 'board', 'admin'), /not-authorized/);
+  assert.deepEqual(writes, []);
+  await remove.call({ userId: 'admin' }, 'board', 'member');
+  assert.deepEqual(writes, ['member']);
+});
