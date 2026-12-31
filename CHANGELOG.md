@@ -5,6 +5,15 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+**Meteor 3.6.5-beta.0** keeps server code out of browser
+bundles and limits memory use when decompressing WebSocket messages.
+Changing a password now revokes outstanding account recovery, enrollment
+and email verification links.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.19 2026-12-31 WeKan ® release
 
 Linked card assignments now return the saved members and

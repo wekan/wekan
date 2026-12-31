@@ -98,6 +98,29 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** **Meteor 3.6.5-beta.0** keeps server code out of browser
+bundles and limits memory use when decompressing WebSocket messages.
+Changing a password now revokes outstanding account recovery, enrollment
+and email verification links.
+
+This release updates the following dependencies:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b5dcc287c2c8d8075ca55985135f092a885148ac">Update Meteor and Rspack for account and browser security fixes</a>. Thanks to the Meteor team and xet7 !</summary>
+
+The [Meteor beta](https://forums.meteor.com/t/security-and-regression-fixes-in-meteor-3-6-5-beta-0-3-5-8-beta-0-and-3-4-7-beta-0/65004)
+uses MongoDB driver 7.10.0. Both the application and oplog connections
+require MongoDB 4.4 or newer. WeKan's local DDP and allow-deny packages
+include the upstream fixes. Shared helpers for card copies, swimlane
+labels and board membership now live in the models directory so Rspack
+can include them in the browser.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v14.19 2026-12-31 WeKan ® release
 
 **In short:** Linked card assignments now return the saved members and
