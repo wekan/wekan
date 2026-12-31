@@ -260,3 +260,27 @@ test('a failed insert releases the source for retry', async () => {
   assert.equal(f.errors.length, 1);
   assert.equal(f.source.lastRecurrenceAt, undefined);
 });
+
+test('after downtime catch the missed minute once, without replaying a new trigger', async () => {
+  const f = schedule(['createCard'], null);
+  const at = new Date(2026, 11, 26, 16, 15);
+  const previous = new Date(2026, 11, 26, 16, 5);
+  await f.context.scanScheduledRules(at, undefined, previous);
+  await f.context.scanScheduledRules(at, undefined, previous);
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.trigger.lastRunKey, '2026-12-26 16:10');
+  const fresh = schedule(['createCard'], null, { createdAt: at });
+  await fresh.context.scanScheduledRules(at, undefined, previous);
+  assert.equal(fresh.calls.length, 0);
+});
+
+test('an interrupted recurring card uses its reserved ID even after the clock advanced', async () => {
+  const f = await recurrence();
+  f.source.lastRecurrenceAt = now;
+  const raw = f.Cards.rawCollection();
+  raw.findOne = q => f.inserts.find(c => c._id === q._id);
+  const payload = { cardId: 'card', boardId: 'b', copyId: 'copy', interval: 'daily', prior: null, now };
+  await f.context.resumeRecurrence(payload);
+  await f.context.resumeRecurrence(payload);
+  assert.deepEqual(f.inserts.map(c => c._id), ['copy']);
+});

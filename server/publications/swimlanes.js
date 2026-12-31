@@ -62,7 +62,7 @@ Meteor.methods({
     if (!toBoard) throw new Meteor.Error('not-found');
     requireBoardMutation(this.userId, toBoard, 'moveSwimlane:destination', Meteor);
 
-    await swimlane.move(toBoardId, targetSwimlaneId, position, title);
+    await swimlane.move(toBoardId, targetSwimlaneId, position, title, this.userId);
     return true;
   },
 });

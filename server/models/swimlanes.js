@@ -341,7 +341,7 @@ WebApp.handlers.post(
       // (decided 2026-11-18, #4527; GHSA-394w-8q99-q4qx).
       await require('/server/lib/listPermissionGate').assertSwimlaneListsNotRefused(req.userId,
         await ReactiveCache.getBoard(paramBoardId), paramSwimlaneId, 'rest:swimlane-move', 'authz.list-locked-move');
-      await swimlane.move(toBoardId, null, 'below', req.body.title || '');
+      await swimlane.move(toBoardId, null, 'below', req.body.title || '', req.userId);
       await repositionSwimlane(paramSwimlaneId, toBoardId, req.body.position);
       sendJsonResult(res, { code: 200, data: { _id: paramSwimlaneId } });
     } catch (error) {

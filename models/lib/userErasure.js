@@ -60,7 +60,7 @@ function buildUserErasure(user, mode = 'delete') {
   const rules = [
     // Rows that exist only for this person.
     ...[
-      'board_email_addresses', 'cloudChatMessages', 'github_import_jobs', 'github_import_recovery', 'idleSessions',
+      'board_email_addresses', 'cloudChatMessages', 'github_import_jobs', 'github_import_recovery', 'restartOperations', 'idleSessions',
       'notificationEmailCommands', 'notificationEmailJobs', 'notificationTrayReceipts', 'orgUser',
       'passkeyChallenges', 'personalApiTokens', 'personalApiTokenUsage', 'presences', 'sandstorm_api_grants', 'sessiondata', 'shortPasswordLogins',
       'trello_export_jobs', 'trello_import_jobs', 'unsaved-edits', 'userBookmarks', 'userPositionHistory', 'windowsSsoTokens',

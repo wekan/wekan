@@ -87,7 +87,8 @@ function loadStructuralMove() {
     Boards: collection({ b: board, other: { _id: 'other' } }),
     Lists: collection(lists), Swimlanes: collection(lanes), Cards: collection({}),
     Checklists: {}, ChecklistItems: {},
-    require: name => name === '/server/lib/listPermissionGate' ? gate : require('..' + name),
+    require: name => name === '/server/lib/restartOperations' ? { startOperation() { throw firstWrite; } }
+      : name === '/server/lib/listPermissionGate' ? gate : require('..' + name),
   };
   const src = read('server/moveBoardObjects.js').replace(/^import .*$/gm, '');
   // eslint-disable-next-line no-new-func

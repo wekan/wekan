@@ -169,29 +169,19 @@ Meteor.methods({
     }
     // All permissions and parent relationships above are checked before writes.
     for (const lane of grouped.swimlane) {
-      // Card move hooks validate the destination lane against its board.
-      // Move the parent first or they substitute the destination default lane.
-      await Swimlanes.updateAsync(lane._id, { $set: { boardId: target.boardId } });
-      if (lane.boardId !== target.boardId) {
-        const lists = await Lists.find({ boardId: sourceBoardId, swimlaneId: lane._id }).fetchAsync();
-        for (const list of lists) await Lists.updateAsync(list._id, { $set: { boardId: target.boardId } });
-        const cards = await Cards.find({ boardId: sourceBoardId, swimlaneId: lane._id }).fetchAsync();
-        const mapping = new Map(lists.map(list => [list._id, list._id]));
-        for (const card of cards) {
-          if (!mapping.has(card.listId)) {
-            const list = await Lists.findOneAsync(card.listId);
-            const { _id, ...copy } = list;
-            mapping.set(_id, await Lists.insertAsync({ ...copy, boardId: target.boardId, swimlaneId: lane._id }));
-          }
-          await card.move(target.boardId, lane._id, mapping.get(card.listId), card.sort);
-        }
+      if (sourceBoardId !== target.boardId) {
+        await require('/server/lib/restartOperations').startOperation('lane', lane._id, {
+          structural: true, source: sourceBoardId, destination: target.boardId, laneId: lane._id,
+        }, this.userId);
       }
     }
-    if (grouped.swimlane.length && sourceBoardId !== target.boardId) {
-      const source = await Boards.findOneAsync(sourceBoardId);
-      await source.getDefaultSwimlineAsync();
-    }
     for (const list of grouped.list) {
+      if (sourceBoardId !== target.boardId) {
+        await require('/server/lib/restartOperations').startOperation('list', list._id, {
+          structural: true, source: sourceBoardId, destination: target.boardId, laneId: target.swimlaneId, listId: list._id,
+        }, this.userId);
+        continue;
+      }
       await Lists.updateAsync(list._id, { $set: { boardId: target.boardId, swimlaneId: target.swimlaneId } });
       for (const card of await Cards.find({ boardId: sourceBoardId, listId: list._id }).fetchAsync()) await card.move(target.boardId, target.swimlaneId, list._id, card.sort);
     }

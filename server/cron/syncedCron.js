@@ -21,6 +21,9 @@ export function configureSyncedCron() {
     collectionName: 'cronJobs',
     utc: false,
     collectionTTL: 172800,
+    // Age alone cannot distinguish a long backup on a live replica from
+    // a dead worker. Renew active records and reclaim abandoned ones below.
+    cleanupBlockedJobsOnStartup: false,
   });
 
   syncedCronConfigured = true;
@@ -50,6 +53,12 @@ export const SyncedCron = new Proxy(
 // last caller of startSyncedCron, leaving backups/rules registered but idle.
 configureSyncedCron();
 Meteor.startup(async () => {
+  if (Meteor.setInterval) {
+    const beat = () => renewCronJobs(getSyncedCronInstance())
+      .catch(() => console.warn('[cron] could not renew job history'));
+    Meteor.setInterval(beat, 30000);
+    await beat();
+  }
   startSyncedCron();
   // The package makes its collection in its own startup; if it is not there
   // yet, ask again a little later rather than leave the scan in place.
@@ -75,4 +84,19 @@ export async function ensureCronIndexes() {
     console.error('SyncedCron: could not index the running-job lookup:', error && error.message);
     return false;
   }
+}
+
+// The scheduler checks for an unfinished row before each run. A quick restart
+// can miss the package's one-time startup cleanup and block the next two days.
+export async function renewCronJobs(cron, now = new Date()) {
+  if (!cron._collection || !cron.processId) return;
+  const rows = cron._collection.rawCollection();
+  const running = { finishedAt: { $exists: false } };
+  await rows.updateMany({ ...running, processId: cron.processId },
+    { $set: { leaseUntil: new Date(+now + 120000) } });
+  await rows.updateMany({ ...running, processId: { $ne: cron.processId }, $or: [
+    { leaseUntil: { $lte: now } },
+    // Unmodified workers during a rolling upgrade have no heartbeat.
+    { leaseUntil: { $exists: false }, startedAt: { $lt: new Date(+now - 30 * 60000) } },
+  ] }, { $set: { finishedAt: now, terminatedBy: 'WORKER_INTERRUPTED' } });
 }

@@ -1936,6 +1936,18 @@ const INVENTORY = Object.freeze([
     notes: '',
   },
   {
+    collection: 'restartOperations',
+    definedIn: 'server/lib/restartOperations.js',
+    categories: ['usage'],
+    subjectField: 'userId',
+    purpose: 'Resume interrupted board moves and scheduled operations.',
+    legalBasisHint: 'contract',
+    retention: { env: null, default: 'until the operation completes or is refused', where: 'server/lib/restartQueue.js' },
+    erasure: 'delete',
+    erasureWhere: 'models/lib/userErasure.js',
+    notes: 'Server-only work in progress.',
+  },
+  {
     collection: 'rules',
     definedIn: 'models/rules.js',
     categories: ['content'],

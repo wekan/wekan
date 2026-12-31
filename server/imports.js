@@ -301,6 +301,7 @@ import '/server/methods/openCardAvailability';
 import '/server/methods/whiteboard';
 import '/server/methods/sandstormMigration';
 import '/server/methods/tenant';
+import '/server/lib/restartOperations';
 import '/server/startup/repairBoardsOnStartup';
 
 // ----------------------------------------------------------------------------

@@ -14,7 +14,7 @@ import { SyncedCron } from '/server/cron/syncedCron';
 // board/swimlane/list, carrying over title, description, labels and custom
 // fields, but starting fresh otherwise (no members/assignees, no checklists,
 // no due dates). Only the source schedules subsequent occurrences.
-export async function createCardRecurrence(card, now = new Date()) {
+export async function createCardRecurrence(card, now = new Date(), occurrence) {
   if (!isCardRecurrenceDue(card, now)) return;
   const board = await Boards.findOneAsync(card.boardId);
   if (!board || board.archived) return;
@@ -23,7 +23,15 @@ export async function createCardRecurrence(card, now = new Date()) {
       ? await board.getNextCardNumber()
       : undefined;
 
+  if (!occurrence && Meteor.isServer) {
+    const { Random } = require('meteor/random');
+    return require('/server/lib/restartOperations').startOperation('recurrence', card._id, {
+      cardId: card._id, boardId: card.boardId, interval: card.recurrenceInterval, prior: card.lastRecurrenceAt || null,
+      copyId: Random.id(), now,
+    }, card.userId);
+  }
   const newCardDoc = {
+    ...(occurrence && { _id: occurrence.copyId }),
     title: card.title,
     description: card.description,
     boardId: card.boardId,
@@ -44,17 +52,31 @@ export async function createCardRecurrence(card, now = new Date()) {
   const source = { _id: card._id, boardId: card.boardId, archived: { $ne: true },
     recurrenceInterval: card.recurrenceInterval, lastRecurrenceAt: card.lastRecurrenceAt ?? null };
   const raw = Cards.rawCollection();
-  const claim = await raw.updateOne(source, { $set: { lastRecurrenceAt: now } });
-  if (!claim.modifiedCount) return;
+  if (!occurrence?.claimed) {
+    const claim = await raw.updateOne(source, { $set: { lastRecurrenceAt: now } });
+    if (!claim.modifiedCount) return;
+  }
   try {
     return await Cards.insertAsync(newCardDoc);
   } catch (error) {
+    if (occurrence && await raw.findOne({ _id: occurrence.copyId })) return occurrence.copyId;
     // Restore only this claim. Never overwrite a later edit or another run.
     await raw.updateOne({ ...source, lastRecurrenceAt: now }, card.lastRecurrenceAt == null
       ? { $unset: { lastRecurrenceAt: '' } }
       : { $set: { lastRecurrenceAt: card.lastRecurrenceAt } });
     throw error;
   }
+}
+
+// Reuse the reserved card ID even if the process stopped after advancing
+// the source timestamp or between inserting the copy and acknowledging it.
+export async function resumeRecurrence({ cardId, boardId, interval, prior, copyId, now }) {
+  if (await Cards.rawCollection().findOne({ _id: copyId })) return copyId;
+  const source = await Cards.findOneAsync({ _id: cardId, boardId, recurrenceInterval: interval, archived: { $ne: true } });
+  if (!source) return;
+  const claimed = +source.lastRecurrenceAt === +now;
+  if (!claimed && +(source.lastRecurrenceAt || 0) !== +prior) return;
+  return createCardRecurrence({ ...source, lastRecurrenceAt: prior }, now, { copyId, claimed });
 }
 
 // Old copies also inherited recurrence. There is no reliable way to tell

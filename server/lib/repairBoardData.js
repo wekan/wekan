@@ -64,7 +64,12 @@ export async function runBoardRepair(boardId) {
 
   // Missing-swimlane and orphaned cards -> the board's first swimlane, so they
   // become visible again in the Swimlanes view.
-  const cardsToFix = plan.cardsMissing.concat(plan.cardsOrphaned);
+  // The destination parent moves first. A startup scan must not reassign
+  // its source cards while the worker is down or processing another batch.
+  const moving = plan.cardsOrphaned.length
+    ? new Set(await require('./restartOperations').movingLanes(boardId)) : new Set();
+  const inFlight = new Set(cards.filter(card => moving.has(card.swimlaneId)).map(card => card._id));
+  const cardsToFix = plan.cardsMissing.concat(plan.cardsOrphaned).filter(id => !inFlight.has(id));
   if (cardsToFix.length > 0) {
     const swimlaneId = await firstSwimlaneId(boardId);
     await Cards.direct.updateAsync(

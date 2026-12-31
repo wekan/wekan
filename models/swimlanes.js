@@ -297,7 +297,7 @@ Swimlanes.helpers({
     return newSwimlaneId;
   },
 
-  async move(toBoardId, targetSwimlaneId = null, position = 'below', title = '') {
+  async move(toBoardId, targetSwimlaneId = null, position = 'below', title = '', actorId = null) {
     const desiredTitle = typeof title === 'string' && title.trim().length > 0
       ? title.trim()
       : this.title;
@@ -331,6 +331,11 @@ Swimlanes.helpers({
       }
     }
 
+    if (Meteor.isServer && actorId && this.boardId !== toBoardId) {
+      return require('/server/lib/restartOperations').startOperation('lane', this._id, {
+        source: this.boardId, destination: toBoardId, laneId: this._id, sort: targetSort, title: desiredTitle,
+      }, actorId);
+    }
     for (const list of await this.lists()) {
       const toList = await ReactiveCache.getList({
         boardId: toBoardId,

@@ -453,7 +453,10 @@ Meteor.methods({
     }
 
     list.title = desiredTitle;
-    await list.move(boardId, swimlaneId);
+    if (list.boardId === boardId) await list.move(boardId, swimlaneId);
+    else await require('/server/lib/restartOperations').startOperation('list', listId, {
+      source: list.boardId, destination: boardId, laneId: swimlaneId, listId, title: desiredTitle,
+    }, this.userId);
 
     if (neighborListId) {
       const movedList = await ReactiveCache.getList({ boardId, title: desiredTitle, archived: false });
@@ -1166,7 +1169,9 @@ WebApp.handlers.post(
     }
     const { position } = req.body;
     const index = typeof position === 'number' || typeof position === 'string' ? Number(position) : NaN;
-    const destinationListId = await list.move(toBoardId, req.body.toSwimlaneId);
+    const destinationListId = await require('/server/lib/restartOperations').startOperation('list', paramListId, {
+      source: paramBoardId, destination: toBoardId, laneId: req.body.toSwimlaneId || '', listId: paramListId, title: list.title,
+    }, req.userId);
     if (position != null) await positionCrossBoardList(destinationListId, toBoardId, index);
     sendJsonResult(res, { code: 200, data: { _id: paramListId } });
   },
