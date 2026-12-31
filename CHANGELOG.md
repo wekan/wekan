@@ -5,12 +5,12 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.26 2026-12-31 WeKan ® release
 
 **Attachment moves** now affect only the file the caller has
 permission to move. Windows desktop builds pass native paths to Free Pascal.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.26](CHANGELOG-big.md#v1426-2026-12-31-wekan--release)
 
 # v14.25 2026-12-31 WeKan ® release
 
@@ -56,12 +56,3 @@ Choose a **workspace** for a batch of boards. Import selected
 items while keeping local edits.
 
 [All changes in v14.22](CHANGELOG-big.md#v1422-2026-12-31-wekan--release)
-
-# v14.21 2026-12-31 WeKan ® release
-
-**Version Control** history now shows custom field names
-and values. The database guide explains the **MongoDB 4.4** minimum
-for direct connections since WeKan 14.20. Older servers can supply data
-for migration to a newer MongoDB server or to a database through **FerretDB**.
-
-[All changes in v14.21](CHANGELOG-big.md#v1421-2026-12-31-wekan--release)

@@ -97,7 +97,7 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.26 2026-12-31 WeKan ® release
 
 **In short:** **Attachment moves** now affect only the file the caller has
 permission to move. Windows desktop builds pass native paths to Free Pascal.
