@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Windows desktop builds now use the Lazarus menu controls
+for both Node.js and Bun bundles.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.26 2026-12-31 WeKan ® release
 
 **Attachment moves** now affect only the file the caller has

@@ -97,6 +97,22 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Windows desktop builds now use the Lazarus menu controls
+for both Node.js and Bun bundles.
+
+This release fixes the following build issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/401999035c8ef46f52344f9f398b4b47f09c0590">Fix Windows desktop menu compilation</a>. Thanks to xet7.</summary>
+
+Free Pascal now searches the Lazarus sources before its bundled packages.
+This prevents Free Vision’s Menus unit from hiding the TPopupMenu type
+that the desktop controls need.
+
+</details>
+
 # v14.26 2026-12-31 WeKan ® release
 
 **In short:** **Attachment moves** now affect only the file the caller has
