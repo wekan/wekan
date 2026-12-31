@@ -81,6 +81,37 @@ function trackedLockfiles() {
     .filter((file) => file && !/(^|\/)(node_modules|\.tools|_build[^/]*|\.build)\//.test(file));
 }
 
+// GHSA-25qv-j4h4-x525 and GHSA-8862-65x6-997w share the same fixed releases.
+function vulnerableWs(packages) {
+  const affected = '>=2 <5.2.10 || >=6 <6.2.9 || >=7 <7.5.16 || >=8 <8.23.4';
+  return Object.entries(packages)
+    .filter(([key, { version }]) => /(^|\/)node_modules\/ws$/.test(key) && semver.satisfies(version, affected))
+    .map(([key, { version }]) => `${key}@${version}`);
+}
+
+test('npm and the Bun DDP patch use patched ws releases', () => {
+  for (const file of trackedLockfiles()) {
+    const { packages } = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+    assert.deepEqual(vulnerableWs(packages || {}), [], file);
+  }
+  assert.ok(semver.gte(semver.minVersion(manifest.overrides.ws), '8.23.4'));
+  assert.ok(semver.satisfies(lock.packages['node_modules/ws'].version, manifest.overrides.ws));
+  const patch = fs.readFileSync(path.join(root, 'releases/bun/meteor-3.6.patch'), 'utf8');
+  const pin = patch.match(/^\+\s+ws: "([^"]+)",/m);
+  assert.ok(pin && semver.satisfies(pin[1], manifest.overrides.ws));
+});
+
+test('ws checks catch nested and hoisted vulnerable copies and accept patched branches', () => {
+  for (const [bad, fixed] of [['5.2.9', '5.2.10'], ['6.2.8', '6.2.9'], ['7.5.15', '7.5.16'], ['8.23.3', '8.23.4']]) {
+    const nested = 'node_modules/socket.io-adapter/node_modules/ws';
+    assert.deepEqual(vulnerableWs({
+      'node_modules/ws': { version: fixed },
+      [nested]: { version: bad },
+    }), [`${nested}@${bad}`]);
+  }
+  assert.deepEqual(vulnerableWs({ 'node_modules/ws': { version: '8.23.2' } }), ['node_modules/ws@8.23.2']);
+});
+
 test('no tracked lockfile resolves pbkdf2 <= 3.1.6 (GHSA-477h-4r7f-fvrx)', () => {
   const files = trackedLockfiles();
   assert.ok(files.includes('package-lock.json'));

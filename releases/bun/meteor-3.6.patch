@@ -30,7 +30,7 @@ index 6ff8db7..b457ddb 100644
 +++ b/packages/ddp-server/package.js
 @@ -11,5 +11,6 @@ Npm.depends({
    "lodash.once": "4.1.1",
-+  ws: "8.23.0",
++  ws: "8.23.4",
    "lodash.isempty": "4.4.0",
    "lodash.isstring": "4.0.1",
    "lodash.isobject": "3.0.2"
