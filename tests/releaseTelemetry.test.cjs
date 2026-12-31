@@ -93,3 +93,34 @@ test('generated build contexts are skipped, public/ source is still scanned', ()
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('GitHub reimport URL exceptions only cover the reviewed literals in the importer', () => {
+  const fs = require('node:fs');
+  const file = 'server/githubOrgImport.js';
+  const policy = JSON.parse(read('releases/risk-baseline.json'));
+  fs.mkdirSync(path.join(root, '.tools/tmp'), { recursive: true });
+  const dir = fs.mkdtempSync(path.join(root, '.tools/tmp', 'github-risk-'));
+  try {
+    const config = path.join(dir, 'policy.json');
+    fs.writeFileSync(config, JSON.stringify({
+      initialized: true, roots: ['server'], files: {},
+      allowUrlPatternsByFile: { [file]: policy.allowUrlPatternsByFile[file] },
+    }));
+    const audit = () => spawnSync('python3', ['-B', path.join(root, 'releases/risk-audit.py'),
+      '--source', dir, '--policy', config], { encoding: 'utf8' });
+    fs.mkdirSync(path.join(dir, 'server'));
+    fs.writeFileSync(path.join(dir, file), read(file));
+    const clean = audit();
+    assert.equal(clean.status, 0, clean.stdout + clean.stderr);
+    fs.appendFileSync(path.join(dir, file), '\n"https://api.github.com/unreviewed"\n"https://github.com.example/"');
+    fs.writeFileSync(path.join(dir, 'server/other.js'), '"https://github.com/"');
+    const changed = audit();
+    assert.equal(changed.status, 1);
+    for (const [name, origin] of [[file, 'https://api.github.com'], [file, 'https://github.com.example'],
+      ['server/other.js', 'https://github.com']]) {
+      assert.ok(changed.stderr.includes(`${name}: new URL origin ${origin}`), changed.stderr);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

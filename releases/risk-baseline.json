@@ -192,6 +192,8 @@
       "https://user-images\\.githubusercontent\\.com/"
     ],
     "server/githubOrgImport.js": [
+      "https://api\\.github\\.com",
+      "https://github\\.com/",
       "https://github\\.com/\\$\\{owner"
     ],
     "server/lib/githubWiki.js": [
