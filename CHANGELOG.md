@@ -7,6 +7,8 @@ make changes there.
 
 # Upcoming WeKan ® release
 
+WeKan checks current permissions for comments, attachments,
+automation and history. Board admins can remove members again.
 **RSS and Atom** feeds can create cards, download podcast
 episodes and notify you of new ones. Export lists as RSS. Imported boards
 appear in the workspace you choose while the import runs.

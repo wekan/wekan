@@ -99,7 +99,9 @@ the full list of tested versions and FerretDB backends.
 
 # Upcoming WeKan ® release
 
-**In short:** **RSS and Atom** feeds can create cards, download podcast
+**In short:** WeKan checks current permissions for comments, attachments,
+automation and history. Board admins can remove members again.
+**RSS and Atom** feeds can create cards, download podcast
 episodes and notify you of new ones. Export lists as RSS. Imported boards
 appear in the workspace you choose while the import runs.
 Cross-board list and swimlane moves, storage moves, scheduled rules,
@@ -107,6 +109,69 @@ Cross-board list and swimlane moves, storage moves, scheduled rules,
 and repairs can continue after a WeKan update.
 WeKan skips completed repositories and fills gaps in the current board.
 If you use a token, you can save it encrypted for the duration of the job.
+
+This release fixes the following CRITICAL SECURITY ISSUES:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/be45f3d10bb682b1d4981ec39f8bda0c27afdbee">Check current permissions before sharing automation settings or changing board content</a>. Thanks to MerttTuran and xet7 !</summary>
+
+- [AssignedRenameBleed](https://wekan.fi/hall-of-fame/assignedrenamebleed/).
+  Renaming a file requires access to the current card and list.
+- [CommentAccessBleed](https://wekan.fi/hall-of-fame/commentaccessbleed/).
+  Authors who lose access can no longer edit or delete their comments.
+- [RuleVisibilityBleed](https://wekan.fi/hall-of-fame/rulevisibilitybleed/).
+  Public board visitors do not receive automation settings. Removing a
+  member ends their live subscription.
+- [ListRestoreBleed](https://wekan.fi/hall-of-fame/listrestorebleed/).
+  History checks current list restrictions. Only board administrators
+  can restore work-in-progress limits.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9272a14708d8ddc34f37a6703bd6d8923cccd7e4">Update the security regression test inventory</a>. Thanks to xet7.</summary>
+
+The coverage checks now include December’s board access, import, profile
+and automation reports. Each entry points to its regression tests.
+
+</details>
+
+This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/136b491d7c924e2f3bcec106f8ba17973aacd6da">Keep board members signed in after a denied label deletion</a>. Thanks to AhmedLukman and xet7 !</summary>
+
+[PR #7089](https://github.com/wekan/wekan/pull/7089) keeps label deletion
+restricted to administrators. A member can still use the label on a card
+after the server refuses deletion.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3620906aca38c63e43677d49b31742c858f89426">Remove members from the board sidebar</a>. Thanks to xet7.</summary>
+
+The server checks the administrator and updates the current membership.
+The removed member disappears from the sidebar and loses card assignments.
+
+</details>
+
+This release fixes the following build issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0865b2a817c0053961b06d50c7b236cde76c78fa">Use the extracted Free Pascal compiler in Windows desktop builds</a>. Thanks to xet7.</summary>
+
+The build checks for the compiler and target units after extraction and
+invokes the selected executable by path.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a9b1dbdb3b850a9aa693ba0a6011fade7510e9fd">Load Meteor email modules when starting WeKan with Bun</a>. Thanks to xet7.</summary>
+
+Both the runtime and ahead-of-time build resolve the mail composer and
+service settings through the module names Nodemailer exports.
+
+</details>
 
 This release adds the following new features:
 
