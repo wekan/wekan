@@ -56,6 +56,20 @@ module.exports = defineConfig(Meteor => ({
   ...(Meteor.isServer && {
     // Web Push's proxy agent loads this native module only for Negotiate authentication.
     externals: [/^kerberos$/],
+    // The drivers probe optional peers in try/catch. Keep normal resolution
+    // and runtime fallbacks, including MongoDB's built-in zstd fallback.
+    ignoreWarnings: [warning => {
+      const peer = /Module not found: Can't resolve '([^']+)'/.exec(warning.message)?.[1];
+      if (!peer) return false;
+      const file = warning.module?.resource;
+      if (file === path.resolve(__dirname, 'node_modules/mongodb/lib/deps.js')) {
+        return require('mongodb/package.json').peerDependenciesMeta?.[peer]?.optional === true;
+      }
+      if (file === path.resolve(__dirname, 'node_modules/pg/lib/native/client.js')) {
+        return require('pg/package.json').peerDependenciesMeta?.[peer]?.optional === true;
+      }
+      return false;
+    }],
     resolve: {
       alias: {
         // Keep pg's Node.js driver graph on its CommonJS entry points; the ESM
