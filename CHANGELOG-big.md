@@ -97,6 +97,25 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** WeKan blocks HTTP requests with distinctive **ARTEX** markers.
+**Admin Panel → Problems → Security Report** shows the source IP and, when
+available, the country flag and location.
+
+This release adds the following features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/bd23809f8513d169ad21c13258d7d3b03654efdc">Block and report suspected ARTEX requests</a>. Thanks to xet7.</summary>
+
+WeKan returns HTTP 403 for [ARTEX agent names](https://stopartex.com/iocs)
+in the User-Agent header and distinctive [probe and step names](https://stopartex.com/ttps)
+in request paths. Search for ARTEX in the Security Report to see the
+matching indicator, time and repeat count. Location comes from proxy or
+CDN headers. Accounts and shared addresses remain available.
+
+</details>
+
 # v14.24 2026-12-31 WeKan ® release
 
 **In short:** WeKan checks current permissions for comments, attachments,

@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+WeKan blocks HTTP requests with distinctive **ARTEX** markers.
+**Admin Panel → Problems → Security Report** shows the source IP and, when
+available, the country flag and location.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.24 2026-12-31 WeKan ® release
 
 WeKan checks current permissions for comments, attachments,
