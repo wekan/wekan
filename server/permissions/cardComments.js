@@ -60,10 +60,12 @@ CardComments.allow({
     return allowIsBoardMemberCommentOnly(userId, await Boards.findOneAsync(doc.boardId));
   },
   async update(userId, doc) {
-    return userId === doc.userId || allowIsBoardAdmin(userId, await Boards.findOneAsync(doc.boardId));
+    const board = await Boards.findOneAsync(doc.boardId);
+    return (userId === doc.userId && allowIsBoardMemberCommentOnly(userId, board)) || allowIsBoardAdmin(userId, board);
   },
   async remove(userId, doc) {
-    return userId === doc.userId || allowIsBoardAdmin(userId, await Boards.findOneAsync(doc.boardId));
+    const board = await Boards.findOneAsync(doc.boardId);
+    return (userId === doc.userId && allowIsBoardMemberCommentOnly(userId, board)) || allowIsBoardAdmin(userId, board);
   },
   fetch: ['userId', 'boardId', 'cardId'],
 });

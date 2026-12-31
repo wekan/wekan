@@ -75,7 +75,7 @@ export async function validCommentParent(parentId, cardId, ownId) {
  * @returns {boolean} whether the acting user may edit/delete the comment.
  */
 export function canEditComment({ isAuthor, isBoardAdmin, restrictCommentEditing }) {
-  // The author may always edit/delete their own comment.
+  // The caller has already checked current access to the board and card.
   if (isAuthor) {
     return true;
   }
@@ -282,16 +282,18 @@ export async function assertCanMutateComment(userId, doc) {
     return;
   }
   const card = await ReactiveCache.getCard(doc.cardId);
-  if (card && card.boardId === doc.boardId) {
-    const { assertListNotRefused } = require('/server/lib/listPermissionGate');
-    await assertListNotRefused(userId, await Boards.findOneAsync(card.boardId),
-      card.listId, 'comment', 'comment:mutate');
-  }
-  const isAuthor = userId === doc.userId;
-  if (isAuthor) {
-    return; // Authors may always edit/delete their own comments.
-  }
   const board = await Boards.findOneAsync(doc.boardId);
+  const { assignedOnlyAllowsCard } = require('/models/lib/boardCardScope');
+  const { memberCan } = require('/models/lib/boardRoleCapabilities');
+  if (!card || card.boardId !== doc.boardId || !memberCan(board, userId, 'comment') ||
+      !assignedOnlyAllowsCard(board, userId, card)) {
+    const error = new Meteor.Error('error-comment-edit-not-allowed');
+    error.statusCode = 403;
+    throw error;
+  }
+  const { assertListNotRefused } = require('/server/lib/listPermissionGate');
+  await assertListNotRefused(userId, board, card.listId, 'comment', 'comment:mutate');
+  const isAuthor = userId === doc.userId;
   const isBoardAdmin = !!board && !!userId && board.hasAdmin(userId);
   const restrictCommentEditing = !!board && !!board.restrictCommentEditing;
   if (!canEditComment({ isAuthor, isBoardAdmin, restrictCommentEditing })) {

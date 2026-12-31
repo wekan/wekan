@@ -456,9 +456,11 @@ Meteor.methods({
     // the card, so the card's list may refuse it (#4527). The card's own board
     // decides. The card's screen offers a rename, so a refusal is not recorded.
     const card = fileObj.meta?.cardId ? await ReactiveCache.getCard(fileObj.meta.cardId) : null;
-    if (card) {
-      await require('/server/lib/listPermissionGate').assertListsWritable(currentUserId,
-        await ReactiveCache.getBoard(card.boardId), [card.listId]);
+    const { mayWriteCardAttachment, mayWriteInCardList } = require('/server/lib/assignedOnlyAttachments');
+    if ((fileObj.meta?.cardId && (!card || card.boardId !== board._id)) ||
+        !mayWriteCardAttachment(board, currentUserId, card, 'renameAttachment') ||
+        !await mayWriteInCardList(board, currentUserId, card, 'renameAttachment')) {
+      throw new Meteor.Error('not-authorized');
     }
 
     // FileNameBleed, regressed (2023-02-21 to 2026-10-02): the server check

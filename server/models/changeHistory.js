@@ -455,10 +455,22 @@ async function currentContentOf(row) {
 // ListLockBulkBleed: undo, redo and Restore write the card again - in the list
 // it is in now, and for a move, into the list the row puts it in. Either may
 // refuse this user's role (#4527); the writes below run as server code, past
-// the Cards allow/deny rules. Lists and swimlanes are board structure and keep
-// the board's own rule.
+// the Cards allow/deny rules. Structural changes check the live list too.
 const CARD_ROW_TYPES = new Set(['card', 'checklist', 'checklistItem', 'comment', 'attachment']);
 async function assertRowListsWritable(row, content, userId) {
+  if (row.entityType === 'list' || row.entityType === 'swimlane') {
+    const collection = row.entityType === 'list' ? Lists : Swimlanes;
+    const entity = await collection.findOneAsync(row.entityId);
+    const board = entity && await Boards.findOneAsync(entity.boardId);
+    const { canChangeWholeList } = require('/models/lib/listChangeAccess');
+    if (!entity || !canChangeWholeList(userId, board)) throw new Meteor.Error('not-authorized');
+    const gate = require('/server/lib/listPermissionGate');
+    if (row.entityType === 'swimlane') return gate.assertSwimlaneListsWritable(userId, board, entity._id);
+    if (content?.field?.split('.')[0] === 'wipLimit' && !board.hasAdmin(userId)) {
+      throw new Meteor.Error('not-authorized');
+    }
+    return gate.assertListsWritable(userId, board, [entity._id]);
+  }
   if (!CARD_ROW_TYPES.has(row.entityType)) return;
   const cardId = row.entityType === 'card' ? row.entityId : row.cardId;
   const card = cardId ? await Cards.findOneAsync(cardId, { fields: { boardId: 1, listId: 1 } }) : null;

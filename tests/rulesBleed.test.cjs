@@ -1,4 +1,5 @@
 'use strict';
+// Regression coverage for RuleVisibilityBleed.
 
 // RulesBleed (SnowBleed sub-finding 14, reported 2026-01-05 by Joshua Rogers
 // of Aisle Research, fixed in WeKan v8.21 by commit a787bcddf3): the rules
@@ -39,11 +40,12 @@ const src = read('server/publications/rules.js');
 const reads = [];
 const cursor = name => (...args) => { reads.push(name); return { name, args, countAsync: async () => 0 }; };
 const boards = {
-  priv: { _id: 'priv', isVisibleBy: user => !!user && user._id === 'member' },
+  priv: { _id: 'priv', hasMember: id => id === 'member' },
+  public: { _id: 'public', hasMember: id => id === 'member', isVisibleBy: () => true },
 };
 const users = { admin: { _id: 'admin', isAdmin: true }, member: { _id: 'member' }, outsider: { _id: 'outsider' } };
 const publications = {};
-let methods;
+let methods, membership;
 vm.runInNewContext(src.replace(/^import .*;$/gm, ''), {
   check() {},
   Match: { OneOf: () => null },
@@ -64,14 +66,20 @@ vm.runInNewContext(src.replace(/^import .*;$/gm, ''), {
   Rules: { find: cursor('Rules') },
   Triggers: { find: cursor('Triggers') },
   Actions: { find: cursor('Actions') },
-  Boards: {},
+  Boards: { find: selector => ({ async observeChangesAsync(callbacks) {
+    assert.equal(selector.members.$elemMatch.userId, 'member');
+    assert.equal(selector.members.$elemMatch.isActive, true);
+    callbacks.added();
+    membership = callbacks;
+    return { stop() { membership = null; } };
+  } }) },
   publishReportPage: () => {},
   ruleActionIds: () => [],
   ruleTriggerIds: () => [],
 });
 
 // A minimal subscription context.
-const sub = userId => ({ userId, readied: 0, addedDocs: [], ready() { this.readied += 1; return 'ready'; }, added(...a) { this.addedDocs.push(a); } });
+const sub = userId => ({ userId, onStop(fn) { this.cleanup = fn; }, stop() { this.stopped = true; this.cleanup(); }, readied: 0, addedDocs: [], ready() { this.readied += 1; return 'ready'; }, added(...a) { this.addedDocs.push(a); } });
 const subscribe = async (name, userId, ...args) => {
   const ctx = sub(userId);
   reads.length = 0;
@@ -121,6 +129,15 @@ test('negative: a member gets the board\'s rules, an admin the instance\'s', asy
   assert.strictEqual(await methods.getRulesReportCount.call({ userId: 'admin' }, ''), 0);
 });
 
+test('public board visibility does not grant automation access and removal ends a live subscription', async () => {
+  const guest = await subscribe('boardRules', 'outsider', 'public');
+  assert.deepEqual(guest.reads, []);
+  const { ctx } = await subscribe('boardRules', 'member', 'public');
+  membership.removed();
+  assert.equal(ctx.stopped, true);
+  assert.equal(membership, null);
+});
+
 // Negative, whole tree: every publication of rules.js refuses before it reads,
 // and nothing else publishes the three collections.
 test('negative: no rules publication reads before its guard, here or elsewhere', () => {
@@ -131,8 +148,8 @@ test('negative: no rules publication reads before its guard, here or elsewhere',
     const firstRead = body.search(/getRules\(|getTriggers\(|getActions\(|Rules\.find\(|Triggers\.find\(|Actions\.find\(/);
     assert.ok(guard >= 0 && firstRead > guard, `${heads[i][1]}: guarded before it reads`);
     if (!/isAdmin/.test(body.slice(guard, firstRead))) {
-      assert.match(body.slice(guard, firstRead), /if \(!board \|\| !board\.isVisibleBy\(\{ _id: this\.userId \}\)\) \{\s*return this\.ready\(\);/,
-        `${heads[i][1]}: board visibility checked`);
+      assert.match(body.slice(guard, firstRead), /if \(!board \|\| !board\.hasMember\(this\.userId\) \|\| !await watchRuleMembership\(this, board\._id\)\) \{\s*return this\.ready\(\);/,
+        `${heads[i][1]}: active board membership checked`);
     }
   }
   const skip = new Set(['node_modules', '_build', '.build', '.tools', '.git', 'tests', '.meteor', 'client']);

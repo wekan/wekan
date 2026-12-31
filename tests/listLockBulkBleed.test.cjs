@@ -136,7 +136,7 @@ const SIBLINGS = [
   ['server/moveBoardObjects.js', '  async moveBoardObjects(', 'assertListsWritable(this.userId, sourceBoard, sourceListIds)', '.move('],
   ['server/models/changeHistory.js', 'async function applyRow(', 'assertRowListsWritable(', 'applier(row, content)'],
   ['models/userPositionHistory.js', '  async assertApplicable(', 'assertListsWritable(', 'tripCanary('],
-  ['models/attachments.server.js', '  async renameAttachment(', 'assertListsWritable(', 'await rename(fileObj'],
+  ['models/attachments.server.js', '  async renameAttachment(', 'await mayWriteInCardList(', 'await rename(fileObj'],
   ['models/server/scopedImporter.js', '  async _importCards(', 'assertListsWritable(', 'Cards.direct.insertAsync('],
   ['server/rulesButton.js', "  async 'rules.runButton'(", 'assertListsWritable(', 'RulesHelper.performAction('],
 ];

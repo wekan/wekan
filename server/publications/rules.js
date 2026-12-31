@@ -6,6 +6,20 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import { publishReportPage } from '/models/lib/reportPageIndex';
 import { ruleActionIds, ruleTriggerIds } from '/models/lib/ruleParts';
 
+// A public board's cards are readable without joining. Its automation
+// configuration belongs to members. Withdraw live cursors on revocation.
+async function watchRuleMembership(subscription, boardId) {
+  let active = false;
+  const handle = await Boards.find({
+    _id: boardId, members: { $elemMatch: { userId: subscription.userId, isActive: true } },
+  }, { fields: { _id: 1 } }).observeChangesAsync({
+    added() { active = true; },
+    removed() { active = false; subscription.stop(); },
+  });
+  subscription.onStop(() => handle.stop());
+  return active;
+}
+
 Meteor.publish('rules', async function(ruleId) {
   check(ruleId, String);
 
@@ -19,13 +33,13 @@ Meteor.publish('rules', async function(ruleId) {
   }
 
   const board = await ReactiveCache.getBoard(rule.boardId);
-  if (!board || !board.isVisibleBy({ _id: this.userId })) {
+  if (!board || !board.hasMember(this.userId) || !await watchRuleMembership(this, board._id)) {
     return this.ready();
   }
 
   const ret = await ReactiveCache.getRules(
     {
-      _id: ruleId,
+      _id: ruleId, boardId: board._id,
     },
     {},
     true,
@@ -34,7 +48,7 @@ Meteor.publish('rules', async function(ruleId) {
 });
 
 // Board-scoped publication of a board's rules together with their triggers and
-// actions, for anyone who can see the board (not just global admins). This backs
+// actions, for active members of that board. This backs
 // the fullscreen Rules page, the workflow view, the board/card buttons and the
 // rules-list editor.
 Meteor.publish('boardRules', async function(boardId) {
@@ -43,7 +57,7 @@ Meteor.publish('boardRules', async function(boardId) {
     return this.ready();
   }
   const board = await ReactiveCache.getBoard(boardId);
-  if (!board || !board.isVisibleBy({ _id: this.userId })) {
+  if (!board || !board.hasMember(this.userId) || !await watchRuleMembership(this, board._id)) {
     return this.ready();
   }
   return [

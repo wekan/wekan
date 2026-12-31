@@ -95,6 +95,8 @@ export async function mayWriteInCardList(board, userId, card, source) {
   const { listException } = require('/server/lib/listPermissionGate');
   const cardBoard = board && board._id === card.boardId ? board : await ReactiveCache.getBoard(card.boardId);
   if ((await listException(userId, cardBoard, card.listId, 'write')) !== false) return true;
+  // The card UI offers rename even when a list exception prevents it.
+  if (source === 'renameAttachment') return false;
   try {
     require('/server/lib/securityLog').record({
       key: 'authz.list-locked-attachment', action: 'blocked', source, userId,

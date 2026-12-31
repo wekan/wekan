@@ -18,9 +18,10 @@ export async function filterReadableHistoryRows(rows, userId) {
     const cards = assigned && cardIds.length ? await Cards.find({ $and: [
       { boardId, ...assigned }, { _id: { $in: cardIds } },
     ] }, { fields: { _id: 1 } }).fetchAsync() : [];
-    scopes.set(boardId, { visible: true, assignedOnly: Boolean(assigned), cardIds: new Set(cards.map(card => card._id)) });
+    scopes.set(boardId, { member: board?.members?.some(m => m.userId === userId && m.isActive === true), visible: true, assignedOnly: Boolean(assigned), cardIds: new Set(cards.map(card => card._id)) });
   }
-  return rows.filter(row => readableHistoryRow(row, scopes.get(row.boardId)));
+  return rows.filter(row => (row.entityType !== 'rule' || scopes.get(row.boardId)?.member) &&
+    readableHistoryRow(row, scopes.get(row.boardId)));
 }
 
 export async function requireHistoryRowAccess(row, userId, content) {
