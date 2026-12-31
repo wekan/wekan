@@ -9,6 +9,11 @@ import { Meteor } from 'meteor/meteor';
 // caught that; the build did, first time.
 import { formatDateTime } from '/imports/lib/dateUtils';
 import { ReactiveCache } from '/imports/reactiveCache';
+import {
+  buildCustomFieldsWD,
+  filterAdminOnlyDefinitions,
+  hasCustomFieldValue,
+} from '/models/lib/customFieldsWD';
 import { attachmentCanPreview } from '/models/lib/attachmentKind';
 import { historyRowOffersRestore } from '/models/lib/attachmentSoftDelete';
 import { openAttachmentSlideshow } from '/client/components/cards/attachments';
@@ -97,6 +102,11 @@ Template.historyTable.onCreated(function () {
   });
 });
 
+function summaryValue(value) {
+  if (!hasCustomFieldValue(value)) return '—';
+  return typeof value === 'object' ? JSON.stringify(value) : String(value);
+}
+
 /*
  * One line describing what a change contains (History.md §1: "content of
  * change"). The stored content is a blackbox, so this renders the shapes the
@@ -135,7 +145,18 @@ function summarise(row) {
       return `${TAPi18n.__(entry.value ? 'added' : 'history-change-removed')} ${entry.title}`;
     }).join(', ');
   }
-  if (Array.isArray(content.value)) return content.value.join(', ');
+  if (content.field === 'customFields' && Array.isArray(content.value)) {
+    // Match historical values to visible definitions on the board of the change.
+    if (!row.boardId) return '—';
+    const userId = Meteor.userId();
+    const isAdmin = userId && ReactiveCache.getBoard(row.boardId)?.hasAdmin(userId);
+    const definitions = ReactiveCache.getCustomFields({ boardIds: { $in: [row.boardId] } });
+    const visible = filterAdminOnlyDefinitions(definitions, isAdmin);
+    return buildCustomFieldsWD(content.value, visible)
+      .map(({ definition, trueValue }) => `${definition.name}: ${summaryValue(trueValue)}`)
+      .join('; ') || '—';
+  }
+  if (Array.isArray(content.value)) return content.value.map(summaryValue).join(', ');
   if (content.isDate) return formatDateForDisplay(content.value, true, formatDateTime);
   if (typeof content.value === 'number' || typeof content.value === 'boolean') {
     return String(content.value);
