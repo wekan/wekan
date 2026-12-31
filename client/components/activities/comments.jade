@@ -28,7 +28,7 @@ template(name="comments")
       +comment(commentData)
 
 template(name="comment")
-  .comment(id=commentDomId class="{{#if parentId}}is-reply{{/if}}")
+  .comment(id=commentDomId class="{{#if parentId}}is-reply{{/if}}" style="--comment-depth: {{threadDepth}}")
     +userAvatar(userId=userId)
     p.comment-desc
       span.comment-member

@@ -74,7 +74,7 @@ assert.match(revealClient, /export function watchBoardItemReveals\(\) \{[\s\S]*?
 // fragment scrolls to, and its timestamp is a real permalink anchor plus an
 // explicit copy-to-clipboard icon reusing the existing copied-tooltip pattern.
 const commentsJade = read('client/components/activities/comments.jade');
-assert.match(commentsJade, /\.comment\(id=commentDomId class="\{\{#if parentId\}\}is-reply\{\{\/if\}\}"\)/);
+assert.match(commentsJade, /\.comment\(id=commentDomId class="\{\{#if parentId\}\}is-reply\{\{\/if\}\}" /);
 assert.match(commentsJade, /a\.js-comment-permalink\(href="\{\{ commentPermalink \}\}"\) \{\{ displayDate createdAt \}\}/);
 assert.match(commentsJade, /a\.js-copy-comment-link\(title="\{\{_ 'copy-link-to-clipboard'\}\}"\)/);
 assert.match(commentsJade, /span\.copied-tooltip \{\{_ 'copied'\}\}/);

@@ -43,7 +43,7 @@ export const RECORDS = {
   checklistItems: { copied: [], notCopied: { kanboardSyncSourceKey: SYNC, kanboardSyncBaseline: SYNC, focalboardSyncSourceKey: SYNC, focalboardSyncBaseline: SYNC, basecampSyncSourceKey: SYNC, basecampSyncBaseline: SYNC, fizzySyncSourceKey: SYNC, fizzySyncBaseline: SYNC, plannerSyncSourceKey: SYNC, plannerSyncBaseline: SYNC, businessmapSyncSourceKey: SYNC, businessmapSyncBaseline: SYNC, plankaRemoteId: SYNC, plankaCreateStartedAt: SYNC, plankaSyncSourceKey: SYNC, plankaSyncSort: SYNC, plankaSyncTitle: SYNC, plankaSyncFinished: SYNC } },
   customFields: { copied: ['adminOnly', 'readOnly', 'cardKinds', 'showSumAtTopOfList', 'sort'], notCopied: {} },
   cardComments: {
-    copied: [],
+    copied: ['importedOrder'],
     notCopied: {
       syncCommentId: SYNC,
       plankaCommentSendStartedAt: SYNC, plankaSentCommentId: SYNC, plankaCommentSentBaseline: SYNC,

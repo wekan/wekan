@@ -12,7 +12,7 @@ import {
 } from '/server/lib/apiResponseHelpers';
 import { ReactiveCache } from '/imports/reactiveCache';
 import Activities from '/models/activities';
-import CardComments, { assertCanMutateComment, resolveParentId } from '/models/cardComments';
+import CardComments, { assertCanMutateComment, validCommentParent } from '/models/cardComments';
 import { ensureIndex } from '/server/lib/mongoStartup';
 import { tripCanary } from '/server/lib/canary';
 import { allowIsBoardMemberCommentOnly } from '/server/lib/utils';
@@ -254,23 +254,10 @@ WebApp.handlers.post('/api/boards/:boardId/cards/:cardId/comments', async functi
       sendJsonResult(res, { code: 400, data: { error: 'parentId must be a string' } });
       return;
     }
-    let parentId = '';
-    if (requestedParentId) {
-      const parent = await ReactiveCache.getCardComment({
-        _id: requestedParentId,
-        cardId: paramCardId,
-      });
-      if (parent) {
-        parentId = resolveParentId(requestedParentId, () => parent);
-      }
-      const root = parent?.parentId && await ReactiveCache.getCardComment({
-        _id: parentId,
-        cardId: paramCardId,
-      });
-      if (!parent || (parent.parentId && (!root || root.parentId))) {
-        sendJsonResult(res, { code: 404, data: { error: 'Parent comment not found' } });
-        return;
-      }
+    const parentId = requestedParentId || '';
+    if (parentId && !await validCommentParent(parentId, paramCardId)) {
+      sendJsonResult(res, { code: 404, data: { error: 'Parent comment not found' } });
+      return;
     }
 
     const id = await CardComments.direct.insertAsync({

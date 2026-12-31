@@ -3,7 +3,7 @@
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
 
-test('REST lists comment timestamps and flattens replies on the same card (#6961)', async ({
+test('REST lists comment timestamps and preserves nested replies on the same card (#6961)', async ({
   request, user, board,
 }) => {
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
@@ -30,7 +30,7 @@ test('REST lists comment timestamps and flattens replies on the same card (#6961
   expect(comments).toEqual(expect.arrayContaining([
     expect.objectContaining({ _id: rootId, parentId: '' }),
     expect.objectContaining({ _id: replyId, parentId: rootId }),
-    expect.objectContaining({ _id: nestedId, parentId: rootId }),
+    expect.objectContaining({ _id: nestedId, parentId: replyId }),
   ]));
   for (const comment of comments) {
     expect(Number.isFinite(Date.parse(comment.createdAt))).toBe(true);

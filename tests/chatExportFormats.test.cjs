@@ -54,14 +54,16 @@ test('Mattermost: channels with posts and replies, and the board exported back',
     { type: 'team', team: { name: 'eng', display_name: 'Engineering' } },
     { type: 'channel', channel: { team: 'eng', name: 'town-square', display_name: 'Town Square', type: 'O', purpose: 'All' } },
     { type: 'post', post: { team: 'eng', channel: 'town-square', user: 'anna', message: 'Release today', create_at: 1795338000000,
-      replies: [{ user: 'matti', message: 'Ok', create_at: 1795338060000 }] } },
+      replies: [{ user: 'matti', message: 'Ok', create_at: 1795338060000,
+        replies: [{ user: 'anna', message: 'Thanks', create_at: 1795338070000 }] }] } },
     { type: 'direct_post', direct_post: { channel_members: ['matti', 'anna'], user: 'anna', message: 'Psst', create_at: 1795338100000 } },
   ].map(l => JSON.stringify(l)).join('\n');
   const board = chat.parseMattermostBulk(jsonl);
   assert.strictEqual(board.board.name, 'Engineering');
   assert.deepStrictEqual(board.tasks.map(t => [t.title, t.column_name, t.swimlane_name]),
     [['Town Square', 'Channels', 'Engineering'], ['anna, matti', 'Direct messages', 'Direct messages']]);
-  assert.deepStrictEqual(board.tasks[0].comments.map(c => c.text), ['Release today', 'Ok']);
+  assert.deepStrictEqual(board.tasks[0].comments.map(c => c.text), ['Release today', 'Ok', 'Thanks']);
+  assert.strictEqual(board.tasks[0].comments[2].reply_to, board.tasks[0].comments[1].ref);
   assert.strictEqual(board.tasks[0].comments[1].reply_to, board.tasks[0].comments[0].ref, 'the reply answers its post');
   assert.throws(() => chat.parseMattermostBulk('{"type":"post"}'), /no version line/);
   assert.throws(() => chat.parseMattermostBulk('{"type":"version"}\nnot json'), /Line 2 is not JSON/);

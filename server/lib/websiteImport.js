@@ -59,6 +59,8 @@ function readWxr(value) {
       categories: cats.filter(c => c.attribs && c.attribs.domain === 'category').map(textOf),
       tags: cats.filter(c => c.attribs && c.attribs.domain === 'post_tag').map(textOf),
       comments: children(node, 'wp:comment').filter(c => textOf(child(c, 'wp:comment_approved')) === '1').map(c => ({
+        ref: textOf(child(c, 'wp:comment_id')),
+        replyTo: textOf(child(c, 'wp:comment_parent')) === '0' ? '' : textOf(child(c, 'wp:comment_parent')),
         author: textOf(child(c, 'wp:comment_author')), html: textOf(child(c, 'wp:comment_content')),
         date: gmt(textOf(child(c, 'wp:comment_date_gmt'))),
       })),
@@ -87,6 +89,10 @@ function readWordPressJson(value) {
       title: htmlToText(str(p.title.rendered)), html: str(p.content.rendered), date: p.date_gmt ? `${p.date_gmt}Z` : p.date, slug: p.slug,
       ref: str(p.id), parentRef: p.parent ? str(p.parent) : '', tags: Array.isArray(p.tags_names) ? p.tags_names : termName(p),
       author: str(p.author_name || ''),
+      comments: (Array.isArray(p._embedded?.replies) ? p._embedded.replies.flat() : [])
+        .filter(c => c?.content?.rendered && (!c.status || c.status === 'approved'))
+        .map(c => ({ ref: str(c.id), replyTo: c.parent ? str(c.parent) : '', author: str(c.author_name),
+          html: c.content.rendered, date: c.date_gmt ? c.date_gmt + 'Z' : c.date })),
     })),
   };
 }
@@ -146,7 +152,19 @@ function readBlogger(value) {
     const reply = child(e, 'thr:in-reply-to');
     const ref = reply ? reply.attribs.ref : textOf(child(e, 'blogger:parent'));
     if (!comments.has(ref)) comments.set(ref, []);
-    comments.get(ref).push({ author: textOf(child(child(e, 'author'), 'name')), html: textOf(child(e, 'content')), date: textOf(child(e, 'published')) });
+    comments.get(ref).push({ ref: textOf(child(e, 'id')), author: textOf(child(child(e, 'author'), 'name')), html: textOf(child(e, 'content')), date: textOf(child(e, 'published')) });
+  }
+  function repliesFor(postId) {
+    const rows = [...(comments.get(postId) || [])];
+    const seen = new Set([postId]);
+    for (const row of rows) {
+      if (!row.ref || seen.has(row.ref)) continue;
+      seen.add(row.ref);
+      for (const reply of comments.get(row.ref) || []) {
+        rows.push({ ...reply, replyTo: row.ref });
+      }
+    }
+    return rows;
   }
   const items = entries.filter(x => ['post', 'page'].includes(typeOf(x))).slice(0, MAX_ITEMS).map(e => {
     const id = textOf(child(e, 'id'));
@@ -155,7 +173,7 @@ function readBlogger(value) {
       type: typeOf(e), status: draft ? 'draft' : 'publish', title: textOf(child(e, 'title')), html: textOf(child(e, 'content')),
       date: textOf(child(e, 'published')), author: textOf(child(child(e, 'author'), 'name')), ref: id,
       tags: children(e, 'category').filter(c => /atom\/ns#$/.test((c.attribs || {}).scheme || '')).map(c => c.attribs.term),
-      comments: comments.get(id) || [],
+      comments: repliesFor(id),
     };
   });
   return { items, name: textOf(child(feed, 'title')) || 'Imported Blogger', unsupported: [] };

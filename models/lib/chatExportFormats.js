@@ -207,13 +207,16 @@ export function parseMattermostBulk(text) {
   // A bulk export's post has no id; its replies are nested in it.
   let posts = 0;
   const posted = (chat, post) => {
-    files += Array.isArray(post.attachments) ? post.attachments.length : 0;
-    posts += 1;
-    const ref = `post-${posts}`;
-    chat.messages.push(message(post.message, post.user, post.user, post.create_at, reactionsOf(post), { ref }));
-    for (const reply of Array.isArray(post.replies) ? post.replies : []) {
-      files += Array.isArray(reply.attachments) ? reply.attachments.length : 0;
-      chat.messages.push(message(reply.message, reply.user, reply.user, reply.create_at, reactionsOf(reply), { replyTo: ref }));
+    const stack = [{ row: post }];
+    while (stack.length) {
+      const { row, replyTo } = stack.pop();
+      if (!row) continue;
+      files += Array.isArray(row.attachments) ? row.attachments.length : 0;
+      const ref = 'post-' + (++posts);
+      chat.messages.push(message(row.message, row.user, row.user, row.create_at, reactionsOf(row), { ref, replyTo }));
+      if (Array.isArray(row.replies)) {
+        for (let i = row.replies.length - 1; i >= 0; i--) stack.push({ row: row.replies[i], replyTo: ref });
+      }
     }
   };
   for (const line of lines) {

@@ -17,6 +17,7 @@ function fixture() {
     { _id: 'root', cardId: 'card', userId: 'author', text: 'Root', createdAt: date, modifiedAt: date },
     { _id: 'reply', cardId: 'card', parentId: 'root' },
     { _id: 'other', cardId: 'other-card' },
+    { _id: 'cycle', cardId: 'card', parentId: 'cycle' },
     { _id: 'broken', cardId: 'card', parentId: 'other' },
   ];
   const writes = [];
@@ -47,7 +48,7 @@ function fixture() {
     httpStatusForError: error => { throw error; },
   });
   vm.runInContext(source.match(/function restComment\([\s\S]*?\n\}/)[0], context);
-  vm.runInContext(model.match(/function resolveParentId\([\s\S]*?\n\}/)[0], context);
+  vm.runInContext(model.match(/async function validCommentParent\([\s\S]*?\n\}/)[0], context);
   for (const verb of ['get', 'post']) {
     const start = source.indexOf(`WebApp.handlers.${verb}('${route}'`);
     assert.notEqual(start, -1);
@@ -81,13 +82,13 @@ test('REST replies are attached to the same-card root and top-level posts still 
   for (const parentId of ['root', 'reply', undefined]) {
     assert.equal((await f.request('post', { comment: 'New comment', parentId })).code, 200);
   }
-  assert.deepEqual(f.writes.map(doc => doc.parentId), ['root', 'root', undefined]);
+  assert.deepEqual(f.writes.map(doc => doc.parentId), ['root', 'reply', undefined]);
 });
 
 test('REST rejects malformed parent IDs and foreign or missing parents without writing', async () => {
   const f = fixture();
   assert.equal((await f.request('post', { comment: 'New comment', parentId: {} })).code, 400);
-  for (const parentId of ['missing', 'other', 'broken']) {
+  for (const parentId of ['missing', 'other', 'broken', 'cycle']) {
     assert.equal((await f.request('post', { comment: 'New comment', parentId })).code, 404);
   }
   assert.deepEqual(f.writes, []);

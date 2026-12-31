@@ -1,6 +1,6 @@
 'use strict';
 
-// Chat thread replies become WeKan comment replies (parentId, one level, as
+// Chat thread replies become WeKan comment replies (parentId, as
 // models/cardComments.js resolveParentId keeps them). Slack, Mattermost,
 // Telegram and Discord all say which message a reply answers; the import made
 // every reply a comment of its own, marked "↳ " at best.
@@ -17,7 +17,7 @@ async function main() {
   let passed = 0;
   const test = (name, fn) => { fn(); passed += 1; console.log('  ok -', name); };
 
-  test('a reply goes under the comment it answers; a reply to a reply under that one\'s parent', () => {
+  test('nested replies retain the immediate parent', () => {
     const out = threadImportedComments([
       { text: 'Release today', ref: 'a' },
       { text: 'Ok', ref: 'b', replyTo: 'a' },
@@ -25,8 +25,16 @@ async function main() {
       { text: 'Unrelated', ref: 'd' },
     ]);
     assert.deepEqual(out.map(c => [c.text, c.parentIndex]), [
-      ['Release today', undefined], ['Ok', 0], ['Ok too', 0], ['Unrelated', undefined]]);
+      ['Release today', undefined], ['Ok', 0], ['Ok too', 1], ['Unrelated', undefined]]);
     assert.ok(out.every(c => c.ref === undefined && c.replyTo === undefined), 'the keys are the import\'s own, not stored');
+  });
+
+  test('reverse order and references forming a cycle keep all comments', () => {
+    const out = threadImportedComments([{ ref: '3', text: 'c', replyTo: '2' },
+      { ref: '2', text: 'b', replyTo: '1' }, { ref: '1', text: 'a' }]);
+    assert.deepEqual(out.map(c => [c.text, c.parentIndex]), [['a', undefined], ['b', 0], ['c', 1]]);
+    const cycle = threadImportedComments([{ ref: 'a', text: '1', replyTo: 'b' }, { ref: 'b', text: '2', replyTo: 'a' }]);
+    assert.deepEqual(cycle.map(c => c.parentIndex), [undefined, 0]);
   });
 
   test('negative: a reply to a message that is not on the card stays a comment of its own, marked', () => {

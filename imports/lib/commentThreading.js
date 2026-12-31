@@ -1,51 +1,48 @@
-// Pure helper for issue #3011: group a flat, date-sorted list of card
-// comments so each reply renders directly under its (flattened, one-level)
-// parent instead of interleaved by date with unrelated top-level comments.
-//
-// No Meteor imports on purpose - it is plain array logic, unit-testable with
-// plain node (see tests/commentThreading.test.cjs), and reused as-is by the
-// `comments` Blaze template (client/components/activities/comments.js).
-//
-// Threading is already capped at one level before a comment ever reaches
-// here (models/cardComments.js `resolveParentId`, enforced both client-side
-// on reply-click and server-side on insert), so a comment's parentId - when
-// set - always points at a genuine top-level comment. This function does not
-// re-flatten; it only groups. A parentId that does not match any comment in
-// the list (e.g. the parent was deleted) falls back to rendering as
-// top-level, rather than being silently dropped.
+// Iterative depth-first traversal keeps deep discussions off the JS stack.
+// Preserve the collection helpers without modifying the cached documents.
 export function groupCommentsByThread(comments) {
-  if (!Array.isArray(comments)) {
-    return [];
+  if (!Array.isArray(comments)) return [];
+  const byId = new Map(comments.map(row => [row._id, row]));
+  const children = new Map();
+  const roots = [];
+  for (const row of comments) {
+    const parent = row.parentId && byId.get(row.parentId);
+    if (!parent || parent.cardId !== row.cardId || parent === row) {
+      roots.push(row);
+      continue;
+    }
+    if (!children.has(parent)) children.set(parent, []);
+    children.get(parent).push(row);
   }
-
-  const byId = new Set(comments.map(c => c._id));
-  const repliesByParent = new Map();
-  const topLevel = [];
-
-  comments.forEach(comment => {
-    const parentId = comment.parentId && byId.has(comment.parentId)
-      ? comment.parentId
-      : '';
-    if (parentId) {
-      if (!repliesByParent.has(parentId)) {
-        repliesByParent.set(parentId, []);
-      }
-      repliesByParent.get(parentId).push(comment);
-    } else {
-      topLevel.push(comment);
+  const seen = new Set();
+  const result = [];
+  const stack = [];
+  function push(rows, depth) {
+    // Hacker News ranks siblings independently of their timestamps.
+    if (rows.some(row => Number.isInteger(row.importedOrder))) {
+      rows.sort((a, b) => (a.importedOrder ?? -1) - (b.importedOrder ?? -1));
     }
-  });
-
-  const grouped = [];
-  topLevel.forEach(comment => {
-    grouped.push(comment);
-    const replies = repliesByParent.get(comment._id);
-    if (replies) {
-      grouped.push(...replies);
+    for (let i = rows.length - 1; i >= 0; i--) stack.push({ row: rows[i], depth });
+  }
+  function visit() {
+    while (stack.length) {
+      const { row, depth } = stack.pop();
+      if (seen.has(row)) continue;
+      seen.add(row);
+      result.push(Object.assign(Object.create(Object.getPrototypeOf(row)), row, { threadDepth: depth }));
+      if (children.has(row)) push(children.get(row), depth + 1);
     }
-  });
-
-  return grouped;
+  }
+  push(roots, 0);
+  visit();
+  // Never hide comments even if a legacy backup contains a cycle.
+  for (const row of comments) {
+    if (!seen.has(row)) {
+      stack.push({ row, depth: 0 });
+      visit();
+    }
+  }
+  return result;
 }
 
 export default groupCommentsByThread;

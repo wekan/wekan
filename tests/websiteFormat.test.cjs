@@ -31,6 +31,23 @@ function test(name, fn) { tests.push([name, fn]); }
   const R = require('../server/lib/websiteImport.js');
   const V = require('../models/lib/websiteView.js');
 
+  test('WordPress and Blogger retain the direct parent of each reply', () => {
+    const ids = [1, 2, 3];
+    const rest = R.readWordPressJson([{ title: { rendered: 'Post' }, content: { rendered: 'Text' },
+      _embedded: { replies: [ids.map(id => ({ id, parent: id - 1, content: { rendered: 'Reply' } }))] } }]);
+    const wxr = R.readWxr('<rss><channel><item><title>Post</title><wp:post_type>post</wp:post_type>' +
+      ids.map(id => '<wp:comment><wp:comment_id>' + id + '</wp:comment_id><wp:comment_parent>' + (id - 1) +
+        '</wp:comment_parent><wp:comment_approved>1</wp:comment_approved><wp:comment_content>Reply</wp:comment_content></wp:comment>').join('') +
+      '</item></channel></rss>');
+    const atom = R.readBlogger('<feed><id>blogger</id><entry><id>0</id><blogger:type>post</blogger:type><title>Post</title></entry>' +
+      ids.map(id => '<entry><id>' + id + '</id><blogger:type>comment</blogger:type><blogger:parent>' + (id - 1) +
+        '</blogger:parent><content>Reply</content></entry>').join('') + '</feed>');
+    for (const site of [rest, wxr, atom]) {
+      const comments = W.siteBoard(site.items).tasks[0].comments;
+      assert.deepEqual(comments.map(c => c.reply_to), [undefined, '1', '2']);
+    }
+  });
+
   // What WeKan's export collects of a board (models/lib/externalExporters.js).
   const collected = {
     board: { title: 'My <Site>' },

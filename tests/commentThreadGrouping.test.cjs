@@ -61,6 +61,19 @@ test('multiple replies to the same parent all group under it, in list order', ()
   );
 });
 
+test('deep replies, imported order and cycles are rendered once without mutating comments', () => {
+  const root = { _id: 'root', importedOrder: 0 };
+  const rows = [ { _id: 'last', importedOrder: 3 }, { _id: 'child', parentId: 'root' },
+    { _id: 'nested', parentId: 'child' }, root ];
+  assert.deepEqual(groupCommentsByThread(rows).map(c => [c._id, c.threadDepth]),
+    [['root', 0], ['child', 1], ['nested', 2], ['last', 0]]);
+  assert.equal(root.threadDepth, undefined);
+  const cycle = [{ _id: 'a', parentId: 'b' }, { _id: 'b', parentId: 'a' }];
+  assert.equal(groupCommentsByThread(cycle).length, 2);
+  const deep = Array.from({ length: 12000 }, (_, i) => ({ _id: String(i), parentId: String(i - 1) }));
+  assert.equal(groupCommentsByThread(deep.reverse()).at(-1).threadDepth, 11999);
+});
+
 test('a reply whose parent is no longer in the list falls back to top-level', () => {
   const input = [{ _id: 'orphan', parentId: 'deleted-parent' }];
   const grouped = groupCommentsByThread(input);

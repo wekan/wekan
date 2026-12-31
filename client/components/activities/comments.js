@@ -166,7 +166,7 @@ Template.comments.helpers({
   getComments() {
     const data = Template.currentData();
     if (!data || typeof data.comments !== 'function') return [];
-    // #3011: replies render directly under their (one-level) parent rather
+    // #3011: replies render directly under their immediate parent rather
     // than interleaved by date with unrelated top-level comments.
     return groupCommentsByThread(data.comments());
   },
@@ -217,7 +217,7 @@ Template.comment.helpers({
   },
   // The parent comment this one replies to, or undefined.
   parentComment() {
-    return this.parentId ? ReactiveCache.getCardComment(this.parentId) : undefined;
+    return this.parentId ? ReactiveCache.getCardComment({ _id: this.parentId, cardId: this.cardId }) : undefined;
   },
 });
 
@@ -242,10 +242,6 @@ Template.comment.events({
   },
   'click .js-reply-comment'(evt) {
     evt.preventDefault();
-    // #3011: cap threading at one level - replying to a reply attaches the
-    // new comment to that reply's own parent (the original top-level
-    // comment) instead of nesting further, so the banner and the eventual
-    // insert both point at the same, already-flattened target.
     const targetId = resolveParentId(this._id, id =>
       ReactiveCache.getCardComment(id),
     );

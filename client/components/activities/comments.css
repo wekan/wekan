@@ -148,7 +148,7 @@
 }
 /* Threaded replies (issue #5907): indent replies under their parent. */
 .comments .comment.is-reply {
-  margin-inline-start: 24px;
+  margin-inline-start: min(45%, calc(var(--comment-depth, 1) * 24px));
   border-inline-start: 2px solid #e0e0e0;
   padding-inline-start: 8px;
 }

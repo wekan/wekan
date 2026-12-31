@@ -92,6 +92,8 @@ export function siteBoard(items, { name = 'Imported website', unsupported = [] }
     ...(iso(item.date) ? { date_creation: iso(item.date) } : {}),
     comments: (item.comments || []).map(c => ({
       text: c.text !== undefined ? str(c.text) : contentMarkdown({ html: c.html }),
+      ...(c.ref ? { ref: str(c.ref) } : {}),
+      ...(c.replyTo ? { reply_to: str(c.replyTo) } : {}),
       author: str(c.author), authorName: str(c.author), date: iso(c.date),
     })).filter(c => c.text.trim()),
     ...(Array.isArray(item.attachments) && item.attachments.length ? { attachments: item.attachments } : {}),

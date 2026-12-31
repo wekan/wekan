@@ -202,26 +202,36 @@ export function importedComment(comment, members = {}) {
   };
 }
 
-// A chat's replies as WeKan's: a comment with `replyTo` (the `ref` of the
-// message it answers, on the same card) gets `parentIndex`, the index of the
-// top-level comment it belongs under - one level of threading, as WeKan has
-// (models/cardComments.js resolveParentId): a reply to a reply goes under the
-// first one's parent. A reply whose message is not on the card stays a
-// comment of its own, marked "↳ " so a reader still sees it answers one.
+// Resolve references within one card, even when a provider sends newest
+// first. Write parents before their replies. Break cycles without losing text.
 export function threadImportedComments(comments) {
-  const indexOf = new Map();
-  const out = (Array.isArray(comments) ? comments : []).map(comment => ({ ...comment }));
-  out.forEach((comment, index) => {
-    const parent = comment.replyTo && indexOf.has(comment.replyTo) ? indexOf.get(comment.replyTo) : undefined;
-    if (parent !== undefined && parent !== index) {
-      comment.parentIndex = out[parent].parentIndex !== undefined ? out[parent].parentIndex : parent;
-    } else if (comment.replyTo && !/^↳ /.test(comment.text)) {
-      comment.text = `↳ ${comment.text}`;
+  if (!Array.isArray(comments)) return [];
+  const byRef = new Map();
+  for (const row of comments) if (row.ref && !byRef.has(row.ref)) byRef.set(row.ref, row);
+  const out = [];
+  const written = new Map();
+  for (const row of comments) {
+    if (written.has(row)) continue;
+    const chain = [];
+    const visiting = new Set();
+    let next = row;
+    while (next && !written.has(next) && !visiting.has(next)) {
+      visiting.add(next);
+      chain.push(next);
+      next = byRef.get(next.replyTo);
     }
-    if (comment.ref && !indexOf.has(comment.ref)) indexOf.set(comment.ref, index);
-    delete comment.replyTo;
-    delete comment.ref;
-  });
+    while (chain.length) {
+      const current = chain.pop();
+      const comment = { ...current };
+      const parent = written.get(byRef.get(comment.replyTo));
+      if (parent !== undefined) comment.parentIndex = parent;
+      else if (comment.replyTo && !/^↳ /.test(comment.text)) comment.text = '↳ ' + comment.text;
+      delete comment.ref;
+      delete comment.replyTo;
+      written.set(current, out.length);
+      out.push(comment);
+    }
+  }
   return out;
 }
 
