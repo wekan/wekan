@@ -7,7 +7,9 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-Choose a product once, then select your import method.
+Import **Confluence Cloud** spaces, sync page text and
+export cards as new pages. Choose a product once, then select the
+import method.
 You can paste a Jira Cloud board link and use one sign-in for projects
 and attachments. The new **Hierarchy** view shows epics, tasks and
 subtasks in an expandable tree.

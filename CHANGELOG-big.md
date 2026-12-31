@@ -99,7 +99,9 @@ the full list of tested versions and FerretDB backends.
 
 # Upcoming WeKan ® release
 
-**In short:** Choose a product once, then select your import method.
+**In short:** Import **Confluence Cloud** spaces, sync page text and
+export cards as new pages. Choose a product once, then select the
+import method.
 You can paste a Jira Cloud board link and use one sign-in for projects
 and attachments. The new **Hierarchy** view shows epics, tasks and
 subtasks in an expandable tree.
@@ -124,6 +126,16 @@ regular expression characters in the repository name.
 </details>
 
 and adds the following features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/664c102a8a365de00b7743fa9b4a67eba2808f1f">Import and sync Confluence Cloud pages and export cards as pages</a>. Thanks to xet7.</summary>
+
+Under Atlassian → Confluence, import one or more spaces through the API
+or load a saved JSON response. View nested pages as parent cards and
+subtasks. List Sync updates titles and descriptions from Confluence.
+Export creates new pages in a space you choose.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/f4e3be68abc8ca425449af094a0db1fadefc1a46">Find import sources alphabetically within each category</a>. Thanks to xet7.</summary>
