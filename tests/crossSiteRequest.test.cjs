@@ -111,12 +111,13 @@ test('negative: the refusal never blocks the victim\'s account', () => {
 test('negative: no route reads the login cookie through a handler that runs before the guard', () => {
   // A rawHandler registered by a route file could run ahead of the guard. Only
   // the header middlewares (cors, policy, securityHeaders), Sandstorm's startup
-  // ping and Accept-Encoding fix, and the guard use them.
+  // ping and Accept-Encoding fix, and the two guards use them.
+  assert.doesNotMatch(read('server/artexGuard.js'), /cookie/i);
   // server/lib/dataAccessLog.js (WP-11) only adds a 'finish' listener: it
   // never answers and never reads the cookie, and it counts an export only
   // once its 200 has gone out - after the guard let the request through.
   const allowed = new Set(['server/cors.js', 'server/policy.js', 'server/securityHeaders.js',
-    'server/crossSiteRequestGuard.js', 'server/sandstorm.js', 'server/lib/dataAccessLog.js']);
+    'server/artexGuard.js', 'server/crossSiteRequestGuard.js', 'server/sandstorm.js', 'server/lib/dataAccessLog.js']);
   const access = read('server/lib/dataAccessLog.js');
   const hook = access.slice(access.indexOf('WebApp.rawHandlers.use('));
   assert.doesNotMatch(hook.slice(0, hook.indexOf('\n});')), /cookie|res\.writeHead|res\.end\(/, 'the data-access hook only listens');

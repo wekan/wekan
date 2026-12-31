@@ -9,6 +9,7 @@
 // so both the server ESM code and the tests/*.test.cjs guards can load it.
 
 const CATALOG = {
+  'scan.artex': { category: 'scan', bleed: 'ARTEX', severity: 'medium', blocksAccount: false },
   'dos.odf-text': { category: 'dos', bleed: 'OdfTextBleed', severity: 'medium', cwe: 'CWE-770', blocksAccount: false },
   'authz.people-filter': { category: 'authz', bleed: 'PeopleBleed', severity: 'medium', cwe: 'CWE-943', blocksAccount: false },
   'authz.template-pointer': { category: 'authz', bleed: 'TemplatePointerBleed', severity: 'medium', cwe: 'CWE-863' },

@@ -185,6 +185,7 @@ import '/server/eventLogSummaryStartup';
 import '/server/authentication';
 import '/server/cors';
 import '/server/securityHeaders';
+import '/server/artexGuard';
 import '/server/crossSiteRequestGuard';
 // PASSWORD_MIN_LENGTH: an older, shorter password is changed after signing in.
 import '/server/passwordChangeRequired';
