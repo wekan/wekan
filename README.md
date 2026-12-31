@@ -29,6 +29,9 @@ that by providing one-click installation on various platforms.
 - [Databases](https://wekan.fi/docs/Databases/Supported/):
   - FerretDB v1 with SQLite, the default on every platform - bundle, Docker,
     Snap and Kubernetes - so no database server is needed.
+  - Direct connections require **MongoDB 4.4 or newer** for both the application
+    and the oplog, if enabled. Use older versions only as migration sources.
+    Migrate to a newer MongoDB server or to a supported database through FerretDB.
   - FerretDB v1 versions that passed the WeKan database checks on December 9, 2026:
     - SQLite: 3.54.1 (embedded).
     - PostgreSQL: 14, 15, 16, 17, 18, 19.0.

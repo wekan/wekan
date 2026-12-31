@@ -53,23 +53,22 @@ What is not done yet, and why, is in [TODO.md](TODO.md).
 <details>
 <summary>Databases</summary>
 
-Which databases WeKan supports
-([docs/Databases/Supported.md](docs/Databases/Supported.md)):
+See [supported databases](https://wekan.fi/docs/Databases/Supported/) for
+the full list of tested versions and FerretDB backends.
 
-- FerretDB v1 with SQLite: the default on every platform - bundle, Docker, Snap
-  and Kubernetes.
-- FerretDB v1 with PostgreSQL: works. With MySQL or MariaDB: experimental. With
-  SAP HANA: experimental, amd64 only.
-- FerretDB 2 with PostgreSQL/DocumentDB: not tested.
-- MongoDB 6, 7, 8 and 9: the query conformance catalogue answers the same on
-  6.0.28, 7.0.43, 8.0.32 and 9.0.2. WeKan's Mocha tests and dev server run on
-  Meteor's bundled MongoDB 8.0.29, and docker-compose-mongodb-v7.yml runs WeKan
-  on MongoDB 7.
+- FerretDB v1 with embedded SQLite is the default. PostgreSQL also works
+  with the Meteor client. Other FerretDB v1 backends are experimental.
+- FerretDB 2 with PostgreSQL 17 and DocumentDB passed a separate quick check.
+- Direct connections require **MongoDB 4.4 or newer** for the application and
+  the optional oplog. Older versions are migration sources only. Migrate to
+  a newer MongoDB server or a supported database through FerretDB.
+- MongoDB 4.4 and 5.x meet the driver minimum. The query conformance tests
+  covered MongoDB 6.0.28, 7.0.43, 8.0.32 and 9.0.2. WeKan's Mocha tests and
+  dev server use Meteor's bundled MongoDB 8.0.29. The MongoDB profile in
+  docker-compose.yml uses MongoDB 7.
 - MongoDB refuses to start on Linux kernels 6.19 to 7.0.13 (Ubuntu 26.04
   included) until MongoDB 8.0.35 or 9.0.4 or kernel 7.0.14; FerretDB is not
   affected.
-- MongoDB 3.x to 5.x: not tested with current WeKan; only to dump an old
-  database and restore it into a supported one.
 
 </details>
 

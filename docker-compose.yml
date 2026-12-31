@@ -16,6 +16,8 @@
 # reserved characters in credentials. Configure TLS in the connection URL.
 #
 # External MongoDB or FerretDB: set FERRETDB_REPLICAS=0 and WEKAN_MONGO_URL.
+# Direct MongoDB connections require MongoDB 4.4 or newer for both the app and
+# the optional oplog. Use older servers only as migration sources.
 #   WEKAN_MONGO_URL=mongodb://USER:PASSWORD@mongo.example.com:27017/wekan?authSource=admin&tls=true
 #   WEKAN_MONGO_URL=mongodb://USER:PASSWORD@ferretdb.example.com:27017/wekan?authSource=admin&directConnection=true
 #   WEKAN_MONGO_OPLOG_URL=mongodb://USER:PASSWORD@mongo.example.com:27017/local?authSource=admin&replicaSet=rs0&tls=true
