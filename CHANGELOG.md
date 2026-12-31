@@ -7,7 +7,8 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The database guide now explains the **MongoDB 4.4** minimum
+**Version Control** history now shows custom field names
+and values. The database guide explains the **MongoDB 4.4** minimum
 for direct connections since WeKan 14.20. Older servers can supply data
 for migration to a newer MongoDB server or to a database through **FerretDB**.
 

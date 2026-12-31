@@ -99,9 +99,21 @@ the full list of tested versions and FerretDB backends.
 
 # Upcoming WeKan ® release
 
-**In short:** The database guide now explains the **MongoDB 4.4** minimum
+**In short:** **Version Control** history now shows custom field names
+and values. The database guide explains the **MongoDB 4.4** minimum
 for direct connections since WeKan 14.20. Older servers can supply data
 for migration to a newer MongoDB server or to a database through **FerretDB**.
+
+This release fixes the following bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/228bd1a58c0ce206dd3633bbd472c9d4a89f5034">Show custom field values in History</a>. Thanks to xet7.</summary>
+
+The Details column showed `[object Object]` for each custom field. It now
+pairs saved values with current field names and shows dropdown choice names
+when available.
+
+</details>
 
 This release updates the following documentation:
 
