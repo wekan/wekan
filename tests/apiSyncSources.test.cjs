@@ -18,6 +18,9 @@ const apiSync = require('../models/lib/apiSyncSources.js');
 
 const planeProject = '00000000-0000-4000-8000-000000000001';
 const documents = {
+  confluence: { results: ['1', '2'].map(id => ({
+    id, spaceId: '23', title: 'Page ' + id, body: { storage: { value: '<p>Notes</p>' } },
+  })) },
   tasksorgcaldav: { name: 'Errands', calendarData: ['parent', 'child'].map(uid =>
     ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTODO', 'UID:' + uid,
       'SUMMARY:' + uid, 'END:VTODO', 'END:VCALENDAR'].join('\r\n')) },

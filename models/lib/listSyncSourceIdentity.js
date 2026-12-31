@@ -145,6 +145,11 @@ function normalizeSyncSource(source) {
       throw new Error('Choose a Basecamp project ID, project/column, or project/todos/list.');
     }
   }
+  if (source.type === 'confluence') {
+    const { confluenceOrigin, validId } = require('./confluenceCloud');
+    if (!validId(projectKey)) throw new Error('Choose a Confluence space by ID.');
+    url = confluenceOrigin(url);
+  }
   let parsed;
   try { parsed = new URL(url); } catch (error) { throw new Error('A valid Sync server URL is required.'); }
   if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) {
@@ -306,6 +311,10 @@ function taigaProjectStatusKeyPattern(sourceKey) {
 }
 
 function plannedApiImportSource(type, url, projectKey) {
+  if (type === 'confluence') {
+    try { return normalizeSyncSource({ type, url, projectKey }); }
+    catch (_) { return undefined; }
+  }
   if (['linearapi', 'todoistapi', 'mondayapi', 'asana', 'clickupapi', 'meistertaskapi', 'plannerapi', 'notionapi', 'quireapi'].includes(type)) {
     if (typeof projectKey !== 'string' || projectKey.includes('/')) return undefined;
     try { return normalizeSyncSource({ type, projectKey }); }

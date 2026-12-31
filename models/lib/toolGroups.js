@@ -33,7 +33,7 @@ const TOOL_GROUPS = [
 const MEMBERS = {
   wekan: ['wekan', 'json', 'json-no-attachments', 'json-no-archive', 'zip'],
   '37signals': ['basecamp', 'fizzy', 'fizzyapi'],
-  atlassian: ['trello', 'trello-api', 'trellozip', 'jira', 'jirapostgres', 'jiraxml', 'jirahtml', 'jiraword',
+  atlassian: ['confluence', 'trello', 'trello-api', 'trellozip', 'jira', 'jirapostgres', 'jiraxml', 'jirahtml', 'jiraword',
     'jirarss', 'jiracommentrss'],
   google: ['googletakeout', 'googletasks', 'googlekeep'],
   microsoft: ['planner', 'plannerapi', 'mstodo', 'azuredevops', 'azuredevopsapi', 'mslists', 'mslistsapi', 'msproject', 'outlook', 'teams', 'onenote', 'excel', 'github'],

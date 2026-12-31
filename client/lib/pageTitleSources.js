@@ -36,6 +36,7 @@ const IMPORT_SOURCE_NAMES = {
   csv: 'CSV-TSV',
   excel: 'Excel',
   jira: 'Jira',
+  confluence: 'Confluence',
   kanboard: 'Kanboard',
   deck: 'NextCloud Deck',
   openproject: 'OpenProject',

@@ -76,6 +76,7 @@ import { SANDSTORM_APPS, sandstormParser } from './sandstorm/grainApps.js';
 import { parseKanbanflowApi } from './kanbanflowApiFormat.js';
 import { parseBasecampApi } from './basecampApiFormat.js';
 import { parseTodoistApi } from './todoistApiFormat.js';
+import { parseConfluenceApi } from './confluenceApiFormat.js';
 import { parseGoogleTasksApi } from './googletasksApiFormat.js';
 import { parseTrelloListApi } from './trelloListApiFormat.js';
 import { parseQuireApi } from './quireApiFormat.js';
@@ -2153,6 +2154,7 @@ export const EXTERNAL_PARSERS = {
   teams: parseTeamsExport,
   kanbanflow: parseKanbanflowApi,
   basecamp: parseBasecampApi,
+  confluence: parseConfluenceApi,
   googletasks: parseGoogleTasksApi,
   todoistapi: parseTodoistApi,
   trellolist: parseTrelloListApi,

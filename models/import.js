@@ -616,6 +616,7 @@ Meteor.methods({
         importedBoard = sanitizeImported(importedBoard, 'planner', this);
         creator = new KanboardCreator(data, 'planner');
         break;
+      case 'confluence':
       case 'focalboardapi':
       case 'planka':
       case 'vikunjaapi':
@@ -651,6 +652,11 @@ Meteor.methods({
             const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
             const base = attachmentSignIn(importSource, data.attachmentAuth)?.base;
             linkedImportSource = plannedApiImportSource(importSource, base, data.apiImportProject);
+          }
+          if (Meteor.isServer && importSource === 'confluence' && data.apiImportProject &&
+              data.apiImportProject === board.space?.id && data.apiImportUrl) {
+            const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
+            linkedImportSource = plannedApiImportSource(importSource, data.apiImportUrl, data.apiImportProject);
           }
           if (Meteor.isServer && importSource === 'focalboardapi' && data.apiImportProject &&
               data.apiImportProject === board.board?.id && data.apiImportUrl) {

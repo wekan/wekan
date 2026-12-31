@@ -250,6 +250,7 @@ async function scopedSettingsLists(userId, type, id) {
 }
 
 const boardSyncTargetPatterns = {
+  confluence: /^[1-9]\d{0,19}$/,
   tasksorgcaldav: /^calendar$/,
   mslistsapi: msListsSyncTargetPattern,
   github: /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}(?:\/(?:none|[1-9]\d{0,15}))?$/i,
@@ -643,14 +644,14 @@ const listSyncMethods = {
 
   async listSyncImportProjects(listId, type, url) {
     check(listId, String);
-    check(type, Match.OneOf('jira', 'openproject'));
+    check(type, Match.OneOf('jira', 'openproject', 'confluence'));
     check(url, String);
     if (!this.userId) throw new Meteor.Error('not-authorized');
     const list = await Lists.findOneAsync(listId);
     if (!list) throw new Meteor.Error('list-not-found');
     const board = await assertListWriteAccess(this.userId, list);
     let source;
-    try { source = normalizeSyncSource({ type, url, projectKey: 'unused' }); }
+    try { source = normalizeSyncSource({ type, url, projectKey: type === 'confluence' ? '1' : 'unused' }); }
     catch (_) { throw new Meteor.Error('invalid-sync-source'); }
     const saved = await readImportSyncCredential(board._id, this.userId, source);
     if (!saved) throw new Meteor.Error('invalid-sync-source', 'Enter the Sync credential again.');
@@ -730,7 +731,7 @@ const listSyncMethods = {
 
   async configureBoardSync(boardId, config, mappings) {
     check(boardId, String);
-    check(config, { type: Match.OneOf('tasksorgcaldav', 'jira', 'openproject', 'github', 'gitlab', 'youtrackapi', 'focalboardapi', 'zenkit', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'deck', 'planka', 'kanbanflow', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'kanboard', 'notionapi', 'wrikeapi', 'mondayapi', 'gitea', 'forgejo', 'onenote', 'teams', 'googlekeep', 'ticktickapi', 'azuredevopsapi', 'mslistsapi'), url: String, projectKey: String,
+    check(config, { type: Match.OneOf('confluence', 'tasksorgcaldav', 'jira', 'openproject', 'github', 'gitlab', 'youtrackapi', 'focalboardapi', 'zenkit', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'deck', 'planka', 'kanbanflow', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'kanboard', 'notionapi', 'wrikeapi', 'mondayapi', 'gitea', 'forgejo', 'onenote', 'teams', 'googlekeep', 'ticktickapi', 'azuredevopsapi', 'mslistsapi'), url: String, projectKey: String,
       token: String, username: String });
     check(mappings, [{ listId: String, statusId: Match.Optional(String), filterId: Match.Optional(String),
       projectKey: Match.Optional(String) }]);
@@ -749,7 +750,7 @@ const listSyncMethods = {
     if (config.type === 'tasksorgcaldav' && (!config.username.trim() || /[:\x00-\x1f\x7f]/.test(config.username))) {
       throw new Meteor.Error('invalid-sync-source');
     }
-    if ((['deck', 'kanboard'].includes(config.type) && (!config.username.trim() || config.username.includes(':'))) ||
+    if ((['deck', 'kanboard', 'confluence'].includes(config.type) && (!config.username.trim() || config.username.includes(':'))) ||
         (config.type === 'planka' && !config.username.trim())) {
       throw new Meteor.Error('invalid-sync-source');
     }

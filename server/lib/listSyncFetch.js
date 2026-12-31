@@ -38,6 +38,7 @@ import { readJiraSyncVoters } from '/models/lib/jiraIssueVoters';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
 import * as onenoteClient from '/models/lib/apiImport/onenote';
 import * as ticktickapiClient from '/models/lib/apiImport/ticktickapi';
+import * as confluenceClient from '/models/lib/apiImport/confluence';
 import * as youtrackapiClient from '/models/lib/apiImport/youtrackapi';
 import * as focalboardapiClient from '/models/lib/apiImport/focalboardapi';
 import * as zenkitClient from '/models/lib/apiImport/zenkit';
@@ -2292,6 +2293,7 @@ function apiSyncFetcher(type, client, request = () => apiImportRequest) {
 }
 
 export const LIST_SYNC_FETCHERS = {
+  confluence: apiSyncFetcher('confluence', () => confluenceClient),
   youtrackapi: apiSyncFetcher('youtrackapi', () => youtrackapiClient),
   focalboardapi: apiSyncFetcher('focalboardapi', () => focalboardapiClient),
   zenkit: apiSyncFetcher('zenkit', () => zenkitClient),

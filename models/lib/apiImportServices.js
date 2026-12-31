@@ -22,6 +22,13 @@
 // self-hosted one; a hosted service's address is fixed in its client.
 
 const API_IMPORT_SERVICES = [
+  { key: 'confluence', name: 'Confluence', batch: true,
+    directExport: { listMethod: 'apiExportListConfluence', writeMethod: 'apiExportConfluence', fields: ['description', 'subtasks'] },
+    fields: [
+      { name: 'url', label: 'api-import-url', required: true },
+      { name: 'username', label: 'api-import-username', required: true },
+      { name: 'token', label: 'api-import-token', secret: true, required: true },
+    ] },
   { key: 'tasksorgcaldav', name: 'Tasks.org (CalDAV)',
     directExport: { listMethod: 'apiExportListTasksOrgCalDav', writeMethod: 'apiExportTasksOrgCalDav',
       fields: ['description', 'dates', 'subtasks'] },
@@ -195,7 +202,7 @@ const API_IMPORT_SERVICES = [
 ];
 
 // These adapters retain project and item identities through import and Sync.
-const resumableApiImport = key => ['planka', 'redmineapi', 'deck', 'vikunjaapi', 'focalboardapi',
+const resumableApiImport = key => ['confluence', 'planka', 'redmineapi', 'deck', 'vikunjaapi', 'focalboardapi',
   'openproject', 'taiga', 'fizzyapi', 'planeapi'].includes(key);
 
 const MAX_FIELD_LENGTH = 4096;
@@ -227,6 +234,10 @@ function cleanApiImportCredentials(key, input) {
     clean[field.name] = field.secret ? value : value.trim();
   }
   if (clean.url !== undefined) {
+    if (key === 'confluence') {
+      clean.url = require('./confluenceCloud').confluenceOrigin(clean.url);
+      return clean;
+    }
     let parsed;
     try { parsed = new URL(clean.url); } catch (error) { throw new Error('url is not valid'); }
     if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error('url is not valid');

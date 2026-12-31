@@ -26,6 +26,7 @@ const SYNC_PROVIDERS = {
     'sync-original-time', 'sync-remaining-time', 'scrum-estimate', 'type', 'billing-budget', 'scrum-releases', 'scrum-sprint'] },
   youtrackapi: { url: null, sign: 'urltoken', archiveMissing: false },
   focalboardapi: { url: null, sign: 'urltoken', archiveMissing: false },
+  confluence: { url: null, sign: 'usertoken', archiveMissing: false },
   tasksorgcaldav: { url: null, sign: 'usertoken', archiveMissing: false },
   zenkit: { url: 'https://zenkit.com', sign: 'token', archiveMissing: false },
   mslistsapi: { url: null, sign: 'urltoken', archiveMissing: false,
@@ -127,6 +128,7 @@ function apiSyncCredentials(type, syncSource, credential) {
 // How many items a fetched document holds, for the Sync report.
 function apiSyncItemCount(type, raw) {
   if (!raw || typeof raw !== 'object') return 0;
+  if (type === 'confluence') return Array.isArray(raw.results) ? raw.results.length : 0;
   if (type === 'mstodo' || type === 'googletasks') {
     return (Array.isArray(raw.lists) ? raw.lists : [])
       .reduce((n, list) => n + (list && Array.isArray(list.tasks) ? list.tasks.length : 0), 0);

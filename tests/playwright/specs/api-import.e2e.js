@@ -14,6 +14,7 @@ const { navigateInApp, loginWithToken, openBoard } = require('../helpers/auth');
 const { selectFileMethod, waitForImportedBoard } = require('../helpers/import');
 
 const FIELDS = {
+  confluence: ['url', 'username', 'token'],
   tasksorgcaldav: ['url', 'username', 'token'],
   planka: ['url', 'username', 'password'],
   mstodo: ['token'],
@@ -35,6 +36,10 @@ const FIELDS = {
 
 // What each fetch returns, small.
 const FETCHED = {
+  confluence: { space: { id: '32', name: 'Team' }, results: [
+    { id: '44', spaceId: '32', title: 'Guide', body: { storage: { value: '<p>Start here</p>' } } },
+    { id: '45', spaceId: '32', title: 'Setup', parentType: 'page', parentId: '44', body: { storage: { value: '<p>Install</p>' } } },
+  ] },
   linearapi: { team: { name: 'Pumps' }, issues: [
     { id: 'pump', title: 'Check pump', state: { name: 'Inspection' }, estimate: 0, priorityLabel: 'Urgent',
       cycle: { id: 'cycle-12', number: 12, startsAt: '2026-12-01T12:00:00Z', endsAt: '2026-12-15T12:00:00Z',
@@ -126,6 +131,7 @@ for (const [service, type, projectKey, field] of [
   ['Asana', 'asana', '20', 'subtasks'],
   ['ClickUp', 'clickupapi', '20', 'subtasks'],
   ['Todoist', 'todoistapi', 'P1', 'comments'],
+  ['Confluence', 'confluence', '32', 'description'],
   ['Google Tasks', 'googletasks', 'L1', 'dueDate'],
   ['Planka', 'planka', 'P1', 'spentTime'],
   ['Microsoft To Do', 'mstodo', 'L1', 'startDate'],
@@ -137,6 +143,7 @@ for (const [service, type, projectKey, field] of [
     await openBoard(page, board.boardId, board.slug);
     await page.evaluate(({ listId, type, projectKey, field }) => Meteor.callAsync('setListSyncSource', listId, {
       type, projectKey, token: 'fixture', fields: ['title', field, ...(type === 'linearapi' ? ['subtasks', 'dueDate'] : []), ...(type === 'todoistapi' ? ['subtasks', 'startDate', 'dueDate'] : []), ...(type === 'trellolist' ? ['startDate'] : []), ...(type === 'mstodo' ? ['labels', 'reminderDate'] : []), ...(type === 'googletasks' ? ['subtasks', 'taskOrder'] : []), ...(type === 'planka' ? ['labels'] : []), ...(['asana', 'clickupapi'].includes(type) ? ['startDate', 'dueDate'] : [])],
+      ...(type === 'confluence' ? { url: 'https://example.atlassian.net/wiki/spaces/TEAM', username: 'test@example.org' } : {}),
       ...(type === 'planka' ? { url: 'https://planka.example.com', username: 'fixture', writeBack: true } : {}),
       ...(type === 'todoistapi' ? { writeBack: true, writeBackState: true } : {}),
       ...(type === 'googletasks' ? { writeBack: true, writeBackState: true } : {}),
@@ -148,6 +155,10 @@ for (const [service, type, projectKey, field] of [
       expect(saved.syncSource.fields).toEqual(['title', field, ...(type === 'linearapi' ? ['subtasks', 'dueDate'] : []), ...(type === 'todoistapi' ? ['subtasks', 'startDate', 'dueDate'] : []), ...(type === 'trellolist' ? ['startDate'] : []), ...(type === 'mstodo' ? ['labels', 'reminderDate'] : []), ...(type === 'googletasks' ? ['subtasks', 'taskOrder'] : []), ...(type === 'planka' ? ['labels'] : []), ...(['asana', 'clickupapi'].includes(type) ? ['startDate', 'dueDate'] : [])]);
       if (type === 'todoistapi' || type === 'googletasks') expect(saved.syncSource.writeBack).toBe(true);
       if (type === 'todoistapi') expect(saved.syncSource.todoistStateSince).toBeTruthy();
+      if (type === 'confluence') {
+        expect(saved.syncSource.url).toBe('https://example.atlassian.net');
+        expect(saved.syncSource.token).toBeUndefined();
+      }
       if (type === 'planka') expect(saved.syncSource.plankaLabelWriteBackSince).toBeTruthy();
       if (type === 'googletasks') {
         expect(saved.syncSource.googleTaskParentWriteBackSince).toBeTruthy();
@@ -239,7 +250,12 @@ for (const [key, fetched] of Object.entries(FETCHED)) {
       boardId = page.url().match(/\/b\/([^/]+)/)[1];
       const cards = db.find('cards', { boardId });
       const titles = cards.map(card => card.title).sort();
-      if (key === 'mstodo') {
+      if (key === 'confluence') {
+        expect(titles).toEqual(['Guide', 'Setup']);
+        const guide = cards.find(card => card.title === 'Guide');
+        expect(guide.description).toContain('Start here');
+        expect(cards.find(card => card.title === 'Setup').parentId).toBe(guide._id);
+      } else if (key === 'mstodo') {
         expect(titles).toEqual(['Buy milk', 'Return books']);
         expect(cards.find(card => card.title === 'Return books').archived).toBe(true);
         const milk = cards.find(card => card.title === 'Buy milk');
@@ -3537,5 +3553,105 @@ test('import picker alphabetizes the visible products under each heading', async
   for (const names of groups) {
     expect(names.length).toBeGreaterThan(0);
     expect(names).toEqual([...names].sort(collator.compare));
+  }
+});
+
+test('Confluence API export uses the selected space, card and fields', async ({ boardPage: page, board }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  await page.evaluate(source => {
+    const call = Meteor.callAsync;
+    const apply = Meteor.applyAsync;
+    Meteor.callAsync = function (method, ...args) {
+      if (method !== 'apiExportListConfluence') return call.call(this, method, ...args);
+      return Promise.resolve([{ id: '32', name: 'Team' }]);
+    };
+    Meteor.applyAsync = function (method, args, options) {
+      if (method !== 'apiExportConfluence') return apply.call(this, method, args, options);
+      window.confluenceCall = [...args, options.noRetry];
+      return Promise.resolve({ created: [{ id: '44' }] });
+    };
+    Popup.open('exportCard', { dataContext: source })({
+      currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+    });
+  }, card);
+  const summary = page.getByText('Confluence API', { exact: true });
+  await summary.click();
+  const form = page.locator('details').filter({ has: summary }).locator('form');
+  const credentials = { url: 'https://example.atlassian.net', username: 'test@example.org', token: 'fixture' };
+  for (const [name, value] of Object.entries(credentials)) await form.locator('[name="' + name + '"]').fill(value);
+  await form.locator('[value="list"]').click();
+  await form.locator('[name="project"]').selectOption('32');
+  await form.locator('[value="export"]').click();
+  await expect(form.getByText('Completed 1')).toBeVisible();
+  await expect(form.locator('[name="token"]')).toHaveValue('');
+  expect(await page.evaluate(() => window.confluenceCall)).toEqual([
+    board.boardId, { cardId: card._id, listId: card.listId }, credentials, '32', expect.arrayContaining(['title', 'description']), true,
+  ]);
+});
+
+test('Confluence space reimport keeps local cards and adds only new pages', async ({ loggedInPage: page }) => {
+  const boardIds = new Set();
+  const importSpace = async doc => {
+    const id = await page.evaluate(document => Meteor.callAsync('importBoard', document, {
+      apiImportProject: '32', apiImportUrl: 'https://example.atlassian.net/wiki/spaces/TEAM', membersMode: 'me',
+    }, 'confluence').catch(error => { throw new Error(error.reason || error.message || error.error); }), doc);
+    boardIds.add(id);
+    return id;
+  };
+  try {
+    const doc = structuredClone(FETCHED.confluence);
+    const boardId = await importSpace(doc);
+    const guide = db.findOne('cards', { boardId, syncExternalId: '44' });
+    expect(guide.syncSourceKey).toBe(JSON.stringify(['confluence', 'https://example.atlassian.net', '32']));
+    expect(await page.evaluate(id => Meteor.callAsync('listSyncImportSource', id), guide.listId)).toEqual({
+      type: 'confluence', url: 'https://example.atlassian.net', projectKey: '32', hasCredential: false,
+    });
+    db.updateOne('cards', { _id: guide._id }, { $set: { title: 'Local guide' } });
+    doc.results.push({ ...doc.results[1], id: '46', title: 'Next' });
+    expect(await importSpace(doc)).toBe(boardId);
+    const cards = db.find('cards', { boardId });
+    expect(cards.map(card => card.title).sort()).toEqual(['Local guide', 'Next', 'Setup']);
+    expect(cards.find(card => card.title === 'Next').parentId).toBe(guide._id);
+  } finally {
+    db.cleanup({ boardIds: [...boardIds] });
+  }
+});
+
+test('Confluence API selection offers the same sign-in to List Sync only by request', async ({ loggedInPage: page }) => {
+  await navigateInApp(page, '/import');
+  const source = page.locator('.js-select-import-source[data-source="confluence"]');
+  await expect(source.locator('xpath=../preceding-sibling::li[@class="import-source-group"][1]')).toHaveText('Atlassian');
+  await source.click();
+  await page.locator('.js-method-api').check();
+  await page.evaluate(data => {
+    const call = Meteor.call;
+    Meteor.call = function (method, ...args) {
+      if (method === 'apiImportList') return args.at(-1)(null, [data.space]);
+      if (method === 'apiImportFetch') return args.at(-1)(null, data);
+      return call.call(this, method, ...args);
+    };
+  }, FETCHED.confluence);
+  await page.locator('#api-import-url').fill('https://example.atlassian.net/wiki/spaces/TEAM');
+  await page.locator('#api-import-username').fill('test@example.org');
+  await page.locator('#api-import-token').fill('example-token');
+  await page.locator('.js-api-import-list').click();
+  await page.locator('.js-api-import-item').selectOption('32');
+  const remember = page.locator('.js-api-import-remember-sync');
+  await expect(remember).not.toBeChecked();
+  await remember.check();
+  await page.locator('.js-api-import-fetch').click();
+  await expect(page.locator('#import-textarea')).toHaveValue(/Start here/);
+  await expect(page.locator('#api-import-token')).toHaveValue('');
+  await page.locator('.js-import-without-mapping').click();
+  await waitForImportedBoard(page);
+  const boardId = page.url().match(/\/b\/([^/]+)/)[1];
+  try {
+    const card = db.findOne('cards', { boardId, syncExternalId: '44' });
+    const suggestion = await page.evaluate(id => Meteor.callAsync('listSyncImportSource', id), card.listId);
+    expect(suggestion).toEqual({ type: 'confluence', projectKey: '32', url: 'https://example.atlassian.net', hasCredential: true });
+    expect(JSON.stringify(db.findOne('boards', { _id: boardId }))).not.toContain('example-token');
+  } finally {
+    db.deleteMany('importSyncCredentials', { _id: boardId });
+    db.cleanup({ boardIds: [boardId] });
   }
 });

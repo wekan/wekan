@@ -40,6 +40,7 @@ import * as onenote from '/models/lib/apiImport/onenote';
 import * as teams from '/models/lib/apiImport/teams';
 import * as kanbanflow from '/models/lib/apiImport/kanbanflow';
 import * as basecamp from '/models/lib/apiImport/basecamp';
+import * as confluence from '/models/lib/apiImport/confluence';
 import * as youtrackapi from '/models/lib/apiImport/youtrackapi';
 import * as focalboardapi from '/models/lib/apiImport/focalboardapi';
 import * as zenkit from '/models/lib/apiImport/zenkit';
@@ -71,7 +72,7 @@ import * as taiga from '/models/lib/apiImport/taiga';
 
 const { resumableApiImport, apiImportService, boardApiImportService, cleanApiImportCredentials, DIRECT_API_EXPORT_SERVICES } = require('/models/lib/apiImportServices');
 
-const CLIENTS = { tasksorgcaldav, youtrackapi, focalboardapi, zenkit, azuredevopsapi, planeapi, vikunjaapi, teamworkapi, kanboard, deck, planka, mstodo, onenote, teams, kanbanflow, basecamp, plannerapi, mslistsapi, businessmapapi, fizzyapi, quireapi, meistertaskapi, googletasks, googlekeep, ticktickapi, trellolist, todoistapi, openproject, redmineapi, wrikeapi, mondayapi, asana, clickupapi, linearapi, jira, jirapostgres, taiga, notionapi };
+const CLIENTS = { confluence, tasksorgcaldav, youtrackapi, focalboardapi, zenkit, azuredevopsapi, planeapi, vikunjaapi, teamworkapi, kanboard, deck, planka, mstodo, onenote, teams, kanbanflow, basecamp, plannerapi, mslistsapi, businessmapapi, fizzyapi, quireapi, meistertaskapi, googletasks, googlekeep, ticktickapi, trellolist, todoistapi, openproject, redmineapi, wrikeapi, mondayapi, asana, clickupapi, linearapi, jira, jirapostgres, taiga, notionapi };
 const MAX_ID_LENGTH = 200;
 
 async function prepare(userId, service, credentials) {
@@ -155,7 +156,7 @@ async function prepareScopedApiExport(userId, service, boardId, scope, credentia
   if (Meteor.settings?.public?.sandstorm) throw new Meteor.Error('api-import-unavailable');
   const format = service === 'plannerapi' ? 'planner' : service === 'mslistsapi' ? 'mslists' : service;
   await assertExportEnabled(`export:${format}-api`);
-  const cardScope = service === 'tasksorgcaldav' && !Object.hasOwn(scope, 'checklistId')
+  const cardScope = ['tasksorgcaldav', 'confluence'].includes(service) && !Object.hasOwn(scope, 'checklistId')
     ? parseExportScope(scope) : externalExportScope(format, scope);
   if (!cardScope || Object.keys(cardScope).length !== Object.keys(scope).length) {
     throw new Meteor.Error('invalid-export-scope');
@@ -269,7 +270,8 @@ Meteor.methods({
             { membersMapping: {}, membersMode, importFields: fields, apiImportProject: id,
               workspaceName: workspaceName?.trim() || boardApiImportService(service).name,
               ...(transfer ? { plankaBatchId: transferId, plankaBatchKey: transfer.batchKey } : {}),
-              ...(['planka', 'kanboard', 'vikunjaapi', 'focalboardapi'].includes(service) ? { apiImportUrl: clean.url } : { attachmentAuth: clean }),
+              ...(['planka', 'kanboard', 'vikunjaapi', 'focalboardapi', 'confluence'].includes(service) ? { apiImportUrl: clean.url } : { attachmentAuth: clean }),
+              ...(service === 'confluence' && rememberSyncCredential ? { attachmentAuth: clean } : {}),
               ...(job ? { kanboardOperation: transferId, kanboardBatchKey: job.batchKey } : {}),
               ...(service === 'vikunjaapi' && document.tasks?.some(task => task.attachments?.length)
                 ? { attachmentAuth: clean } : {}),
@@ -318,6 +320,49 @@ Meteor.methods({
       });
     }
     return importProjects(id => CLIENTS[service].fetch(clean, id, apiImportRequest, fields));
+  },
+
+  async apiExportListConfluence(boardId, scope, credentials) {
+    check(boardId, String);
+    check(scope, Object);
+    check(credentials, Match.Any);
+    const { clean } = await prepareScopedApiExport(this.userId, 'confluence', boardId, scope, credentials);
+    try {
+      return apiProjectChoices(await confluence.list(clean, apiImportRequest));
+    } catch (error) {
+      throw failure(error);
+    }
+  },
+
+  async apiExportConfluence(boardId, scope, credentials, spaceId, fields) {
+    check(boardId, String);
+    check(scope, Object);
+    check(credentials, Match.Any);
+    check(spaceId, String);
+    check(fields, [String]);
+    const { exporter, user, clean } = await prepareScopedApiExport(this.userId, 'confluence', boardId, scope, credentials);
+    const select = { _id: 1, title: 1 };
+    if (fields.includes('description')) select.description = 1;
+    if (fields.includes('subtasks')) select.parentId = 1;
+    const cards = await ReactiveCache.getCards(await exporter._scopedCardSelector(boardId), {
+      fields: select,
+      sort: { sort: 1, _id: 1 }, limit: confluence.MAX_EXPORT_CARDS + 1,
+    });
+    const records = cards.map(({ _id, title, description, parentId }) =>
+      ({ cardId: _id, title, description, parentId }));
+    await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });
+    const safeRecords = secureTransfer(records, { direction: 'export', source: 'export:confluence-api' });
+    const canSend = async cardId => {
+      await assertExportEnabled('export:confluence-api');
+      if (!await exporter.canExport(user)) return false;
+      const currentScope = await exporter._scopedCardSelector(boardId);
+      return Boolean(await ReactiveCache.getCard({ $and: [currentScope, { _id: cardId }] }, { fields: { _id: 1 } }));
+    };
+    try {
+      return await confluence.createPages(clean, spaceId, safeRecords, apiImportRequest, canSend);
+    } catch (error) {
+      throw new Meteor.Error('api-export-failed', error.message);
+    }
   },
 
   async apiExportListTasksOrgCalDav(boardId, scope, credentials) {

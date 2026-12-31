@@ -1636,6 +1636,8 @@ Template.apiImportFetch.helpers({
   fields() {
     const { service, jiraMode } = Template.currentData();
     const fields = apiImportService(service)?.fields || [];
+    if (service === 'confluence') return fields.map(field =>
+      field.name === 'username' ? { ...field, label: 'email' } : field);
     if (!jiraMode) return fields;
     return fields.map(field => {
       if (field.name === 'username') return jiraMode === 'cloud'
@@ -1648,7 +1650,7 @@ Template.apiImportFetch.helpers({
   plankaBoards() { return !Template.currentData().scopedImport && Template.currentData().service === 'planka'; },
   batch() { return !Template.currentData().scopedImport && apiImportService(Template.currentData().service)?.batch; },
   notice() { return apiImportService(Template.currentData().service)?.notice || ''; },
-  rememberSyncAvailable() { return !Template.currentData().scopedImport && ['jira', 'openproject'].includes(Template.currentData().service); },
+  rememberSyncAvailable() { return !Template.currentData().scopedImport && ['jira', 'openproject', 'confluence'].includes(Template.currentData().service); },
   items() { return Template.instance().items.get(); },
   busy() { return Template.instance().busy.get(); },
   message() { return Template.instance().message.get(); },
@@ -1781,9 +1783,13 @@ Template.apiImportFetch.events({
       if (parent) {
         const text = JSON.stringify(data);
         parent.apiText.set(text);
-        if (['youtrackapi', 'azuredevopsapi', 'ticktickapi', 'todoistapi', 'planeapi', 'mondayapi', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'wrikeapi', 'teamworkapi', 'planka', 'kanboard', 'zenkit', 'focalboardapi', 'vikunjaapi'].includes(service)) {
+        if (['confluence', 'youtrackapi', 'azuredevopsapi', 'ticktickapi', 'todoistapi', 'planeapi', 'mondayapi', 'clickupapi', 'kanbanflow', 'meistertaskapi', 'plannerapi', 'onenote', 'notionapi', 'quireapi', 'businessmapapi', 'wrikeapi', 'teamworkapi', 'planka', 'kanboard', 'zenkit', 'focalboardapi', 'vikunjaapi'].includes(service)) {
           // These providers only need the selected project and server for Sync.
           const syncProject = { apiImportProject: id, apiImportUrl: credentials.url || '' };
+          if (service === 'confluence' && rememberSyncCredential) {
+            syncProject.rememberSyncCredential = true;
+            syncProject.attachmentAuth = cleanApiImportCredentials(service, credentials);
+          }
           if (service === 'vikunjaapi' && data.tasks?.some(task => task.attachments?.length)) {
             syncProject.attachmentAuth = { url: credentials.url, token: credentials.token };
           }
