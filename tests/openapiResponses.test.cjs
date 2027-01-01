@@ -69,11 +69,11 @@ test('token revocation documents the hash for one session and omission for all s
   const [userId, token] = definition.split('        - name: token\n');
   assert.match(userId, /- name: userId[\s\S]*required: true/);
   assert.match(token, /Base64-encoded SHA-256 digest[\s\S]*required: false/);
-  assert.match(token, /Omit[\s\S]*all sessions/);
+  assert.match(token, /Omit[\s\S]*empty string[\s\S]*all sessions/);
   assert.match(token, /'200':[\s\S]*no session matched/);
+  assert.match(token, /'400':[\s\S]*non-empty userId[\s\S]*token must be a string/);
+  for (const code of [401, 403, 404]) assert.ok(definition.includes("'" + code + "':"));
 });
-
-console.log(`\n${passed} tests passed`);
 
 test('board member directory documents only its public fields and access failures', () => {
   const definition = openapi.split('  /api/boards/{board}/members:\n')[1].split('\n  /api/')[0];
@@ -88,3 +88,5 @@ test('array markers do not collapse distinct nested OpenAPI owners', () => {
   assert.match(generator, /properties\.sort\(key=lambda f: tuple\(part for part in f\.name\.split\('\.'\)\[:-1\] if part != '\$'\)\)/);
   assert.doesNotMatch(generator, /name\.index\('\$'\)/);
 });
+
+console.log(`\n${passed} tests passed`);

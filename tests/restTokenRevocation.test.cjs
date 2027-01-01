@@ -118,7 +118,9 @@ for (const denied of [401, 403]) {
 test('supplying an original token does not add implicit hashing', async () => {
   const f = fixture();
   const before = plain(f.users);
-  assert.equal((await f.remove({ userId: 'target', token: f.issued })).code, 200);
+  const response = await f.remove({ userId: 'target', token: f.issued });
+  assert.equal(response.code, 200);
+  assert.ok(!response.data.message.includes(f.issued));
   assert.deepEqual(f.users, before);
 });
 
@@ -140,4 +142,25 @@ test('negative: a user that does not exist is 404, and nothing is deleted or cle
   }
   assert.deepEqual(f.users, before);
   assert.equal(f.calls.includes('destroy') || f.calls.includes('clear'), false);
+});
+
+test('an empty string revokes all sessions only for the target user', async () => {
+  const f = fixture();
+  const unrelated = plain(f.users.unrelated);
+  assert.equal((await f.remove({ userId: 'target', token: '' })).code, 200);
+  assert.deepEqual(f.users.target, []);
+  assert.deepEqual(f.users.unrelated, unrelated);
+});
+
+test('invalid revocation requests cannot clear sessions or reach the database', async () => {
+  for (const body of [
+    undefined, {}, { userId: '' }, { userId: 1 },
+    ...[null, false, 0, true, [], {}].map(token => ({ userId: 'target', token })),
+  ]) {
+    const f = fixture();
+    const before = plain(f.users);
+    assert.equal((await f.remove(body)).code, 400, JSON.stringify(body));
+    assert.deepEqual(f.calls, ['authorize', 'respond']);
+    assert.deepEqual(f.users, before);
+  }
 });

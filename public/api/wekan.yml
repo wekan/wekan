@@ -4485,6 +4485,14 @@ paths:
             properties:
               message:
                 type: string
+        '400':
+          description: |-
+            A non-empty userId string is required and token must be a string if supplied.
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
         '401':
           description: |-
             Authentication required
