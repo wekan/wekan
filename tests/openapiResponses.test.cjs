@@ -60,6 +60,19 @@ test('the generated OpenAPI path documents the exact 404 response body', () => {
   );
 });
 
+test('token revocation documents the hash for one session and omission for all sessions', () => {
+  const route = users.indexOf("WebApp.handlers.post('/api/deletetoken'");
+  const doc = users.slice(users.lastIndexOf('/**', route), route);
+  assert.match(doc, /@param \{string\} \[token\].*hashedToken/);
+
+  const definition = openapi.split('  /api/deletetoken:\n')[1].split('\n  /api/')[0];
+  const [userId, token] = definition.split('        - name: token\n');
+  assert.match(userId, /- name: userId[\s\S]*required: true/);
+  assert.match(token, /Base64-encoded SHA-256 digest[\s\S]*required: false/);
+  assert.match(token, /Omit[\s\S]*all sessions/);
+  assert.match(token, /'200':[\s\S]*no session matched/);
+});
+
 console.log(`\n${passed} tests passed`);
 
 test('board member directory documents only its public fields and access failures', () => {

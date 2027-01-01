@@ -4448,6 +4448,10 @@ paths:
   /api/deletetoken:
     post:
       operationId: post_deletetoken
+      summary: Revoke one or all login sessions for a user
+      description: |
+        Only site administrators can revoke sessions. Passing the
+         original `authToken` leaves the session active even if the response is HTTP 200.
       tags:
         - Users
       consumes:
@@ -4456,14 +4460,18 @@ paths:
       parameters:
         - name: userId
           in: formData
-          description: the userId value
+          description: |
+            The ID of the user whose sessions to revoke.
           type: string
           required: true
         - name: token
           in: formData
-          description: the token value
+          description: |
+            The session's `hashedToken`, the Base64-encoded SHA-256 digest
+            of the issued `authToken`. Omit this field or send an empty string to revoke
+            all sessions for this user.
           type: string
-          required: true
+          required: false
       produces:
         - application/json
       security:
@@ -4471,7 +4479,26 @@ paths:
       responses:
         '200':
           description: |-
-            200 response
+            The request completed, even if no session matched the hash.
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+        '401':
+          description: |-
+            Authentication required
+        '403':
+          description: |-
+            Site administrator access required
+        '404':
+          description: |-
+            No user matched the requested ID.
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
   /api/import/zip:
     post:
       operationId: importZip
