@@ -7,7 +7,8 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-Choose **Year** beside Month to see a whole year of board
+Schedule maintenance and review incidents by date under
+**Admin Panel → Problems**. Choose **Year** beside Month to see board
 events or card due dates at a glance. The REST API now rejects invalid
 token values before they can sign a user out of every session.
 

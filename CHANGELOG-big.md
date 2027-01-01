@@ -99,11 +99,28 @@ the full list of tested versions and FerretDB backends.
 
 # Upcoming WeKan ® release
 
-**In short:** Choose **Year** beside Month to see a whole year of board
+**In short:** Schedule maintenance and review incidents by date under
+**Admin Panel → Problems**. Choose **Year** beside Month to see board
 events or card due dates at a glance. The REST API now rejects invalid
 token values before they can sign a user out of every session.
 
-This release adds the following new feature:
+This release adds the following new features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1706d42f5bd242f1e663c6e38cabce95d25b5ee1">Schedule maintenance and see incidents by date in Problems</a>. Thanks to F-Stop and xet7 !</summary>
+
+**Scheduled Jobs** shows the last result and next start of 14 operations.
+Choose daily, weekly or monthly runs in UTC, or clear a checkbox to pause
+one job. All schedules start checked. Existing retention policies still
+apply. The change history check now runs daily by default.
+
+**Calendar** shows problems, maintenance and backups by day, week, month
+or year. Select a date to see details. High CPU reports include recent
+public board subscription counts when available.
+
+See [#7083](https://github.com/wekan/wekan/issues/7083).
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/8a16acd5b7cc07b2ab46ec1f346c0c7fa6821f59">Show a year of calendar activity in one grid</a>. Thanks to xet7.</summary>
