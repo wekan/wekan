@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.29 2027-01-01 WeKan ® release
 
 Drag locations on a card to change the order of its route.
 Table view sizes columns to their contents and remembers manual adjustments.
@@ -18,7 +18,7 @@ libraries. Flatpak now opens the dashboard in graphical sessions.
 On Ubuntu ARM64 choose the Bun download
 with `linux-arm64`. The `linux-arm64-musl` build is for systems such as Alpine.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.29](CHANGELOG-big.md#v1429-2027-01-01-wekan--release)
 
 # v14.28 2027-01-01 WeKan ® release
 
@@ -51,18 +51,3 @@ WeKan blocks HTTP requests with distinctive **ARTEX** markers.
 available, the country flag and location.
 
 [All changes in v14.25](CHANGELOG-big.md#v1425-2026-12-31-wekan--release)
-
-# v14.24 2026-12-31 WeKan ® release
-
-WeKan checks current permissions for comments, attachments,
-automation and history. Board admins can remove members again.
-**RSS and Atom** feeds can create cards, download podcast
-episodes and notify you of new ones. Export lists as RSS. Imported boards
-appear in the workspace you choose while the import runs.
-Cross-board list and swimlane moves, storage moves, scheduled rules,
-**GitHub imports** and **Admin Panel → Problems** checks
-and repairs can continue after a WeKan update.
-WeKan skips completed repositories and fills gaps in the current board.
-If you use a token, you can save it encrypted for the duration of the job.
-
-[All changes in v14.24](CHANGELOG-big.md#v1424-2026-12-31-wekan--release)

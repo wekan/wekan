@@ -97,7 +97,7 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.29 2027-01-01 WeKan ® release
 
 **In short:** Drag locations on a card to change the order of its route.
 Table view sizes columns to their contents and remembers manual adjustments.
