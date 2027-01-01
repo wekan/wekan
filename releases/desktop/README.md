@@ -1,6 +1,9 @@
 # WeKan Desktop
 
 Open WeKan.app on macOS, or run WeKanDesktop from an unpacked ZIP.
+On desktop systems the Bun single file opens the dashboard and starts the
+server automatically. Pass `--server` or set `WEKAN_NO_UI=1` for unattended
+operation. Use `--desktop` to open the dashboard without starting the server.
 The Node and Bun launchers also accept `--desktop` and `--settings`.
 Use **Start** to run the local server and **Open WeKan** to visit your
 boards in your browser. **Save** writes settings for the next start.
@@ -15,6 +18,13 @@ retains `--web-settings` for installations without a graphical desktop.
 ZIPs use the bundle's data directory. The Mac app uses
 `~/Library/Application Support/WeKan`. Set `WRITABLE_PATH` to override it.
 Bun starts its own FerretDB with SQLite unless you supply `MONGO_URL`.
+Open **Storage** to copy file paths or open the containing folders. If a folder
+does not exist yet, the nearest existing parent opens. The Bun single file
+uses `wekan-files` beside the executable by default. Its database is
+`db/wekan.sqlite` and its uploads are in `attachments` and `avatars`.
+The same paths appear under **Admin Panel → Version** for administrators.
+Paths shown inside containers refer to the container filesystem.
+
 Protect the data directory as settings can contain connection credentials.
 
 ## Packaging and testing

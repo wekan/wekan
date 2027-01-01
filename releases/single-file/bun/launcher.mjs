@@ -58,12 +58,20 @@ async function main(argv) {
     return 0;
   }
   const data = process.env.WRITABLE_PATH || path.join(path.dirname(process.execPath), 'wekan-files');
-  const desktop = ['--settings', '--desktop'].includes(argv[0]);
-  const command = desktop ? path.join(dir, process.platform === 'win32' ? 'WeKanDesktop.exe' : 'WeKanDesktop') : process.execPath;
-  const child = spawn(command, desktop ? [] : [path.join(dir, 'start-bun.cjs'), ...argv], {
+  const dashboard = path.join(dir, process.platform === 'win32' ? 'WeKanDesktop.exe' : 'WeKanDesktop');
+  const hasDisplay = process.platform === 'win32' || process.platform === 'darwin' || process.env.DISPLAY;
+  const autoStart = !argv.length && !process.env.WEKAN_NO_UI && hasDisplay && fs.existsSync(dashboard);
+  const desktop = autoStart || ['--settings', '--desktop'].includes(argv[0]);
+  if (argv[0] === '--server') argv.shift();
+  const args = desktop ? (autoStart ? ['--start'] : []) : [path.join(dir, 'start-bun.cjs'), ...argv];
+  const child = spawn(desktop ? dashboard : process.execPath, args, {
     cwd: dir,
     stdio: 'inherit',
-    env: { ...process.env, BUN_BE_BUN: '1', WEKAN_BUN_RUNTIME: process.execPath, WRITABLE_PATH: path.resolve(data) },
+    env: {
+      ...process.env, BUN_BE_BUN: '1', WEKAN_BUN_RUNTIME: process.execPath, WRITABLE_PATH: path.resolve(data),
+      WEKAN_PACKAGING: process.env.WEKAN_PACKAGING?.trim() ||
+        `wekan-${meta.version}-bun-${meta.target}-single-file${meta.target.startsWith('windows-') ? '.exe' : ''}`,
+    },
   });
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
     process.on(signal, () => child.kill(signal));

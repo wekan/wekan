@@ -5,7 +5,7 @@ program WeKanDesktop;
 uses
   {$IFDEF UNIX}cthreads, BaseUnix,{$ENDIF}
   Interfaces, Forms, Controls, Graphics, StdCtrls, ExtCtrls, Menus, Dialogs, ComCtrls,
-  Classes, SysUtils, Process, fpjson, jsonparser, LCLIntf;
+  Classes, SysUtils, LazFileUtils, Process, fpjson, jsonparser, LCLIntf;
 
 {$I wekantray.inc}
 
@@ -20,7 +20,9 @@ type
     Poll: TTimer;
     Server, Helper: TProcess;
     Pages: TPageControl;
-    LogPage, ConfigPage: TTabSheet;
+    LogPage, ConfigPage, StoragePage: TTabSheet;
+    SQLitePath: TEdit;
+    SQLiteFolder: TButton;
     Database, TLSMode, ComponentName: TComboBox;
     Connection, Token: TEdit;
     Automatic: array[0..2] of TCheckBox;
@@ -31,6 +33,9 @@ type
     Root, DataDir, Config, Engine, Script: string;
     Bun, Restarting, Quitting, Stopping: Boolean;
     procedure CreateSettingsPage;
+    procedure CreateStoragePage;
+    procedure RefreshStorage;
+    procedure OpenFolder(Sender: TObject);
     procedure RunHelper(Sender: TObject);
     procedure ReadHelper;
     procedure LoadDatabases;
@@ -71,9 +76,84 @@ begin
   MenuItems.Items.Add(Item);
 end;
 
+procedure TDashboard.OpenFolder(Sender: TObject);
+var Folder: string;
+begin
+  Folder := TButton(Sender).Hint;
+  while (Folder<>'') and not DirectoryExists(Folder) do begin
+    if ExtractFileDir(Folder)=Folder then Exit;
+    Folder := ExtractFileDir(Folder);
+  end;
+  if Folder<>'' then OpenDocument(Folder);
+end;
+
+procedure TDashboard.RefreshStorage;
+var Local: Boolean;
+begin
+  Local := GetEnvironmentVariable('MONGO_URL')='';
+  if SingleFile and (GetEnvironmentVariable('WEKAN_DESKTOP_LOCAL_DB')<>'') then
+    Local := GetEnvironmentVariable('WEKAN_DESKTOP_LOCAL_DB')='sqlite';
+  if not Bun then Local := Local and (GetEnvironmentVariable('WEKAN_DB')<>'mongodb')
+    and (Settings.Get('database','sqlite')='sqlite')
+    and ((GetEnvironmentVariable('FERRETDB_HANDLER')='') or
+         (GetEnvironmentVariable('FERRETDB_HANDLER')='sqlite'));
+  if Local then SQLitePath.Text := SQLitePath.Hint
+  else SQLitePath.Text := 'External or non-SQLite database';
+  SQLiteFolder.Enabled := Local;
+end;
+
+procedure TDashboard.CreateStoragePage;
+var Files, DB, LastDir: string; Y: Integer;
+  procedure AddPath(const Title, Value: string; IsFile: Boolean; IsDatabase: Boolean = False);
+  var L: TLabel; Button: TButton; Field: TEdit;
+  begin
+    L := TLabel.Create(Self);
+    L.Parent := StoragePage;
+    L.SetBounds(14,Y+5,120,24);
+    L.Caption := Title;
+    Field := TEdit.Create(Self);
+    Field.Parent := StoragePage;
+    Field.SetBounds(140,Y,StoragePage.ClientWidth-275,30);
+    Field.Anchors := [akLeft,akTop,akRight];
+    Field.ReadOnly := True;
+    Field.Text := Value;
+    Field.Hint := Value;
+    Button := TButton.Create(Self);
+    Button.Parent := StoragePage;
+    Button.SetBounds(StoragePage.ClientWidth-126,Y,112,30);
+    Button.Anchors := [akTop,akRight];
+    Button.Caption := 'Open folder';
+    if IsFile then Button.Hint := ExtractFileDir(Value) else Button.Hint := Value;
+    Button.OnClick := @OpenFolder;
+    if IsDatabase then begin
+      SQLitePath := Field;
+      SQLiteFolder := Button;
+    end;
+    Inc(Y,44);
+  end;
+begin
+  StoragePage := TTabSheet.Create(Pages);
+  StoragePage.PageControl := Pages;
+  StoragePage.Caption := 'Storage';
+  Files := IncludeTrailingPathDelimiter(DataDir);
+  LastDir := ExtractFileName(ExcludeTrailingPathDelimiter(DataDir));
+  if (LastDir<>'files') and (LastDir<>'wekan-files') then
+    Files := Files + 'files' + PathDelim;
+  DB := GetEnvironmentVariable('FERRETDB_SQLITE_DIR');
+  if SingleFile or (DB='') then DB := Files + 'db'
+  else if not FilenameIsAbsolute(DB) then DB := Root + DB;
+  Y := 18;
+  AddPath('Data directory',DataDir,False);
+  AddPath('SQLite',IncludeTrailingPathDelimiter(ExpandFileName(DB))+'wekan.sqlite',True,True);
+  AddPath('Attachments',Files+'attachments',False);
+  AddPath('Avatars',Files+'avatars',False);
+  AddPath('Settings',Config,True);
+  RefreshStorage;
+end;
+
 constructor TDashboard.Create(AOwner: TComponent);
 var Bar: TPanel; TimerLabel: TLabel; Input: TFileStream; Picture: TPicture;
-    Item: TMenuItem; DefaultPort: Integer; IconStream: TMemoryStream;
+    Item: TMenuItem; DefaultPort, I: Integer; IconStream: TMemoryStream;
 begin
   inherited CreateNew(AOwner);
   Caption := 'WeKan Desktop';
@@ -151,6 +231,7 @@ begin
   LogPage := TTabSheet.Create(Pages);
   LogPage.PageControl := Pages;
   LogPage.Caption := 'Server log';
+  CreateStoragePage;
   if not Bun then CreateSettingsPage;
   Pages.ActivePage := LogPage;
   Logs := TMemo.Create(Self);
@@ -176,13 +257,17 @@ begin
   Poll.Interval := 200;
   Poll.OnTimer := @Tick;
   if not Bun and FileExists(Engine) then LoadDatabases;
+  if Bun and (ParamStr(1)='--start') then StartServer(Self);
   if (ParamStr(1)='--smoke-stack') and (GetEnvironmentVariable('WRITABLE_PATH')<>'') and not FileExists(Config) then begin
     Save(Self);
     StartServer(Self);
     SmokeTicks := 1;
   end;
   if ParamStr(1)='--smoke-ui' then begin
+    Pages.ActivePage := StoragePage;
     WriteLn('Dashboard ready');
+    for I := 0 to StoragePage.ControlCount-1 do
+      if StoragePage.Controls[I] is TEdit then WriteLn(TEdit(StoragePage.Controls[I]).Text);
     Flush(Output);
     Poll.Interval := 2000;
     Poll.OnTimer := @QuitDesktop;
@@ -209,6 +294,7 @@ begin
     finally S.Free end;
     if not RenameFile(Temp, Config) then RaiseLastOSError;
   finally DeleteFile(Temp) end;
+  RefreshStorage;
   Status.Caption := 'Saved · Restart to apply changes';
 end;
 

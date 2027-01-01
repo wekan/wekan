@@ -174,6 +174,10 @@ test('the launcher runs the bundle with itself as Bun, and starts bundled SQLite
   assert.match(src, /start-bun\.cjs/);
   assert.match(src, /BUN_BE_BUN: '1'/);
   assert.match(src, /wekan-files/);
+  assert.match(src, /!argv.length && !process.env.WEKAN_NO_UI && hasDisplay && fs.existsSync\(dashboard\)/);
+  assert.match(src, /autoStart \? \['--start'\] : \[\]/);
+  assert.match(src, /argv\[0\] === '--server'/);
+  assert.match(src, /WEKAN_PACKAGING: process.env.WEKAN_PACKAGING/);
   // Extracted beside, then renamed into place: a half extraction is never used.
   assert.match(src, /renameSync\(tmp, dir\)/);
   assert.match(src, /\.extracted/);

@@ -337,7 +337,10 @@ async function desktop(c) {
   const file = path.join(dir, path.basename(info.path));
   try {
     fs.writeFileSync(file, bytes, { mode: 0o755, flag: 'wx' });
+    // Pass only the selected backend, never credentials from wekan.env.
+    const cfg = buildEnv({ file: readEnvFile(c.layout), layout: c.layout });
     const child = spawn(file, [], { stdio: 'inherit', env: { ...process.env,
+      WEKAN_DESKTOP_LOCAL_DB: cfg.useFerret ? (cfg.env.FERRETDB_HANDLER || 'sqlite') : 'external',
       WEKAN_DESKTOP_SEA: c.exePath, WRITABLE_PATH: c.layout.files } });
     return await new Promise((resolve, reject) => {
       child.once('error', reject);
