@@ -50,6 +50,8 @@ Meteor.methods({
   // The full Problems "Status" overview: everything in progress + problems found.
   async systemStatusReport() {
     await requireAdmin();
+    // A read-only report must not hold up the next pane on this connection.
+    this.unblock();
     const [overview, loginProblems, dataHealth] = await Promise.all([
       getProblemsOverview(),
       getLoginProblems(),

@@ -1,13 +1,13 @@
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 
 // Reactive "are there any new problems?" flag, polled from the admin-only
-// eventLogProblemAreas method, so the Problems button turns red when there are
+// eventLogHasProblems method, so the Problems button turns red when there are
 // unacknowledged Security/Speed/Tests problems.
 const hasProblemsVar = new ReactiveVar(false);
 let problemsTimer = null;
 function refreshProblems() {
-  Meteor.call('eventLogProblemAreas', (err, res) => {
-    hasProblemsVar.set(!err && Array.isArray(res) && res.length > 0);
+  Meteor.call('eventLogHasProblems', (err, res) => {
+    hasProblemsVar.set(!err && res === true);
   });
 }
 

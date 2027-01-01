@@ -32,6 +32,8 @@ Meteor.methods({
       || isoDay(new Date(anchor)) !== anchor || !['day', 'week', 'month', 'year'].includes(view)
       || !Number.isSafeInteger(offset) || offset < 0 || offset > 2147483500) throw new Meteor.Error('invalid-calendar-range');
 
+    // A read-only report must not hold up the next pane on this connection.
+    this.unblock();
     const { start, end } = calendarRange(anchor, view);
     return problemEvents(start, end, view === 'day', offset);
   },

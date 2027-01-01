@@ -108,7 +108,7 @@ check('eventLog defines acks collection + admin methods', () => {
   // the method USES that selector and hands it the ack time - the "newer than
   // the ack" rule is pinned in tests/eventLogProblems.test.cjs, where the
   // selector lives.
-  assert.ok(/newProblemsSelector\(stream, ack && ack\.at\)/.test(src),
+  assert.ok(/newProblemsSelector\(stream, times\.get\(stream\)\)/.test(src),
     'count must be the shared new-problems selector, newer than the ack');
   const lib = read('models/lib/eventLogProblems.js');
   assert.ok(/selector\.at = \{ \$gt: ackAt \}/.test(lib),
@@ -141,7 +141,7 @@ check('Admin Panel has a Problems button (right of Info) and no Reports button',
   assert.ok(/problemsClass/.test(jade), 'red-when-problems class');
   assert.ok(!/isAdminReportsActive/.test(jade) && !/'reports'/.test(jade), 'Reports button removed');
   const hjs = read('client/components/settings/settingHeader.js');
-  assert.ok(/eventLogProblemAreas/.test(hjs) && /has-problems/.test(hjs), 'header polls problems + red class');
+  assert.ok(/eventLogHasProblems/.test(hjs) && !/eventLogProblemAreas/.test(hjs) && /has-problems/.test(hjs), 'header polls problems + red class');
 });
 check('Problems page: Summary/Security/Speed/Tests menu + read-only stream table', () => {
   const rj = read('client/components/settings/adminProblems.jade');

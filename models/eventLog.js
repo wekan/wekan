@@ -152,7 +152,7 @@ if (Meteor.isServer) {
 
   async function requireAdmin(context) {
     const uid = context.userId;
-    const user = uid && (await Meteor.users.findOneAsync(uid));
+    const user = uid && (await Meteor.users.findOneAsync(uid, { fields: { isAdmin: 1 } }));
     if (!user || !user.isAdmin) {
       throw new Meteor.Error('not-authorized', 'Admin only');
     }
@@ -186,21 +186,32 @@ if (Meteor.isServer) {
     return selector;
   }
 
+  // Read the acknowledgment times together. Both the header and the full
+  // report must ignore informational events and use each stream's own cutoff.
+  async function problemSelectors() {
+    const rows = await EventLogAcks.find({ stream: { $in: EVENT_STREAMS } },
+      { fields: { stream: 1, at: 1 } }).fetchAsync();
+    const times = new Map(rows.map(row => [row.stream, row.at]));
+    return EVENT_STREAMS.map(stream => newProblemsSelector(stream, times.get(stream)));
+  }
+
   Meteor.methods({
-    // Admin-only: for each stream, the count of events NEWER than its
-    // acknowledgment. Returns only streams with count > 0, so the Admin Panel
-    // "Problems" button (red) and the Summary page show exactly what needs
-    // attention.
+    // The header needs just a boolean. Let the requested pane load while
+    // this background check runs, even on a large event log.
+    async eventLogHasProblems() {
+      await requireAdmin(this);
+      this.unblock();
+      const selector = { $or: await problemSelectors() };
+      return !!(await EventLog.findOneAsync(selector, { fields: { _id: 1 } }));
+    },
+
+    // Only the Summary and API need counts and examples.
     async eventLogProblemAreas() {
       await requireAdmin(this);
+      this.unblock();
       const areas = [];
-      for (const stream of EVENT_STREAMS) {
-        const ack = await EventLogAcks.findOneAsync({ stream });
-        // #6520: count actual problems, not the severity:'info' rows that record a
-        // problem being mitigated or clearing (the CPU stream writes several of
-        // those per short spike), so an idle server does not report dozens of
-        // "new problems".
-        const selector = newProblemsSelector(stream, ack && ack.at);
+      for (const selector of await problemSelectors()) {
+        const { stream } = selector;
         const count = await EventLog.find(selector).countAsync();
         if (count > 0) {
           // #6942: what the area is made of, like a status dashboard - its

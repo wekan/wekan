@@ -11,11 +11,12 @@ test('only admins can change a schedule and inspect daily incidents', async ({ p
   const day = '2024-02-29';
   await loginWithToken(page, user.id, user.token);
   const errors = await page.evaluate(async ({ id, original, day }) => Promise.all([
+    Meteor.callAsync('eventLogHasProblems'),
     Meteor.callAsync('maintenanceStatus'),
     Meteor.callAsync('saveMaintenance', id, original),
     Meteor.callAsync('problemsCalendar', day, 'year', 0),
   ].map(p => p.then(() => 'ok', e => e.error))), { id, original, day });
-  expect(errors).toEqual(Array(3).fill('not-authorized'));
+  expect(errors).toEqual(Array(4).fill('not-authorized'));
   await loginWithToken(page, adminUser.id, adminUser.token);
   db.insertOne('eventlog', { _id: mark, stream: 'security', detail: mark, at: new Date(day + 'T13:02:01Z') });
   try {
@@ -27,6 +28,11 @@ test('only admins can change a schedule and inspect daily incidents', async ({ p
     const job = page.locator('.problem-job').filter({ hasText: id });
     const checkbox = job.locator('input[name=enabled]');
     await expect(checkbox).toBeVisible();
+    const [flag, areas] = await page.evaluate(() => Promise.all([
+      Meteor.callAsync('eventLogHasProblems'), Meteor.callAsync('eventLogProblemAreas'),
+    ]));
+    expect(flag).toBe(areas.length > 0);
+    await expect(page.locator('.admin-panel-tabs .problems.has-problems')).toHaveCount(flag ? 1 : 0);
     await job.locator('[name=frequency]').selectOption('weekly');
     await job.locator('[name=weekday]').selectOption('3');
     await job.locator('[name=frequency]').selectOption('monthly');

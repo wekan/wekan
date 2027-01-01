@@ -58,6 +58,8 @@ Meteor.methods({
   async loginRefusalSummary() {
     const user = this.userId && await Meteor.users.findOneAsync(this.userId, { fields: { isAdmin: 1, loginDisabled: 1 } });
     if (!user || user.isAdmin !== true || user.loginDisabled === true) throw new Meteor.Error('error-notAuthorized');
+    // A read-only report must not hold up the next pane on this connection.
+    this.unblock();
     const EventLog = require('/models/eventLog').default;
     const rows = await EventLog.find({ stream: 'security', source: /^login:/ },
       { fields: { source: 1, count: 1, firstAt: 1, at: 1, username: 1, ip: 1 } }).fetchAsync();
