@@ -25,6 +25,19 @@ function test(name, fn) {
   console.log('  ok -', name);
 }
 
+test('Arabic activity messages and first occurrence labels use correct wording', () => {
+  for (const code of arabic) {
+    const lang = read(code);
+    assert.strictEqual(lang['activity-customfield-created'], 'أنشأ الحقل المخصص %s', code);
+    assert.strictEqual(lang['activity-removed'], 'حذف %s من %s', code);
+    assert.strictEqual(
+      lang['blockly-LISTS_INDEX_OF_FIRST'],
+      code === 'ary' ? 'قلّب على أول ظهور ديال العنصر' : 'ابحث عن أول ظهور للعنصر',
+      code,
+    );
+  }
+});
+
 test('all Arabic tags translate every report placeholder', () => {
   for (const code of arabic) {
     const lang = read(code);
