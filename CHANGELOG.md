@@ -14,6 +14,9 @@ The Admin Panel opens reports faster and keeps your place in the left
 menu. Smaller downloads keep map and chart features in the browser
 while leaving unused copies of their libraries out of the server.
 Bun single-file builds can also omit a second copy of Bun.
+Open WeKanDesktop in the extracted ZIP folder to see storage paths
+and choose your language. On Ubuntu ARM64 choose the Bun download
+with `linux-arm64`. The `linux-arm64-musl` build is for systems such as Alpine.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

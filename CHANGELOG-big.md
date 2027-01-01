@@ -106,8 +106,52 @@ The Admin Panel opens reports faster and keeps your place in the left
 menu. Smaller downloads keep map and chart features in the browser
 while leaving unused copies of their libraries out of the server.
 Bun single-file builds can also omit a second copy of Bun.
+Open WeKanDesktop in the extracted ZIP folder to see storage paths
+and choose your language. On Ubuntu ARM64 choose the Bun download
+with `linux-arm64`. The `linux-arm64-musl` build is for systems such as Alpine.
 
 This release adds the following new features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d744e7853e2847345f7a88e2f8d99abadc8cf8fc">Open WeKanDesktop from the top of a portable ZIP</a>. Thanks to xet7.</summary>
+
+Extract the ZIP into its own versioned folder. Open WeKanDesktop where
+available, or start the server from `scripts/`. Both use `wekan-files/`.
+Keep a backup when upgrading. To keep using an earlier ZIP's data, set
+`WRITABLE_PATH` to the absolute path of its existing `bundle/data` directory.
+
+Linux x86_64 and aarch64 AppImages and glibc Bun builds include the GTK 2
+libraries needed by WeKanDesktop. FerretDB writes its process state in
+a writable directory even when the application is mounted read-only.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ca991f91c150e52df76dc4ead4710ac1acc18290">Choose the desktop language from the dashboard or tray</a>. Thanks to xet7.</summary>
+
+The dashboard starts in the system language and remembers changes.
+The selected language stays above the scrollable list. The tray also
+opens the storage and log pages.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3b8ff4b3fbe7af8652740d67db27255883d21efe">Find local data in WeKanDesktop</a>. Thanks to xet7.</summary>
+
+Open Storage to find SQLite, uploads, avatars and settings. The Bun
+single file opens the dashboard and starts the server on desktops.
+Use `--server` for unattended operation or `--desktop` for settings only.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/05f4054286ce95180b5cc5d540b6515e46230f5b">Identify the running package and storage paths in Admin Panel → Version</a>. Thanks to xet7.</summary>
+
+Administrators can see the release filename when available, recognized
+container platforms such as Kubernetes and Univention, and the paths
+the server uses inside its environment.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/d854f54fb064d4c437e7bbb1feb14a129790a67d">Reorder route points on a card</a>. Thanks to xet7.</summary>
