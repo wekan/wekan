@@ -3876,6 +3876,20 @@ Cards.helpers({
     );
   },
 
+  async reorderLocations(ids) {
+    // Use the current records, never the display rows with their map URLs.
+    // Reject stale drops if locations were added or removed during the drag.
+    const card = this.getRealCard();
+    const current = card.locations || [];
+    if (ids.length !== current.length || new Set(ids).size !== current.length ||
+        ids.every((id, i) => id === current[i]._id)) return;
+    const byId = new Map(current.map(loc => [loc._id, loc]));
+    const locations = ids.map(id => byId.get(id));
+    if (locations.every(Boolean)) {
+      return Cards.updateAsync(card._id, { $set: { locations } });
+    }
+  },
+
   async removeLocation(locationId) {
     // A legacy (un-migrated) single location is removed by clearing the flat
     // fields; migrated entries are pulled from the array by id.

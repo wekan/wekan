@@ -1,3 +1,4 @@
+import { reorderOnDrop } from '/client/lib/reorderOnDrop';
 import { openWhiteboard } from '/client/components/cards/whiteboard';
 import { submitInlineEditor } from '/client/lib/editorSubmit';
 import { copyEditorText, leaveCard, dragOverCard } from '/client/lib/cardEvents';
@@ -895,6 +896,48 @@ Template.registerHelper('dueDateChangeCount', function dueDateChangeCount() {
   return card.getDueDateChangeCount();
 });
 
+function sortableLocationCard(tpl) {
+  const card = ReactiveCache.getCard(tpl.data._id, {}, true);
+  if (!card || card.archived || !Utils.canModifyCard(card)) return null;
+  const source = card.getRealCard();
+  return source._id === card.getRealId() && !source.archived && source.locations?.length > 1 ? source : null;
+}
+
+Template.cardLocationRows.helpers({
+  canReorderLocations() { return !!sortableLocationCard(Template.instance()); },
+});
+
+Template.cardLocationRows.onRendered(function () {
+  this.rows = this.$('.card-locations');
+  reorderOnDrop(this.rows, {
+    items: '> .card-location', handle: '.card-location-handle', ownListOnly: true,
+    keyOf: row => row.dataset.locationId,
+    drop: (key, ids) => sortableLocationCard(this)?.reorderLocations(ids),
+  });
+});
+
+Template.cardLocationRows.onDestroyed(function () {
+  if (this.rows?.data('uiSortable')) this.rows.sortable('destroy');
+});
+
+Template.cardLocationRows.events({
+  async 'keydown .card-location-handle'(event, tpl) {
+    if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const card = sortableLocationCard(tpl);
+    if (!card) return;
+    const ids = card.locations.map(loc => loc._id);
+    const from = ids.indexOf(this._id);
+    const to = from + (event.key === 'ArrowUp' ? -1 : 1);
+    if (from < 0 || !ids[to]) return;
+    [ids[from], ids[to]] = [ids[to], ids[from]];
+    const handle = event.currentTarget;
+    await card.reorderLocations(ids);
+    if (handle.isConnected) handle.focus();
+  },
+});
+
 // Returns the card's locations (multiple supported), each enriched with the
 // coordinate flag and OpenStreetMap link used by the template.
 Template.registerHelper('getLocations', function getLocations() {
@@ -902,13 +945,18 @@ Template.registerHelper('getLocations', function getLocations() {
   if (!card || !card.getLocations) return [];
   const user = ReactiveCache.getCurrentUser();
   const provider = user ? user.getMapProvider() : 'openstreetmap';
-  return card.getLocations().map(loc => {
-    const hasCoordinates =
-      typeof loc.latitude === 'number' && typeof loc.longitude === 'number';
+  const { validPoint } = require('/models/lib/geographicMap');
+  const locations = card.getLocations();
+  let number = 0;
+  return locations.map(loc => {
+    const hasCoordinates = validPoint([loc.longitude, loc.latitude]);
     const mapUrl = hasCoordinates
       ? mapLinkFor(provider, loc.latitude, loc.longitude)
       : '';
-    return { ...loc, hasCoordinates, mapUrl };
+    const routeNumber = hasCoordinates && locations.length > 1 ? ++number : null;
+    const coordinates = hasCoordinates && !loc.name && !loc.address
+      ? `${loc.latitude.toFixed(5)}, ${loc.longitude.toFixed(5)}` : '';
+    return { ...loc, hasCoordinates, mapUrl, routeNumber, coordinates };
   });
 });
 

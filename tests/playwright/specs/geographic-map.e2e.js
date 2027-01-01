@@ -122,6 +122,9 @@ test('read-only members can see grouped locations but cannot place cards', { tag
       catch (e) { return e.error; }
     }, board.boardId);
     expect(error).toBe('feature-disabled');
+    await page.locator('.geo-open').first().click();
+    await expect(page.locator('.card-locations .card-location')).toHaveCount(2);
+    await expect(page.locator('.card-location-handle')).toHaveCount(0);
   } finally {
     const original = saved.featureStates?.['views-geographic-map'];
     db.updateOne('settings', { _id: saved._id }, original === undefined ? { $unset: { [key]: 1 } } : { $set: { [key]: original } });
@@ -145,10 +148,28 @@ test('device location is saved only on request and the card route excludes other
     await new BoardPage(page).clickCard(board.listIds[0], 'Alpha Card');
     await new CardPage(page).waitForOpen();
     await expect(page.locator('.geo-card-route')).toHaveCount(0);
+    await expect(page.locator('.card-location-handle')).toHaveCount(0);
     await page.locator('.geo-save-current').click({ timeout: 8000 });
     await expect.poll(() => db.findOne('cards', query).locations?.length).toBe(2);
     const locations = () => db.findOne('cards', query).locations.map(l => [l.longitude, l.latitude]);
     expect(locations()).toEqual([[25, 61], [24.94, 60.17]]);
+    const handles = page.locator('.card-location-handle');
+    await expect(handles).toHaveCount(2);
+    await handles.first().scrollIntoViewIfNeeded();
+    const start = await handles.first().boundingBox();
+    const end = await handles.last().boundingBox();
+    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(end.x + end.width / 2, end.y + end.height * 0.8, { steps: 12 });
+    await page.mouse.up();
+    const reversed = [[24.94, 60.17], [25, 61]];
+    await expect.poll(locations).toEqual(reversed);
+    await openBoard(page, board.boardId, board.slug);
+    await new BoardPage(page).clickCard(board.listIds[0], 'Alpha Card');
+    await new CardPage(page).waitForOpen();
+    const rows = page.locator('.card-locations .card-location');
+    await expect(rows.first()).toContainText('60.17000, 24.94000');
+    await expect(rows.last()).toContainText('61.00000, 25.00000');
     await page.locator('.geo-card-route').click();
     const dialog = page.locator('.geo-dialog');
     await expect(dialog.locator('.geo-pin')).toHaveCount(2, { timeout: 10000 });
@@ -160,10 +181,13 @@ test('device location is saved only on request and the card route excludes other
     await dialog.locator('.geo-export').click();
     const json = JSON.parse(fs.readFileSync(await (await download).path(), 'utf8'));
     expect(json.features).toHaveLength(3);
-    expect(json.features[2].geometry.coordinates).toEqual([[25, 61], [24.94, 60.17]]);
-    expect(locations()).toEqual([[25, 61], [24.94, 60.17]]);
+    expect(json.features[2].geometry.coordinates).toEqual(reversed);
+    expect(locations()).toEqual(reversed);
     await dialog.locator('.geo-close-route').click();
     await expect(dialog).toHaveCount(0);
+
+    await handles.last().press('ArrowUp');
+    await expect.poll(locations).toEqual([[25, 61], [24.94, 60.17]]);
 
     // Permission denial must leave existing points alone.
     await page.evaluate(() => {

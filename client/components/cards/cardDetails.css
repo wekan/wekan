@@ -1136,6 +1136,26 @@ body.mobile-mode .card-details .card-details-header .close-card-details-mobile-w
   border-radius: 4px;
   padding: 6px 8px;
 }
+.card-location-number {
+  margin-inline-end: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.card-location-handle {
+  align-self: center;
+  padding: 6px 10px;
+  margin-inline-start: -6px;
+  cursor: grab;
+  touch-action: none;
+  color: var(--wekan-quiet-text, #595959);
+}
+.card-locations .ui-sortable-helper {
+  box-shadow: 0 2px 8px #0003;
+}
+.card-locations .ui-sortable-placeholder {
+  visibility: visible !important;
+  border: 1px dashed currentColor;
+  opacity: .45;
+}
 .card-details-item-location .card-location-info {
   flex: 1;
 }

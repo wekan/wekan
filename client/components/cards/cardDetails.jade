@@ -316,28 +316,37 @@ template(name="cardFieldSectionLabels")
               h3.card-details-item-title
                 i.fa.fa-map-marker
                 | {{_ 'location'}}
-              .card-details-item-content.card-locations
-                each getLocations
-                  .card-location
-                    .card-location-info(class="{{#if canModifyCard}}js-edit-location{{/if}}" data-location-id="{{_id}}")
-                      if name
-                        .card-location-name= name
-                      if address
-                        .card-location-address= address
-                      if hasCoordinates
-                        a.card-location-map(href=mapUrl target="_blank" rel="noopener noreferrer")
-                          i.fa.fa-map-o
-                          = ' '
-                          | {{_ 'location-open-map'}}
-                    if canModifyCard
-                      a.card-location-remove.js-remove-location(data-location-id="{{_id}}" title="{{_ 'delete'}}")
-                        i.fa.fa-times
+              +cardLocationRows
               if canModifyCard
                 unless currentUser.isWorker
                   a.card-label.add-label.js-add-location(title="{{_ 'add-location'}}")
                     i.fa.fa-plus
               if allowFeature 'views-geographic-map'
                 +cardGeographicTools
+
+template(name="cardLocationRows")
+  .card-details-item-content.card-locations
+    each getLocations
+      .card-location(data-location-id=_id)
+        if canReorderLocations
+          span.fa.fa-arrows-v.card-location-handle(role="button" tabindex="0" title="{{_ 'drag-to-reorder'}}" aria-label="{{_ 'drag-to-reorder'}}")
+        if routeNumber
+          strong.card-location-number= routeNumber
+        .card-location-info(class="{{#if canModifyCard}}js-edit-location{{/if}}" data-location-id="{{_id}}")
+          if name
+            .card-location-name= name
+          if address
+            .card-location-address= address
+          if coordinates
+            .card-location-address= coordinates
+          if hasCoordinates
+            a.card-location-map(href=mapUrl target="_blank" rel="noopener noreferrer")
+              i.fa.fa-map-o
+              = ' '
+              | {{_ 'location-open-map'}}
+        if canModifyCard
+          a.card-location-remove.js-remove-location(data-location-id="{{_id}}" title="{{_ 'delete'}}")
+            i.fa.fa-times
 
 template(name="cardFieldSectionDate")
   +cardSectionHeader(section="date" icon="fa-calendar" label="date")

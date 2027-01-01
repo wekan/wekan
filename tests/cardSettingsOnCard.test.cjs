@@ -192,16 +192,13 @@ test('with drag handles on only the handle drags; a row stays in its own section
   // (Custom Fields' items come first in that function, with the same rule.)
   assert.match(rows.slice(0, 1200), /reorderOnDrop\(this\.\$\(list\), \{\n\s+ownListOnly: true,/);
   assert.match(rows.slice(0, 1200), /reorderOnDrop\(this\.\$\(fields\), \{\n\s+ownListOnly: true,/);
-  const fn = sidebarJs.slice(sidebarJs.indexOf('function reorderOnDrop('));
-  assert.match(fn.slice(0, 200), /function reorderOnDrop\(\$list, \{ items, handle, keyOf, drop, axis = 'y', ownListOnly = false \}\)/);
-  // Driven, not read: reorderOnDrop from sidebar.js against a stand-in
+  const { reorderOnDrop } = require('../client/lib/reorderOnDrop');
+  // Driven, not read: reorderOnDrop from the shared helper against a stand-in
   // sortable that fires jQuery UI 1.14's events in its real order. On release
   // jQuery UI's _clear() runs "beforeStop", then the delayed "out" of the list
   // the item was over, then "stop" (node_modules/jquery-ui/ui/widgets/sortable.js)
   // - so a flag read in stop always says "outside" and every drop in its own
   // list would be thrown away. The decision must be taken before that "out".
-  const src = fn.slice(0, fn.indexOf('\n}\n') + 2);
-  const reorderOnDrop = new Function(`${src}\nreturn reorderOnDrop;`)();
   const run = (events, ownListOnly) => {
     let opts;
     const dropped = [];
