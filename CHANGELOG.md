@@ -8,8 +8,9 @@ make changes there.
 # Upcoming WeKan ® release
 
 Schedule maintenance and review incidents by date under
-**Admin Panel → Problems**. Choose **Year** beside Month to see board
-events or card due dates at a glance. The REST API now rejects invalid
+**Admin Panel → Problems**. Find settings by tab, control imports and
+exports, and share calendars through files or private feeds. Choose **Year**
+to see board events or due dates at a glance. The REST API rejects invalid
 token values before they can sign a user out of every session.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)

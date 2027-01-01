@@ -100,11 +100,32 @@ the full list of tested versions and FerretDB backends.
 # Upcoming WeKan ® release
 
 **In short:** Schedule maintenance and review incidents by date under
-**Admin Panel → Problems**. Choose **Year** beside Month to see board
-events or card due dates at a glance. The REST API now rejects invalid
+**Admin Panel → Problems**. Find settings by tab, control imports and
+exports, and share calendars through files or private feeds. Choose **Year**
+to see board events or due dates at a glance. The REST API rejects invalid
 token values before they can sign a user out of every session.
 
 This release adds the following new features:
+
+**The Admin Panel** - find controls faster and review activity by date.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8d42ab13798e00e6619012e64be07a6675e3631b">Group settings and control calendar sharing</a>. Thanks to xet7.</summary>
+
+Appearance, Features, Security and E-mail have tabs. **Settings → Security
+→ Import / Export** can limit transfers to administrators or named accounts.
+**Problems → Calendar** shows recorded imports and exports by account,
+target and time.
+
+Export the day, week, month or year as CSV, Excel, PDF, ICS or VCS from
+board calendars or Problems. A read-only subscription can require a private
+URL or HTTP Basic credentials and restrict access by IP address. Revoke
+individual feeds without changing your login.
+
+Chromium checks covered downloads, revocation, account restrictions,
+import history and switching tabs with unsaved edits.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/1706d42f5bd242f1e663c6e38cabce95d25b5ee1">Schedule maintenance and see incidents by date in Problems</a>. Thanks to F-Stop and xet7 !</summary>
@@ -122,13 +143,15 @@ See [#7083](https://github.com/wekan/wekan/issues/7083).
 
 </details>
 
+**Board views** - see busy dates across a whole year.
+
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/8a16acd5b7cc07b2ab46ec1f346c0c7fa6821f59">Show a year of calendar activity in one grid</a>. Thanks to xet7.</summary>
 
 Calendar and Multi Board Calendar show daily event counts. Calendar Mode
 counts cards by due date. Each row represents a month, with weekends shaded
 and today outlined. Select a month name to open Month or a date to open
-Day (Week in Calendar Mode). The grid respects active filters.
+Day. The grid respects active filters.
 
 </details>
 
