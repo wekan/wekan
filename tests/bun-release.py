@@ -119,6 +119,7 @@ class BunReleaseTests(unittest.TestCase):
                 executable.write_bytes(b'native executable')
                 executable.chmod(0o755)
                 (bundle / '.bunaot-smoke-ok').write_text('ok')
+                (bundle / 'wekan-asset.txt').write_text('wekan-12.34-bun-linux-x64.zip')
                 (bundle / 'index.mjs').write_text('await start();\n')
                 (bundle / 'programs').mkdir()
                 (bundle / 'programs/server').mkdir()
@@ -132,6 +133,8 @@ class BunReleaseTests(unittest.TestCase):
                     self.assertEqual(zipped.read('bundle/programs/server/program.json'), b'{}')
                     self.assertEqual(zipped.getinfo('bundle/bunaot').external_attr >> 16 & 0o777, 0o755)
                     self.assertNotIn('bundle/.bunaot-smoke-ok', zipped.namelist())
+                    self.assertEqual(zipped.namelist().count('bundle/wekan-asset.txt'), 1)
+                    self.assertEqual(zipped.read('bundle/wekan-asset.txt').decode(), name)
                 self.assertFalse((bundle / '.bunaot-smoke-ok').exists())
                 self.assertEqual(
                     Path(str(archive) + '.sha256sum').read_text(),
@@ -323,6 +326,8 @@ class BunReleaseTests(unittest.TestCase):
                     self.assertEqual(zipped.read('bundle/node_modules/.bin/launcher'), launcher.read_bytes())
                     self.assertNotIn('bundle/node_modules/.bin/uuid', zipped.namelist())
                     self.assertNotIn('bundle/.bun-smoke-ok', zipped.namelist())
+                    self.assertEqual(zipped.namelist().count('bundle/wekan-asset.txt'), 1)
+                    self.assertEqual(zipped.read('bundle/wekan-asset.txt').decode(), name)
                     self.assertNotIn('bundle/._start-wekan.sh', zipped.namelist())
                     self.assertEqual(zipped.read('bundle/._config'), b'keep')
                 self.assertEqual(Path(str(archive) + '.sha256sum').read_text(),

@@ -3,7 +3,7 @@
 // Admin Panel / Settings / Version was ONE table of ~40 rows read as a flat
 // list: the WeKan version, the OS load average, the DDP transport and a V8 heap
 // counter all the same kind of thing, with no way to jump to the part you came
-// for. It is one table in five CATEGORIES now - Platform, OS, Meteor, Database,
+// for. It is one table in six CATEGORIES now - Platform, Storage, OS, Meteor, Database,
 // Node - each introduced by a bold row that spans both columns, over two equal
 // 50% columns so every label and every value lines up down the whole pane.
 //
@@ -38,11 +38,11 @@ const rowKeys = [...jade.matchAll(/^\s*th \{\{_ '([^']+)'\}\}$/gm)].map(m => m[1
 
 console.log('versionPaneCategories:');
 
-test('the five categories are there, in the order the pane is read in', () => {
+test('the six categories are there, in the order the pane is read in', () => {
   // Order is not cosmetic: it is what somebody debugging goes through - what this
   // IS, what it runs ON, how it talks to the client, what stores the data, and
   // only then Node's own memory.
-  assert.deepStrictEqual(headings, ['Platform', 'OS', 'Meteor', 'Database', 'Node']);
+  assert.deepStrictEqual(headings, ['Platform', 'storage', 'OS', 'Meteor', 'Database', 'Node']);
 });
 
 test('it is ONE table, and each category is a row spanning both columns', () => {
@@ -100,6 +100,8 @@ test('the rows are under the category they belong to', () => {
   };
 
   assert.strictEqual(categoryOf('package'), 'Platform');
+  assert.strictEqual(categoryOf('attachments-path'), 'storage');
+  assert.strictEqual(categoryOf('avatars-path'), 'storage');
   assert.strictEqual(categoryOf('Meteor_version'), 'Meteor');
   // Reactivity and DDP are Meteor's, not the database's: they are how the client
   // is fed, and they were the two rows most often read as database settings.
@@ -124,7 +126,7 @@ test('the rows are under the category they belong to', () => {
   }
 });
 
-test('no row was lost when the flat list became five categories', () => {
+test('no row was lost when the flat list became six categories', () => {
   // Every label the flat list had is still shown somewhere, plus the new one.
   const BEFORE = ['info', 'Meteor_version', 'Node_version', 'Database_type', 'MongoDB_version',
     'Database_commit', 'FerretDB_version', 'FerretDB_commit', 'MongoDB_storage_engine',

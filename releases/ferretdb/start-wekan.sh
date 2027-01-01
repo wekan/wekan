@@ -188,6 +188,7 @@ while true; do
   if [ "$want_ferret" = true ]; then
     export DO_NOT_TRACK=1 FERRETDB_TELEMETRY=disable
     if [ "$FERRETDB_HANDLER" = sqlite ]; then
+      export WEKAN_LOCAL_SQLITE_DIR="$FERRETDB_SQLITE_DIR"
       # Verified recovery runs while SQLite is at rest. Exit 3 means the live DB
       # and both local snapshot generations are unusable; a retained MongoDB source
       # (snap migration) is then the only automatic source, which bundles do not own.

@@ -190,6 +190,7 @@ jobs:
           set -euo pipefail
           sudo chown -R "$(id -u):$(id -g)" .
           out="wekan-${VERSION}-${TARGET}.zip"
+          echo "$out" > bundle/wekan-asset.txt
           zip -qry "$out" bundle
           sha256sum "$out" > "$out.sha256sum"
           ls -la "$out" "$out.sha256sum"

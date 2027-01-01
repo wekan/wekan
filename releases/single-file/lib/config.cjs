@@ -122,7 +122,8 @@ function buildEnv({ base = process.env, file = {}, layout, version = '', target 
   env.MONGO_URL = env.MONGO_URL || `mongodb://${ferretAddr}/wekan`;
   env.WITH_API = env.WITH_API || 'true';
   env.CARDS_LOADING = env.CARDS_LOADING || 'auto';
-  env.WEKAN_PACKAGING = env.WEKAN_PACKAGING || 'single-file';
+  env.WEKAN_PACKAGING = env.WEKAN_PACKAGING?.trim() ||
+    (version && target ? require('./releases.cjs').assetName(version, target) : 'single-file');
   if (version) env.WEKAN_SINGLE_FILE_VERSION = version;
   if (target) env.WEKAN_SINGLE_FILE_TARGET = target;
   let useFerret = true;

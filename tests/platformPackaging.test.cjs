@@ -93,7 +93,34 @@ test('an unreadable filesystem root answers bundle.zip instead of throwing', () 
   assert.strictEqual(detectPackaging({ env: {}, fileExists: boom }), 'bundle.zip');
 });
 
-test('the four the Version pane names are the four this returns', () => {
+test('official asset names come from package metadata, never a path', () => {
+  const zip = file => file === 'launcher-release.json' ? '{"version":"14.28","target":"mac-arm64"}' : '';
+  assert.strictEqual(detectPackaging({ readBundleFile: zip }), 'wekan-14.28-mac-arm64.zip');
+  for (const name of ['wekan-14.28-bun-macos-arm64.zip', 'wekan-14.28-bunaot-linux-x64-musl.zip',
+    'WeKan-14.28-x86_64.AppImage', 'WeKan-14.28-mac-arm64.dmg', 'WeKan-14.28-aarch64.flatpak']) {
+    assert.strictEqual(detectPackaging({ readBundleFile: f => f === 'wekan-asset.txt' ? name + '\n' : zip(f) }), name);
+  }
+  assert.strictEqual(detectPackaging({ readBundleFile: () => '/tmp/test.zip' }), 'bundle.zip');
+  assert.strictEqual(detectPackaging({ readBundleFile: () => { throw Error('missing'); } }), 'bundle.zip');
+  assert.strictEqual(detectPackaging({ isSandstorm: true, version: '14.28.0', env: { DDP_TRANSPORT: 'bun' } }), 'wekan-14.28-sandstorm-aot.spk');
+  assert.strictEqual(detectPackaging({ version: '14.28.0', env: { WEKAN_VFS_ROOT: 'root', WEKAN_VFS_ARCHIVE: 'renamed' } }), 'WeKan-14.28-win64.exe');
+});
+
+test('the image reports platform markers without disclosing their values', () => {
+  const image = env => detectPackaging({ env, readBundleFile: () => 'wekan-14.28-amd64.zip' });
+  assert.strictEqual(image({ WEKAN_DOCKER: '1' }), 'Docker');
+  assert.strictEqual(image({ KUBERNETES_SERVICE_HOST: 'private' }), 'Docker (Kubernetes)');
+  assert.strictEqual(image({ KUBERNETES_SERVICE_HOST: 'private', OPENSHIFT_BUILD_NAME: 'internal' }), 'Docker (Kubernetes, OpenShift)');
+  assert.strictEqual(image({ container: 'podman' }), 'Docker (Podman)');
+  assert.strictEqual(image({ ECS_CONTAINER_METADATA_URI_V4: 'secret' }), 'Docker (Amazon ECS)');
+  assert.strictEqual(image({ NOMAD_ALLOC_ID: 'id', NOMAD_JOB_NAME: 'test' }), 'Docker (Nomad)');
+  assert.strictEqual(image({ WEKAN_PACKAGING: 'Docker', WEKAN_UNIVENTION: '1' }), 'Docker (Univention UCS)');
+  assert.strictEqual(image({ KUBERNETES_SERVICE_HOST: ' ', LDAP_ENABLE: 'true' }), 'wekan-14.28-amd64.zip');
+  assert.strictEqual(detectPackaging({ fileExists: exists('/.dockerenv', '/etc/univention/base.conf') }), 'Docker (Univention UCS)');
+  assert.strictEqual(detectPackaging({ fileExists: exists('/var/run/secrets/kubernetes.io/serviceaccount/namespace') }), 'Docker (Kubernetes)');
+});
+
+test('the four generic labels remain available without release metadata', () => {
   assert.deepStrictEqual(PACKAGINGS, ['bundle.zip', 'Snap', 'Docker', 'Sandstorm']);
   const answers = new Set([
     detectPackaging({ env: {} }),

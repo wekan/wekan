@@ -107,6 +107,7 @@ if [ "$5" = prepare ]; then
 </dict></plist>
 PLIST
   ditto "$source_bundle" "$resources/bundle"
+  echo "WeKan-${version}-mac-${arch}.dmg" > "$resources/bundle/wekan-asset.txt"
   rm -f "$resources/bundle/caddy" "$resources/bundle/Caddy-LICENSE.txt" \
     "$resources/bundle/run-wekan.cjs" "$resources/bundle/standalone-service.cjs" \
     "$resources/bundle/standalone-updates.cjs" "$resources/bundle/launcher-release.json"

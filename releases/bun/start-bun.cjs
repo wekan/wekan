@@ -66,6 +66,7 @@ async function main(args) {
       const files = ['wekan-files', 'files'].includes(path.basename(env.WRITABLE_PATH)) ?
         env.WRITABLE_PATH : path.join(env.WRITABLE_PATH, 'files');
       const db = path.resolve(env.FERRETDB_SQLITE_DIR || path.join(files, 'db'));
+      env.WEKAN_LOCAL_SQLITE_DIR = db;
       fs.mkdirSync(db, { recursive: true, mode: 0o700 });
       const port = await socket(0);
       if (stopped) return;

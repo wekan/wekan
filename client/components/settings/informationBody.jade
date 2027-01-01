@@ -6,20 +6,8 @@
 //- pane title and the admin check with it. The /information URL redirects to
 //- Settings, the same way the old /translation URL does.
 //-
-//- ONE table, in FIVE categories. This was a single flat list of 40 rows in which
-//- the WeKan version, the OS load average, the DDP transport and a V8 heap counter
-//- were the same kind of thing, read top to bottom, with no way to jump to the part
-//- you came for. It is grouped now - what this IS (version and packaging), what it
-//- runs ON, how Meteor is talking to the client, what the database is, and finally
-//- Node's own memory - and each group is introduced by a row of its own that SPANS
-//- BOTH COLUMNS, in bold.
-//-
-//- One table rather than five, because five tables size their columns
-//- independently: "WeKan ® Version" made the first one's label column wide and
-//- "OS Type" made the next one's narrow, so the values started at a different x
-//- in every group and the pane read as five unrelated things. One table with a
-//- colgroup of two 50% columns puts every label and every value in the same place
-//- (.info-table in informationBody.css).
+//- One fixed-layout table aligns labels and values across all categories.
+//- Paths and asset names may wrap inside the value column.
 template(name='statistics')
     .version-check
       button.js-check-newest-versions.primary(type="button" disabled=versionCheckRunning)
@@ -52,14 +40,25 @@ template(name='statistics')
             th SBOM
             td
               a(href="{{sbomUrl}}" target="_blank" rel="noopener noreferrer") CycloneDX JSON
-        //- The LABEL is translated; the VALUE never is. bundle.zip, Snap, Docker
-          and Sandstorm are the names of the things themselves - a package
-          format, a store, a product - not words describing them, and a reader
-          reporting an issue, searching the docs or grepping a log needs the same
-          four strings in every language. See models/lib/platformPackaging.js.
+        //- Keep release filenames and platform names identical across locales.
         tr
           th {{_ 'package'}}
           td {{statistics.platform.packaging}}
+        tr.info-category
+          th(colspan="2") {{_ 'storage'}}
+        tr
+          th WRITABLE_PATH
+          td {{statistics.storage.writablePath}}
+        if statistics.storage.sqlite
+          tr
+            th SQLite
+            td {{statistics.storage.sqlite}}
+        tr
+          th {{_ 'attachments-path'}}
+          td {{statistics.storage.attachments}}
+        tr
+          th {{_ 'avatars-path'}}
+          td {{statistics.storage.avatars}}
         tr.info-category
           th(colspan="2") {{_ 'OS'}}
         tr

@@ -2,6 +2,8 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import { Meteor } from 'meteor/meteor';
 import { MongoInternals } from 'meteor/mongo';
 import fs from 'fs';
+import { versionStorage } from '/server/lib/versionStorage';
+import path from 'path';
 import { detectPackaging } from '/models/lib/platformPackaging';
 import { Mongo } from 'meteor/mongo';
 import { parseVersionManifest } from '/models/lib/versionCheck';
@@ -48,16 +50,15 @@ Meteor.methods({
       let wekanVersion = pjson.version;
       wekanVersion = wekanVersion.replace('v', '');
       statistics.version = wekanVersion;
-      // HOW this WeKan was installed - bundle.zip, Snap, Docker or Sandstorm.
-      // The same version behaves differently in each (where its data lives, what
-      // database it carries, what the admin can reach), so the Version pane says
-      // which one rather than leaving it to be asked on every issue. The
-      // detection is a pure function so it can be tested without a snap, a
-      // container or a grain; see models/lib/platformPackaging.js.
+      // Meteor changes its working directory during startup. Both the Node
+      // and Bun bootstraps expose the actual bundle/programs/server path.
+      const serverDir = globalThis.__meteor_bootstrap__?.serverDir;
       statistics.platform = {
         packaging: detectPackaging({
           env: process.env,
           isSandstorm,
+          version: wekanVersion,
+          readBundleFile: serverDir && (name => fs.readFileSync(path.resolve(serverDir, '../..', name), 'utf8')),
           fileExists: p => fs.existsSync(p),
         }),
       };
@@ -120,6 +121,7 @@ Meteor.methods({
       //  - reactivity: how live updates reach clients right now — 'oplog' (Meteor
       //    oplog tailing), 'changeStreams', or 'polling' (poll-and-diff, the
       //    fallback FerretDB uses since it has no replica-set oplog).
+      let sqliteDatabase;
       let databaseType = 'MongoDB';
       let mongoVersion = 'unknown';
       let databaseCommit = 'unknown';
@@ -155,6 +157,7 @@ Meteor.methods({
         // `ferretdb` sub-document ({version, commit}). Detect either.
         if (buildInfo.ferretdb || buildInfo.ferretdbVersion || buildInfo.ferretdbFeatures) {
           databaseType = 'FerretDB';
+          sqliteDatabase = mongo.db.databaseName;
           ferretdbVersion =
             buildInfo.ferretdbVersion ||
             (buildInfo.ferretdb && buildInfo.ferretdb.version) ||
@@ -238,6 +241,7 @@ Meteor.methods({
       statistics.session = {
         sessionsCount,
       };
+      statistics.storage = versionStorage(process.env, sqliteDatabase);
       return statistics;
     } else {
       return false;

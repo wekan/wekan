@@ -400,6 +400,7 @@ else
         *:*) MONGODB_BIND_HOST="[$MONGODB_BIND_HOST]" ;;
     esac
     bundled_db_url=true
+    if [ "$DATABASE" = ferretdb ]; then export WEKAN_LOCAL_SQLITE_DIR="$FERRETDB_SQLITE_DIR"; fi
     export MONGO_URL="mongodb://$MONGODB_BIND_HOST:$MONGODB_PORT/wekan"
     # FerretDB v1 has no replica-set oplog, so only advertise MONGO_OPLOG_URL for
     # real MongoDB; with FerretDB, WeKan falls back to polling automatically.

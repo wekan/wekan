@@ -375,6 +375,7 @@ jobs:
           version="${NEEDS_RELEASE_VERSION}"
           arch="${MATRIX_APPIMAGE_ARCH}"
           name="WeKan-${version}-${NAME_ARCH}"
+          echo "${name}.AppImage" > AppDir/usr/lib/wekan/bundle/wekan-asset.txt
 
           curl -fSL --retry 5 --retry-delay 10 -o appimagetool \
             "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${MATRIX_TOOL_ARCH}.AppImage"

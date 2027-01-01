@@ -162,6 +162,7 @@ async function runStack(ctx, layout, { log = console.log, once = false } = {}) {
     while (!stopping) {
       let ferretExit;
       if (ferretdb && handler === 'sqlite') {
+        env.WEKAN_LOCAL_SQLITE_DIR = layout.db;
         const recovery = selfCommand(ctx, 'script', ['releases/ferretdb/sqlite-recovery.mjs', 'startup', layout.db, ferretdb], env);
         const rec = spawnSync(recovery.cmd, recovery.args, { env: recovery.env, stdio: 'inherit', cwd: layout.files, windowsHide: true });
         if (rec.status !== 0) {

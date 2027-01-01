@@ -294,6 +294,7 @@ def package(tag, target):
         staged_zip = Path(work) / name
         staged_sum = staged_zip.with_suffix('.zip.sha256sum')
         with zipfile.ZipFile(staged_zip, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
+            archive.writestr('bundle/wekan-asset.txt', name)
             # Dereference dependency links, including directories, as the tar bundles did.
             # ZipFile.write records Unix executable permissions for Bun and launchers.
             for directory, directories, files in os.walk(bundle, followlinks=True):
@@ -307,7 +308,7 @@ def package(tag, target):
                         with file.open('rb') as candidate:
                             if candidate.read(4) == bytes.fromhex('00051607'):
                                 continue
-                    if file == smoke_marker:
+                    if file in (smoke_marker, bundle / 'wekan-asset.txt'):
                         continue
                     # An updated npm package may drop a CLI while leaving its
                     # old .bin symlink behind. Preserve links to existing files.
@@ -342,6 +343,7 @@ def package_aot(tag, target, bundle_path, output_path):
         staged_sum = Path(work) / (name + '.sha256sum')
         root = bundle.resolve()
         with zipfile.ZipFile(staged_zip, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
+            archive.writestr('bundle/wekan-asset.txt', name)
             for directory, directories, files in os.walk(bundle, followlinks=True):
                 directories.sort()
                 relative_directory = Path(directory).relative_to(bundle)
@@ -355,7 +357,7 @@ def package_aot(tag, target, bundle_path, output_path):
                 archive.write(directory, (Path('bundle') / relative_directory).as_posix())
                 for filename in sorted(files):
                     file = Path(directory) / filename
-                    if file.is_file() and file != smoke_marker:
+                    if file.is_file() and file not in (smoke_marker, bundle / 'wekan-asset.txt'):
                         relative_file = file.relative_to(bundle)
                         archive.write(file, (Path('bundle') / relative_file).as_posix())
         digest = sha256_file(staged_zip)

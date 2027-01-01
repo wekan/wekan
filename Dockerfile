@@ -295,6 +295,7 @@ LABEL org.opencontainers.image.version="debian13"
 LABEL org.opencontainers.image.source="https://github.com/wekan/wekan"
 
 ENV \
+    WEKAN_DOCKER=1 \
     DEBUG=false \
     DDP_TRANSPORT=sockjs \
     NODE_VERSION=v26.15.1 \

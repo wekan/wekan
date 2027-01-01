@@ -272,7 +272,7 @@ test('the environment: start-wekan.sh\'s defaults, wekan.env over them, the real
   assert.equal(cfg.env.WITH_API, 'true', 'exports need the API');
   assert.equal(cfg.env.CARDS_LOADING, 'auto');
   assert.equal(cfg.env.WRITABLE_PATH, '/opt/w/wekan-files');
-  assert.equal(cfg.env.WEKAN_PACKAGING, 'single-file', 'Admin Panel / Version names it');
+  assert.equal(cfg.env.WEKAN_PACKAGING, 'wekan-12.40-amd64-single-file', 'Admin Panel / Version names it');
   assert.equal(cfg.env.METEOR_REACTIVITY_ORDER, 'polling');
   assert.equal(cfg.env.METEOR_POLLING_INTERVAL_MS, '30000');
   assert.equal(cfg.env.FERRETDB_TELEMETRY, 'disable');
@@ -782,7 +782,7 @@ test('build, start, status, version, menu and stop a real single executable', {
     assert.equal(answer.program, 'stand-in', 'a RELATIVE read found program.json inside the archive');
     assert.match(answer.argv2, /program\.json$/);
     assert.equal(answer.written, 8 * 70000, 'a multi-chunk write stream wrote everything (fs.writev)');
-    assert.equal(answer.packaging, 'single-file');
+    assert.equal(answer.packaging, 'wekan-0.0-amd64-single-file');
     assert.equal(fs.statSync(path.join(dir, 'wekan-files', 'attachments', 'probe.bin')).size, 8 * 70000,
       'WRITABLE_PATH is wekan-files, and attachments are directly in it');
 

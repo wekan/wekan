@@ -399,6 +399,7 @@ async function runApp() {
   process.env.ROOT_URL      = process.env.ROOT_URL || `http://127.0.0.1:${APP_PORT}`;
   process.env.PORT          = APP_PORT;
   process.env.WRITABLE_PATH = FILES_DIR;
+  process.env.WEKAN_LOCAL_SQLITE_DIR = SQLITE_DIR;
   // Enable Sandstorm auth. The wekan-accounts-sandstorm package only sets
   // __meteor_runtime_config__.SANDSTORM (which triggers the client's automatic
   // header-based login) when process.env.SANDSTORM is set. Without it WeKan boots

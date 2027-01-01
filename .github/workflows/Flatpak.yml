@@ -227,6 +227,7 @@ jobs:
                    build-dir/files/share/icons/hicolor/512x512/apps \
                    build-dir/files/share/metainfo
           cp -a bundle build-dir/files/lib/wekan/bundle
+          echo "WeKan-${version}-${arch}.flatpak" > build-dir/files/lib/wekan/bundle/wekan-asset.txt
           cp public/android-chrome-512x512.png \
              build-dir/files/share/icons/hicolor/512x512/apps/io.github.wekan.WeKan.png
 

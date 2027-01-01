@@ -43,6 +43,7 @@
 
 .setting-content .content-body .main-body table.info-table th,
 .setting-content .content-body .main-body table.info-table td {
+  overflow-wrap: anywhere;
   max-width: none;
 }
 
