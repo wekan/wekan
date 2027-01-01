@@ -1812,6 +1812,10 @@ Boards.attachSchema(
       optional: true,
       defaultValue: false,
     },
+    // Shared Table view overrides in CSS pixels. Missing entries use the
+    // current page's content. Boards.allow protects these like other settings.
+    tableColumnWidths: { type: Object, optional: true, blackbox: true },
+    tableRowHeights: { type: Object, optional: true, blackbox: true },
     // Board Settings / Board View (docs/Features/Board-Sidebar/Board-Settings/Board-View.md):
     // which Board View menu entries this board offers, and which one it opens
     // in, separately for a public and a private board. The decisions live in

@@ -83,15 +83,77 @@
   color: #333;
 }
 
-/* The table, not the board, scrolls sideways when its columns are wider than
-   the window. At 800px and below the table scrolls itself (display: block);
-   just above that - an iPad or an unfolded phone held upright, 834-928px - it
-   did not, the board canvas around it is overflow-x: hidden, and Members, Labels
-   and the date columns were cut off with no way to reach them.
-   tests/playwright/specs/viewport-matrix.e2e.js checks every column is reachable. */
-.table-view-wrapper {
+/* Only the data area scrolls. Its horizontal track stays at the bottom of
+   the board even on pages with long, wrapped card titles. */
+.board-canvas .table-view-wrapper {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.table-view-controls {
+  flex: none;
+}
+.table-view-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.table-view-scroll::-webkit-scrollbar {
+  height: 14px;
+  width: 14px;
+}
+.table-view-scroll::-webkit-scrollbar-track {
+  background: #e5eaef;
+}
+.table-view-scroll::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: #798692;
+  border: 2px solid #e5eaef;
+}
+.board-canvas .table-view-wrapper input.table-view-pan:not([hidden]) {
+  touch-action: none;
+  min-height: 0;
+  max-height: 16px;
+  appearance: none;
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  padding: 2px;
+  border: none;
+  border-radius: 8px;
+  background: #e5eaef;
+  cursor: pointer;
+}
+.table-view-pan::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb-width);
+  height: 12px;
+  border-radius: 6px;
+  background: #798692;
+}
+.table-view-pan::-moz-range-thumb {
+  width: var(--thumb-width);
+  height: 12px;
+  border: none;
+  border-radius: 6px;
+  background: #798692;
+}
+.table-view-add-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 0;
+  position: sticky;
+  inset-inline-start: 0;
+}
+.table-view-add-card > * {
   max-width: 100%;
-  overflow-x: auto;
 }
 
 .table-view-controls .js-table-view-toggle-card-title-wrap,
@@ -129,13 +191,57 @@
   font-size: 1.05rem;
 }
 
-/* Consume the width the board view actually has. Column percentages are
-   preferences, not caps: optional date/member columns may still claim the room
-   their content needs. */
 .my-cards-board-table.table-view-table {
+  display: table;
   width: 100%;
+  width: var(--table-width, 100%);
   max-width: none;
-  table-layout: auto;
+  table-layout: fixed;
+  border-spacing: 0;
+}
+.table-view-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  background-color: var(--wekan-card-background, #fff);
+  padding: 4px;
+}
+.my-cards-board-table.table-view-table tr.js-table-view-row > td {
+  padding: 0;
+  vertical-align: top;
+}
+.table-view-value {
+  box-sizing: border-box;
+  padding: 8px;
+  /* Allow for the collapsed borders shared with the adjacent rows. */
+  height: calc(var(--row-size) - 2px);
+  overflow: auto;
+}
+.table-view-cell-edit {
+  position: relative;
+}
+.table-size-grip {
+  position: absolute;
+  z-index: 2;
+  touch-action: none;
+  user-select: none;
+}
+.table-column-grip {
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 8px;
+  cursor: col-resize;
+}
+.table-row-grip {
+  inset-inline-start: 0;
+  bottom: 0;
+  width: var(--table-width);
+  height: 7px;
+  cursor: row-resize;
+}
+.table-size-grip:hover, .table-size-grip:focus-visible, .table-size-grip:active {
+  background: #1684c899;
 }
 
 .table-view-table th .js-table-view-sort {
@@ -143,6 +249,9 @@
   background: transparent;
   color: inherit;
   cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font: inherit;
   font-weight: bold;
   padding: 6px;
@@ -175,18 +284,9 @@
   word-break: break-word;
 }
 
-.my-cards-board-table td.table-view-cell-card-title {
-  width: 40%;
-}
-
 .my-cards-board-table td.table-view-cell-card-title .my-cards-card-title-table {
   max-width: none;
   min-width: 0;
-}
-
-.my-cards-board-table.table-view-ellipsis-card-titles
-  td.table-view-cell-card-title {
-  max-width: 0;
 }
 
 .my-cards-board-table.table-view-ellipsis-card-titles
@@ -217,10 +317,6 @@
 
 /* Word-wrap the Labels cell so each label pill wraps onto the next line instead
    of stretching the column or overflowing across the date columns. */
-.my-cards-board-table td.table-view-cell-labels {
-  max-width: 250px;
-}
-
 .my-cards-board-table td.table-view-cell-labels .div {
   display: flex;
   flex-wrap: wrap;

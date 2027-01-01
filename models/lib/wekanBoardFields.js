@@ -57,7 +57,7 @@ export const BOARD_COPIED = [
   'allowsAttachmentPreviewsOnCard', 'allowsAttachmentDetailsOnCard', 'allowsIssueTypeOnMinicard',
   'restrictCommentEditing', 'stickyListHeaders', 'listWidthResizeLocked', 'columnSets', 'sharedListHeaders',
   'swimlaneHeightResizeLocked', 'boardViewSettings', 'defaultPublicBoardView', 'defaultPrivateBoardView',
-  'boardViewOrder', 'autoWidth', 'defaultListWidth', 'sameWidthForAllLists', 'sameWidthForAllListsValue', 'allowsReceivedDateOnMinicard',
+  'boardViewOrder', 'tableColumnWidths', 'autoWidth', 'defaultListWidth', 'sameWidthForAllLists', 'sameWidthForAllListsValue', 'allowsReceivedDateOnMinicard',
   'dateFormatOverride', 'dateFormat', 'showMinicardDateTime', 'showMinicardDateRelative', 'dueSoonHours', 'overdueAfterHours', 'allowsStartDate', 'allowsStartDateOnMinicard', 'allowsEndDate',
   'allowsEndDateOnMinicard', 'allowsDueDate', 'allowsDueDateOnMinicard', 'allowsDueComplete',
   'allowsDueCompleteOnMinicard', 'showActivities', 'notificationDelivery', 'assigneeEffortSettings'
@@ -76,6 +76,7 @@ export const LIST_REFERENCES = ['commitmentListId'];
 // What an imported file must not set on its own, and what has no meaning on
 // another board.
 export const NOT_COPIED = {
+  tableRowHeights: 'keyed by original board and card identities',
   orgs: 'access: who may open the board is set on the new board',
   teams: 'access: who may open the board is set on the new board',
   domains: 'access: which email domains get the board is set on the new board',

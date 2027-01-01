@@ -1,3 +1,7 @@
+import Boards from '/models/boards';
+import { SHA256 } from 'meteor/sha';
+import { Tracker } from 'meteor/tracker';
+import { boundedSize, columnWidths, measureColumns } from '/client/lib/tableSizing';
 import { Mongo } from 'meteor/mongo';
 import { Random } from 'meteor/random';
 import { isLazyCards } from '/client/lib/lazyCards';
@@ -159,7 +163,175 @@ Template.tableView.onCreated(function () {
   });
 });
 
+function canResizeTable() {
+  const user = ReactiveCache.getCurrentUser();
+  const board = Utils.getCurrentBoard();
+  return !!(board && !board.archived && user && (user.isAdmin || user.isBoardAdmin(board._id)));
+}
+
+Template.tableColumnGrip.helpers({ canResizeTable });
+
+// Keep row overrides stable across paging and sorting. A shared board
+// document must not list the IDs of cards hidden by list permissions.
+const rowKey = (board, row) => 'r' + SHA256(board._id + '/' + row.dataset.cardId);
+function rowSize(row, px) {
+  if (Number.isFinite(px)) row.style.setProperty('--row-size', boundedSize(px, true) + 'px');
+  else row.style.removeProperty('--row-size');
+}
+
+function sizeTable(tpl) {
+  const board = Utils.getCurrentBoard();
+  const table = tpl.find('.table-view-table');
+  if (!board || !table || tpl.drag || !table.tHead?.rows.length) return;
+  const columns = measureColumns(table);
+  const widths = columnWidths(columns, table.parentElement.clientWidth, board.tableColumnWidths);
+  widths.forEach((width, i) => { table.tHead.rows[0].cells[i].style.width = width + 'px'; });
+  table.style.setProperty('--table-width', widths.reduce((a, b) => a + b, 0) + 'px');
+  // Overlay scrollbars disappear on some platforms. Keep a draggable
+  // horizontal control in the same place when there is no native track.
+  const scroll = table.parentElement;
+  const pan = tpl.find('.table-view-pan');
+  const overflow = scroll.scrollWidth - scroll.clientWidth;
+  pan.hidden = overflow <= 0 || scroll.offsetHeight > scroll.clientHeight;
+  if (!pan.hidden) {
+    pan.max = overflow;
+    pan.style.setProperty('--thumb-width', 100 * scroll.clientWidth / scroll.scrollWidth + '%');
+    const sync = () => { pan.value = Math.abs(scroll.scrollLeft); };
+    scroll.onscroll = sync;
+    sync();
+  }
+  for (const row of table.querySelectorAll('tr.js-table-view-row')) {
+    rowSize(row, board.tableRowHeights?.[rowKey(board, row)]);
+  }
+}
+
+Template.tableView.onRendered(function () {
+  const observer = new ResizeObserver(() => sizeTable(this));
+  this.sizeObserver = observer;
+  this.autorun(() => {
+    Utils.getCurrentBoard();
+    Utils.isMiniScreen();
+    TAPi18n.getLanguage();
+    this.filteredRows.get();
+    this.page.get();
+    Tracker.afterFlush(() => {
+      if (this.view.isDestroyed) return;
+      const scroll = this.find('.table-view-scroll');
+      if (scroll) observer.observe(scroll);
+      sizeTable(this);
+    });
+  });
+});
+
+Template.tableView.onDestroyed(function () {
+  this.sizeObserver?.disconnect();
+});
+
+// Persist one field on release. The board's existing update rule checks
+// board/site admin rights. Independent drags never replace the whole map.
+function dimension(handle) {
+  const board = Utils.getCurrentBoard();
+  if (!board || !canResizeTable()) return null;
+  const row = handle.classList.contains('table-row-grip');
+  const cell = handle.closest(row ? 'tr' : 'th');
+  const table = cell.closest('table');
+  const key = row ? rowKey(board, cell) : cell.querySelector('[data-field]')?.dataset.field || 'edit';
+  const field = (row ? 'tableRowHeights.' : 'tableColumnWidths.') + key;
+  const start = row ? cell.offsetHeight : cell.offsetWidth;
+  const width = table.offsetWidth;
+  return {
+    row, start, sign: !row && getComputedStyle(table).direction === 'rtl' ? -1 : 1,
+    preview(px) {
+      if (row) rowSize(cell, px);
+      else {
+        cell.style.width = px + 'px';
+        table.style.setProperty('--table-width', width + px - start + 'px');
+      }
+    },
+    async save(px, tpl) {
+      try {
+        await Boards.updateAsync(board._id, px == null ? { $unset: { [field]: '' } } : { $set: { [field]: px } });
+      } catch (error) {
+        alert(TAPi18n.__('error-notAllowed'));
+      } finally {
+        if (!tpl.view.isDestroyed) sizeTable(tpl);
+      }
+    },
+  };
+}
+
+Template.tableView.events({
+  // A range normally snaps the centre of its thumb to the pointer.
+  // Keep the grab point fixed even when the thumb spans most of the track.
+  'pointerdown .table-view-pan'(event, tpl) {
+    const e = event.originalEvent || event;
+    if (e.button !== 0 || !e.isPrimary) return;
+    event.preventDefault();
+    const pan = event.currentTarget;
+    const scroll = tpl.find('.table-view-scroll');
+    const scale = scroll.scrollWidth / scroll.clientWidth;
+    const offset = e.clientX - pan.getBoundingClientRect().left;
+    const rtl = getComputedStyle(scroll).direction === 'rtl';
+    const position = (rtl ? pan.clientWidth - offset : offset) * scale;
+    const start = Math.abs(scroll.scrollLeft);
+    if (position < start || position > start + scroll.clientWidth) {
+      scroll.scrollLeft = (rtl ? -1 : 1) * (position - scroll.clientWidth / 2);
+    }
+    const left = scroll.scrollLeft;
+    pan.setPointerCapture(e.pointerId);
+    pan.onpointermove = move => {
+      if (move.pointerId === e.pointerId) scroll.scrollLeft = left + (move.clientX - e.clientX) * scale;
+    };
+    pan.onlostpointercapture = () => { pan.onpointermove = null; };
+  },
+  'input .table-view-pan'(event, tpl) {
+    const scroll = tpl.find('.table-view-scroll');
+    scroll.scrollLeft = event.currentTarget.valueAsNumber * (getComputedStyle(scroll).direction === 'rtl' ? -1 : 1);
+  },
+  'pointerdown .table-size-grip'(event, tpl) {
+    const e = event.originalEvent || event;
+    if (e.button !== 0 || tpl.drag) return;
+    const dim = dimension(event.currentTarget);
+    if (!dim) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(e.pointerId);
+    tpl.drag = { dim, id: e.pointerId, origin: dim.row ? e.clientY : e.clientX };
+  },
+  'pointermove .table-size-grip'(event, tpl) {
+    const e = event.originalEvent || event;
+    const drag = tpl.drag;
+    if (!drag || drag.id !== e.pointerId) return;
+    const { dim, origin } = drag;
+    const delta = ((dim.row ? e.clientY : e.clientX) - origin) * dim.sign;
+    drag.px = boundedSize(dim.start + delta, dim.row);
+    dim.preview(drag.px);
+  },
+  'pointerup, pointercancel, lostpointercapture'(event, tpl) {
+    const e = event.originalEvent || event;
+    const drag = tpl.drag;
+    if (!drag || drag.id !== e.pointerId) return;
+    tpl.drag = null;
+    if (e.type === 'pointerup' && drag.px && drag.px !== drag.dim.start) drag.dim.save(drag.px, tpl);
+    else sizeTable(tpl);
+  },
+  'dblclick .table-size-grip'(event, tpl) {
+    dimension(event.currentTarget)?.save(null, tpl);
+  },
+  'keydown .table-size-grip'(event, tpl) {
+    const dim = dimension(event.currentTarget);
+    if (!dim) return;
+    const keys = dim.row ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];
+    if (!keys.includes(event.key) && event.key !== 'Enter') return;
+    event.preventDefault();
+    event.stopPropagation();
+    const step = event.key === keys[0] ? -10 : 10;
+    dim.save(event.key === 'Enter' ? null : boundedSize(dim.start + step * dim.sign, dim.row), tpl);
+  },
+});
+
 Template.tableView.helpers({
+  canResizeTable,
   currentBoard() {
     return Utils.getCurrentBoard();
   },
