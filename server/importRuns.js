@@ -131,6 +131,7 @@ for (const name of ['importRunsInterrupted', 'importRunDiscard', 'importRunKeep'
 
 Meteor.startup(async () => {
   try {
+    await ensureIndex(ImportRuns, { startedAt: 1 });
     await ensureIndex(ImportRuns, { state: 1, touchedAt: 1 });
     await ensureIndex(ImportRuns, { state: 1, interruptedAt: 1 });
     await ensureIndex(ImportRuns, { boardId: 1, state: 1 });

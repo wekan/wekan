@@ -45,8 +45,10 @@ test('resume fills missing media, skips previous cards, and alerts only for new 
     updateOne: (_, op) => Object.assign(row, op.$set),
   };
   row._id = 'feed';
+  const transfers = [];
   const env = {
     require: name => name === './lib/rssFeed' ? rss : {
+      recordTransfer(...args) { transfers.push(args); },
       safeRoute: fn => fn,
       writeImportedAttachment(_, options) { files.push(options); return {}; },
     },
@@ -65,7 +67,7 @@ test('resume fills missing media, skips previous cards, and alerts only for new 
         if (crash) { crash = false; throw new Error('interrupted'); }
       },
     },
-    assertImportEnabled() { if (stopped) throw new Error('disabled'); }, assertMayCreateBoard() {},
+    assertImportEnabled(userId) { assert.equal(userId, 'owner'); if (stopped) throw new Error('disabled'); }, assertMayCreateBoard() {},
     requireBoardMutation() {}, mayCopyFromBoard: () => true, assertListsWritable() {},
     placeImportedBoards: (_, ids, name) => workspaces.push([ids, name]),
     fetchSafe: () => ({ ok: true, text: () => xml, headers: { get: () => 'audio/mpeg' }, body: { destroy() {} } }),
@@ -90,4 +92,5 @@ test('resume fills missing media, skips previous cards, and alerts only for new 
   assert.equal(recipients.at(-1), undefined);
   stopped = true;
   await assert.rejects(run, /disabled/);
+  assert.deepEqual(transfers, Array(4).fill(['owner', 'import-rss', 'board']));
 });

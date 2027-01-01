@@ -59,12 +59,14 @@ test(`Calendar Mode shows due cards on their day with labels, in board order in 
   await view.locator('.js-calendar-mode-today').click();
   await yearDay.click();
   await expect(view.locator('.calendar-mode-week')).toHaveCount(1);
-  await expect(view.locator('.calendar-mode-week .calendar-mode-day')).toHaveCount(7);
+  await expect(view.locator('.calendar-mode-week .calendar-mode-day')).toHaveCount(1);
   await expect(day.locator('.calendar-mode-card')).toHaveCount(2);
 
   await view.locator('.js-calendar-mode-range[data-range="month"]').click();
   await view.locator('.js-calendar-mode-range[data-range="week"]').click();
   await expect(view.locator('.calendar-mode-week')).toHaveCount(1);
+
+  await expect(view.locator('.calendar-mode-week .calendar-mode-day')).toHaveCount(7);
 
   // A card opens.
   await day.locator('.calendar-mode-card', { hasText: inSecond.title }).click();

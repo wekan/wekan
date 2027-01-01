@@ -44,6 +44,7 @@ async function importIcsCards(userId, boardId, listId, swimlaneId, icsText) {
     const cardId = await Cards.insertAsync(doc);
     cardIds.push(cardId);
   }
+  await require('/server/lib/dataAccessLog').recordTransfer(userId, 'import-ics', boardId);
   return { created: cardIds.length, cardIds };
 }
 
@@ -78,6 +79,7 @@ Meteor.methods({
     }
     // Admin Panel / Settings / Security / Disable all import.
     await require('/models/lib/importExportSecurity').assertImportEnabled();
+    await require('/server/lib/transferPolicy').assertTransfer('calendarImport', this.userId);
 
     const board = await ReactiveCache.getBoard(boardId);
     if (!board || !board.isVisibleBy({ _id: this.userId })) {
@@ -121,7 +123,7 @@ WebApp.handlers.post(
   async function(req, res) {
     Authentication.checkLoggedIn(req.userId);
     try {
-      await require('/models/lib/importExportSecurity').assertImportEnabled();
+      await require('/models/lib/importExportSecurity').assertImportEnabled(req.userId, 'calendarImport');
     } catch (error) {
       res.writeHead(403, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'import-disabled' }));

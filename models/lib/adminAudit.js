@@ -26,7 +26,7 @@
 const AUDIT_KEEP_DAYS = 365;
 
 const AUDITED_METHODS = [
-  'saveMaintenance',
+  'saveMaintenance', 'saveTransferPermission',
   // People
   'setCreateUser', 'setPassword', 'setUsername', 'setEmail', 'setUsernameAndEmail',
   'setEmailVerified', 'setInitials', 'editUser', 'removeUser', 'impersonate', 'adminLogoutUser', 'setEncryptNewAttachments', 'encryptAllAttachments', 'decryptAllAttachments',

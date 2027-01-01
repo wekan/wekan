@@ -133,7 +133,7 @@ runOnServer(function () {
     }
 
     try {
-      await assertImportEnabled();
+      await assertImportEnabled(user._id);
     } catch (error) {
       answer(403, { error: 'Import is disabled' });
       return;
@@ -217,6 +217,7 @@ runOnServer(function () {
         { userId: user._id, fields, attachmentStream, source: 'import:zip' },
       );
       const counts = await importer.run();
+      await require('/server/lib/dataAccessLog').recordTransfer(user._id, 'import-zip', boardId);
       answer(200, { ok: true, counts });
     } catch (error) {
       // ImportPlacementBleed: a list, swimlane or card of another board is a

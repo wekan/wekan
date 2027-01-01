@@ -50,6 +50,7 @@ template(name="problemJob")
         span {{_ 'next-run'}} · {{nextTime}}
 
 template(name="problemCalendar")
+  +calendarDelivery(scope="problems" anchor=anchor view=view)
   .problem-toolbar
     each views
       button.js-view(type="button" aria-pressed=active data-view=value) {{label}}

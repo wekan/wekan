@@ -1,0 +1,39 @@
+/* The board swimlane normally lays its children out as side-by-side lists.
+   Keep the controls above the calendar and let tall months scroll intact. */
+.calendar-view.swimlane {
+  display: block;
+  overflow: auto;
+}
+.calendar-view .fc-header-toolbar { flex-shrink: 0; }
+.calendar-view .calendar-delivery { padding: 8px; }
+.calendar-delivery, .calendar-subscription, .transfer-rule, .admin-section-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.calendar-delivery button, .calendar-delivery select, .transfer-rule select,
+.admin-section-tabs button { margin: 0; width: auto; }
+.calendar-feed-settings {
+  display: grid;
+  gap: 8px;
+  flex-basis: 100%;
+  padding: 12px;
+  border: 1px solid #8886;
+  border-radius: 6px;
+  max-height: 45vh;
+  overflow: auto;
+  min-width: 0;
+}
+.calendar-feed-settings input { box-sizing: border-box; width: 100%; }
+.calendar-feed-settings select { margin-inline-start: 10px; }
+.calendar-subscription { justify-content: space-between; overflow-wrap: anywhere; }
+.calendar-delivery [role=alert] { color: #b51c30; }
+.admin-section-tabs button[aria-pressed=true] {
+  background: var(--theme-accent, #01628c);
+  color: white;
+}
+.setting-detail .admin-section-hidden { display: none !important; }
+.transfer-rule strong { flex: 1 1 155px; }
+.transfer-rule input { max-width: 240px; }

@@ -103,7 +103,7 @@ Template.multiboardCalendarView.helpers({
               cardId: card._id,
             }),
             className,
-            extendedProps: { boardTitle: board.title },
+            extendedProps: { boardTitle: board.title, cardId: card._id },
           });
         };
         const boards = ReactiveCache.getBoards(multiboardCalendarQuery(), {});

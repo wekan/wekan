@@ -43,6 +43,19 @@ Template.calendarModeView.onCreated(function () {
 });
 
 Template.calendarModeView.helpers({
+  exportSelection() {
+    const tpl = Template.instance();
+    return () => {
+      let { start, end } = tpl.days();
+      const anchor = tpl.anchor.get();
+      if (tpl.range.get() === 'month') {
+        start = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+        end = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 1);
+      }
+      const ids = Filter.isActive() ? [...tpl.dueCards().values()].flat().map(card => card._id) : null;
+      return { start, end, ids };
+    };
+  },
   isRange(range) {
     return Template.instance().range.get() === range;
   },
@@ -50,6 +63,7 @@ Template.calendarModeView.helpers({
     const tpl = Template.instance();
     const anchor = tpl.anchor.get();
     const locale = TAPi18n.getLanguage();
+    if (tpl.range.get() === 'day') return anchor.toLocaleDateString();
     if (tpl.range.get() === 'year') return String(anchor.getFullYear());
     try {
       if (tpl.range.get() === 'week') {
@@ -84,7 +98,7 @@ Template.calendarModeView.helpers({
       ...tpl.days(), days: tpl.dueCards(), locale: TAPi18n.getLanguage(), monthLabel: TAPi18n.__('month'),
       open(range, key) {
         tpl.anchor.set(new Date(key + 'T12:00:00'));
-        tpl.setRange(range === 'day' ? 'week' : 'month');
+        tpl.setRange(range);
       },
     };
   },

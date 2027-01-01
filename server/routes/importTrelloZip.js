@@ -364,7 +364,7 @@ Meteor.startup(() => {
       return;
     }
 
-    try { await assertImportEnabled(); }
+    try { await assertImportEnabled(userId); }
     catch (error) {
       sendJson(403, { error: error.error || 'import-disabled' });
       return;

@@ -273,6 +273,8 @@ button.instrumentation-area.is-active {
   max-width: 100%;
   box-sizing: border-box;
 }
+.pc-import { background: #186546; }
+.pc-export { background: #763d73; }
 .pc-security { background: #b51c30; }
 .pc-cpu { background: #ae4b00; }
 .pc-speed { background: #7e5200; }

@@ -1,0 +1,45 @@
+template(name="calendarDelivery")
+  if currentUser
+    .calendar-delivery
+      button.js-calendar-download(type="button" disabled=busy)
+        i.fa.fa-download
+        |  {{_ 'export'}}
+      select.js-calendar-format(aria-label="{{_ 'export'}}")
+        option(value="csv") CSV
+        option(value="xlsx") Excel (.xlsx)
+        option(value="pdf") PDF
+        option(value="ics") iCalendar (.ics)
+        option(value="vcs") vCalendar (.vcs)
+      button.js-calendar-feed(type="button" aria-expanded=expanded)
+        i.fa.fa-calendar
+        |  {{_ 'export-ical-feed'}}
+      if error
+        span(role="alert") {{error}}
+      if open
+        .calendar-feed-settings
+          strong {{scopeName}} · {{_ 'export-ical-feed'}}
+          label
+            | {{_ 'cloud-allowed-addresses'}} (IPv4 / IPv6 / CIDR)
+            input.js-calendar-ips(type="text" placeholder="192.0.2.0/24, 2001:db8::1" maxlength="8000")
+          label
+            | {{_ 'login'}}
+            select.js-calendar-auth
+              option(value="url") {{_ 'private'}} URL · Google Calendar
+              option(value="basic") {{_ 'username'}} + {{_ 'password'}} (HTTP Basic)
+          button.js-create-feed(type="button" disabled=busy) {{_ 'create'}}
+          with credentials
+            strong {{_ 'oauth-provider-secret'}}
+            label
+              | URL
+              input(type="text" readonly value=url)
+            if password
+              label
+                | {{_ 'username'}}
+                input(type="text" readonly value=username)
+              label
+                | {{_ 'password'}}
+                input(type="text" readonly value=password)
+          each subscriptions
+            .calendar-subscription
+              span {{name}} · {{date}} · {{access}} · {{ips}}
+              button.js-revoke-feed(type="button" data-id=_id) {{_ 'personal-api-token-revoke'}}

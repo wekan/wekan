@@ -86,3 +86,6 @@
     min-height: 70px;
   }
 }
+
+.calendar-mode-single .calendar-mode-weekdays,
+.calendar-mode-single .calendar-mode-week { grid-template-columns: 1fr; }

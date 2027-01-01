@@ -38,18 +38,26 @@ function splitUrl(url) {
   };
 }
 
+export async function recordTransfer(userId, kind, target, ip = '') {
+  try {
+    const user = userId && await Meteor.users.findOneAsync(userId, { fields: { username: 1 } });
+    const data = { userId, username: user?.username, at: new Date(), ip, kind, target };
+    const { selector, modifier } = foldUpdate(data);
+    await DataAccessLog.rawCollection().updateOne(selector, modifier, { upsert: true });
+    writeStdout('data-access', data);
+  } catch (error) {
+    console.error('[data-access] could not record', kind, error.message);
+  }
+}
+
 export async function recordDataAccess(req, kind, target) {
   try {
     const query = req.query || splitUrl(req.url).query;
-    const user = await userOfToken(query.authToken, req);
+    const user = kind === 'admin-csv' ? null : await userOfToken(query.authToken, req);
+    const userId = user?._id || req.userId || await require('/server/lib/requestUser').getUserIdFromRequest(req);
     const ip = resolveClientKey({ headers: req.headers, socketAddress: req.socket && req.socket.remoteAddress,
       forwardedCount: process.env.HTTP_FORWARDED_COUNT }) || '';
-    const at = new Date();
-    const { selector, modifier } = foldUpdate({
-      userId: user && user._id, username: user && user.username, ip, kind, target, at,
-    });
-    await DataAccessLog.rawCollection().updateOne(selector, modifier, { upsert: true });
-    writeStdout('data-access', { at, userId: user && user._id, username: user && user.username, ip, kind, target });
+    await recordTransfer(userId, kind, target, ip);
   } catch (e) {
     // The log must never change what the export did or answered.
     console.error('[data-access] could not record', kind, e && e.message);

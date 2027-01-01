@@ -1451,6 +1451,7 @@ Template.calendarView.helpers({
         ).forEach(item => {
           events.push({
             id: item.id,
+            extendedProps: { cardId: item.cardId },
             title: item.title,
             start: item.dueAt,
             end: new Date(item.dueAt.getTime() + 36e5),

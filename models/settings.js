@@ -117,6 +117,7 @@ Settings.attachSchema(
     },
     // Admin Panel / Features: master switches that disable ALL export / ALL import
     // features (every format and endpoint). Default false (enabled).
+    transferRules: { type: Object, optional: true, blackbox: true },
     disableAllExport: {
       type: Boolean,
       optional: true,

@@ -29,7 +29,7 @@ Meteor.startup(() => {
     if (!importSource(source)) return send(404, { error: 'invalid-import-source' });
     const userId = await getUserIdFromRequest(req);
     if (!userId) return send(401, { error: 'error-notAuthorized' });
-    try { await assertImportEnabled(); } catch (error) { return send(403, { error: error.error || 'import-disabled' }); }
+    try { await assertImportEnabled(userId, require('/models/lib/transferPolicy').importKind(source)); } catch (error) { return send(403, { error: error.error || 'import-disabled' }); }
     const Settings = require('/models/settings').default;
     const limit = importLimitBytes(await Settings.findOneAsync({}, { fields: { importMaxMegabytes: 1 } }));
     try {

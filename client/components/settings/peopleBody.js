@@ -28,7 +28,7 @@ import { InfiniteScrolling } from '/client/lib/infiniteScrolling';
 import LockoutSettings from '/models/lockoutSettings';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 // The per-pane URLs of the Admin Panel. docs/Features/Admin-Panel/Admin-Panel-URLs.md
-import { adminPath } from '/models/lib/adminUrls';
+import { groupAdminItems, adminPath } from '/models/lib/adminUrls';
 import { adminCsvLinks } from '/client/lib/adminCsvLinks';
 import Org from '/models/org';
 import Settings from '/models/settings';
@@ -915,7 +915,7 @@ Template.people.helpers({
   },
   menuItems() {
     return leftMenuData(peopleMenu(ReactiveCache.getCurrentUser()),
-      Template.instance().activeMenuId.get());
+      Template.instance().activeMenuId.get(), '', items => groupAdminItems('people', items));
   },
   loginLocationReportOpen() {
     return !!Template.instance().loginLocationReport.get();

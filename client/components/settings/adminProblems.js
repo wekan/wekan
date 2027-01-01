@@ -6,7 +6,7 @@ import { Random } from 'meteor/random';
 import { Tracker } from 'meteor/tracker';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 // The per-pane URLs of the Admin Panel. docs/Features/Admin-Panel/Admin-Panel-URLs.md
-import { adminPath } from '/models/lib/adminUrls';
+import { groupAdminItems, adminPath } from '/models/lib/adminUrls';
 import { adminCsvLinks } from '/client/lib/adminCsvLinks';
 import { TAPi18n } from '/imports/i18n';
 import Attachments from '/models/attachments';
@@ -347,7 +347,7 @@ Template.adminProblems.helpers({
   menuItems() {
     // The pane opens on Summary, before any menu click has set activeReport.
     return leftMenuData(PROBLEMS_MENU,
-      Template.instance().activeReport.get() || 'report-summary');
+      Template.instance().activeReport.get() || 'report-summary', '', items => groupAdminItems('problems', items));
   },
   // The heading above the pane: the open menu entry's own label
   // (docs/Features/All-Boards/Left-Menu.md). The report tables and the event streams

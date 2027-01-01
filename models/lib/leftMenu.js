@@ -66,7 +66,8 @@ export function buildMenuItems(items, activeId, jsClass = '') {
 // Attachments, Version and Problems all showed a blank panel where the menu belongs.
 // Every page builds its context through here, so the shape is stated once instead of
 // being retyped - and got wrong - at each call site.
-export function leftMenuData(items, activeId, jsClass = '') {
+export function leftMenuData(items, activeId, jsClass = '', group) {
+  if (group) items = group(items);
   return { items: buildMenuItems(items, activeId, jsClass) };
 }
 

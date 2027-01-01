@@ -80,6 +80,7 @@ async function prepare(userId, service, credentials) {
   // Sandstorm reaches other sites only through Powerbox grants.
   if (Meteor.settings?.public?.sandstorm) throw new Meteor.Error('api-import-unavailable', 'Not available in Sandstorm.');
   await assertImportEnabled();
+  if (service === 'tasksorgcaldav') await require('/server/lib/transferPolicy').assertTransfer('calendarImport', userId);
   const serviceInfo = apiImportService(service);
   if (!serviceInfo || !CLIENTS[service]) throw new Meteor.Error('api-import-unknown-service');
   if (serviceInfo.adminOnly) {
@@ -156,6 +157,7 @@ async function prepareScopedApiExport(userId, service, boardId, scope, credentia
   if (Meteor.settings?.public?.sandstorm) throw new Meteor.Error('api-import-unavailable');
   const format = service === 'plannerapi' ? 'planner' : service === 'mslistsapi' ? 'mslists' : service;
   await assertExportEnabled(`export:${format}-api`);
+  if (service === 'tasksorgcaldav') await require('/server/lib/transferPolicy').assertTransfer('calendarExport', userId);
   const cardScope = ['tasksorgcaldav', 'confluence'].includes(service) && !Object.hasOwn(scope, 'checklistId')
     ? parseExportScope(scope) : externalExportScope(format, scope);
   if (!cardScope || Object.keys(cardScope).length !== Object.keys(scope).length) {
@@ -359,7 +361,9 @@ Meteor.methods({
       return Boolean(await ReactiveCache.getCard({ $and: [currentScope, { _id: cardId }] }, { fields: { _id: 1 } }));
     };
     try {
-      return await confluence.createPages(clean, spaceId, safeRecords, apiImportRequest, canSend);
+      const result = await confluence.createPages(clean, spaceId, safeRecords, apiImportRequest, canSend);
+      await require('/server/lib/dataAccessLog').recordTransfer(this.userId, 'api-confluence', boardId);
+      return result;
     } catch (error) {
       throw new Meteor.Error('api-export-failed', error.message);
     }
@@ -408,7 +412,9 @@ Meteor.methods({
       }
     };
     try {
-      return await tasksorgcaldav.createTasks(clean, collectionId, safeRecords, apiImportRequest, canSend);
+      const result = await tasksorgcaldav.createTasks(clean, collectionId, safeRecords, apiImportRequest, canSend);
+      await require('/server/lib/dataAccessLog').recordTransfer(this.userId, 'api-caldav', boardId);
+      return result;
     } catch (error) {
       throw new Meteor.Error('api-export-failed', error.message);
     }
@@ -460,7 +466,9 @@ Meteor.methods({
       }
     };
     try {
-      return await mslistsapi.createItems(clean, projectId, safeRecords, apiImportRequest, canSend);
+      const result = await mslistsapi.createItems(clean, projectId, safeRecords, apiImportRequest, canSend);
+      await require('/server/lib/dataAccessLog').recordTransfer(this.userId, 'api-mslists', boardId);
+      return result;
     } catch (error) {
       throw new Meteor.Error('api-export-failed', error.message);
     }
@@ -544,7 +552,9 @@ Meteor.methods({
       }
     };
     try {
-      return await createPlannerTasks(clean, planId, bucketId, safeRecords, apiImportRequest, canSend);
+      const result = await createPlannerTasks(clean, planId, bucketId, safeRecords, apiImportRequest, canSend);
+      await require('/server/lib/dataAccessLog').recordTransfer(this.userId, 'api-planner', boardId);
+      return result;
     } catch (error) {
       throw new Meteor.Error('api-export-failed', error.message);
     }
@@ -701,11 +711,13 @@ Meteor.methods({
         ...(includeDescription ? { notes: rewriteMentionsInText(notes, anonymized?.byUsername) } : {}),
         ...(includeDates ? { plannedStart, plannedEnd } : {}),
       })) : [];
-      return await createOpenProjectWorkPackages(clean, projectId, safeRecords, apiImportRequest, {
+      const result = await createOpenProjectWorkPackages(clean, projectId, safeRecords, apiImportRequest, {
         timeEntryActivity,
         readAttachment, attachmentSourceUrl: Meteor.absoluteUrl(),
         releaseCandidates: secureTransfer(releaseCandidates, { direction: 'export', source: 'export:openproject-api' }),
       });
+      await require('/server/lib/dataAccessLog').recordTransfer(this.userId, 'api-openproject', boardId);
+      return result;
     } catch (error) {
       throw new Meteor.Error('api-export-failed', error.message);
     }
@@ -844,8 +856,10 @@ Meteor.methods({
         const currentBoard = await ReactiveCache.getBoard(boardId);
         return currentBoard?.hasAdmin(this.userId) ? currentBoard.jiraProjectCategory?.name : undefined;
       } : undefined;
-      return await createJiraIssues(clean, projectKey, issueTypeId, safeRecords, apiImportRequest,
+      const result = await createJiraIssues(clean, projectKey, issueTypeId, safeRecords, apiImportRequest,
         includeSubtasks ? subtaskTypeId : undefined, { releaseCandidates, getProjectCategory, readAttachment, attachmentSourceUrl: Meteor.absoluteUrl() });
+      await require('/server/lib/dataAccessLog').recordTransfer(this.userId, 'api-jira', boardId);
+      return result;
     } catch (error) {
       throw new Meteor.Error('api-export-failed', error.message);
     }

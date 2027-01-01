@@ -56,19 +56,19 @@ const ADMIN_PAGES = {
       version: 'version-setting',
       // Visibility became Appearance on 2026-11-19 (MOVED_PANES below).
       appearance: 'tableVisibilityMode-setting',
-      features: 'features-setting',
-      'feature-profiles': 'feature-profiles-setting',
-      security: 'privacy-security-setting',
-      activities: 'activities-setting',
-      delete: 'delete-setting',
-      announcement: 'announcement-setting',
       accessibility: 'accessibility-setting',
-      // WP-6: the legal pages and the privacy contacts.
-      privacy: 'legal-pages-setting',
       translation: 'translation-setting',
       pwa: 'layout-setting',
-      'global-webhooks': 'webhook-setting',
+      features: 'features-setting',
+      'feature-profiles': 'feature-profiles-setting',
       labels: 'shared-labels-setting',
+      security: 'privacy-security-setting',
+      delete: 'delete-setting',
+      // WP-6: the legal pages and the privacy contacts.
+      privacy: 'legal-pages-setting',
+      activities: 'activities-setting',
+      announcement: 'announcement-setting',
+      'global-webhooks': 'webhook-setting',
     },
   },
   people: {
@@ -77,14 +77,6 @@ const ADMIN_PAGES = {
     routeName: 'people',
     defaultSlug: 'email',
     panes: {
-      login: 'registration-setting',
-      saml: 'saml-setting',
-      ldap: 'ldap-setting',
-      oidc: 'oidc-setting',
-      cas: 'cas-setting',
-      'header-login': 'header-login-setting',
-      oauth: 'oauth-setting',
-      passwordless: 'passwordless-setting',
       email: 'email-setting',
       notifications: 'notify-setting',
       domains: 'domains-setting',
@@ -95,6 +87,14 @@ const ADMIN_PAGES = {
       'audit-log': 'audit-log-setting',
       roles: 'roles-setting',
       'shared-templates': 'templates-setting',
+      login: 'registration-setting',
+      saml: 'saml-setting',
+      ldap: 'ldap-setting',
+      oidc: 'oidc-setting',
+      cas: 'cas-setting',
+      'header-login': 'header-login-setting',
+      oauth: 'oauth-setting',
+      passwordless: 'passwordless-setting',
     },
   },
   problems: {
@@ -114,16 +114,17 @@ const ADMIN_PAGES = {
       summary: 'report-summary',
       maintenance: 'report-maintenance',
       calendar: 'report-calendar',
-      // What the laws and standards look for, checked (models/lib/complianceChecks.js).
-      compliance: 'report-compliance',
       // The Admin Panel backup's status and history (backupRunsStatus.jade).
       backup: 'features-backup',
-      'boards-without-admin': 'report-missing-admins',
-      'all-logs': 'report-all-logs',
+      // What the laws and standards look for, checked (models/lib/complianceChecks.js).
+      compliance: 'report-compliance',
       'security-report': 'report-security',
       impersonation: 'report-impersonation',
       // Who signs in with a password shorter than PASSWORD_MIN_LENGTH.
       'password-length': 'report-password-length',
+      // Where people log in from, grouped: an address several accounts use is an
+      // office, a VPN or a NAT (models/lib/loginTally.js).
+      office: 'report-office',
       performance: 'features-performance',
       speed: 'report-speed',
       tests: 'report-tests',
@@ -131,23 +132,22 @@ const ADMIN_PAGES = {
       ram: 'report-ram',
       disk: 'report-disk',
       instrumentation: 'report-instrumentation',
+      database: 'report-database',
+      integrity: 'report-integrity',
       'broken-cards': 'report-broken',
       files: 'report-files',
+      recovery: 'report-recovery',
+      'boards-without-admin': 'report-missing-admins',
+      boards: 'report-boards',
+      cards: 'report-cards',
       rules: 'report-rules',
       // Every webhook and who added it (webhooksReport.js).
       webhooks: 'report-webhooks',
-      boards: 'report-boards',
-      cards: 'report-cards',
-      recovery: 'report-recovery',
-      // Where people log in from, grouped: an address several accounts use is an
-      // office, a VPN or a NAT (models/lib/loginTally.js).
-      office: 'report-office',
       // Which REST endpoints are used, by whom, how often.
       api: 'report-api',
-      database: 'report-database',
-      integrity: 'report-integrity',
       // Sending and receiving email (models/lib/mailProblems.js).
       mail: 'report-mail',
+      'all-logs': 'report-all-logs',
     },
   },
   attachments: {
@@ -359,7 +359,36 @@ function adminRoutePath(page) {
   return cfg ? `${cfg.base}/:pane` : null;
 }
 
+// Each key begins a section in pane order. Resolve visibility first so
+// tenant admins never see empty headings or inaccessible destinations.
+const groupStarts = {
+  settings: { version: 'settings', features: 'features', security: 'features-security', activities: 'notifications' },
+  people: { email: 'email', organizations: 'people', login: 'login' },
+  problems: {
+    summary: 'status', compliance: 'features-security', performance: 'features-performance',
+    database: 'data-health', boards: 'reports',
+  },
+  attachments: { backup: 'backup', move: 'attachments', gridfs: 'storage' },
+};
+
+function groupAdminItems(page, items) {
+  const available = new Map(items.filter(item => item?.id).map(item => [item.id, item]));
+  if (available.size < 2) return [...available.values()];
+  const rows = [];
+  let heading;
+  for (const [slug, id] of Object.entries(ADMIN_PAGES[page].panes)) {
+    if (groupStarts[page][slug]) heading = groupStarts[page][slug];
+    if (!available.has(id)) continue;
+    if (heading) rows.push({ heading: true, labelKey: heading });
+    heading = null;
+    rows.push(available.get(id));
+    available.delete(id);
+  }
+  return rows.concat([...available.values()]);
+}
+
 module.exports = {
+  groupAdminItems,
   ADMIN_PAGES,
   ADMIN_PANE_TITLES,
   adminPaneTitle,

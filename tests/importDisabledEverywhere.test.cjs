@@ -112,7 +112,7 @@ test('every import method and route asks assertImportEnabled, or says why it is 
         const authorize = blockAt(src, src.indexOf('async function authorize('));
         assert.match(authorize, /disableAllImport: 1/);
         assert.match(authorize, /action === 'import' && settings\.disableAllImport/);
-        assert.match(body, /await authorize\(this\.userId, 'import'\);[\s\S]*return append\(/);
+        assert.match(body, /await authorize\(this\.userId, 'import'\);[\s\S]*await append\([\s\S]*recordTransfer\(this\.userId, 'import-bookmarks'/);
         continue;
       }
       if (!asks(body)) missing.push(`${rel} ${name}`);

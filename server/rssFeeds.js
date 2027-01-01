@@ -82,7 +82,7 @@ export async function runFeed({ userId, payload: { feedId, manual } }, control) 
   if (!feed || (!manual && (!feed.interval || feed.nextAt > new Date()))) return;
   const save = fields => feeds.updateOne(owner, { $set: fields });
   try {
-    await assertImportEnabled();
+    await assertImportEnabled(userId);
     if (feed.boardId) await destination(feed);
     const response = await fetchSafe(feed.url, { ...request, maxResponseBytes: 8 * 1024 ** 2 });
     if (!response.ok) throw new Meteor.Error('api-import-failed', 'HTTP ' + response.status);
@@ -140,6 +140,7 @@ export async function runFeed({ userId, payload: { feedId, manual } }, control) 
       }
     }
     await save({ initial: false, failed, lastSync: new Date(), error: false });
+    await require('/server/lib/dataAccessLog').recordTransfer(userId, 'import-rss', boardId);
     return boardId;
   } catch (error) {
     await save({ error: true });
@@ -211,7 +212,10 @@ Meteor.methods({
   async exportRssList(listId) {
     check(listId, String);
     if (!this.userId || (await getImportExportSecuritySettings()).disableAllExport) throw new Meteor.Error('not-authorized');
-    return listXml(listId, await Meteor.users.findOneAsync(this.userId));
+    await require('/server/lib/transferPolicy').assertTransfer('export', this.userId);
+    const xml = await listXml(listId, await Meteor.users.findOneAsync(this.userId));
+    await require('/server/lib/dataAccessLog').recordTransfer(this.userId, 'rss', listId);
+    return xml;
   },
 });
 

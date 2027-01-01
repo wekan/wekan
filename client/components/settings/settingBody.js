@@ -16,7 +16,7 @@ import Settings from '/models/settings';
 import * as tenantAdmin from '/models/lib/tenantAdmin';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 // The per-pane URLs of the Admin Panel. docs/Features/Admin-Panel/Admin-Panel-URLs.md
-import { adminPath } from '/models/lib/adminUrls';
+import { groupAdminItems, adminPath } from '/models/lib/adminUrls';
 import TableVisibilityModeSettings from '/models/tableVisibilityModeSettings';
 import { format } from '/imports/lib/dateUtils';
 import { errorMessage } from '/client/lib/errorMessage';
@@ -306,7 +306,7 @@ Template.setting.helpers({
   menuItems() {
     const inst = Template.instance();
     return leftMenuData(settingsMenu(ReactiveCache.getCurrentUser()),
-      activeSettingId(inst), 'js-setting-menu');
+      activeSettingId(inst), 'js-setting-menu', items => groupAdminItems('settings', items));
   },
   // The heading above the pane: the open menu entry's own label
   // (docs/Features/All-Boards/Left-Menu.md), so every pane on this page has a title, and

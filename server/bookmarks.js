@@ -23,6 +23,7 @@ Meteor.startup(async () => {
 
 async function authorize(userId, action) {
   if (!userId) throw new Meteor.Error('not-logged-in');
+  if (action === 'import' || action === 'export') await require('/server/lib/transferPolicy').assertTransfer(action, userId);
   const settings = await Settings.findOneAsync({}, { fields: {
     favoritesCustomUrlEnabled: 1, disableAllImport: 1, disableAllExport: 1,
   } });
@@ -157,7 +158,9 @@ Meteor.methods({
     await authorize(this.userId, 'import');
     if (!entries.length || entries.length > 64 || entries.some(entry => entry.folders.length > MAX_DEPTH ||
       entry.folders.some(name => name.length > 120))) throw new Meteor.Error('invalid-bookmarks');
-    return append(this.userId, entries, destination);
+    const result = await append(this.userId, entries, destination);
+    await require('/server/lib/dataAccessLog').recordTransfer(this.userId, 'import-bookmarks', destination || 'self');
+    return result;
   },
 
   async addFavoriteUrl(title, address) {
@@ -239,12 +242,12 @@ WebApp.handlers.get('/bookmarks/download/:token', async (req, res) => {
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
   try {
-    if (await refuseDisabledExport(res, 'bookmarks')) return;
     const owner = await Meteor.users.rawCollection().findOneAndUpdate({
       'services.bookmarkDownload.hash': ticketHash(req.params.token),
       'services.bookmarkDownload.expires': { $gt: new Date() },
     }, { $unset: { 'services.bookmarkDownload': '' } }, { projection: { _id: 1 }, includeResultMetadata: false });
     if (!owner || !await activeUserById(owner._id, 'bookmarks', req)) return res.status(403).end();
+    if (await refuseDisabledExport(res, 'bookmarks', owner._id)) return;
     await authorize(owner._id, 'export');
     const { writeBookmarks } = await import('./lib/bookmarkFiles.js');
     const store = await withLibrary(owner._id, library => library);
@@ -253,6 +256,7 @@ WebApp.handlers.get('/bookmarks/download/:token', async (req, res) => {
     res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
     res.setHeader('X-Content-Type-Options', 'nosniff');
     await pipeline(writeBookmarks(store, Meteor.absoluteUrl()), res);
+    await require('/server/lib/dataAccessLog').recordTransfer(owner._id, 'bookmarks', 'self');
   } catch (error) {
     if (!res.headersSent) res.status(error.error === 'not-authorized' ? 403 : 500).end();
     else res.destroy();

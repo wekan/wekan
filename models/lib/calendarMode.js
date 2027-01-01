@@ -7,7 +7,7 @@
 //
 // Dates are local calendar days. Pure: tests/calendarMode.test.cjs.
 
-const RANGES = ['month', 'week', 'year'];
+const RANGES = ['month', 'week', 'year', 'day'];
 
 const pad = n => String(n).padStart(2, '0');
 // The local calendar day of a date, as YYYY-MM-DD.
@@ -37,14 +37,14 @@ function calendarModeDays({ anchor = new Date(), range = 'month', firstDay = 1, 
     return { start: new Date(base.getFullYear(), 0, 1), end: new Date(base.getFullYear() + 1, 0, 1) };
   }
   const first = view === 'month' ? new Date(base.getFullYear(), base.getMonth(), 1) : base;
-  const start = startOfWeek(first, firstDay);
+  const start = view === 'day' ? base : startOfWeek(first, firstDay);
   const monthEnd = new Date(base.getFullYear(), base.getMonth() + 1, 1);
   const todayKey = dayKey(today);
   const weeks = [];
   let cursor = start;
   do {
     const week = [];
-    for (let i = 0; i < 7; i += 1) {
+    for (let i = 0; i < (view === 'day' ? 1 : 7); i += 1) {
       const date = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + i);
       week.push({
         key: dayKey(date),
@@ -55,7 +55,7 @@ function calendarModeDays({ anchor = new Date(), range = 'month', firstDay = 1, 
       });
     }
     weeks.push(week);
-    cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 7);
+    cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + week.length);
   } while (view === 'month' && cursor < monthEnd && weeks.length < 6);
   return { start, end: cursor, weeks };
 }
@@ -63,6 +63,7 @@ function calendarModeDays({ anchor = new Date(), range = 'month', firstDay = 1, 
 // The next or previous year, month or week from `anchor`.
 function shiftAnchor(anchor, range, step) {
   const base = atMidnight(anchor);
+  if (range === 'day') return new Date(base.getFullYear(), base.getMonth(), base.getDate() + step);
   if (range === 'year') return new Date(base.getFullYear() + step, 0, 1);
   if (range === 'week') return new Date(base.getFullYear(), base.getMonth(), base.getDate() + 7 * step);
   return new Date(base.getFullYear(), base.getMonth() + step, 1);

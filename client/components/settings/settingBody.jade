@@ -225,7 +225,8 @@ template(name="general")
 //- The E-mail pane. Rendered by Admin Panel / People too - see the note above.
 template(name='email')
   ul#email-setting.setting-detail
-    li
+    +adminSections
+    li(data-section="email")
       button.js-send-smtp-test-email.primary {{_ 'send-smtp-test'}}
     li.smtp-form
       a.flex.js-toggle-admin-mail-settings
@@ -280,7 +281,7 @@ template(name='email')
     //- substitution the Rules "send email" action already uses (see
     //- r-email-vars-hint in rules). Password-reset / account-verification
     //- emails are deliberately NOT covered here (see the comment below).
-    li
+    li(data-section="email-templates-title")
       h2 {{_ 'email-templates-title'}}
       //- Password-reset / account-verification emails are deliberately not
       //- offered here at all - see the CLAUDE.md-mandated note above and
@@ -308,7 +309,7 @@ template(name='email')
     li
       button.js-email-templates-save.primary {{_ 'save'}}
 
-    li.smtp-form
+    li.smtp-form(data-section="accounts")
       label.title
         input#allowDomainInvitations(type="checkbox" checked=currentSetting.allowDomainInvitations)
         | {{_ 'email-domain-allowed-to-invite'}}
@@ -350,7 +351,8 @@ template(name='tableVisibilityModeSettings')
         //- greyed out), keeps its data, and changes no permission. The rows come
         //- from models/lib/instanceFeatures.js, so the page and the places that
         //- hide a feature read the same catalog.
-        li
+        +adminSections
+        li(data-section="features")
           h2.admin-pane-group-title {{_ 'features'}}
         li.tableVisibilityMode-form
           .title {{_ 'features-desc'}}
@@ -389,7 +391,7 @@ template(name='tableVisibilityModeSettings')
         //- card, minicard and Board Settings / Card - visibility only, no data or
         //- board setting changes. No ordering here: the order is each board's own.
         //- models/lib/cardFieldVisibility.js
-        li.tableVisibilityMode-form
+        li.tableVisibilityMode-form(data-section="card-field-visibility")
           .title {{_ 'card-field-visibility'}}
           .feature-desc {{_ 'card-field-visibility-desc'}}
         each cardFieldRows
@@ -400,11 +402,11 @@ template(name='tableVisibilityModeSettings')
                 each icon in icons
                   i.fa(class=icon)
                 |  {{title}}
-        li
+        li(data-also="features")
           button.js-visibility-features-save.primary {{_ 'save'}}
           span.js-visibility-features-status
 
-        li.tableVisibilityMode-form
+        li.tableVisibilityMode-form(data-section="welcome-list2")
           a.flex.js-toggle-favorites-custom-url
             .materialCheckBox#favorites-custom-url(class="{{#if currentSetting.favoritesCustomUrlEnabled}}is-checked{{/if}}")
             span {{_ 'favorites-custom-url-setting'}}
@@ -436,7 +438,7 @@ template(name='tableVisibilityModeSettings')
           hr
         //- #2217: boards may show their Rules to members, read-only. Off by
           default; each board admin then decides on the board's Rules page.
-        li
+        li(data-section="rules")
           h2.admin-pane-group-title {{_ 'rules'}}
         li.tableVisibilityMode-form
           a.flex.js-toggle-rules-read-only
@@ -450,7 +452,7 @@ template(name='tableVisibilityModeSettings')
           Trello's, Jira's, GitHub's and Gitea's, so their clients can use WeKan
           as their backend. Each is off until ticked, and has no rights of its
           own: it is WeKan's REST API, with the caller's own permissions.
-        li
+        li(data-section="optional-apis")
           h2.admin-pane-group-title {{_ 'optional-apis'}}
         li.tableVisibilityMode-form
           .title {{_ 'optional-apis-desc'}}
@@ -509,7 +511,8 @@ template(name='tableVisibilityModeSettings')
       //- The one exception is "Change color" below, which an Organization's own
       //- admin sets for their Organization (models/lib/tenantAdmin.js themeTarget).
       if isSiteAdmin
-        li
+        +adminSections
+        li(data-section="avatars")
           h2.admin-pane-group-title {{_ 'avatars'}} — {{_ 'fullname'}}
         li.tableVisibilityMode-form
           label
@@ -521,7 +524,7 @@ template(name='tableVisibilityModeSettings')
             |  {{_ 'show-on-card'}}
         li.admin-pane-group-separator
           hr
-        li
+        li(data-section="all-boards")
           h2.admin-pane-group-title {{_ 'all-boards-hide'}}
         //- One checkbox per setting instead of a Yes/No pair: each of these is on or
         //- off, and the group's own title already says what ticking one means (All
@@ -586,7 +589,7 @@ template(name='tableVisibilityModeSettings')
 
         li.admin-pane-group-separator
           hr
-        li
+        li(data-section="date")
           h2.admin-pane-group-title {{_ 'date'}}
         li.tableVisibilityMode-form
           a.flex.js-toggle-date-format
@@ -603,7 +606,7 @@ template(name='tableVisibilityModeSettings')
           button.js-visibility-date-save.primary {{_ 'save'}}
         li.admin-pane-group-separator
           hr
-        li.tableVisibilityMode-form
+        li.tableVisibilityMode-form(data-section="comment")
           h2.admin-pane-group-title {{_ 'comment'}} — {{_ 'help'}}
           form.js-comment-editor-hint-form
             .form-group
@@ -621,7 +624,7 @@ template(name='tableVisibilityModeSettings')
           hr
         //- #6939: the width every card details window opens at, in percent of the
           browser window, until a user drags their own (models/lib/cardDetailsWidth.js).
-        li
+        li(data-section="card-details-default-width")
           h2.admin-pane-group-title {{_ 'card-details-default-width'}}
         li.tableVisibilityMode-form
           .feature-desc {{_ 'card-details-default-width-desc'}}
@@ -632,7 +635,7 @@ template(name='tableVisibilityModeSettings')
           span.js-visibility-card-width-status(role="status" aria-live="polite")
         li.admin-pane-group-separator
           hr
-        li
+        li(data-section="settings-group-url")
           h2.admin-pane-group-title {{_ 'settings-group-url'}}
         li
           a(href="/support" style="text-decoration: underline; color: blue;") {{_ 'support'}}
@@ -673,7 +676,7 @@ template(name='tableVisibilityModeSettings')
 
         li.admin-pane-group-separator
           hr
-        li
+        li(data-section="external-link-pattern")
           //- wekan/wekan#3069: autolink bare "<prefix>NNNN" tokens (e.g. "#1234")
           //- found in card descriptions/comments to an external issue tracker.
           //- Leaving either field empty keeps this feature off (no-op).
@@ -702,7 +705,7 @@ template(name='tableVisibilityModeSettings')
 
         li.admin-pane-group-separator
           hr
-        li
+        li(data-section="custom-product-name")
           //- The group title IS the field's label here: the group holds one field, so a
           //- title above a label that says the same thing said it twice. The group title
           //- keeps its size and takes the field's existing translation.
@@ -720,7 +723,7 @@ template(name='tableVisibilityModeSettings')
       if isSiteAdmin
         li.admin-pane-group-separator
           hr
-      li
+      li(data-section="change-color")
         h2.admin-pane-group-title {{_ 'change-color'}}
         //- The site admin's colour is the one every Organization that has not set
         //- its own inherits, so their pane says so; an Organization's own admin is
@@ -733,7 +736,7 @@ template(name='tableVisibilityModeSettings')
       if isSiteAdmin
         li.admin-pane-group-separator
           hr
-        li
+        li(data-section="settings-group-logo")
           h2.admin-pane-group-title {{_ 'settings-group-logo'}}
         li.tableVisibilityMode-form
           //- One checkbox, like the All Boards group above and like Announcement's

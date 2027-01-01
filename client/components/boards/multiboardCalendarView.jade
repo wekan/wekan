@@ -12,4 +12,5 @@ template(name="multiboardCalendarView")
     if isLoading
       p.quiet {{_ 'loading'}}
     else
+      +calendarDelivery(scope="multi")
       +fullcalendar(multiboardCalendarOptions)

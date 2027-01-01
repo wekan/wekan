@@ -230,6 +230,7 @@ Meteor.methods({
     if (!await canRead(actor, job)) throw new Meteor.Error('not-authorized');
     if (['board', 'changes'].includes(job.kind) && !confirmed) throw new Meteor.Error('confirmation-required');
     await assertExportEnabled();
+    await require('/server/lib/transferPolicy').assertTransfer('reports', actor._id);
     const grant = Random.secret();
     await grants().deleteMany({ until: { $lt: new Date() } });
     await grants().insertOne({ _id: grant, id, actorId: actor._id, until: new Date(Date.now() + 60000) });
@@ -335,7 +336,6 @@ Meteor.methods({
 // disk. No session credentials in URLs or large Blob in the browser heap.
 const download = safeRoute(async (req, res) => {
   res.setHeader('Cache-Control', 'private, no-store');
-  if (await refuseDisabledExport(res)) return;
   const id = req.params.id;
   let actor;
   if (req.method === 'POST' && typeof req.body?.grant === 'string') {
@@ -349,6 +349,7 @@ const download = safeRoute(async (req, res) => {
     if (token) actor = await activeUserByToken(token, 'export', req);
   }
   if (!actor) return res.writeHead(401).end();
+  if (await refuseDisabledExport(res, 'reports', actor._id)) return;
   const job = await reports().findOne({ _id: id, state: 'ready' });
   if (!await canRead(actor, job) || (['board', 'changes'].includes(job.kind) && req.method !== 'POST')) return res.writeHead(403).end();
   const ip = resolveClientKey({ headers: req.headers, socketAddress: req.socket.remoteAddress,
@@ -359,6 +360,7 @@ const download = safeRoute(async (req, res) => {
   res.setHeader('Content-Type', 'application/zip');
   res.setHeader('Content-Disposition', 'attachment; filename="' + job.filename + '"');
   await pipeline(bucket().openDownloadStream(job.archiveId || id), res);
+  await require('/server/lib/dataAccessLog').recordTransfer(actor._id, 'problem-report', id, ip);
 });
 WebApp.handlers.get('/admin-download/problem-logs/:id', download);
 WebApp.handlers.post('/admin-download/problem-logs/:id', download);

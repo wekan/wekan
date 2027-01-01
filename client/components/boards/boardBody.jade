@@ -58,6 +58,7 @@ template(name="calendarView")
     .calendar-view.swimlane.dragscroll
       if currentCard
         +cardDetails(currentCard)
+      +calendarDelivery(scope="board")
       +fullcalendar(calendarOptions)
 
 template(name="boardSurface")

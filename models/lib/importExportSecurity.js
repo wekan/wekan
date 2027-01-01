@@ -21,6 +21,7 @@ export async function getImportExportSecuritySettings() {
   const Settings = require('/models/settings').default;
   const s = (await Settings.findOneAsync({})) || {};
   return {
+    transferRules: s.transferRules,
     disableAllExport: !!s.disableAllExport,
     disableAllImport: !!s.disableAllImport,
     disableExportAvatars: !!s.disableExportAvatars,
@@ -41,10 +42,11 @@ function recordDisabledExport(source) {
 }
 
 // Throw if the admin has disabled ALL export. Call at every export entry point.
-export async function assertExportEnabled(source = 'export') {
+export async function assertExportEnabled(source = 'export', userId) {
   const Settings = require('/models/settings').default;
   const s = (await Settings.findOneAsync({})) || {};
-  if (s.disableAllExport) {
+  if (s.disableAllExport || (s.transferRules &&
+      !await require('/server/lib/transferPolicy').allowedTransfer(s, 'export', userId))) {
     recordDisabledExport(source);
     const { Meteor } = require('meteor/meteor');
     throw new Meteor.Error('export-disabled', 'Export is disabled by the administrator.');
@@ -57,9 +59,10 @@ export async function assertExportEnabled(source = 'export') {
 // and external-format exporters did not ask at all, so "Disable all export"
 // left them working (CrossBoardExportBleed). tests/exportDisabledEverywhere
 // fails on an export route that does not call it.
-export async function refuseDisabledExport(res, source = 'export') {
+export async function refuseDisabledExport(res, source = 'export', userId) {
   const s = await getImportExportSecuritySettings();
-  if (!s.disableAllExport) return false;
+  if (!s.disableAllExport && (!s.transferRules ||
+      await require('/server/lib/transferPolicy').allowedTransfer(s, 'export', userId, res.req))) return false;
   recordDisabledExport(source);
   if (!res.headersSent) res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
   res.end('Export is disabled by the administrator.');
@@ -67,10 +70,11 @@ export async function refuseDisabledExport(res, source = 'export') {
 }
 
 // Throw if the admin has disabled ALL import. Call at every import entry point.
-export async function assertImportEnabled() {
+export async function assertImportEnabled(userId, operation = 'import') {
   const Settings = require('/models/settings').default;
   const s = (await Settings.findOneAsync({})) || {};
-  if (s.disableAllImport) {
+  if (s.disableAllImport || (s.transferRules &&
+      !await require('/server/lib/transferPolicy').allowedTransfer(s, operation, userId))) {
     const { Meteor } = require('meteor/meteor');
     throw new Meteor.Error('import-disabled', 'Import is disabled by the administrator.');
   }

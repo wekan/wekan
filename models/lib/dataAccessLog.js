@@ -15,6 +15,9 @@
 
 // The export routes, most specific first: [pattern, kind, which match is the target].
 const ROUTES = Object.freeze([
+  [/^\/api\/boards\/([^/]+)\/lists\/[^/]+\/cards\/([^/]+)\/exportExcel$/, 'card-excel', 2],
+  [/^\/api\/boards\/([^/]+)\/attachments\/([^/]+)\/export$/, 'attachment', 2],
+  [/^\/api\/boards\/([^/]+)\/calendar\.ics$/, 'calendar-feed', 1],
   [/^\/api\/boards\/([^/]+)\/lists\/[^/]+\/cards\/([^/]+)\/exportPDF$/, 'card-pdf', 2],
   [/^\/api\/boards\/([^/]+)\/charts\/[^/]+\/exportExcel$/, 'chart-excel', 1],
   [/^\/api\/boards\/([^/]+)\/charts\/[^/]+\/exportPDF$/, 'chart-pdf', 1],
@@ -42,6 +45,8 @@ function classifyExport(pathname, query = {}) {
     const target = group ? m[group] : (typeof query.userId === 'string' && query.userId ? query.userId : 'self');
     return { kind, target: clean(decodeURIComponentSafe(target)) };
   }
+  const format = /^\/api\/boards\/([^/]+)\/export\/([a-z0-9-]+)$/i.exec(path);
+  if (format) return { kind: 'board-' + clean(format[2]), target: clean(decodeURIComponentSafe(format[1])) };
   return null;
 }
 

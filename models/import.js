@@ -135,6 +135,9 @@ Meteor.methods({
     await assertAdminOnlyImportSource(this.userId, importSource);
     // Admin Panel / Features / Security: master switch to disable all import.
     await assertImportEnabled();
+    if (Meteor.isServer && require('/models/lib/transferPolicy').importKind(importSource) === 'calendarImport') {
+      await require('/server/lib/transferPolicy').assertTransfer('calendarImport', this.userId);
+    }
     // CreateBleed: every import makes a new board - the UI's, and POST
     // /api/boards/import and /api/boards/import/:source, which call this.
     await assertMayCreateBoardOnServer(this.userId, 'method:importBoard');
@@ -1200,20 +1203,27 @@ Meteor.methods({
       fields,
       source: 'method:importScoped',
     });
+    const runImport = async () => {
+      const result = await importer.run();
+      const scope = [target.boardId, target.swimlaneId, target.listId, target.cardId, target.checklistId]
+        .filter(Boolean).join(':');
+      await require('/server/lib/dataAccessLog').recordTransfer(userId, 'import-scoped', scope);
+      return result;
+    };
     if (transferId && scopedDoc.externalSource === 'kanboard' && scopedDoc !== safeDoc) {
       return require('/server/lib/kanboardOperation').run(this, transferId, job => {
         importer.kanboardJob = job;
-        return importer.run();
+        return runImport();
       });
     }
     if (transferId && resumableApiImport(scopedDoc.externalSource) && scopedDoc !== safeDoc) {
       return require('/server/lib/plankaTransfer').run(this, transferId, job => {
         importer.plankaTransfer = job;
-        return importer.run();
+        return runImport();
       });
     }
     return withDeadline(
-      importer.run(),
+      runImport(),
       importDeadlineFor(importDeadlineMs(), scopedDoc, scopedDoc.externalSource),
       () => new Meteor.Error('import-timeout', 'Import took too long and was aborted'),
     );

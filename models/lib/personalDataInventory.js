@@ -540,6 +540,18 @@ const INVENTORY = Object.freeze([
     notes: 'Card id, board id and due date only.',
   },
   {
+    collection: 'calendarFeeds',
+    definedIn: 'server/lib/calendarDelivery.js',
+    categories: ['identity', 'network'],
+    subjectField: 'userId',
+    purpose: 'Revocable calendar subscriptions and permitted client networks.',
+    legalBasisHint: 'user request',
+    retention: { env: null, default: 'until revoked or account erasure', where: 'server/lib/calendarDelivery.js' },
+    erasure: 'delete',
+    erasureWhere: 'models/lib/userErasure.js',
+    notes: 'Only a digest of the subscription secret is stored.',
+  },
+  {
     collection: 'card_comment_reactions',
     definedIn: 'models/cardCommentReactions.js',
     categories: ['usage'],

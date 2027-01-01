@@ -5,19 +5,21 @@ template(name="calendarModeView")
   .calendar-mode-view.js-calendar-mode-view
     if currentCard
       +cardDetails(currentCard)
+    +calendarDelivery(scope="due" selection=exportSelection)
     .calendar-mode-toolbar
       h2.calendar-mode-title= rangeTitle
       .calendar-mode-buttons
         button.js-calendar-mode-today(type="button") {{_ 'today'}}
         button.js-calendar-mode-prev(type="button" aria-label="{{_ 'previous'}}") {{_ 'previous'}}
         button.js-calendar-mode-next(type="button" aria-label="{{_ 'next'}}") {{_ 'next'}}
+        button.js-calendar-mode-range(type="button" data-range="day" class="{{#if isRange 'day'}}is-active{{/if}}") {{_ 'day'}}
         button.js-calendar-mode-range(type="button" data-range="week" class="{{#if isRange 'week'}}is-active{{/if}}") {{_ 'week'}}
         button.js-calendar-mode-range(type="button" data-range="month" class="{{#if isRange 'month'}}is-active{{/if}}") {{_ 'month'}}
         button.js-calendar-mode-range(type="button" data-range="year" class="{{#if isRange 'year'}}is-active{{/if}}") {{_ 'gantt-view-year'}}
     if isRange 'year'
       +calendarModeYear(yearOptions)
     else
-      .calendar-mode-grid(role="grid")
+      .calendar-mode-grid(role="grid" class="{{#if isRange 'day'}}calendar-mode-single{{/if}}")
         .calendar-mode-weekdays(role="row")
           each weekdayNames
             .calendar-mode-weekday(role="columnheader")= this

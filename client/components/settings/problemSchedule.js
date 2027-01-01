@@ -103,6 +103,7 @@ Template.problemJob.events({
 });
 
 const streams = {
+  import: 'import', export: 'export',
   security: 'securityReportTitle', cpu: 'cpuReportTitle', speed: 'speedReportTitle',
   ram: 'memory-usage', disk: 'sandstorm-disk-usage', database: 'databaseReportTitle',
   maintenance: 'cron-jobs', backup: 'backup', integrity: 'integrityReportTitle',

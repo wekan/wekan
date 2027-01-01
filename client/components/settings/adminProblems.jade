@@ -187,11 +187,12 @@ template(name="featuresPerformance")
 template(name="featuresSecurity")
   ul.setting-detail
     if currentUser.isAdmin
-      li
+      +adminSections
+      li(data-section="personal-api-tokens")
         +personalApiTokensAdmin
-    li
+    li(data-section="cloud-allowed-addresses")
       +adminPanelAllowedAddresses
-    li
+    li(data-section="settings-group-url")
       a.flex.js-toggle-render-links-as-plain-text
         .materialCheckBox(class="{{#if renderLinksAsPlainText}}is-checked{{/if}}")
         span {{_ 'render-links-as-plain-text'}}
@@ -201,6 +202,8 @@ template(name="featuresSecurity")
         .materialCheckBox(class="{{#if alwaysShowCodeAsText}}is-checked{{/if}}")
         span {{_ 'always-show-code-as-text'}}
       p.description {{_ 'always-show-code-as-text-description'}}
+    li(data-section="r-import-export")
+      +transferPermissions
     li
       a.flex.js-toggle-disable-all-import
         .materialCheckBox(class="{{#if disableAllImport}}is-checked{{/if}}")
@@ -581,3 +584,26 @@ template(name="interruptedImports")
     else
       p.quiet {{_ 'interrupted-import-empty'}}
     button.js-interrupted-import-refresh(type="button" disabled=busy) {{_ 'interrupted-import-refresh'}}
+
+template(name="transferPermissions")
+  strong {{_ 'personal-api-token-scope'}}
+  if error
+    p(role="alert") {{error}}
+  each rules
+    +transferPermission
+
+template(name="transferPermission")
+  form.transfer-rule(data-key=key)
+    strong {{title}}
+    select(name="mode" aria-label=title)
+      each modes
+        option(value=value selected=selected) {{label}}
+    if named
+      input(name="users" type="text" value=names placeholder="{{_ 'username'}}, …" aria-label="{{_ 'username'}}" required)
+    button.primary(type="submit") {{_ 'save'}}
+    span(role="status") {{status}}
+
+template(name="adminSections")
+  li.admin-section-tabs(role="group" aria-label="{{_ 'filter'}}")
+    each sections
+      button(type="button" data-tab=key aria-pressed=active) {{_ key}}

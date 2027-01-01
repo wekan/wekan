@@ -1,3 +1,4 @@
+import '/client/components/boards/calendarDeliveryEntry';
 import '/client/components/boards/boardArchive.jade';
 import '/client/components/boards/boardBody.jade';
 // #1566: the board's own announcement.

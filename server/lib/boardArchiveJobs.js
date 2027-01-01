@@ -21,7 +21,7 @@ export async function runBoardJob({ db, job, source, bucket, admin }) {
   const authorize = async id => {
     ensure(id === boardId);
     await admin(adminId);
-    await assertExportEnabled();
+    await assertExportEnabled('export', adminId);
     ensure(await DataHealth.rawCollection().findOne({ _id: 'scan', runningSince: startedAt }, { projection: { _id: 1 } }));
   };
   let directory, inspected, phase = 'authorize';
@@ -44,7 +44,7 @@ export async function runBoardJob({ db, job, source, bucket, admin }) {
       const removed = await deleteCopies(db, inspected.index, () => authorize(boardId), progress);
       await jobs.updateOne({ _id: source._id }, { $set: { removed, removedAt: new Date() } });
     } else {
-      if (source) await assertImportEnabled();
+      if (source) await assertImportEnabled(adminId);
       const archiveId = Random.id();
       phase = 'create-backup';
       const saved = await saveBoard({ db, boardId, archiveId, bucket, directory, authorize,

@@ -258,6 +258,8 @@ import '/server/lib/databaseHealth';
 // stream, shown in Admin Panel / Problems / Filesystem integrity.
 import '/server/lib/fileIntegrityScan';
 import '/server/lib/problemCalendar';
+import '/server/lib/transferPolicy';
+import '/server/lib/calendarDelivery';
 import '/server/lib/historyIntegrityScan';
 import '/server/lib/dataHealthScan';
 import '/server/lib/uptimeWatch';
