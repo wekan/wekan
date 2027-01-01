@@ -100,8 +100,9 @@ the full list of tested versions and FerretDB backends.
 # Upcoming WeKan ® release
 
 **In short:** Drag locations on a card to change the order of its route.
-Smaller downloads keep the map and chart features in the
-browser while leaving unused copies of their libraries out of the server.
+The Admin Panel opens reports faster and keeps your place in the left
+menu. Smaller downloads keep map and chart features in the browser
+while leaving unused copies of their libraries out of the server.
 Bun single-file builds can also omit a second copy of Bun.
 
 This release adds the following new features:
@@ -116,7 +117,27 @@ Read-only members can view the route without changing it.
 
 </details>
 
+This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3f4a64c8f134909af508faefc188f9057e713a9d">Keep the left menu in place</a>. Thanks to xet7.</summary>
+
+Selecting a different pane in the Admin Panel or All Boards preserves
+the scroll position of that menu. Each menu remembers its own position
+in the current tab.
+
+</details>
+
 This release adds the following improvements:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0d8d2d1c3fed217b99d7b2d96b4fd33a7c8f6e07">Open scheduled jobs sooner</a>. Thanks to xet7.</summary>
+
+The Problems indicator checks for one unacknowledged problem. Only the
+full report needs counts and examples. Scheduled jobs can load while
+the previous summary or calendar request finishes.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/38ba6d93454a0b0fc6ba6b7068195776a76c5694">Reduce release sizes and repeated build work</a>. Thanks to xet7.</summary>
