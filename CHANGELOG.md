@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Release builds can collect GTK libraries under ARM emulation
+and read the pinned Loong64 image index. Windows ARM64 gets more time to
+open the desktop window during packaging.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.30 2027-01-02 WeKan ® release
 
 WeKanDesktop opens again on Linux systems where GTK

@@ -97,6 +97,27 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Release builds can collect GTK libraries under ARM emulation
+and read the pinned Loong64 image index. Windows ARM64 gets more time to
+open the desktop window during packaging.
+
+This release fixes the following build issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/98805651af3ac529ab7ec55120389e88e70d8795">Fix ARM desktop packaging and Loong64 image checks</a>. Thanks to xet7.</summary>
+
+Linux packages use the executable's own loader to find GTK libraries.
+Buildx reads the original image index with its digest intact. Window
+checks use a native Windows data path and skip launching the database
+helper. The Windows ARM64 runner has two minutes to start the x64 window
+under emulation.
+
+</details>
+
+Thanks to above GitHub users for their contributions.
+
 # v14.30 2027-01-02 WeKan ® release
 
 **In short:** WeKanDesktop opens again on Linux systems where GTK
