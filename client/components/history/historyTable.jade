@@ -91,7 +91,8 @@ template(name="historyTable")
                     if row.groupKey
                       span.quiet.history-group {{_ row.groupKey}}
                   td.history-content
-                    | {{row.contentSummary}}
+                    +inlineViewer
+                      = row.contentSummary
                     //- An attachment row (History.md §12.2) has the card's own
                     //- controls - the same preview (the attachmentViewer
                     //- slideshow) and the same download link the gallery
