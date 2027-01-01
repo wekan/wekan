@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+WeKanDesktop opens again on Linux systems where GTK
+development files caused a startup freeze.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.29 2027-01-01 WeKan ® release
 
 Drag locations on a card to change the order of its route.

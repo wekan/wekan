@@ -97,6 +97,26 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** WeKanDesktop opens again on Linux systems where GTK
+development files caused a startup freeze.
+
+This release fixes the following bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8e75dbea4fafe4f50d220c5fd9e03fc2250fc4e5">Prevent duplicate GdkScreen registration at startup</a>. Thanks to xet7.</summary>
+
+Linux and BSD desktop packages now direct both GDK library names to the
+same bundled library. This keeps the desktop from loading a second copy
+from the operating system. The fix also covers single-file extraction.
+The startup failure was reproduced and the repaired ZIP verified on
+Ubuntu 26.10 x86_64.
+
+</details>
+
+Thanks to above GitHub users for their contributions.
+
 # v14.29 2027-01-01 WeKan ® release
 
 **In short:** Drag locations on a card to change the order of its route.
