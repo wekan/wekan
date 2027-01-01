@@ -183,6 +183,8 @@ test('the base-image preflight compares the ARM variant, not just the architectu
 });
 
 test('the base-image manifest probe retries transient registry failures safely', () => {
+  assert.ok(preflight.includes('docker buildx imagetools inspect --raw "$image"'),
+    'read OCI indexes without changing the pinned image reference');
   assert.ok(/for attempt in 1 2 3 4 5/.test(preflight),
     'one transient Docker Hub response must not fail an otherwise complete build');
   // In .tools/tmp, not /tmp: every file the scripts write stays in .tools/.
@@ -246,6 +248,9 @@ test('the preflight platform match answers correctly for the manifests it meets'
     assert.strictEqual(matches(debian, 'linux/arm/v5'), true, 'debian:trixie has arm/v5');
     assert.strictEqual(matches(debian, 'linux/386'), true, 'debian:trixie has 386');
     assert.strictEqual(matches(debian, 'linux/loong64'), false, 'debian:trixie has no loong64');
+    const loong = { manifests: [{ platform: { os: 'linux', architecture: 'loong64' } }] };
+    assert.strictEqual(matches(loong, 'linux/loong64'), true);
+    assert.strictEqual(matches(loong, 'linux/arm64'), false);
     // linux/arm64 is written without the /v8 everyone's registry records.
     assert.strictEqual(matches(arm64Only, 'linux/arm64'), true,
       'an unrequested variant matches anything, or every linux/arm64 build breaks');

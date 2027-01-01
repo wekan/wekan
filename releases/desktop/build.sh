@@ -149,8 +149,11 @@ if [[ $widget == gtk2 ]]; then
   fi
 elif [[ ${GITHUB_ACTIONS:-} = true ]]; then
   # Launch on the target OS to catch missing DLLs and framework errors.
-  export WRITABLE_PATH="$work/desktop-test"
+  export WRITABLE_PATH="$compilerWork/desktop-test"
   exe="$out/WeKanDesktop"
   if [[ $widget == win32 ]]; then exe="$exe.exe"; fi
-  "$python" -c 'import subprocess,sys; subprocess.run([sys.argv[1], "--smoke-window"], timeout=45, check=True)' "$exe"
+  # Windows ARM runs the x64 Lazarus binary under emulation.
+  limit=45
+  if [[ $target == win-arm64 ]]; then limit=120; fi
+  "$python" -c 'import subprocess,sys; subprocess.run([sys.argv[1], "--smoke-window"], timeout=int(sys.argv[2]), check=True)' "$exe" "$limit"
 fi

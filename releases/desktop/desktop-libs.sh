@@ -24,7 +24,13 @@ if [[ $target == --link-gdk ]]; then
   link_gdk
   exit
 fi
-dependencies=$(ldd "$gui")
+# QEMU can reject ldd's --verify probe for a valid foreign executable.
+# Ask the target's own ELF interpreter for the dependency graph directly.
+case "$target" in
+  *bsd-*) dependencies=$(ldd "$gui") ;;
+  *) loader=$(patchelf --print-interpreter "$gui")
+     dependencies=$("$loader" --list "$gui") ;;
+esac
 if grep -Ei 'not found|cannot find' <<< "$dependencies"; then exit 1; fi
 
 # BSD ports live outside the base system. ldd on OpenBSD and NetBSD
@@ -61,10 +67,10 @@ case "$target" in
     link_gdk
     if [[ $target != *-musl ]]; then
       patchelf --force-rpath --set-rpath '$ORIGIN/desktop-libs:$ORIGIN/bundle/desktop-libs' "$gui"
-      ldd "$gui" | grep 'desktop-libs/libgdk-x11-2.0.so.0'
+      "$loader" --list "$gui" | grep 'desktop-libs/libgdk-x11-2.0.so.0'
       exit 0
     fi
-    cp -L "$(patchelf --print-interpreter "$gui")" "$libs/loader"
+    cp -L "$loader" "$libs/loader"
     # FPC loads libpthread at runtime even when ldd omits it.
     libc=$(awk '$1 == "libc.so.6" {print $3}' <<< "$dependencies")
     cp -L "${libc%/*}"/{libpthread.so.0,libdl.so.2,librt.so.1} "$libs/"

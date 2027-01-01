@@ -281,7 +281,9 @@ begin
   Poll := TTimer.Create(Self);
   Poll.Interval := 200;
   Poll.OnTimer := @Tick;
-  if not Bun and FileExists(Engine) then LoadDatabases;
+  // Window-only tests quit without polling the database helper's pipes.
+  if (ParamStr(1)<>'--smoke-window') and (ParamStr(1)<>'--smoke-ui')
+     and not Bun and FileExists(Engine) then LoadDatabases;
   if Bun and (ParamStr(1)='--start') then StartServer(Self);
   if (ParamStr(1)='--smoke-stack') and (GetEnvironmentVariable('WRITABLE_PATH')<>'') and not FileExists(Config) then begin
     Save(Self);

@@ -74,3 +74,37 @@ test('BSD packaging collects ports libraries and launches from a relocated ZIP',
     assert.equal(out.trim(), path.join(dir, 'wekan-files') + '|' + libs + '|--test');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('Linux desktop uses the target loader when ldd cannot verify an emulated executable',
+  { skip: process.platform === 'win32' }, () => {
+    const dir = fs.mkdtempSync(path.resolve(__dirname, '../.tools/tmp/arm desktop '));
+    const script = path.resolve(__dirname, '../releases/desktop/desktop-libs.sh');
+    try {
+      fs.writeFileSync(path.join(dir, 'WeKanDesktop'), 'ELF', { mode: 0o755 });
+      const pack = deps => execFileSync('bash', ['-ec', `
+        patched=no
+        ldd() { return 1; }
+        patchelf() {
+          case "$1" in
+            --print-interpreter) echo loader ;;
+            --force-rpath) patched=yes ;;
+            *) return 1 ;;
+          esac
+        }
+        loader() {
+          test "$1" = --list && test "$2" = "$gui" || return 1
+          if [[ $patched == yes ]]; then
+            echo "libgdk-x11-2.0.so.0 => $libs/libgdk-x11-2.0.so.0"
+          else
+            echo "$DEPS"
+          fi
+        }
+        cp() { echo library > "$3"; }
+        ld() { echo "$5" > "$4"; }
+        source "$0"
+      `, script, dir, 'armv7'], { env: { ...process.env, DEPS: deps }, stdio: 'pipe' });
+      assert.throws(() => pack('libgtk-x11-2.0.so.0 => not found'));
+      pack('libgtk-x11-2.0.so.0 => /lib/gtk\nlibgdk-x11-2.0.so.0 => /lib/gdk');
+      assert.ok(fs.existsSync(path.join(dir, 'desktop-libs/libgdk-x11-2.0.so')));
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });

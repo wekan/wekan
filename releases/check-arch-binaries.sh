@@ -113,7 +113,10 @@ if [ -n "$image" ] && [ -n "$platform" ]; then
     manifest_ok=false
     manifest_tmp="$TMPDIR/manifest.$$.json"
     for attempt in 1 2 3 4 5; do
-        if docker manifest inspect "$image" >"$manifest_tmp" 2>/dev/null; then
+        # Docker manifest inspect can reserialize OCI indexes and reject a
+        # valid digest. Buildx reads the original bytes with the same pin.
+        if docker buildx imagetools inspect --raw "$image" >"$manifest_tmp" 2>/dev/null ||
+           docker manifest inspect "$image" >"$manifest_tmp"; then
             mv "$manifest_tmp" "$TMPDIR/manifest.json"
             manifest_ok=true
             break

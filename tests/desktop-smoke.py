@@ -55,6 +55,9 @@ def check(binary, root, mode):
         return result.stdout.splitlines()
     if mode == 'portable':
         env.pop('WRITABLE_PATH')
+    if mode == 'zip':
+        subprocess.run([exe, '--smoke-window'], env=env, timeout=12, check=True)
+        assert not (data / 'events').exists(), 'window test started the server'
     paths = storage()
     env['WRITABLE_PATH'] = str(data)
     for item in [data, data / 'settings.json', files / 'db/wekan.sqlite', files / 'attachments', files / 'avatars']:
