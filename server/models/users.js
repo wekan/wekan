@@ -3208,6 +3208,20 @@ WebApp.handlers.post('/api/createtoken/:userId', async function(req, res) {
   }
 });
 
+/**
+ * @operation post_deletetoken
+ * @summary Revoke one or all login sessions for a user
+ * @description Only site administrators can revoke sessions. Passing the
+ * original `authToken` leaves the session active even if the response is HTTP 200.
+ * @param {string} userId The ID of the user whose sessions to revoke.
+ * @param {string} [token] The session's `hashedToken`, the Base64-encoded SHA-256 digest
+ * of the issued `authToken`. Omit this field or send an empty string to revoke
+ * all sessions for this user.
+ * @response 200 {message: string} The request completed, even if no session matched the hash.
+ * @response 401 Authentication required
+ * @response 403 Site administrator access required
+ * @response 404 {error: string} No user matched the requested ID.
+ */
 WebApp.handlers.post('/api/deletetoken', async function(req, res) {
   try {
     const { userId, token } = req.body;
