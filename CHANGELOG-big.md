@@ -100,6 +100,8 @@ the full list of tested versions and FerretDB backends.
 # Upcoming WeKan ® release
 
 **In short:** Drag locations on a card to change the order of its route.
+Table view sizes columns to their contents and remembers manual adjustments.
+History displays Markdown links and emoji.
 The Admin Panel opens reports faster and keeps your place in the left
 menu. Smaller downloads keep map and chart features in the browser
 while leaving unused copies of their libraries out of the server.
@@ -117,7 +119,27 @@ Read-only members can view the route without changing it.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ee4bdeb66dbadbf8448ed1544797bf3276706152">Adjust column widths and row heights in Table view</a>. Thanks to xet7.</summary>
+
+Columns fit the current page and the horizontal scrollbar stays at the
+bottom of the view. Board and site administrators can drag column headers'
+edges or row dividers to save sizes for everyone on the board. Double-click
+a divider to restore automatic sizing. Row heights follow the card when
+the table is sorted.
+
+</details>
+
 This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/66c00bd6f6a33a5f725c3695a9a3535917822523">Render Markdown links and emoji in History</a>. Thanks to xet7.</summary>
+
+Version Control and other History views use the same formatting as card
+titles. A Markdown issue reference appears as a clickable issue number.
+Stored changes and restore data stay intact.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/3f4a64c8f134909af508faefc188f9057e713a9d">Keep the left menu in place</a>. Thanks to xet7.</summary>

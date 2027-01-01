@@ -8,6 +8,8 @@ make changes there.
 # Upcoming WeKan ® release
 
 Drag locations on a card to change the order of its route.
+Table view sizes columns to their contents and remembers manual adjustments.
+History displays Markdown links and emoji.
 The Admin Panel opens reports faster and keeps your place in the left
 menu. Smaller downloads keep map and chart features in the browser
 while leaving unused copies of their libraries out of the server.
