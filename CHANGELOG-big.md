@@ -97,6 +97,25 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Choose **Year** beside Month to see a whole year of board
+events or card due dates at a glance.
+
+This release adds the following new feature:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8a16acd5b7cc07b2ab46ec1f346c0c7fa6821f59">Show a year of calendar activity in one grid</a>. Thanks to xet7.</summary>
+
+Calendar and Multi Board Calendar show daily event counts. Calendar Mode
+counts cards by due date. Each row represents a month, with weekends shaded
+and today outlined. Select a month name to open Month or a date to open
+Day (Week in Calendar Mode). The grid respects active filters.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v14.27 2026-12-31 WeKan ® release
 
 **In short:** Windows desktop builds now use the Lazarus menu controls

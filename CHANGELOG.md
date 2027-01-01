@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Choose **Year** beside Month to see a whole year of board
+events or card due dates at a glance.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.27 2026-12-31 WeKan ® release
 
 Windows desktop builds now use the Lazarus menu controls
