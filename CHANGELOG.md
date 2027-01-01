@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Smaller downloads keep the map and chart features in the
+browser while leaving unused copies of their libraries out of the server.
+Bun single-file builds can also omit a second copy of Bun.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.28 2027-01-01 WeKan ® release
 
 Schedule maintenance and review incidents by date under

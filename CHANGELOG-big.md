@@ -97,6 +97,37 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Smaller downloads keep the map and chart features in the
+browser while leaving unused copies of their libraries out of the server.
+Bun single-file builds can also omit a second copy of Bun.
+
+This release adds the following improvements:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/38ba6d93454a0b0fc6ba6b7068195776a76c5694">Reduce release sizes and repeated build work</a>. Thanks to xet7.</summary>
+
+The build checks server imports before removing browser libraries. Bun
+builds share this step across platforms. The single-file build verifies
+the published archive before removing the runtime from its local copy.
+Database migration tools stay in place.
+
+GitHub Actions skips a redundant browser download during packaging and
+avoids compressing finished archives again for transfer between jobs.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c3872430d89cd6e4531743e338218ff58ebf2545">Share duration formatting for uploads and backups</a>. Thanks to xet7.</summary>
+
+Upload estimates use the same formatter as backup history, with extra
+precision for short transfers. This removes the pretty-ms dependency.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v14.28 2027-01-01 WeKan ® release
 
 **In short:** Schedule maintenance and review incidents by date under
