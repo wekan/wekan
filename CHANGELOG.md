@@ -8,7 +8,8 @@ make changes there.
 # Upcoming WeKan ® release
 
 Choose **Year** beside Month to see a whole year of board
-events or card due dates at a glance.
+events or card due dates at a glance. The REST API now rejects invalid
+token values before they can sign a user out of every session.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

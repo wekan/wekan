@@ -100,7 +100,8 @@ the full list of tested versions and FerretDB backends.
 # Upcoming WeKan ® release
 
 **In short:** Choose **Year** beside Month to see a whole year of board
-events or card due dates at a glance.
+events or card due dates at a glance. The REST API now rejects invalid
+token values before they can sign a user out of every session.
 
 This release adds the following new feature:
 
@@ -111,6 +112,19 @@ Calendar and Multi Board Calendar show daily event counts. Calendar Mode
 counts cards by due date. Each row represents a month, with weekends shaded
 and today outlined. Select a month name to open Month or a date to open
 Day (Week in Calendar Mode). The grid respects active filters.
+
+</details>
+
+This release fixes the following bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6bf3d2b25b9bb4b97a68860ac481b56e5396572c">Prevent accidental sign-outs from malformed REST requests</a>. Thanks to AhmedLukman and xet7 !</summary>
+
+The <a href="https://github.com/wekan/wekan/commit/8d26c03061f13c89408c66160e6d19f9a50f402e">API reference</a>
+explains how to revoke one session with its stored hash. To revoke every
+session, omit the token or send an empty string. POST /api/deletetoken
+now returns HTTP 400 for a missing or invalid user ID or a non-string
+token. Success messages no longer repeat the submitted token.
 
 </details>
 
