@@ -54,7 +54,19 @@ def check(binary, root, mode):
     for item in [data, data / 'settings.json', files / 'db/wekan.sqlite', files / 'attachments', files / 'avatars']:
         assert str(item) in paths, (paths, item)
     if mode == 'sea':
-        assert 'External or non-SQLite database' in storage(WEKAN_DESKTOP_LOCAL_DB='external')
+        assert not any('.sqlite' in line for line in storage(WEKAN_DESKTOP_LOCAL_DB='external'))
+    if mode == 'zip':
+        def switch(locale):
+            return subprocess.run([exe, '--smoke-language', locale], env=env, timeout=12,
+                                  capture_output=True, text=True, check=True).stdout
+        finnish = switch('fi_FI.UTF-8')
+        assert 'Page Kieli' in finnish and 'Tray Tallennustila' in finnish and 'Tray Lokit' in finnish
+        grid = next(line for line in finnish.splitlines() if line.startswith('Grid ')).split()
+        assert int(grid[1]) >= 3 and int(grid[2]) > 1
+        assert (data / 'desktop-language.txt').read_text().strip() == 'fi'
+        german = switch('de-DE')
+        assert 'Before Kieli' in german and 'Page Sprache' in german and 'Tray Sprache' in german
+        assert not (data / 'settings.json').exists()
     if mode == 'bun':
         custom = root / 'custom db'
         assert str(custom / 'wekan.sqlite') in storage(FERRETDB_SQLITE_DIR=str(custom))

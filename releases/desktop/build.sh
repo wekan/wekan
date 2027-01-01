@@ -98,6 +98,14 @@ if [[ -z "${LAZARUS_DIR:-}" ]]; then
   LAZARUS_DIR="$work/lazarus-lazarus_4_4"
   test -d "$LAZARUS_DIR/lcl"
 fi
+# Only the desktop labels are embedded, using the web app's language list.
+python="${PYTHON:-python3}"
+if ! command -v "$python" >/dev/null; then
+  for candidate in python /usr/pkg/bin/python3.[0-9]* /usr/local/bin/python3.[0-9]*; do
+    if command -v "$candidate" >/dev/null; then python="$candidate"; break; fi
+  done
+fi
+"$python" languages.py > "$work/desktop-languages.inc"
 # Compile just the units the app uses. Embed the tray PNG so SEA and the
 # Windows real-file extractor both need only one extra executable.
 echo "const TrayImage: array[1..$(wc -c < ../../public/android-chrome-192x192.png)] of Byte = (" > "$work/wekantray.inc"

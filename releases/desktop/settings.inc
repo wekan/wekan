@@ -1,4 +1,5 @@
 const
+  TLSValues: array[0..2] of string = ('off','local','public');
   UpdateNames: array[0..2] of string = ('wekan','ferretdb','caddy');
 
 function TDashboard.Command: TProcess;
@@ -22,13 +23,18 @@ end;
 
 procedure TDashboard.CreateSettingsPage;
 var I: Integer; Auto: TJSONObject;
-  procedure LabelAt(const Title: string; Y: Integer);
+  procedure LabelAt(ID: TCaptionID; Y: Integer);
   var L: TLabel;
   begin
     L := TLabel.Create(Self);
     L.Parent := ConfigPage;
     L.SetBounds(12,Y+5,125,24);
-    L.Caption := Title;
+    BindText(L,ID);
+    if ID=txDatabaseNote then begin
+      L.AutoSize := False;
+      L.SetBounds(12,Y,755,38);
+      L.WordWrap := True;
+    end;
   end;
   function Choice(X,Y,W: Integer): TComboBox;
   begin
@@ -43,14 +49,13 @@ var I: Integer; Auto: TJSONObject;
     Result.Parent := ConfigPage;
     Result.SetBounds(150,Y,610,30);
     Result.PasswordChar := '*';
-    Result.TextHint := 'Leave blank to keep the current value for this database';
   end;
-  procedure AddAction(const Title, Code: string; X,Y,W: Integer);
+  procedure AddAction(ID: TCaptionID; const Code: string; X,Y,W: Integer);
   var B: TButton;
   begin
     B := TButton.Create(Self);
     B.Parent := ConfigPage;
-    B.Caption := Title;
+    BindText(B,ID);
     B.Hint := Code;
     B.SetBounds(X,Y,W,32);
     B.OnClick := @RunHelper;
@@ -58,21 +63,21 @@ var I: Integer; Auto: TJSONObject;
 begin
   ConfigPage := TTabSheet.Create(Pages);
   ConfigPage.PageControl := Pages;
-  ConfigPage.Caption := 'Settings';
-  LabelAt('HTTPS',12);
+  BindText(ConfigPage,txSettings);
+  LabelAt(txPublicURL,12);
   TLSMode := Choice(150,12,164);
-  TLSMode.Items.AddStrings(['off','local','public']);
-  TLSMode.ItemIndex := TLSMode.Items.IndexOf(Settings.Get('https','off'));
-  LabelAt('FerretDB',50);
+  TLSMode.Items.AddStrings(TLSValues);
+  TLSMode.ItemIndex := Max(0,TLSMode.Items.IndexOf(Settings.Get('https','off')));
+  LabelAt(txDatabase,50);
   Database := Choice(150,50,260);
   Database.Items.Add(Settings.Get('database','sqlite'));
   Database.ItemIndex := 0;
-  LabelAt('Connection',88);
+  LabelAt(txConnection,88);
   Connection := Secret(88);
-  LabelAt('Token',126);
+  LabelAt(txToken,126);
   Token := Secret(126);
-  LabelAt('Changing storage does not migrate boards. Save and restart to apply changes.',164);
-  LabelAt('Auto-update',202);
+  LabelAt(txDatabaseNote,164);
+  LabelAt(txAutomatic,202);
   Auto := Settings.Get('autoUpdate',TJSONObject(nil));
   for I := 0 to 2 do begin
     Automatic[I] := TCheckBox.Create(Self);
@@ -84,22 +89,22 @@ begin
   ComponentName := Choice(150,240,155);
   ComponentName.Items.AddStrings(UpdateNames);
   ComponentName.ItemIndex := 0;
-  AddAction('Check','--check',310,240,120);
-  AddAction('Download','--update',435,240,120);
-  AddAction('Install startup service','--install-service',150,278,215);
-  AddAction('Remove service','--remove-service',375,278,210);
+  AddAction(txCheck,'--check',310,240,120);
+  AddAction(txDownload,'--update',435,240,120);
+  AddAction(txInstall,'--install-service',150,278,215);
+  AddAction(txRemove,'--remove-service',375,278,210);
 end;
 
 procedure TDashboard.SaveDatabase;
 var BackendName: string; I: Integer; Auto: TJSONObject;
 begin
   BackendName := Database.Text;
-  if BackendName='' then raise Exception.Create('Choose a database');
+  if BackendName='' then raise Exception.Create(Tr(txError)+' · '+Tr(txDatabase));
   if (BackendName<>'sqlite') and (Connection.Text='') and
      ((BackendName<>Settings.Get('database','sqlite')) or (Settings.Get('connection','')='')) then
-    raise Exception.Create('Enter a connection URL or path');
-  if TLSMode.Text<>'off' then
-    if Pos('https://',PublicURL.Text)<>1 then raise Exception.Create('HTTPS requires an https:// public URL');
+    raise Exception.Create(Tr(txError)+' · '+Tr(txConnection));
+  if TLSMode.ItemIndex<>0 then
+    if Pos('https://',PublicURL.Text)<>1 then raise Exception.Create(Tr(txPublicURL)+' · https://');
   if (BackendName='sqlite') or (BackendName<>Settings.Get('database','sqlite')) then begin
     Settings.Delete('connection');
     Settings.Delete('databaseToken');
@@ -108,7 +113,7 @@ begin
   if ((BackendName='libsql') or (BackendName='turso-cloud')) and (Token.Text<>'') then
     Settings.Strings['databaseToken'] := Token.Text;
   Settings.Strings['database'] := BackendName;
-  Settings.Strings['https'] := TLSMode.Text;
+  Settings.Strings['https'] := TLSValues[TLSMode.ItemIndex];
   Auto := TJSONObject.Create;
   for I := 0 to 2 do Auto.Add(UpdateNames[I],Automatic[I].Checked);
   Settings.Objects['autoUpdate'] := Auto;

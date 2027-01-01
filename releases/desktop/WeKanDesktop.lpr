@@ -1,17 +1,25 @@
 program WeKanDesktop;
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$codepage utf8}
 {$IFDEF DARWIN}{$linkframework UserNotifications}{$ENDIF}
 {$IFDEF WINDOWS}{$APPTYPE GUI}{$ENDIF}
 uses
   {$IFDEF UNIX}cthreads, BaseUnix,{$ENDIF}
-  Interfaces, Forms, Controls, Graphics, StdCtrls, ExtCtrls, Menus, Dialogs, ComCtrls,
+  {$IFDEF DARWIN}MacOSAll,{$ENDIF}
+  Interfaces, Math, Grids, Translations, Forms, Controls, Graphics, StdCtrls, ExtCtrls, Menus, Dialogs, ComCtrls,
   Classes, SysUtils, LazFileUtils, Process, fpjson, jsonparser, LCLIntf;
 
 {$I wekantray.inc}
+{$I desktop-languages.inc}
 
 type
   TDashboard = class(TForm)
   private
+    Bindings: array of record Widget: TComponent; ID: TCaptionID end;
+    LanguageFile: string;
+    CurrentLanguage: Integer;
+    LanguagePage: TTabSheet;
+    LanguageGrid: TStringGrid;
+    SelectedLanguage: TLabel;
     Tray: TTrayIcon;
     MenuItems: TPopupMenu;
     Status: TLabel;
@@ -32,6 +40,17 @@ type
     Settings: TJSONObject;
     Root, DataDir, Config, Engine, Script: string;
     Bun, Restarting, Quitting, Stopping: Boolean;
+    procedure SmokeLanguage(Sender: TObject);
+    procedure InitLanguage;
+    function Tr(ID: TCaptionID): string;
+    procedure BindText(Widget: TComponent; ID: TCaptionID);
+    procedure ApplyLanguage;
+    procedure CreateLanguagePage;
+    procedure LayoutLanguages(Sender: TObject);
+    procedure LanguageKey(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure SelectLanguage(Sender: TObject);
+    procedure TrayPage(Sender: TObject);
+    procedure AddTrayItem(ID: TCaptionID; Handler: TNotifyEvent);
     procedure CreateSettingsPage;
     procedure CreateStoragePage;
     procedure RefreshStorage;
@@ -42,7 +61,7 @@ type
     procedure SaveDatabase;
     procedure ShowSettings(Sender: TObject);
     function Command: TProcess;
-    procedure ActionButton(Bar: TPanel; const Title: string; Handler: TNotifyEvent);
+    procedure ActionButton(Bar: TPanel; ID: TCaptionID; Handler: TNotifyEvent);
     procedure StartServer(Sender: TObject);
     procedure StopServer(Sender: TObject);
     procedure RestartServer(Sender: TObject);
@@ -60,20 +79,18 @@ type
 const
   {$IFDEF WINDOWS}Suffix = '.exe';{$ELSE}Suffix = '';{$ENDIF}
 
+{$I language.inc}
 {$I settings.inc}
 
-procedure TDashboard.ActionButton(Bar: TPanel; const Title: string; Handler: TNotifyEvent);
-var Button: TButton; Item: TMenuItem;
+procedure TDashboard.ActionButton(Bar: TPanel; ID: TCaptionID; Handler: TNotifyEvent);
+var Button: TButton;
 begin
   Button := TButton.Create(Self);
   Button.Parent := Bar;
   Button.SetBounds(8 + (Bar.ControlCount - 1) * 114, 7, 110, 32);
-  Button.Caption := Title;
+  BindText(Button,ID);
   Button.OnClick := Handler;
-  Item := TMenuItem.Create(MenuItems);
-  Item.Caption := Title;
-  Item.OnClick := Handler;
-  MenuItems.Items.Add(Item);
+  AddTrayItem(ID,Handler);
 end;
 
 procedure TDashboard.OpenFolder(Sender: TObject);
@@ -98,19 +115,19 @@ begin
     and ((GetEnvironmentVariable('FERRETDB_HANDLER')='') or
          (GetEnvironmentVariable('FERRETDB_HANDLER')='sqlite'));
   if Local then SQLitePath.Text := SQLitePath.Hint
-  else SQLitePath.Text := 'External or non-SQLite database';
+  else SQLitePath.Text := Tr(txOther);
   SQLiteFolder.Enabled := Local;
 end;
 
 procedure TDashboard.CreateStoragePage;
 var Files, DB, LastDir: string; Y: Integer;
-  procedure AddPath(const Title, Value: string; IsFile: Boolean; IsDatabase: Boolean = False);
+  procedure AddPath(ID: TCaptionID; const Value: string; IsFile: Boolean; IsDatabase: Boolean = False);
   var L: TLabel; Button: TButton; Field: TEdit;
   begin
     L := TLabel.Create(Self);
     L.Parent := StoragePage;
     L.SetBounds(14,Y+5,120,24);
-    L.Caption := Title;
+    if IsDatabase then L.Caption := 'SQLite' else BindText(L,ID);
     Field := TEdit.Create(Self);
     Field.Parent := StoragePage;
     Field.SetBounds(140,Y,StoragePage.ClientWidth-275,30);
@@ -122,7 +139,7 @@ var Files, DB, LastDir: string; Y: Integer;
     Button.Parent := StoragePage;
     Button.SetBounds(StoragePage.ClientWidth-126,Y,112,30);
     Button.Anchors := [akTop,akRight];
-    Button.Caption := 'Open folder';
+    BindText(Button,txFolder);
     if IsFile then Button.Hint := ExtractFileDir(Value) else Button.Hint := Value;
     Button.OnClick := @OpenFolder;
     if IsDatabase then begin
@@ -134,7 +151,7 @@ var Files, DB, LastDir: string; Y: Integer;
 begin
   StoragePage := TTabSheet.Create(Pages);
   StoragePage.PageControl := Pages;
-  StoragePage.Caption := 'Storage';
+  BindText(StoragePage,txStorage);
   Files := IncludeTrailingPathDelimiter(DataDir);
   LastDir := ExtractFileName(ExcludeTrailingPathDelimiter(DataDir));
   if (LastDir<>'files') and (LastDir<>'wekan-files') then
@@ -143,17 +160,17 @@ begin
   if SingleFile or (DB='') then DB := Files + 'db'
   else if not FilenameIsAbsolute(DB) then DB := Root + DB;
   Y := 18;
-  AddPath('Data directory',DataDir,False);
-  AddPath('SQLite',IncludeTrailingPathDelimiter(ExpandFileName(DB))+'wekan.sqlite',True,True);
-  AddPath('Attachments',Files+'attachments',False);
-  AddPath('Avatars',Files+'avatars',False);
-  AddPath('Settings',Config,True);
+  AddPath(txDataDir,DataDir,False);
+  AddPath(txDatabase,IncludeTrailingPathDelimiter(ExpandFileName(DB))+'wekan.sqlite',True,True);
+  AddPath(txAttachments,Files+'attachments',False);
+  AddPath(txAvatars,Files+'avatars',False);
+  AddPath(txSettings,Config,True);
   RefreshStorage;
 end;
 
 constructor TDashboard.Create(AOwner: TComponent);
 var Bar: TPanel; TimerLabel: TLabel; Input: TFileStream; Picture: TPicture;
-    Item: TMenuItem; DefaultPort, I: Integer; IconStream: TMemoryStream;
+    DefaultPort, I: Integer; IconStream: TMemoryStream;
 begin
   inherited CreateNew(AOwner);
   Caption := 'WeKan Desktop';
@@ -171,6 +188,7 @@ begin
   {$ENDIF}
   if DataDir = '' then DataDir := Root + 'data';
   DataDir := ExpandFileName(DataDir);
+  InitLanguage;
   Config := IncludeTrailingPathDelimiter(DataDir) + 'settings.json';
   Bun := FileExists(Root + 'start-bun.cjs');
   SingleFile := GetEnvironmentVariable('WEKAN_DESKTOP_SEA') <> '';
@@ -193,12 +211,10 @@ begin
   Status := TLabel.Create(Self);
   Status.Parent := Self;
   Status.SetBounds(16, 16, 780, 26);
-  Status.Caption := 'Stopped · ' + DataDir;
-  if Bun and (GetEnvironmentVariable('MONGO_URL')='') then Status.Caption := 'SQLite · ' + Status.Caption;
   TimerLabel := TLabel.Create(Self);
   TimerLabel.Parent := Self;
   TimerLabel.SetBounds(16, 62, 80, 24);
-  TimerLabel.Caption := 'Port';
+  BindText(TimerLabel,txPort);
   Port := TEdit.Create(Self);
   Port.Parent := Self;
   Port.SetBounds(62, 56, 80, 30);
@@ -206,32 +222,32 @@ begin
   PublicURL := TEdit.Create(Self);
   PublicURL.Parent := Self;
   PublicURL.SetBounds(155, 56, 655, 30);
-  PublicURL.TextHint := 'Public URL (default http://localhost:<port>)';
   PublicURL.Text := Settings.Get('rootURL','');
   MenuItems := TPopupMenu.Create(Self);
-  Item := TMenuItem.Create(MenuItems);
-  Item.Caption := 'Dashboard';
-  Item.OnClick := @RestoreWindow;
-  MenuItems.Items.Add(Item);
+  AddTrayItem(txDashboard,@RestoreWindow);
+  AddTrayItem(txLog,@TrayPage);
+  AddTrayItem(txStorage,@TrayPage);
+  AddTrayItem(txLanguage,@TrayPage);
   Bar := TPanel.Create(Self);
   Bar.Parent := Self;
   Bar.SetBounds(0, 96, 835, 48);
   Bar.BevelOuter := bvNone;
-  ActionButton(Bar,'Save',@Save);
-  ActionButton(Bar,'Start',@StartServer);
-  ActionButton(Bar,'Stop',@StopServer);
-  ActionButton(Bar,'Restart',@RestartServer);
-  ActionButton(Bar,'Open WeKan',@OpenServer);
-  if not Bun then ActionButton(Bar,'Settings',@ShowSettings);
-  ActionButton(Bar,'Quit',@QuitDesktop);
+  ActionButton(Bar,txSave,@Save);
+  ActionButton(Bar,txRun,@StartServer);
+  ActionButton(Bar,txStop,@StopServer);
+  ActionButton(Bar,txRestart,@RestartServer);
+  ActionButton(Bar,txOpen,@OpenServer);
+  if not Bun then ActionButton(Bar,txSettings,@ShowSettings);
+  ActionButton(Bar,txExit,@QuitDesktop);
   Pages := TPageControl.Create(Self);
   Pages.Parent := Self;
   Pages.SetBounds(12, 152, ClientWidth-24, ClientHeight-164);
   Pages.Anchors := [akLeft,akTop,akRight,akBottom];
   LogPage := TTabSheet.Create(Pages);
   LogPage.PageControl := Pages;
-  LogPage.Caption := 'Server log';
+  BindText(LogPage,txLog);
   CreateStoragePage;
+  CreateLanguagePage;
   if not Bun then CreateSettingsPage;
   Pages.ActivePage := LogPage;
   Logs := TMemo.Create(Self);
@@ -251,6 +267,7 @@ begin
     Picture.LoadFromStream(IconStream);
     Tray.Icon.Assign(Picture.Bitmap);
   finally Picture.Free; IconStream.Free end;
+  ApplyLanguage;
   Tray.Visible := True;
   OnCloseQuery := @HideWindow;
   Poll := TTimer.Create(Self);
@@ -263,9 +280,12 @@ begin
     StartServer(Self);
     SmokeTicks := 1;
   end;
+  if (ParamStr(1)='--smoke-language') and (GetEnvironmentVariable('WRITABLE_PATH')<>'') then
+    Poll.OnTimer := @SmokeLanguage;
   if ParamStr(1)='--smoke-ui' then begin
     Pages.ActivePage := StoragePage;
     WriteLn('Dashboard ready');
+    WriteLn(SelectedLanguage.Caption);
     for I := 0 to StoragePage.ControlCount-1 do
       if StoragePage.Controls[I] is TEdit then WriteLn(TEdit(StoragePage.Controls[I]).Text);
     Flush(Output);
@@ -278,9 +298,9 @@ procedure TDashboard.Save(Sender: TObject);
 var P: Integer; S: TStringStream; Temp: string;
 begin
   P := StrToIntDef(Port.Text,0);
-  if (P<1) or (P>65535) then raise Exception.Create('Invalid port');
+  if (P<1) or (P>65535) then raise Exception.Create(Tr(txError)+' · '+Tr(txPort));
   if (PublicURL.Text<>'') and (Pos('http://',PublicURL.Text)<>1)
-     and (Pos('https://',PublicURL.Text)<>1) then raise Exception.Create('Invalid public URL');
+     and (Pos('https://',PublicURL.Text)<>1) then raise Exception.Create(Tr(txError)+' · '+Tr(txPublicURL));
   if not Bun then SaveDatabase;
   ForceDirectories(DataDir);
   Settings.Integers['port'] := P;
@@ -295,7 +315,7 @@ begin
     if not RenameFile(Temp, Config) then RaiseLastOSError;
   finally DeleteFile(Temp) end;
   RefreshStorage;
-  Status.Caption := 'Saved · Restart to apply changes';
+  Status.Caption := Tr(txSaved);
 end;
 
 procedure TDashboard.StartServer(Sender: TObject);
@@ -307,8 +327,8 @@ begin
     if Bun and FileExists(Root+'bunaot'+Suffix) then Server.Parameters.Add('--aot');
     Pages.ActivePage := LogPage;
     Server.Execute;
-    Status.Caption := 'Server process active · ' + DataDir;
-    Tray.Hint := 'WeKan · server process active';
+    Status.Caption := Tr(txRunning)+' · ' + DataDir;
+    Tray.Hint := 'WeKan · '+Tr(txRunning);
   except
     FreeAndNil(Server);
     raise;
@@ -319,8 +339,8 @@ procedure TDashboard.StopServer(Sender: TObject);
 begin
   if not Assigned(Server) or Stopping then Exit;
   Stopping := True;
-  Status.Caption := 'Stopping…';
-  Tray.Hint := 'WeKan · stopping';
+  Status.Caption := Tr(txStop)+'…';
+  Tray.Hint := 'WeKan · '+Tr(txStop)+'…';
   {$IFDEF WINDOWS}
   ExecuteProcess('taskkill.exe', ['/PID',IntToStr(Server.ProcessID),'/T','/F']);
   {$ELSE}
@@ -353,9 +373,9 @@ begin
     Logs.Append(TrimRight(Buf));
   end;
   if Server.Running then Exit;
-  Status.Caption := 'Stopped · ' + IntToStr(Server.ExitStatus);
+  Status.Caption := Tr(txStopped)+' · ' + IntToStr(Server.ExitStatus);
   FreeAndNil(Server);
-  Tray.Hint := 'WeKan · stopped';
+  Tray.Hint := 'WeKan · '+Tr(txStopped);
   Stopping := False;
   if Quitting then Application.Terminate
   else if Restarting then begin Restarting := False; StartServer(Self) end;

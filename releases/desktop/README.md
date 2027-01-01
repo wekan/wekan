@@ -10,6 +10,11 @@ boards in your browser. **Save** writes settings for the next start.
 **Quit** stops the server started from this window. Closing the window keeps
 the server running. Use the tray menu or restore the minimized GTK window.
 
+Use the **Language** tab or the tray menu to switch languages. The dashboard
+starts in the system language and remembers your selection in
+`desktop-language.txt` in the data directory. The tray also opens the log
+and storage tabs. Language changes leave pending server settings untouched.
+
 The dashboard controls its own child process. A server already running as a
 service must be managed separately. Node bundles also offer HTTPS, database
 selection, service installation and component updates. The Node launcher
