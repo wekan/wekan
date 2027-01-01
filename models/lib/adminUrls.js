@@ -112,12 +112,14 @@ const ADMIN_PAGES = {
     defaultSlug: 'summary',
     panes: {
       summary: 'report-summary',
+      maintenance: 'report-maintenance',
+      calendar: 'report-calendar',
       // What the laws and standards look for, checked (models/lib/complianceChecks.js).
       compliance: 'report-compliance',
       // The Admin Panel backup's status and history (backupRunsStatus.jade).
       backup: 'features-backup',
-      'all-logs': 'report-all-logs',
       'boards-without-admin': 'report-missing-admins',
+      'all-logs': 'report-all-logs',
       'security-report': 'report-security',
       impersonation: 'report-impersonation',
       // Who signs in with a password shorter than PASSWORD_MIN_LENGTH.
@@ -224,6 +226,8 @@ const ADMIN_PANE_TITLES = {
   },
   problems: {
     summary: { titleKey: 'summary' },
+    maintenance: { titleKey: 'cron-jobs' },
+    calendar: { titleKey: 'calendar' },
     compliance: { titleKey: 'compliance' },
     backup: { titleKey: 'backup' },
     'all-logs': { titleKey: 'problem-all-logs' },

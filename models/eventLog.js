@@ -56,6 +56,7 @@ EventLog.attachSchema(
     // attack and the Problems page became a scroll of identical lines.
     count:    { type: Number, optional: true },
     firstAt:  { type: Date, optional: true },
+    dailySummary: { type: Boolean, optional: true },
     // WHO, and how many times each - read out as `username1 25,
     // 100.100.100.100 30`. A username and an address are counted separately:
     // they answer different questions, and an unauthenticated attempt has an
@@ -131,25 +132,12 @@ if (Meteor.isServer) {
     if (EVENTLOG_RETENTION_DAYS <= 0) return;
     const cutoff = new Date(Date.now() - EVENTLOG_RETENTION_DAYS * 24 * 60 * 60 * 1000);
     await EventLog.rawCollection().deleteMany({ at: { $lt: cutoff } });
+    await EventLog.rawDatabase().collection('problemDays').deleteMany({ at: { $lt: cutoff } });
   }
 
-  // Once a day for the whole installation, not once per server or per rollout:
-  // the first server to claim today's run does it, the rest skip, and the
-  // hourly timer keeps it daily even when no server restarts - the same claim
-  // the notification cleanup uses (#6861).
-  let eventLogRetentionTimerId = null;
-  function startEventLogRetention() {
-    if (eventLogRetentionTimerId || EVENTLOG_RETENTION_DAYS <= 0) return;
-    const runClaimed = async () => {
-      const { claimDailyJob } = require('/models/lib/dailyClaim');
-      if (!(await claimDailyJob(EventLog.rawDatabase(), 'eventlog-retention'))) return;
-      await runEventLogRetention();
-    };
-    Meteor.defer(() => { runClaimed().catch(error => console.error('Event log retention failed:', error)); });
-    eventLogRetentionTimerId = Meteor.setInterval(() => {
-      runClaimed().catch(error => console.error('Event log retention failed:', error));
-    }, 60 * 60 * 1000);
-  }
+  const { registerMaintenance } = require('/server/lib/maintenance');
+  registerMaintenance('eventlog-retention', '01:00', ['problem-all-logs', 'attachment-retention'],
+    runEventLogRetention, () => EVENTLOG_RETENTION_DAYS > 0 ? '' : 'EVENTLOG_RETENTION_DAYS');
 
   // The Security/Speed/Tests report pages filter by `stream` and sort by `at`
   // descending (streamSelector + eventLogPage). This compound index makes that a
@@ -159,7 +147,7 @@ if (Meteor.isServer) {
   Meteor.startup(async () => {
     await ensureIndex(EventLog, { stream: 1, at: -1 });
     await ensureIndex(EventLogAcks, { stream: 1 });
-    startEventLogRetention();
+    await ensureIndex(EventLog, { at: 1 });
   });
 
   async function requireAdmin(context) {
@@ -268,6 +256,7 @@ if (Meteor.isServer) {
       let removed = 0;
       for (const stream of list) {
         const result = await EventLog.rawCollection().deleteMany({ stream, at: { $lte: now } });
+        await EventLog.rawDatabase().collection('problemDays').deleteMany({ stream, at: { $lte: now } });
         removed += (result && result.deletedCount) || 0;
         await EventLogAcks.upsertAsync({ stream }, { $set: { stream, at: now } });
       }

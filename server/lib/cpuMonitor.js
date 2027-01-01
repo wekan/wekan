@@ -428,6 +428,8 @@ function activitySnapshot(pct, load, cores) {
     `load ${load.map(n => n.toFixed(2)).join('/')}`,
     `${cores} cores`,
   ];
+  const boards = require('/server/lib/publicBoardTraffic').recentBoards();
+  if (boards) parts.push('recent public board subscriptions (up to 60s): ' + boards);
   if (currentActivity) parts.push(`WeKan: ${currentActivity}`);
   return parts.join(', ');
 }

@@ -4,7 +4,7 @@ import ChangeHistory from '/models/changeHistory';
 import SecurityLog from '/server/lib/securityLog';
 import { runWhenCpuLow, pauseIfBusy } from '/server/lib/cpuMonitor';
 import { ensureIndex } from '/server/lib/mongoStartup';
-import { SyncedCron } from '/server/cron/syncedCron';
+import { registerMaintenance } from '/server/lib/maintenance';
 
 const { historyVerifier, isConcurrentFork } = require('/models/lib/changeHistoryIntegrity');
 const PAUSE_MS = 100;
@@ -12,7 +12,7 @@ const PAUSE_MS = 100;
 const BATCH = 500;
 
 // What this audit has already reported: { _id: '<row>:<reason>', reportedAt }.
-// A broken row stays broken, and the audit runs every hour; reporting it again
+// A broken row stays broken, and the audit runs repeatedly; reporting it again
 // each time only grew one Problems row's count (89,062 for a handful of forks)
 // and buried what was new. Each finding is reported once.
 export const HistoryIntegrityReported = new Mongo.Collection('historyIntegrityReported');
@@ -92,27 +92,12 @@ export async function runHistoryIntegrityScan() {
   return result;
 }
 
-if (Meteor.isServer && process.env.WEKAN_HISTORY_INTEGRITY_SCAN !== 'false') {
-  Meteor.startup(() => {
-    ensureIndex(HistoryIntegrityReported, { reportedAt: 1 }).catch(() => {});
-    // Once an hour for the whole installation, not once per WeKan process: a
-    // Meteor.setInterval read the whole History on every pod, 24 times an hour
-    // on 24 pods (#6821). SyncedCron runs each scheduled hour on one pod only.
-    try {
-      SyncedCron.add({
-        name: 'wekan-history-integrity-scan',
-        schedule(parser) {
-          return parser.text('every 1 hour');
-        },
-        job() {
-          return runWhenCpuLow('change history integrity audit', runHistoryIntegrityScan,
-            { maxWaitMs: 55 * 60 * 1000 }).catch(() => {});
-        },
-      });
-    } catch (e) {
-      console.error('historyIntegrityScan: failed to register cron job', e);
-    }
-  });
-}
+Meteor.startup(() => {
+  ensureIndex(HistoryIntegrityReported, { reportedAt: 1 }).catch(() => {});
+});
+registerMaintenance('history-integrity', '02:30', ['history', 'compliance-check'],
+  () => runWhenCpuLow('change history integrity audit', runHistoryIntegrityScan,
+    { maxWaitMs: 55 * 60 * 1000 }),
+  () => process.env.WEKAN_HISTORY_INTEGRITY_SCAN === 'false' ? 'WEKAN_HISTORY_INTEGRITY_SCAN' : '');
 
 export default { runHistoryIntegrityScan };

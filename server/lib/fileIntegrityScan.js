@@ -46,7 +46,6 @@ const {
   compareEntry,
   classifyChange,
   nextStep,
-  isDue,
 } = require('/models/lib/fileIntegrity');
 const { computeStoragePaths } = require('/models/lib/attachmentStoragePath');
 
@@ -371,30 +370,11 @@ async function storeBaseline(keys, observed) {
 
 // ------------------------------------------------------------- the schedule
 
-const CHECK_EVERY_MS = 60 * 60 * 1000;   // look at the clock hourly; run daily
-
-if (Meteor.isServer && process.env.WEKAN_INTEGRITY_SCAN !== 'false') {
-  Meteor.startup(() => {
-    Meteor.setInterval(async () => {
-      try {
-        const last = await IntegrityKeys.findOneAsync({ _id: 'lastRun' });
-        if (!isDue(last && last.at && new Date(last.at).getTime(), Date.now())) return;
-        if (Number(cpuPercent()) >= PACING.maxCpuPercent) return;  // try again next hour
-
-        // One atomic update claims the run: the read above only avoids a write
-        // when it is plainly not due. Two servers whose hourly check falls at the
-        // same moment both read "due"; only the one whose update matches scans
-        // (#6861).
-        const { claimIntervalRun } = require('/models/lib/dailyClaim');
-        if (!(await claimIntervalRun(IntegrityKeys.rawCollection(), 'lastRun', PACING.intervalMs))) return;
-        const { runWhenCpuLow } = require('/server/lib/cpuMonitor');
-        await runWhenCpuLow('filesystem integrity audit',
-          () => runIntegrityScan(), { maxWaitMs: 55 * 60 * 1000 });
-      } catch (e) {
-        if (process.env.DEBUG === 'true') console.warn('integrity scan failed:', e && e.message);
-      }
-    }, CHECK_EVERY_MS);
-  });
-}
+const { registerMaintenance } = require('/server/lib/maintenance');
+registerMaintenance('file-integrity', '03:00', ['integrityReportTitle'], () => {
+  const { runWhenCpuLow } = require('/server/lib/cpuMonitor');
+  return runWhenCpuLow('filesystem integrity audit',
+    () => runIntegrityScan(), { maxWaitMs: 55 * 60 * 1000 });
+}, () => process.env.WEKAN_INTEGRITY_SCAN === 'false' ? 'WEKAN_INTEGRITY_SCAN' : '');
 
 export default { runIntegrityScan };

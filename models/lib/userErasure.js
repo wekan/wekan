@@ -106,6 +106,9 @@ function buildUserErasure(user, mode = 'delete') {
     { collection: 'card_comment_reactions', action: 'transform', selector: { 'reactions.userIds': id },
       update: doc => ({ $set: { reactions: (doc.reactions || []).map(r => ({
         ...r, userIds: (r.userIds || []).filter(u => u !== id) })) } }) },
+    { collection: 'problemDays', action: 'unset',
+      selector: { $or: [{ userId: id }, { apiUserId: id }, { username: { $in: names } }] },
+      fields: ['userId', 'apiUserId', 'username', 'ip', 'ipv4', 'ipv6', 'location', 'detail', 'message'] },
     // Admin Panel / Problems summaries: the person leaves the tally, and the
     // row's "most recent" fields when they were the most recent.
     ...(names.length ? [{

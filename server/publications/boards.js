@@ -859,6 +859,7 @@ publishComposite('board', async function(boardId, isArchived, generation) {
   // (non-archived) cards ONCE and decide lazy vs eager from the threshold; the
   // several child cursors below all read this memoized result so they agree. In
   // explicit 'all'/'lazy' mode the count is never taken.
+  let countedOpen = false;
   let _boardCardCount = null;
   const boardIsLazy = async board => {
     const mode = globalCardsMode();
@@ -899,6 +900,10 @@ publishComposite('board', async function(boardId, isArchived, generation) {
     children: [
       {
         find(board) {
+          if (!countedOpen) {
+            countedOpen = true;
+            require('/server/lib/publicBoardTraffic').recordPublicBoard(board);
+          }
           if (!board.subtasksDefaultBoardId || board.subtasksDefaultBoardId === board._id) return null;
           return Boards.find({ _id: board.subtasksDefaultBoardId, $or }, {
             fields: { title: 1, permission: 1, members: 1 },

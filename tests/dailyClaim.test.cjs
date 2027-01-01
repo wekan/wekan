@@ -85,23 +85,12 @@ function fakeIntervalCollection(initial) {
     assert.strictEqual(await claimIntervalRun(noAt, 'lastRun', day, now), true, 'a document without a time is due');
   });
 
-  await test('the notification cleanup goes through the claim, at start and on its timer', async () => {
-    const src = read('server/models/users.js');
-    const start = src.slice(src.indexOf('const startNotificationCleanup = debounce('), src.indexOf('// Repair avatar URLs'));
-    assert.ok(start.includes("claimDailyJob(Users.rawDatabase(), 'notification-cleanup')"), 'claims before it runs');
-    assert.ok(/Meteor\.defer\(\(\) => \{\s+runClaimed\(\)/.test(start), 'at start');
-    assert.ok(/Meteor\.setInterval\(\(\) => \{\s+runClaimed\(\)[\s\S]*?\}, oneHourMs\)/.test(start), 'on the hourly timer');
-    // negative: nothing in the scheduler runs the cleanup unclaimed, or on a bare 24-hour timer
-    assert.ok(!/runNotificationCleanup\(\)\.catch/.test(start), 'no unclaimed run');
-    assert.ok(!/oneDayMs/.test(start), 'no 24-hour timer per server');
-  });
-
-  await test('the integrity audit claims with one atomic update before it scans', async () => {
-    const src = read('server/lib/fileIntegrityScan.js');
-    const job = src.slice(src.indexOf('const CHECK_EVERY_MS'));
-    const claim = job.indexOf("claimIntervalRun(IntegrityKeys.rawCollection(), 'lastRun', PACING.intervalMs)");
-    assert.ok(claim > 0 && claim < job.indexOf('runWhenCpuLow('), 'claim, then scan');
-    assert.ok(!/IntegrityKeys\.upsertAsync\(\{ _id: 'lastRun' \}/.test(src), 'the read-then-write claim is gone');
+  await test('both jobs use the shared due-time claim before doing work', () => {
+    const scheduler = read('server/lib/maintenance.js');
+    assert.match(scheduler, /_id: row\._id, next: row\.next, 'schedule.enabled': true/);
+    assert.match(scheduler, /if \(!claim\.modifiedCount \|\| blocked\) return;[\s\S]*await job.run\(\)/);
+    assert.match(read('server/models/users.js'), /registerMaintenance\('notification-cleanup'.*runNotificationCleanup\)/);
+    assert.match(read('server/lib/fileIntegrityScan.js'), /registerMaintenance\('file-integrity'[\s\S]*return runWhenCpuLow\(/);
   });
 
   await test('negative, anywhere in the server: no other 24-hour timer re-runs a job on every server unclaimed', async () => {

@@ -1,3 +1,4 @@
+import { registerMaintenance } from '/server/lib/maintenance';
 import { Meteor } from 'meteor/meteor';
 import { Mongo } from 'meteor/mongo';
 import { WebApp } from 'meteor/webapp';
@@ -19,7 +20,6 @@ const { resolveClientKey } = require('/server/lib/loginAttemptThrottle');
 export const DataAccessLog = new Mongo.Collection('dataAccessLog');
 
 const PER_PAGE = 50;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Who the request's login token belongs to, through the same guard every
 // route uses (server/lib/activeUser.js).
@@ -98,18 +98,16 @@ Meteor.methods({
 
 // Kept as long as the audit log (ADMIN_AUDIT_RETENTION_DAYS).
 async function prune() {
-  try {
-    const { retentionDays, cutoffDate } = require('/models/lib/retentionSettings');
-    const cutoff = cutoffDate(retentionDays('ADMIN_AUDIT_RETENTION_DAYS', { ADMIN_AUDIT_RETENTION_DAYS: process.env.ADMIN_AUDIT_RETENTION_DAYS }));
-    if (!cutoff) return;
-    await DataAccessLog.removeAsync({ at: { $lt: cutoff } });
-  } catch (e) {
-    console.error('[data-access] pruning failed:', e && e.message);
-  }
+  const { retentionDays, cutoffDate } = require('/models/lib/retentionSettings');
+  const cutoff = cutoffDate(retentionDays('ADMIN_AUDIT_RETENTION_DAYS', { ADMIN_AUDIT_RETENTION_DAYS: process.env.ADMIN_AUDIT_RETENTION_DAYS }));
+  if (!cutoff) return;
+  await DataAccessLog.removeAsync({ at: { $lt: cutoff } });
 }
 
 Meteor.startup(async () => {
   await ensureIndex(DataAccessLog, { at: -1 });
-  Meteor.setInterval(prune, DAY_MS);
-  Meteor.defer(prune);
 });
+
+registerMaintenance('data-access-retention', '05:00', ['data-access', 'attachment-retention'], prune, () =>
+  require('/models/lib/retentionSettings').retentionDays('ADMIN_AUDIT_RETENTION_DAYS',
+    { ADMIN_AUDIT_RETENTION_DAYS: process.env.ADMIN_AUDIT_RETENTION_DAYS }) > 0 ? '' : 'ADMIN_AUDIT_RETENTION_DAYS');

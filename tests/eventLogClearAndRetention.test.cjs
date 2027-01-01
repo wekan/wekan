@@ -30,7 +30,7 @@ function memoryLog(rows) {
   const acks = {};
   return {
     docs, acks,
-    EventLog: { rawCollection: () => ({ deleteMany: async sel => {
+    EventLog: { rawDatabase: () => ({ collection: () => ({ deleteMany: async () => {} }) }), rawCollection: () => ({ deleteMany: async sel => {
       const before = docs.length;
       for (let i = docs.length - 1; i >= 0; i -= 1) if (matches(docs[i], sel)) docs.splice(i, 1);
       return { deletedCount: before - docs.length };
@@ -128,18 +128,13 @@ test('negative: EVENTLOG_RETENTION_DAYS=0 keeps events forever, and a bad value 
   for (const bad of ['-3', 'forever', '']) {
     assert.strictEqual(loadRetention(memoryLog([]), { EVENTLOG_RETENTION_DAYS: bad }).EVENTLOG_RETENTION_DAYS, 90, bad);
   }
-  assert.match(model, /function startEventLogRetention\(\) \{\n\s*if \(eventLogRetentionTimerId \|\| EVENTLOG_RETENTION_DAYS <= 0\) return;/,
-    'with 0 no timer is started at all');
+  assert.match(model, /EVENTLOG_RETENTION_DAYS > 0 \? '' : 'EVENTLOG_RETENTION_DAYS'/);
 });
 
-test('the sweep is claimed once per installation per day, and started at startup', () => {
-  const start = bodyOf(model, '  function startEventLogRetention() {', '\n  }\n');
-  assert.match(start, /if \(!\(await claimDailyJob\(EventLog\.rawDatabase\(\), 'eventlog-retention'\)\)\) return;\n\s*await runEventLogRetention\(\);/);
-  assert.match(start, /Meteor\.setInterval\(/, 'kept daily without a restart');
-  assert.match(start, /\.catch\(error => console\.error\('Event log retention failed:', error\)\)/, 'a failure never crashes the server');
-  assert.match(model, /await ensureIndex\(EventLogAcks, \{ stream: 1 \}\);\n\s*startEventLogRetention\(\);/);
-  const { claimDailyJob } = require('../models/lib/dailyClaim');
-  assert.strictEqual(typeof claimDailyJob, 'function');
+test('the sweep is scheduled with the shared installation-wide claim', () => {
+  assert.match(model, /registerMaintenance\('eventlog-retention',[\s\S]*runEventLogRetention,/);
+  assert.match(model, /collection\('problemDays'\).deleteMany\(\{ at: \{ \$lt: cutoff \}/);
+  assert.match(model, /collection\('problemDays'\).deleteMany\(\{ stream, at: \{ \$lte: now \}/);
 });
 
 test('the summary has a Clear button beside Acknowledge, wired to clearEventLog', () => {

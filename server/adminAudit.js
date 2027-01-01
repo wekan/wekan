@@ -1,3 +1,4 @@
+import { registerMaintenance } from '/server/lib/maintenance';
 import { Meteor } from 'meteor/meteor';
 import { Mongo } from 'meteor/mongo';
 import { check, Match } from 'meteor/check';
@@ -15,7 +16,6 @@ const { writeStdout } = require('/models/lib/auditStdout');
 export const AdminAuditLog = new Mongo.Collection('adminAuditLog');
 
 const PER_PAGE = 50;
-const DAY_MS = 24 * 60 * 60 * 1000;
 const WRAPPED = Symbol('adminAudit');
 
 function clientAddress(connection) {
@@ -126,14 +126,10 @@ Meteor.methods({
 // ADMIN_AUDIT_RETENTION_DAYS (models/lib/retentionSettings.js, WP-7): 365 by
 // default (AUDIT_KEEP_DAYS), 0 keeps the log; a HIPAA deployment sets 2190.
 async function prune() {
-  try {
-    const { retentionDays, cutoffDate } = require('/models/lib/retentionSettings');
-    const cutoff = cutoffDate(retentionDays('ADMIN_AUDIT_RETENTION_DAYS', { ADMIN_AUDIT_RETENTION_DAYS: process.env.ADMIN_AUDIT_RETENTION_DAYS }));
-    if (!cutoff) return;
-    await AdminAuditLog.removeAsync({ at: { $lt: cutoff } });
-  } catch (e) {
-    console.error('[admin-audit] pruning failed:', e && e.message);
-  }
+  const { retentionDays, cutoffDate } = require('/models/lib/retentionSettings');
+  const cutoff = cutoffDate(retentionDays('ADMIN_AUDIT_RETENTION_DAYS', { ADMIN_AUDIT_RETENTION_DAYS: process.env.ADMIN_AUDIT_RETENTION_DAYS }));
+  if (!cutoff) return;
+  await AdminAuditLog.removeAsync({ at: { $lt: cutoff } });
 }
 
 Meteor.startup(async () => {
@@ -141,10 +137,10 @@ Meteor.startup(async () => {
   Meteor.defer(wrapAuditedMethods);
   await ensureIndex(AdminAuditLog, { at: -1 });
   await ensureIndex(AdminAuditLog, { seq: -1 });
-  // The chain, verified once a day (Admin Panel / Problems / Integrity).
-  Meteor.setInterval(() => {
-    require('/server/lib/auditChainAppend').verifyAuditChain().catch(e => console.error('[admin-audit] chain check failed:', e && e.message));
-  }, DAY_MS);
-  Meteor.setInterval(prune, DAY_MS);
-  Meteor.defer(prune);
 });
+
+registerMaintenance('audit-retention', '04:45', ['admin-audit-log', 'attachment-retention'], prune, () =>
+  require('/models/lib/retentionSettings').retentionDays('ADMIN_AUDIT_RETENTION_DAYS',
+    { ADMIN_AUDIT_RETENTION_DAYS: process.env.ADMIN_AUDIT_RETENTION_DAYS }) > 0 ? '' : 'ADMIN_AUDIT_RETENTION_DAYS');
+registerMaintenance('audit-chain', '04:30', ['admin-audit-log', 'compliance-check'],
+  () => require('/server/lib/auditChainAppend').verifyAuditChain());

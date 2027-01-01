@@ -69,7 +69,7 @@ function loadServer(storedUsers, { failInsert = false } = {}) {
       return { insertAsync: async doc => { if (failInsert) throw new Error('db down'); trail.push(doc); } };
     } },
     check() {}, Match: { ObjectIncluding: () => null, Optional: () => null, Integer: null },
-    ensureIndex: async () => {},
+    registerMaintenance() {}, ensureIndex: async () => {},
     // server/lib/argumentChecks.js; the audit itself is tests/wrappedHandlerArgumentChecks.test.cjs.
     deferArgumentAudit() {}, applyAudited: (handler, self, args) => handler.apply(self, args),
     require: p => {

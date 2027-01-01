@@ -25,6 +25,10 @@ template(name="adminProblems")
           else if isPane 'report-summary'
             +problemsSummary
             +ldapTestConnection(diagnosticsOnly=true)
+          else if isPane 'report-maintenance'
+            +problemMaintenance
+          else if isPane 'report-calendar'
+            +problemCalendar
           else if isPane 'features-performance'
             +featuresPerformance
           else if isPane 'features-backup'

@@ -622,7 +622,7 @@ async function test(name, fn) { await fn(); passed += 1; console.log('  ok -', n
   await test('the server wiring: nightly, one pod at a time, admin-only methods, shown in Problems', () => {
     const server = read('server/lib/dataHealthScan.js');
     assert.match(server, /runWhenCpuLow\('data health scan'/);
-    assert.match(server, /NIGHT_HOURS\.includes\(new Date\(\)\.getHours\(\)\)/);
+    assert.match(server, /registerMaintenance\('data-health'/);
     assert.match(server, /runningSince/);   // the claim that keeps it to one pod
     const methods = read('server/methods/dataHealth.js');
     for (const m of ['dataHealthScanNow', 'repairDataHealth', 'dataHealthDetails', 'dataHealthPromoteBoardMember', 'dataHealthRenumber']) assert.match(methods, new RegExp(`async ${m}\\(`));

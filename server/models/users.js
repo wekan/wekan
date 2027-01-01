@@ -18,7 +18,7 @@ import { EJSON } from 'meteor/ejson';
 import { Random } from 'meteor/random';
 import { CollectionHooks } from 'meteor/matb33:collection-hooks';
 import { ReactiveCache } from '/imports/reactiveCache';
-import { debounce } from '/imports/lib/collectionHelpers';
+import { registerMaintenance } from '/server/lib/maintenance';
 import { boardMemberRestriction } from '/server/lib/orgTeamRestriction';
 import Org from '/models/org';
 import Team from '/models/team';
@@ -2484,8 +2484,6 @@ Accounts.onCreateUser(async (options, user) => {
   return user;
 });
 
-let notificationCleanupIntervalId = null;
-
 const runNotificationCleanup = async function runNotificationCleanup() {
   const envRemoveAge =
     process.env.NOTIFICATION_TRAY_AFTER_READ_DAYS_BEFORE_REMOVE;
@@ -2544,37 +2542,7 @@ const runNotificationCleanup = async function runNotificationCleanup() {
   }
 };
 
-const startNotificationCleanup = debounce(
-  function startNotificationCleanupDebounced() {
-    if (notificationCleanupIntervalId) {
-      return;
-    }
-
-    // Once a day for the whole installation, not once per server and per
-    // rollout (#6861): the first server to claim today's run does it, the rest
-    // skip. The timer looks hourly whether today's run is still unclaimed, so
-    // the cleanup happens daily even when no server restarts.
-    const oneHourMs = 60 * 60 * 1000;
-    const runClaimed = async () => {
-      const { claimDailyJob } = require('/models/lib/dailyClaim');
-      if (!(await claimDailyJob(Users.rawDatabase(), 'notification-cleanup'))) return;
-      await runNotificationCleanup();
-    };
-
-    Meteor.defer(() => {
-      runClaimed().catch(error => {
-        console.error('Notification cleanup failed:', error);
-      });
-    });
-
-    notificationCleanupIntervalId = Meteor.setInterval(() => {
-      runClaimed().catch(error => {
-        console.error('Notification cleanup failed:', error);
-      });
-    }, oneHourMs);
-  },
-  500,
-);
+registerMaintenance('notification-cleanup', '02:00', ['notifications', 'cleanup'], runNotificationCleanup);
 
 // Repair avatar URLs left pointing at a deleted legacy CollectionFS avatar after
 // a CFS -> Meteor-Files migration. The user's profile.avatarUrl is still the
@@ -2674,9 +2642,6 @@ Meteor.startup(async () => {
   await ensureIndex(Users, { 'services.ldap.id': 1 }, { sparse: true });
   Meteor.defer(() => {
     repairLegacyAvatarUrls();
-  });
-  Meteor.defer(() => {
-    startNotificationCleanup();
   });
 });
 

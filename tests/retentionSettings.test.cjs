@@ -46,7 +46,7 @@ test('the sweeps and the absence write use the settings', () => {
   assert.match(read('server/adminAudit.js'), /if \(!cutoff\) return;/, '0 keeps the log');
   const activities = read('server/lib/activitiesRetention.js');
   assert.match(activities, /raw\.find\(\{ createdAt: \{ \$lt: cutoff \} \}/);
-  assert.match(activities, /if \(retentionDays\('ACTIVITIES_RETENTION_DAYS'[^)]*\) <= 0\) return;/, 'nothing runs while it is off');
+  assert.match(activities, /retentionDays\('ACTIVITIES_RETENTION_DAYS'[^)]*\) > 0 \? '' : 'ACTIVITIES_RETENTION_DAYS'/, 'nothing runs while it is off');
   const absences = read('server/lib/workloadAbsenceRetention.js');
   assert.match(absences, /deleteMany\(\{ end: \{ \$lt: day \} \}\)/, 'only absences that ended before the cutoff');
   assert.match(read('server/workload.js'), /type: storedAbsenceType\(value\.type, \{ WORKLOAD_ABSENCE_TYPE_RECORDED: process\.env\.WORKLOAD_ABSENCE_TYPE_RECORDED \}\)/);

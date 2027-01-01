@@ -1,3 +1,4 @@
+import { registerMaintenance } from '/server/lib/maintenance';
 import { Meteor } from 'meteor/meteor';
 import { Mongo } from 'meteor/mongo';
 import { getRawDb } from '/server/lib/mongoStartup';
@@ -17,8 +18,6 @@ import { runWhenCpuLow, pauseIfBusy } from '/server/lib/cpuMonitor';
 // The claim's own timestamp is what releases it, so a pod whose stale claim
 // was taken over never clears the claim of the pod that took it.
 //
-// It only reads, pauses whenever the CPU is busy and runs once a night, so
-// there is no switch to turn it off: on 1.1 million cards it took 2.5 minutes.
 
 const { CHECKS, scanDataHealth, repairDataHealth, dataHealthProblems } = require('/models/lib/dataHealth');
 
@@ -29,9 +28,6 @@ const SCAN_ID = 'scan';
 const STALE_MS = 6 * 60 * 60 * 1000;
 const EVERY_MS = 20 * 60 * 60 * 1000;
 const PAUSE_MS = 100;
-// Server local time. The scan reads every card id once; on 1.1 million cards
-// that took about 2.5 minutes.
-const NIGHT_HOURS = [1, 2, 3, 4, 5];
 
 const status = () => DataHealth.rawCollection();
 
@@ -131,19 +127,10 @@ export async function repairDataHealthCheck(checkId, { confirmed = false } = {})
   return { fixed };
 }
 
-if (Meteor.isServer) {
-  Meteor.startup(() => {
-    Meteor.setInterval(async () => {
-      try {
-        if (!NIGHT_HOURS.includes(new Date().getHours())) return;
-        const doc = await last();
-        if (doc && doc.at && Date.now() - new Date(doc.at).getTime() < EVERY_MS) return;
-        await runWhenCpuLow('data health scan', () => runDataHealthScan({ nightly: true }), { maxWaitMs: 55 * 60 * 1000 });
-      } catch (error) {
-        console.error('[dataHealth] nightly scan failed:', error && error.message);
-      }
-    }, 60 * 60 * 1000);
-  });
-}
+registerMaintenance('data-health', '05:15', ['data-health'], async () => {
+  const result = await runWhenCpuLow('data health scan', () => runDataHealthScan({ nightly: true }),
+    { maxWaitMs: 55 * 60 * 1000 });
+  return result.ran ? result.value : result;
+});
 
 export default { runDataHealthScan, dataHealthNow, dataHealthProblemsNow, repairDataHealthCheck };

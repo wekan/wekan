@@ -7,7 +7,7 @@
 // tokens are revoked and open sessions closed. Re-enabling it - by an admin in
 // Admin Panel > People, or the REST API - restarts its inactivity clock there.
 import { Meteor } from 'meteor/meteor';
-import { SyncedCron } from '/server/cron/syncedCron';
+import { registerMaintenance } from '/server/lib/maintenance';
 import { authEnv, authConfigReady } from '/server/lib/authConfig';
 
 const {
@@ -109,22 +109,9 @@ export function inactiveDaysSetting(env = authEnv) {
   return days;
 }
 
-Meteor.startup(() => {
-  try {
-    SyncedCron.add({
-      name: 'wekan-disable-inactive-users',
-      schedule(parser) {
-        return parser.text('at 3:15 am');
-      },
-      async job() {
-        await authConfigReady;
-        const now = new Date();
-        const result = await disableInactiveUsers(inactiveDaysSetting(), now);
-        return { ...result, ...(await anonymizeInactiveUsers(anonymizeDaysSetting(), now)) };
-      },
-    });
-  } catch (e) {
-    // eslint-disable-next-line no-console
-    console.error('disableInactiveUsers: failed to register cron job', e);
-  }
-});
+registerMaintenance('inactive-users', '03:15', ['people', 'admin-people-filter-inactive'], async () => {
+  await authConfigReady;
+  const now = new Date();
+  const result = await disableInactiveUsers(inactiveDaysSetting(), now);
+  return { ...result, ...(await anonymizeInactiveUsers(anonymizeDaysSetting(), now)) };
+}, () => inactiveDaysSetting() || anonymizeDaysSetting() ? '' : 'USERS_DISABLE_INACTIVE_AFTER_DAYS');

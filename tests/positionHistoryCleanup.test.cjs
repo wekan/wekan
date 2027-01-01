@@ -122,13 +122,12 @@ function sample() {
     ]);
   });
 
-  await test('both jobs are SyncedCron jobs that wait for a quiet CPU', () => {
+  await test('both jobs are scheduled maintenance jobs that wait for a quiet CPU', () => {
     const scan = read('server/lib/historyIntegrityScan.js');
-    assert.match(scan, /SyncedCron\.add\(\{\s+name: 'wekan-history-integrity-scan',/);
-    assert.match(scan, /parser\.text\('every 1 hour'\)/);
+    assert.match(scan, /registerMaintenance\('history-integrity'/);
     assert.match(scan, /runWhenCpuLow\('change history integrity audit', runHistoryIntegrityScan/);
     const uph = read('server/models/userPositionHistory.js');
-    assert.match(uph, /SyncedCron\.add\(\{\s+name: 'wekan-position-history-cleanup',/);
+    assert.match(uph, /registerMaintenance\('position-history-cleanup'/);
     assert.match(uph, /runWhenCpuLow\('position history cleanup',/);
     assert.match(uph, /trimPositionHistory\(\{/);
     assert.doesNotMatch(uph, /Meteor\.users\.find\(\{\}/, 'not every user');

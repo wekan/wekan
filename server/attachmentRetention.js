@@ -18,7 +18,7 @@ import { Meteor } from 'meteor/meteor';
 import Attachments from '/models/attachments';
 import Boards from '/models/boards';
 import Cards from '/models/cards';
-import { SyncedCron } from '/server/cron/syncedCron';
+import { registerMaintenance } from '/server/lib/maintenance';
 import { softDeleteAttachment } from '/server/attachmentSoftDelete';
 import { authEnv, authConfigReady } from '/server/lib/authConfig';
 
@@ -137,18 +137,12 @@ Meteor.startup(() => {
       log(`enabled: retention ${settings.retentionDays || 'off'} days (${settings.mode}), purge deleted after ${settings.purgeDeletedAfterDays || 'off'} days${settings.dryRun ? ', DRY RUN' : ''}`);
     }
   }).catch(() => {});
-  try {
-    SyncedCron.add({
-      name: 'wekan-attachment-retention',
-      schedule(parser) {
-        return parser.text('at 3:45 am');
-      },
-      async job() {
-        await authConfigReady;
-        return runAttachmentRetention(currentSettings(), new Date());
-      },
-    });
-  } catch (e) {
-    console.error('attachmentRetention: failed to register cron job', e); // eslint-disable-line no-console
-  }
+});
+
+registerMaintenance('attachment-retention', '03:45', ['attachments', 'attachment-retention'], async () => {
+  await authConfigReady;
+  return runAttachmentRetention(currentSettings(), new Date());
+}, () => {
+  const settings = currentSettings();
+  return settings.retentionDays || settings.purgeDeletedAfterDays ? '' : 'ATTACHMENTS_RETENTION_DAYS';
 });

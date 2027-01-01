@@ -35,7 +35,7 @@ assert.deepEqual(lib.addressDecision({ at: new Date(now - day), users: { entries
 { remove: false, unset: { 'users.entries.anna': '' } }, 'an office still in use loses only who stopped using it');
 
 const server = read('server/lib/loginAddressRetention.js');
-assert.match(server, /claimDailyJob\(LoginAddresses\.rawDatabase\(\), 'login-address-retention'\)/, 'once a day for the installation');
+assert.match(server, /registerMaintenance\('login-address-retention'/, 'once a day for the installation');
 assert.match(server, /ShortPasswordLogins\.rawCollection\(\)\.deleteMany\(\{ at: \{ \$lt: cutoff \} \}\)/);
 assert.match(server, /LoginAddresses\.rawCollection\(\)\.deleteMany\(\{ at: \{ \$lt: cutoff \} \}\)/);
 assert.match(read('server/imports.js'), /import '\/server\/lib\/loginAddressRetention';/);

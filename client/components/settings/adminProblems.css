@@ -208,3 +208,102 @@ button.instrumentation-area.is-active {
 .missing-board-admins .js-promote-member img {
   object-fit: cover;
 }
+
+.problem-job, .problem-event {
+  border: 1px solid #8886;
+  border-radius: 6px;
+  padding: 12px;
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+.problem-toolbar, .problem-job-title, .problem-job-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.problem-toolbar { margin-bottom: 12px; }
+.problem-job-title { justify-content: space-between; margin-bottom: 8px; }
+.problem-job-title small { opacity: .8; }
+.problem-job-title input { margin-inline-end: 8px; }
+.problem-job .problem-toolbar { align-items: end; }
+.problem-job .problem-toolbar label { display: grid; gap: 4px; margin: 0; }
+.problem-toolbar input, .problem-toolbar select, .problem-toolbar button {
+  width: auto;
+  min-height: 34px;
+  margin: 0;
+}
+.problem-toolbar button[aria-pressed=true] {
+  background: var(--theme-accent, #01628c);
+  color: white;
+}
+.problem-period { overflow-x: auto; }
+.problem-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  min-width: 550px;
+  text-align: center;
+  gap: 3px;
+}
+.problem-grid button.js-day {
+  background: transparent;
+  color: inherit;
+  display: flex;
+  align-items: start;
+  flex-direction: column;
+  text-align: start;
+  min-height: 86px;
+  white-space: normal;
+  padding: 4px;
+  margin: 0;
+  border: 1px solid #8886;
+  gap: 3px;
+}
+.problem-grid button.js-day:hover, .problem-grid button[aria-current=date] {
+  box-shadow: inset 0 0 0 2px var(--theme-accent, #01628c);
+}
+.problem-chip {
+  background: #455668;
+  border-radius: 4px;
+  color: white;
+  padding: 2px 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.pc-security { background: #b51c30; }
+.pc-cpu { background: #ae4b00; }
+.pc-speed { background: #7e5200; }
+.pc-ram { background: #7336a1; }
+.pc-disk { background: #714c38; }
+.pc-database { background: #843263; }
+.pc-maintenance { background: #005da0; }
+.pc-backup { background: #007266; }
+.pc-integrity { background: #333995; }
+.pc-mail { background: #365f29; }
+.pc-api { background: #00647a; }
+.problem-event .problem-chip { display: inline-block; margin: 0 8px 6px; }
+.problem-period.year {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(238px, 1fr));
+}
+.problem-period.year .problem-grid { min-width: 0; }
+.problem-period.year .js-month { width: 100%; }
+.problem-period.year button.js-day {
+  min-height: 38px;
+  padding: 2px;
+  flex-flow: row wrap;
+  align-content: start;
+  justify-content: center;
+  gap: 2px;
+}
+.problem-period.year b { width: 100%; text-align: center; }
+.problem-period.year .problem-chip {
+  font-size: 0;
+  width: 7px;
+  height: 7px;
+  padding: 0;
+}

@@ -281,12 +281,13 @@ Template.adminProblems.onDestroyed(function () {
 // are now the single .js-left-menu-item one below.
 const PROBLEMS_MENU = [
   { id: 'report-summary', icon: 'fa-list', labelKey: 'summary' },
-  // What the laws and standards look for, checked (WP-12, models/lib/complianceChecks.js).
-  { id: 'report-compliance', icon: 'fa-check-square-o', labelKey: 'compliance' },
   // Security, Delete and Notifications were a "Settings" group here; they are
   // settings, not problems, and moved to Admin Panel / Settings on 2026-11-19
   // (Security, Activities and notifications, Delete). Their old addresses
   // redirect there (models/lib/adminUrls.js MOVED_PANES).
+  { id: 'report-maintenance', icon: 'fa-clock-o', labelKey: 'cron-jobs' },
+  { id: 'report-calendar', icon: 'fa-calendar', labelKey: 'calendar' },
+  { id: 'report-compliance', icon: 'fa-check-square-o', labelKey: 'compliance' },
   // Did last night's backup work? The status and history of the Admin Panel
   // backup (backupRunsStatus.jade), with a link to its settings in Attachments /
   // Backup. A failed or overdue backup is also listed on Summary.
@@ -515,7 +516,7 @@ function switchMenu(event, tmpl) {
 // The panes that need no subscription: they fetch through methods or have
 // nothing to fetch. Everything else falls through to loadReport().
 const SELF_LOADING_PANES = [
-  'report-summary', 'report-all-logs', 'report-missing-admins',
+  'report-summary', 'report-maintenance', 'report-calendar', 'report-all-logs', 'report-missing-admins',
   // complianceReport.js asks getComplianceChecks itself.
   'report-compliance',
   'features-performance',

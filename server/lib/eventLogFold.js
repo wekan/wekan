@@ -112,8 +112,17 @@ export async function foldEvent(doc = {}) {
 
   const summary = summaryUpdate(evt, when);
   const actors = actorUpdate(evt, when, 1, known);
+  // The lifetime summary moves on each occurrence. Keep one bounded row per
+  // problem per UTC date too, so another occurrence tomorrow cannot erase today.
+  const day = when.toISOString().slice(0, 10);
+  const daily = EventLog.rawDatabase().collection('problemDays');
+  const key = require('crypto').createHash('sha256').update(cacheKey).digest('hex');
+  let dailySummary = true;
+  await daily.updateOne({ _id: day + ':' + key }, {
+    ...summary, $inc: { count: evt.count || 1 },
+  }, { upsert: true }).catch(() => { dailySummary = false; });
   await EventLog.upsertAsync(identity, {
-    $set: { ...summary.$set, ...actors.$set },
+    $set: { ...summary.$set, ...actors.$set, dailySummary },
     $setOnInsert: summary.$setOnInsert,
     $inc: { ...summary.$inc, ...actors.$inc },
     // The latest fields this occurrence does not carry (summaryUpdate).

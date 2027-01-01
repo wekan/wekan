@@ -3,7 +3,7 @@ import { check } from 'meteor/check';
 import UserPositionHistory from '/models/userPositionHistory';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { ensureIndex } from '/server/lib/mongoStartup';
-import { SyncedCron } from '/server/cron/syncedCron';
+import { registerMaintenance } from '/server/lib/maintenance';
 import { runWhenCpuLow, pauseIfBusy } from '/server/lib/cpuMonitor';
 
 const { trimPositionHistory } = require('/models/lib/positionHistoryCleanup');
@@ -104,30 +104,11 @@ UserPositionHistory.cleanup = async function({ pause } = {}) {
   }, { pause });
 };
 
-// Once a day for the whole installation, not once per WeKan process: a
-// Meteor.setInterval ran it on every pod behind the database, 24 times a day
-// on 24 pods (#6821). SyncedCron runs each scheduled time on one pod only, and
-// the cleanup waits for a quiet CPU and pauses between pairs while it is busy.
-if (Meteor.settings.public?.enableHistoryCleanup !== false) {
-  Meteor.startup(() => {
-    try {
-      SyncedCron.add({
-        name: 'wekan-position-history-cleanup',
-        schedule(parser) {
-          return parser.text('at 4:15 am');
-        },
-        job() {
-          return runWhenCpuLow('position history cleanup',
-            () => UserPositionHistory.cleanup({ pause: () => pauseIfBusy(100) }),
-            { maxWaitMs: 55 * 60 * 1000 })
-            .catch(error => console.error('Error during history cleanup:', error));
-        },
-      });
-    } catch (e) {
-      console.error('userPositionHistory: failed to register cleanup job', e);
-    }
-  });
-}
+registerMaintenance('position-history-cleanup', '04:15', ['original-positions', 'history', 'cleanup'],
+  () => runWhenCpuLow('position history cleanup',
+    () => UserPositionHistory.cleanup({ pause: () => pauseIfBusy(100) }),
+    { maxWaitMs: 55 * 60 * 1000 }),
+  () => Meteor.settings.public?.enableHistoryCleanup === false ? 'enableHistoryCleanup' : '');
 
 Meteor.methods({
   async 'userPositionHistory.createCheckpoint'(boardId, checkpointName) {

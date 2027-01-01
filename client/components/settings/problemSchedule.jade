@@ -1,0 +1,100 @@
+template(name="problemMaintenance")
+  .problem-toolbar
+    strong {{_ 'schedule'}} · UTC
+    button.js-reload(type="button") {{_ 'refresh'}}
+  if error
+    p(role="alert") {{error}}
+  if busy
+    +spinner
+  each jobs
+    +problemJob
+
+template(name="problemJob")
+  with currentJob
+    form.problem-job
+      .problem-job-title
+        label
+          input(type="checkbox" name="enabled" checked=schedule.enabled)
+          strong {{name}}
+          span.sr-only {{_ 'r-rule-enabled'}}
+        small {{_id}}
+      .problem-toolbar
+        label
+          | {{_ 'backup-frequency'}}
+          select(name="frequency")
+            each frequencies
+              option(value=value selected=selected) {{label}}
+        if weekly
+          label
+            | {{_ 'backup-day-of-week'}}
+            select(name="weekday")
+              each weekdays
+                option(value=value selected=selected) {{label}}
+        if monthly
+          label
+            | {{_ 'day'}} (1–31)
+            input(type="number" min="1" max="31" required name="monthday" value=schedule.monthday)
+        label
+          | {{_ 'time'}} (UTC)
+          input(type="time" required name="time" value=schedule.time)
+        button.primary(type="submit" disabled=busy) {{_ 'save'}}
+        span(role="status") {{message}}
+      .problem-job-status
+        if blocked
+          strong {{_ 'r-rule-disabled'}} · {{blocked}}
+        else unless schedule.enabled
+          strong {{_ 'paused'}}
+        span {{_ 'last-run'}} · {{lastTime}}
+        if last
+          strong {{_ last.status}} {{last.detail}}
+        span {{_ 'next-run'}} · {{nextTime}}
+
+template(name="problemCalendar")
+  .problem-toolbar
+    each views
+      button.js-view(type="button" aria-pressed=active data-view=value) {{label}}
+    button.js-today(type="button") {{_ 'today'}}
+    button.js-reload(type="button") {{_ 'refresh'}}
+  .problem-toolbar
+    button.js-step(type="button" data-step="-1" aria-label="{{_ 'previous'}}") ‹
+    strong {{period}} · UTC
+    button.js-step(type="button" data-step="1" aria-label="{{_ 'next'}}") ›
+    input.js-date(type="date" value=anchor aria-label="{{_ 'date'}}")
+  if error
+    p(role="alert") {{error}}
+  else if busy
+    +spinner
+  else if day
+    each events
+      .problem-event
+        time {{time}}
+        span.problem-chip(class=color) {{label}} × {{count}}
+        strong {{job}} {{statusLabel}}
+        div {{detail}}
+    else
+      p {{_ 'no-results'}}
+    .problem-toolbar
+      if previous
+        button.js-page(type="button" data-step="-1") {{_ 'previous'}}
+      if more
+        button.js-page(type="button" data-step="1") {{_ 'next'}}
+  else
+    .problem-toolbar
+      each legend
+        span.problem-chip(class=color) {{label}}
+    .problem-period(class=view)
+      each grids
+        section
+          if monthName
+            button.js-month(type="button" data-date=date) {{monthName}}
+          .problem-grid
+            each headers
+              strong {{this}}
+            each cells
+              if date
+                button.js-day(type="button" data-date=date title=title aria-label=title aria-current=current)
+                  b {{number}}
+                  each chips
+                    span.problem-chip(class=color) {{text}}
+              else
+                span

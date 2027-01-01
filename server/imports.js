@@ -257,6 +257,7 @@ import '/server/lib/databaseHealth';
 // (docs/Security/Remediation/WeKan.md §13). Both write to the 'integrity' event
 // stream, shown in Admin Panel / Problems / Filesystem integrity.
 import '/server/lib/fileIntegrityScan';
+import '/server/lib/problemCalendar';
 import '/server/lib/historyIntegrityScan';
 import '/server/lib/dataHealthScan';
 import '/server/lib/uptimeWatch';

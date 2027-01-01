@@ -1,8 +1,4 @@
-// Once a day: the sign-in addresses older than LOGIN_ADDRESS_RETENTION_DAYS
-// (default 365) are removed from the accounts, from loginAddresses and from
-// shortPasswordLogins. The decisions are models/lib/loginAddressRetention.js.
-// The first server to claim today's run does it (models/lib/dailyClaim.js),
-// the hourly timer keeps it daily, and nothing here can fail a login.
+import { registerMaintenance } from '/server/lib/maintenance';
 import { Meteor } from 'meteor/meteor';
 import LoginAddresses from '/models/loginAddresses';
 import ShortPasswordLogins from '/models/shortPasswordLogins';
@@ -38,18 +34,6 @@ export async function runLoginAddressRetention(now = Date.now()) {
   return { users, addresses, shortPasswords: short.deletedCount || 0 };
 }
 
-if (Meteor.isServer) {
-  Meteor.startup(() => {
-    const days = lib.retentionDays({ LOGIN_ADDRESS_RETENTION_DAYS: process.env.LOGIN_ADDRESS_RETENTION_DAYS });
-    if (days <= 0) return;
-    const runClaimed = async () => {
-      const { claimDailyJob } = require('/models/lib/dailyClaim');
-      if (!(await claimDailyJob(LoginAddresses.rawDatabase(), 'login-address-retention'))) return;
-      await runLoginAddressRetention();
-    };
-    Meteor.defer(() => { runClaimed().catch(error => console.error('Login address retention failed:', error)); });
-    Meteor.setInterval(() => {
-      runClaimed().catch(error => console.error('Login address retention failed:', error));
-    }, 60 * 60 * 1000);
-  });
-}
+registerMaintenance('login-address-retention', '01:45', ['office-logins', 'attachment-retention'],
+  () => runLoginAddressRetention(), () =>
+    lib.retentionDays({ LOGIN_ADDRESS_RETENTION_DAYS: process.env.LOGIN_ADDRESS_RETENTION_DAYS }) > 0 ? '' : 'LOGIN_ADDRESS_RETENTION_DAYS');

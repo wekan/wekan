@@ -110,7 +110,7 @@ test('a user who needs neither is not written to', () => {
 
 test('it stays ONE write per user', () => {
   const at = serverSrc.indexOf('const maxPerUser = notificationCapFromEnv');
-  const body = serverSrc.slice(at, serverSrc.indexOf('const startNotificationCleanup', at));
+  const body = serverSrc.slice(at, serverSrc.indexOf("registerMaintenance('notification-cleanup'", at));
   const updates = (body.match(/await Users\.updateAsync\(/g) || []).length;
   assert.strictEqual(updates, 1,
     '#5685 collapsed K writes per user into one; the cap must not undo that by ' +
