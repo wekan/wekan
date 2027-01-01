@@ -56,6 +56,7 @@ test('BSD packaging collects ports libraries and launches from a relocated ZIP',
     const pack = deps => execFileSync('bash', ['-ec', `
       ldd() { printf '%s\\n' "$DEPS"; }
       cp() { touch "$3/$(basename "$2")"; }
+      ld() { test "$1 $2 $3" = "-shared --no-as-needed -o"; echo "$5" > "$4"; }
       source "$0"
     `, script, bundle, 'freebsd-x64'], { env: { ...process.env, DEPS: deps }, stdio: 'pipe' });
     assert.throws(() => pack('libgtk-x11-2.0.so.0 => not found'));
@@ -65,7 +66,8 @@ test('BSD packaging collects ports libraries and launches from a relocated ZIP',
       'libc.so.7 => /lib/libc.so.7 (0x2345)',
     ].join('\n'));
     const libs = path.join(bundle, 'desktop-libs');
-    assert.deepEqual(fs.readdirSync(libs).sort(), ['dashboard', 'libgdk-x11-2.0.so.0', 'libgtk-x11-2.0.so.0']);
+    assert.deepEqual(fs.readdirSync(libs).sort(), ['dashboard', 'libgdk-x11-2.0.so', 'libgdk-x11-2.0.so.0', 'libgtk-x11-2.0.so.0']);
+    assert.equal(fs.readFileSync(path.join(libs, 'libgdk-x11-2.0.so'), 'utf8').trim(), 'libgdk-x11-2.0.so.0');
     const moved = path.join(dir, 'WeKanDesktop');
     fs.renameSync(gui, moved);
     const out = execFileSync(moved, ['--test'], { env: { PATH: process.env.PATH }, encoding: 'utf8' });

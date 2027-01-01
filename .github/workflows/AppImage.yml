@@ -252,6 +252,8 @@ jobs:
             bash releases/apt-install.sh --no-install-recommends "${packages[@]}"
             if [ ! -s bundle/desktop-libs/libgdk-x11-2.0.so.0 ]; then
               bash releases/desktop/desktop-libs.sh AppDir/usr/lib/wekan/bundle
+            else
+              bash releases/desktop/desktop-libs.sh AppDir/usr/lib/wekan/bundle --link-gdk
             fi
           fi
 

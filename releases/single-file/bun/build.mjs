@@ -58,6 +58,7 @@ function main() {
     fs.mkdirSync(path.join(stage, 'payload'));
     fs.copyFileSync(path.join(here, 'launcher.mjs'), path.join(stage, 'launcher.mjs'));
     fs.copyFileSync(path.join(here, 'unzip.mjs'), path.join(stage, 'unzip.mjs'));
+    fs.copyFileSync(path.join(here, '../lib/desktopGdk.cjs'), path.join(stage, 'desktopGdk.cjs'));
     fs.copyFileSync(args.zip, path.join(stage, 'payload', 'bundle.zip'));
     const meta = { version: args.version.replace(/^v/, ''), target: args.target, sha256, strip: prefix };
     fs.writeFileSync(path.join(stage, 'payload', 'meta.json'), JSON.stringify(meta));

@@ -6,6 +6,24 @@ AppImage and Flatpak open the dashboard by default. Flatpak uses X11 and
 shared memory for the dashboard and keeps data under its persistent
 `.wekan` directory.
 Set `WEKAN_NO_UI=1` to run the server without a window.
+
+### Repair an unpacked Linux 14.29 ZIP
+
+If startup stops at `cannot register existing type 'GdkScreen'`, the
+desktop has loaded both the bundled GDK and a system copy. From the
+directory containing WeKanDesktop, link the unversioned name to the
+bundled library. This leaves system libraries and WeKan data untouched.
+
+```sh
+ln -s libgdk-x11-2.0.so.0 bundle/desktop-libs/libgdk-x11-2.0.so
+./WeKanDesktop
+```
+
+New packages provide this name directly. A message about the optional
+`canberra-gtk-module` can appear even on a successful launch.
+
+### Startup options
+
 On desktop systems the Bun single file opens the dashboard and starts the
 server automatically. Pass `--server` or set `WEKAN_NO_UI=1` for unattended
 operation. Use `--desktop` to open the dashboard without starting the server.

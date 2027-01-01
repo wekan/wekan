@@ -15,6 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import payload from './payload/bundle.zip' with { type: 'file' };
 import meta from './payload/meta.json' with { type: 'json' };
+import linkDesktopGdk from './desktopGdk.cjs';
 import { extractZip } from './unzip.mjs';
 
 export function cacheRoot(env = process.env, platform = process.platform, home = os.homedir()) {
@@ -36,6 +37,7 @@ async function ensureExtracted(dir) {
   const zip = Buffer.from(await Bun.file(payload).arrayBuffer());
   // The bundle's own Bun is this executable.
   const files = extractZip(zip, tmp, { strip: meta.strip, skip: rel => rel === 'bun' || rel === 'bun.exe' });
+  linkDesktopGdk(tmp);
   fs.writeFileSync(path.join(tmp, '.extracted'), JSON.stringify({ ...meta, files }));
   try {
     fs.renameSync(tmp, dir);

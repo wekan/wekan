@@ -722,8 +722,9 @@ test('desktop extracts only verified private libraries, including nested files',
     const libs = path.join(bundle, 'desktop-libs');
     fs.mkdirSync(path.join(libs, 'gconv'), { recursive: true });
     fs.writeFileSync(path.join(libs, 'gconv', 'UTF-16.so'), 'module');
+    fs.writeFileSync(path.join(libs, 'libgdk-x11-2.0.so.0'), 'gdk');
     fs.writeFileSync(path.join(bundle, 'WeKanDesktop'),
-      '#!/bin/sh\ntest "$(cat "$(dirname "$0")/desktop-libs/gconv/UTF-16.so")" = module\n');
+      '#!/bin/sh\ncd "$(dirname "$0")/desktop-libs" && test libgdk-x11-2.0.so -ef libgdk-x11-2.0.so.0 && test "$(cat gconv/UTF-16.so)" = module\n');
     const { archiveEntries } = await import(path.join(SF, 'build.mjs'));
     const { manifest } = archiveEntries({ bundle, target: 'amd64', version: '1.0',
       ferretdb: path.join(bundle, 'ferretdb') });

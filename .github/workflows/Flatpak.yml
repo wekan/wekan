@@ -195,6 +195,8 @@ jobs:
           if [ -x bundle/WeKanDesktop ] && [ ! -s bundle/desktop-libs/libgdk-x11-2.0.so.0 ]; then
             bash releases/apt-install.sh --no-install-recommends libgtk2.0-0t64 patchelf
             bash releases/desktop/desktop-libs.sh bundle
+          elif [[ -x bundle/WeKanDesktop ]]; then
+            bash releases/desktop/desktop-libs.sh bundle --link-gdk
           fi
           for f in bundle/main.js bundle/node bundle/node-runtime/libatomic.so.1 bundle/ferretdb bundle/start-wekan.sh; do
             if [ ! -e "$f" ]; then

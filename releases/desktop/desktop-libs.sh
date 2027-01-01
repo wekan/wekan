@@ -6,6 +6,24 @@ libs="$1/desktop-libs"
 target=${2:-}
 test -x "$gui"
 mkdir -p "$libs"
+# Lazarus Gtk2Extra opens the unversioned GDK name at runtime. Falling
+# through to a host development library loads GDK twice and registers
+# GdkScreen twice. A symlink would become a second copy in ZIPs that
+# dereference links. Forward symbol lookups to the already loaded SONAME.
+link_gdk() (
+  cd "$libs"
+  local name=libgdk-x11-2.0.so
+  if [[ -s $name ]]; then return; fi
+  local versions=("$name".*)
+  [[ -f ${versions[0]} ]] || { echo "Missing desktop GDK library" >&2; exit 1; }
+  ld -shared --no-as-needed -o "$name" "${versions[0]}"
+)
+
+# Also support repacking a verified ZIP that already carries its own GTK.
+if [[ $target == --link-gdk ]]; then
+  link_gdk
+  exit
+fi
 dependencies=$(ldd "$gui")
 if grep -Ei 'not found|cannot find' <<< "$dependencies"; then exit 1; fi
 
@@ -16,7 +34,7 @@ case "$target" in
     while read -r file; do
       cp -L "$file" "$libs/"
     done < <(awk '{for(i=1;i<=NF;i++) if ($i ~ /^\/usr\/(local|pkg|X11R6)\/.*\.so/) print $i}' <<< "$dependencies")
-    compgen -G "$libs/libgdk-x11-2.0.so*" >/dev/null
+    link_gdk
     compgen -G "$libs/libgtk-x11-2.0.so*" >/dev/null
     ;;
   *)
@@ -40,6 +58,7 @@ case "$target" in
     done <<< "$dependencies"
     test -s "$libs/libgdk-x11-2.0.so.0"
     test -s "$libs/libgtk-x11-2.0.so.0"
+    link_gdk
     if [[ $target != *-musl ]]; then
       patchelf --force-rpath --set-rpath '$ORIGIN/desktop-libs:$ORIGIN/bundle/desktop-libs' "$gui"
       ldd "$gui" | grep 'desktop-libs/libgdk-x11-2.0.so.0'

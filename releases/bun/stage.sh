@@ -37,5 +37,7 @@ case "$target" in
     if [[ -x "$bundle/WeKanDesktop" && ! -s "$bundle/desktop-libs/libgdk-x11-2.0.so.0" ]]; then
       bash releases/apt-install.sh --no-install-recommends patchelf libgtk2.0-0t64
       bash releases/desktop/desktop-libs.sh "$bundle"
+    elif [[ -x "$bundle/WeKanDesktop" ]]; then
+      bash releases/desktop/desktop-libs.sh "$bundle" --link-gdk
     fi ;;
 esac

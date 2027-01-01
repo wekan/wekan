@@ -350,6 +350,7 @@ async function desktop(c) {
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       fs.writeFileSync(dest, data, { mode: 0o755, flag: 'wx' });
     }
+    require('./desktopGdk.cjs')(dir);
     // Pass only the selected backend, never credentials from wekan.env.
     const cfg = buildEnv({ file: readEnvFile(c.layout), layout: c.layout });
     const child = spawn(file, [], { stdio: 'inherit', env: { ...process.env,
