@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.31 2027-01-02 WeKan ® release
 
 Release builds can collect GTK libraries under ARM emulation
 and read the pinned Loong64 image index. Windows ARM64 gets more time to
 open the desktop window during packaging.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.31](CHANGELOG-big.md#v1431-2027-01-02-wekan--release)
 
 # v14.30 2027-01-02 WeKan ® release
 
@@ -51,10 +51,3 @@ Windows desktop builds now use the Lazarus menu controls
 for both Node.js and Bun bundles.
 
 [All changes in v14.27](CHANGELOG-big.md#v1427-2026-12-31-wekan--release)
-
-# v14.26 2026-12-31 WeKan ® release
-
-**Attachment moves** now affect only the file the caller has
-permission to move. Windows desktop builds pass native paths to Free Pascal.
-
-[All changes in v14.26](CHANGELOG-big.md#v1426-2026-12-31-wekan--release)

@@ -97,7 +97,7 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.31 2027-01-02 WeKan ® release
 
 **In short:** Release builds can collect GTK libraries under ARM emulation
 and read the pinned Loong64 image index. Windows ARM64 gets more time to
