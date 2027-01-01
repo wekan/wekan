@@ -6,7 +6,7 @@ import { formatDateByUserPreference } from '/imports/lib/dateUtils';
 import { formatJalaliDate, gregorianToJalali } from '/imports/lib/jalaliDate';
 import { TAPi18n } from '/imports/i18n';
 const { CALENDAR_SYSTEMS, formatNativeCalendarDate, nativeCalendarParts } = require('/imports/lib/calendarSystems');
-const { calendarMonthRange, shiftedDay } = require('/imports/lib/calendarMonth');
+const { calendarMonthRange, calendarYearRange, shiftedDay } = require('/imports/lib/calendarMonth');
 
 // #6745: every date badge on every minicard formats through here, so read only
 // the date fields of the user - a card open (a user write) must not re-run them.
@@ -79,6 +79,11 @@ export function calendarDateDisplayOptions(calendarId) {
   const navigate = direction => {
     const calendar = document.getElementById(calendarId)?._wekanCalendar;
     if (!calendar) return;
+    if (calendar.view.type === 'calendarYear') {
+      const range = calendarYearRange(calendar.getDate(), system.intl);
+      calendar.gotoDate(direction < 0 ? shiftedDay(range.start, -1) : range.end);
+      return;
+    }
     if (!['selectedCalendarMonth', 'selectedCalendarListMonth'].includes(calendar.view.type)) {
       calendar[direction < 0 ? 'prev' : 'next']();
       return;
@@ -90,7 +95,16 @@ export function calendarDateDisplayOptions(calendarId) {
     // Built-in month views have a fixed Gregorian duration that takes
     // precedence over visibleRange. Inherit the duration-free base views.
     initialView: 'selectedCalendarMonth',
+    yearCalendar: system.intl,
     views: {
+      calendarYear: {
+        visibleRange(date) {
+          const { start, end } = calendarYearRange(date, system.intl);
+          start.setHours(0, 0, 0, 0);
+          end.setHours(0, 0, 0, 0);
+          return { start, end };
+        },
+      },
       selectedCalendarMonth: {
         type: 'dayGrid', monthMode: true, fixedWeekCount: false,
         visibleRange: date => calendarMonthRange(date, system.intl),

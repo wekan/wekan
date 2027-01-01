@@ -30,7 +30,7 @@ test('a month is whole weeks from the user\'s first day of the week', () => {
   const sunday = cm.calendarModeDays({ anchor: new Date(2026, 9, 15), range: 'month', firstDay: 0 });
   assert.equal(sunday.weeks[0][0].key, '2026-09-27', 'a Sunday-first week');
   // Negative: a nonsense first day falls back to Monday, a nonsense range to a month.
-  assert.equal(cm.calendarModeDays({ anchor: new Date(2026, 9, 15), range: 'year', firstDay: 'x' }).weeks[0][0].key, '2026-09-28');
+  assert.equal(cm.calendarModeDays({ anchor: new Date(2026, 9, 15), range: 'unknown', firstDay: 'x' }).weeks[0][0].key, '2026-09-28');
 });
 
 test('a week is one row of seven days, and the anchor moves by a week or a month', () => {

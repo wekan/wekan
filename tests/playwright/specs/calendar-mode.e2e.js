@@ -50,10 +50,21 @@ test(`Calendar Mode shows due cards on their day with labels, in board order in 
 
   // A week is one row; the month several.
   expect(await view.locator('.calendar-mode-week').count()).toBeGreaterThan(3);
-  await view.locator('.js-calendar-mode-range[data-range="week"]').click();
+  await view.locator('.js-calendar-mode-range[data-range="year"]').click();
+  await expect(view.locator('.calendar-year tbody tr')).toHaveCount(12);
+  const yearDay = view.locator(`.calendar-year [data-day="${key}"]`);
+  await expect(yearDay.locator('span')).toHaveText('2');
+  await view.locator('.js-calendar-mode-next').click();
+  await expect(yearDay).toHaveCount(0);
+  await view.locator('.js-calendar-mode-today').click();
+  await yearDay.click();
   await expect(view.locator('.calendar-mode-week')).toHaveCount(1);
   await expect(view.locator('.calendar-mode-week .calendar-mode-day')).toHaveCount(7);
   await expect(day.locator('.calendar-mode-card')).toHaveCount(2);
+
+  await view.locator('.js-calendar-mode-range[data-range="month"]').click();
+  await view.locator('.js-calendar-mode-range[data-range="week"]').click();
+  await expect(view.locator('.calendar-mode-week')).toHaveCount(1);
 
   // A card opens.
   await day.locator('.calendar-mode-card', { hasText: inSecond.title }).click();

@@ -32,12 +32,12 @@ test('the title is alone on the left, with no other buttons in its group', () =>
   assert.match(block, /left:\s*'title'/);
 });
 
-test('every button - today/prev/next AND the three view toggles - is one group on the right', () => {
+test('every button - today/prev/next AND the four view toggles - is one group on the right', () => {
   const at = js.indexOf('headerToolbar:');
   const block = js.slice(at, js.indexOf('buttonIcons', at));
   assert.match(block, /center:\s*''/, 'no separate center group left to force a second row');
   assert.match(block,
-    /right:\s*\n?\s*'today prev,next timeGridDay,listDay timeGridWeek,listWeek dayGridMonth,listMonth'/);
+    /right:\s*\n?\s*'today prev,next timeGridDay,listDay timeGridWeek,listWeek dayGridMonth,listMonth calendarYear'/);
 });
 
 test('the toolbar is forced to one row, and the title is vertically centered in it (negative on wrap)', () => {

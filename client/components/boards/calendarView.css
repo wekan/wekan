@@ -9,6 +9,7 @@
 .calendar-view .fc-header-toolbar {
   display: flex;
   flex-wrap: nowrap;
+  overflow-x: auto;
   align-items: center;
   justify-content: space-between;
 }
@@ -81,4 +82,102 @@
   min-width: 1.6em;
   padding-inline: 4px;
   text-align: center;
+}
+
+.calendar-view .fc-calendarYear-view,
+.calendar-mode-year {
+  overflow-x: auto;
+}
+
+table.calendar-year {
+  width: 100%;
+  min-width: 880px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--fc-page-bg-color, #fff);
+  color: #333;
+  font-size: 12px;
+}
+
+.calendar-year th,
+.calendar-year td {
+  padding: 0;
+  border: 0;
+  border-inline-end: 1px solid #e3e5e8;
+  border-bottom: 1px solid #e3e5e8;
+  text-align: center;
+}
+
+.calendar-year th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  width: 8.5em;
+  background: #fff;
+  text-align: start;
+  z-index: 1;
+}
+
+.calendar-year thead th {
+  height: 28px;
+  background: #f7f8fa;
+}
+
+.calendar-year thead th:first-child,
+.calendar-year th button {
+  padding-inline: 8px;
+}
+
+.calendar-year .is-weekend {
+  background: #f5f6f7;
+}
+
+.calendar-year .is-unused {
+  background: #e9ebee;
+}
+
+.calendar-year button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  height: clamp(42px, 5.5vh, 68px);
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  color: #586370;
+  font-size: 11px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.calendar-year th button {
+  align-items: flex-start;
+  justify-content: center;
+  color: inherit;
+  font-size: inherit;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.calendar-year button span {
+  margin: auto;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: var(--board-theme-dark, #005377);
+  color: #fff;
+  font-weight: bold;
+}
+
+.calendar-year button[aria-current],
+.calendar-year button:hover,
+.calendar-year button:focus-visible {
+  outline: 2px solid var(--board-theme-dark, #005377);
+  outline-offset: -2px;
+  background: #e2f2fc;
+  color: #162a38;
 }

@@ -1,5 +1,7 @@
 'use strict';
 
+const { eventsByDay, yearTable } = require('./calendarYear');
+
 // The FullCalendar options the Calendar view (boardBody.js calendarOptions) and
 // the Multi Board Calendar view (multiboardCalendarView.js) share. Each view
 // adds what differs - whether cards can be dragged or selected, navLinks,
@@ -16,9 +18,30 @@ function calendarBaseOptions({ id, displayOptions = {}, firstDay, weekNumberOf, 
   // Use non-localized AM/PM time format to avoid confusing notations like 上/下/中
   // Use full 'am'/'pm' instead of single-letter 'a'/'p' for clarity
   const timeFormat = { hour: 'numeric', minute: '2-digit', meridiem: 'short' };
+  const { yearCalendar, ...display } = displayOptions;
   return {
     id,
-    ...displayOptions,
+    ...display,
+    views: {
+      ...display.views,
+      calendarYear: {
+        ...(display.views?.calendarYear || { duration: { years: 1 } }),
+        buttonText: t('gantt-view-year', 'Year'),
+        content(props) {
+          const { start, end } = props.dateProfile.currentRange;
+          const local = marker => new Date(marker.getUTCFullYear(), marker.getUTCMonth(), marker.getUTCDate());
+          const table = yearTable({
+            start: local(start), end: local(end), calendar: yearCalendar,
+            locale, monthLabel: t('month', 'Month'), days: eventsByDay(props),
+            open(range, key) {
+              const view = range === 'day' ? 'timeGridDay' : (display.initialView || 'dayGridMonth');
+              document.getElementById(id)?._wekanCalendar.changeView(view, key);
+            },
+          });
+          return { domNodes: [table] };
+        },
+      },
+    },
     initialView: displayOptions.initialView || 'dayGridMonth',
     // #5521: the user's "start day of week" setting, not the locale default.
     firstDay,
@@ -41,7 +64,7 @@ function calendarBaseOptions({ id, displayOptions = {}, firstDay, weekNumberOf, 
       left: 'title',
       center: '',
       right:
-        'today prev,next timeGridDay,listDay timeGridWeek,listWeek dayGridMonth,listMonth',
+        'today prev,next timeGridDay,listDay timeGridWeek,listWeek dayGridMonth,listMonth calendarYear',
     },
     buttonIcons: false,
     buttonText: {

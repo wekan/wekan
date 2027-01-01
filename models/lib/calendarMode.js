@@ -2,12 +2,12 @@
 // #3194: Calendar Mode, Trello's calendar. Each card is shown on the day it is
 // due - the date only, no time - with its labels and its whole title, and the
 // cards of a day are in the board's own order: by their list's place, then by
-// their place in the list. A month or a week, starting on the user's first
+// their place in the list. A year, month or week, starting on the user's first
 // day of the week.
 //
 // Dates are local calendar days. Pure: tests/calendarMode.test.cjs.
 
-const RANGES = ['month', 'week'];
+const RANGES = ['month', 'week', 'year'];
 
 const pad = n => String(n).padStart(2, '0');
 // The local calendar day of a date, as YYYY-MM-DD.
@@ -33,6 +33,9 @@ function startOfWeek(date, firstDay = 1) {
 function calendarModeDays({ anchor = new Date(), range = 'month', firstDay = 1, today = new Date() } = {}) {
   const view = RANGES.includes(range) ? range : 'month';
   const base = atMidnight(anchor);
+  if (view === 'year') {
+    return { start: new Date(base.getFullYear(), 0, 1), end: new Date(base.getFullYear() + 1, 0, 1) };
+  }
   const first = view === 'month' ? new Date(base.getFullYear(), base.getMonth(), 1) : base;
   const start = startOfWeek(first, firstDay);
   const monthEnd = new Date(base.getFullYear(), base.getMonth() + 1, 1);
@@ -57,9 +60,10 @@ function calendarModeDays({ anchor = new Date(), range = 'month', firstDay = 1, 
   return { start, end: cursor, weeks };
 }
 
-// The next or previous month or week from `anchor`.
+// The next or previous year, month or week from `anchor`.
 function shiftAnchor(anchor, range, step) {
   const base = atMidnight(anchor);
+  if (range === 'year') return new Date(base.getFullYear() + step, 0, 1);
   if (range === 'week') return new Date(base.getFullYear(), base.getMonth(), base.getDate() + 7 * step);
   return new Date(base.getFullYear(), base.getMonth() + step, 1);
 }
