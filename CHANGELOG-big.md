@@ -103,11 +103,11 @@ the full list of tested versions and FerretDB backends.
 Table view sizes columns to their contents and remembers manual adjustments.
 History displays Markdown links and emoji.
 The Admin Panel opens reports faster and keeps your place in the left
-menu. Smaller downloads keep map and chart features in the browser
-while leaving unused copies of their libraries out of the server.
-Bun single-file builds can also omit a second copy of Bun.
+menu. Smaller downloads omit duplicate libraries and runtimes.
 Open WeKanDesktop in the extracted ZIP folder to see storage paths
-and choose your language. On Ubuntu ARM64 choose the Bun download
+and choose your language. Linux and BSD desktop packages include GTK
+libraries. Flatpak now opens the dashboard in graphical sessions.
+On Ubuntu ARM64 choose the Bun download
 with `linux-arm64`. The `linux-arm64-musl` build is for systems such as Alpine.
 
 This release adds the following new features:
@@ -195,6 +195,19 @@ in the current tab.
 </details>
 
 This release adds the following improvements:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ebd3981770616f54b645ce51a49040bb821d8688">Include the libraries needed to open WeKanDesktop</a>. Thanks to xet7.</summary>
+
+Linux and BSD builds collect desktop libraries on the target system.
+Node single files verify and extract them alongside the dashboard.
+On Alpine the desktop has a private loader and UTF-8 conversion modules.
+The server continues to use musl.
+
+Flatpak opens the dashboard through X11 or XWayland and uses shared
+memory for the window. Set `WEKAN_NO_UI=1` for server-only operation.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/0d8d2d1c3fed217b99d7b2d96b4fd33a7c8f6e07">Open scheduled jobs sooner</a>. Thanks to xet7.</summary>
