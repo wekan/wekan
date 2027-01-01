@@ -97,7 +97,7 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.28 2027-01-01 WeKan ® release
 
 **In short:** Schedule maintenance and review incidents by date under
 **Admin Panel → Problems**. Find settings by tab, control imports and

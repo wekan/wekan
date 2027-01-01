@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.28 2027-01-01 WeKan ® release
 
 Schedule maintenance and review incidents by date under
 **Admin Panel → Problems**. Find settings by tab, control imports and
@@ -13,7 +13,7 @@ exports, and share calendars through files or private feeds. Choose **Year**
 to see board events or due dates at a glance. The REST API rejects invalid
 token values before they can sign a user out of every session.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.28](CHANGELOG-big.md#v1428-2027-01-01-wekan--release)
 
 # v14.27 2026-12-31 WeKan ® release
 
@@ -51,17 +51,3 @@ WeKan skips completed repositories and fills gaps in the current board.
 If you use a token, you can save it encrypted for the duration of the job.
 
 [All changes in v14.24](CHANGELOG-big.md#v1424-2026-12-31-wekan--release)
-
-# v14.23 2026-12-31 WeKan ® release
-
-Edit **Apple Freeform and Confluence Whiteboard PDFs**
-on WeKan cards. Import **Hacker News** discussions with nested replies.
-Bring **Confluence Cloud** database entries into WeKan as cards.
-Import spaces, sync page text and
-export cards as new pages. Choose a product once, then select the
-import method.
-You can paste a Jira Cloud board link and use one sign-in for projects
-and attachments. The new **Hierarchy** view shows epics, tasks and
-subtasks in an expandable tree.
-
-[All changes in v14.23](CHANGELOG-big.md#v1423-2026-12-31-wekan--release)
