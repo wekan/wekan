@@ -27,7 +27,7 @@ import { ReactiveVar } from 'meteor/reactive-var';
 import { Blaze } from 'meteor/blaze';
 
 const { filesize } = require('filesize');
-import prettyMilliseconds from 'pretty-ms';
+import { formatDuration } from '/client/lib/formatDuration';
 
 // We store current card ID and the ID of currently opened attachment in a
 // global var. This is used so that we know what's the next attachment to open
@@ -632,8 +632,7 @@ Template.cardAttachmentsPopup.onCreated(function() {
 
 Template.cardAttachmentsPopup.helpers({
   getEstimateTime(upload) {
-    const ret = prettyMilliseconds(upload.estimateTime.get());
-    return ret;
+    return formatDuration(upload.estimateTime.get(), { precise: true });
   },
   getEstimateSpeed(upload) {
     const ret = filesize(upload.estimateSpeed.get(), {round: 0}) + "/s";

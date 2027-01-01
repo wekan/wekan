@@ -1,3 +1,4 @@
+import { formatDuration } from '/client/lib/formatDuration';
 import { Meteor } from 'meteor/meteor';
 import { Template } from 'meteor/templating';
 import { ReactiveVar } from 'meteor/reactive-var';
@@ -22,16 +23,6 @@ function formatBytes(bytes) {
   let i = 0;
   while (n >= 1024 && i < units.length - 1) { n /= 1024; i += 1; }
   return `${n.toFixed(i ? 1 : 0)} ${units[i]}`;
-}
-
-function formatDuration(ms) {
-  if (!Number.isFinite(ms)) return '';
-  const total = Math.round(ms / 1000);
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const sec = total % 60;
-  if (h) return `${h}h ${m}m`;
-  return m ? `${m}m ${sec}s` : `${sec}s`;
 }
 
 function load(tpl) {
