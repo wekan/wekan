@@ -168,6 +168,16 @@ token. Success messages no longer repeat the submitted token.
 
 </details>
 
+This release fixes the following build issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a6ded94e30360acf4516e6339737da47669aacb4">Use the native Windows Messages unit</a>. Thanks to xet7.</summary>
+
+Windows desktop builds for Node.js and Bun now skip the Lazarus
+compatibility unit that caused a circular reference with LMessages.
+
+</details>
+
 This release improves translations:
 
 **Languages updated:** Arabic, Algerian Arabic, Egyptian Arabic, Moroccan Arabic
