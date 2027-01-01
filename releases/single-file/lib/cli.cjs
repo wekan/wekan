@@ -337,6 +337,19 @@ async function desktop(c) {
   const file = path.join(dir, path.basename(info.path));
   try {
     fs.writeFileSync(file, bytes, { mode: 0o755, flag: 'wx' });
+    // The OS loader cannot open shared libraries inside Node's virtual filesystem.
+    for (const lib of info.libraries || []) {
+      if (lib.name.split('/').some(part => !/^[a-zA-Z0-9_+.-]+$/.test(part) || part === '.' || part === '..')) {
+        throw new Error('Invalid desktop library name.');
+      }
+      const data = fs.readFileSync(path.join(c.appRoot, 'bundle', 'desktop-libs', lib.name));
+      if (createHash('sha256').update(data).digest('hex') !== lib.sha256) {
+        throw new Error(`Invalid desktop library checksum: ${lib.name}`);
+      }
+      const dest = path.join(dir, 'desktop-libs', lib.name);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, data, { mode: 0o755, flag: 'wx' });
+    }
     // Pass only the selected backend, never credentials from wekan.env.
     const cfg = buildEnv({ file: readEnvFile(c.layout), layout: c.layout });
     const child = spawn(file, [], { stdio: 'inherit', env: { ...process.env,

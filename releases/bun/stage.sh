@@ -23,10 +23,14 @@ cp releases/bun/start-bun.cjs releases/bun/start-wekan.{sh,cmd} "$bundle/"
 chmod +x "$bundle/start-wekan.sh"
 case "$target" in
   freebsd-*|android-*) ;;
+  *-musl)
+    if [[ ! -x "$bundle/desktop-libs/loader" || ! -x "$bundle/WeKanDesktop" ]]; then
+      bash releases/desktop/build.sh "$bundle" "$target"
+    fi ;;
   *) if [[ ! -s $bundle/WeKanDesktop$ext ]]; then bash releases/desktop/build.sh "$bundle" "$target"; fi ;;
 esac
 
-# Native Linux uses glibc. A musl target must never load Ubuntu's GTK stack.
+# Older native Linux ZIPs have a dashboard without its private GTK libraries.
 case "$target" in
   linux-x64|linux-arm64)
     # AOT inherits the desktop and its libraries from the verified Bun ZIP.

@@ -709,6 +709,36 @@ test('the single-file builder runs as a CLI through a linked directory', () => {
   }
 });
 
+test('desktop extracts only verified private libraries, including nested files', {
+  skip: process.platform === 'win32',
+}, async () => {
+  const dir = tmp('desktop-libs-');
+  const bundle = path.join(dir, 'bundle');
+  const ctx = { appRoot: dir, exePath: path.join(dir, 'wekan') };
+  const manifestPath = path.join(dir, 'single-file.json');
+  const start = () => lib('cli.cjs').run(ctx, ['--desktop']);
+  try {
+    fakeBundle(bundle);
+    const libs = path.join(bundle, 'desktop-libs');
+    fs.mkdirSync(path.join(libs, 'gconv'), { recursive: true });
+    fs.writeFileSync(path.join(libs, 'gconv', 'UTF-16.so'), 'module');
+    fs.writeFileSync(path.join(bundle, 'WeKanDesktop'),
+      '#!/bin/sh\ntest "$(cat "$(dirname "$0")/desktop-libs/gconv/UTF-16.so")" = module\n');
+    const { archiveEntries } = await import(path.join(SF, 'build.mjs'));
+    const { manifest } = archiveEntries({ bundle, target: 'amd64', version: '1.0',
+      ferretdb: path.join(bundle, 'ferretdb') });
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest));
+    assert.equal(await start(), 0);
+    fs.writeFileSync(path.join(libs, 'gconv', 'UTF-16.so'), 'changed');
+    await assert.rejects(start(), /Invalid desktop library checksum/);
+    manifest.desktop.libraries[0].name = '../outside';
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest));
+    await assert.rejects(start(), /Invalid desktop library name/);
+    assert.deepEqual(fs.readdirSync(layout({ exePath: ctx.exePath, env: process.env }).bin)
+      .filter(name => name.startsWith('desktop-')), []);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('build, start, status, version, menu and stop a real single executable', {
   skip: (!HAS_VFS && 'needs --build-sea with useVfs (Node.js 26.11+)')
     || (!HAS_SEA && 'this Node.js was compiled without single executable applications (Homebrew\'s is)')

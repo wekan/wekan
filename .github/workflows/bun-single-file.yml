@@ -194,7 +194,14 @@ jobs:
                   prefix = ""
               def member(name):
                   return prefix + ("" if prefix and name.startswith("WeKanDesktop") else "bundle/") + name
-              missing = [name for name in files if member(name) not in source.namelist()]
+              names = set(source.namelist())
+              missing = [name for name in files if member(name) not in names]
+          # A legacy Linux desktop without its GTK runtime must be replaced
+          # together with its libraries, including the Alpine loader.
+          if target.startswith("linux-") and member("desktop-libs/libgdk-x11-2.0.so.0") not in names:
+              if member("WeKanDesktop") in names:
+                  subprocess.run(["zip", "-qd", os.environ["ZIP"], member("WeKanDesktop")], check=True)
+                  missing.append("WeKanDesktop")
           if missing:
               stage = Path("builder/supplement")
               stage.mkdir()
@@ -202,6 +209,10 @@ jobs:
               with zipfile.ZipFile(os.environ["ZIP"], "a", compression=zipfile.ZIP_DEFLATED) as archive:
                   for name in missing:
                       archive.write(stage / name, member(name))
+                  if "WeKanDesktop" in missing:
+                      for file in sorted((stage / "desktop-libs").rglob("*")):
+                          if file.is_file():
+                              archive.write(file, member(file.relative_to(stage).as_posix()))
           PYTHON
 
       - name: Build and start it (Linux, macOS, Windows)

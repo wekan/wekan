@@ -1,27 +1,79 @@
 #!/usr/bin/env bash
-# Run in the target Ubuntu userspace. Keep the desktop libraries private
-# to this executable so Node, FerretDB and the user's browser are unaffected.
+# Collect in the target userspace, never from a cross-build host.
 set -euo pipefail
 gui="$1/WeKanDesktop"
 libs="$1/desktop-libs"
+target=${2:-}
+test -x "$gui"
 mkdir -p "$libs"
 dependencies=$(ldd "$gui")
-if grep -F 'not found' <<< "$dependencies"; then exit 1; fi
-while read -r name arrow file rest; do
-  [[ $arrow == '=>' && $file == /* ]] || continue
-  # The host provides its loader and matching glibc.
-  case "$name" in
-    libc.so.*|libm.so.*|libdl.so.*|libpthread.so.*|librt.so.*|libresolv.so.*|libutil.so.*) continue ;;
-  esac
-  cp -L "$file" "$libs/$name"
-  package=$(dpkg-query -S "$(readlink -f "$file")" | head -1 | cut -d: -f1)
-  if [[ -f /usr/share/doc/$package/copyright ]]; then
-    cp -L "/usr/share/doc/$package/copyright" "$libs/$package.copyright"
-  fi
-done <<< "$dependencies"
-test -s "$libs/libgdk-x11-2.0.so.0"
-test -s "$libs/libgtk-x11-2.0.so.0"
-# RPATH also covers indirect dependencies. A Bun ZIP places the dashboard
-# above bundle/ while AppImage and single-file extraction keep it inside.
-patchelf --force-rpath --set-rpath '$ORIGIN/desktop-libs:$ORIGIN/bundle/desktop-libs' "$gui"
-ldd "$gui" | grep 'desktop-libs/libgdk-x11-2.0.so.0'
+if grep -Ei 'not found|cannot find' <<< "$dependencies"; then exit 1; fi
+
+# BSD ports live outside the base system. ldd on OpenBSD and NetBSD
+# prints a table instead of Linux's "soname => path" format.
+case "$target" in
+  *bsd-*)
+    while read -r file; do
+      cp -L "$file" "$libs/"
+    done < <(awk '{for(i=1;i<=NF;i++) if ($i ~ /^\/usr\/(local|pkg|X11R6)\/.*\.so/) print $i}' <<< "$dependencies")
+    compgen -G "$libs/libgdk-x11-2.0.so*" >/dev/null
+    compgen -G "$libs/libgtk-x11-2.0.so*" >/dev/null
+    ;;
+  *)
+    # Keep glibc and its loader paired. On ordinary Linux the system
+    # supplies both. On Alpine only the dashboard uses this private pair.
+    while read -r name arrow file rest; do
+      [[ $arrow == '=>' && $file == /* ]] || continue
+      case "$name" in
+        libc.so.*|libm.so.*|libdl.so.*|libpthread.so.*|librt.so.*|libresolv.so.*|libutil.so.*)
+          [[ $target == *-musl ]] || continue ;;
+      esac
+      cp -L "$file" "$libs/$name"
+      command -v dpkg-query >/dev/null || continue
+      package=$(dpkg-query -S "$(readlink -f "$file")" 2>/dev/null | sed -n '1s/:.*//p' || true)
+      if [[ -z "$package" ]]; then
+        package=$(dpkg-query -S "$file" 2>/dev/null | sed -n '1s/:.*//p' || true)
+      fi
+      if [[ -n $package && -f /usr/share/doc/$package/copyright ]]; then
+        cp -L "/usr/share/doc/$package/copyright" "$libs/$package.copyright"
+      fi
+    done <<< "$dependencies"
+    test -s "$libs/libgdk-x11-2.0.so.0"
+    test -s "$libs/libgtk-x11-2.0.so.0"
+    if [[ $target != *-musl ]]; then
+      patchelf --force-rpath --set-rpath '$ORIGIN/desktop-libs:$ORIGIN/bundle/desktop-libs' "$gui"
+      ldd "$gui" | grep 'desktop-libs/libgdk-x11-2.0.so.0'
+      exit 0
+    fi
+    cp -L "$(patchelf --print-interpreter "$gui")" "$libs/loader"
+    # FPC loads libpthread at runtime even when ldd omits it.
+    libc=$(awk '$1 == "libc.so.6" {print $3}' <<< "$dependencies")
+    cp -L "${libc%/*}"/{libpthread.so.0,libdl.so.2,librt.so.1} "$libs/"
+    # GTK and FPC use glibc's conversion modules for translated captions.
+    mkdir -p "$libs/locale" "$libs/gconv"
+    cp -R /usr/lib/locale/C.utf8 "$libs/locale/"
+    cp -L "$(dirname "$(readlink -f "$libc")")/gconv"/{gconv-modules,UTF-16.so,UTF-32.so,UNICODE.so} "$libs/gconv/"
+    "$libs/loader" --library-path "$libs" --list "$gui" >/dev/null
+    ;;
+esac
+
+mv "$gui" "$libs/dashboard"
+cat > "$gui" <<'LAUNCH'
+#!/bin/sh
+set -eu
+base=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if [ -d "$base/bundle/desktop-libs" ]; then
+  export WRITABLE_PATH="${WRITABLE_PATH:-$base/wekan-files}"
+  base="$base/bundle"
+fi
+libs="$base/desktop-libs"
+if [ -x "$libs/loader" ]; then
+  export WEKAN_DESKTOP_LOCALE="${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}}"
+  export LOCPATH="$libs/locale" GCONV_PATH="$libs/gconv" LC_ALL=C.UTF-8
+  exec "$libs/loader" --library-path "$libs" "$libs/dashboard" "$@"
+fi
+export WEKAN_BSD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
+export LD_LIBRARY_PATH="$libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$libs/dashboard" "$@"
+LAUNCH
+chmod 755 "$gui"

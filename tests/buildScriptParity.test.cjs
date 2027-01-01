@@ -277,7 +277,7 @@ test('every script in releases/ is reachable from BOTH menus', () => {
     'core/card-settings.cjs': 'exports the portable card settings catalog for tooling',
     'core/duplicates.cjs': 'developer source audit that writes JSON to stdout',
     'sandstorm-aot-assets.mjs': 'sandstorm-slim-spk.sh runs this on the unpacked AOT grain',
-    'desktop/desktop-libs.sh': 'packages the graphical runtime inside the AppImage',
+    'desktop/desktop-libs.sh': 'collects the native desktop runtime inside the target build',
     'desktop/build.sh': 'builds the release GUI in the target OS',
     'bun/stage.sh': 'stages the Bun database and desktop',
     'bun/start-bun.cjs': 'supervises the Bun server and local database',
@@ -1042,7 +1042,7 @@ test('desktop release dependencies are checked before compiling', () => {
 
 test('Windows desktop searches Lazarus before Free Vision for Menus', () => {
   const script = read('releases/desktop/build.sh');
-  const args = script.slice(script.indexOf('lcl="$LAZARUS_DIR/lcl"'));
+  const args = script.slice(script.indexOf('lcl="$LAZARUS_DIR/lcl"'), script.indexOf('# Gather dependencies'));
   for (const units of ['', '-FuC:/Program Files/FPC/units/x86_64-win64/*']) {
     const result = spawnSync('bash', ['-ec', `
       compiler=(echoArg)

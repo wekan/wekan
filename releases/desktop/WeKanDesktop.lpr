@@ -179,6 +179,9 @@ begin
   Constraints.MinWidth := 830;
   Constraints.MinHeight := 525;
   Root := ExtractFilePath(ExpandFileName(ParamStr(0)));
+  // The BSD and Alpine launchers keep their native entry point in desktop-libs.
+  if ExtractFileName(ExcludeTrailingPathDelimiter(Root))='desktop-libs' then
+    Root := ExpandFileName(Root+'..')+PathDelim;
   DataDir := GetEnvironmentVariable('WRITABLE_PATH');
   {$IFDEF DARWIN}
   if FileExists(Root + '../Resources/run-wekan.cjs') then begin
@@ -287,6 +290,10 @@ begin
   end;
   if (ParamStr(1)='--smoke-language') and (GetEnvironmentVariable('WRITABLE_PATH')<>'') then
     Poll.OnTimer := @SmokeLanguage;
+  if ParamStr(1)='--smoke-window' then begin
+    Poll.Interval := 1000;
+    Poll.OnTimer := @QuitDesktop;
+  end;
   if ParamStr(1)='--smoke-ui' then begin
     Pages.ActivePage := StoragePage;
     WriteLn('Dashboard ready');

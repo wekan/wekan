@@ -40,3 +40,35 @@ test('portable ZIP keeps one desktop and a working CLI, then restores the build 
       fs.rmSync(cwd, { force: true, recursive: true });
     }
   });
+
+test('BSD packaging collects ports libraries and launches from a relocated ZIP', {
+  skip: process.platform === 'win32',
+}, () => {
+  const tmp = path.resolve(__dirname, '../.tools/tmp');
+  fs.mkdirSync(tmp, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(tmp, 'bsd desktop '));
+  const script = path.resolve(__dirname, '../releases/desktop/desktop-libs.sh');
+  const bundle = path.join(dir, 'bundle');
+  const gui = path.join(bundle, 'WeKanDesktop');
+  try {
+    fs.mkdirSync(bundle);
+    fs.writeFileSync(gui, '#!/bin/sh\necho "$WRITABLE_PATH|$LD_LIBRARY_PATH|$1"\n', { mode: 0o755 });
+    const pack = deps => execFileSync('bash', ['-ec', `
+      ldd() { printf '%s\\n' "$DEPS"; }
+      cp() { touch "$3/$(basename "$2")"; }
+      source "$0"
+    `, script, bundle, 'freebsd-x64'], { env: { ...process.env, DEPS: deps }, stdio: 'pipe' });
+    assert.throws(() => pack('libgtk-x11-2.0.so.0 => not found'));
+    pack([
+      'libgtk-x11-2.0.so.0 => /usr/local/lib/libgtk-x11-2.0.so.0 (0x1234)',
+      '0000 0000 dlib 0 0 /usr/pkg/lib/libgdk-x11-2.0.so.0',
+      'libc.so.7 => /lib/libc.so.7 (0x2345)',
+    ].join('\n'));
+    const libs = path.join(bundle, 'desktop-libs');
+    assert.deepEqual(fs.readdirSync(libs).sort(), ['dashboard', 'libgdk-x11-2.0.so.0', 'libgtk-x11-2.0.so.0']);
+    const moved = path.join(dir, 'WeKanDesktop');
+    fs.renameSync(gui, moved);
+    const out = execFileSync(moved, ['--test'], { env: { PATH: process.env.PATH }, encoding: 'utf8' });
+    assert.equal(out.trim(), path.join(dir, 'wekan-files') + '|' + libs + '|--test');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

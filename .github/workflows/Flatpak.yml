@@ -33,10 +33,8 @@ name: Flatpak
 # runtimes exist for i686 and armhf as well. WeKan's ppc64le, s390x, riscv64,
 # loong64 and 32-bit bundles are served by the zip and the .deb.
 #
-# THE SANDBOX. WeKan is a server you reach in a browser, so it needs the network
-# and a place to keep its data, and nothing else - no X11, no audio, no access
-# to your files. --share=network and --persist=.wekan are the whole permission
-# list, and FerretDB keeps everything in SQLite inside that one directory.
+# The server uses the network and persists its data in .wekan. The GTK 2
+# dashboard uses the X11 socket and shared memory. No home folder access.
 #
 # THE REPOSITORY IS UNSIGNED. Signing needs a GPG key, which is a secret rather
 # than something a workflow can invent. The README written into the repository
@@ -194,7 +192,10 @@ jobs:
           fi
           unzip -q "$zip"
           bash releases/restore-bundle.sh "$zip"
-          rm -f bundle/WeKanDesktop
+          if [ -x bundle/WeKanDesktop ] && [ ! -s bundle/desktop-libs/libgdk-x11-2.0.so.0 ]; then
+            bash releases/apt-install.sh --no-install-recommends libgtk2.0-0t64 patchelf
+            bash releases/desktop/desktop-libs.sh bundle
+          fi
           for f in bundle/main.js bundle/node bundle/node-runtime/libatomic.so.1 bundle/ferretdb bundle/start-wekan.sh; do
             if [ ! -e "$f" ]; then
               echo "::error::$zip has no $f - it is not a runnable WeKan bundle."
@@ -242,6 +243,9 @@ jobs:
           BUNDLE=/app/lib/wekan/bundle
           : "${WRITABLE_PATH:=$HOME/.wekan}"
           export WRITABLE_PATH
+          if [ "$#" = 0 ] && [ -z "${WEKAN_NO_UI:-}" ] && [ -n "${DISPLAY:-}" ] && [ -x "$BUNDLE/WeKanDesktop" ]; then
+            exec "$BUNDLE/WeKanDesktop"
+          fi
           : "${PORT:=8080}"
           export PORT
           : "${ROOT_URL:=http://localhost:$PORT}"
@@ -264,7 +268,7 @@ jobs:
           Comment=Open Source kanban board with FerretDB and Node.js included
           Exec=wekan
           Icon=io.github.wekan.WeKan
-          Terminal=true
+          Terminal=false
           Categories=Office;ProjectManagement;
           Keywords=kanban;board;tasks;project;
           DESKTOP
@@ -290,10 +294,9 @@ jobs:
           </component>
           XML
 
-          # A server reached in a browser needs the network and its own data
-          # directory, and nothing else.
+          # The GTK 2 dashboard uses X11, including XWayland sessions.
           flatpak build-finish build-dir \
-            --share=network \
+            --socket=x11 --share=ipc --share=network \
             --persist=.wekan \
             --command=wekan
 

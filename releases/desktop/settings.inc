@@ -10,6 +10,17 @@ begin
   Result.CurrentDirectory := Root;
   for I := 1 to GetEnvironmentVariableCount do
     Result.Environment.Add(GetEnvironmentString(I));
+  {$IFDEF LINUX}
+  if FileExists(Root+'desktop-libs/loader') then begin
+    Result.Environment.Values['LC_ALL'] := '';
+    Result.Environment.Values['LOCPATH'] := '';
+    Result.Environment.Values['GCONV_PATH'] := '';
+  end;
+  {$ENDIF}
+  {$IFDEF BSD}
+  if FileExists(Root+'desktop-libs/dashboard') then
+    Result.Environment.Values['LD_LIBRARY_PATH'] := GetEnvironmentVariable('WEKAN_BSD_LIBRARY_PATH');
+  {$ENDIF}
   Result.Environment.Values['WRITABLE_PATH'] := DataDir;
   if not SingleFile then Result.Parameters.Add(Script);
   Result.Options := [poUsePipes, poStderrToOutPut, poNoConsole];

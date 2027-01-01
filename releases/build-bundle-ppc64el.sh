@@ -22,6 +22,7 @@ rm wekan-$1-ppc64le.zip
 bash "$SCRIPT_DIR/restore-bundle.sh" "wekan-$1-amd64.zip" || exit 1
 # An amd64 dashboard cannot run on the new target.
 rm -f bundle/WeKanDesktop
+rm -rf bundle/desktop-libs
 
 (cd bundle/programs/server && chmod u+w *.json && cd node_modules/fibers && node build.js)
 #cd ../../../..

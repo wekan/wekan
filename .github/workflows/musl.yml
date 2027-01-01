@@ -151,7 +151,15 @@ jobs:
             alpine:3.23 sh -ec '
               apk add --no-cache bash coreutils curl file python3 make g++ linux-headers binutils libstdc++ libgcc libatomic
               if [ ! -x musl-tools/bin/npm ]; then apk add --no-cache npm; fi
-              bash releases/musl/build-bundle.sh "$ARCH"'
+              bash releases/musl/build-bundle.sh "$ARCH"
+              if [ -x bundle/WeKanDesktop ]; then
+                apk add --no-cache xvfb font-dejavu
+                Xvfb :77 -screen 0 1024x768x24 >/dev/null 2>&1 &
+                sleep 1
+                DISPLAY=:77 LANG=fi_FI.UTF-8 timeout 30 bundle/WeKanDesktop --smoke-ui > /work/desktop-smoke.log
+                grep -F "Dashboard ready" /work/desktop-smoke.log
+                grep -F "Suomi" /work/desktop-smoke.log
+              fi'
 
       - name: Package
         if: steps.fetch.outputs.skip != 'true'

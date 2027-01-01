@@ -25,7 +25,8 @@ function SystemLanguage: string;
 var Preferred: CFArrayRef; Buffer: array[0..127] of Char;
 {$ENDIF}
 begin
-  Result := GetLanguageID.LanguageID;
+  Result := GetEnvironmentVariable('WEKAN_DESKTOP_LOCALE');
+  if Result='' then Result := GetLanguageID.LanguageID;
   {$IFDEF DARWIN}
   // AppleLocale can describe a different region from the display language.
   Preferred := CFLocaleCopyPreferredLanguages;

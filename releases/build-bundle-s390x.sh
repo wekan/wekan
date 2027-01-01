@@ -35,6 +35,7 @@ unzip wekan-${VERSION}-amd64.zip || exit 1
 bash "$SCRIPT_DIR/restore-bundle.sh" "wekan-${VERSION}-amd64.zip" || exit 1
 # An amd64 dashboard cannot run on the new target.
 rm -f bundle/WeKanDesktop
+rm -rf bundle/desktop-libs
 
 # Rebuild native Node.js modules for s390x (no fibers or bcrypt patching needed with Meteor 3)
 cd bundle/programs/server

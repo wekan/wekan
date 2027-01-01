@@ -41,6 +41,7 @@ IF ERRORLEVEL 1 EXIT /B 1
 IF EXIST wekan-%VERSION%-amd64\bundle MOVE wekan-%VERSION%-amd64\bundle bundle
 IF NOT EXIST bundle\main.js EXIT /B 1
 IF EXIST bundle\WeKanDesktop DEL bundle\WeKanDesktop
+IF EXIST bundle\desktop-libs RMDIR /S /Q bundle\desktop-libs
 
 ECHO 5) Rebuilding native Node.js modules for Windows
 CD bundle\programs\server

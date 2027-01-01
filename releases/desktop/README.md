@@ -2,7 +2,9 @@
 
 Open WeKan.app on macOS, or run WeKanDesktop from an unpacked ZIP.
 On Linux, open the AppImage in a graphical session with X11 or XWayland.
-The x86_64 and aarch64 images include the GTK 2 libraries for WeKanDesktop.
+AppImage and Flatpak open the dashboard by default. Flatpak uses X11 and
+shared memory for the dashboard and keeps data under its persistent
+`.wekan` directory.
 Set `WEKAN_NO_UI=1` to run the server without a window.
 On desktop systems the Bun single file opens the dashboard and starts the
 server automatically. Pass `--server` or set `WEKAN_NO_UI=1` for unattended
@@ -60,7 +62,10 @@ python3 tests/desktop-smoke.py bundle/WeKanDesktop
 The test opens real windows and uses test servers for ZIP, Mac app, Bun and
 Node single-file layouts. It checks settings, restart and shutdown.
 
-Linux and BSD use GTK2. The Linux GUI built on Ubuntu for musl packages
-needs glibc compatibility in addition to GTK2. Windows ARM64 runs the x64
+Linux and BSD desktop builds collect GTK 2 libraries on the target system.
+Keep `desktop-libs/` with the runtime. On Debian and Ubuntu the build
+requires `patchelf` and the GTK 2 development packages. Alpine packages
+use a private glibc loader for the desktop while the server uses musl.
+The host needs a graphical session and fonts. Windows ARM64 runs the x64
 GUI under emulation. Termux and targets without a suitable compiler are
 server-only. AppImage users can set WEKAN_NO_UI=1 to run headlessly.

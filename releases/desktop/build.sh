@@ -28,7 +28,7 @@ if [[ -n ${PLATFORM:-} && -n ${IMAGE:-} && "$widget" = gtk2 && ${WEKAN_DESKTOP_T
         echo "::warning::Free Pascal or the required GTK units are unavailable. Packaging the headless server."
         exit 0
       fi
-      apt-get install -y --no-install-recommends ca-certificates curl perl python3 binutils $units libgtk2.0-dev
+      apt-get install -y --no-install-recommends ca-certificates curl perl python3 binutils patchelf $units libgtk2.0-dev
       bash releases/desktop/build.sh /out "$1"
     ' -- "$target"
   exit
@@ -72,7 +72,7 @@ if [[ ${GITHUB_ACTIONS:-} = true ]]; then
       if [[ "$target" != win32 ]]; then compiler+=(-Twin64); fi ;;
     gtk2)
       if [[ "$(uname)" = Linux ]]; then
-        bash ../apt-install.sh --no-install-recommends fp-compiler fp-units-fcl fp-units-gtk2 fp-units-misc fp-units-gfx fp-units-db libgtk2.0-dev
+        bash ../apt-install.sh --no-install-recommends fp-compiler fp-units-fcl fp-units-gtk2 fp-units-misc fp-units-gfx fp-units-db libgtk2.0-dev patchelf
       fi ;;
   esac
 fi
@@ -135,3 +135,14 @@ if [[ "$widget" != win32 ]]; then nonWindowsUnits="-Fu$lcl/nonwin32"; fi
   -Fu"$lcl" ${nonWindowsUnits:+"$nonWindowsUnits"} -Fu"$lcl/forms" -Fu"$lcl/widgetset" \
   -Fu"$LAZARUS_DIR/packager/registration" -Fu"$LAZARUS_DIR/components/lazutils" \
   -Fu"$LAZARUS_DIR/components/freetype" ${windowsUnits:+"$windowsUnits"} WeKanDesktop.lpr
+
+# Gather dependencies before leaving the architecture-specific container/VM.
+if [[ $widget == gtk2 ]]; then
+  bash desktop-libs.sh "$out" "$target"
+elif [[ ${GITHUB_ACTIONS:-} = true ]]; then
+  # Launch on the target OS to catch missing DLLs and framework errors.
+  export WRITABLE_PATH="$work/desktop-test"
+  exe="$out/WeKanDesktop"
+  if [[ $widget == win32 ]]; then exe="$exe.exe"; fi
+  "$python" -c 'import subprocess,sys; subprocess.run([sys.argv[1], "--smoke-window"], timeout=45, check=True)' "$exe"
+fi

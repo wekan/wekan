@@ -151,6 +151,8 @@ export function archiveEntries({ bundle, target, version, ferretdb, nodeVersion,
   const desktop = path.join(bundle, `WeKanDesktop${exe}`);
   if (fs.existsSync(desktop)) manifest.desktop = {
     path: `bundle/WeKanDesktop${exe}`, sha256: sha256(desktop),
+    libraries: entries.filter(entry => entry.name.startsWith('bundle/desktop-libs/'))
+      .map(entry => ({ name: entry.name.slice('bundle/desktop-libs/'.length), sha256: sha256(entry.file) })),
   };
   const caddy = path.join(bundle, `caddy${exe}`);
   if (fs.existsSync(caddy)) manifest.caddy = {

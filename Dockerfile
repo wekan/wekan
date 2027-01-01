@@ -178,6 +178,7 @@ ln -s "/usr/local/bin/node" "/out/usr/local/bin/nodejs"
 # stays beside it. /build/ferretdb (used by the entrypoint) and the per-arch
 # MongoDB Database Tools stay, for backup/restore inside the container.
 rm -f bundle/WeKanDesktop
+rm -rf bundle/desktop-libs
 rm -f bundle/start-wekan.sh bundle/start-wekan.bat bundle/cpu-exec
 # Only the standalone launcher starts Caddy. Containers use an external
 # reverse proxy and have no reason to carry a second web server.

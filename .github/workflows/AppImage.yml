@@ -245,8 +245,14 @@ jobs:
           # Both 64-bit packers are native Ubuntu runners. The GTK dashboard
           # is built there even when the server itself uses musl.
           if [[ -x bundle/WeKanDesktop && ( $arch == aarch64 || $arch == x86_64 ) ]]; then
-            bash releases/apt-install.sh --no-install-recommends libgtk2.0-0t64 patchelf xvfb xauth
-            bash releases/desktop/desktop-libs.sh AppDir/usr/lib/wekan/bundle
+            packages=(xvfb xauth)
+            if [ ! -s bundle/desktop-libs/libgdk-x11-2.0.so.0 ]; then
+              packages+=(libgtk2.0-0t64 patchelf)
+            fi
+            bash releases/apt-install.sh --no-install-recommends "${packages[@]}"
+            if [ ! -s bundle/desktop-libs/libgdk-x11-2.0.so.0 ]; then
+              bash releases/desktop/desktop-libs.sh AppDir/usr/lib/wekan/bundle
+            fi
           fi
 
           # WeKan's own icon, from public/. 512x512 is what appimagetool wants
@@ -439,7 +445,8 @@ jobs:
           # Exercise the packed GUI as well as the headless HTTP server.
           # Older releases used for recovery can predate --smoke-ui.
           gui=AppDir/usr/lib/wekan/bundle/WeKanDesktop
-          if [ -d "${gui%/*}/desktop-libs" ] && grep -aFq -- '--smoke-ui' "$gui"; then
+          if [ -x "${gui%/*}/desktop-libs/dashboard" ]; then gui="${gui%/*}/desktop-libs/dashboard"; fi
+          if [[ $MATRIX_APPIMAGE_ARCH == x86_64 || $MATRIX_APPIMAGE_ARCH == aarch64 ]] && [ -x "$gui" ] && grep -aFq -- '--smoke-ui' "$gui"; then
             APPIMAGE_EXTRACT_AND_RUN=1 timeout 90 xvfb-run -a "$app" --smoke-ui 2>&1 | tee smoke-logs/desktop.log
             grep -F 'Dashboard ready' smoke-logs/desktop.log
           fi

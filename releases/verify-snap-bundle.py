@@ -32,6 +32,8 @@ def snap_members(archive):
         name = name[len('bundle/'):]
         if not name or name.startswith('/') or str(PurePosixPath(name)) != name:
             raise ValueError(f'Invalid bundle path: {name}')
+        if name.startswith('desktop-libs/'):
+            continue
         if name in ('start-wekan.sh', 'start-wekan.bat') or (
                 name.startswith('.') and name != '.node_version.txt'):
             continue
