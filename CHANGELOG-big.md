@@ -99,9 +99,22 @@ the full list of tested versions and FerretDB backends.
 
 # Upcoming WeKan ® release
 
-**In short:** Smaller downloads keep the map and chart features in the
+**In short:** Drag locations on a card to change the order of its route.
+Smaller downloads keep the map and chart features in the
 browser while leaving unused copies of their libraries out of the server.
 Bun single-file builds can also omit a second copy of Bun.
+
+This release adds the following new features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d854f54fb064d4c437e7bbb1feb14a129790a67d">Reorder route points on a card</a>. Thanks to xet7.</summary>
+
+Drag a location by its handle or focus the handle and press Up or Down.
+The card numbers the stops and shows coordinates for unnamed points
+without an address. The route and its exports follow the saved order.
+Read-only members can view the route without changing it.
+
+</details>
 
 This release adds the following improvements:
 

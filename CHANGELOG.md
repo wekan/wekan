@@ -7,6 +7,7 @@ make changes there.
 
 # Upcoming WeKan ® release
 
+Drag locations on a card to change the order of its route.
 Smaller downloads keep the map and chart features in the
 browser while leaving unused copies of their libraries out of the server.
 Bun single-file builds can also omit a second copy of Bun.
