@@ -147,6 +147,8 @@ jobs:
               sys.exit(f"{archive}: checksum mismatch")
           member_name = f"bundle/{bun}"
           with zipfile.ZipFile(archive) as source:
+              if archive.stem + "/" + member_name in source.namelist():
+                  member_name = archive.stem + "/" + member_name
               members = [member for member in source.infolist() if member.filename == member_name]
               if len(members) != 1 or members[0].file_size == 0:
                   sys.exit(f"{archive}: expected one nonempty {member_name}")
@@ -156,14 +158,15 @@ jobs:
               with source.open(members[0]) as runtime, executable.open("wb") as target:
                   shutil.copyfileobj(runtime, target)
               executable.chmod(0o755)
+              Path("runtime-member.txt").write_text(member_name, encoding="utf-8")
           print(f"{archive}: verified")
           PYTHON
           # Only edit the runner's verified copy. Copy the other ZIP entries
           # compressed, preserving modes and avoiding another deflate pass.
           if command -v zip >/dev/null; then
-            zip -qd "$zip" "bundle/$bun"
+            zip -qd "$zip" "$(cat runtime-member.txt)"
           elif command -v 7z >/dev/null; then
-            7z d "$zip" "bundle/$bun"
+            7z d "$zip" "$(cat runtime-member.txt)"
           else
             echo "::warning::No ZIP editor available, retaining the original payload"
           fi
@@ -186,14 +189,19 @@ jobs:
           suffix = ".exe" if target.startswith("windows-") else ""
           files = ["start-bun.cjs", "ferretdb" + suffix, "WeKanDesktop" + suffix]
           with zipfile.ZipFile(os.environ["ZIP"]) as source:
-              missing = [name for name in files if "bundle/" + name not in source.namelist()]
+              prefix = Path(os.environ["ZIP"]).stem + "/"
+              if prefix + "bundle/index.mjs" not in source.namelist():
+                  prefix = ""
+              def member(name):
+                  return prefix + ("" if prefix and name.startswith("WeKanDesktop") else "bundle/") + name
+              missing = [name for name in files if member(name) not in source.namelist()]
           if missing:
               stage = Path("builder/supplement")
               stage.mkdir()
               subprocess.run(["bash", "releases/bun/stage.sh", target, stage.as_posix()], check=True)
               with zipfile.ZipFile(os.environ["ZIP"], "a", compression=zipfile.ZIP_DEFLATED) as archive:
                   for name in missing:
-                      archive.write(stage / name, "bundle/" + name)
+                      archive.write(stage / name, member(name))
           PYTHON
 
       - name: Build and start it (Linux, macOS, Windows)

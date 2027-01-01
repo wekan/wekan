@@ -798,7 +798,7 @@ jobs:
         run: |
           cd .build
           python3 "$GITHUB_WORKSPACE/releases/check-telemetry.py" --bundle bundle
-          zip -r wekan-${VERSION}-amd64.zip bundle
+          python3 "$GITHUB_WORKSPACE/releases/zip_layout.py" "wekan-${VERSION}-amd64.zip"
           # A checksum beside the bundle, so a download can be checked.
           sha256sum "wekan-${VERSION}-amd64.zip" > "wekan-${VERSION}-amd64.zip.sha256sum"
           cat "wekan-${VERSION}-amd64.zip.sha256sum"
@@ -861,7 +861,7 @@ jobs:
           # of the pipe buffer.
           unzip -l "$zip" > zip-listing.txt
           for want in bundle/main.js bundle/node; do
-            if ! grep -q " $want$" zip-listing.txt; then
+            if ! grep -q "/$want$" zip-listing.txt; then
               echo "::error::$zip has no $want, so it cannot start WeKan. The embed step above did not put it into the bundle."
               exit 1
             fi
@@ -1010,6 +1010,7 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/.tools/tmp"
           export TMPDIR="$GITHUB_WORKSPACE/.tools/tmp"
           unzip wekan-${VERSION}-amd64.zip
+          bash releases/restore-bundle.sh wekan-${VERSION}-amd64.zip
           # Fix: bcrypt 5.0.1 (Meteor accounts-password) ships node-addon-api@3
           # which fails to compile on Node.js 26. Replace with bcrypt 6.0.0.
           BCRYPT_DIR="$(pwd)/bundle/programs/server/npm/node_modules/meteor/accounts-password/node_modules/bcrypt"
@@ -1096,7 +1097,7 @@ jobs:
         if: steps.preflight.outputs.skip != 'true'
         run: |
           python3 "$GITHUB_WORKSPACE/releases/check-telemetry.py" --bundle bundle
-          zip -r wekan-${VERSION}-arm64.zip bundle
+          python3 "$GITHUB_WORKSPACE/releases/zip_layout.py" "wekan-${VERSION}-arm64.zip"
           # A checksum beside the bundle, so a download can be checked.
           sha256sum "wekan-${VERSION}-arm64.zip" > "wekan-${VERSION}-arm64.zip.sha256sum"
           cat "wekan-${VERSION}-arm64.zip.sha256sum"
@@ -1131,7 +1132,7 @@ jobs:
           # of the pipe buffer.
           unzip -l "$zip" > zip-listing.txt
           for want in bundle/main.js bundle/node; do
-            if ! grep -q " $want$" zip-listing.txt; then
+            if ! grep -q "/$want$" zip-listing.txt; then
               echo "::error::$zip has no $want, so it cannot start WeKan. The embed step above did not put it into the bundle."
               exit 1
             fi
@@ -1622,6 +1623,7 @@ jobs:
         run: |
           SRC="$PWD/src"
           7z x wekan-${VERSION}-amd64.zip
+          bash "$SRC/releases/restore-bundle.sh" wekan-${VERSION}-amd64.zip
           # Drop the Linux node + FerretDB binaries + MongoDB Database Tools + POSIX
           # launcher inherited from the amd64 base bundle; the Windows node.exe,
           # ferretdb.exe, *.exe tools and start-wekan.bat are added in later steps.
@@ -1802,7 +1804,7 @@ jobs:
         run: |
           python src/releases/check-telemetry.py --bundle bundle
           if errorlevel 1 exit /b 1
-          7z a wekan-%VERSION%-win64.zip bundle
+          python src/releases/zip_layout.py wekan-%VERSION%-win64.zip
 
       - name: Verify the win64 zip
         id: verify
@@ -2014,6 +2016,7 @@ jobs:
         run: |
           SRC="$PWD/src"
           7z x wekan-${VERSION}-amd64.zip
+          bash "$SRC/releases/restore-bundle.sh" wekan-${VERSION}-amd64.zip
           # Drop the Linux node + FerretDB binaries + MongoDB Database Tools + POSIX
           # launcher inherited from the amd64 base bundle; the Windows node.exe,
           # ferretdb.exe, *.exe tools and start-wekan.bat are added in later steps.
@@ -2198,7 +2201,7 @@ jobs:
         run: |
           python src/releases/check-telemetry.py --bundle bundle
           if errorlevel 1 exit /b 1
-          7z a wekan-%VERSION%-win-arm64.zip bundle
+          python src/releases/zip_layout.py wekan-%VERSION%-win-arm64.zip
 
       - name: Verify the win-arm64 zip
         id: verify
@@ -2400,6 +2403,7 @@ jobs:
         run: |
           SRC="$PWD/src"
           7z x wekan-${VERSION}-amd64.zip
+          bash "$SRC/releases/restore-bundle.sh" wekan-${VERSION}-amd64.zip
           # Drop the Linux node + FerretDB + MongoDB Database Tools + POSIX launcher
           # inherited from the amd64 base bundle; the Windows node.exe, ferretdb.exe,
           # *.exe tools and start-wekan.bat are added in later steps.
@@ -2598,7 +2602,7 @@ jobs:
         run: |
           python src/releases/check-telemetry.py --bundle bundle
           if errorlevel 1 exit /b 1
-          7z a wekan-%VERSION%-win32.zip bundle
+          python src/releases/zip_layout.py wekan-%VERSION%-win32.zip
 
       - name: Verify the win32 zip
         id: verify
@@ -2746,6 +2750,7 @@ jobs:
         if: steps.preflight.outputs.skip != 'true'
         run: |
           unzip -q wekan-${VERSION}-amd64.zip
+          bash releases/restore-bundle.sh wekan-${VERSION}-amd64.zip
           # Replace the Linux node + FerretDB binaries + MongoDB Database Tools
           # inherited from the amd64 base bundle with the macOS builds (added in a
           # later step). The POSIX launcher start-wekan.sh works on macOS, so keep it.
@@ -2863,7 +2868,7 @@ jobs:
         if: steps.preflight.outputs.skip != 'true'
         run: |
           python3 "$GITHUB_WORKSPACE/releases/check-telemetry.py" --bundle bundle
-          zip -r wekan-${VERSION}-mac-arm64.zip bundle
+          python3 "$GITHUB_WORKSPACE/releases/zip_layout.py" "wekan-${VERSION}-mac-arm64.zip"
           # A checksum beside the bundle, so a download can be checked. macOS has
           # no `sha256sum` (that is a GNU coreutils name); `shasum -a 256` is the
           # BSD/macOS spelling and writes the same "<hash>  <file>" format.
@@ -2890,7 +2895,7 @@ jobs:
           # of the pipe buffer.
           unzip -l "$zip" > zip-listing.txt
           for want in bundle/main.js bundle/node; do
-            if ! grep -q " $want$" zip-listing.txt; then
+            if ! grep -q "/$want$" zip-listing.txt; then
               echo "::error::$zip has no $want, so it cannot start WeKan. The embed step above did not put it into the bundle."
               exit 1
             fi
@@ -3054,6 +3059,7 @@ jobs:
         if: steps.preflight.outputs.skip != 'true'
         run: |
           unzip -q wekan-${VERSION}-amd64.zip
+          bash releases/restore-bundle.sh wekan-${VERSION}-amd64.zip
           # Replace the Linux node + FerretDB + MongoDB Database Tools inherited from
           # the amd64 base bundle with the macOS builds (added below). The POSIX
           # launcher start-wekan.sh works on macOS, so keep it.
@@ -3165,7 +3171,7 @@ jobs:
         if: steps.preflight.outputs.skip != 'true'
         run: |
           python3 "$GITHUB_WORKSPACE/releases/check-telemetry.py" --bundle bundle
-          zip -r wekan-${VERSION}-mac-x64.zip bundle
+          python3 "$GITHUB_WORKSPACE/releases/zip_layout.py" "wekan-${VERSION}-mac-x64.zip"
           shasum -a 256 "wekan-${VERSION}-mac-x64.zip" > "wekan-${VERSION}-mac-x64.zip.sha256sum"
           cat "wekan-${VERSION}-mac-x64.zip.sha256sum"
           zip="wekan-${VERSION}-mac-x64.zip"
@@ -3180,7 +3186,7 @@ jobs:
           fi
           unzip -l "$zip" > zip-listing.txt
           for want in bundle/main.js bundle/node; do
-            if ! grep -q " $want$" zip-listing.txt; then
+            if ! grep -q "/$want$" zip-listing.txt; then
               echo "::error::$zip has no $want, so it cannot start WeKan. The embed step above did not put it into the bundle."
               exit 1
             fi
@@ -3440,7 +3446,9 @@ jobs:
       # EMPTY /bundle and the rebuild dies with
       # "ENOENT ... /bundle/programs/server/package.json".
       - name: Unpack the amd64 bundle
-        run: unzip -q "wekan-${VERSION}-amd64.zip"
+        run: |
+          unzip -q "wekan-${VERSION}-amd64.zip"
+          bash releases/restore-bundle.sh "wekan-${VERSION}-amd64.zip"
 
       # Everything this bundle needs from another project's releases, checked
       # BEFORE any of it is used: a base image for this CPU, a Node.js build for
@@ -3613,7 +3621,7 @@ jobs:
           MATRIX_ARCH: ${{ matrix.arch }}
         run: |
           python3 "$GITHUB_WORKSPACE/releases/check-telemetry.py" --bundle bundle
-          zip -r "wekan-${VERSION}-${MATRIX_ARCH}.zip" bundle
+          python3 "$GITHUB_WORKSPACE/releases/zip_layout.py" "wekan-${VERSION}-${MATRIX_ARCH}.zip"
           # A zip that EXISTS is not a zip that WORKS, and the log should say which of the
           # two this is. The size answers "was the bundle directory empty when it was
           # zipped"; the entries answer "can this bundle start at all" - bundle/main.js is
@@ -3635,7 +3643,7 @@ jobs:
           # of the pipe buffer.
           unzip -l "$zip" > zip-listing.txt
           for want in bundle/main.js bundle/node; do
-            if ! grep -q " $want$" zip-listing.txt; then
+            if ! grep -q "/$want$" zip-listing.txt; then
               echo "::error::$zip has no $want, so it cannot start WeKan. The embed step above did not put it into the bundle."
               exit 1
             fi
@@ -4282,8 +4290,8 @@ jobs:
           tmp="$(mktemp -d)"
           # Extract only the compiled app program (not the whole multi-hundred-MB
           # bundle); the inlined app package.json lives in app/app.js.
-          unzip -o -q bundle.zip 'bundle/programs/server/app/app.js' -d "$tmp" || true
-          appjs="$tmp/bundle/programs/server/app/app.js"
+          appjs="$tmp/app.js"
+          unzip -p bundle.zip '*bundle/programs/server/app/app.js' > "$appjs" || true
           found=""
           if [ -f "$appjs" ]; then
             match="$(grep -aoE '"name":"wekan","version":"v?[0-9][^"]*"' "$appjs" | head -1 || true)"

@@ -246,6 +246,16 @@ async function main() {
       'and iterate it rather than guessing at a pattern');
   });
 
+  check('the desktop and runtime have different extraction depths in portable ZIPs', () => {
+    const prefix = 'wekan-14.28-win64/';
+    const members = payload.realFileMembers(['WeKanDesktop.exe', 'bundle/node.exe', 'scripts/start-wekan.bat'].map(n => prefix + n));
+    assert.deepEqual(members, [prefix + 'WeKanDesktop.exe', prefix + 'bundle/node.exe']);
+    const header = payload.manifestHeader(members);
+    assert.ok(header.includes('WEKAN_ARCHIVE_PREFIX L"' + prefix + 'bundle/"'));
+    assert.ok(header.includes('WEKAN_STRIP_COUNT 2'));
+    assert.ok(header.includes('WEKAN_DESKTOP_INDEX 0'));
+  });
+
   check('Windows tar paths produce real-file manifest entries', () => {
     const names = payload.archiveMemberNames(
       'bundle\\node.exe\r\nbundle\\programs\\server\\native\\addon.node\r\n');

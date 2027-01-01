@@ -16,7 +16,7 @@ DOWNLOAD_DIR="${DOWNLOAD_DIR:-$WEKAN_DOWNLOADS}"
 
 git pull
 cd .build
-zip -r wekan-$1-arm64.zip bundle
+python3 ../releases/zip_layout.py "wekan-$1-arm64.zip" || exit 1
 mkdir -p "$DOWNLOAD_DIR"
 mv -f "wekan-$1-arm64.zip" "$DOWNLOAD_DIR/"
 cd ..

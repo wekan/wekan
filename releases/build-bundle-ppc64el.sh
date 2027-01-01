@@ -18,7 +18,10 @@ sudo npm -g uninstall node-pre-gyp
 sudo npm -g install @mapbox/node-pre-gyp
 rm -rf bundle
 rm wekan-$1-ppc64le.zip
-7z x wekan-$1-amd64.zip
+7z x wekan-$1-amd64.zip || exit 1
+bash "$SCRIPT_DIR/restore-bundle.sh" "wekan-$1-amd64.zip" || exit 1
+# An amd64 dashboard cannot run on the new target.
+rm -f bundle/WeKanDesktop
 
 (cd bundle/programs/server && chmod u+w *.json && cd node_modules/fibers && node build.js)
 #cd ../../../..
@@ -35,7 +38,7 @@ cd ..
 
 (cd bundle/programs/server/npm/node_modules/meteor/accounts-password && npm remove bcrypt && npm install bcrypt)
 
-7z a wekan-$1-ppc64le.zip bundle
+python3 "$SCRIPT_DIR/zip_layout.py" "wekan-$1-ppc64le.zip" || exit 1
 
 sudo snap start juju-db
 

@@ -283,3 +283,13 @@ test('the AppImage stages AppStream metadata matching its desktop entry', () => 
   assert.ok(workflow.includes('cp ' + file + ' AppDir/usr/share/metainfo/'));
   assert.ok(workflow.includes('AppDir/usr/share/applications/' + appId + '.desktop AppDir/' + appId + '.desktop'));
 });
+
+test('the 64-bit dashboard gets private GTK libraries and a graphical smoke test', () => {
+  const script = fs.readFileSync('releases/desktop/desktop-libs.sh', 'utf8');
+  assert.match(script, /libgdk-x11-2\.0\.so\.0/);
+  assert.match(script, /libgtk-x11-2\.0\.so\.0/);
+  assert.ok(script.includes("--force-rpath --set-rpath '$ORIGIN/desktop-libs:$ORIGIN/bundle/desktop-libs'"));
+  assert.ok(workflow.includes('bash releases/desktop/desktop-libs.sh AppDir/usr/lib/wekan/bundle'));
+  assert.ok(workflow.includes('xvfb-run -a "$app" --smoke-ui'));
+  assert.ok(workflow.includes('exec "$BUNDLE/WeKanDesktop"'));
+});

@@ -66,6 +66,7 @@ REM Store attachments and avatars on the filesystem (default), next to the DB.
 if not exist "%FILES%\attachments" mkdir "%FILES%\attachments"
 if not exist "%FILES%\avatars"     mkdir "%FILES%\avatars"
 if not exist "%FERRETDB_SQLITE_DIR%" mkdir "%FERRETDB_SQLITE_DIR%"
+if not defined FERRETDB_STATE_DIR set "FERRETDB_STATE_DIR=%FERRETDB_SQLITE_DIR%"
 
 REM FerretDB's SQLite URL needs forward slashes.
 set "FERRETDB_SQLITE_URL=file:%FERRETDB_SQLITE_DIR:\=/%/"

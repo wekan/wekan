@@ -25,3 +25,13 @@ case "$target" in
   freebsd-*|android-*) ;;
   *) if [[ ! -s $bundle/WeKanDesktop$ext ]]; then bash releases/desktop/build.sh "$bundle" "$target"; fi ;;
 esac
+
+# Native Linux uses glibc. A musl target must never load Ubuntu's GTK stack.
+case "$target" in
+  linux-x64|linux-arm64)
+    # AOT inherits the desktop and its libraries from the verified Bun ZIP.
+    if [[ -x "$bundle/WeKanDesktop" && ! -s "$bundle/desktop-libs/libgdk-x11-2.0.so.0" ]]; then
+      bash releases/apt-install.sh --no-install-recommends patchelf libgtk2.0-0t64
+      bash releases/desktop/desktop-libs.sh "$bundle"
+    fi ;;
+esac

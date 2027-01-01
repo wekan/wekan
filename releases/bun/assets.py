@@ -16,6 +16,9 @@ import zipfile
 from pathlib import PurePosixPath
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT.parent))
+from zip_layout import DESKTOP, add_front, member_name
+
 TARGETS = json.loads((ROOT / 'targets.json').read_text(encoding='utf-8'))
 
 
@@ -181,7 +184,15 @@ def extract_aot_bundle(archive_path, bundle_path):
                 if '\\' in item.filename:
                     raise ValueError('Bun release archive contains a non-portable path')
                 path = PurePosixPath(item.filename)
-                if path.is_absolute() or '..' in path.parts or not path.parts or path.parts[0] != 'bundle':
+                if '..' in path.parts or path.is_absolute():
+                    raise ValueError('Bun release archive contains a path outside bundle/')
+                if path.parts and path.parts[0] == Path(archive_path).stem:
+                    path = PurePosixPath(*path.parts[1:])
+                    if not path.parts or path.parts[0] in ('README.txt', 'scripts', 'wekan-files'):
+                        continue
+                    if str(path) in DESKTOP:
+                        path = PurePosixPath('bundle') / path
+                if not path.parts or path.parts[0] != 'bundle':
                     raise ValueError('Bun release archive contains a path outside bundle/')
                 relative = Path(*path.parts[1:])
                 destination = bundle / relative
@@ -294,12 +305,13 @@ def package(tag, target):
         staged_zip = Path(work) / name
         staged_sum = staged_zip.with_suffix('.zip.sha256sum')
         with zipfile.ZipFile(staged_zip, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
-            archive.writestr('bundle/wekan-asset.txt', name)
+            prefix = add_front(archive, bundle, name)
+            archive.writestr(prefix + 'bundle/wekan-asset.txt', name)
             # Dereference dependency links, including directories, as the tar bundles did.
             # ZipFile.write records Unix executable permissions for Bun and launchers.
             for directory, directories, files in os.walk(bundle, followlinks=True):
                 directories.sort()
-                archive.write(directory)
+                archive.write(directory, member_name(prefix, Path(directory).relative_to(bundle)))
                 for filename in sorted(files):
                     file = Path(directory) / filename
                     # A macOS tar extracted on Linux may contain AppleDouble
@@ -308,14 +320,14 @@ def package(tag, target):
                         with file.open('rb') as candidate:
                             if candidate.read(4) == bytes.fromhex('00051607'):
                                 continue
-                    if file in (smoke_marker, bundle / 'wekan-asset.txt'):
+                    if file in (smoke_marker, bundle / 'wekan-asset.txt', bundle / 'state.json'):
                         continue
                     # An updated npm package may drop a CLI while leaving its
                     # old .bin symlink behind. Preserve links to existing files.
                     if (file.parent.name == '.bin' and file.parent.parent.name == 'node_modules'
                             and file.is_symlink() and not file.exists()):
                         continue
-                    archive.write(file)
+                    archive.write(file, member_name(prefix, file.relative_to(bundle)))
         digest = sha256_file(staged_zip)
         # Keep LF on Windows so sha256sum -c can check the same filename.
         with staged_sum.open('w', encoding='utf-8', newline='\n') as sums:
@@ -343,7 +355,8 @@ def package_aot(tag, target, bundle_path, output_path):
         staged_sum = Path(work) / (name + '.sha256sum')
         root = bundle.resolve()
         with zipfile.ZipFile(staged_zip, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
-            archive.writestr('bundle/wekan-asset.txt', name)
+            prefix = add_front(archive, bundle, name)
+            archive.writestr(prefix + 'bundle/wekan-asset.txt', name)
             for directory, directories, files in os.walk(bundle, followlinks=True):
                 directories.sort()
                 relative_directory = Path(directory).relative_to(bundle)
@@ -354,12 +367,12 @@ def package_aot(tag, target, bundle_path, output_path):
                         resolved.relative_to(root)
                     except ValueError as error:
                         raise ValueError(f'Bun AOT bundle contains a path outside its root: {path}') from error
-                archive.write(directory, (Path('bundle') / relative_directory).as_posix())
+                archive.write(directory, member_name(prefix, relative_directory))
                 for filename in sorted(files):
                     file = Path(directory) / filename
-                    if file.is_file() and file not in (smoke_marker, bundle / 'wekan-asset.txt'):
+                    if file.is_file() and file not in (smoke_marker, bundle / 'wekan-asset.txt', bundle / 'state.json'):
                         relative_file = file.relative_to(bundle)
-                        archive.write(file, (Path('bundle') / relative_file).as_posix())
+                        archive.write(file, member_name(prefix, relative_file))
         digest = sha256_file(staged_zip)
         with staged_sum.open('w', encoding='utf-8', newline='\n') as sums:
             sums.write(f'{digest}  {name}\n')

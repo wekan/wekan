@@ -277,6 +277,7 @@ test('every script in releases/ is reachable from BOTH menus', () => {
     'core/card-settings.cjs': 'exports the portable card settings catalog for tooling',
     'core/duplicates.cjs': 'developer source audit that writes JSON to stdout',
     'sandstorm-aot-assets.mjs': 'sandstorm-slim-spk.sh runs this on the unpacked AOT grain',
+    'desktop/desktop-libs.sh': 'packages the graphical runtime inside the AppImage',
     'desktop/build.sh': 'builds the release GUI in the target OS',
     'bun/stage.sh': 'stages the Bun database and desktop',
     'bun/start-bun.cjs': 'supervises the Bun server and local database',
@@ -494,6 +495,7 @@ test('every script in releases/ is reachable from BOTH menus', () => {
   SKIP['snap-listing.mjs'] = 'called by snap-listing-update.sh: prints a snap\'s store page text with the release\'s In short first';
   SKIP['release-missing-scan.sh'] = 'run by release-all-missing.yml scan job, with the GitHub token of the run';
   SKIP['check-docker-release-assets.sh'] = 'Docker CI preflight with the workflow token and GITHUB_OUTPUT';
+  SKIP['restore-bundle.sh'] = 'restore the internal layout of an unpacked ZIP in release workflows';
   SKIP['read-bundled-node-version.sh'] = 'called by the Android, musl, and single-file workflows with their staged Node binary';
   SKIP['list-release-assets.sh'] = 'sourced by Docker and release recovery workflows to list a release, not a standalone command';
 

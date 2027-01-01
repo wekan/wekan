@@ -37,6 +37,10 @@ curl -L --insecure -o wekan-%VERSION%-amd64.zip ^
 
 ECHO 4) Extracting bundle
 CALL 7z x wekan-%VERSION%-amd64.zip
+IF ERRORLEVEL 1 EXIT /B 1
+IF EXIST wekan-%VERSION%-amd64\bundle MOVE wekan-%VERSION%-amd64\bundle bundle
+IF NOT EXIST bundle\main.js EXIT /B 1
+IF EXIST bundle\WeKanDesktop DEL bundle\WeKanDesktop
 
 ECHO 5) Rebuilding native Node.js modules for Windows
 CD bundle\programs\server
@@ -44,7 +48,8 @@ CALL npm rebuild
 CD ..\..\..
 
 ECHO 6) Creating Windows bundle zip
-CALL 7z a wekan-%VERSION%-win64.zip bundle
+python "%~dp0zip_layout.py" wekan-%VERSION%-win64.zip
+IF ERRORLEVEL 1 EXIT /B 1
 
 ECHO Done: %WORK%\wekan-%VERSION%-win64.zip
 GOTO :eof

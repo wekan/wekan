@@ -42,6 +42,7 @@ export function bundlePrefix(entries) {
   if (tops.size !== 1) throw new Error(`the bundle ZIP must hold one directory, found: ${[...tops].slice(0, 5).join(', ')}`);
   const [top] = tops;
   const names = new Set(entries.map(e => e.name));
+  if (/^wekan-[0-9.]+-bun-[a-z0-9-]+$/.test(top) && names.has(`${top}/bundle/index.mjs`)) return top + '/bundle';
   if (!names.has(`${top}/index.mjs`)) throw new Error(`${top}/index.mjs is missing: not a WeKan Bun bundle`);
   return top;
 }

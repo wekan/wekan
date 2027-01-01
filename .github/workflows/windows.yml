@@ -155,7 +155,7 @@ jobs:
           }
           foreach ($file in @('main.js', 'node.exe', 'ferretdb.exe', 'start-wekan.bat',
                               'wekan-vfs.cjs')) {
-            if ($names -notcontains "bundle/$file") {
+            if ($names -notcontains "bundle/$file" -and $names -notcontains "$([IO.Path]::GetFileNameWithoutExtension($zip))/bundle/$file") {
               throw "$zip has no bundle/$file; it is not a self-contained WeKan bundle. (wekan-vfs.cjs is the in-process archive mount; a bundle built before it existed cannot be wrapped as a single EXE.)"
             }
           }

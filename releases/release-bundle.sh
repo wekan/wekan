@@ -18,7 +18,7 @@ cd "$REPO_DIR"
 ./releases/rebuild-release.sh
 #./releases/delete-phantomjs.sh
 cd "$REPO_DIR/.build"
-zip -r wekan-$1-amd64.zip bundle
+python3 ../releases/zip_layout.py "wekan-$1-amd64.zip" || exit 1
 
 mkdir -p "$DOWNLOAD_DIR"
 mv -f "wekan-$1-amd64.zip" "$DOWNLOAD_DIR/"

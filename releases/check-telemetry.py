@@ -119,15 +119,17 @@ def scan_archive(path, required_members=()):
     # Stream members without extraction, including the Windows virtual bundle.
     signatures = COMMON + MONGOSH + CLOUD + FERRET
     overlap = max(map(len, signatures))
+    path = Path(path)
     with zipfile.ZipFile(path) as archive:
-        names = archive.namelist()
+        prefix = path.stem + '/' if path.stem + '/bundle/main.js' in archive.namelist() else ''
+        names = [name.removeprefix(prefix) for name in archive.namelist()]
         if 'bundle/main.js' not in names or not any(n.startswith('bundle/programs/server/') for n in names):
             raise ValueError('Not a complete WeKan bundle archive: ' + str(path))
         if any(posixpath.normpath(name.replace('\\', '/')).lstrip('/') == 'bundle/state.json'
                for name in names):
             raise ValueError('FerretDB instance state must not be shipped in the release archive: ' + str(path))
         for name in required_members:
-            entries = [member for member in archive.infolist() if member.filename == name]
+            entries = [member for member in archive.infolist() if member.filename == prefix + name]
             if len(entries) != 1 or entries[0].file_size == 0:
                 raise ValueError(f'{path} must contain exactly one non-empty {name}')
         for member in archive.infolist():

@@ -161,6 +161,7 @@ jobs:
           done
           if command -v sha256sum >/dev/null; then sha256sum -c "$zip.sha256sum"; else shasum -a 256 -c "$zip.sha256sum"; fi
           unzip -q "$zip"
+          bash releases/restore-bundle.sh "$zip"
           rm -f "$zip"
           node_bin=bundle/node
           [ -f "$node_bin" ] || node_bin=bundle/node.exe

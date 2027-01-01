@@ -34,7 +34,10 @@ wget --no-check-certificate \
   https://github.com/wekan/wekan/releases/download/v${VERSION}/wekan-${VERSION}-amd64.zip
 
 # Extract bundle
-unzip wekan-${VERSION}-amd64.zip
+unzip wekan-${VERSION}-amd64.zip || exit 1
+bash "$SCRIPT_DIR/restore-bundle.sh" "wekan-${VERSION}-amd64.zip" || exit 1
+# An amd64 dashboard cannot run on the new target.
+rm -f bundle/WeKanDesktop
 
 # Rebuild native Node.js modules for armhf (no fibers needed with Meteor 3)
 cd bundle/programs/server
@@ -50,7 +53,7 @@ find . -name '*.swp' -delete 2>/dev/null || true
 cd ..
 
 # Create armhf bundle
-zip -r wekan-${VERSION}-armhf.zip bundle
+python3 "$SCRIPT_DIR/zip_layout.py" "wekan-${VERSION}-armhf.zip" || exit 1
 
 echo "Done: wekan-${VERSION}-armhf.zip"
 echo "Note: MongoDB Community has no prebuilt armhf binaries."

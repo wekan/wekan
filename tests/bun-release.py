@@ -115,6 +115,9 @@ class BunReleaseTests(unittest.TestCase):
                 bundle.mkdir()
                 with self.assertRaisesRegex(ValueError, 'without successful startup'):
                     assets.package_aot('v12.34', 'linux-x64', bundle, 'dist')
+                (bundle / 'state.json').write_text('build state')
+                (bundle / 'desktop-libs').mkdir()
+                (bundle / 'desktop-libs/libgdk-x11-2.0.so.0').write_text('gtk')
                 executable = bundle / 'bunaot'
                 executable.write_bytes(b'native executable')
                 executable.chmod(0o755)
@@ -129,12 +132,14 @@ class BunReleaseTests(unittest.TestCase):
                 archive = Path('dist') / name
                 with zipfile.ZipFile(archive) as zipped:
                     self.assertIsNone(zipped.testzip())
-                    self.assertEqual(zipped.read('bundle/bunaot'), b'native executable')
-                    self.assertEqual(zipped.read('bundle/programs/server/program.json'), b'{}')
-                    self.assertEqual(zipped.getinfo('bundle/bunaot').external_attr >> 16 & 0o777, 0o755)
-                    self.assertNotIn('bundle/.bunaot-smoke-ok', zipped.namelist())
-                    self.assertEqual(zipped.namelist().count('bundle/wekan-asset.txt'), 1)
-                    self.assertEqual(zipped.read('bundle/wekan-asset.txt').decode(), name)
+                    self.assertNotIn(archive.stem + '/bundle/state.json', zipped.namelist())
+                    self.assertIn(archive.stem + '/bundle/desktop-libs/libgdk-x11-2.0.so.0', zipped.namelist())
+                    self.assertEqual(zipped.read(archive.stem + '/bundle/bunaot'), b'native executable')
+                    self.assertEqual(zipped.read(archive.stem + '/bundle/programs/server/program.json'), b'{}')
+                    self.assertEqual(zipped.getinfo(archive.stem + '/bundle/bunaot').external_attr >> 16 & 0o777, 0o755)
+                    self.assertNotIn(archive.stem + '/bundle/.bunaot-smoke-ok', zipped.namelist())
+                    self.assertEqual(zipped.namelist().count(archive.stem + '/bundle/wekan-asset.txt'), 1)
+                    self.assertEqual(zipped.read(archive.stem + '/bundle/wekan-asset.txt').decode(), name)
                 self.assertFalse((bundle / '.bunaot-smoke-ok').exists())
                 self.assertEqual(
                     Path(str(archive) + '.sha256sum').read_text(),
@@ -161,8 +166,8 @@ class BunReleaseTests(unittest.TestCase):
             assets.package_aot('v12.34', 'macos-arm64', bundle, output)
             archive = output / assets.aot_asset_name('v12.34', 'macos-arm64')
             with zipfile.ZipFile(archive) as zipped:
-                self.assertIn('bundle/bunaot', zipped.namelist())
-                self.assertIn('bundle/programs/server/program.json', zipped.namelist())
+                self.assertIn(archive.stem + '/bundle/bunaot', zipped.namelist())
+                self.assertIn(archive.stem + '/bundle/programs/server/program.json', zipped.namelist())
                 self.assertFalse(any(name.startswith('/') or str(bundle) in name
                                      for name in zipped.namelist()))
 
@@ -304,6 +309,9 @@ class BunReleaseTests(unittest.TestCase):
                 launcher = Path('bundle/start-wekan.sh')
                 launcher.write_text('#!/bin/sh\nexit 0\n')
                 launcher.chmod(0o755)
+                Path('bundle/index.mjs').touch()
+                Path('bundle/WeKanDesktop').write_text('dashboard')
+                Path('bundle/WeKanDesktop').chmod(0o755)
                 Path('bundle/empty').mkdir()
                 Path('bundle/dependency').mkdir()
                 Path('bundle/dependency/index.js').write_text('module.exports = 42;')
@@ -319,17 +327,22 @@ class BunReleaseTests(unittest.TestCase):
                 self.assertEqual(name, 'wekan-12.34-bun-linux-x64.zip')
                 with zipfile.ZipFile(archive) as zipped:
                     self.assertIsNone(zipped.testzip())
-                    self.assertEqual(zipped.getinfo('bundle/start-wekan.sh').external_attr >> 16 & 0o777, 0o755)
-                    self.assertEqual(zipped.read('bundle/linked-launcher'), launcher.read_bytes())
-                    self.assertEqual(zipped.read('bundle/linked-dependency/index.js'), b'module.exports = 42;')
-                    self.assertIn('bundle/empty/', zipped.namelist())
-                    self.assertEqual(zipped.read('bundle/node_modules/.bin/launcher'), launcher.read_bytes())
-                    self.assertNotIn('bundle/node_modules/.bin/uuid', zipped.namelist())
-                    self.assertNotIn('bundle/.bun-smoke-ok', zipped.namelist())
-                    self.assertEqual(zipped.namelist().count('bundle/wekan-asset.txt'), 1)
-                    self.assertEqual(zipped.read('bundle/wekan-asset.txt').decode(), name)
-                    self.assertNotIn('bundle/._start-wekan.sh', zipped.namelist())
-                    self.assertEqual(zipped.read('bundle/._config'), b'keep')
+                    self.assertEqual(zipped.getinfo(archive.stem + '/bundle/start-wekan.sh').external_attr >> 16 & 0o777, 0o755)
+                    self.assertEqual(zipped.read(archive.stem + '/bundle/linked-launcher'), launcher.read_bytes())
+                    self.assertEqual(zipped.read(archive.stem + '/bundle/linked-dependency/index.js'), b'module.exports = 42;')
+                    self.assertIn(archive.stem + '/bundle/empty/', zipped.namelist())
+                    self.assertEqual(zipped.read(archive.stem + '/bundle/node_modules/.bin/launcher'), launcher.read_bytes())
+                    self.assertNotIn(archive.stem + '/bundle/node_modules/.bin/uuid', zipped.namelist())
+                    self.assertNotIn(archive.stem + '/bundle/.bun-smoke-ok', zipped.namelist())
+                    self.assertEqual(zipped.namelist().count(archive.stem + '/bundle/wekan-asset.txt'), 1)
+                    self.assertEqual(zipped.read(archive.stem + '/bundle/wekan-asset.txt').decode(), name)
+                    self.assertNotIn(archive.stem + '/bundle/._start-wekan.sh', zipped.namelist())
+                    self.assertEqual(zipped.read(archive.stem + '/bundle/._config'), b'keep')
+                    self.assertIn(archive.stem + '/WeKanDesktop', zipped.namelist())
+                    self.assertNotIn(archive.stem + '/bundle/WeKanDesktop', zipped.namelist())
+                assets.extract_aot_bundle(archive, Path('restored'))
+                self.assertTrue(os.access('restored/WeKanDesktop', os.X_OK))
+                self.assertFalse(Path('restored/scripts').exists())
                 self.assertEqual(Path(str(archive) + '.sha256sum').read_text(),
                                  hashlib.sha256(archive.read_bytes()).hexdigest() + '  ' + name + '\n')
             finally:

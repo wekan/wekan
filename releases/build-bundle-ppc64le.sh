@@ -31,7 +31,10 @@ wget --no-check-certificate \
   https://github.com/wekan/wekan/releases/download/v${VERSION}/wekan-${VERSION}-amd64.zip
 
 # Extract bundle
-unzip wekan-${VERSION}-amd64.zip
+unzip wekan-${VERSION}-amd64.zip || exit 1
+bash "$SCRIPT_DIR/restore-bundle.sh" "wekan-${VERSION}-amd64.zip" || exit 1
+# An amd64 dashboard cannot run on the new target.
+rm -f bundle/WeKanDesktop
 
 # Rebuild native Node.js modules for ppc64le (no fibers needed with Meteor 3)
 cd bundle/programs/server
@@ -47,6 +50,6 @@ find . -name '*.swp' -delete 2>/dev/null || true
 cd ..
 
 # Create ppc64le bundle
-zip -r wekan-${VERSION}-ppc64le.zip bundle
+python3 "$SCRIPT_DIR/zip_layout.py" "wekan-${VERSION}-ppc64le.zip" || exit 1
 
 echo "Done: wekan-${VERSION}-ppc64le.zip"

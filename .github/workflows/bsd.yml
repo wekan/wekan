@@ -143,6 +143,7 @@ jobs:
           fi
           sha256sum -c "$asset.sha256sum"
           unzip -q "$asset"
+          bash releases/restore-bundle.sh "$asset"
           mkdir -p bsd-tools/bin
           if ! [[ "$NODE_SHA256" =~ ^[[:xdigit:]]{64}$ ]]; then
             echo "::error::$TARGET: the resolved Node.js binary has no valid SHA-256 checksum."
@@ -255,13 +256,13 @@ jobs:
           version="${TAG#v}"
           zip="wekan-${version}-${TARGET}.zip"
           python3 releases/check-telemetry.py --bundle bundle
-          zip -qr "$zip" bundle
+          python3 releases/zip_layout.py "$zip"
           unzip -l "$zip" > zip-listing.txt
           for want in bundle/main.js bundle/node bundle/ferretdb bundle/start-wekan.sh; do
-            grep -q " $want$" zip-listing.txt || { echo "::error::$zip has no $want."; exit 1; }
+            grep -q "/$want$" zip-listing.txt || { echo "::error::$zip has no $want."; exit 1; }
           done
           if [ "${MATRIX_OS}" = freebsd ]; then
-            grep -q " bundle/rc.d/wekan$" zip-listing.txt || { echo "::error::$zip has no bundle/rc.d/wekan (#2662)."; exit 1; }
+            grep -q "/bundle/rc.d/wekan$" zip-listing.txt || { echo "::error::$zip has no bundle/rc.d/wekan (#2662)."; exit 1; }
           fi
           sha256sum "$zip" > "$zip.sha256sum"
           cat "$zip.sha256sum"

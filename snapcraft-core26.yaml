@@ -292,6 +292,7 @@ parts:
             #wget https://github.com/wekan/wekan/releases/download/v9.85/wekan-9.85-amd64.zip
             wget "https://github.com/wekan/wekan/releases/download/v9.85/${WEKAN_ZIP}"
             unzip "${WEKAN_ZIP}"
+            if [ -d "${WEKAN_ZIP%.zip}/bundle" ]; then mv "${WEKAN_ZIP%.zip}/bundle" bundle; fi
             python3 ../releases/check-telemetry.py --bundle bundle
             rm "${WEKAN_ZIP}"
             # Copy to Snap. Use the bundle's OWN arch-correct Node.js: the

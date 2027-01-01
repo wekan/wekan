@@ -34,7 +34,10 @@ async function main(args) {
   const aot = args[0] === '--aot';
   if (aot) args.shift();
   if (['--settings', '--desktop'].includes(args[0])) {
-    const gui = spawn(path.join(__dirname, 'WeKanDesktop' + suffix), [], { stdio: 'inherit' });
+    const desktop = 'WeKanDesktop' + suffix;
+    const directory = !fs.existsSync(path.join(__dirname, desktop)) &&
+      fs.existsSync(path.join(__dirname, '..', 'scripts')) ? path.dirname(__dirname) : __dirname;
+    const gui = spawn(path.join(directory, desktop), [], { stdio: 'inherit' });
     gui.on('error', error => { console.error(error.message); process.exitCode = 1; });
     gui.on('exit', code => { process.exitCode = code ?? 1; });
     return;
@@ -67,6 +70,8 @@ async function main(args) {
         env.WRITABLE_PATH : path.join(env.WRITABLE_PATH, 'files');
       const db = path.resolve(env.FERRETDB_SQLITE_DIR || path.join(files, 'db'));
       env.WEKAN_LOCAL_SQLITE_DIR = db;
+      // The application directory can be read-only or shared by several instances.
+      env.FERRETDB_STATE_DIR ||= db;
       fs.mkdirSync(db, { recursive: true, mode: 0o700 });
       const port = await socket(0);
       if (stopped) return;

@@ -153,7 +153,7 @@ touch bundle/.ferretdb-default
 zip="wekan-${VERSION}-${ARCH}.zip"
 rm -f "$zip"
 python3 "$(dirname "${BASH_SOURCE[0]}")/check-telemetry.py" --bundle bundle || exit 1
-zip -r "$zip" bundle
+python3 releases/zip_layout.py "$zip"
 
 # A zip that EXISTS is not a zip that WORKS, and the log should say which of the
 # two this is. The size answers "was the bundle directory empty when it was
@@ -174,7 +174,7 @@ fi
 # verify twice; these have only been lucky about the size of the pipe buffer.
 unzip -l "$zip" > zip-listing.txt
 for want in bundle/main.js bundle/node; do
-  if ! grep -q " $want$" zip-listing.txt; then
+  if ! grep -q "/$want$" zip-listing.txt; then
     echo "::error::$zip has no $want, so it cannot start WeKan. The embed step above did not put it into the bundle."
     exit 1
   fi

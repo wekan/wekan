@@ -199,6 +199,7 @@ jobs:
             exit 1
           fi
           unzip -q "$zip"
+          bash releases/restore-bundle.sh "$zip"
           # A zip that exists is not a bundle that runs; these are the two files
           # the AppImage is built around.
           # A musl bundle's node-runtime holds GCC's C++ runtime, which its
@@ -241,6 +242,12 @@ jobs:
           mkdir -p AppDir/usr/lib/wekan AppDir/usr/share/applications \
                    AppDir/usr/share/icons/hicolor/512x512/apps AppDir/usr/share/metainfo
           cp -a bundle AppDir/usr/lib/wekan/bundle
+          # Both 64-bit packers are native Ubuntu runners. The GTK dashboard
+          # is built there even when the server itself uses musl.
+          if [[ -x bundle/WeKanDesktop && ( $arch == aarch64 || $arch == x86_64 ) ]]; then
+            bash releases/apt-install.sh --no-install-recommends libgtk2.0-0t64 patchelf xvfb xauth
+            bash releases/desktop/desktop-libs.sh AppDir/usr/lib/wekan/bundle
+          fi
 
           # WeKan's own icon, from public/. 512x512 is what appimagetool wants
           # for the thumbnail a desktop shows.
@@ -324,6 +331,9 @@ jobs:
 
           if [ "$#" = 0 ] && [ -z "${WEKAN_NO_UI:-}" ] && [ -n "${DISPLAY:-}" ] && [ -x "$BUNDLE/WeKanDesktop" ]; then
             exec "$BUNDLE/WeKanDesktop"
+          fi
+          if [ "${1:-}" = --smoke-ui ] && [ -x "$BUNDLE/WeKanDesktop" ]; then
+            exec "$BUNDLE/WeKanDesktop" --smoke-ui
           fi
           : "${PORT:=8080}"
           export PORT
@@ -426,6 +436,13 @@ jobs:
           # is caught here rather than by whoever downloads it.
           export WRITABLE_PATH="$PWD/smoke-data" PORT=8080
           mkdir -p smoke-logs
+          # Exercise the packed GUI as well as the headless HTTP server.
+          # Older releases used for recovery can predate --smoke-ui.
+          gui=AppDir/usr/lib/wekan/bundle/WeKanDesktop
+          if [ -d "${gui%/*}/desktop-libs" ] && grep -aFq -- '--smoke-ui' "$gui"; then
+            APPIMAGE_EXTRACT_AND_RUN=1 timeout 90 xvfb-run -a "$app" --smoke-ui 2>&1 | tee smoke-logs/desktop.log
+            grep -F 'Dashboard ready' smoke-logs/desktop.log
+          fi
 
           # A musl AppImage runs its musl Node.js, which an Ubuntu runner cannot,
           # so it is started where it is meant to run: inside Alpine.

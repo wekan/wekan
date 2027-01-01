@@ -6,8 +6,8 @@ directory together: the executable still reads Meteor's manifest and static
 runtime assets from beside it.
 
 FerretDB with SQLite starts automatically unless you set `MONGO_URL`.
-Set `ROOT_URL` for a public installation. Run `start-wekan-bunaot.sh` or
-`start-wekan-bunaot.cmd`. `PORT` defaults to 3000. The regular `start-wekan.sh`
+Set `ROOT_URL` for a public installation. Open WeKanDesktop or run `scripts/start-wekan-bunaot.sh` or
+`scripts/start-wekan-bunaot.cmd`. `PORT` defaults to 3000. The regular `start-wekan.sh`
 and `start-wekan.cmd` launchers remain available to compare against Bun's JIT
 runtime.
 

@@ -16,13 +16,16 @@ while true; do sleep .2; done
 
 
 def check(binary, root, mode):
-    data = root / ('wekan-files' if mode in ('sea', 'bun') else 'data')
+    data = root / ('wekan-files' if mode in ('sea', 'bun', 'portable') else 'data')
     gui = resources = bundle = root
     if mode == 'mac':
         gui = root / 'Contents/MacOS'
         resources = root / 'Contents/Resources'
         bundle = resources / 'bundle'
-    gui.mkdir(parents=True)
+    if mode == 'portable':
+        resources = bundle = root / 'bundle'
+        (root / 'scripts').mkdir(parents=True)
+    gui.mkdir(parents=True, exist_ok=True)
     bundle.mkdir(parents=True, exist_ok=True)
     exe = gui / 'WeKanDesktop'
     shutil.copy2(binary, exe)
@@ -50,7 +53,10 @@ def check(binary, root, mode):
         result = subprocess.run([exe, '--smoke-ui'], env={**env, **overrides},
                                 capture_output=True, text=True, timeout=12, check=True)
         return result.stdout.splitlines()
+    if mode == 'portable':
+        env.pop('WRITABLE_PATH')
     paths = storage()
+    env['WRITABLE_PATH'] = str(data)
     for item in [data, data / 'settings.json', files / 'db/wekan.sqlite', files / 'attachments', files / 'avatars']:
         assert str(item) in paths, (paths, item)
     if mode == 'sea':
@@ -82,5 +88,5 @@ if __name__ == '__main__':
     scratch = Path('.tools/tmp').resolve()
     scratch.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=scratch) as work:
-        for layout in ('zip', 'mac', 'bun', 'sea'):
+        for layout in ('zip', 'portable', 'mac', 'bun', 'sea'):
             check(sys.argv[1], Path(work) / layout, layout)

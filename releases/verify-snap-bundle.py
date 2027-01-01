@@ -17,10 +17,16 @@ BINARIES = {
 def snap_members(archive):
     """Apply the bundle layout in snapcraft.yaml's override-build step."""
     files = {}
+    prefix = Path(archive.filename).stem + '/' if getattr(archive, 'filename', None) else ''
+    if prefix + 'bundle/main.js' not in archive.namelist():
+        prefix = ''
     for entry in archive.infolist():
         if entry.is_dir():
             continue
-        name = entry.filename
+        name = entry.filename.removeprefix(prefix)
+        if prefix and entry.filename.startswith(prefix) and (name in ('README.txt', 'WeKanDesktop') or
+                (name.startswith('scripts/') and '..' not in PurePosixPath(name).parts)):
+            continue
         if not name.startswith('bundle/') or '..' in PurePosixPath(name).parts:
             raise ValueError(f'Unexpected ZIP member: {name}')
         name = name[len('bundle/'):]

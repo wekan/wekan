@@ -186,6 +186,11 @@ begin
     if DataDir = '' then DataDir := GetUserDir + 'Library/Application Support/WeKan';
   end;
   {$ENDIF}
+  // Portable ZIPs keep the dashboard and writable files beside bundle/.
+  if DirectoryExists(Root+'scripts') and DirectoryExists(Root+'bundle') then begin
+    if DataDir='' then DataDir := Root+'wekan-files';
+    Root := Root+'bundle'+PathDelim;
+  end;
   if DataDir = '' then DataDir := Root + 'data';
   DataDir := ExpandFileName(DataDir);
   InitLanguage;

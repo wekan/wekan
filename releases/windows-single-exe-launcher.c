@@ -184,11 +184,13 @@ static int unpack_real_files(const wchar_t *system_dir, const wchar_t *zip_path,
   while (i < WEKAN_REAL_FILE_COUNT) {
     int status;
     size_t used;
+    int strip = (int)i == WEKAN_DESKTOP_INDEX ? 1 : WEKAN_STRIP_COUNT;
     _snwprintf_s(command, command_len, _TRUNCATE,
-                 L"\"\"%ls\\tar.exe\" -x -f \"%ls\" -C \"%ls\" --strip-components=1",
-                 system_dir, zip_path, app_dir);
+                 L"\"\"%ls\\tar.exe\" -x -f \"%ls\" -C \"%ls\" --strip-components=%d",
+                 system_dir, zip_path, app_dir, strip);
     used = wcslen(command);
     while (i < WEKAN_REAL_FILE_COUNT &&
+           ((int)i == WEKAN_DESKTOP_INDEX ? 1 : WEKAN_STRIP_COUNT) == strip &&
            used + wcslen(WEKAN_REAL_FILES[i]) + 8 < budget) {
       wcscat_s(command, command_len, L" \"");
       wcscat_s(command, command_len, WEKAN_REAL_FILES[i]);
@@ -207,8 +209,8 @@ static int real_files_present(const wchar_t *app_dir) {
   wchar_t file[PATHBUF];
   size_t i;
   for (i = 0; i < WEKAN_REAL_FILE_COUNT; i++) {
-    // The generated member names include the bundle/ archive prefix.
-    const wchar_t *relative = WEKAN_REAL_FILES[i] + wcslen(L"bundle/");
+    const wchar_t *relative = (int)i == WEKAN_DESKTOP_INDEX ?
+        L"WeKanDesktop.exe" : WEKAN_REAL_FILES[i] + wcslen(WEKAN_ARCHIVE_PREFIX);
     DWORD attrs;
     if (_snwprintf_s(file, PATHBUF, _TRUNCATE, L"%ls\\%ls", app_dir, relative) < 0) {
       return 0;
@@ -372,7 +374,8 @@ int wmain(void) {
      * tar.exe (bsdtar) has shipped with Windows since 10 1803 and reads ZIP
      * archives. Every Windows that can run this bundle's Node.js 26 is newer
      * than that, so a missing tar.exe is a broken Windows, not an old one.
-     * --strip-components=1 drops the archive's leading "bundle/" so the
+     * --strip-components=1 drops the legacy bundle/ or desktop prefix.
+     * Runtime files in a wrapped ZIP drop both directories so the
      * unpacked paths are no longer than the plain ZIP's. Only the members in
      * WEKAN_REAL_FILES are named: everything else is left in the archive for
      * wekan-vfs.cjs to serve. They are named literally rather than by pattern,
@@ -418,7 +421,8 @@ int wmain(void) {
    * and the directory the archive is mounted at. A bundle started any other
    * way sees none of these and loads the file as a no-op.
    */
-  if (!SetEnvironmentVariableW(L"WEKAN_VFS_ARCHIVE", exe_path) ||
+  if (!SetEnvironmentVariableW(L"WEKAN_VFS_STRIP", WEKAN_ARCHIVE_PREFIX) ||
+      !SetEnvironmentVariableW(L"WEKAN_VFS_ARCHIVE", exe_path) ||
       !SetEnvironmentVariableW(L"WEKAN_VFS_ROOT", app_dir)) {
     return complain(L"cannot point WeKan at its packed bundle", GetLastError());
   }

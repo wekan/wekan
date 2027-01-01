@@ -178,12 +178,13 @@ if (process.platform !== 'win32') {
     assert.match(missing.stderr, /ferretdb/);
     fs.writeFileSync(path.join(tmp, 'ferretdb'), `#!/usr/bin/env node
       const args = process.argv.slice(2);
+      if (process.env.FERRETDB_STATE_DIR !== process.env.WEKAN_LOCAL_SQLITE_DIR) process.exit(2);
       if (!args.includes('--handler=sqlite') || !args.some(x => x.startsWith('--sqlite-url=file:'))) process.exit(1);
       const addr = args.find(x => x.startsWith('--listen-addr=')).split(':');
       require('node:net').createServer().listen(Number(addr[1]), '127.0.0.1');
     `, { mode: 0o755 });
     for (const flavor of ['', '-bunaot']) {
-      const local = run('', flavor);
+      const local = run('', flavor, { FERRETDB_STATE_DIR: '' });
       assert.equal(local.status, 0, local.stderr);
       assert.match(local.stdout, /server mongodb:\/\/127\.0\.0\.1:\d+\/wekan http:\/\/localhost:3100 polling/);
       if (flavor) assert.match(local.stdout, /aot/);

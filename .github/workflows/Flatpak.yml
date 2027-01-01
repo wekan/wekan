@@ -193,6 +193,7 @@ jobs:
             exit 1
           fi
           unzip -q "$zip"
+          bash releases/restore-bundle.sh "$zip"
           rm -f bundle/WeKanDesktop
           for f in bundle/main.js bundle/node bundle/node-runtime/libatomic.so.1 bundle/ferretdb bundle/start-wekan.sh; do
             if [ ! -e "$f" ]; then

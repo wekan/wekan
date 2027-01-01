@@ -391,7 +391,9 @@ async function main() {
   const [, , action, component] = process.argv;
   if (action === '--settings' || action === '--desktop') {
     const executable = process.platform === 'win32' ? 'WeKanDesktop.exe' : 'WeKanDesktop';
-    const desktop = bundleDirectory() === __dirname ? path.join(__dirname, executable) :
+    const local = path.join(__dirname, executable);
+    const desktop = bundleDirectory() === __dirname ?
+      (fs.existsSync(local) || !fs.existsSync(path.join(__dirname, '..', 'scripts')) ? local : path.join(__dirname, '..', executable)) :
       path.join(__dirname, '..', 'MacOS', 'WeKan');
     const child = spawn(desktop, [], { stdio: 'inherit' });
     child.on('error', error => { console.error(error.message); process.exitCode = 1; });

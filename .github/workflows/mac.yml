@@ -125,6 +125,7 @@ jobs:
           shasum -a 256 -c "$zip.sha256sum"
           mkdir payload
           ditto -x -k "$zip" payload
+          bash releases/restore-bundle.sh "$zip" payload
           for file in main.js node ferretdb start-wekan.sh; do
             [ -f "payload/bundle/$file" ] || {
               echo "::error::$zip lacks bundle/$file; cannot make a self-contained Mac app."

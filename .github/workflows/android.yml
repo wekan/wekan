@@ -116,6 +116,7 @@ jobs:
           fi
           sha256sum -c "$zip.sha256sum"
           unzip -q "$zip"
+          bash releases/restore-bundle.sh "$zip"
           if [ -f bundle/launcher-release.json ]; then
             FERRET_TAG="$(python3 -c 'import json; print(json.load(open("bundle/launcher-release.json")).get("ferretVersion", ""))')"
             export FERRET_TAG
@@ -191,7 +192,7 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" .
           out="wekan-${VERSION}-${TARGET}.zip"
           echo "$out" > bundle/wekan-asset.txt
-          zip -qry "$out" bundle
+          python3 releases/zip_layout.py "$out" --links
           sha256sum "$out" > "$out.sha256sum"
           ls -la "$out" "$out.sha256sum"
 

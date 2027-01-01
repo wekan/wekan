@@ -9,15 +9,23 @@ missing archives/checksums. It does not create releases or move tags.
 Assets are `wekan-<version>-bun-<os>-<cpu>[-musl].zip`, with a matching
 `.sha256sum`. Each contains the ESM server and browser assets, its own Bun
 executable, native npm dependencies, launchers, and build provenance. FerretDB
-stores SQLite data under `data/files/db` by default. Set `WRITABLE_PATH` to
+stores SQLite data under `wekan-files/db` by default. Set `WRITABLE_PATH` to
 choose a different data directory. An explicit `MONGO_URL` skips FerretDB.
 Desktop targets include WeKanDesktop for settings, logs and process control.
+
+For Ubuntu, Debian and other glibc systems use `linux-arm64` on aarch64
+and `linux-x64` on x86_64. Choose `-musl` for Alpine Linux. This applies
+to ZIPs, AOT builds and single files. For example, on Ubuntu ARM64 choose
+`wekan-<version>-bun-linux-arm64-single-file`. If Linux reports
+`cannot execute: required file not found` for an existing executable, use
+`file ./wekan-…` to see which loader it needs. Changing the execute bit
+cannot install a missing loader.
 
 On musl Linux without `/etc/alpine-release`, export `LIBC=musl` before
 starting the ZIP or single file. Otherwise the password modules can
 select a glibc addon that the musl runtime cannot load.
 
-After extracting, optionally set `ROOT_URL` and `PORT` (3000 by default). Run `bundle/start-wekan.sh` or `bundle/start-wekan.cmd` on
+After extracting, optionally set `ROOT_URL` and `PORT` (3000 by default). Open WeKanDesktop where available. For command-line use, run `scripts/start-wekan.sh` or `scripts/start-wekan.cmd` on
 Windows. Android bundles run inside Termux, with its standard libraries and
 prefix; install `libc++` and `libvips` in Termux before starting the bundle.
 Sharp is compiled against Termux libvips because it has no Android prebuilt addon. FreeBSD bundles likewise need `pkg install vips`: Sharp is compiled against it there, because its only FreeBSD prebuilt (WebAssembly, with Worker threads) hangs under Bun on FreeBSD. Keep the whole

@@ -135,6 +135,14 @@ async function stage(directory, data, component, fetcher = fetch) {
         execFileSync('tar', ['-xf', archive, '-C', staged, ...(component === 'caddy' ? [target] : [])]);
       }
     }
+    if (component === 'wekan') {
+      const wrapped = path.join(staged, path.basename(archive, '.zip'));
+      if (fs.existsSync(path.join(wrapped, 'bundle'))) {
+        fs.renameSync(path.join(wrapped, 'bundle'), path.join(staged, 'bundle'));
+        const gui = windows ? 'WeKanDesktop.exe' : 'WeKanDesktop';
+        if (fs.existsSync(path.join(wrapped, gui))) fs.renameSync(path.join(wrapped, gui), path.join(staged, 'bundle', gui));
+      }
+    }
     const candidate = component === 'wekan' ?
       path.join(staged, 'bundle', windows ? 'start-wekan.bat' : 'start-wekan.sh') :
       path.join(staged, component + (windows ? '.exe' : ''));

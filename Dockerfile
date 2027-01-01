@@ -127,6 +127,7 @@ wget --tries=20 --waitretry=20 --retry-on-http-error=404,403,500,502,503 "${WEKA
 # The file the image is built from is the file the release published.
 sha256sum -c "${WEKAN_ZIP}.sha256sum"
 unzip -q "${WEKAN_ZIP}"
+if [ -d "${WEKAN_ZIP%.zip}/bundle" ]; then mv "${WEKAN_ZIP%.zip}/bundle" bundle; fi
 rm "${WEKAN_ZIP}" "${WEKAN_ZIP}.sha256sum"
 python3 /tmp/check-telemetry.py --bundle ./bundle
 

@@ -278,6 +278,7 @@ while true; do
       fi
     fi
     echo "Starting bundled FerretDB v1 ($FERRETDB_HANDLER) on $FERRETDB_LISTEN_ADDR ..."
+    export FERRETDB_STATE_DIR="${FERRETDB_STATE_DIR:-$FERRETDB_SQLITE_DIR}"
     ${CPU_EXEC:+"$CPU_EXEC"} "$FERRETDB_BIN" \
       --handler="$FERRETDB_HANDLER" \
       --sqlite-url="file:$FERRETDB_SQLITE_DIR/" \

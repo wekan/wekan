@@ -111,8 +111,10 @@ case "$1" in
     [ "$#" = 2 ]
     asset="$2"
     ditto -x -k "$asset" "$private/unpacked"
-    sign_tree "$private/unpacked/bundle"
-    (cd "$private/unpacked" && zip -qr "$private/signed.zip" bundle)
+    folder="$(basename "$asset" .zip)"
+    if [ ! -d "$private/unpacked/$folder/bundle" ]; then folder=bundle; fi
+    sign_tree "$private/unpacked/$folder"
+    (cd "$private/unpacked" && zip -qr "$private/signed.zip" "$folder")
     mv "$private/signed.zip" "$asset"
     submission="$asset"
     ;;

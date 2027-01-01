@@ -439,6 +439,7 @@ jobs:
             echo "::warning::v${VERSION} publishes no ${zip}.sha256sum, so the bundle every other architecture is cut from could not be verified."
           fi
           unzip -q "$zip"
+          bash releases/restore-bundle.sh "$zip"
           [ -d bundle ] || { echo "::error::$zip did not contain a bundle/ directory."; exit 1; }
           rm -f "$zip" "${zip}.sha256sum"
 
@@ -455,7 +456,7 @@ jobs:
         run: |
           bash releases/repack-bundle-for-arch.sh
           if [ -x bundle/WeKanDesktop ]; then
-            unzip -tq "wekan-${VERSION}-${ARCH}.zip" bundle/WeKanDesktop
+            unzip -tq "wekan-${VERSION}-${ARCH}.zip" "wekan-${VERSION}-${ARCH}/WeKanDesktop"
           fi
 
       # Attached by THIS job, the moment the repack (which builds and checks

@@ -1,6 +1,9 @@
 # WeKan Desktop
 
 Open WeKan.app on macOS, or run WeKanDesktop from an unpacked ZIP.
+On Linux, open the AppImage in a graphical session with X11 or XWayland.
+The x86_64 and aarch64 images include the GTK 2 libraries for WeKanDesktop.
+Set `WEKAN_NO_UI=1` to run the server without a window.
 On desktop systems the Bun single file opens the dashboard and starts the
 server automatically. Pass `--server` or set `WEKAN_NO_UI=1` for unattended
 operation. Use `--desktop` to open the dashboard without starting the server.
@@ -20,7 +23,11 @@ service must be managed separately. Node bundles also offer HTTPS, database
 selection, service installation and component updates. The Node launcher
 retains `--web-settings` for installations without a graphical desktop.
 
-ZIPs use the bundle's data directory. The Mac app uses
+Each ZIP extracts to a folder named after the download. Open WeKanDesktop
+there or use the command in `scripts/` for a headless server. Both use the
+adjacent `wekan-files/` directory. When upgrading an earlier ZIP, keep a
+backup and set `WRITABLE_PATH` to the old absolute `bundle/data` path to
+reuse it. Keep the old directory until you have verified your data. The Mac app uses
 `~/Library/Application Support/WeKan`. Set `WRITABLE_PATH` to override it.
 Bun starts its own FerretDB with SQLite unless you supply `MONGO_URL`.
 Open **Storage** to copy file paths or open the containing folders. If a folder

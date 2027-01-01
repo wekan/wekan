@@ -125,7 +125,16 @@ export function extractZip(buf, root, { strip = '', skip = () => false } = {}) {
   fs.mkdirSync(base, { recursive: true });
   let files = 0;
   for (const entry of listEntries(buf)) {
-    const target = safeTarget(base, entry.name, strip);
+    let name = entry.name;
+    if (strip.endsWith('/bundle')) {
+      const prefix = strip.slice(0, -'bundle'.length);
+      if (name === prefix || name === prefix + 'README.txt' ||
+          name === prefix + 'wekan-files/' || name.startsWith(prefix + 'scripts/')) continue;
+      for (const gui of ['WeKanDesktop', 'WeKanDesktop.exe']) {
+        if (name === prefix + gui) name = strip + '/' + gui;
+      }
+    }
+    const target = safeTarget(base, name, strip);
     if (!target) continue;
     const rel = path.relative(base, target).split(path.sep).join('/');
     if (skip(rel)) continue;
