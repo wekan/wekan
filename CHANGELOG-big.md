@@ -97,7 +97,7 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.30 2027-01-02 WeKan ® release
 
 **In short:** WeKanDesktop opens again on Linux systems where GTK
 development files caused a startup freeze.
