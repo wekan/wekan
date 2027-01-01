@@ -40,6 +40,38 @@ Template.paneTitle.helpers({
   },
 });
 
+// FlowRouter can replace the whole layout on a pane change. The caret is
+// the common child of every admin menu and All Boards. Ignore the second
+// caret in the pane title, and never move the page or the right pane.
+const menuPositions = new Map();
+Template.leftMenuCollapse.onRendered(function () {
+  const menu = this.find('.js-collapse-left-menu')?.closest('.side-menu, .boards-left-menu');
+  if (!menu) return;
+  const key = menu.classList.contains('boards-left-menu') ? 'all-boards' : FlowRouter.getRouteName();
+  const userId = Meteor.userId();
+  const saved = menuPositions.get(key);
+  const remember = () => {
+    if (menu.clientHeight) menuPositions.set(key, { userId, top: menu.scrollTop });
+  };
+  // Capture before the parent click handler navigates, even when the last
+  // scroll event has not been dispatched yet.
+  menu.addEventListener('click', remember, true);
+  menu.addEventListener('scroll', remember, { passive: true });
+  this.releaseMenu = () => {
+    menu.removeEventListener('click', remember, true);
+    menu.removeEventListener('scroll', remember);
+  };
+  if (saved?.userId === userId && saved?.top) {
+    Tracker.afterFlush(() => {
+      if (menu.isConnected) menu.scrollTop = saved.top;
+    });
+  }
+});
+
+Template.leftMenuCollapse.onDestroyed(function () {
+  this.releaseMenu?.();
+});
+
 Template.leftMenuCollapse.helpers({
   // What the control DOES, for the tooltip and for a screen reader - the same
   // two words a list's caret uses.
