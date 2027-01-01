@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v14.28
+  version: v14.29
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -6253,6 +6253,12 @@ definitions:
            of each swimlane is disabled for everyone on this board. Same toggle
            pattern and reasoning as listWidthResizeLocked, independent of it.
         type: boolean
+        x-nullable: true
+      tableColumnWidths:
+        type: object
+        x-nullable: true
+      tableRowHeights:
+        type: object
         x-nullable: true
       boardViewSettings:
         description: |
