@@ -6,9 +6,9 @@
 //       --version <version> --out <file>
 //
 // Run it WITH the bundle's own Bun, on that platform: the executable it makes
-// is that Bun with the launcher and the unchanged bundle ZIP inside, so the
+// is that Bun with the launcher and the staged bundle ZIP inside, so the
 // runtime is exactly the one the bundle was built and tested with, and nothing
-// is cross-compiled. The ZIP is embedded as it was published; its SHA-256 is
+// is cross-compiled. CI removes the duplicate runtime after verification. The staged ZIP's SHA-256 is
 // recorded in the executable and names the cache directory it extracts to.
 
 import { spawnSync } from 'node:child_process';

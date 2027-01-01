@@ -647,6 +647,7 @@ jobs:
         with:
           path: ~/.npm
           key: npm-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-
 
       - name: Install system dependencies
         run: |
@@ -667,6 +668,8 @@ jobs:
           echo "$HOME/.meteor" >> $GITHUB_PATH
 
       - name: Build WeKan bundle
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: '1'
         run: |
           rm -rf .build node_modules .meteor/local
           (meteor update --npm 2>/dev/null || true) && bash releases/npm-retry.sh npm ci
@@ -875,6 +878,7 @@ jobs:
         with:
           name: bundle-amd64
           path: .build/wekan-${{ needs.prepare.outputs.version }}-amd64.zip
+          compression-level: 0
           retention-days: 1
 
       # The amd64 bundle goes onto the GitHub Release HERE, as the last step of
@@ -1146,6 +1150,7 @@ jobs:
         with:
           name: bundle-arm64
           path: wekan-${{ needs.prepare.outputs.version }}-arm64.zip
+          compression-level: 0
           retention-days: 1
 
       # Attached by THIS job, as soon as it is built and checked - the same rule
@@ -1829,6 +1834,7 @@ jobs:
         with:
           name: bundle-win64
           path: wekan-${{ needs.prepare.outputs.version }}-win64.zip
+          compression-level: 0
           retention-days: 1
 
       - name: Upload win64 provenance
@@ -2223,6 +2229,7 @@ jobs:
         with:
           name: bundle-win-arm64
           path: wekan-${{ needs.prepare.outputs.version }}-win-arm64.zip
+          compression-level: 0
           retention-days: 1
 
       - name: Upload win-arm64 provenance
@@ -2622,6 +2629,7 @@ jobs:
         with:
           name: bundle-win32
           path: wekan-${{ needs.prepare.outputs.version }}-win32.zip
+          compression-level: 0
           retention-days: 1
 
       - name: Upload win32 provenance
@@ -2906,6 +2914,7 @@ jobs:
         with:
           name: bundle-mac-arm64
           path: wekan-${{ needs.prepare.outputs.version }}-mac-arm64.zip
+          compression-level: 0
           retention-days: 1
 
       - name: Upload mac-arm64 provenance
@@ -3195,6 +3204,7 @@ jobs:
         with:
           name: bundle-mac-x64
           path: wekan-${{ needs.prepare.outputs.version }}-mac-x64.zip
+          compression-level: 0
           retention-days: 1
 
       - name: Upload mac-x64 provenance
@@ -3637,6 +3647,7 @@ jobs:
         with:
           name: bundle-${{ matrix.arch }}
           path: wekan-${{ needs.prepare.outputs.version }}-${{ matrix.arch }}.zip
+          compression-level: 0
           retention-days: 1
 
 
@@ -3933,6 +3944,7 @@ jobs:
         with:
           name: ${{ steps.build.outputs.spk }}
           path: ${{ steps.build.outputs.spk }}
+          compression-level: 0
           retention-days: 7
 
       - name: Attach the .spk to the GitHub Release

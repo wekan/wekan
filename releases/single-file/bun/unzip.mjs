@@ -1,7 +1,7 @@
 // Reads a ZIP archive held in memory and writes it out to a directory, for the
 // Bun single-file launcher (releases/single-file/bun/launcher.mjs). Bun has no
 // unzip of its own, and the archive is the platform's published Bun bundle
-// exactly as released, so it can be any ZIP that `zip` or 7-Zip writes:
+// with optional staging edits. It can be any ZIP that `zip` or 7-Zip writes:
 // stored or deflated entries, ZIP64 (a bundle has more than 65,535 files),
 // Unix modes and symbolic links.
 //

@@ -34,6 +34,8 @@ assert(workflow.includes('BUN_SMOKE_BROWSER:'));
 const sharedTrim = workflow.indexOf('node ../build-tools/releases/bundle-trim.mjs ../esm-output/bundle --transport bun');
 assert(sharedTrim > workflow.indexOf('meteor build ../esm-output'));
 assert(sharedTrim < workflow.indexOf('tar -cf - -C ../esm-output bundle'));
+const browserPrune = workflow.indexOf('prune-unreachable-npm.mjs ../esm-output/bundle --browser-only');
+assert(browserPrune > sharedTrim && browserPrune < workflow.indexOf('tar -cf - -C ../esm-output bundle'));
 const buildTarget = read('releases/bun/build-target.sh');
 const targetSteps = [
   'rebuild.mjs bundle',

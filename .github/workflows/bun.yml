@@ -81,6 +81,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          sparse-checkout: releases/bun
           persist-credentials: false
       - id: plan
         env:
@@ -102,6 +103,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: build-tools
+          sparse-checkout: releases
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -133,6 +135,8 @@ jobs:
         working-directory: app
         env:
           DO_NOT_TRACK: '1'
+          # The native smoke job installs its own Playwright Chromium.
+          PUPPETEER_SKIP_DOWNLOAD: '1'
         run: |
           export TMPDIR="$PWD/.tools/tmp"
           # Rspack and its native compiler are devDependencies needed to build.
@@ -143,6 +147,8 @@ jobs:
           git rev-parse HEAD > ../esm-output/bundle/wekan-commit.txt
           node --test .tools/meteor-bun/scripts/ci/__tests__/*.node-test.js
           node ../build-tools/releases/bundle-trim.mjs ../esm-output/bundle --transport bun
+          # Trim once before sending the same tree to every native runner.
+          node ../build-tools/releases/prune-unreachable-npm.mjs ../esm-output/bundle --browser-only
           node ../build-tools/releases/bun/aot-inputs.mjs ../esm-output/bundle
           tar -cf - -C ../esm-output bundle | gzip -1 > ../esm-bundle.tar.gz
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

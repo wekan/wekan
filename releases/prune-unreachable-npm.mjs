@@ -4,7 +4,7 @@
 // Remove packages from a built bundle's programs/server/npm/node_modules that
 // no require() from the server can reach.
 //
-// Usage: node releases/prune-unreachable-npm.mjs <bundle-dir> [--dry-run] [--report-json <file>] [--sandstorm]
+// Usage: node releases/prune-unreachable-npm.mjs <bundle-dir> [--dry-run] [--report-json <file>] [--sandstorm] [--browser-only]
 //
 // WHY THIS TREE IS BIG
 //
@@ -82,7 +82,20 @@ if (!existsSync(NPM)) {
 // ── The policy ───────────────────────────────────────────────────────────────
 // Each entry says WHY, because the why is what a later reader has to re-check.
 // `test` gets the package directory and returns true if this entry claims it.
-const POLICY = [
+// Only the app's top-level copies. Meteor packages can carry private versions.
+const browserPackages = new Set([
+  'maplibre-gl', 'chart.js', 'dhtmlx-gantt', 'frappe-gantt', 'hotkeys-js', 'jquery-ui',
+  '@maplibre/maplibre-gl-style-spec',
+].map(name => join(NPM, name)));
+const browserPolicy = [
+  {
+    why: 'Map, chart, Gantt and input libraries already bundled into browser chunks.',
+    test: dir => browserPackages.has(dir),
+  },
+];
+// The shared Bun build still needs its build tools before native rebuilds.
+const POLICY = argv.includes('--browser-only') ? browserPolicy : [
+  ...browserPolicy,
   {
     why: 'client polyfill copies in Meteor url and ecmascript-runtime-client. '
       + 'Their server modules use Node URL and register browser versions only. '

@@ -83,6 +83,25 @@ test('it removes a policy-named package that nothing requires', dir => {
   assert.ok(/removed 1 package/.test(out), `expected a count, got: ${out}`);
 });
 
+test('browser chunks and server imports survive pruning browser-only copies', dir => {
+  const client = 'programs/web.browser/map.js';
+  const bundle = makeBundle(dir, {
+    [client]: 'wekan-routes',
+    'programs/server/app/app.js': 'require("chart.js/auto");',
+    ...pkg('typescript'), ...pkg('@maplibre/maplibre-gl-style-spec'),
+    ...pkg('maplibre-gl'), ...pkg('chart.js'), ...pkg('dhtmlx-gantt'),
+    ...pkg('meteor/example/node_modules/maplibre-gl'),
+  });
+  prune(bundle, ['--browser-only']);
+  assert.ok(has(bundle, `${NM}/typescript`));
+  assert.ok(!has(bundle, `${NM}/@maplibre/maplibre-gl-style-spec`));
+  assert.strictEqual(fs.readFileSync(path.join(bundle, client), 'utf8'), 'wekan-routes');
+  assert.ok(!has(bundle, `${NM}/maplibre-gl`));
+  assert.ok(!has(bundle, `${NM}/dhtmlx-gantt`));
+  assert.ok(has(bundle, `${NM}/chart.js`));
+  assert.ok(has(bundle, `${NM}/meteor/example/node_modules/maplibre-gl`));
+});
+
 test('THE VETO: a policy-named package that IS required is refused', dir => {
   // The safety that matters. If a future WeKan really does require typescript,
   // the policy must not win - the graph must.
@@ -136,10 +155,10 @@ test('it never touches a package the policy does not name (negative)', dir => {
   // unreachable package the policy is silent about must survive untouched.
   const bundle = makeBundle(dir, Object.assign(
     { 'programs/server/app/app.js': '// requires nothing' },
-    pkg('jquery'), pkg('hotkeys-js'), pkg('@azure/storage-blob'),
+    pkg('jquery'), pkg('pdfjs-dist'), pkg('@azure/storage-blob'),
   ));
   prune(bundle);
-  for (const p of ['jquery', 'hotkeys-js', '@azure/storage-blob']) {
+  for (const p of ['jquery', 'pdfjs-dist', '@azure/storage-blob']) {
     assert.ok(has(bundle, `${NM}/${p}`),
       `${p} is unreachable but unproven, so it stays until someone can say why it may go`);
   }
@@ -241,7 +260,7 @@ test('it refuses a directory that is not a Meteor bundle (negative)', dir => {
 });
 
 test('browser build inputs go only from the server dependency tree', dir => {
-  const names = ['blockly', 'meteor-node-stubs'];
+  const names = ['blockly', 'meteor-node-stubs', 'hotkeys-js', 'jquery-ui', 'chart.js', 'frappe-gantt', 'dhtmlx-gantt', 'maplibre-gl', '@maplibre/maplibre-gl-style-spec'];
   const bundle = makeBundle(dir, Object.assign(
     { 'programs/server/app/app.js': '// no browser imports',
       'programs/web.browser/app/client.js': 'const viewer = "keep these browser bytes";' },
@@ -251,7 +270,7 @@ test('browser build inputs go only from the server dependency tree', dir => {
   prune(bundle, ['--dry-run', '--report-json', report]);
   for (const name of names) assert.ok(has(bundle, `${NM}/${name}`));
   const rows = JSON.parse(fs.readFileSync(report));
-  assert.equal(rows.filter(row => row.action === 'remove').length, 2);
+  assert.equal(rows.filter(row => row.action === 'remove').length, names.length);
   prune(bundle);
   for (const name of names) assert.ok(!has(bundle, `${NM}/${name}`));
   assert.ok(has(bundle, `${NM}/@wekan/office-open-xml-viewer`), 'the server thumbnail worker loads Office');
@@ -312,7 +331,7 @@ test('only unused client polyfill copies go; server Core-JS and future imports s
 
 test('every policy entry states WHY, because the why is what gets re-checked', () => {
   const src = fs.readFileSync(PRUNE, 'utf8');
-  const policy = src.slice(src.indexOf('const POLICY = ['), src.indexOf('function hasJs'));
+  const policy = src.slice(src.indexOf('const browserPolicy = ['), src.indexOf('function hasJs'));
   const whys = policy.match(/why:/g) || [];
   const tests = policy.match(/test:/g) || [];
   assert.strictEqual(whys.length, tests.length,

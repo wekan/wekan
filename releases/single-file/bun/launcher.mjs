@@ -1,7 +1,7 @@
 // The Bun single-file WeKan (docs/Platforms/Single-File.md, "Bun single
 // files"). releases/single-file/bun/build.mjs compiles this with that
 // platform's own Bun as the executable and the platform's published Bun bundle
-// ZIP embedded in it, unchanged.
+// ZIP embedded in it, normally without the redundant runtime.
 //
 // On start it extracts the bundle once, into a cache directory named after the
 // version, the target and the archive's hash, and then runs the bundle's

@@ -55,6 +55,15 @@ const baseJob = (() => {
     .split('\n').filter(line => !/^\s*#/.test(line)).join('\n');
 })();
 
+test('Actions passes packed bundles through without a second compression pass', () => {
+  const uploads = workflow.split(/uses: actions\/upload-artifact@/).slice(1)
+    .map(step => step.split(/\n      - /)[0])
+    .filter(step => /path: .*(?:\.zip|steps\.build\.outputs\.spk)/.test(step));
+  assert.ok(uploads.length >= 9);
+  for (const step of uploads) assert.match(step, /compression-level: 0/);
+  assert.match(baseJob, /PUPPETEER_SKIP_DOWNLOAD: '1'/);
+});
+
 test('every release script the workflow runs, the local build runs too', () => {
   // Found rather than listed: a step added to the workflow is covered here
   // without editing this file, which is the whole point - a list would have to

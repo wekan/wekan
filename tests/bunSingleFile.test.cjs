@@ -14,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const ROOT = path.join(__dirname, '..');
-const { listEntries, extractZip, safeTarget } = await import('../releases/single-file/bun/unzip.mjs');
+const { listEntries, entryData, extractZip, safeTarget } = await import('../releases/single-file/bun/unzip.mjs');
 const { parseArgs, bundlePrefix } = await import('../releases/single-file/bun/build.mjs');
 const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
@@ -266,6 +266,17 @@ test('the workflow verifies a Windows ZIP before copying only its Bun runtime', 
     assert.strictEqual(fs.readFileSync(runtime, 'utf8'), 'BUN');
     assert.deepStrictEqual(fs.readdirSync(path.dirname(runtime)), ['bun.exe']);
 
+    // Exercise the same runner step on a verified Windows payload.
+    const edit = wf.slice(wf.indexOf('if command -v zip'), wf.indexOf('echo "zip=$zip"'));
+    const trimmed = spawnSync('bash', ['-ec', edit], {
+      cwd: dir, env: { ...process.env, zip, bun: 'bun.exe' }, encoding: 'utf8',
+    });
+    assert.strictEqual(trimmed.status, 0, trimmed.stderr);
+    if (!trimmed.stdout.includes('No ZIP editor')) {
+      const payload = fs.readFileSync(zipPath);
+      assert.deepStrictEqual(listEntries(payload).map(e => e.name), ['bundle/unrelated']);
+      assert.strictEqual(entryData(payload, listEntries(payload)[0]).toString(), 'unrelated');
+    }
     fs.rmSync(runtime);
     const duplicate = makeZip([{ name: 'bundle/bun.exe', data: 'A' }, { name: 'bundle/bun.exe', data: 'B' }]);
     fs.writeFileSync(zipPath, duplicate);

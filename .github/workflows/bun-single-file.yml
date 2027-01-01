@@ -1,7 +1,7 @@
 name: Bun single-file WeKan
 
 # One executable per Bun platform (https://wekan.fi/docs/Platforms/Single-File/, "Bun single
-# files"): that platform's published Bun bundle ZIP, supplemented for legacy releases, inside its own
+# files"): that platform's published Bun bundle ZIP without its duplicate runtime, inside its own
 # Bun, made by releases/single-file/bun/build.mjs. Each one is built ON its
 # platform with the bundle's own bun - Alpine for musl, as bun.yml does - so
 # nothing is cross-compiled and the runtime is the one the bundle was tested
@@ -72,6 +72,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          sparse-checkout: releases/bun
           persist-credentials: false
       - id: plan
         env:
@@ -157,6 +158,15 @@ jobs:
               executable.chmod(0o755)
           print(f"{archive}: verified")
           PYTHON
+          # Only edit the runner's verified copy. Copy the other ZIP entries
+          # compressed, preserving modes and avoiding another deflate pass.
+          if command -v zip >/dev/null; then
+            zip -qd "$zip" "bundle/$bun"
+          elif command -v 7z >/dev/null; then
+            7z d "$zip" "bundle/$bun"
+          else
+            echo "::warning::No ZIP editor available, retaining the original payload"
+          fi
           echo "zip=$zip" >> "$GITHUB_OUTPUT"
           echo "bun=builder/$bun" >> "$GITHUB_OUTPUT"
           echo "out=wekan-${version}-bun-${TARGET}-single-file${ext}" >> "$GITHUB_OUTPUT"
