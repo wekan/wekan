@@ -1047,11 +1047,14 @@ test('Windows desktop searches Lazarus before Free Vision for Menus', () => {
       echoArg() { printf '%s\\n' "$@"; }
       LAZARUS_DIR=Lazarus
       windowsUnits="$1"
+      widget=gtk2
+      if [[ -n "$windowsUnits" ]]; then widget=win32; fi
       ${args}
     `, 'compile', units], { encoding: 'utf8' });
     assert.strictEqual(result.status, 0, result.stderr);
     const paths = result.stdout.split('\n');
     assert.ok(paths.includes('-FuLazarus/lcl'));
+    assert.equal(paths.includes('-FuLazarus/lcl/nonwin32'), !units);
     if (units) assert.ok(paths.indexOf(units) > paths.indexOf('-FuLazarus/lcl'));
     else assert.ok(!paths.slice(0, -1).includes(''));
   }

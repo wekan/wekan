@@ -118,8 +118,12 @@ fi
 # Search Lazarus before the Windows unit wildcard. Free Vision also ships
 # Menus, but its menus.ppu lacks the TPopupMenu that LCL Controls needs.
 lcl="$LAZARUS_DIR/lcl"
+# Windows provides Messages in the RTL. The LCL shim imports LMessages
+# and would introduce a circular dependency on Windows.
+nonWindowsUnits=
+if [[ "$widget" != win32 ]]; then nonWindowsUnits="-Fu$lcl/nonwin32"; fi
 "${compiler[@]}" -MObjFPC -Scghi -O2 -Xs -d"$widget" -FU"$compilerWork" -FE"$out" \
   -Fi"$compilerWork" -Fi"$lcl/include" -Fu"$lcl/interfaces/$widget" -Fu"$lcl/interfaces" \
-  -Fu"$lcl" -Fu"$lcl/nonwin32" -Fu"$lcl/forms" -Fu"$lcl/widgetset" \
+  -Fu"$lcl" ${nonWindowsUnits:+"$nonWindowsUnits"} -Fu"$lcl/forms" -Fu"$lcl/widgetset" \
   -Fu"$LAZARUS_DIR/packager/registration" -Fu"$LAZARUS_DIR/components/lazutils" \
   -Fu"$LAZARUS_DIR/components/freetype" ${windowsUnits:+"$windowsUnits"} WeKanDesktop.lpr
