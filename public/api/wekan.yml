@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v14.27
+  version: v14.28
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -9743,6 +9743,9 @@ definitions:
       firstAt:
         type: string
         x-nullable: true
+      dailySummary:
+        type: boolean
+        x-nullable: true
       actors:
         type: object
         x-nullable: true
@@ -10355,6 +10358,9 @@ definitions:
         x-nullable: true
       enablePermanentDelete:
         type: boolean
+        x-nullable: true
+      transferRules:
+        type: object
         x-nullable: true
       disableAllExport:
         type: boolean
