@@ -114,6 +114,19 @@ Day (Week in Calendar Mode). The grid respects active filters.
 
 </details>
 
+This release improves translations:
+
+**Languages updated:** Arabic, Algerian Arabic, Egyptian Arabic, Moroccan Arabic
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4c7e4d6e47d4dfb601112ba4cc0284d164c00ca7">Correct Arabic activity messages and Blockly search wording</a>. Thanks to the reporter and xet7 !</summary>
+
+The activity feed now describes creating a custom field and removing an
+item from its source correctly. The Blockly label for finding the first
+occurrence of an item no longer repeats a preposition.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v14.27 2026-12-31 WeKan ® release
