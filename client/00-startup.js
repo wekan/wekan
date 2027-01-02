@@ -59,7 +59,8 @@ try {
 })();
 
 // PWA — use Meteor.absoluteUrl so the path is correct under sub-URL deployments
-if ('serviceWorker' in navigator) {
+// Sandstorm forbids workers and returns a relative Meteor.absoluteUrl().
+if (!Meteor.settings?.public?.sandstorm && 'serviceWorker' in navigator) {
   window.addEventListener('load', function() {
     const swPath = new URL('pwa-service-worker.js', Meteor.absoluteUrl()).pathname;
     navigator.serviceWorker.register(swPath).catch(error => {

@@ -24,10 +24,7 @@ test('default board hierarchy, keyboard focus and theme overrides', async ({ pag
       <button class="primary">Save</button><button class="negate">Delete</button>
     </body>`);
   for (const [, file] of imports.matchAll(/^import '([^']+\.css)';/gm)) {
-    // Resolve the print/screen reset locally on the blank fixture page.
-    const content = fs.readFileSync(path.join(root, file), 'utf8')
-      .replace('@import url("../../../public/css/reset.css") print, screen;',
-        () => fs.readFileSync(path.join(root, 'public/css/reset.css'), 'utf8'));
+    const content = fs.readFileSync(path.join(root, file), 'utf8');
     await page.addStyleTag({ content });
   }
   const header = page.locator('#header-quick-access');

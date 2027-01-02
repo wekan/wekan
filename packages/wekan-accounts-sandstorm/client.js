@@ -19,7 +19,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-function loginWithSandstorm(connection, apiHost, apiToken) {
+function loginWithSandstorm(connection, apiHost, apiToken, retries = 0) {
   // Log in the connection using Sandstorm authentication.
   //
   // After calling this, connection.sandstormUser() will reactively return an object containing
@@ -43,6 +43,7 @@ function loginWithSandstorm(connection, apiHost, apiToken) {
   // If the connection doesn't already have a sandstormUser() method, add it now.
   if (!connection._sandstormUser) {
     connection._sandstormUser = new ReactiveVar(null);
+    connection._sandstormLoggingIn = new ReactiveVar(false);
     connection.sandstormUser = connection._sandstormUser.get.bind(connection._sandstormUser);
   }
 
@@ -50,27 +51,36 @@ function loginWithSandstorm(connection, apiHost, apiToken) {
   var token = Random.secret();
 
   var waiting = true;          // We'll keep retrying XHRs until the method returns.
-  var reconnected = false;
+  connection._sandstormLoggingIn.set(true);
+  // A reconnect or a new explicit login supersedes callbacks and delayed retries.
+  var attempt = {};
+  connection._sandstormAttempt = attempt;
 
   var onResultReceived = function (error, result) {
     waiting = false;
 
-    if (error) {
-      // ignore for now; loggedInAndDataReadyCallback() will get the error too
-    } else {
+    if (!error && connection._sandstormAttempt === attempt) {
       connection.onReconnect = function () {
-        reconnected = true;
         loginWithSandstorm(connection, apiHost, apiToken);
       };
     }
   };
 
   var loggedInAndDataReadyCallback = function (error, result) {
-    if (reconnected) {
-      // Oh, we're already on a future connection attempt. Don't mess with anything.
+    waiting = false;
+    if (connection._sandstormAttempt !== attempt) return;
+
+    // After the server expires the rendezvous, another POST with the old
+    // token cannot succeed. Restart BOTH halves with a fresh token.
+    if (error && error.error === "timeout" && retries < 2) {
+      Meteor.setTimeout(function () {
+        if (connection._sandstormAttempt === attempt) {
+          loginWithSandstorm(connection, apiHost, apiToken, retries + 1);
+        }
+      }, 1000 * (retries + 1));
       return;
     }
-
+    connection._sandstormLoggingIn.set(false);
     if (error) {
       console.error("loginWithSandstorm failed:", error);
     } else {
@@ -84,13 +94,18 @@ function loginWithSandstorm(connection, apiHost, apiToken) {
       loggedInAndDataReadyCallback);
 
   var sendXhr = function () {
-    if (!waiting) return;  // Method call finished.
+    if (!waiting || connection._sandstormAttempt !== attempt) return;
 
     var headers = {"Content-Type": "application/x-sandstorm-login-token"};
 
-    var testInfo = localStorage.sandstormTestUserInfo;
+    // Embedded frames can lack storage. A test override is optional.
+    var testInfo;
+    try {
+      testInfo = JSON.parse(localStorage.sandstormTestUserInfo || "null");
+    } catch (error) {
+      // Continue with the headers supplied by the Sandstorm bridge.
+    }
     if (testInfo) {
-      testInfo = JSON.parse(testInfo);
       if (testInfo.id) {
         headers["X-Sandstorm-User-Id"] = testInfo.id;
       }
@@ -172,7 +187,7 @@ if (__meteor_runtime_config__.SANDSTORM) {
     // Make Meteor.loggingIn() work by calling a private method of accounts-base. If this breaks then
     // maybe we should just overwrite Meteor.loggingIn() instead.
     Tracker.autorun(function () {
-      Package["accounts-base"].Accounts._setLoggingIn(!Meteor.connection.sandstormUser());
+      Package["accounts-base"].Accounts._setLoggingIn(Meteor.connection._sandstormLoggingIn.get());
     });
   }
 

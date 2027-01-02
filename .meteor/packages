@@ -14,6 +14,8 @@ rspack@1.5.0-beta365.0
 modern-browsers@0.2.4
 
 blaze@3.0.2
+# Table view imports SHA256 even when Sandstorm omits accounts-password.
+sha@1.0.11
 
 # Collections
 aldeed:collection2

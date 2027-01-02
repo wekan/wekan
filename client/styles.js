@@ -1,3 +1,4 @@
+import '/public/css/reset.css';
 import '/client/components/main/designTokens.css';
 import '/client/components/activities/activities.css';
 import '/client/components/activities/comments.css';

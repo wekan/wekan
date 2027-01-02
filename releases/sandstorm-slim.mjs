@@ -56,6 +56,7 @@ export const SANDSTORM_REQUIRED_PACKAGES = Object.freeze([
   'accounts-express',         // implies accounts-base: Meteor.users, login tokens, the REST API
   'email',                    // server/sandstormEmail.js installs the grain's transport into it
   'service-configuration',    // imported by app code; harmless without a service
+  'sha',                      // Table view needs SHA256 without accounts-password
   'mongo',                    // FerretDB speaks the MongoDB wire protocol
 ]);
 
@@ -107,6 +108,18 @@ export function bundlePackages(bundleDir) {
       const m = /^packages\/([^/]+?)(?:\.js)?(?:\/|$)/.exec(entry.path || '');
       if (m) names.add(m[1].replace(/_/g, ':'));
     }
+    // Production clients concatenate package files into a hashed script.
+    // Check Meteor's actual package registration, not a reference to meteor/sha.
+    if (arch !== 'server' && !names.has('sha')) {
+      for (const entry of manifest) {
+        if (entry.type !== 'js' || !entry.path) continue;
+        const script = fs.readFileSync(path.join(path.dirname(program), entry.path), 'utf8');
+        if (/\.queue\(\s*['"]sha['"]\s*,/.test(script)) {
+          names.add('sha');
+          break;
+        }
+      }
+    }
     found[arch] = names;
   }
   return found;
@@ -117,6 +130,7 @@ export function verifyBundle(bundleDir) {
   if (!found.server) throw new Error(`sandstorm-slim: ${bundleDir} has no programs/server/program.json`);
   const problems = [];
   for (const [arch, names] of Object.entries(found)) {
+    if (arch !== 'server' && !names.has('sha')) problems.push('sha is missing from ' + arch + ' - Table view needs it');
     for (const name of Object.keys(SANDSTORM_EXCLUDED_PACKAGES)) {
       if (names.has(name)) problems.push(`${name} is in ${arch}`);
     }

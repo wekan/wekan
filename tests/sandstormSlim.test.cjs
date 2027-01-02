@@ -49,7 +49,7 @@ function test(name, fn) { tests.push([name, fn]); }
   });
 
   test('the profile keeps the Sandstorm login, accounts-base (via accounts-express) and email', () => {
-    for (const name of ['wekan-accounts-sandstorm', 'accounts-express', 'email', 'mongo']) {
+    for (const name of ['wekan-accounts-sandstorm', 'accounts-express', 'email', 'mongo', 'sha']) {
       assert.ok(slim.SANDSTORM_REQUIRED_PACKAGES.includes(name), name);
       assert.ok(!EXCLUDED.includes(name), `${name} must never be excluded`);
     }
@@ -86,7 +86,7 @@ function test(name, fn) { tests.push([name, fn]); }
   });
 
   // ── The bundle check ─────────────────────────────────────────────────────
-  function fakeBundle(serverPackages, clientPaths = []) {
+  function fakeBundle(serverPackages, clientPaths = ['packages/sha.js']) {
     const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'sandstorm-bundle-'));
     fs.mkdirSync(path.join(dir, 'programs/server'), { recursive: true });
     fs.mkdirSync(path.join(dir, 'programs/web.browser'), { recursive: true });
@@ -100,6 +100,21 @@ function test(name, fn) { tests.push([name, fn]); }
   test('verify passes a bundle with the Sandstorm login and none of the excluded packages', () => {
     const dir = fakeBundle(['meteor', 'accounts-base', 'wekan-accounts-sandstorm', 'email', 'mongo']);
     try { assert.deepStrictEqual(slim.verifyBundle(dir), []); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test('a slim production client must register sha before Table view can load', () => {
+    assert.throws(() => slim.slimPackagesText(read('.meteor/packages').replace(/^sha@.*$/m, '')), /no sha/);
+    const dir = fakeBundle(['accounts-base', 'wekan-accounts-sandstorm', 'email', 'sha']);
+    try {
+      const web = path.join(dir, 'programs/web.browser');
+      fs.writeFileSync(path.join(web, 'program.json'),
+        JSON.stringify({ manifest: [{ path: 'abcdef.js', type: 'js' }] }));
+      const script = path.join(web, 'abcdef.js');
+      fs.writeFileSync(script, 'require("meteor/sha")');
+      assert.deepStrictEqual(slim.verifyBundle(dir), ['sha is missing from web.browser - Table view needs it']);
+      fs.writeFileSync(script, 'Package["core-runtime"].queue("sha",function(){});');
+      assert.deepStrictEqual(slim.verifyBundle(dir), []);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
 
   test('negative: verify names every excluded package, OAuth and missing login that got in', () => {
