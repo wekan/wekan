@@ -97,6 +97,24 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Fix a startup crash in WeKan 14.33 that closed Sandstorm
+grains before a board could open. The product name cache now follows
+WRITABLE_PATH at startup and when an administrator renames the site.
+
+This release fixes the following bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b48089220bccf295862eaf09468bdbcb5c27785b">Start WeKan without referencing the removed CACHE_FILE variable</a>. Thanks to xet7.</summary>
+
+The startup check still referenced a removed variable after the cache
+moved to files/cache/product-name.txt. The settings observer now writes
+the initial name and later changes. A cache write failure leaves the
+maintenance page free to use its default name.
+
+</details>
+
 # v14.33 2027-01-02 WeKan ® release
 
 **In short:** Website releases keep corrected translations for checklist

@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Fix a startup crash in WeKan 14.33 that closed Sandstorm
+grains before a board could open. The product name cache now follows
+WRITABLE_PATH at startup and when an administrator renames the site.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.33 2027-01-02 WeKan ® release
 
 Website releases keep corrected translations for checklist
