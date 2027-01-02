@@ -97,7 +97,7 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.33 2027-01-02 WeKan ® release
 
 **In short:** Website releases keep corrected translations for checklist
 actions, storage settings and other board controls. Existing calendar

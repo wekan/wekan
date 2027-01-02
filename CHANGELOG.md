@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.33 2027-01-02 WeKan ® release
 
 Website releases keep corrected translations for checklist
 actions, storage settings and other board controls. Existing calendar
@@ -15,7 +15,7 @@ Sandstorm starts without a home directory and new portable installs keep
 their data in the files directory beside WeKanDesktop.
 Large boards load cards near the visible columns and swimlanes as you scroll.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.33](CHANGELOG-big.md#v1433-2027-01-02-wekan--release)
 
 # v14.32 2027-01-02 WeKan ® release
 
@@ -60,13 +60,3 @@ On Ubuntu ARM64 choose the Bun download
 with `linux-arm64`. The `linux-arm64-musl` build is for systems such as Alpine.
 
 [All changes in v14.29](CHANGELOG-big.md#v1429-2027-01-01-wekan--release)
-
-# v14.28 2027-01-01 WeKan ® release
-
-Schedule maintenance and review incidents by date under
-**Admin Panel → Problems**. Find settings by tab, control imports and
-exports, and share calendars through files or private feeds. Choose **Year**
-to see board events or due dates at a glance. The REST API rejects invalid
-token values before they can sign a user out of every session.
-
-[All changes in v14.28](CHANGELOG-big.md#v1428-2027-01-01-wekan--release)
