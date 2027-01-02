@@ -99,12 +99,24 @@ the full list of tested versions and FerretDB backends.
 
 # Upcoming WeKan ® release
 
-**In short:** The Storage tab keeps paths and folder buttons visible on
-Windows. The Linux dashboard avoids incompatible desktop modules.
+**In short:** The musl AppImage can start WeKan on Ubuntu as well as Alpine.
+Desktop logs show failed launches and their exit codes. The Storage tab
+keeps paths and folder buttons visible on Windows.
+The Linux dashboard avoids incompatible desktop modules.
 WeKan icons identify the desktop window and Windows launchers. GNOME
 Files users can set the icon on a downloaded AppImage.
 
 This release improves desktop packaging:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c204e97d0e2c308657c953b152ff321de7c3a026">Start musl builds on Ubuntu and show startup errors in desktop logs</a>. Thanks to xet7.</summary>
+
+The musl ZIP and AppImage carry the loader needed by Node.js. The
+dashboard, database helper and server can run without a system musl
+installation. If startup fails silently, the log identifies the executable
+and shows the exit code. The previous status 32512 now reads 127.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/96a8e1130e76422947d8851c389ca2ce4f47dfa8">Show all five storage paths and folder buttons on Windows</a>. Thanks to xet7.</summary>
