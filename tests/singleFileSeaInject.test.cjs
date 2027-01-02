@@ -155,7 +155,8 @@ const BSS = { offset: 0x2000, vaddr: 0x4000, filesz: 0x10, memsz: 0x100 };
     assert.equal(cmds.length, 2, 'LIEF never runs in the 32-bit Node.js');
   });
 
-  for (const [target, order, machine] of [['loong64', 'LE', 258], ['s390x', 'BE', 22]]) {
+  for (const [target, order, machine] of [['loong64', 'LE', 258], ['s390x', 'BE', 22],
+    ['openbsd-x64', 'LE', 62], ['openbsd-arm64', 'LE', 183]]) {
     test(`${target} appends the SEA note and preserves the original load header and entry point`, () => {
       assert.equal(seaSplit(target, elfFile), true);
       const commands = seaCommands({
@@ -188,22 +189,41 @@ const BSS = { offset: 0x2000, vaddr: 0x4000, filesz: 0x10, memsz: 0x100 };
       fs.writeFileSync(source, image, { mode: 0o755 });
       fs.writeFileSync(blob, 'sea');
       const inject = () => spawnSync(commands[1][0], [...commands[1][1].slice(0, 3), source, blob, output], { encoding: 'utf8' });
+      const openbsd = target.startsWith('openbsd-');
+      if (openbsd) {
+        assert.match(inject().stderr, /OpenBSD identification note/);
+        image.writeUInt16LE(3, 56);
+        image.writeUInt32LE(4, 176);
+        image.writeBigUInt64LE(320n, 184);
+        image.writeBigUInt64LE(320n, 192);
+        image.writeBigUInt64LE(24n, 208);
+        image.writeBigUInt64LE(24n, 216);
+        image.writeUInt32LE(8, 320);
+        image.writeUInt32LE(4, 324);
+        image.writeUInt32LE(1, 328);
+        image.write('OpenBSD\0', 332);
+        fs.writeFileSync(source, image);
+      }
       const run = inject();
       assert.equal(run.status, 0, run.stderr);
       const result = fs.readFileSync(output);
       assert.equal(result['readBigUInt64' + order](24), 0x140n, 'original entry point');
-      assert.equal(result['readUInt16' + order](56), 4, 'one new load and one new note');
+      assert.equal(result['readUInt16' + order](56), openbsd ? 5 : 4, 'one new load and one new note');
       const table = Number(result['readBigUInt64' + order](32));
       assert.equal(table, 0x2000, 'new table follows the original load memory');
       assert.deepEqual(result.subarray(table + 56, table + 112), image.subarray(120, 176), 'original load header');
+      if (openbsd) {
+        assert.deepEqual(result.subarray(table + 112, table + 168), image.subarray(176, 232));
+        assert.deepEqual(result.subarray(320, 344), image.subarray(320, 344));
+      }
       assert.equal(result[fuseOffset + fuse.length], '1'.charCodeAt(0));
-      const note = Number(result['readBigUInt64' + order](table + 3 * 56 + 8));
+      const note = Number(result['readBigUInt64' + order](table + (openbsd ? 4 : 3) * 56 + 8));
       assert.equal(result['readUInt32' + order](note + 4), 3);
       assert.equal(result.toString('ascii', note + 12, note + 26), 'NODE_SEA_BLOB\0');
       assert.equal(result.toString('ascii', note + 28, note + 31), 'sea');
       assert.ok(fs.statSync(output).mode & 0o111);
 
-      image['writeUInt16' + order](62, 18);
+      image['writeUInt16' + order](0, 18);
       fs.writeFileSync(source, image);
       assert.match(inject().stderr, /expected a .* PIE/);
     });

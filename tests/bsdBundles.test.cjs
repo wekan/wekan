@@ -294,3 +294,24 @@ esac
   assert.equal(Number(missing.stdout.split(' ')[1]), Number(other.stdout.split(' ')[1]) + 2);
   assert.notEqual(scan('unavailable').status, 0);
 });
+
+test('OpenBSD settings and server launches keep the JIT only on wxallowed mounts', () => {
+  const dir = fs.mkdtempSync(path.join(ROOT, '.tools/tmp/openbsd-'));
+  try {
+    const fake = (file, body) => fs.writeFileSync(path.join(dir, file), '#!/bin/sh\n' + body + '\n', { mode: 0o755 });
+    fake('uname', 'echo OpenBSD');
+    fake('df', 'echo header; echo "disk 10 5 5 50% /home"');
+    fake('mount', 'echo "disk on /home type ffs ($FLAGS)"; echo "other on /usr/local type ffs (local, wxallowed)"');
+    fake('node', 'echo "$NODE_OPTIONS"');
+    fs.writeFileSync(path.join(dir, 'run-wekan.cjs'), '');
+    fs.copyFileSync(path.join(ROOT, 'releases/ferretdb/start-wekan.sh'), path.join(dir, 'start.sh'));
+    const run = FLAGS => execFileSync('sh', ['start.sh', '--settings'], {
+      cwd: dir, encoding: 'utf8',
+      env: { PATH: dir + ':/usr/bin:/bin', FLAGS, NODE_OPTIONS: '--no-warnings' },
+    }).trim();
+    assert.equal(run('local'), '--no-warnings --jitless');
+    assert.equal(run('local, wxallowed'), '--no-warnings');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

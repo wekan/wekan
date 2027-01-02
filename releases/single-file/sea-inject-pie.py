@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Append the SEA note without changing the existing LoongArch or s390x load addresses."""
+"""Append the SEA note without changing the existing PIE load addresses."""
 
 import os
 from pathlib import Path
@@ -9,6 +9,8 @@ import struct
 import sys
 
 TARGETS = {
+    'openbsd-x64': ('<', 1, 62, '64-bit OpenBSD x86-64'),
+    'openbsd-arm64': ('<', 1, 183, '64-bit OpenBSD ARM64'),
     'loong64': ('<', 1, 258, 'little-endian 64-bit LoongArch'),
     's390x': ('>', 2, 22, 'big-endian 64-bit s390x'),
 }
@@ -40,6 +42,13 @@ def inject(target, node, blob, output):
     if phoff < elf_header.size or phoff + phnum * phentsize > len(data):
         raise ValueError('invalid program header table')
     segments = [program_header.unpack_from(data, phoff + i * phentsize) for i in range(phnum)]
+    if target.startswith('openbsd-'):
+        # OpenBSD exec_elf.c ignores PT_NOTE segments larger than 1024 bytes.
+        signature = struct.pack('<III', 8, 4, 1) + b'OpenBSD\0'
+        if phnum + 2 > 32 or not any(
+                p[0] == PT_NOTE and 24 <= p[5] <= 1024 and p[2] + p[5] <= len(data)
+                and data[p[2]:p[2] + len(signature)] == signature for p in segments):
+            raise ValueError('expected a separate OpenBSD identification note and room for two headers')
     loads = [segment for segment in segments if segment[0] == PT_LOAD]
     phdr = [i for i, segment in enumerate(segments) if segment[0] == PT_PHDR]
     if not loads or len(phdr) != 1 or phdr[0] >= segments.index(loads[0]):
@@ -94,7 +103,7 @@ def inject(target, node, blob, output):
 
 if __name__ == '__main__':
     if len(sys.argv) != 5 or sys.argv[1] not in TARGETS:
-        sys.exit('usage: sea-inject-pie.py <loong64|s390x> <node> <sea-prep.blob> <out>')
+        sys.exit('usage: sea-inject-pie.py <loong64|s390x|openbsd-x64|openbsd-arm64> <node> <sea-prep.blob> <out>')
     try:
         inject(sys.argv[1], *map(Path, sys.argv[2:]))
     except (OSError, ValueError) as error:

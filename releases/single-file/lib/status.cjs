@@ -41,6 +41,16 @@ function running(layout, { fsImpl = fs, kill } = {}) {
 
 async function probe(url, timeoutMs = 5000) {
   try {
+    // JIT-less Node lacks the WebAssembly parser used by fetch.
+    if (typeof WebAssembly === 'undefined') {
+      const client = new URL(url).protocol === 'https:' ? require('node:https') : require('node:http');
+      return await new Promise(resolve => {
+        client.get(url, { signal: AbortSignal.timeout(timeoutMs) }, response => {
+          response.destroy();
+          resolve(response.statusCode);
+        }).on('error', () => resolve(0));
+      });
+    }
     const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
     return res.status;
   } catch (e) {

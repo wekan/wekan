@@ -59,15 +59,6 @@ fi
 
 export WRITABLE_PATH="${WRITABLE_PATH:-$DIR/data}"
 FERRETDB_HANDLER="${FERRETDB_HANDLER:-sqlite}"
-if [ "${WEKAN_SETTINGS_STARTED:-}" != 1 ] && [ -f "$DIR/run-wekan.cjs" ]; then
-  case "${1:-}" in
-    --desktop|--settings|--web-settings|--install-service|--remove-service) exec "$NODE" "$DIR/run-wekan.cjs" "$1" ;;
-  esac
-  if [ -f "$WRITABLE_PATH/settings.json" ] || [ -n "${WEKAN_HTTPS:-}" ]; then
-    exec "$NODE" "$DIR/run-wekan.cjs"
-  fi
-fi
-
 # Bound the two bundled runtimes relative to available RAM; explicit overrides win.
 _memory_mb=$(awk '/^MemTotal:/{print int($2/1024)}' /proc/meminfo 2>/dev/null || true)
 # macOS and the BSDs have no /proc; hw.memsize (macOS), hw.physmem64 (NetBSD)
@@ -88,6 +79,26 @@ if command -v file >/dev/null 2>&1 && file "$NODE" | grep -q 'ELF 32-bit'; then
 fi
 _go_mb=$((_memory_mb/5)); [ "$_go_mb" -gt 1024 ] && _go_mb=1024
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=$_heap_mb}"
+# On OpenBSD V8 cannot allocate JIT code on an ordinary home filesystem.
+# Keep WebAssembly and JIT on wxallowed mounts such as /usr/local.
+if [ "$(uname -s)" = OpenBSD ]; then
+  _mount=$(df -P "$NODE" | awk 'NR == 2 {print $6}')
+  if ! mount | awk -v dir="$_mount" '$3 == dir && /[(, ]wxallowed[,)]/ {found=1} END {exit !found}'; then
+    case " $NODE_OPTIONS " in
+      *" --jitless "*) ;;
+      *) export NODE_OPTIONS="$NODE_OPTIONS --jitless" ;;
+    esac
+  fi
+fi
+if [ "${WEKAN_SETTINGS_STARTED:-}" != 1 ] && [ -f "$DIR/run-wekan.cjs" ]; then
+  case "${1:-}" in
+    --desktop|--settings|--web-settings|--install-service|--remove-service) exec "$NODE" "$DIR/run-wekan.cjs" "$1" ;;
+  esac
+  if [ -f "$WRITABLE_PATH/settings.json" ] || [ -n "${WEKAN_HTTPS:-}" ]; then
+    exec "$NODE" "$DIR/run-wekan.cjs"
+  fi
+fi
+
 export GOMEMLIMIT="${GOMEMLIMIT:-${_go_mb}MiB}"
 echo "WeKan memory budget: Node ${_heap_mb} MiB; FerretDB Go ${_go_mb} MiB; available ${_memory_mb} MiB."
 FERRETDB_BIN="${FERRETDB_BINARY:-$DIR/ferretdb}"

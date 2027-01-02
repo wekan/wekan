@@ -181,8 +181,13 @@ export function archBits(arch) {
 // vendors, step for step as --build-sea does (byte-identical output,
 // tests/singleFileSeaInject.test.cjs). win32 is PE and keeps --build-sea.
 // LoongArch, s390x and FreeBSD ARM64 split the build to preserve ELF load addresses.
+// OpenBSD checks a small, separate OS note before loading a PIE. LIEF
+// merges it with the much larger SEA note, which the kernel skips.
+const openBsd = target => target === 'openbsd-x64' || target === 'openbsd-arm64';
+const appendPie = target => openBsd(target) || target === 'loong64' || target === 's390x';
+
 export function seaSplit(target, nodeBinary) {
-  if (!['loong64', 's390x', 'freebsd-arm64'].includes(target) && targetBits(target) !== 32) return false;
+  if (!appendPie(target) && target !== 'freebsd-arm64' && targetBits(target) !== 32) return false;
   const fd = fs.openSync(nodeBinary, 'r');
   try {
     const head = Buffer.alloc(4);
@@ -205,7 +210,7 @@ export function seaSupported(hostNode) {
 
 export function seaCommands({ hostNode, python, node, config, blob, out, split, target }) {
   if (!split) return [[hostNode, ['--build-sea', config]]];
-  const pie = target === 'loong64' || target === 's390x';
+  const pie = appendPie(target);
   const injector = pie ? 'sea-inject-pie.py'
     : target === 'freebsd-arm64' ? 'sea-inject-freebsd.py' : 'sea-inject-elf.py';
   return [
@@ -295,6 +300,8 @@ export function build(opts) {
       main,
       output: split ? blob : out,
       executable: node,
+      // The executable may live on a filesystem without wxallowed.
+      ...(openBsd(opts.target) ? { execArgv: ['--jitless'] } : {}),
       useVfs: true,
       vfsArchive: zip,
       disableExperimentalSEAWarning: true,
