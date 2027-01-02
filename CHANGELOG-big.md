@@ -99,11 +99,21 @@ the full list of tested versions and FerretDB backends.
 
 # Upcoming WeKan ® release
 
-**In short:** The Linux dashboard avoids incompatible desktop modules.
+**In short:** The Storage tab keeps paths and folder buttons visible on
+Windows. The Linux dashboard avoids incompatible desktop modules.
 WeKan icons identify the desktop window and Windows launchers. GNOME
 Files users can set the icon on a downloaded AppImage.
 
 This release improves desktop packaging:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/96a8e1130e76422947d8851c389ca2ce4f47dfa8">Show all five storage paths and folder buttons on Windows</a>. Thanks to xet7.</summary>
+
+The dashboard sizes each path field from the folder button beside it.
+This avoids relying on the width of a hidden tab. Desktop builds check
+that all five rows are visible when the Storage tab opens.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/73029896e0768029cc08b87eadb726c47b9f4b4b">Fix Linux desktop startup warnings and add WeKan icons</a>. Thanks to xet7.</summary>
