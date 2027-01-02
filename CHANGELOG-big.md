@@ -97,6 +97,22 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Website releases keep corrected translations for checklist
+actions, storage settings and other board controls.
+
+This release fixes the following translation issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/813effd02c1b9a9233adb6210ccc5cf312f4ec5c">Keep reviewed translations when updating wekan.fi</a>. Thanks to xet7.</summary>
+
+WeKan now includes the corrected labels from 52 website catalogs. This
+keeps the release export from undoing those corrections. The export tests
+check Hindi checklist actions and the S3/MinIO product name.
+
+</details>
+
 # v14.32 2027-01-02 WeKan ® release
 
 **In short:** The musl AppImage can start WeKan on Ubuntu as well as Alpine.

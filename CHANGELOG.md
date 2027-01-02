@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Website releases keep corrected translations for checklist
+actions, storage settings and other board controls.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.32 2027-01-02 WeKan ® release
 
 The musl AppImage can start WeKan on Ubuntu as well as Alpine.
