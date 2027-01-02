@@ -1,0 +1,7 @@
+#!/bin/sh
+# Use this bundle's musl and C++ libraries even on a glibc desktop.
+# Do not export the musl library path to host programs such as /bin/sh.
+set -eu
+runtime=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+exec "$runtime/ld-musl" --library-path "$runtime" "$runtime/../node" \
+  --require "$runtime/exec-path.cjs" "$@"

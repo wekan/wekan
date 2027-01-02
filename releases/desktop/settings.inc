@@ -180,6 +180,8 @@ begin
         Database.ItemIndex := Database.Items.IndexOf(Selected);
       finally Names.Free end;
     end else begin
+      if (Helper.ExitCode<>0) and (Trim(HelperResult)='') then
+        HelperResult := Tr(txError)+' · '+Engine+' · '+HelperAction+' · '+IntToStr(Helper.ExitCode);
       Logs.Append(Trim(HelperResult));
       Status.Caption := Trim(HelperResult);
       Pages.ActivePage := LogPage;

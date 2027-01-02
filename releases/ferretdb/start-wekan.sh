@@ -45,13 +45,15 @@ fi
 export DDP_TRANSPORT="${DDP_TRANSPORT:-sockjs}"
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
-# ZIP, AppImage and Flatpak launches use the target library shipped beside Node.
-if [ -d "$DIR/node-runtime" ]; then
+# Keep Alpine's C++ libraries out of the system shell and host utilities.
+NODE="$DIR/node"
+if [ -x "$DIR/node-runtime/run-node" ]; then
+  NODE="$DIR/node-runtime/run-node"
+elif [ -d "$DIR/node-runtime" ]; then
   export LD_LIBRARY_PATH="$DIR/node-runtime${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 fi
 
 # Bundled Node.js, falling back to a node on PATH if the bundled one is absent.
-NODE="$DIR/node"
 [ -x "$NODE" ] || NODE="$(command -v node || true)"
 [ -n "$NODE" ] || { echo "ERROR: no bundled ./node and no node found on PATH" >&2; exit 1; }
 

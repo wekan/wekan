@@ -471,8 +471,7 @@ jobs:
             grep -F 'Dashboard ready' smoke-logs/desktop.log
           fi
 
-          # A musl AppImage runs its musl Node.js, which an Ubuntu runner cannot,
-          # so it is started where it is meant to run: inside Alpine.
+          # Exercise musl on Alpine, then test the portable loader on Ubuntu too.
           if [ "${MATRIX_MUSL}" = true ]; then
             docker run --rm -v "$PWD:/work" -w /work -e APP="$app" alpine:3.23 sh -ec '
               apk add --no-cache curl >/dev/null
@@ -493,7 +492,11 @@ jobs:
               echo "::error::the musl AppImage did not answer on port 8080 in Alpine; its log follows"
               tail -n 100 smoke-logs/wekan.log
               exit 1'
-            exit 0
+            # Recovery can package an older, Alpine-only ZIP.
+            runtime=AppDir/usr/lib/wekan/bundle/node-runtime
+            if [ ! -f "$runtime/run-node" ]; then exit 0; fi
+            "$runtime/run-node" "$runtime/../run-wekan.cjs" --databases
+            export WRITABLE_PATH="$PWD/smoke-data-ubuntu"
           fi
 
           # ARMHF needs its own userspace for the bundled Node.js. Start
@@ -539,7 +542,7 @@ jobs:
 
           # Check that the runner can execute the bundled Node.js before
           # treating a failure to start WeKan as a runtime regression.
-          if ! LD_LIBRARY_PATH="$PWD/AppDir/usr/lib/wekan/bundle/node-runtime${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" AppDir/usr/lib/wekan/bundle/node --version >/dev/null 2>&1; then
+          if [ "$MATRIX_MUSL" != true ] && ! LD_LIBRARY_PATH="$PWD/AppDir/usr/lib/wekan/bundle/node-runtime${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" AppDir/usr/lib/wekan/bundle/node --version >/dev/null 2>&1; then
             echo "::warning::this runner cannot execute the bundled ${MATRIX_APPIMAGE_ARCH} Node binary, so the AppImage was packed but not started. It is uploaded unchecked."
             exit 0
           fi

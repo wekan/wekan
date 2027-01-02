@@ -56,9 +56,7 @@ cp "$root/musl-tools/bin/node" "$root/bundle/node"
 # The musl Node.js is a C++ program linked against GCC's libstdc++ and
 # libgcc_s, which a bare Alpine does not have (Error relocating ... node:
 # _ZTVN10__cxxabiv117__class_type_infoE: symbol not found - every musl
-# AppImage of v12.51). They come from this Alpine and go into node-runtime,
-# which start-wekan.sh puts on LD_LIBRARY_PATH, as the glibc bundle does with
-# libatomic.
+# AppImage of v12.51). Keep these libraries private to the musl loader.
 # Not a fixed pair: every library this Node.js names as NEEDED, except musl's
 # own libc. The x86-64 one also needs libatomic, which g++ brought into the
 # build container - so the bundle's smoke test passed here - and a bare
@@ -66,6 +64,16 @@ cp "$root/musl-tools/bin/node" "$root/bundle/node"
 # x86_64 musl AppImage of v12.53).
 runtime="$root/bundle/node-runtime"
 mkdir -p "$runtime"
+# The desktop can run on Ubuntu even when /lib/ld-musl-* is absent.
+loader=$(readelf -lW "$root/bundle/node" | sed -n 's/.*Requesting program interpreter: \(.*\)\]/\1/p')
+case "$loader" in
+  /lib/ld-musl-*.so.1) cp -L "$loader" "$runtime/ld-musl" ;;
+  *) echo "Unexpected musl Node interpreter: $loader" >&2; exit 1 ;;
+esac
+cp "$root/releases/musl/"{run-node,exec-path.cjs,COPYRIGHT-musl} "$runtime/"
+chmod +x "$runtime/run-node" "$runtime/ld-musl"
+# The source ZIP can predate the portable musl launcher.
+cp "$root/releases/ferretdb/start-wekan.sh" "$root/bundle/start-wekan.sh"
 needed="$(readelf -dW "$root/bundle/node" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p')"
 [ -n "$needed" ] || { echo "::error::readelf found no NEEDED libraries in bundle/node."; exit 1; }
 gcc_libs=""

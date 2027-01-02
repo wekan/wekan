@@ -7,6 +7,18 @@ shared memory for the dashboard and keeps data under its persistent
 `.wekan` directory.
 Set `WEKAN_NO_UI=1` to run the server without a window.
 
+### Linux musl startup
+
+The musl ZIP and AppImage include Alpine's loader and Node libraries in
+`node-runtime`. Both the dashboard and `start-wekan.sh` use the private
+`run-node` launcher. Keep that directory with the bundle, including when
+copying it to a computer without musl.
+
+On Ubuntu, an older musl download such as 14.31 can show a stopped status
+of 32512 and an empty log. Use the regular AppImage for the same CPU or
+a newer musl build with the bundled loader. Both AppImage variants use
+the same default data directory. Stop one before starting the other.
+
 ### Linux desktop icons
 
 The desktop window and tray use the embedded WeKan icon. AppImages include

@@ -214,6 +214,7 @@ begin
   end else begin
     Engine := Root + 'node' + Suffix;
     if FileExists(Root + 'bundle/node') then Engine := Root + 'bundle/node';
+    if FileExists(Root + 'node-runtime/run-node') then Engine := Root + 'node-runtime/run-node';
     Script := Root + 'run-wekan.cjs';
   end;
   if FileExists(Config) then begin
@@ -376,8 +377,11 @@ begin
     Status.Caption := Tr(txRunning)+' · ' + DataDir;
     Tray.Hint := 'WeKan · '+Tr(txRunning);
   except
-    FreeAndNil(Server);
-    raise;
+    on E: Exception do begin
+      FreeAndNil(Server);
+      Status.Caption := Tr(txError)+' · '+Engine;
+      Logs.Append(Status.Caption+' · '+E.Message);
+    end;
   end;
 end;
 
@@ -418,8 +422,11 @@ begin
     if Logs.GetTextLen>65536 then Logs.Clear;
     Logs.Append(TrimRight(Buf));
   end;
-  if Server.Running then Exit;
-  Status.Caption := Tr(txStopped)+' · ' + IntToStr(Server.ExitStatus);
+  // A short-lived child can write between the first pipe check and exit.
+  if Server.Running or (Server.Output.NumBytesAvailable>0) then Exit;
+  Status.Caption := Tr(txStopped)+' · ' + IntToStr(Server.ExitCode);
+  if (Server.ExitCode<>0) and not Stopping then
+    Logs.Append(Tr(txError)+' · '+Engine+' · '+Status.Caption);
   FreeAndNil(Server);
   Tray.Hint := 'WeKan · '+Tr(txStopped);
   Stopping := False;

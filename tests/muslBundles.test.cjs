@@ -85,8 +85,51 @@ test('the musl bundle carries the C++ runtime its Node.js is linked against', ()
   assert.match(after, /NOTICE-libstdc\+\+-libgcc\.txt/, 'the libraries go with their license');
   assert.match(after, /GPL-3\.0-or-later WITH GCC-exception-3\.1/);
   assert(after.indexOf('for lib in') < after.indexOf('releases/bsd/smoke.sh'), 'in place before the bundle is started');
-  // start-wekan.sh is what puts node-runtime on the library path.
+  // Legacy bundles still need the old library path fallback.
   assert.match(read('releases/ferretdb/start-wekan.sh'), /if \[ -d "\$DIR\/node-runtime" \]; then\n\s+export LD_LIBRARY_PATH="\$DIR\/node-runtime/);
+});
+
+test('desktop helpers and the server use the packaged musl interpreter on Ubuntu', () => {
+  const build = read('releases/musl/build-bundle.sh');
+  assert.ok(build.includes('cp -L "$loader" "$runtime/ld-musl"'));
+  assert.ok(build.includes('run-node,exec-path.cjs,COPYRIGHT-musl'));
+  assert.ok(read('releases/desktop/WeKanDesktop.lpr').includes("Engine := Root + 'node-runtime/run-node'"));
+  assert.ok(read('releases/ferretdb/start-wekan.sh').includes('NODE="$DIR/node-runtime/run-node"'));
+  const smoke = read('.github/workflows/AppImage.yml');
+  assert.ok(smoke.includes('"$runtime/run-node" "$runtime/../run-wekan.cjs" --databases'));
+  assert.ok(smoke.includes('if [ "$MATRIX_MUSL" != true ] && ! LD_LIBRARY_PATH'));
+});
+
+test('the musl launcher preserves paths, arguments and Node child launches', () => {
+  const {spawnSync} = require('node:child_process');
+  const tmp = fs.mkdtempSync(path.join(process.env.TMPDIR || require('node:os').tmpdir(), 'musl test '));
+  try {
+    const runtime = path.join(tmp, 'node-runtime');
+    fs.mkdirSync(runtime);
+    for (const name of ['run-node', 'exec-path.cjs']) {
+      fs.copyFileSync(path.join(ROOT, 'releases/musl', name), path.join(runtime, name));
+    }
+    const run = path.join(runtime, 'run-node');
+    const invoke = () => spawnSync(run, ['-e', 'console.log(process.execPath)', 'a b'], {encoding: 'utf8'});
+    const missing = invoke();
+    assert.notEqual(missing.status, 0);
+    assert.match(missing.stderr, /ld-musl/);
+    fs.writeFileSync(path.join(runtime, 'ld-musl'), `#!/bin/sh
+set -eu
+test "$1" = --library-path
+test "$2" = "$(dirname "$0")"
+test "$3" = "$2/../node"
+test "$7" = 'console.log(process.execPath)'
+test "$8" = 'a b'
+shift 3
+exec "${process.execPath}" "$@"
+`, {mode: 0o755});
+    const result = invoke();
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trim(), run);
+  } finally {
+    fs.rmSync(tmp, {recursive: true, force: true});
+  }
 });
 
 test('negative: a missing C++ runtime stops the build, and the AppImage smoke adds none', () => {
