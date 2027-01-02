@@ -100,7 +100,48 @@ the full list of tested versions and FerretDB backends.
 # Upcoming WeKan ® release
 
 **In short:** Website releases keep corrected translations for checklist
-actions, storage settings and other board controls.
+actions, storage settings and other board controls. Existing calendar
+subscription links keep working as their credentials are upgraded.
+Desktop packaging fixes cover Windows, 32-bit ARM and musl AppImages.
+
+This release improves calendar subscription security:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/80e964fbf6b643cc5fbf891fdb5b91e5e510f69c">Use salted scrypt verification for calendar feeds</a>. Thanks to xet7.</summary>
+
+New subscriptions store a salted verifier for the generated access key.
+Older feeds upgrade after a successful, authorized request. Both URL keys
+and HTTP Basic credentials continue to work.
+
+</details>
+
+This release fixes the following build issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/62adf33c0ac21b626b21ef5f76fa83f81926e58b">Embed the Windows dashboard icon after linking</a>. Thanks to xet7.</summary>
+
+The Windows and Bun builds use the Windows resource API to add and check
+the icon. This avoids the intermediate resource file that stopped the
+Free Pascal build.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e595f8028447605fb8edfcd256605db580fdbcf9">Collect GTK libraries for 32-bit ARM dashboards</a>. Thanks to xet7.</summary>
+
+ARMv6, ARMv7 and armhf builds now trace the executable's dependencies
+through its own startup loader. They check that the packaged dashboard
+finds its bundled GDK library.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/bd1cf2d33efb493a186ef1828bfc16cd7317635c">Keep separate AppImage startup logs for Alpine and Ubuntu</a>. Thanks to xet7.</summary>
+
+The Alpine container writes its own log so the Ubuntu runner can start
+the second test without a file permission error.
+
+</details>
 
 This release fixes the following translation issue:
 

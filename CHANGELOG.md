@@ -8,7 +8,9 @@ make changes there.
 # Upcoming WeKan ® release
 
 Website releases keep corrected translations for checklist
-actions, storage settings and other board controls.
+actions, storage settings and other board controls. Existing calendar
+subscription links keep working as their credentials are upgraded.
+Desktop packaging fixes cover Windows, 32-bit ARM and musl AppImages.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
