@@ -104,7 +104,8 @@ synchronizing lists. Windows builds address startup failures on Windows
 XP x86 and x64. XP support remains experimental. Import News.Lunduke.com
 stories from all categories or a single topic such as Retro. Open a
 single-page PDF or SVG as an editable whiteboard and download the result
-in either format.
+in either format. On OpenBSD, edit settings in WeKanDesktop and choose
+Start to run the server. The single file also fixes a startup crash.
 
 This release includes the following updates:
 
@@ -154,9 +155,18 @@ Reimporting a download detects regions again.
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/f36110a5ea26f86c984747ff0f78eb01e2cfdbf9">Include WeKanDesktop in OpenBSD amd64 and arm64 packages</a>. Thanks to xet7.</summary>
 
-Open WeKanDesktop in X11 to start and stop WeKan, see its logs and open
-the settings page or the board in a browser. The release checks for the
-executable at the top level of the ZIP before publishing.
+The release checks for the desktop executable at the top level of the
+ZIP before publishing.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/efc51ba96f10150eca04e23f98c2ea18ceb70e82">Edit settings in WeKanDesktop and fix OpenBSD single-file startup</a>. Thanks to xet7.</summary>
+
+WeKanDesktop waits for Start. Configure the server in the window, view
+logs and storage paths, and choose a language. The OpenBSD single file
+checks and extracts its runtime under files/bin on first use to avoid
+a Node.js startup crash.
 
 </details>
 

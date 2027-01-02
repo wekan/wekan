@@ -12,7 +12,8 @@ synchronizing lists. Windows builds address startup failures on Windows
 XP x86 and x64. XP support remains experimental. Import News.Lunduke.com
 stories from all categories or a single topic such as Retro. Open a
 single-page PDF or SVG as an editable whiteboard and download the result
-in either format.
+in either format. On OpenBSD, edit settings in WeKanDesktop and choose
+Start to run the server. The single file also fixes a startup crash.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
