@@ -11,6 +11,7 @@ Website releases keep corrected translations for checklist
 actions, storage settings and other board controls. Existing calendar
 subscription links keep working as their credentials are upgraded.
 Desktop packaging fixes cover Windows, 32-bit ARM and musl AppImages.
+Large boards load cards near the visible columns and swimlanes as you scroll.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

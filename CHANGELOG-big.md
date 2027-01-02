@@ -103,6 +103,24 @@ the full list of tested versions and FerretDB backends.
 actions, storage settings and other board controls. Existing calendar
 subscription links keep working as their credentials are upgraded.
 Desktop packaging fixes cover Windows, 32-bit ARM and musl AppImages.
+Large boards load cards near the visible columns and swimlanes as you scroll.
+
+This release improves large boards:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/37cfbc0985600001be9d4ba9c4072d2a1d0925a4">Load nearby columns, swimlanes and cards as the board scrolls</a>. Thanks to xet7.</summary>
+
+In lazy loading mode the desktop board keeps a place for each column and
+swimlane while releasing offscreen list contents and their subscriptions.
+Each regular list loads up to 30 cards at a time. The window moves in steps
+of ten, fetching ahead and keeping overlapping cards visible during loading.
+The scrollbar can reach cards beyond the former 5,000-card window limit.
+
+Browser tests cover scrolling in both directions, releasing old cards and
+keeping the visible row in place. They measure opening a board and jumping
+between the ends of lists with 1,000 to 100,000 cards.
+
+</details>
 
 This release improves calendar subscription security:
 
