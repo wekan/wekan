@@ -843,6 +843,39 @@ Fixes #1235.
   release-tooling fixes found in build logs, refactors. `Thanks to ... and xet7 !`
   still names whoever reported it.
 
+### Automatic release numbering in WeKan and companion repositories
+
+Check each repository's release history and scripts first. Preserve which
+component it increments and how it formats the result. Apply the two-digit
+rollover only to projects that follow that convention.
+
+Use the same calculation in `build.sh`, `build.bat` and GitHub Actions.
+For a new release, read the previous release from the project's changelog
+and check the project's other version sources for conflicts. Advance the
+component that the project uses for releases by **exactly one**. A gap
+between older releases never determines the next increment. Skip Upcoming
+headings when looking for a number. Never prompt for a number that can be
+calculated.
+
+- WeKan and projects following its numbering scheme use two decimal
+  digits after the dot. Count `0.98 → 0.99 → 1.00 → 1.01` and
+  `9.99 → 10.00`. Carry at 100. Keep the project's tag prefix and any
+  required trailing patch component, such as WeKan's package version
+  `v14.32.0` for release `v14.32`.
+- **Only FerretDB v1** lets the second component exceed 99. Keep major 1,
+  increase the second number by one and reset the patch to zero.
+  `v1.99.0 → v1.100.0 → v1.101.0 → v1.102.0`. FerretDB 2 has a separate
+  branch and different code.
+- Preserve the project's established format. For a numbered prerelease,
+  advance the suffix within the same series, for example
+  `2.2.0-beta6 → 2.2.0-beta7`. For an integer release, advance the integer.
+  When a build tracks an upstream version or commit, resolve the actual
+  upstream identifier. Never invent an upstream release.
+- Calculate once and pass the result to every build and publication step.
+  A prepared release, a retry, a rebuild or a missing-asset run keeps its
+  selected number. Test ordinary increments, gaps, rollover, the FerretDB
+  exception and retries without publishing anything.
+
 ### Making a release — no version number needed  **[human maintainer only — never AI]**
 
 All publishing / release steps below are human-maintainer-only. Contributors and AI
@@ -893,13 +926,13 @@ have cost a released section its accuracy:
   notes is most likely somebody whose v10.97 just died.
 
 - WeKan: run `./releases/release-all.sh` (no arguments). It renames
-  `# Upcoming WeKan ® release` to the next version (same increment as the last release;
+  `# Upcoming WeKan ® release` to the next version (one step, including
   9.99 → 10.00) dated today, commits + pushes, and triggers
   `.github/workflows/release-all.yml` — whose `bump` job bumps `package.json` and every
   version reference and rebuilds the API docs, whose `prepare` job then pushes the tag
   `v<new>` and checks the notes exist, and whose `release` job publishes the GitHub
-  Release the bundle jobs attach to. An explicit `oldversion newversion` pair still
-  overrides. Adding entries under Upcoming is the only hand step.
+  Release the bundle jobs attach to. An explicit `oldversion newversion` pair must
+  match the calculated versions. Adding entries under Upcoming is the only hand step.
 - **A release that FAILED and one that shipped BROKEN are handled differently, and
   the difference is whether anything was PUBLISHED.** Both happened with v10.92, so
   neither is hypothetical:
@@ -916,9 +949,10 @@ have cost a released section its accuracy:
   so a tag can exist for a release that never published.
 - FerretDB: run `./build.sh release-ferretdb` from `.tools/w/FerretDB` (no
   version). It renames `## Upcoming FerretDB release` to the next version with the
-  correct git-tag link, commits + tags + pushes, then triggers `release-all.yml` (which
-  in turn triggers `docker.yml` for the multi-arch image). It refuses to re-release an
-  already-tagged version.
+  correct git-tag link, commits and pushes, then triggers `release-all.yml`.
+  Menu 13 also calculates the version automatically. Actions prepares the
+  heading if needed, tags the release commit and triggers `docker.yml` for
+  the multi-arch image.
 
 ### Security issues
 

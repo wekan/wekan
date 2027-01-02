@@ -475,6 +475,7 @@ test('every script in releases/ is reachable from BOTH menus', () => {
 
   // Run by their CI workflows, inside the target environment (an Alpine
   // container for musl, Termux-like Android builders, the Bun builders).
+  SKIP['musl/exec-path.cjs'] = 'internal executable path helper loaded by the musl launcher';
   SKIP['musl/build-bundle.sh'] = 'musl bundle build run by musl.yml inside Alpine';
   SKIP['android/build-bundle.sh'] = 'Android bundle build run by android.yml';
   SKIP['charts-values-reference.mjs'] = 'run by release-charts.sh on every chart release';

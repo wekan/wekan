@@ -3,10 +3,13 @@
 # remote must stop a release rather than silently using stale local state.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-remote_tags="$(git ls-remote --tags origin 'refs/tags/v*')" || {
-  echo 'Error: cannot check remote release tags; no release changes made.' >&2
-  exit 1
-}
+remote_tags=''
+if [ "${1:-}" != --local ]; then
+  remote_tags="$(git ls-remote --tags origin 'refs/tags/v*')" || {
+    echo 'Error: cannot check remote release tags; no release changes made.' >&2
+    exit 1
+  }
+fi
 local_tags="$(git tag --list 'v*')"
 package_version="$(sed -nE 's/^[[:space:]]*"version": "v?([0-9]+\.[0-9]+)(\.0)?",/\1/p' package.json)"
 [[ "$package_version" =~ ^[0-9]+\.[0-9]{2}$ ]] || {

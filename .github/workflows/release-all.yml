@@ -1,8 +1,9 @@
 name: Release All Platforms
-run-name: Release v${{ inputs.new_version }}
+run-name: Release ${{ inputs.new_version || 'next version' }}
 
 # Triggered manually via GitHub CLI or the Actions UI.
-# Usage:
+# Calculate from Upcoming with: gh workflow run release-all.yml
+# For a prepared release:
 #   gh workflow run release-all.yml -f old_version=9.35 -f new_version=9.36
 #
 # Or use the convenience script (bumps versions, commits, pushes, then triggers):
@@ -131,12 +132,12 @@ on:
   workflow_dispatch:
     inputs:
       old_version:
-        description: 'Previous version number (e.g. 9.35, without v prefix)'
-        required: true
+        description: 'Previous version for a prepared release (leave both blank to calculate)'
+        required: false
         type: string
       new_version:
-        description: 'New version number (e.g. 9.36, without v prefix)'
-        required: true
+        description: 'New version for a prepared release (leave both blank to calculate)'
+        required: false
         type: string
 
 # Read-only by default: each job that writes (git push, a release asset, an
@@ -164,6 +165,9 @@ jobs:
   # public/api/wekan.yml + wekan.html), then commits and pushes to main so the
   # tag, builds, website and charts jobs all see the bumped sources.
   bump:
+    outputs:
+      old: ${{ steps.numbers.outputs.old }}
+      new: ${{ steps.numbers.outputs.new }}
     runs-on: ubuntu-latest
     # A hung job must FAIL on its own rather than wait for somebody to cancel it:
     # cancelling is what skipped the post-release jobs in v10.80, and the jobs below
@@ -179,9 +183,26 @@ jobs:
         with:
           ref: main
 
+      - name: Resolve release numbers
+        id: numbers
+        env:
+          OLD: ${{ inputs.old_version }}
+          NEW: ${{ inputs.new_version }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$OLD" && -z "$NEW" ]]; then
+            pair="$(bash releases/version.sh --prepare)"
+            read -r OLD NEW <<< "$pair"
+          fi
+          OLD="${OLD#v}"
+          NEW="${NEW#v}"
+          [[ "$OLD" =~ ^[0-9]+\.[0-9]{2}$ && "$NEW" =~ ^[0-9]+\.[0-9]{2}$ ]] || exit 1
+          (( 10#${NEW%%.*} * 100 + 10#${NEW#*.} == 10#${OLD%%.*} * 100 + 10#${OLD#*.} + 1 )) || exit 1
+          printf 'old=%s\nnew=%s\n' "$OLD" "$NEW" >> "$GITHUB_OUTPUT"
+
       - name: Validate release notes before changing versions
         env:
-          RELEASE_VERSION: ${{ inputs.new_version }}
+          RELEASE_VERSION: ${{ steps.numbers.outputs.new }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/.tools/tmp"
           export TMPDIR="$GITHUB_WORKSPACE/.tools/tmp"
@@ -210,8 +231,8 @@ jobs:
           # Builds fetch dependencies from upstream themselves, so skip the slow
           # pre-download of Node/MongoDB tarballs that the local flow does.
           RELEASE_SKIP_DEP_DOWNLOAD: '1'
-          INPUT_OLD_VERSION: ${{ inputs.old_version }}
-          INPUT_NEW_VERSION: ${{ inputs.new_version }}
+          INPUT_OLD_VERSION: ${{ steps.numbers.outputs.old }}
+          INPUT_NEW_VERSION: ${{ steps.numbers.outputs.new }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -223,13 +244,13 @@ jobs:
 
       - name: Verify every release version reference
         env:
-          INPUT_NEW_VERSION: ${{ inputs.new_version }}
+          INPUT_NEW_VERSION: ${{ steps.numbers.outputs.new }}
         run: |
           node ./releases/verify-release-versions.mjs "${INPUT_NEW_VERSION}"
 
       - name: Commit and push version bump
         env:
-          INPUT_NEW_VERSION: ${{ inputs.new_version }}
+          INPUT_NEW_VERSION: ${{ steps.numbers.outputs.new }}
         run: |
           git add --all
           if git diff --cached --quiet; then
@@ -302,7 +323,7 @@ jobs:
       - name: Normalise version from input
         id: version
         env:
-          INPUT_NEW_VERSION: ${{ inputs.new_version }}
+          INPUT_NEW_VERSION: ${{ needs.bump.outputs.new }}
         run: |
           VERSION="${INPUT_NEW_VERSION}"
           VERSION="${VERSION#v}"
@@ -445,8 +466,8 @@ jobs:
           WEBDIR: ${{ github.workspace }}/wekan/.tools/w/wekan.fi
           WEKANREPODIR: ${{ github.workspace }}/wekan
           RELEASE_PUSH_WEBSITE: '1'
-          INPUT_OLD_VERSION: ${{ inputs.old_version }}
-          INPUT_NEW_VERSION: ${{ inputs.new_version }}
+          INPUT_OLD_VERSION: ${{ needs.bump.outputs.old }}
+          INPUT_NEW_VERSION: ${{ needs.bump.outputs.new }}
         run: |
           cd "$WEBDIR"
           git config user.name "github-actions[bot]"
@@ -485,7 +506,7 @@ jobs:
   # multi-arch image, so we don't advertise a new chart version until that image
   # is actually on the registries. If `docker` fails, this job is skipped.
   charts:
-    needs: docker
+    needs: [docker, bump]
     # `always()` so that a CANCELLATION somewhere else in the run cannot skip
     # this job. It is not defensive dressing: in v10.80 the release itself, the
     # image and every bundle were published, and then charts
@@ -568,7 +589,7 @@ jobs:
       - name: Release and publish chart
         env:
           CHARTS_DIR: ${{ github.workspace }}/charts
-          INPUT_NEW_VERSION: ${{ inputs.new_version }}
+          INPUT_NEW_VERSION: ${{ needs.bump.outputs.new }}
         run: |
           ./wekan/releases/release-charts.sh "${INPUT_NEW_VERSION}"
 

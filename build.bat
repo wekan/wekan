@@ -290,7 +290,7 @@ echo.
 echo -- Releases / Release --   ^(0 = Back^)
 echo   1^) Release All: audit, commit, push and build with Actions
 echo   2^) Release All Missing: complete newest release and stop duplicate runs
-echo   3^) Release ^(older local flow^), for one version
+echo   3^) Release locally with automatic version numbers
 echo   4^) Show the version numbers this checkout would release
 echo   5^) Show the CHANGELOG of the release being prepared
 echo   6^) Rebuild the API docs ^(wekan.yml + wekan.html^)
@@ -319,7 +319,7 @@ set /p "choice=Choose: "
 :rel_release_dispatch
 if "%choice%"=="1" call :rel_run "releases/release-all.sh" ""
 if "%choice%"=="2" call :rel_run "releases/release-all-missing.sh" ""
-if "%choice%"=="3" call :rel_run "releases/release.sh" "WeKan version, e.g. 10.50"
+if "%choice%"=="3" call :rel_run "releases/release.sh" ""
 if "%choice%"=="4" call :rel_run "releases/version.sh" ""
 if "%choice%"=="5" call :rel_run "releases/changelog.sh" ""
 if "%choice%"=="6" call :rel_run "releases/rebuild-docs.sh" ""
@@ -613,7 +613,7 @@ goto :eof
 echo   release-all-missing                Complete missing outputs of an existing release
 echo   stop-wekan-builds                 Stop all WeKan builds in GitHub Actions
 echo   release-all                        Release All: audit, commit, push and build with Actions
-echo   release                            Release ^(older local flow^), for one version   ^<WeKan version, e.g. 10.50^>
+echo   release                            Release locally with automatic version numbers
 echo   version                            Show the version numbers this checkout would release
 echo   changelog                          Show the CHANGELOG of the release being prepared
 echo   rebuild-docs                       Rebuild the API docs ^(wekan.yml + wekan.html^)

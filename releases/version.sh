@@ -475,22 +475,32 @@ version_bump_logic() {
 
 # --- MAIN BLOCK ---
 
-# If manual arguments are missing, parse CHANGELOG-big.md
-if [ -z "${1:-}" ] || [ -z "${2:-}" ]; then
-  echo "No arguments. Detecting versions from CHANGELOG-big.md..."
-  # Portable read loop instead of `mapfile` (bash 4+ only; macOS ships bash 3.2).
-  RELEASE_LINES=()
-  while IFS= read -r line; do RELEASE_LINES+=("$line"); done < <(grep -E '^# v[0-9]+\.[0-9]+(\.[0-9]+)?[ -]+[0-9]{4}-[0-9]{2}-[0-9]{2}' CHANGELOG-big.md | head -2)
-  NEW_VERSION=$(echo "${RELEASE_LINES[0]:-}" | grep -oE 'v[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1 | sed 's/^v//')
-  OLD_VERSION=$(echo "${RELEASE_LINES[1]:-}" | grep -oE 'v[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1 | sed 's/^v//')
-  if [ -z "${NEW_VERSION:-}" ] || [ -z "${OLD_VERSION:-}" ]; then
-    echo "Error: Automatic detection failed." >&2
+# The menu preview must not rewrite dependencies or versioned files.
+# --prepare names Upcoming for a local release or a direct Actions dispatch.
+if [ "$#" -eq 0 ] || { [ "$#" -eq 1 ] && [ "$1" = --prepare ]; }; then
+  if [ "$#" -eq 0 ]; then
+    old="$(bash "$SCRIPT_DIR/latest-release-version.sh" --local)"
+  else
+    old="$(bash "$SCRIPT_DIR/latest-release-version.sh")"
+  fi
+  n=$((10#${old%%.*} * 100 + 10#${old#*.} + 1))
+  new="$(printf '%d.%02d' "$((n / 100))" "$((n % 100))")"
+  if [ "$#" -eq 0 ]; then
+    printf 'Previous version: v%s\nNext version: v%s\n' "$old" "$new"
+    exit 0
+  fi
+  if [ "$(grep -c '^# Upcoming WeKan ® release$' CHANGELOG-big.md)" != 1 ]; then
+    echo 'Expected exactly one Upcoming section before preparing a new release.' >&2
     exit 1
   fi
-else
-  OLD_VERSION="$1"
-  NEW_VERSION="$2"
+  sedi "s/^# Upcoming WeKan ® release$/# v$new $(date +%F) WeKan ® release/" CHANGELOG-big.md
+  node "$SCRIPT_DIR/changelog-short.mjs" >&2
+  printf '%s %s\n' "$old" "$new"
+  exit 0
 fi
+[ "$#" -eq 2 ] || { echo 'Expected both previous and new versions.' >&2; exit 1; }
+OLD_VERSION="$1"
+NEW_VERSION="$2"
 
 version_bump_logic
 exit 0

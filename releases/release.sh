@@ -8,21 +8,16 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Release script for wekan.
 
-# 1) Check that there is only one parameter
-#    of Wekan version number:
-
-if [ $# -ne 2 ]
-  then
-    echo "Syntax with Wekan old and new version number:"
-    echo "  ./release.sh 9.16 9.17"
-    exit 1
+cd "$REPO_DIR"
+if [ "$#" -eq 0 ]; then
+  pair="$(bash "$REPO_DIR/releases/version.sh" --prepare)"
+  read -r old new <<< "$pair"
+  set -- "$old" "$new"
+elif [ "$#" -ne 2 ]; then
+  echo 'Usage: release.sh [PREVIOUS NEW]' >&2
+  exit 1
 fi
 
-# 2) Commit and push version number changes
-cd "$REPO_DIR"
-
-# Downloads and release zips stay in .tools/tmp (releases/tools-env.sh), not
-# in ~/Downloads or ~/Lataukset.
 DOWNLOAD_DIR="${DOWNLOAD_DIR:-$WEKAN_DOWNLOADS}"
 if compgen -G "$DOWNLOAD_DIR/node-v*-linux-*.tar.*" > /dev/null && compgen -G "$DOWNLOAD_DIR/mongodb-*.tgz" > /dev/null; then
   read -r -p "Check the latest Node.js and MongoDB versions from the internet? (y/n) " CHECK_LATEST

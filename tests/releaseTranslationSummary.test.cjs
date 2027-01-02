@@ -86,7 +86,7 @@ try {
   const workflow = fs.readFileSync(path.join(root, '.github/workflows/release-all.yml'), 'utf8');
   const bump = workflow.split('\n  bump:\n')[1].split(/\n  [\w-]+:\n/)[0];
   assert.ok(bump.indexOf('bash releases/release-notes.sh') < bump.indexOf('./releases/version.sh'));
-  assert.match(bump, /RELEASE_VERSION: \$\{\{ inputs.new_version \}\}/);
+  assert.match(bump, /RELEASE_VERSION: \$\{\{ steps.numbers.outputs.new \}\}/);
   const prepare = workflow.split('\n  prepare:\n')[1].split(/\n  [\w-]+:\n/)[0];
   assert.ok(prepare.indexOf('bash releases/release-notes.sh') < prepare.indexOf('git tag -a'));
   console.log('releaseTranslationSummary: languages only, nested details removed, only requested sections retained, explicit metadata required, headings anchored');
