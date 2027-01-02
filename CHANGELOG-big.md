@@ -101,7 +101,8 @@ the full list of tested versions and FerretDB backends.
 
 **In short:** The Sync guide now opens directly with instructions for
 synchronizing lists. Windows builds address startup failures on Windows
-XP x86 and x64. XP support remains experimental.
+XP x86 and x64. XP support remains experimental. Import News.Lunduke.com
+stories from all categories or a single topic such as Retro.
 
 This release includes the following updates:
 
@@ -120,6 +121,14 @@ Both Windows x86 and x64 packages use the patched Node.js runtime and
 rebuild the password modules with fallbacks for missing Windows APIs.
 The single x64 executable uses the same compatibility library. The
 restart delay now works without timeout.exe.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e8bcccae03140e5c3e71dafb72001cd7ce368121">Import News.Lunduke.com stories by category</a>. Thanks to xet7.</summary>
+
+Choose all categories or one of eleven topics. WeKan creates cards from
+the selected feed and can check it periodically for new stories.
 
 </details>
 
