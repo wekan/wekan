@@ -155,6 +155,7 @@ export const IMPORT_SOURCES = [
   { key: 'markdownsite', name: 'Hugo, Jekyll, Eleventy, Astro (.zip)', paste: false, files: ['.zip'], send: 'zip', zipSend: 'zip', creator: 'generalized' },
   { key: 'applefreeform', name: 'Apple Freeform', paste: false, files: ['.pdf'], send: 'upload', creator: 'generalized', instructionKey: 'whiteboard' },
   { key: 'rss', name: 'RSS', paste: true, files: [], send: 'json', creator: 'generalized' },
+  { key: 'lunduke', name: 'News.Lunduke.com', paste: true, files: [], send: 'json', creator: 'generalized' },
   { key: 'hackernews', name: 'Hacker News', paste: false, files: ['.html', '.htm'], send: 'upload', creator: 'generalized' },
   { key: 'htmlsite', name: 'HTML website, Medium (.zip)', paste: false, files: ['.zip'], send: 'zip', zipSend: 'zip', creator: 'generalized' },
   { key: 'substack', name: 'Substack (.zip)', paste: false, files: ['.zip'], send: 'zip', zipSend: 'zip', creator: 'generalized' },

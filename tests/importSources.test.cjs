@@ -20,7 +20,7 @@ async function main() {
   test('every source is described once, with what its file is sent as', () => {
     const keys = reg.IMPORT_SOURCES.map(s => s.key);
     assert.equal(new Set(keys).size, keys.length, 'no source twice');
-    assert.equal(keys.length, 111, "every source the import page offers");
+    assert.equal(keys.length, 112, "every source the import page offers");
     for (const key of ['confluence', 'tasksorgcaldav', 'youtrackapi', 'focalboardapi', 'mslistsapi', 'meistertaskapi', 'plannerapi', 'businessmapapi', 'fizzyapi', 'quireapi', 'teamworkapi', 'redmineapi', 'asana', 'clickupapi', 'linearapi', 'notionapi', 'ticktickapi', 'azuredevopsapi']) {
       assert.ok(reg.isApiImport(key), `${key} is available for API import`);
     }
@@ -50,7 +50,7 @@ async function main() {
       // Leo and OPML, and mail, Slack, Google Takeout and Evernote, are decoded on
       // the server only (htmlparser2, mailparser, unzipper - server/lib/messageImports.js).
       // The websites are read there too (server/lib/websiteImport.js, WEBSITE_SOURCES).
-      if (source.creator === 'generalized' && !['leo', 'opml', 'kanboard', 'applefreeform', 'hackernews', 'rss', 'mail', 'googletakeout', 'slack', 'evernote', 'outlook',
+      if (source.creator === 'generalized' && !['leo', 'opml', 'kanboard', 'applefreeform', 'hackernews', 'lunduke', 'rss', 'mail', 'googletakeout', 'slack', 'evernote', 'outlook',
         ...require('../server/lib/websiteImport.js').WEBSITE_SOURCES].includes(source.key)) {
         assert.equal(typeof EXTERNAL_PARSERS[source.key], 'function', `${source.key} has a parser`);
       }

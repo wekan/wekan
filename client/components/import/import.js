@@ -814,10 +814,10 @@ Template.import.helpers({
     }));
   },
   showImportParts() {
-    return !!Session.get('importSource') && Session.get('importSource') !== 'rss';
+    return !!Session.get('importSource') && !['rss', 'lunduke'].includes(Session.get('importSource'));
   },
   currentTemplate() {
-    if (Session.get('importSource') === 'rss') return 'importRss';
+    if (['rss', 'lunduke'].includes(Session.get('importSource'))) return 'importRss';
     return Template.instance().steps[Template.instance()._currentStepIndex.get()];
   },
   zipImporting() {
@@ -1889,6 +1889,9 @@ Template.apiImportFetch.events({
   },
 });
 
+const { feeds: lundukeFeeds } = require('/models/lib/lunduke');
+const isLunduke = () => Session.get('importSource') === 'lunduke';
+
 Template.importRss.onCreated(function () {
   this.busy = new ReactiveVar(false);
   this.failure = new ReactiveVar('');
@@ -1908,16 +1911,29 @@ Template.importRss.onCreated(function () {
 Template.importRss.helpers({
   busy() { return Template.instance().busy.get(); },
   failure() { return Template.instance().failure.get(); },
-  subscriptions() { return Template.instance().subscriptions.get(); },
+  isLunduke,
+  feedName() { return isLunduke() ? 'News.Lunduke.com' : 'RSS'; },
+  lundukeTopics() { return lundukeFeeds.slice(1); },
+  subscriptions() {
+    const rows = Template.instance().subscriptions.get();
+    if (!isLunduke()) return rows;
+    return rows.flatMap(row => {
+      const feed = lundukeFeeds.find(item => item.url === row.url);
+      if (!feed) return [];
+      return [{ ...row, category: feed.category,
+        label: (feed.name || TAPi18n.__('shop-all-categories')) + ' · ' + row.label }];
+    });
+  },
 });
 
 Template.importRss.events({
   'click .js-rss-edit'(event, tpl) {
-    tpl.find('#rss-url').value = this.url;
+    const input = tpl.find(isLunduke() ? '#lunduke-category' : '#rss-url');
+    input.value = isLunduke() ? this.category : this.url;
     tpl.find('#rss-interval').value = this.interval;
-    tpl.find('#rss-media').checked = this.media;
+    if (!isLunduke()) tpl.find('#rss-media').checked = this.media;
     tpl.find('#rss-notify').checked = this.notify;
-    tpl.find('#rss-url').focus();
+    input.focus();
   },
   async 'click .js-rss-stop'(event, tpl) {
     try {
@@ -1932,10 +1948,13 @@ Template.importRss.events({
     if (tpl.busy.get()) return;
     tpl.busy.set(true);
     tpl.failure.set('');
-    const feed = { url: tpl.find('#rss-url').value.trim(), interval: Number(tpl.find('#rss-interval').value),
-      media: tpl.find('#rss-media').checked, notify: tpl.find('#rss-notify').checked };
     try {
-      const boardId = await Meteor.callAsync('importBoard', feed, { workspaceName: chosenWorkspace() }, 'rss', null);
+      const source = isLunduke() ? 'lunduke' : 'rss';
+      const feed = isLunduke() ? { category: tpl.find('#lunduke-category').value }
+        : { url: tpl.find('#rss-url').value.trim(), media: tpl.find('#rss-media').checked };
+      feed.interval = Number(tpl.find('#rss-interval').value);
+      feed.notify = tpl.find('#rss-notify').checked;
+      const boardId = await Meteor.callAsync('importBoard', feed, { workspaceName: chosenWorkspace() }, source, null);
       goToImportedBoard(boardId, 'board');
     } catch (error) {
       tpl.failure.set(error.reason || TAPi18n.__('server-error'));

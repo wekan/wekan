@@ -38,6 +38,7 @@ const IMPORT_SOURCE_NAMES = {
   jira: 'Jira',
   confluence: 'Confluence',
   applefreeform: 'Apple Freeform',
+  lunduke: 'News.Lunduke.com',
   hackernews: 'Hacker News',
   kanboard: 'Kanboard',
   deck: 'NextCloud Deck',

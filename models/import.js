@@ -177,9 +177,11 @@ Meteor.methods({
     if (importSource === 'openproject') pruneImportDocument(board, data.importFields, importSource);
     try { validateImportSourceShape(importSource, board, { uploadedFile }); }
     catch (error) { throw new Meteor.Error('invalid-import-format', error.message); }
-    if (importSource === 'rss') {
+    if (importSource === 'rss' || importSource === 'lunduke') {
       if (!Meteor.isServer || data.previewPeople === true) return [];
-      return require('/server/rssFeeds').importRss(this.userId, board, data.workspaceName);
+      const feed = importSource === 'lunduke' ? require('./lib/lunduke').lundukeFeed(board) : board;
+      if (!feed) throw new Meteor.Error('invalid-import-format');
+      return require('/server/rssFeeds').importRss(this.userId, feed, data.workspaceName);
     }
     let creator;
     let linkedImportSource;

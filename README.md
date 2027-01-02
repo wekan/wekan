@@ -78,6 +78,8 @@ that by providing one-click installation on various platforms.
         and rerun the import to fill gaps while keeping local edits.
       - Import [Hacker News](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/Hacker-News/) discussions with nested replies and
         [Confluence Cloud](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/Confluence/) pages or database entries as cards. Sync page text with List Sync.
+      - Import [News.Lunduke.com](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/Website/)
+        stories from all categories or one topic such as Retro. Choose a sync interval to keep the board updated.
       - Turn [RSS and Atom](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/Website/#rss-and-atom-feeds) entries into cards, download podcast episodes and
         export lists as RSS.
       - 37signals: Fizzy, Basecamp
