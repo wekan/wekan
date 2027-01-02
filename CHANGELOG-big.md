@@ -100,7 +100,8 @@ the full list of tested versions and FerretDB backends.
 # Upcoming WeKan ® release
 
 **In short:** The Sync guide now opens directly with instructions for
-synchronizing lists. The obsolete roadmap file has been removed.
+synchronizing lists. Windows builds address startup failures on Windows
+XP x86 and x64. XP support remains experimental.
 
 This release includes the following updates:
 
@@ -109,6 +110,16 @@ This release includes the following updates:
 
 The Sync guide still lists the supported tools and links to the format
 coverage details.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/bb3f8007f2e66373de8239bb15714ff0717798d0">Fix Windows XP startup compatibility in the Windows packages</a>. Thanks to xet7.</summary>
+
+Both Windows x86 and x64 packages use the patched Node.js runtime and
+rebuild the password modules with fallbacks for missing Windows APIs.
+The single x64 executable uses the same compatibility library. The
+restart delay now works without timeout.exe.
 
 </details>
 

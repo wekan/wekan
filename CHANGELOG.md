@@ -8,7 +8,8 @@ make changes there.
 # Upcoming WeKan ® release
 
 The Sync guide now opens directly with instructions for
-synchronizing lists. The obsolete roadmap file has been removed.
+synchronizing lists. Windows builds address startup failures on Windows
+XP x86 and x64. XP support remains experimental.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
