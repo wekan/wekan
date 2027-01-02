@@ -151,6 +151,15 @@ Reimporting a download detects regions again.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f36110a5ea26f86c984747ff0f78eb01e2cfdbf9">Include WeKanDesktop in OpenBSD amd64 and arm64 packages</a>. Thanks to xet7.</summary>
+
+Open WeKanDesktop in X11 to start and stop WeKan, see its logs and open
+the settings page or the board in a browser. The release checks for the
+executable at the top level of the ZIP before publishing.
+
+</details>
+
 # v14.35 2027-01-02 WeKan ® release
 
 **In short:** Sandstorm boards open again after the startup spinner.
