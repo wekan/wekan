@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The Sync guide now opens directly with instructions for
+synchronizing lists. The obsolete roadmap file has been removed.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.35 2027-01-02 WeKan ® release
 
 Sandstorm boards open again after the startup spinner.

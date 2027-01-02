@@ -97,6 +97,21 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The Sync guide now opens directly with instructions for
+synchronizing lists. The obsolete roadmap file has been removed.
+
+This release includes the following updates:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/104416687020de3d9902072d6b2e80c5ef80016e">Remove the obsolete import and sync roadmap file</a>. Thanks to xet7.</summary>
+
+The Sync guide still lists the supported tools and links to the format
+coverage details.
+
+</details>
+
 # v14.35 2027-01-02 WeKan ® release
 
 **In short:** Sandstorm boards open again after the startup spinner.
