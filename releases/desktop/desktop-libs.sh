@@ -26,10 +26,19 @@ if [[ $target == --link-gdk ]]; then
 fi
 # QEMU can reject ldd's --verify probe for a valid foreign executable.
 # Ask the target's own ELF interpreter for the dependency graph directly.
+list_dependencies() {
+  # Under armhf emulation the loader can reject the executable as a
+  # shared object when invoked directly. Let the kernel load it as the
+  # main executable instead. glibc trace mode exits before program entry.
+  case "$target" in
+    armhf|armv6|armv7) env LD_TRACE_LOADED_OBJECTS=1 "$gui" ;;
+    *) "$loader" --list "$gui" ;;
+  esac
+}
 case "$target" in
   *bsd-*) dependencies=$(ldd "$gui") ;;
   *) loader=$(patchelf --print-interpreter "$gui")
-     dependencies=$("$loader" --list "$gui") ;;
+     dependencies=$(list_dependencies) ;;
 esac
 if grep -Ei 'not found|cannot find' <<< "$dependencies"; then exit 1; fi
 
@@ -67,7 +76,7 @@ case "$target" in
     link_gdk
     if [[ $target != *-musl ]]; then
       patchelf --force-rpath --set-rpath '$ORIGIN/desktop-libs:$ORIGIN/bundle/desktop-libs' "$gui"
-      "$loader" --list "$gui" | grep 'desktop-libs/libgdk-x11-2.0.so.0'
+      list_dependencies | grep 'desktop-libs/libgdk-x11-2.0.so.0'
       exit 0
     fi
     cp -L "$loader" "$libs/loader"

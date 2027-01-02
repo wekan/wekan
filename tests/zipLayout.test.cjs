@@ -81,7 +81,7 @@ test('Linux desktop uses the target loader when ldd cannot verify an emulated ex
     const script = path.resolve(__dirname, '../releases/desktop/desktop-libs.sh');
     try {
       fs.writeFileSync(path.join(dir, 'WeKanDesktop'), 'ELF', { mode: 0o755 });
-      const pack = deps => execFileSync('bash', ['-ec', `
+      const pack = (deps, arch = 'armv7') => execFileSync('bash', ['-ec', `
         patched=no
         ldd() { return 1; }
         patchelf() {
@@ -93,6 +93,15 @@ test('Linux desktop uses the target loader when ldd cannot verify an emulated ex
         }
         loader() {
           test "$1" = --list && test "$2" = "$gui" || return 1
+          test "$target" = amd64 || return 127
+          trace
+        }
+        env() {
+          test "$target" != amd64 || return 1
+          test "$1" = LD_TRACE_LOADED_OBJECTS=1 && test "$2" = "$gui" || return 1
+          trace
+        }
+        trace() {
           if [[ $patched == yes ]]; then
             echo "libgdk-x11-2.0.so.0 => $libs/libgdk-x11-2.0.so.0"
           else
@@ -102,9 +111,15 @@ test('Linux desktop uses the target loader when ldd cannot verify an emulated ex
         cp() { echo library > "$3"; }
         ld() { echo "$5" > "$4"; }
         source "$0"
-      `, script, dir, 'armv7'], { env: { ...process.env, DEPS: deps }, stdio: 'pipe' });
+      `, script, dir, arch], { env: { ...process.env, DEPS: deps }, stdio: 'pipe' });
       assert.throws(() => pack('libgtk-x11-2.0.so.0 => not found'));
-      pack('libgtk-x11-2.0.so.0 => /lib/gtk\nlibgdk-x11-2.0.so.0 => /lib/gdk');
+      const deps = 'libgtk-x11-2.0.so.0 => /lib/gtk\nlibgdk-x11-2.0.so.0 => /lib/gdk';
+      pack(deps, 'amd64');
+      for (const arch of ['armv6', 'armv7', 'armhf']) {
+        pack(deps, arch);
+        assert.throws(() => pack('libgtk-x11-2.0.so.0 => not found', arch));
+      }
+      assert.throws(() => pack(deps, 's390x'));
       assert.ok(fs.existsSync(path.join(dir, 'desktop-libs/libgdk-x11-2.0.so')));
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
