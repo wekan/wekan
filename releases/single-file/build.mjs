@@ -219,6 +219,34 @@ export function seaCommands({ hostNode, python, node, config, blob, out, split, 
   ];
 }
 
+// Some released OpenBSD runtimes expose the SEA fuse but their postject
+// reader always returns null. Keep Node unmodified and use the same launcher
+// and manifest from a private, content-addressed installation instead.
+export function packageOpenBSD(work, out, entries, node) {
+  const tree = path.join(work, 'app');
+  for (const entry of [...entries, { name: 'bin/node', file: node }]) {
+    if (path.isAbsolute(entry.name) || entry.name.split('/').includes('..')) {
+      throw new Error('Invalid OpenBSD archive path');
+    }
+    const dest = path.join(tree, entry.name);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    if (entry.file) fs.copyFileSync(entry.file, dest);
+    else fs.writeFileSync(dest, entry.data);
+    if (['bin/node', 'bin/ferretdb', 'bundle/WeKanDesktop', 'bundle/caddy'].includes(entry.name)) {
+      fs.chmodSync(dest, 0o755);
+    }
+  }
+  const archive = path.join(work, 'app.tgz');
+  execFileSync('tar', ['-czf', archive, '-C', tree, '.'], {
+    env: { ...process.env, COPYFILE_DISABLE: '1' },
+  });
+  const stub = fs.readFileSync(path.join(here, 'openbsd.sh'), 'utf8');
+  fs.writeFileSync(out, stub.replace('@DIGEST@', sha256(archive))
+    .replace('@LINE@', String(stub.split('\n').length)));
+  fs.appendFileSync(out, fs.readFileSync(archive));
+  fs.chmodSync(out, 0o755);
+}
+
 export function build(opts) {
   const bundle = path.resolve(opts.bundle);
   const exe = isWindowsTarget(opts.target) ? '.exe' : '';
@@ -235,7 +263,7 @@ export function build(opts) {
   // A Node.js that LIEF cannot inject correctly is not built at all: the
   // error says why, and the CLI exits 3, which single-file.yml reads as a skip
   // (sea-inject.mjs).
-  const problem = seaInjectProblemOf(node);
+  const problem = !openBsd(opts.target) && seaInjectProblemOf(node);
   if (problem) {
     const err = new Error(`${opts.target} is not built: ${problem}.`);
     err.code = 'SEA_NOT_INJECTABLE';
@@ -277,7 +305,7 @@ export function build(opts) {
   if (!nodeVersion) {
     console.warn(`warning: could not read the Node.js version of ${node}; building with ${hostVersion}.`);
   }
-  if (!seaSupported(hostNode)) {
+  if (!openBsd(opts.target) && !seaSupported(hostNode)) {
     throw new Error(`${hostNode} (${hostVersion}) was compiled without single executable application support `
       + '(the Homebrew Node.js is): build with a Node.js from nodejs.org, given with --host-node.');
   }
@@ -288,6 +316,12 @@ export function build(opts) {
     const { entries, manifest } = archiveEntries({
       bundle, target: opts.target, version: opts.version, ferretdb, nodeVersion: nodeVersion || hostVersion, built,
     });
+    if (openBsd(opts.target)) {
+      packageOpenBSD(work, out, entries, node);
+      const digest = sha256(out);
+      fs.writeFileSync(out + '.sha256sum', digest + '  ' + path.basename(out) + '\n');
+      return { out, manifest, digest };
+    }
     const zip = path.join(work, 'wekan.zip');
     const written = writeZip(zip, entries);
     console.log(`Archive: ${written.entries} files, ${(written.bytes / 1048576).toFixed(1)} MiB.`);
@@ -300,8 +334,6 @@ export function build(opts) {
       main,
       output: split ? blob : out,
       executable: node,
-      // The executable may live on a filesystem without wxallowed.
-      ...(openBsd(opts.target) ? { execArgv: ['--jitless'] } : {}),
       useVfs: true,
       vfsArchive: zip,
       disableExperimentalSEAWarning: true,

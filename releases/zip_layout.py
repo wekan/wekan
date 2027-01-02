@@ -20,8 +20,8 @@ def extras(bundle, name):
     plain = not bun and not (bundle / start).is_file()
     first = f'Open {desktop} and choose Start, then Open WeKan.' if (bundle / desktop).is_file() else f'Start the server with {command}.'
     if '-openbsd-' in name and (bundle / desktop).is_file():
-        first = ('Run ./WeKanDesktop in X11 to start the server. Choose Open when ready.\n'
-                 'Use Settings to stop the server and edit settings in your browser.\n'
+        first = ('Run ./WeKanDesktop in X11. The server waits for Start.\n'
+                 'Edit Settings in the dashboard and choose Save, then Start. Choose Open when ready.\n'
                  'The dashboard needs the OpenBSD X sets. For a terminal use ' + command + '.')
     if plain:
         first = f'Install Node.js, set MONGO_URL, ROOT_URL and PORT, then run {command}.'

@@ -22,7 +22,14 @@ if [[ ! -f $x/include/X11/Xaw/AsciiText.h ]] || ! compgen -G "$x/lib/libXaw.so.*
   )
   x="$work/usr/X11R6"
 fi
-cc -O2 -Wall -Wextra -I"$x/include" -L"$x/lib" -Wl,-rpath,/usr/X11R6/lib \
+python=${PYTHON:-python3}
+if ! command -v "$python" >/dev/null; then
+  for candidate in /usr/local/bin/python3.[0-9]*; do
+    if [[ -x $candidate ]]; then python=$candidate; break; fi
+  done
+fi
+"$python" -B openbsd-header.py > "$work/openbsd.h"
+cc -I"$work" -O2 -Wall -Wextra -I"$x/include" -L"$x/lib" -Wl,-rpath,/usr/X11R6/lib \
   openbsd.c -o "$out/WeKanDesktop" -lXaw -lXt -lX11
 # Exercise the dynamic loader and the path lookup from outside the ZIP.
 mkdir -p "$work/layout/scripts"

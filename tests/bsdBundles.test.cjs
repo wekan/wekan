@@ -346,3 +346,69 @@ test('OpenBSD builds and packages the native dashboard for both CPUs without req
     }
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('OpenBSD desktop waits for Start and edits settings without starting a browser', () => {
+  const gui = read('releases/desktop/openbsd.c');
+  assert.doesNotMatch(gui.slice(gui.indexOf('int main(')), /\blaunch\(/);
+  assert.doesNotMatch(gui, /--web-settings/);
+  assert.match(gui, /trayLabels\[\] = \{txDashboard, txLog, txStorage, txLanguage\}/);
+  assert.match(gui, /"Settings"\)\) selectPage\(SETTINGS\)/);
+  assert.match(gui, /"Start"\)\) launch\(\)/);
+  for (const name of ['Save', 'Stop', 'Restart', 'Open', 'Exit', 'Logs', 'Storage', 'Language']) {
+    assert.ok(gui.includes('button(box, "' + name + '"'));
+  }
+  const cwd = fs.mkdtempSync(path.join(ROOT, '.tools/tmp/openbsd-settings-'));
+  try {
+    const data = path.join(cwd, 'custom files');
+    fs.mkdirSync(path.join(cwd, 'bundle'));
+    fs.writeFileSync(path.join(cwd, 'bundle/run-wekan.cjs'),
+      'module.exports = require(' + JSON.stringify(path.join(ROOT, 'releases/server-launch-settings.cjs')) + ');');
+    const config = (mode, input) => spawnSync(process.execPath,
+      ['--jitless', '-e', read('releases/desktop/openbsd-settings.cjs'), mode], {
+        cwd, input, encoding: 'utf8', env: { WRITABLE_PATH: data },
+      });
+    const first = config('read');
+    assert.equal(first.status, 0, first.stderr);
+    assert.ok(!fs.existsSync(data));
+    const fields = ['8090', 'http://localhost:8090', 'off', 'mysql', 'mysql://private',
+      '', 'fi', 'yes', 'no', 'yes', ''];
+    const save = () => config('write', fields.join('\0'));
+    const result = save();
+    assert.equal(result.status, 0, result.stderr);
+    const file = path.join(data, 'settings.json');
+    assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+    fields[4] = '';
+    assert.deepEqual(config('read').stdout.split('\0'), fields);
+    assert.equal(save().status, 0);
+    const saved = fs.readFileSync(file, 'utf8');
+    assert.equal(JSON.parse(saved).connection, 'mysql://private');
+    fields[0] = '65536';
+    assert.notEqual(save().status, 0);
+    assert.equal(fs.readFileSync(file, 'utf8'), saved);
+  } finally { fs.rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('OpenBSD single file checks its payload, opens the GUI and forwards explicit CLI commands', async () => {
+  const { packageOpenBSD } = await import('../releases/single-file/build.mjs');
+  const work = fs.mkdtempSync(path.join(ROOT, '.tools/tmp/openbsd-sfx-'));
+  try {
+    const exe = path.join(work, 'WeKan test');
+    const data = path.join(work, 'data dir');
+    const runtime = path.join(work, 'runtime');
+    fs.writeFileSync(runtime, '#!/bin/sh\nprintf "%s\\n" "$WRITABLE_PATH" "$NODE_OPTIONS" "$@"\n');
+    fs.writeFileSync(path.join(work, 'sha256'), '#!/bin/sh\nshasum -a 256 "$2" | cut -d " " -f 1\n', { mode: 0o755 });
+    packageOpenBSD(work, exe, [{ name: 'bundle/WeKanDesktop', data: 'test' }], runtime);
+    const run = (...args) => spawnSync(exe, args, { encoding: 'utf8',
+      env: { PATH: work + ':' + process.env.PATH, DISPLAY: ':1', WRITABLE_PATH: data } });
+    const first = run();
+    assert.equal(first.status, 0, first.stderr);
+    assert.ok(first.stdout.startsWith(fs.realpathSync(data) + '/files\n--jitless'));
+    assert.match(first.stdout, /launcher\.cjs\n--desktop\n$/);
+    assert.match(run('start').stdout, /launcher\.cjs\nstart\n$/);
+    assert.equal(fs.readdirSync(path.join(data, 'files/bin')).length, 1);
+    fs.renameSync(data, data + '-old');
+    fs.appendFileSync(exe, 'damaged');
+    assert.match(run().stderr, /Invalid WeKan archive checksum/);
+    assert.deepEqual(fs.readdirSync(path.join(data, 'files/bin')), []);
+  } finally { fs.rmSync(work, { recursive: true, force: true }); }
+});

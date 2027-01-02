@@ -11,15 +11,24 @@ Set `WEKAN_NO_UI=1` to run the server without a window.
 
 Run \`./WeKanDesktop\` from the extracted directory in an X11 session.
 The OpenBSD dashboard uses the Athena widgets in the OpenBSD X sets.
-It starts the bundled server and shows its output. Choose **Open** when
-the server is ready. You can edit the browser address above the log.
-**Stop** stops this server, **Start** restarts it and **Exit** shuts it
-down before closing the window.
+The server stays stopped until you choose **Start**. Set the port and
+public URL in the window. Choose **Settings** for HTTPS, database and
+update options. Choose **Save**, then **Start**. Watch **Logs** and choose
+**Open** when ready to visit the board in your browser. **Restart** applies
+changes to a running server. **Stop** and **Exit** stop that server.
 
-**Settings** stops the server and opens its local settings page. Use the
-URL printed in the log if no browser opens. On a headless installation
-run \`./scripts/start-wekan.sh\` directly. Both paths use the same files
-directory and honor \`WRITABLE_PATH\`.
+**Storage** shows the data paths and **Language** changes the dashboard
+labels. The window close button minimizes the dashboard. On panels with an
+X11 system tray, click the WeKan icon to restore the window or right-click
+it for Dashboard, Logs, Storage and Language.
+
+The ZIP and single-file launchers share `settings.json` in the
+files directory. For headless use, run `./scripts/start-wekan.sh` from
+the ZIP or pass `start` to the single file.
+
+OpenBSD single files verify and unpack the runtime on first use into
+`files/bin/openbsd-<sha256>`. Allow disk space and execution there. This
+avoids the missing SEA resource reader in older OpenBSD Node builds.
 
 ### Linux musl startup
 
