@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The Linux dashboard avoids incompatible desktop modules.
+WeKan icons identify the desktop window and Windows launchers. GNOME
+Files users can set the icon on a downloaded AppImage.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.31 2027-01-02 WeKan ® release
 
 Release builds can collect GTK libraries under ARM emulation

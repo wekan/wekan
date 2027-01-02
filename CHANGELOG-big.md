@@ -97,6 +97,28 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The Linux dashboard avoids incompatible desktop modules.
+WeKan icons identify the desktop window and Windows launchers. GNOME
+Files users can set the icon on a downloaded AppImage.
+
+This release improves desktop packaging:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/73029896e0768029cc08b87eadb726c47b9f4b4b">Fix Linux desktop startup warnings and add WeKan icons</a>. Thanks to xet7.</summary>
+
+The GTK dashboard uses local file access and skips the missing Canberra
+sound module. The GNOME tray menu remains available. Its Ayatana library
+can still print a deprecation warning.
+
+AppImage and Flatpak launchers identify the dashboard window. On GNOME
+Files, run the AppImage with <code>--set-file-icon</code> to give that
+download a persistent icon. Windows desktop, native launcher and Bun
+builds include the WeKan icon.
+
+</details>
+
 # v14.31 2027-01-02 WeKan ® release
 
 **In short:** Release builds can collect GTK libraries under ARM emulation
