@@ -42,6 +42,7 @@ type
     Root, DataDir, Config, Engine, Script: string;
     Bun, Restarting, Quitting, Stopping: Boolean;
     procedure SmokeLanguage(Sender: TObject);
+    procedure SmokeStorage(Sender: TObject);
     procedure InitLanguage;
     function Tr(ID: TCaptionID): string;
     procedure BindText(Widget: TComponent; ID: TCaptionID);
@@ -131,15 +132,17 @@ var Files, DB, LastDir: string; Y: Integer;
     if IsDatabase then L.Caption := 'SQLite' else BindText(L,ID);
     Field := TEdit.Create(Self);
     Field.Parent := StoragePage;
-    Field.SetBounds(140,Y,StoragePage.ClientWidth-275,30);
-    Field.Anchors := [akLeft,akTop,akRight];
+    // A hidden Win32 tab may not have a client width until first shown.
+    Field.SetBounds(140,Y,400,30);
     Field.ReadOnly := True;
     Field.Text := Value;
     Field.Hint := Value;
     Button := TButton.Create(Self);
     Button.Parent := StoragePage;
-    Button.SetBounds(StoragePage.ClientWidth-126,Y,112,30);
-    Button.Anchors := [akTop,akRight];
+    Button.SetBounds(0,Y,112,30);
+    Button.Anchors := [akTop];
+    Button.AnchorParallel(akRight,14,StoragePage);
+    Field.AnchorToNeighbour(akRight,9,Button);
     BindText(Button,txFolder);
     if IsFile then Button.Hint := ExtractFileDir(Value) else Button.Hint := Value;
     Button.OnClick := @OpenFolder;
@@ -297,7 +300,7 @@ begin
     Poll.OnTimer := @SmokeLanguage;
   if ParamStr(1)='--smoke-window' then begin
     Poll.Interval := 1000;
-    Poll.OnTimer := @QuitDesktop;
+    Poll.OnTimer := @SmokeStorage;
   end;
   if ParamStr(1)='--smoke-ui' then begin
     Pages.ActivePage := StoragePage;
@@ -309,8 +312,32 @@ begin
       if StoragePage.Controls[I] is TEdit then WriteLn(TEdit(StoragePage.Controls[I]).Text);
     Flush(Output);
     Poll.Interval := 2000;
-    Poll.OnTimer := @QuitDesktop;
+    Poll.OnTimer := @SmokeStorage;
   end;
+end;
+
+procedure TDashboard.SmokeStorage(Sender: TObject);
+var I, Fields, Buttons: Integer; Widget: TControl;
+begin
+  // Exercise the first tab switch after the native window is visible.
+  if Pages.ActivePage <> StoragePage then begin
+    Pages.ActivePage := StoragePage;
+    Exit;
+  end;
+  Fields := 0;
+  Buttons := 0;
+  for I := 0 to StoragePage.ControlCount-1 do begin
+    Widget := StoragePage.Controls[I];
+    if Widget is TEdit then begin
+      Inc(Fields);
+      if (TEdit(Widget).Text = '') or (Widget.Width < 200) then Halt(1);
+    end else if Widget is TButton then Inc(Buttons)
+    else Continue;
+    if not TWinControl(Widget).Showing or (Widget.Left < 0) or (Widget.Width <= 0) or
+       (Widget.Left + Widget.Width > StoragePage.ClientWidth) then Halt(1);
+  end;
+  if (Fields <> 5) or (Buttons <> 5) then Halt(1);
+  QuitDesktop(Sender);
 end;
 
 procedure TDashboard.Save(Sender: TObject);
