@@ -192,7 +192,10 @@ jobs:
           pushd releases\desktop
           rc /nologo /fo ..\..\wekan.res wekan.rc || exit /b 1
           popd
-          cl /nologo /O2 /MT /W4 /DUNICODE /D_UNICODE /I. releases\windows-single-exe-launcher.c wekan.res /Fe:wekan-launcher.exe
+          python -m pip install --require-hashes -r releases\windows\xp-requirements.txt || exit /b 1
+          python releases\windows\xp.py prepare x64 xp || exit /b 1
+          cl /nologo /O2 /MT /W4 /DUNICODE /D_UNICODE /I. releases\windows-single-exe-launcher.c wekan.res /Fe:wekan-launcher.exe xp\xp.obj /link /SUBSYSTEM:CONSOLE,5.02 /MANIFEST:NO || exit /b 1
+          python releases\windows\xp.py verify x64 xp wekan-launcher.exe
 
       - name: Append the bundle and its trailer to the launcher
         shell: pwsh

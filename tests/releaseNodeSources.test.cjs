@@ -84,6 +84,33 @@ test('the three sources are in the resolver, in the required order', () => {
     'the walk must try official, then unofficial, then node-patches - in that order');
 });
 
+test('Windows x86 and x64 select only the patched binary, even with an official ZIP', () => {
+  const { spawnSync } = require('child_process');
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'xp-resolver-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'resolve.sh'), resolver);
+    const sha = 'a'.repeat(64);
+    fs.writeFileSync(path.join(dir, 'fetch.sh'), [
+      'case "$*" in',
+      '  *SHASUMS256.txt*) echo "' + sha + '  node-v26.15.1-win-x64.zip" ;;',
+      '  *node-win64.sha256sum*) echo "' + sha + '  node-win64.exe" ;;',
+      '  *node-win32.sha256sum*) echo "' + sha + '  node-win32.exe" ;;',
+      'esac',
+    ].join('\n'));
+    for (const platform of ['win32', 'node-win64.exe']) {
+      const resolve = () => spawnSync('bash', ['resolve.sh', platform, '26.15.1'],
+        { cwd: dir, encoding: 'utf8' });
+      const result = resolve();
+      assert.strictEqual(result.status, 0, result.stderr);
+      assert.match(result.stdout, /node_from=wekan\/node-patches/);
+    }
+    fs.writeFileSync(path.join(dir, 'fetch.sh'), 'exit 1\n');
+    assert.strictEqual(spawnSync('bash', ['resolve.sh', 'win64', '26.15.1'], { cwd: dir }).status, 3);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('version is the OUTER loop, so a current patched build beats an ancient official one', () => {
   // Source-first would prefer nodejs.org from six releases ago over a current
   // node-patches build, which is not what "the newest Node.js for this platform"

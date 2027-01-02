@@ -107,7 +107,7 @@ if defined WEKAN_VFS_ARCHIVE (
 REM WeKan exited: stop FerretDB and restart the whole stack.
 taskkill /IM ferretdb.exe /F >NUL 2>NUL
 echo WeKan exited; restarting in 3 seconds... (close this window to stop)
-timeout /t 3 /nobreak >NUL
+"%SystemRoot%\System32\ping.exe" -n 4 127.0.0.1 >NUL
 goto wekan_loop
 
 endlocal

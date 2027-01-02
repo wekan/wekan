@@ -88,6 +88,24 @@ test('only what has no prebuild for the target CPU is compiled', () => {
   });
 });
 
+test('XP builds link the compatibility object even when x64 prebuilds exist', () => {
+  withTree(BUNDLE, (d) => {
+    for (const arch of ['ia32', 'x64']) {
+      const gyp = fakeGyp();
+      const result = compileNativeAddons(d, arch, ['bcrypt', 'argon2'], {
+        ...quiet, xpDir: d,
+        run(exe, args, opts) {
+          assert.strictEqual(opts.env.ForceImportAfterCppTargets, path.join(d, 'xp.targets'));
+          return gyp.run(exe, args, opts);
+        },
+      });
+      assert.strictEqual(result.compiled.length, 2);
+    }
+    fs.unlinkSync(path.join(d, AP, 'bcrypt/binding.gyp'));
+    assert.throws(() => plan(d, 'x64', ['bcrypt'], true), /Missing binding.gyp/);
+  });
+});
+
 test('prebuild directories are read the way node-gyp-build reads them', () => {
   withTree({
     'a/prebuilds/win32-x64+arm64/a.node': 'MZ',

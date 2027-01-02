@@ -1582,12 +1582,7 @@ jobs:
 
       # Which Node.js this platform gets - and whether it is built at all.
       #
-      # WeKan takes its Node.js from official nodejs.org, then
-      # unofficial-builds.nodejs.org, then wekan/node-patches
-      # (releases/resolve-node-source.sh is the one place that order lives).
-      # When NO source has one for this CPU the platform is simply NOT BUILT
-      # this release: every step below is gated on skip, and it comes back by
-      # itself the first run after a Node.js for it is published anywhere.
+      # The XP-compatible runtime comes from wekan/node-patches.
       - name: Preflight - resolve this platform's Node.js
         id: preflight
         shell: bash
@@ -1600,7 +1595,7 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
             printf '%s\n' "$out" | grep -E '^node_(full|from|url)='
           else
-            echo "::warning::win64 is not built this time. No Node.js for it at nodejs.org, unofficial-builds.nodejs.org or wekan/node-patches; it returns by itself when one is published."
+            echo "::warning::win64 is not built this time. No Node.js for it at wekan/node-patches; it returns by itself when one is published."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -1677,6 +1672,12 @@ jobs:
           rm -rf node_modules
           bash "$SRC/releases/npm-retry.sh" npm install
           # ../.. is the bundle root: this step is inside programs/server.
+          # Link both password addons with the XP fallbacks, including x64
+          # where the npm prebuilds would otherwise skip compilation.
+          python -m pip install --require-hashes -r "$SRC/releases/windows/xp-requirements.txt"
+          export WEKAN_XP_DIR="$(cygpath -w "$RUNNER_TEMP/wekan-xp")"
+          python "$SRC/releases/windows/xp.py" prepare x64 "$WEKAN_XP_DIR"
+          node "$SRC/releases/compile-native-addons.mjs" ../.. x64 bcrypt argon2
           node "$SRC/releases/prune-build-only-modules.mjs" ../..
           node "$SRC/releases/bump-bundle-npm-deps.mjs" ../..
           # WeKan runs sockjs on every platform, so no bundle ships uWebSockets.js:
@@ -1758,7 +1759,7 @@ jobs:
         run: |
           SRC="$PWD/src"
           # Bundled Node.js: download the pinned Node ${NODE_VERSION} win-x64
-          # node.exe from nodejs.org and VERIFY it, rather than copying the
+          # node.exe from wekan/node-patches and VERIFY it, rather than copying the
           # runner's unchecksummed node. Exports NODE_FULL/NODE_SHA256 for
           # provenance.
           # Capture node_full/node_sha256 in THIS shell (provenance is recorded in
@@ -1767,6 +1768,10 @@ jobs:
           node_meta="$(bash $SRC/releases/embed-verified-node.sh bundle/node.exe node-win64.exe "$NODE_VERSION")" \
             || { echo "::error::Verified Node.js embed failed for win64."; exit 1; }
           eval "$node_meta"
+          python "$SRC/releases/windows/xp.py" verify x64 "$RUNNER_TEMP/wekan-xp" bundle/node.exe
+          cp "$SRC/releases/windows/YY-Thunks-LICENSE.txt" bundle/
+          # Exercise the actual module loader with the shipped runtime.
+          bundle/node.exe -e "for (const name of ['argon2', 'bcrypt']) require('./bundle/programs/server/npm/node_modules/meteor/accounts-password/node_modules/' + name)"
           # The SQLite-only ferretdb-sqlite-win64 from the newest wekan/FerretDB
           # release that has it - or, until one does, the full ferretdb-win64 of the
           # newest release - verified against its .sha256sum. No FerretDB is built
@@ -2160,7 +2165,7 @@ jobs:
         run: |
           SRC="$PWD/src"
           # Bundled Node.js: download the pinned Node ${NODE_VERSION} win-arm64
-          # node.exe from nodejs.org and VERIFY it, rather than copying the
+          # node.exe from wekan/node-patches and VERIFY it, rather than copying the
           # runner's unchecksummed node. Exports NODE_FULL/NODE_SHA256 for
           # provenance.
           # Capture node_full/node_sha256 in THIS shell (provenance is recorded in
@@ -2360,14 +2365,7 @@ jobs:
 
       # Which Node.js this platform gets - and whether it is built at all.
       #
-      # WeKan takes its Node.js from official nodejs.org, then
-      # unofficial-builds.nodejs.org, then wekan/node-patches
-      # (releases/resolve-node-source.sh is the one place that order lives).
-      # 32-bit Windows is the platform that needs the third source: neither
-      # nodejs.org nor unofficial-builds has published it since Node 23.
-      # When NO source has one for this CPU the platform is simply NOT BUILT
-      # this release: every step below is gated on skip, and it comes back by
-      # itself the first run after a Node.js for it is published anywhere.
+      # The XP-compatible runtime comes from wekan/node-patches.
       - name: Preflight - resolve this platform's Node.js
         id: preflight
         shell: bash
@@ -2380,7 +2378,7 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
             printf '%s\n' "$out" | grep -E '^node_(full|from|url)='
           else
-            echo "::warning::win32 is not built this time. No Node.js for it at nodejs.org, unofficial-builds.nodejs.org or wekan/node-patches; it returns by itself when one is published."
+            echo "::warning::win32 is not built this time. No Node.js for it at wekan/node-patches; it returns by itself when one is published."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -2495,6 +2493,11 @@ jobs:
           # (v12.33). bcrypt and argon2 publish no win32-ia32 prebuild: compile
           # them here with node-gyp, for ia32 against this nodedir, before
           # prune-build-only-modules removes node-gyp.
+          # Link both password addons with the XP fallbacks, including x64
+          # where the npm prebuilds would otherwise skip compilation.
+          python -m pip install --require-hashes -r "$SRC/releases/windows/xp-requirements.txt"
+          export WEKAN_XP_DIR="$(cygpath -w "$RUNNER_TEMP/wekan-xp")"
+          python "$SRC/releases/windows/xp.py" prepare x86 "$WEKAN_XP_DIR"
           node "$SRC/releases/compile-native-addons.mjs" ../.. ia32 --nodedir "$NODEDIR" bcrypt argon2
           # ../.. is the bundle root: this step is inside programs/server.
           node "$SRC/releases/prune-build-only-modules.mjs" ../..
@@ -2569,6 +2572,10 @@ jobs:
           node_meta="$(bash $SRC/releases/embed-verified-node.sh bundle/node.exe node-win32.exe "$NODE_VERSION")" \
             || { echo "::error::Verified Node.js embed failed for win32."; exit 1; }
           eval "$node_meta"
+          python "$SRC/releases/windows/xp.py" verify x86 "$RUNNER_TEMP/wekan-xp" bundle/node.exe
+          cp "$SRC/releases/windows/YY-Thunks-LICENSE.txt" bundle/
+          # Exercise the actual module loader with the shipped runtime.
+          bundle/node.exe -e "for (const name of ['argon2', 'bcrypt']) require('./bundle/programs/server/npm/node_modules/meteor/accounts-password/node_modules/' + name)"
           # The SQLite-only ferretdb-sqlite-win32 from the newest wekan/FerretDB
           # release that has it - or, until one does, the full ferretdb-win32 of the
           # newest release - verified against its .sha256sum. No FerretDB is built

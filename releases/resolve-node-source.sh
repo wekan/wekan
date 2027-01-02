@@ -9,7 +9,8 @@
 #   2. Unofficial Node.js builds https://unofficial-builds.nodejs.org/download/release/<version>/
 #   3. wekan/node-patches        https://github.com/wekan/node-patches/releases
 #
-# The order is a preference, not a fallback of last resort: where nodejs.org
+# Windows x86 and x64 require wekan/node-patches for XP compatibility.
+# For other platforms, where nodejs.org
 # publishes a build, that is the one WeKan ships, because it is the build the
 # rest of the world runs and its checksums are the ones everyone else verifies
 # against. unofficial-builds covers the CPUs nodejs.org does not release
@@ -126,7 +127,7 @@ case "$platform" in
   win64)     nodename="win-x64"       ; asset="node-win64.exe"    ; ext="zip"    ;;
   win32)     nodename="win-x86"       ; asset="node-win32.exe"    ; ext="zip"    ;;
   # Windows on ARM. nodejs.org publishes node-<version>-win-arm64.zip itself, so
-  # this resolves from the official source like win64 does and never needs a
+  # this resolves from the official source and never needs a
   # node-patches build - the asset name is given anyway, for the day it does.
   win-arm64) nodename="win-arm64"     ; asset="node-win-arm64.exe"; ext="zip"    ;;
   mac-x64)   nodename="darwin-x64"    ; asset="node-mac-x64"      ; ext="tar.xz" ;;
@@ -242,23 +243,28 @@ for V in $versions; do
   [ "$tried" -ge "$MAX_VERSIONS_BACK" ] && break
   tried=$((tried + 1))
 
-  # 1. Official.
-  file="node-${V}-${nodename}.${ext}"
-  sha="$(sum_of "$(shasums "$DIST" "$V" official)" "$file")"
-  if [ -n "$sha" ]; then
-    log "Node.js ${V} for ${platform}: nodejs.org (${DIST}/${V}/${file})"
-    emit "$V" nodejs.org "$DIST/$V/$file" "$ext" "node-${V}-${nodename}/${member_tail}" "$sha"
-    exit 0
-  fi
+  # Only the patched x86/x64 builds target XP. An upstream win-x64
+  # checksum says nothing about whether Windows can start the executable.
+  if [ "$platform" != win64 ] && [ "$platform" != win32 ]; then
+    # 1. Official.
+    file="node-${V}-${nodename}.${ext}"
+    sha="$(sum_of "$(shasums "$DIST" "$V" official)" "$file")"
+    if [ -n "$sha" ]; then
+      log "Node.js ${V} for ${platform}: nodejs.org (${DIST}/${V}/${file})"
+      emit "$V" nodejs.org "$DIST/$V/$file" "$ext" "node-${V}-${nodename}/${member_tail}" "$sha"
+      exit 0
+    fi
 
-  # 2. Unofficial builds. Same file naming, different publisher - so the same
-  #    lookup, and no assumption here about WHICH CPUs it covers: it covers the
-  #    ones its SHASUMS256.txt lists, today, whatever that is.
-  sha="$(sum_of "$(shasums "$UNOFFICIAL" "$V" unofficial)" "$file")"
-  if [ -n "$sha" ]; then
-    log "Node.js ${V} for ${platform}: unofficial-builds.nodejs.org (${UNOFFICIAL}/${V}/${file})"
-    emit "$V" unofficial-builds.nodejs.org "$UNOFFICIAL/$V/$file" "$ext" "node-${V}-${nodename}/${member_tail}" "$sha"
-    exit 0
+    # 2. Unofficial builds. Same file naming, different publisher - so the same
+    #    lookup, and no assumption here about WHICH CPUs it covers: it covers the
+    #    ones its SHASUMS256.txt lists, today, whatever that is.
+    sha="$(sum_of "$(shasums "$UNOFFICIAL" "$V" unofficial)" "$file")"
+    if [ -n "$sha" ]; then
+      log "Node.js ${V} for ${platform}: unofficial-builds.nodejs.org (${UNOFFICIAL}/${V}/${file})"
+      emit "$V" unofficial-builds.nodejs.org "$UNOFFICIAL/$V/$file" "$ext" "node-${V}-${nodename}/${member_tail}" "$sha"
+      exit 0
+    fi
+
   fi
 
   # 3. wekan/node-patches. It publishes a BARE binary per platform plus a

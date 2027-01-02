@@ -22,8 +22,7 @@ def extras(bundle, name):
     if plain:
         first = f'Install Node.js, set MONGO_URL, ROOT_URL and PORT, then run {command}.'
     if not plain and name.endswith('-win32.zip'):
-        first += ('\nWin32 means 32-bit x86. The bundled Node.js and FerretDB require newer '
-                  'Windows APIs than Windows XP provides.\n'
+        first += ('\nWin32 means 32-bit x86. Windows XP compatibility is experimental.\n'
                   'If Explorer asks for a password, use 7-Zip to extract to a short path such as C:\\WeKan. '
                   'This ZIP is not encrypted.')
     yield 'README.txt', f'''WeKan

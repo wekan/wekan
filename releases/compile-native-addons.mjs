@@ -25,7 +25,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, rmSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const ARCHES = ['ia32', 'x64', 'arm64'];
@@ -70,7 +70,7 @@ export function hasPrebuild(dir, arch) {
   });
 }
 
-export function plan(bundle, arch, packages) {
+export function plan(bundle, arch, packages, xp = false) {
   const server = join(bundle, 'programs', 'server');
   const compile = [];
   const skip = [];
@@ -79,8 +79,10 @@ export function plan(bundle, arch, packages) {
     const copies = packageCopies(join(server, 'npm'), name);
     if (copies.length === 0) missing.push(name);
     for (const dir of copies) {
-      if (!existsSync(join(dir, 'binding.gyp'))) skip.push({ dir, why: 'no binding.gyp' });
-      else if (hasPrebuild(dir, arch)) skip.push({ dir, why: `prebuild for win32-${arch}` });
+      if (!existsSync(join(dir, 'binding.gyp'))) {
+        if (xp) throw new Error('Missing binding.gyp for ' + dir);
+        skip.push({ dir, why: 'no binding.gyp' });
+      } else if (!xp && hasPrebuild(dir, arch)) skip.push({ dir, why: `prebuild for win32-${arch}` });
       else compile.push(dir);
     }
   }
@@ -91,14 +93,16 @@ export function nodeGypPath(bundle) {
   return join(bundle, 'programs', 'server', 'node_modules', 'node-gyp', 'bin', 'node-gyp.js');
 }
 
-export function compileNativeAddons(bundle, arch, packages, { nodedir = '', run = spawnSync, log = console.log } = {}) {
+export function compileNativeAddons(bundle, arch, packages, { nodedir = '', xpDir = '', run = spawnSync, log = console.log } = {}) {
   if (!ARCHES.includes(arch)) throw new Error(`unknown arch ${arch}; expected one of ${ARCHES.join(', ')}`);
   // Absolute, because node-gyp runs with each package as its cwd: the jobs
   // pass `../..` from programs/server, and in v12.34 that relative node-gyp
   // path was looked up under accounts-password/ and was not there.
   bundle = resolve(bundle);
   const gyp = nodeGypPath(bundle);
-  const { compile, skip, missing } = plan(bundle, arch, packages);
+  const { compile, skip, missing } = plan(bundle, arch, packages, Boolean(xpDir));
+  const env = { ...process.env };
+  if (xpDir) env.ForceImportAfterCppTargets = resolve(xpDir, 'xp.targets');
   if (missing.length) throw new Error(`not in the bundle: ${missing.join(', ')}`);
   for (const s of skip) log(`skip    ${relative(bundle, s.dir)} (${s.why})`);
   if (compile.length && !existsSync(gyp)) {
@@ -108,7 +112,7 @@ export function compileNativeAddons(bundle, arch, packages, { nodedir = '', run 
     const args = [gyp, 'rebuild', `--arch=${arch}`, `--directory=${dir}`];
     if (nodedir) args.push(`--nodedir=${nodedir}`);
     log(`compile ${relative(bundle, dir)} for win32-${arch}`);
-    const r = run(process.execPath, args, { stdio: 'inherit', cwd: dir, env: { ...process.env } });
+    const r = run(process.execPath, args, { stdio: 'inherit', cwd: dir, env });
     if (r.error || r.status !== 0) {
       throw new Error(`node-gyp failed for ${relative(bundle, dir)} (${r.error ? r.error.message : `exit ${r.status}`})`);
     }
@@ -128,6 +132,7 @@ export function compileNativeAddons(bundle, arch, packages, { nodedir = '', run 
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const args = process.argv.slice(2);
+  const xpDir = process.env.WEKAN_XP_DIR || '';
   const ni = args.indexOf('--nodedir');
   const nodedir = ni === -1 ? '' : args.splice(ni, 2)[1];
   const [bundle, arch, ...packages] = args;
@@ -136,7 +141,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     process.exit(2);
   }
   try {
-    const { compiled } = compileNativeAddons(bundle, arch, packages, { nodedir });
+    const { compiled } = compileNativeAddons(bundle, arch, packages, { nodedir, xpDir });
+    if (xpDir) {
+      const files = compiled.flatMap((dir) => {
+        const out = resolve(bundle, dir, 'build', 'Release');
+        return readdirSync(out).filter(f => f.endsWith('.node')).map(f => join(out, f));
+      });
+      const result = spawnSync('python', [join(dirname(process.argv[1]), 'windows', 'xp.py'),
+        'verify', arch === 'ia32' ? 'x86' : arch, xpDir, ...files], { stdio: 'inherit' });
+      if (result.status !== 0) throw new Error('XP addon verification failed');
+    }
     console.log(`compile-native-addons: compiled ${compiled.length} addon(s) for win32-${arch}.`);
   } catch (e) {
     console.log(`::error::compile-native-addons: ${e.message}`);

@@ -82,6 +82,15 @@ async function main() {
     }
   });
 
+  check('XP launcher uses the x64 thunks and verifies imports before appending the ZIP', () => {
+    assert.match(workflow, /xp\\xp\.obj .*\/SUBSYSTEM:CONSOLE,5\.02/);
+    const verify = workflow.indexOf('xp.py verify x64 xp wekan-launcher.exe');
+    assert.ok(verify > 0 && verify < workflow.indexOf('Append the bundle and its trailer'));
+    const bat = read('releases/ferretdb/start-wekan.bat');
+    assert.doesNotMatch(bat, /^timeout /im);
+    assert.match(bat, /ping\.exe" -n 4 127\.0\.0\.1/);
+  });
+
   check('Windows launchers and dashboards link the WeKan icon before packaging', () => {
     const rc = read('releases/desktop/wekan.rc');
     const icon = path.resolve(ROOT, 'releases/desktop', rc.match(/MAINICON ICON "([^"]+)"/)[1]);
