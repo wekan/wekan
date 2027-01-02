@@ -103,7 +103,32 @@ the full list of tested versions and FerretDB backends.
 actions, storage settings and other board controls. Existing calendar
 subscription links keep working as their credentials are upgraded.
 Desktop packaging fixes cover Windows, 32-bit ARM and musl AppImages.
+Sandstorm starts without a home directory and new portable installs keep
+their data in the files directory beside WeKanDesktop.
 Large boards load cards near the visible columns and swimlanes as you scroll.
+
+This release fixes startup and data storage:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b75888d79077310377b23d72ef5fb19e5e4811c3">Start Sandstorm grains without a home directory</a>. Thanks to ocdtrekkie and xet7.</summary>
+
+WeKan 14.32 could stop before the board opened when Node.js tried to
+locate the service account's home directory. GitHub imports now look
+up the key only when a user needs to save or restore a private token.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8b273b3718ed722c59d6dbd9e73d2bf224784a5b">Keep portable data in the files directory</a>. Thanks to ocdtrekkie and xet7.</summary>
+
+Point WRITABLE_PATH directly at files. Portable launchers reuse an
+existing wekan-files directory. Temporary files, import keys and runtime
+caches use the writable volume. Mount continuous backup storage under
+the files directory and update any older external target before resuming.
+The installation guides describe the layout and the README covers
+recent changes to large boards, imports and automation.
+
+</details>
 
 This release improves large boards:
 
