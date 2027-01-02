@@ -17,6 +17,21 @@ class RiskAudit(unittest.TestCase):
         self.file.write_text('console.log("local diagnostics"); fetch("https://service.example/api");')
         self.policy={'roots':['.'],'initialized':True,'files':r.collect(self.root,{'roots':['.']})}
     def tearDown(self):self.tmp.cleanup()
+    def test_lunduke_urls_are_limited_to_the_reviewed_file_and_paths(self):
+        self.file.unlink()
+        policy = json.loads((ROOT/'releases/risk-baseline.json').read_text())
+        script = self.root/'models/lib/lunduke.js'
+        script.parent.mkdir(parents=True, exist_ok=True)
+        script.write_text((ROOT/'models/lib/lunduke.js').read_text())
+        r.inspect(self.root, policy)
+        script.write_text('url = "https://news.lunduke.com/rss/unexpected"')
+        with self.assertRaisesRegex(ValueError, 'new URL'):
+            r.inspect(self.root, policy)
+        script.rename(script.with_name('other' + script.suffix))
+        script.with_name('other' + script.suffix).write_text('url = "https://news.lunduke.com/rss"')
+        with self.assertRaisesRegex(ValueError, 'new URL'):
+            r.inspect(self.root, policy)
+
     def test_ordinary_hash_changes_and_local_logging_do_not_block(self):
         self.file.write_text('console.log("more local diagnostics"); fetch("https://service.example/api");')
         r.inspect(self.root,self.policy)
