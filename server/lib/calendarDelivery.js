@@ -2,7 +2,7 @@ import { Meteor } from 'meteor/meteor';
 import { WebApp } from 'meteor/webapp';
 import { check, Match } from 'meteor/check';
 import { DDPRateLimiter } from 'meteor/ddp-rate-limiter';
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { TAPi18n } from '/imports/i18n';
 import Boards from '/models/boards';
 import Cards from '/models/cards';
@@ -24,10 +24,10 @@ const { normalizeAllowedAddresses, addressAllowed } = require('/models/lib/cloud
 const { notHelperBoardTitle } = require('/models/lib/helperBoards');
 const { DAY } = require('/models/lib/problemSchedule');
 const { isSiteAdmin } = require('/models/lib/tenantAdmin');
+const { newFeedCredential, verifyFeedCredential, feedVerifier } = require('./calendarFeedCredentials');
 const limit = 10000;
 const scopeShape = { scope: String, boardId: String };
 const feeds = () => Meteor.users.rawDatabase().collection('calendarFeeds');
-const digest = value => createHash('sha256').update(value).digest();
 const deny = () => { throw new Meteor.Error('not-authorized'); };
 const tooLarge = () => { throw new Meteor.Error('too-many-events', 'More than 10000 events. Choose a shorter period.'); };
 
@@ -54,7 +54,7 @@ async function eventsFor(user, target, start, end, ids) {
     const result = await problemEvents(start, end, true, 0, limit);
     if (result.more) tooLarge();
     return result.events.map(e => ({
-      id: digest(e.id).toString('hex'), at: e.at, title: [e.stream, ...e.labels.map(label), e.status && label(e.status),
+      id: createHash('sha256').update(e.id).digest('hex'), at: e.at, title: [e.stream, ...e.labels.map(label), e.status && label(e.status),
         e.count > 1 && '× ' + e.count].filter(Boolean).join(' · '), detail: e.detail,
     }));
   }
@@ -176,9 +176,9 @@ Meteor.methods({
     try { list = normalizeAllowedAddresses(addresses); }
     catch (_) { throw new Meteor.Error('invalid-address'); }
     const id = randomUUID();
-    const password = randomBytes(32).toString('base64url');
+    const { secret: password, hash } = await newFeedCredential();
     await feeds().insertOne({ _id: id, userId: user._id, ...target, addresses: list,
-      basic, hash: digest(password).toString('hex'), created: new Date() });
+      basic, hash, created: new Date() });
     const url = Meteor.absoluteUrl('calendar-feed/' + id + '.ics');
     return basic ? { url, username: id, password } : { url: url + '?key=' + password };
   },
@@ -212,9 +212,13 @@ WebApp.handlers.get('/calendar-feed/:id.ics', async (req, res) => {
       if (!credentials?.startsWith(id + ':')) deny();
       secret = credentials.slice(id.length + 1);
     }
-    if (typeof secret !== 'string' || secret.length !== 43 ||
-        !timingSafeEqual(digest(secret), Buffer.from(feed.hash, 'hex'))) deny();
+    if (!await verifyFeedCredential(secret, feed.hash)) deny();
     const user = await authorize(feed.userId, feed, true, req);
+    if (!feed.hash.startsWith('scrypt-v1:')) {
+      // A concurrent request or revocation must win over this upgrade.
+      await feeds().updateOne({ _id: id, hash: feed.hash },
+        { $set: { hash: await feedVerifier(secret) } });
+    }
     const now = Date.now();
     const events = await eventsFor(user, feed, new Date(now - 365 * DAY),
       feed.scope === 'problems' ? new Date(now + 1) : new Date(now + 730 * DAY));
