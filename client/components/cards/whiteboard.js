@@ -7,7 +7,7 @@ import { TAPi18n } from '/imports/i18n';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { boardFlagOn } from '/client/lib/boardFlagOn';
 import { Utils } from '/client/lib/utils';
-import { drawingPngFile, uploadDrawingPng } from '/client/components/cards/cardDrawing';
+import { drawingCanvas, drawingPngFile, uploadDrawingPng } from '/client/components/cards/cardDrawing';
 import './whiteboard.jade';
 
 // docs/Features/Cards/Whiteboard.md. One whiteboard is open at a time:
@@ -264,6 +264,29 @@ Template.cardWhiteboard.events({
       tpl.pending.set(tpl.pending.get().filter(s => s._id !== stroke._id));
       tpl.message.set(err.reason || err.message);
     });
+  },
+  async 'click .js-whiteboard-export'(event, tpl) {
+    const { card, drawing } = drawingOf(tpl);
+    if (!card || !drawing || !Utils.canModifyCard(card) || tpl.saving.get()) return;
+    const format = event.currentTarget.dataset.format;
+    tpl.saving.set(true);
+    tpl.message.set('');
+    try {
+      const { exportWhiteboard } = require('/models/lib/whiteboardExport');
+      const file = await exportWhiteboard(format, { ...drawing, ...size(drawing) }, async (svg, width, height) => {
+        const canvas = await drawingCanvas(svg, width, height);
+        return canvas.toDataURL('image/jpeg', 0.95).split(',')[1];
+      });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(file);
+      link.download = (card.title || 'whiteboard').slice(0, 60) + '.' + format;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    } catch (error) {
+      tpl.message.set(error.message || TAPi18n.__('server-error'));
+    } finally {
+      tpl.saving.set(false);
+    }
   },
   async 'click .js-whiteboard-save'(event, tpl) {
     event.preventDefault();

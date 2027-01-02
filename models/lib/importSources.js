@@ -153,6 +153,7 @@ export const IMPORT_SOURCES = [
   { key: 'ghost', name: 'Ghost', ...JSON_SOURCE },
   { key: 'blogger', name: 'Blogger (.xml)', ...TEXT, files: ['.xml', '.atom'] },
   { key: 'markdownsite', name: 'Hugo, Jekyll, Eleventy, Astro (.zip)', paste: false, files: ['.zip'], send: 'zip', zipSend: 'zip', creator: 'generalized' },
+  { key: 'whiteboard', name: 'Whiteboard (PDF, SVG)', paste: false, files: ['.pdf', '.svg'], send: 'upload', creator: 'generalized', instructionKey: 'whiteboard' },
   { key: 'applefreeform', name: 'Apple Freeform', paste: false, files: ['.pdf'], send: 'upload', creator: 'generalized', instructionKey: 'whiteboard' },
   { key: 'rss', name: 'RSS', paste: true, files: [], send: 'json', creator: 'generalized' },
   { key: 'lunduke', name: 'News.Lunduke.com', paste: true, files: [], send: 'json', creator: 'generalized' },

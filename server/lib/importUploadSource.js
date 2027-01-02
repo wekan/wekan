@@ -68,12 +68,16 @@ async function uploadedImportValue(uploadId, userId, source, { setting = {}, spe
     const room = await roomFor(require('path').dirname(file));
     return { zipFile: file, maxBytes: limit, inflateLimit: limit || (room === Infinity ? 0 : room) };
   }
-  if (source === 'confluence' || source === 'applefreeform') {
+  if (source === 'confluence' || source === 'applefreeform' || source === 'whiteboard') {
     const fd = await fs.promises.open(file, 'r');
     const head = Buffer.alloc(4096);
     try { await fd.read(head, 0, head.length, 0); } finally { await fd.close(); }
     const first = head.toString('utf8').trimStart()[0];
     if (first === '%' && head.toString('ascii', 0, 5) === '%PDF-') return WHITEBOARD_PDF;
+    if (source === 'whiteboard') {
+      if (first === '<') return WHITEBOARD_SVG;
+      throw new UploadError('invalid-import-format', 'Expected a PDF or SVG.');
+    }
     if (source === 'applefreeform') throw new UploadError('invalid-import-format', 'Expected a Freeform PDF.');
     if (first && !['{', '['].includes(first)) {
       return require('./confluenceDatabaseFile').readDatabaseFile(fs.createReadStream(file, { encoding: 'utf8' }), first === '<');
@@ -154,4 +158,5 @@ const MAX_TEXT_BYTES = 256 * 1024 * 1024;
 
 // A private marker. Neither a JSON upload nor DDP can supply this value.
 const WHITEBOARD_PDF = Symbol('Whiteboard PDF');
-module.exports = { WHITEBOARD_PDF, uploadedImportValue, UploadError, MAX_TEXT_BYTES };
+const WHITEBOARD_SVG = Symbol('Whiteboard SVG');
+module.exports = { WHITEBOARD_PDF, WHITEBOARD_SVG, uploadedImportValue, UploadError, MAX_TEXT_BYTES };

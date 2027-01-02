@@ -150,16 +150,16 @@ Meteor.methods({
       try {
         const Settings = require('/models/settings').default;
         uploadedFile = require('/server/lib/importUpload').takeUpload(uploadId, this.userId, importSource)?.file;
-        const { WHITEBOARD_PDF, uploadedImportValue } = require('/server/lib/importUploadSource');
+        const { WHITEBOARD_PDF, WHITEBOARD_SVG, uploadedImportValue } = require('/server/lib/importUploadSource');
         board = await uploadedImportValue(uploadId, this.userId, importSource, {
           setting: (await Settings.findOneAsync({}, { fields: { importMaxMegabytes: 1 } })) || {},
           spec: require('/models/lib/importSources').importSource(importSource),
         });
-        if (board === WHITEBOARD_PDF) {
+        if (board === WHITEBOARD_PDF || board === WHITEBOARD_SVG) {
           if (data.previewPeople === true) return [];
-          whiteboard = importSource === 'applefreeform'
-            ? await require('/server/lib/appleFreeform').readFreeform(uploadedFile)
-            : await require('/server/lib/confluenceWhiteboard').readWhiteboard(uploadedFile);
+          whiteboard = importSource === 'confluence'
+            ? await require('/server/lib/confluenceWhiteboard').readWhiteboard(uploadedFile)
+            : await require('/server/lib/appleFreeform').readFreeform(uploadedFile, board === WHITEBOARD_SVG);
           board = { results: [] };
         }
       } catch (error) {
@@ -639,10 +639,12 @@ Meteor.methods({
         importedBoard = sanitizeImported(importedBoard, 'planner', this);
         creator = new KanboardCreator(data, 'planner');
         break;
+      case 'whiteboard':
       case 'applefreeform':
       case 'confluence':
         if (whiteboard) {
-          const product = importSource === 'applefreeform' ? 'Apple Freeform' : 'Confluence';
+          const product = importSource === 'whiteboard' ? 'Whiteboard'
+            : importSource === 'applefreeform' ? 'Apple Freeform' : 'Confluence';
           const title = product === 'Confluence' ? 'Confluence Whiteboard' : product;
           importedBoard = { board: { name: title }, columns: [{ title: product }],
             swimlanes: [{ name: 'Default' }], warnings: [], unsupported: [],

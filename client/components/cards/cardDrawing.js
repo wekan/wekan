@@ -18,18 +18,26 @@ function pathD(points) {
   return points.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join('');
 }
 
+export async function drawingCanvas(svg, width, height) {
+  const img = new Image();
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  try {
+    await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = url; });
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext('2d').drawImage(img, 0, 0);
+    return canvas;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 // The drawing as a PNG file, the size it is drawn at - for the popup's Save
 // and the whiteboard's Save picture (docs/Features/Cards/Whiteboard.md).
 export async function drawingPngFile(target, strokes, { width = W, height = H, sheet } = {}) {
   const svg = d.strokesToSvg(strokes, { width, height, sheet });
-  const img = new Image();
-  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-  await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = url; });
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  canvas.getContext('2d').drawImage(img, 0, 0);
-  URL.revokeObjectURL(url);
+  const canvas = await drawingCanvas(svg, width, height);
   const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   return new File([png], `${(target.title || 'drawing').slice(0, 60)}.png`, { type: 'image/png' });
 }

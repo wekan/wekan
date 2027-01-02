@@ -48,22 +48,26 @@ console.log = console.warn = console.error;
 render().then(result => process.stdout.write(result)).catch(() => { process.exitCode = 1; });
 `;
 
-async function renderPage(file) {
-  if ((await fs.stat(file)).size > IMAGE_MAX_BYTES) throw new Error('Freeform PDF exceeds 32 MiB.');
+async function renderPage(file, svg) {
+  if ((await fs.stat(file)).size > IMAGE_MAX_BYTES) throw new Error('Whiteboard file exceeds 32 MiB.');
   const input = await fs.readFile(file);
+  const vector = svg && require('./whiteboardSvg');
+  const layout = svg && vector.svgInput(input);
   const local = createRequire(path.join(process.cwd(), 'npm', 'package.json'));
   const output = await new Promise((resolve, reject) => {
     const child = execFile(process.execPath, [
-      '--max-old-space-size=128', '--input-type=commonjs', '-e', render,
+      '--max-old-space-size=128', '--input-type=commonjs', '-e', ...(svg ? [vector.renderSvg, local.resolve('sharp')] : [render,
       local.resolve('pdfjs-dist/legacy/build/pdf.mjs'), local.resolve('pdfjs-dist/legacy/build/pdf.worker.mjs'),
-      path.dirname(local.resolve('pdfjs-dist/package.json')),
+      path.dirname(local.resolve('pdfjs-dist/package.json'))]),
     ], { timeout: 30000, killSignal: 'SIGKILL', maxBuffer: 4 * 1024 * 1024, windowsHide: true,
       env: { SystemRoot: process.env.SystemRoot, LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH },
-    }, (error, data) => error ? reject(new Error('Cannot read this single-page Freeform PDF.')) : resolve(data));
+    }, (error, data) => error ? reject(new Error(svg ? 'Cannot render this SVG.' : 'Cannot read this single-page PDF.')) : resolve(data));
     child.stdin.on('error', () => child.kill('SIGKILL'));
     child.stdin.end(input);
   });
-  return JSON.parse(output);
+  const page = JSON.parse(output);
+  if (svg) page.labels = vector.scaleLabels(layout, page);
+  return page;
 }
 
 // Group nearby ink on a small grid. Preserve the occupied spans of each
@@ -131,11 +135,11 @@ function regions(rgb, width, height, labels) {
 }
 
 let queue = Promise.resolve();
-function readFreeform(file) {
+function readFreeform(file, svg = false) {
   const job = queue.then(async () => {
-    const { width, height, jpeg, labels } = await renderPage(file);
+    const { width, height, jpeg, labels } = await renderPage(file, svg);
     const w = Math.floor(width / 4), h = Math.floor(height / 4);
-    if (!w || !h) throw new Error('Empty Freeform PDF.');
+    if (!w || !h) throw new Error('Empty whiteboard.');
     const rgb = await loadSharpAtRuntime()(Buffer.from(jpeg, 'base64'), { limitInputPixels: 3200 * 3200 })
       .resize(w, h, { fit: 'fill' }).raw().toBuffer();
     const pieces = regions(rgb, w, h, labels);

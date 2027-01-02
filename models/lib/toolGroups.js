@@ -38,7 +38,7 @@ const MEMBERS = {
   google: ['googletakeout', 'googletasks', 'googlekeep'],
   microsoft: ['planner', 'plannerapi', 'mstodo', 'azuredevops', 'azuredevopsapi', 'mslists', 'mslistsapi', 'msproject', 'outlook', 'teams', 'onenote', 'excel', 'github'],
   sandstorm: ['sandstormwekan', 'sandstormprioritize', 'sandstormyatl', 'sandstormmutodo', 'sandstormsandchat', 'sandstormethercalc', 'sandstormradicalecalendar', 'sandstormradicalecontacts', 'sandstormdavros', 'sandstormhackercms', 'sandstormgogs', 'sandstormwordpress'],
-  kanban: ['applefreeform', 'kanboard', 'deck', 'openproject', 'asana', 'zenkit', 'monday', 'mondayapi', 'wrike', 'wrikeapi',
+  kanban: ['whiteboard', 'applefreeform', 'kanboard', 'deck', 'openproject', 'asana', 'zenkit', 'monday', 'mondayapi', 'wrike', 'wrikeapi',
     'wrikeworkflow', 'teamwork', 'teamworkapi', 'businessmap', 'businessmapapi', 'clickup', 'clickupapi', 'notion', 'notionapi', 'plane', 'planeapi', 'taiga', 'focalboard', 'focalboardapi', 'nullboard', 'kanri',
     'obsidian', 'meistertask', 'meistertaskapi', 'quire', 'quireapi', 'planka', 'kanbanflow'],
   issues: ['gitlab', 'gitea', 'forgejo', 'redmine', 'redmineapi', 'linear', 'linearapi', 'youtrackapi', 'pivotal'],

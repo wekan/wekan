@@ -34,6 +34,8 @@ template(name="cardWhiteboard")
           a.js-whiteboard-clear(title="{{_ 'whiteboard-clear-mine'}}")
             i.fa.fa-eraser
           button.primary.js-whiteboard-save(type="button" disabled=saving) {{_ 'whiteboard-save-picture'}}
+          button.js-whiteboard-export(type="button" data-format="pdf" disabled=saving) {{_ 'export'}} PDF
+          button.js-whiteboard-export(type="button" data-format="svg" disabled=saving) {{_ 'export'}} SVG
           if message
             span.card-whiteboard-message= message
         else

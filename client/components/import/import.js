@@ -525,7 +525,7 @@ Template.import.onCreated(function () {
           results.push({ name, boardId, ok: true, error: '' });
           continue;
         }
-        if (source === 'taiga' || source === 'confluence' || source === 'applefreeform') {
+        if (source === 'taiga' || source === 'confluence' || source === 'applefreeform' || source === 'whiteboard') {
           const upload = await postImportUpload(source, new File([bytes], name.split('/').pop()));
           const fields = selectedFields();
           const boardId = await Meteor.callAsync('importBoard', {}, {
@@ -791,6 +791,7 @@ Template.import.helpers({
         key: source.key,
         name: source.product ? `${product} (JSON, .zip)`
           : isRadicale(source.key) ? 'Radicale'
+          : source.key === 'whiteboard' ? TAPi18n.__('whiteboard') + ' (PDF, SVG)'
           : source.key === 'wordpress' ? 'WordPress' : source.name,
         selected: source.key === current,
       })), collator.compare).map(source => ({

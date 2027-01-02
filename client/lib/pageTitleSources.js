@@ -37,6 +37,7 @@ const IMPORT_SOURCE_NAMES = {
   excel: 'Excel',
   jira: 'Jira',
   confluence: 'Confluence',
+  whiteboard: 'Whiteboard (PDF, SVG)',
   applefreeform: 'Apple Freeform',
   lunduke: 'News.Lunduke.com',
   hackernews: 'Hacker News',

@@ -139,7 +139,8 @@ that by providing one-click installation on various platforms.
           Admin Panel / Problems when a file changed behind WeKan's back
         - The [card details width](https://wekan.fi/docs/Features/Cards/Card-Details-Width/) is remembered per user, and an admin
           sets the default as a percentage of the browser window
-        - [Whiteboards](https://wekan.fi/docs/Features/Cards/Whiteboard/) from Apple Freeform and Confluence Whiteboard PDFs
+        - [Whiteboards](https://wekan.fi/docs/Features/Cards/Whiteboard/) import single-page PDFs and SVG files, including PDFs from Apple Freeform and Confluence.
+          Move regions, replace text and draw together. Download the result as PDF or SVG, or save a PNG on the card.
         - Drag locations on a card to reorder the stops on its route.
         - Kanban and Scrum flow fields: Blocked, Class of service, MoSCoW priority, WSJF score
       - List policies, Definition of Ready, commitment point, WIP limit per person,
