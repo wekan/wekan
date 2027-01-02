@@ -97,7 +97,7 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.32 2027-01-02 WeKan ® release
 
 **In short:** The musl AppImage can start WeKan on Ubuntu as well as Alpine.
 Desktop logs show failed launches and their exit codes. The Storage tab
