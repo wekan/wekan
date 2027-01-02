@@ -151,6 +151,10 @@ test('native and musl AppImage startup checks require both health and sign-in wi
   const musl = smoke.slice(0, armStart);
   assert.match(musl, /docker run --rm -v/);
   assert.doesNotMatch(musl, /--network host/);
+  assert.match(musl, /> smoke-logs\/alpine\.log 2>&1/);
+  assert.match(musl, /tail -n 100 smoke-logs\/alpine\.log/);
+  assert.doesNotMatch(musl, /smoke-logs\/wekan\.log/);
+  assert.match(smoke.slice(nativeStart), /> smoke-logs\/wekan\.log 2>&1/);
   for (const section of [musl, smoke.slice(nativeStart)]) {
     assert.match(section, /curl -fsS --max-time 3 [^\n]+\/healthz[^\n]*&&\s+curl -fsS --max-time 3 [^\n]+\/sign-in/);
   }

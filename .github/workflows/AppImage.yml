@@ -476,7 +476,7 @@ jobs:
             docker run --rm -v "$PWD:/work" -w /work -e APP="$app" alpine:3.23 sh -ec '
               apk add --no-cache curl >/dev/null
               export WRITABLE_PATH=/work/smoke-data PORT=8080
-              APPIMAGE_EXTRACT_AND_RUN=1 "./$APP" > smoke-logs/wekan.log 2>&1 &
+              APPIMAGE_EXTRACT_AND_RUN=1 "./$APP" > smoke-logs/alpine.log 2>&1 &
               pid=$!
               for _ in $(seq 1 90); do
                 if curl -fsS --max-time 3 -o /dev/null http://127.0.0.1:8080/healthz 2>/dev/null &&
@@ -490,7 +490,7 @@ jobs:
               done
               kill $pid 2>/dev/null || true
               echo "::error::the musl AppImage did not answer on port 8080 in Alpine; its log follows"
-              tail -n 100 smoke-logs/wekan.log
+              tail -n 100 smoke-logs/alpine.log
               exit 1'
             # Recovery can package an older, Alpine-only ZIP.
             runtime=AppDir/usr/lib/wekan/bundle/node-runtime
