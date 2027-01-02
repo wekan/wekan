@@ -97,6 +97,24 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Sandstorm boards open again after the startup spinner.
+WeKan also retries a timed-out Sandstorm sign-in up to twice.
+
+This release fixes the following bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f5d72a8978163b0fba3e51e9f10c30d1e000ecf5">Fix the grey screen when opening a Sandstorm grain</a>. Thanks to xet7.</summary>
+
+Table view needs Meteor's sha package even when password login is removed.
+Without it the browser stopped loading before it could show notifications
+or the whiteboard. The Sandstorm build now checks the browser bundle for
+this dependency. WeKan also loads the reset stylesheet with the other
+styles and skips service worker registration inside Sandstorm.
+
+</details>
+
 # v14.34 2027-01-02 WeKan ® release
 
 **In short:** Fix a startup crash in WeKan 14.33 that closed Sandstorm

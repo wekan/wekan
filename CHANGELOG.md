@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Sandstorm boards open again after the startup spinner.
+WeKan also retries a timed-out Sandstorm sign-in up to twice.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v14.34 2027-01-02 WeKan ® release
 
 Fix a startup crash in WeKan 14.33 that closed Sandstorm
