@@ -1,5 +1,15 @@
 # TODO
 
+## First priority — large boards
+
+- Virtualize columns as the board scrolls horizontally.
+- Virtualize swimlanes as the board scrolls vertically.
+- Keep a bounded, moving window of cards in each visible list.
+- Release offscreen subscriptions and their cached data.
+- Prefetch cards just beyond the visible area.
+- Run automated performance tests at 1,000, 5,000, 10,000, 50,000 and
+  100,000 cards.
+
 What is not done yet in WeKan, with the reason it is not done. This used to be
 the TODO Later block inside `# Status` of `CHANGELOG-big.md`; it lives here so
 the changelog only says what changed.
