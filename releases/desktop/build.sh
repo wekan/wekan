@@ -165,5 +165,23 @@ elif [[ ${GITHUB_ACTIONS:-} = true ]]; then
   # Windows ARM runs the x64 Lazarus binary under emulation.
   limit=45
   if [[ $target == win-arm64 ]]; then limit=120; fi
-  "$python" -c 'import subprocess,sys; subprocess.run([sys.argv[1], "--smoke-window"], timeout=int(sys.argv[2]), check=True)' "$exe" "$limit"
+  "$python" - "$exe" "$limit" <<'PYTHON'
+import subprocess
+import sys
+
+errors = {
+    10: "dashboard or log control not shown",
+    11: "directory unexpectedly executed",
+    12: "failed helper not released",
+    13: "launch error did not select the log",
+    14: "launch error missing from log",
+    15: "empty storage path",
+    16: "storage field too narrow",
+    17: "storage control hidden or outside tab",
+    18: "incorrect number of storage fields or buttons",
+}
+code = subprocess.run([sys.argv[1], "--smoke-window"], timeout=int(sys.argv[2])).returncode
+if code:
+    sys.exit(f"WeKanDesktop smoke test failed ({code}): {errors.get(code, 'unexpected exit')}")
+PYTHON
 fi

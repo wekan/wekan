@@ -304,14 +304,6 @@ begin
   if (ParamStr(1)='--smoke-language') and (GetEnvironmentVariable('WRITABLE_PATH')<>'') then
     Poll.OnTimer := @SmokeLanguage;
   if ParamStr(1)='--smoke-window' then begin
-    {$IFDEF WINDOWS}
-    // CreateProcess must reject a directory. The window should still open
-    // and show the launch error before the storage-tab check runs.
-    Helper := Command;
-    Helper.Executable := Root;
-    if ExecuteCommand(Helper) then Halt(1);
-    if Assigned(Helper) or (Logs.GetTextLen=0) or (Pages.ActivePage<>LogPage) then Halt(1);
-    {$ENDIF}
     Poll.Interval := 1000;
     Poll.OnTimer := @SmokeStorage;
   end;
@@ -332,6 +324,20 @@ end;
 procedure TDashboard.SmokeStorage(Sender: TObject);
 var I, Fields, Buttons: Integer; Widget: TControl;
 begin
+  {$IFDEF WINDOWS}
+  // The native memo and tab handles exist only after the form is shown.
+  // Run the failing launch once, before switching away from the log.
+  if (ParamStr(1)='--smoke-window') and (SmokeTicks=0) then begin
+    if not Showing or not Logs.HandleAllocated then Halt(10);
+    Inc(SmokeTicks);
+    Helper := Command;
+    Helper.Executable := Root;
+    if ExecuteCommand(Helper) then Halt(11);
+    if Assigned(Helper) then Halt(12);
+    if Pages.ActivePage<>LogPage then Halt(13);
+    if Logs.GetTextLen=0 then Halt(14);
+  end;
+  {$ENDIF}
   // Exercise the first tab switch after the native window is visible.
   if Pages.ActivePage <> StoragePage then begin
     Pages.ActivePage := StoragePage;
@@ -343,13 +349,14 @@ begin
     Widget := StoragePage.Controls[I];
     if Widget is TEdit then begin
       Inc(Fields);
-      if (TEdit(Widget).Text = '') or (Widget.Width < 200) then Halt(1);
+      if TEdit(Widget).Text = '' then Halt(15);
+      if Widget.Width < 200 then Halt(16);
     end else if Widget is TButton then Inc(Buttons)
     else Continue;
     if not TWinControl(Widget).Showing or (Widget.Left < 0) or (Widget.Width <= 0) or
-       (Widget.Left + Widget.Width > StoragePage.ClientWidth) then Halt(1);
+       (Widget.Left + Widget.Width > StoragePage.ClientWidth) then Halt(17);
   end;
-  if (Fields <> 5) or (Buttons <> 5) then Halt(1);
+  if (Fields <> 5) or (Buttons <> 5) then Halt(18);
   QuitDesktop(Sender);
 end;
 

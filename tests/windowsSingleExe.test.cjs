@@ -67,6 +67,21 @@ async function main() {
   // The launcher parses what the packer writes. Nothing at build time compares
   // the two, so this does: every TRAILER_* the .c file defines must equal the
   // constant the .mjs exports under the same name.
+  check('Windows checks the launch error after the native form opens', () => {
+    const source = read('releases/desktop/WeKanDesktop.lpr');
+    const smoke = source.slice(source.indexOf('procedure TDashboard.SmokeStorage('),
+      source.indexOf('procedure TDashboard.Save('));
+    assert.ok(smoke.includes('Logs.HandleAllocated'));
+    assert.ok(smoke.indexOf('ExecuteCommand(Helper)') > smoke.indexOf('Logs.HandleAllocated'));
+    assert.ok(smoke.indexOf('Logs.GetTextLen=0') > smoke.indexOf('ExecuteCommand(Helper)'));
+    assert.doesNotMatch(source.slice(0, source.indexOf('procedure TDashboard.SmokeStorage(')),
+      /Helper\.Executable := Root/);
+    const build = read('releases/desktop/build.sh');
+    for (const [, code] of smoke.matchAll(/Halt\((\d+)\)/g)) {
+      assert.ok(build.includes(code + ': "'), 'missing smoke diagnostic ' + code);
+    }
+  });
+
   check('Windows launchers and dashboards link the WeKan icon before packaging', () => {
     const rc = read('releases/desktop/wekan.rc');
     const icon = path.resolve(ROOT, 'releases/desktop', rc.match(/MAINICON ICON "([^"]+)"/)[1]);
