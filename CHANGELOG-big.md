@@ -132,6 +132,14 @@ the selected feed and can check it periodically for new stories.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2161593986452fd5d9374f50392205aeb1d48735">Recognize the News.Lunduke.com feed in the release audit</a>. Thanks to xet7.</summary>
+
+The check accepts the reviewed RSS address in the import module and
+still rejects unrelated addresses or use in another file.
+
+</details>
+
 # v14.35 2027-01-02 WeKan ® release
 
 **In short:** Sandstorm boards open again after the startup spinner.
