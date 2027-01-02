@@ -10,7 +10,9 @@ make changes there.
 The Sync guide now opens directly with instructions for
 synchronizing lists. Windows builds address startup failures on Windows
 XP x86 and x64. XP support remains experimental. Import News.Lunduke.com
-stories from all categories or a single topic such as Retro.
+stories from all categories or a single topic such as Retro. Open a
+single-page PDF or SVG as an editable whiteboard and download the result
+in either format.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

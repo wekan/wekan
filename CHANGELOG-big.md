@@ -102,7 +102,9 @@ the full list of tested versions and FerretDB backends.
 **In short:** The Sync guide now opens directly with instructions for
 synchronizing lists. Windows builds address startup failures on Windows
 XP x86 and x64. XP support remains experimental. Import News.Lunduke.com
-stories from all categories or a single topic such as Retro.
+stories from all categories or a single topic such as Retro. Open a
+single-page PDF or SVG as an editable whiteboard and download the result
+in either format.
 
 This release includes the following updates:
 
@@ -137,6 +139,15 @@ the selected feed and can check it periodically for new stories.
 
 The check accepts the reviewed RSS address in the import module and
 still rejects unrelated addresses or use in another file.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b5bc4ba434547c0d913f96b64e49a1937b281fef">Import and export PDF and SVG files on editable whiteboards</a>. Thanks to xet7.</summary>
+
+Move regions, replace text and add pen strokes. The downloaded PDF or SVG
+contains the visible sheet as an image and the pen strokes as vectors.
+Reimporting a download detects regions again.
 
 </details>
 
