@@ -77,8 +77,48 @@ async function main() {
     assert.match(workflow, /rc .*wekan\.res wekan\.rc/);
     assert.match(workflow, /windows-single-exe-launcher\.c wekan\.res \/Fe:wekan-launcher\.exe/);
     const desktop = read('releases/desktop/build.sh');
-    assert.match(desktop, /-of res wekan\.rc/);
-    assert.ok(desktop.includes('{$R %s/wekan.res}'));
+    assert.doesNotMatch(desktop, /fpcres|\{\$R .*wekan\.res/);
+    const embed = desktop.indexOf('windows-icon.py "$out/WeKanDesktop.exe"');
+    assert.ok(embed > desktop.indexOf('WeKanDesktop.lpr') && embed < desktop.indexOf('--smoke-window'));
+    execFileSync('python3', ['-B', '-c', `
+from pathlib import Path
+import runpy, struct
+from unittest.mock import Mock, patch
+import ctypes
+module = runpy.run_path('releases/desktop/windows-icon.py')
+resources = module['resources']
+ico = Path('public/favicon.ico').read_bytes()
+entries = resources(ico)
+kind, number, group = entries[-1]
+assert (kind, number, group[:6]) == (14, 1, ico[:6])
+for i, (kind, number, image) in enumerate(entries[:-1]):
+    pos = 6 + 16 * i
+    size, offset = struct.unpack_from('<II', ico, pos + 8)
+    assert (kind, number, image) == (3, i + 1, ico[offset:offset+size])
+    assert group[6+14*i:20+14*i] == ico[pos:pos+12] + struct.pack('<H', number)
+try:
+    resources(ico[:-1])
+except ValueError:
+    pass
+else:
+    raise AssertionError('truncated icon accepted')
+dll = Mock()
+with patch.object(ctypes, 'WinDLL', return_value=dll, create=True):
+    module['install']('dashboard.exe', ico)
+    dll.BeginUpdateResourceW.assert_called_once_with('dashboard.exe', False)
+    dll.EndUpdateResourceW.assert_called_once_with(dll.BeginUpdateResourceW.return_value, False)
+    for kind, number, image in entries:
+        dll.UpdateResourceW.assert_any_call(dll.BeginUpdateResourceW.return_value, kind, number, 0, image, len(image))
+        dll.FindResourceW.assert_any_call(dll.LoadLibraryExW.return_value, number, kind)
+    dll.UpdateResourceW.side_effect = OSError('write failed')
+    try:
+        module['install']('dashboard.exe', ico)
+    except OSError:
+        pass
+    else:
+        raise AssertionError('resource write failure ignored')
+    dll.EndUpdateResourceW.assert_called_with(dll.BeginUpdateResourceW.return_value, True)
+`], { cwd: ROOT });
     assert.match(read('releases/single-file/bun/build.mjs'), /process\.platform === 'win32'.*--windows-icon=.*public\/favicon\.ico/);
     assert.match(read('releases/bun/build-aot-target.sh'), /windows-\* \]\]; then\s+files\+=\("--windows-icon=.*public\/favicon\.ico/);
   });

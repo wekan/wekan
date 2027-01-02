@@ -1045,7 +1045,7 @@ test('desktop release dependencies are checked before compiling', () => {
 
 test('Windows desktop searches Lazarus before Free Vision for Menus', () => {
   const script = read('releases/desktop/build.sh');
-  const args = script.slice(script.indexOf('lcl="$LAZARUS_DIR/lcl"'), script.indexOf('# Gather dependencies'));
+  const args = script.slice(script.indexOf('lcl="$LAZARUS_DIR/lcl"'), script.indexOf('\n', script.indexOf('WeKanDesktop.lpr')));
   for (const units of ['', '-FuC:/Program Files/FPC/units/x86_64-win64/*']) {
     const result = spawnSync('bash', ['-ec', `
       compiler=(echoArg)

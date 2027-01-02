@@ -112,7 +112,7 @@ test('each Windows bundle job adds its own sharp and checks its addons', () => {
     assert.ok(at('npm-retry.sh" npm install') < add, `${name}: after the rebuild`);
     assert.ok(at('bundle-trim.mjs') < add && at('prune-unreachable-npm.mjs') < add,
       `${name}: after everything that deletes files`);
-    assert.ok(check < at('7z a wekan-'), `${name}: before the zip is made`);
+    assert.ok(check < at('zip_layout.py wekan-'), `${name}: before the zip is made`);
   }
 });
 

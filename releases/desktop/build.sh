@@ -123,14 +123,6 @@ if [[ "$widget" = win32 && ${GITHUB_ACTIONS:-} = true ]]; then
 else
   compilerWork=$work
 fi
-if [[ "$widget" = win32 ]]; then
-  # The RC compiler resolves icon paths relative to wekan.rc. FPC resolves
-  # a relative .res beside the main source, even with -Fi and -FU.
-  resourceCompiler=fpcres
-  if [[ ${GITHUB_ACTIONS:-} = true ]]; then resourceCompiler="$bin/fpcres.exe"; fi
-  "$resourceCompiler" -of res wekan.rc -o "$compilerWork/wekan.res"
-  printf '{$R %s/wekan.res}\n' "$compilerWork" >> "$work/wekantray.inc"
-fi
 # Search Lazarus before the Windows unit wildcard. Free Vision also ships
 # Menus, but its menus.ppu lacks the TPopupMenu that LCL Controls needs.
 lcl="$LAZARUS_DIR/lcl"
@@ -143,6 +135,12 @@ if [[ "$widget" != win32 ]]; then nonWindowsUnits="-Fu$lcl/nonwin32"; fi
   -Fu"$lcl" ${nonWindowsUnits:+"$nonWindowsUnits"} -Fu"$lcl/forms" -Fu"$lcl/widgetset" \
   -Fu"$LAZARUS_DIR/packager/registration" -Fu"$LAZARUS_DIR/components/lazutils" \
   -Fu"$LAZARUS_DIR/components/freetype" ${windowsUnits:+"$windowsUnits"} WeKanDesktop.lpr
+
+# Update the finished PE before the smoke test and any signing. The Windows
+# FPC resource reader rejected the intermediate wekan.res on both targets.
+if [[ "$widget" = win32 ]]; then
+  "$python" windows-icon.py "$out/WeKanDesktop.exe"
+fi
 
 # Gather dependencies before leaving the architecture-specific container/VM.
 if [[ $widget == gtk2 ]]; then
