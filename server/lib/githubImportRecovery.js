@@ -6,7 +6,24 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 
+// A grain has no service account home. Its private key belongs under
+// WRITABLE_PATH, separate from the attachments and avatars directories.
+function defaultKeyDirectory() {
+  if (process.env.SANDSTORM === '1') {
+    const root = process.env.WRITABLE_PATH;
+    if (!root || !path.isAbsolute(root)) {
+      throw new Error('Sandstorm import recovery requires an absolute WRITABLE_PATH');
+    }
+    return path.join(root, '.wekan');
+  }
+  return process.env.WEKAN_IMPORT_KEY_DIR ||
+    path.join(process.env.SNAP_COMMON || os.homedir(), '.wekan');
+}
+
+// Resolve the directory only when saving or restoring a remembered token.
+// The module is loaded at startup, even on servers that never import GitHub.
 async function installationKey(dir, create) {
+  if (dir === undefined) dir = defaultKeyDirectory();
   const file = path.join(dir, 'github-import.key');
   if (create) {
     await fs.mkdir(dir, { recursive: true, mode: 0o700 });
@@ -21,8 +38,7 @@ async function installationKey(dir, create) {
 
 const expires = () => new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-function recoveryStore(rows, dir = process.env.WEKAN_IMPORT_KEY_DIR ||
-  path.join(process.env.SNAP_COMMON || os.homedir(), '.wekan')) {
+function recoveryStore(rows, dir) {
   async function prepare(userId, token, remember) {
     const recoveryId = randomUUID();
     if (!token || !remember) return { recoveryId, authMode: token ? 'memory' : 'public' };

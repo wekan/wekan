@@ -50,7 +50,9 @@ test('negative: every creator.create in the import methods passes a checked boar
     assert.match(args, /, (await replaceableBoardId\(this\.userId, currentBoard(Id)?\)|replaceId)$/, args);
   }
   const assigned = [...src.matchAll(/const replaceId = ([^\n]*);/g)].map(m => m[1]);
-  assert.equal(assigned.length, 2);
+  // Hacker News resolves its own target before fetching story comments.
+  assert.equal(assigned.length, 3);
+  assert.match(src, /createWithProfile\(creator, parsed, replaceId\)/);
   for (const value of assigned) assert.match(value, /^await replaceableBoardId\(this\.userId, currentBoard(Id)?\)$/, value);
   // Server-side callers never name a board to replace.
   for (const file of ['server/trelloApiImport.js', 'server/routes/importTrelloZip.js']) {
