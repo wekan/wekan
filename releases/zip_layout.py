@@ -21,6 +21,11 @@ def extras(bundle, name):
     first = f'Open {desktop} and choose Start, then Open WeKan.' if (bundle / desktop).is_file() else f'Start the server with {command}.'
     if plain:
         first = f'Install Node.js, set MONGO_URL, ROOT_URL and PORT, then run {command}.'
+    if not plain and name.endswith('-win32.zip'):
+        first += ('\nWin32 means 32-bit x86. The bundled Node.js and FerretDB require newer '
+                  'Windows APIs than Windows XP provides.\n'
+                  'If Explorer asks for a password, use 7-Zip to extract to a short path such as C:\\WeKan. '
+                  'This ZIP is not encrypted.')
     yield 'README.txt', f'''WeKan
 =====
 

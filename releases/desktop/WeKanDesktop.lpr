@@ -63,6 +63,7 @@ type
     procedure SaveDatabase;
     procedure ShowSettings(Sender: TObject);
     function Command: TProcess;
+    function ExecuteCommand(var Child: TProcess): Boolean;
     procedure ActionButton(Bar: TPanel; ID: TCaptionID; Handler: TNotifyEvent);
     procedure StartServer(Sender: TObject);
     procedure StopServer(Sender: TObject);
@@ -300,6 +301,14 @@ begin
   if (ParamStr(1)='--smoke-language') and (GetEnvironmentVariable('WRITABLE_PATH')<>'') then
     Poll.OnTimer := @SmokeLanguage;
   if ParamStr(1)='--smoke-window' then begin
+    {$IFDEF WINDOWS}
+    // CreateProcess must reject a directory. The window should still open
+    // and show the launch error before the storage-tab check runs.
+    Helper := Command;
+    Helper.Executable := Root;
+    if ExecuteCommand(Helper) then Halt(1);
+    if Assigned(Helper) or (Logs.GetTextLen=0) or (Pages.ActivePage<>LogPage) then Halt(1);
+    {$ENDIF}
     Poll.Interval := 1000;
     Poll.OnTimer := @SmokeStorage;
   end;
@@ -369,20 +378,12 @@ procedure TDashboard.StartServer(Sender: TObject);
 begin
   if Assigned(Server) then Exit;
   Server := Command;
-  try
-    if SingleFile then Server.Parameters.Add('start');
-    if Bun and FileExists(Root+'bunaot'+Suffix) then Server.Parameters.Add('--aot');
-    Pages.ActivePage := LogPage;
-    Server.Execute;
-    Status.Caption := Tr(txRunning)+' · ' + DataDir;
-    Tray.Hint := 'WeKan · '+Tr(txRunning);
-  except
-    on E: Exception do begin
-      FreeAndNil(Server);
-      Status.Caption := Tr(txError)+' · '+Engine;
-      Logs.Append(Status.Caption+' · '+E.Message);
-    end;
-  end;
+  if SingleFile then Server.Parameters.Add('start');
+  if Bun and FileExists(Root+'bunaot'+Suffix) then Server.Parameters.Add('--aot');
+  Pages.ActivePage := LogPage;
+  if not ExecuteCommand(Server) then Exit;
+  Status.Caption := Tr(txRunning)+' · ' + DataDir;
+  Tray.Hint := 'WeKan · '+Tr(txRunning);
 end;
 
 procedure TDashboard.StopServer(Sender: TObject);

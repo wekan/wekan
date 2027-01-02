@@ -100,6 +100,21 @@ test('prebuild directories are read the way node-gyp-build reads them', () => {
   });
 });
 
+test('Win32 keeps linked addons and drops both MSBuild tracking trees', () => {
+  withTree(BUNDLE, (d) => {
+    const build = path.join(d, AP, 'bcrypt/build');
+    const outputs = ['Release', 'node_modules/node-addon-api/Release'];
+    for (const output of outputs) {
+      const dir = path.join(build, output, 'obj/node_addon_api_except/node_add.77E64D04.tlog');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'Cl.items.tlog'), 'tracking');
+    }
+    compileNativeAddons(d, 'ia32', ['bcrypt'], { run: fakeGyp().run, ...quiet });
+    assert.strictEqual(fs.readFileSync(path.join(build, 'Release/addon.node'), 'utf8'), 'MZ');
+    for (const output of outputs) assert.ok(!fs.existsSync(path.join(build, output, 'obj')));
+  });
+});
+
 test('node-gyp is asked for the target CPU, in the package, with the nodedir', () => {
   withTree(BUNDLE, (d) => {
     const gyp = fakeGyp();

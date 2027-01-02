@@ -108,3 +108,21 @@ test('Linux desktop uses the target loader when ldd cannot verify an emulated ex
       assert.ok(fs.existsSync(path.join(dir, 'desktop-libs/libgdk-x11-2.0.so')));
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
+
+test('Win32 ZIP explains XP compatibility and extraction without changing Win64 instructions', () => {
+  const script = `
+import sys
+from pathlib import Path
+sys.path.insert(0, 'releases')
+from zip_layout import extras
+for arch in ('win32', 'win64'):
+    print(next(extras(Path('releases/ferretdb'), 'wekan-14.31-' + arch + '.zip'))[1])
+`;
+  const text = execFileSync('python3', ['-B', '-c', script], {
+    cwd: path.resolve(__dirname, '..'), encoding: 'utf8',
+  });
+  const [, win32, win64] = text.split('WeKan\n=====\n');
+  assert.match(win32, /Windows XP/);
+  assert.match(win32, /7-Zip.*not encrypted/);
+  assert.doesNotMatch(win64, /Windows XP/);
+});

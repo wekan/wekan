@@ -132,12 +132,35 @@ begin
   Token.Clear;
 end;
 
+function TDashboard.ExecuteCommand(var Child: TProcess): Boolean;
+begin
+  // The initial database probe runs during form construction. A rejected
+  // executable must leave the dashboard open so the user can read the error.
+  Result := False;
+  try
+    Child.Execute;
+    Result := True;
+  except
+    on E: Exception do begin
+      Status.Caption := Tr(txError)+' · '+Child.Executable;
+      FreeAndNil(Child);
+      Pages.ActivePage := LogPage;
+      Logs.Append(Status.Caption+' · '+E.Message);
+      {$IFDEF WINDOWS}
+      // ERROR_OLD_WIN_VERSION, localized by the system.
+      if (Win32MajorVersion=5) and FileExists(Engine) then
+        Logs.Append(StringReplace(SysErrorMessage(1150), '%1', Engine, [rfReplaceAll]));
+      {$ENDIF}
+    end;
+  end;
+end;
+
 procedure TDashboard.LoadDatabases;
 begin
   HelperAction := '--databases';
   Helper := Command;
   Helper.Parameters.Add(HelperAction);
-  try Helper.Execute except FreeAndNil(Helper); raise end;
+  ExecuteCommand(Helper);
 end;
 
 procedure TDashboard.RunHelper(Sender: TObject);
@@ -157,7 +180,7 @@ begin
   end;
   HelperResult := '';
   Status.Caption := TButton(Sender).Caption + '…';
-  try Helper.Execute except FreeAndNil(Helper); raise end;
+  ExecuteCommand(Helper);
 end;
 
 procedure TDashboard.ReadHelper;

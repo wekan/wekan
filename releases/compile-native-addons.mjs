@@ -24,7 +24,7 @@
 // install and BEFORE prune-build-only-modules.mjs, which removes node-gyp.
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -115,6 +115,12 @@ export function compileNativeAddons(bundle, arch, packages, { nodedir = '', run 
     const out = join(dir, 'build', 'Release');
     if (!existsSync(out) || !readdirSync(out).some((f) => f.endsWith('.node'))) {
       throw new Error(`node-gyp left no .node in ${relative(bundle, out)}`);
+    }
+    // MSBuild tracking files have long paths that XP's ZIP wizard reports
+    // as password protected. Only discard these generated intermediates
+    // after the runtime addon has been linked and checked.
+    for (const obj of [join(out, 'obj'), join(dir, 'build/node_modules/node-addon-api/Release/obj')]) {
+      rmSync(obj, { recursive: true, force: true });
     }
   }
   return { compiled: compile.map((d) => relative(bundle, d)), skipped: skip.map((s) => relative(bundle, s.dir)) };
