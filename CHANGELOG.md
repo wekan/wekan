@@ -15,6 +15,7 @@ The Linux dashboard avoids incompatible desktop modules.
 WeKan icons identify the desktop window and Windows launchers. GNOME
 Files users can set the icon on a downloaded AppImage. OpenBSD bundles
 can start from a home directory without changing mount permissions.
+The build menus and GitHub Actions calculate the next release number.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
