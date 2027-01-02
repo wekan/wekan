@@ -7,6 +7,21 @@ shared memory for the dashboard and keeps data under its persistent
 `.wekan` directory.
 Set `WEKAN_NO_UI=1` to run the server without a window.
 
+### Linux desktop icons
+
+The desktop window and tray use the embedded WeKan icon. AppImages include
+a thumbnail and a desktop entry. GNOME Files may still show a gear for a
+downloaded executable. To set its icon on a desktop with writable GVFS
+metadata, run the downloaded file once with `--set-file-icon`, for example
+`./WeKan-VERSION-x86_64.AppImage --set-file-icon` with the actual filename.
+This copies the PNG to `$XDG_DATA_HOME/wekan/appimage-icon.png`
+(default `~/.local/share/wekan/appimage-icon.png`) and sets only that file's
+custom icon. Repeat for a new download. The command does not start the server.
+
+The GTK2 dashboard uses local GIO file access to avoid loading incompatible
+host GVFS libraries. On GNOME, Lazarus still uses the Ayatana GTK tray menu.
+Its deprecation warning can appear even when the menu works.
+
 ### Repair an unpacked Linux 14.29 ZIP
 
 If startup stops at `cannot register existing type 'GdkScreen'`, the
@@ -19,8 +34,7 @@ ln -s libgdk-x11-2.0.so.0 bundle/desktop-libs/libgdk-x11-2.0.so
 ./WeKanDesktop
 ```
 
-New packages provide this name directly. A message about the optional
-`canberra-gtk-module` can appear even on a successful launch.
+New packages provide this name directly.
 
 ### Startup options
 

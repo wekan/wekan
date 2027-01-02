@@ -67,6 +67,22 @@ async function main() {
   // The launcher parses what the packer writes. Nothing at build time compares
   // the two, so this does: every TRAILER_* the .c file defines must equal the
   // constant the .mjs exports under the same name.
+  check('Windows launchers and dashboards link the WeKan icon before packaging', () => {
+    const rc = read('releases/desktop/wekan.rc');
+    const icon = path.resolve(ROOT, 'releases/desktop', rc.match(/MAINICON ICON "([^"]+)"/)[1]);
+    assert.equal(icon, path.join(ROOT, 'public/favicon.ico'));
+    const bytes = fs.readFileSync(icon);
+    assert.equal(bytes.readUInt32LE(0), 0x10000);
+    assert.ok(bytes.readUInt16LE(4) > 0);
+    assert.match(workflow, /rc .*wekan\.res wekan\.rc/);
+    assert.match(workflow, /windows-single-exe-launcher\.c wekan\.res \/Fe:wekan-launcher\.exe/);
+    const desktop = read('releases/desktop/build.sh');
+    assert.match(desktop, /-of res wekan\.rc/);
+    assert.ok(desktop.includes('{$R %s/wekan.res}'));
+    assert.match(read('releases/single-file/bun/build.mjs'), /process\.platform === 'win32'.*--windows-icon=.*public\/favicon\.ico/);
+    assert.match(read('releases/bun/build-aot-target.sh'), /windows-\* \]\]; then\s+files\+=\("--windows-icon=.*public\/favicon\.ico/);
+  });
+
   check('the C launcher and the packer agree on the trailer layout', () => {
     const defines = new Map();
     for (const line of launcher.split('\n')) {

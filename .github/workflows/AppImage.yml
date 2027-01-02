@@ -262,6 +262,7 @@ jobs:
           cp public/android-chrome-512x512.png \
              AppDir/usr/share/icons/hicolor/512x512/apps/wekan.png
           cp AppDir/usr/share/icons/hicolor/512x512/apps/wekan.png AppDir/wekan.png
+          ln -s wekan.png AppDir/.DirIcon
 
           cat > AppDir/usr/share/applications/fi.wekan.WeKan.desktop <<'DESKTOP'
           [Desktop Entry]
@@ -271,6 +272,7 @@ jobs:
           Comment=Open Source kanban board with FerretDB and Node.js included
           Exec=wekan
           Icon=wekan
+          StartupWMClass=WeKanDesktop
           Terminal=true
           Categories=Office;ProjectManagement;
           Keywords=kanban;board;tasks;project;
@@ -289,6 +291,22 @@ jobs:
           set -eu
           HERE="$(dirname "$(readlink -f "$0")")"
           BUNDLE="$HERE/usr/lib/wekan/bundle"
+
+          # GNOME Files can show a generic executable even with .DirIcon.
+          # Only set per-file metadata on explicit request. The icon must
+          # outlive the temporary mount, including after a desktop logout.
+          if [ "${1:-}" = --set-file-icon ]; then
+            : "${APPIMAGE:?Run --set-file-icon from the packaged AppImage}"
+            icon="${XDG_DATA_HOME:-$HOME/.local/share}/wekan/appimage-icon.png"
+            command -v gio >/dev/null || { echo "GNOME gio is required" >&2; exit 1; }
+            mkdir -p "$(dirname "$icon")"
+            tmp=$(mktemp "$icon.XXXXXX")
+            trap 'rm -f "$tmp"' EXIT
+            cp "$HERE/wekan.png" "$tmp"
+            mv -f "$tmp" "$icon"
+            uri=$(printf '%s' "$icon" | od -An -v -tx1 | awk '{for(i=1;i<=NF;i++) printf "%s", ($i=="2f" ? "/" : "%" $i)}')
+            exec gio set "$APPIMAGE" metadata::custom-icon "file://$uri"
+          fi
 
           # An AppImage is read-only, so the data cannot live beside it.
           : "${WRITABLE_PATH:=${XDG_DATA_HOME:-$HOME/.local/share}/wekan}"

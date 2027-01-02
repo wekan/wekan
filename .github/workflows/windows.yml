@@ -188,9 +188,11 @@ jobs:
         shell: cmd
         # /I. so the generated wekan-real-files.h is found; it is written to the
         # workspace root rather than beside the .c file, which stays clean.
-        run: >-
-          cl /nologo /O2 /MT /W4 /DUNICODE /D_UNICODE /I.
-          releases\windows-single-exe-launcher.c /Fe:wekan-launcher.exe
+        run: |
+          pushd releases\desktop
+          rc /nologo /fo ..\..\wekan.res wekan.rc || exit /b 1
+          popd
+          cl /nologo /O2 /MT /W4 /DUNICODE /D_UNICODE /I. releases\windows-single-exe-launcher.c wekan.res /Fe:wekan-launcher.exe
 
       - name: Append the bundle and its trailer to the launcher
         shell: pwsh

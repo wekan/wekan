@@ -26,6 +26,9 @@ driver=${inputs%%$'\n'*}
   # The first argument is the bootstrap. Bun embeds the remaining entry
   # points under the same virtual root, preserving Meteor's load order.
   files=()
+  if [[ "$TARGET" == windows-* ]]; then
+    files+=("--windows-icon=$(cygpath -aw "$root/public/favicon.ico")")
+  fi
   while IFS= read -r file; do files+=("./$file"); done <<< "${inputs#*$'\n'}"
   "../../$(basename "$bun")" build --compile --aot --aot-allow-code-from-disk \
     ./bunaot-entry.mjs "${files[@]}" --outfile ../../bunaot

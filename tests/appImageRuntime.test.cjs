@@ -166,7 +166,6 @@ test('recovery plans all AppImage variants when their release supported them', (
     .map(arch => `appimage ${arch} WeKan-13.52-${arch}.AppImage bothsums`));
 });
 
-console.log(`\nappImageRuntime: ${passed} tests passed`);
 
 test('AppImage workflow schedules only requested architectures', () => {
   const { spawnSync } = require('node:child_process');
@@ -293,3 +292,38 @@ test('the 64-bit dashboard gets private GTK libraries and a graphical smoke test
   assert.ok(workflow.includes('xvfb-run -a "$app" --smoke-ui'));
   assert.ok(workflow.includes('exec "$BUNDLE/WeKanDesktop"'));
 });
+
+test('the AppImage file icon survives unmount and requires an explicit request', () => {
+  const { spawnSync } = require('node:child_process');
+  const path = require('node:path');
+  const { fileURLToPath } = require('node:url');
+  const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || require('node:os').tmpdir(), 'wekan-icon-'));
+  try {
+    const script = workflow.split("cat > AppDir/AppRun <<'APPRUN'\n")[1]
+      .split('\n          APPRUN')[0].replace(/^          /gm, '');
+    const png = fs.readFileSync('public/android-chrome-512x512.png');
+    assert.ok(workflow.includes('ln -s wekan.png AppDir/.DirIcon'));
+    assert.ok(workflow.includes('StartupWMClass=WeKanDesktop'));
+    fs.writeFileSync(path.join(dir, 'wekan.png'), png);
+    fs.writeFileSync(path.join(dir, 'AppRun'), script);
+    fs.writeFileSync(path.join(dir, 'gio'), '#!/bin/sh\nprintf "%s\\n" "$@"\n', {mode: 0o755});
+    const env = {...process.env, PATH: dir + ':' + process.env.PATH,
+      XDG_DATA_HOME: path.join(dir, 'Data #ä'), APPIMAGE: path.join(dir, 'WeKan test.AppImage')};
+    const run = args => spawnSync('sh', ['AppRun', ...args], {cwd: dir, env, encoding: 'utf8'});
+    const icon = path.join(env.XDG_DATA_HOME, 'wekan/appimage-icon.png');
+    const result = run(['--set-file-icon']);
+    assert.equal(result.status, 0, result.stderr);
+    const lines = result.stdout.trim().split('\n');
+    assert.deepEqual(lines.slice(0, 3), ['set', env.APPIMAGE, 'metadata::custom-icon']);
+    assert.equal(fileURLToPath(lines[3]), icon);
+    assert.deepEqual(fs.readFileSync(icon), png);
+    fs.unlinkSync(icon);
+    delete env.APPIMAGE;
+    assert.notEqual(run(['--set-file-icon']).status, 0);
+    assert.ok(!fs.existsSync(icon));
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+console.log(`\nappImageRuntime: ${passed} tests passed`);

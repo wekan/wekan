@@ -123,6 +123,14 @@ if [[ "$widget" = win32 && ${GITHUB_ACTIONS:-} = true ]]; then
 else
   compilerWork=$work
 fi
+if [[ "$widget" = win32 ]]; then
+  # The RC compiler resolves icon paths relative to wekan.rc. FPC resolves
+  # a relative .res beside the main source, even with -Fi and -FU.
+  resourceCompiler=fpcres
+  if [[ ${GITHUB_ACTIONS:-} = true ]]; then resourceCompiler="$bin/fpcres.exe"; fi
+  "$resourceCompiler" -of res wekan.rc -o "$compilerWork/wekan.res"
+  printf '{$R %s/wekan.res}\n' "$compilerWork" >> "$work/wekantray.inc"
+fi
 # Search Lazarus before the Windows unit wildcard. Free Vision also ships
 # Menus, but its menus.ppu lacks the TPopupMenu that LCL Controls needs.
 lcl="$LAZARUS_DIR/lcl"
@@ -142,10 +150,14 @@ if [[ $widget == gtk2 ]]; then
   # The build host has GTK development links. Exercise the packaged
   # executable here too, where a second GDK can be found by dlopen.
   if [[ ${GITHUB_ACTIONS:-} = true && $(uname) == Linux ]]; then
-    WRITABLE_PATH="$work/desktop-test" G_DEBUG=fatal-criticals \
+    mkdir -p "$work/host-gio"
+    touch "$work/host-gio/libgvfsdbus.so"
+    GTK_MODULES=canberra-gtk-module GIO_EXTRA_MODULES="$work/host-gio" \
+      WRITABLE_PATH="$work/desktop-test" G_DEBUG=fatal-criticals \
       timeout 45 xvfb-run -a "$out/WeKanDesktop" --smoke-ui > "$work/desktop.log" 2>&1 ||
       { cat "$work/desktop.log" >&2; exit 1; }
     grep -F 'Dashboard ready' "$work/desktop.log"
+    if grep -E 'libgvfsdbus|canberra-gtk-module' "$work/desktop.log"; then exit 1; fi
   fi
 elif [[ ${GITHUB_ACTIONS:-} = true ]]; then
   # Launch on the target OS to catch missing DLLs and framework errors.

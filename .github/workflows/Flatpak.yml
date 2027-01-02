@@ -270,6 +270,7 @@ jobs:
           Comment=Open Source kanban board with FerretDB and Node.js included
           Exec=wekan
           Icon=io.github.wekan.WeKan
+          StartupWMClass=WeKanDesktop
           Terminal=false
           Categories=Office;ProjectManagement;
           Keywords=kanban;board;tasks;project;

@@ -64,6 +64,7 @@ function main() {
     fs.writeFileSync(path.join(stage, 'payload', 'meta.json'), JSON.stringify(meta));
     const result = spawnSync(process.execPath, [
       'build', '--compile', path.join(stage, 'launcher.mjs'), '--outfile', path.resolve(args.out),
+      ...(process.platform === 'win32' ? ['--windows-icon=' + path.resolve(here, '../../../public/favicon.ico')] : []),
       // A .env or bunfig.toml where somebody starts WeKan is theirs, not WeKan's.
       '--no-compile-autoload-dotenv', '--no-compile-autoload-bunfig',
     ], { stdio: 'inherit', cwd: stage });

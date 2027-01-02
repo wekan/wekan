@@ -5,6 +5,7 @@ program WeKanDesktop;
 uses
   {$IFDEF UNIX}cthreads, BaseUnix,{$ENDIF}
   {$IFDEF DARWIN}MacOSAll,{$ENDIF}
+  {$IF DEFINED(LINUX) AND DEFINED(gtk2)}WeKanGtk,{$ENDIF}
   Interfaces, Math, Grids, Translations, Forms, Controls, Graphics, StdCtrls, ExtCtrls, Menus, Dialogs, ComCtrls,
   Classes, SysUtils, LazFileUtils, Process, fpjson, jsonparser, LCLIntf;
 
@@ -274,6 +275,8 @@ begin
     IconStream.Position := 0;
     Picture.LoadFromStream(IconStream);
     Tray.Icon.Assign(Picture.Bitmap);
+    Application.Icon.Assign(Tray.Icon);
+    Icon.Assign(Tray.Icon);
   finally Picture.Free; IconStream.Free end;
   ApplyLanguage;
   Tray.Visible := True;
@@ -298,6 +301,8 @@ begin
   end;
   if ParamStr(1)='--smoke-ui' then begin
     Pages.ActivePage := StoragePage;
+    if Icon.Empty or Application.Icon.Empty or Tray.Icon.Empty then
+      raise Exception.Create('Missing WeKan icon');
     WriteLn('Dashboard ready');
     WriteLn(SelectedLanguage.Caption);
     for I := 0 to StoragePage.ControlCount-1 do
