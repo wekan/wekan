@@ -3231,7 +3231,7 @@
   "s3-enabled-description": "Օգտագործեք AWS S3 կամ MinIO ֆայլերի պահպանման համար",
   "s3-endpoint": "S3 վերջնակետ",
   "s3-endpoint-description": "S3 վերջնակետի URL (օրինակ՝ s3.amazonaws.com կամ minio.example.com)",
-  "s3-minio-storage": "S3 / MinIO պահեստավորում",
+  "s3-minio-storage": "S3/MinIO պահեստավորում",
   "s3-port": "S3 նավահանգիստ",
   "s3-port-description": "S3 վերջնակետի պորտի համարը",
   "s3-region": "S3 Տարածաշրջան",

@@ -34,6 +34,11 @@ class WebsiteTranslations(unittest.TestCase):
                 if path.name == 'fi.i18n.json':
                     shared['wekan-fi-install'] = 'Asenna'
                 self.assertEqual(shared, json.loads((target / path.name).read_bytes()), path.name)
+                # Pages composes searchable journal descriptions from these labels.
+                if path.name in ('hi.i18n.json', 'hi-IN.i18n.json'):
+                    self.assertEqual(shared['r-d-remove-checklist'], 'चिह्नांकन-सूची हटाएँ')
+                    self.assertEqual(shared['discard'], 'छोड़ें')
+                self.assertIn('S3/MinIO', shared['s3-minio-storage'], path.name)
             self.assertEqual((docs / 'fi.json').read_text(), '{"*":{"Guide":"Opas"}}')
             self.assertFalse(list((source / 'docs').glob('*.json')))
             aliases = json.loads((website / 'i18n/locales.json').read_text())

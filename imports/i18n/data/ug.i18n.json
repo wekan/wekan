@@ -3231,7 +3231,7 @@
   "s3-enabled-description": "ھۆججەت ساقلاش ئۈچۈن AWS S3 ياكى MinIO نى ئىشلىتىڭ",
   "s3-endpoint": "S3 ئاخىرقى نۇقتا",
   "s3-endpoint-description": "S3 ئاخىرقى نۇقتا URL (مەسىلەن ، s3.amazonaws.com ياكى minio.example.com)",
-  "s3-minio-storage": "S3 / MinIO ساقلاش",
+  "s3-minio-storage": "S3/MinIO ساقلاش",
   "s3-port": "S3 ئېغىزى",
   "s3-port-description": "S3 ئاخىرقى نۇقتا ئېغىز نومۇرى",
   "s3-region": "S3 رايونى",

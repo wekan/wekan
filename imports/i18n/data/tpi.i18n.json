@@ -2991,7 +2991,7 @@
   "sandstorm-delete-raw-mongodb-confirm": "Rausim ol fail bilong detabes MongoDB 3 bilong kisim bek spes long disk? Data i muv pinis i go long FerretDB na sistem bilong ol fail. Yu no inap senisim dispela i go bek olsem bipo.",
   "sandstorm-raw-mongodb-deleted": "Ol fail bilong detabes MongoDB yet i raus pinis; spes i kam bek:",
   "collections": "ol bung bilong data",
-  "features": "Ol samting we sistem i save mekem",
+  "features": "Ol samting sistem i ken mekim",
   "features-desc": "Ol samting WeKan i save mekim na yu ken makim long yusim. Samting yu no makim bai i hait long olgeta manmeri i yusim sistem. Data bilong en i stap yet, na ol tok orait i no senis.",
   "feature-views-table": "Lukluk olsem tebol",
   "feature-views-table-desc": "Bot olsem wanpela tebol bilong ol kat yu ken putim long oda.",

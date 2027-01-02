@@ -3231,7 +3231,7 @@
   "s3-enabled-description": "Sebenzisa i-AWS S3 okanye iMiniO yokugcina ifayile",
   "s3-endpoint": "Isiphelo se-S3",
   "s3-endpoint-description": "S3 endpoint URL (umzekelo, s3.amazonaws.com okanye minio.example.com)",
-  "s3-minio-storage": "S3/MiniO yoGcino",
+  "s3-minio-storage": "S3/MinIO yoGcino",
   "s3-port": "Izibuko le-S3",
   "s3-port-description": "Inombolo yezibuko ye-S3 yesiphelo",
   "s3-region": "INgingqi ye-S3",

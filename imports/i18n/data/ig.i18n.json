@@ -3231,7 +3231,7 @@
   "s3-enabled-description": "Jiri AWS S3 ma ọ bụ MiniIO maka nchekwa faịlụ",
   "s3-endpoint": "Ebe njedebe S3",
   "s3-endpoint-description": "URL njedebe S3 (dịka, s3.amazonaws.com ma ọ bụ minio.example.com)",
-  "s3-minio-storage": "Nchekwa S3/MiniIO",
+  "s3-minio-storage": "Nchekwa S3/MinIO",
   "s3-port": "ọdụ ụgbọ mmiri S3",
   "s3-port-description": "Nọmba ọdụ ụgbọ mmiri S3",
   "s3-region": "Mpaghara S3",
