@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.34 2027-01-02 WeKan ® release
 
 Fix a startup crash in WeKan 14.33 that closed Sandstorm
 grains before a board could open. The product name cache now follows
 WRITABLE_PATH at startup and when an administrator renames the site.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.34](CHANGELOG-big.md#v1434-2027-01-02-wekan--release)
 
 # v14.33 2027-01-02 WeKan ® release
 
@@ -53,18 +53,3 @@ WeKanDesktop opens again on Linux systems where GTK
 development files caused a startup freeze.
 
 [All changes in v14.30](CHANGELOG-big.md#v1430-2027-01-02-wekan--release)
-
-# v14.29 2027-01-01 WeKan ® release
-
-Drag locations on a card to change the order of its route.
-Table view sizes columns to their contents and remembers manual adjustments.
-History displays Markdown links and emoji.
-The Admin Panel opens reports faster and keeps your place in the left
-menu. Smaller downloads omit duplicate libraries and runtimes.
-Open WeKanDesktop in the extracted ZIP folder to see storage paths
-and choose your language. Linux and BSD desktop packages include GTK
-libraries. Flatpak now opens the dashboard in graphical sessions.
-On Ubuntu ARM64 choose the Bun download
-with `linux-arm64`. The `linux-arm64-musl` build is for systems such as Alpine.
-
-[All changes in v14.29](CHANGELOG-big.md#v1429-2027-01-01-wekan--release)

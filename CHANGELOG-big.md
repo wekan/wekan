@@ -97,7 +97,7 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.34 2027-01-02 WeKan ® release
 
 **In short:** Fix a startup crash in WeKan 14.33 that closed Sandstorm
 grains before a board could open. The product name cache now follows
