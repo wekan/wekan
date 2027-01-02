@@ -5,7 +5,7 @@
 // One executable per platform: Node.js with WeKan, FerretDB and these
 // scripts embedded as a ZIP that Node mounts as a read-only virtual file
 // system (SEA "useVfs"). Nothing is unpacked except FerretDB, which is a
-// program of its own and is copied once to wekan-files/bin. Native addons
+// program of its own and is copied once to files/bin. Native addons
 // are loaded from the VFS by Node itself.
 //
 // The same executable plays several roles, chosen by WEKAN_SINGLE_FILE_ROLE:

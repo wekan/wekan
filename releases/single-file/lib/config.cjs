@@ -12,7 +12,7 @@
 //   - the same escape hatches: MONGO_URL elsewhere or WEKAN_DB=mongodb uses an
 //     external database and does not start FerretDB.
 //
-// What a single file adds is wekan-files/wekan.env: settings kept beside the
+// What a single file adds is files/wekan.env: settings kept beside the
 // data, so the menu, a terminal and an autostart entry all start WeKan the
 // same way. Precedence: the real environment, then wekan.env, then defaults.
 

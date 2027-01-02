@@ -11,18 +11,18 @@
 //
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import payload from './payload/bundle.zip' with { type: 'file' };
 import meta from './payload/meta.json' with { type: 'json' };
 import linkDesktopGdk from './desktopGdk.cjs';
 import { extractZip } from './unzip.mjs';
 
-export function cacheRoot(env = process.env, platform = process.platform, home = os.homedir()) {
-  if (env.WEKAN_SINGLE_FILE_CACHE) return env.WEKAN_SINGLE_FILE_CACHE;
-  if (platform === 'win32') return path.join(env.LOCALAPPDATA || path.join(home, 'AppData', 'Local'), 'wekan', 'single-file');
-  if (platform === 'darwin') return path.join(home, 'Library', 'Caches', 'wekan', 'single-file');
-  return path.join(env.XDG_CACHE_HOME || path.join(home, '.cache'), 'wekan', 'single-file');
+function dataRoot() {
+  const base = path.dirname(process.execPath);
+  const legacy = path.join(base, 'wekan-files');
+  const data = path.resolve(process.env.WRITABLE_PATH ||
+    (fs.existsSync(legacy) ? legacy : path.join(base, 'files')));
+  return ['files', 'wekan-files'].includes(path.basename(data)) ? data : path.join(data, 'files');
 }
 
 export function bundleDirName(info) {
@@ -53,13 +53,13 @@ async function main(argv) {
     console.log(`WeKan ${meta.version} (Bun single file, ${meta.target})`);
     return 0;
   }
-  const dir = path.join(cacheRoot(), bundleDirName(meta));
+  const dir = path.join(dataRoot(), 'cache', 'single-file', bundleDirName(meta));
   await ensureExtracted(dir);
   if (argv[0] === '--extract-only') {
     console.log(dir);
     return 0;
   }
-  const data = process.env.WRITABLE_PATH || path.join(path.dirname(process.execPath), 'wekan-files');
+  const data = dataRoot();
   const dashboard = path.join(dir, process.platform === 'win32' ? 'WeKanDesktop.exe' : 'WeKanDesktop');
   const hasDisplay = process.platform === 'win32' || process.platform === 'darwin' || process.env.DISPLAY;
   const autoStart = !argv.length && !process.env.WEKAN_NO_UI && hasDisplay && fs.existsSync(dashboard);

@@ -18,7 +18,10 @@ test('a Sandstorm grain can start and resume imports without a home directory', 
       writes.push([file, options.mode]);
       files.set(file, data);
     },
-    async readFile(file) { return files.get(file); },
+    async readFile(file) {
+      if (!files.has(file)) throw Object.assign(new Error('missing'), { code: 'ENOENT' });
+      return files.get(file);
+    },
   };
   const load = () => {
     const mod = { exports: {} };
@@ -30,6 +33,9 @@ test('a Sandstorm grain can start and resume imports without a home directory', 
         } };
         if (name === 'node:fs/promises') return storage;
         if (name === 'node:path') return path.posix;
+        if (name === './runtimePaths') return {
+          dataPath: part => require('../server/lib/runtimePaths').dataPath(part, env),
+        };
         return require(name);
       },
     });
@@ -45,10 +51,11 @@ test('a Sandstorm grain can start and resume imports without a home directory', 
   env.WRITABLE_PATH = 'relative';
   await assert.rejects(store.prepare('user', 'token', true), /WRITABLE_PATH/);
   assert.deepEqual(writes, []);
-  env.WRITABLE_PATH = '/grain/custom-files';
+  env.WRITABLE_PATH = '/grain/custom/files';
   const job = { userId: 'user', ...await store.prepare('user', 'token', true) };
+  const oldRow = row;
   assert.deepEqual(writes, [
-    ['/grain/custom-files/.wekan', 0o700], ['/grain/custom-files/.wekan/github-import.key', 0o600],
+    ['/grain/custom/files/private', 0o700], ['/grain/custom/files/private/github-import.key', 0o600],
   ]);
   assert.equal(await load().restore(job), 'token');
 
@@ -57,13 +64,22 @@ test('a Sandstorm grain can start and resume imports without a home directory', 
   delete env.WRITABLE_PATH;
   const noHome = load();
   assert.equal(await noHome.restore({ authMode: 'public' }), '');
-  await assert.rejects(noHome.prepare('user', 'token', true), /uv_os_homedir/);
+  await assert.rejects(noHome.prepare('user', 'token', true), /WRITABLE_PATH/);
   env.SNAP_COMMON = '/snap-data';
+  env.WRITABLE_PATH = '/snap-data/files';
   await load().prepare('user', 'token', true);
-  assert.ok(files.has('/snap-data/.wekan/github-import.key'));
+  assert.ok(files.has('/snap-data/files/private/github-import.key'));
   env.WEKAN_IMPORT_KEY_DIR = '/private';
   await load().prepare('user', 'token', true);
-  assert.ok(files.has('/private/github-import.key'));
+  assert.ok(!files.has('/private/github-import.key'));
+
+  // A deployment with a pre-existing key can still resume an old job.
+  files.set('/private/github-import.key', files.get('/grain/custom/files/private/github-import.key'));
+  env.WRITABLE_PATH = '/new/files';
+  row = oldRow;
+  assert.equal(await load().restore(job), 'token');
+  assert.equal(files.get('/new/files/private/github-import.key'), files.get('/private/github-import.key'));
+  assert.ok(!writes.some(([name]) => name.startsWith('/private/')));
 });
 
 test('only opt-in tokens survive restart, bound to owner and job and removed on completion', async t => {

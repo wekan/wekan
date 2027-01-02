@@ -16,7 +16,7 @@ while true; do sleep .2; done
 
 
 def check(binary, root, mode):
-    data = root / ('wekan-files' if mode in ('sea', 'bun', 'portable') else 'data')
+    data = root / ('files' if mode in ('sea', 'bun', 'portable') else 'data')
     gui = resources = bundle = root
     if mode == 'mac':
         gui = root / 'Contents/MacOS'
@@ -48,7 +48,7 @@ def check(binary, root, mode):
         runner = bundle / 'start-wekan.sh'
     runner.write_text(SERVER)
     runner.chmod(0o755)
-    files = data if data.name == 'wekan-files' else data / 'files'
+    files = data if data.name == 'files' else data / 'files'
     def storage(**overrides):
         result = subprocess.run([exe, '--smoke-ui'], env={**env, **overrides},
                                 capture_output=True, text=True, timeout=12, check=True)

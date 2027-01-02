@@ -97,7 +97,8 @@ cat > "$gui" <<'LAUNCH'
 set -eu
 base=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 if [ -d "$base/bundle/desktop-libs" ]; then
-  export WRITABLE_PATH="${WRITABLE_PATH:-$base/wekan-files}"
+  if [ -z "${WRITABLE_PATH:-}" ] && [ -d "$base/wekan-files" ]; then WRITABLE_PATH="$base/wekan-files"; fi
+  export WRITABLE_PATH="${WRITABLE_PATH:-$base/files}"
   base="$base/bundle"
 fi
 libs="$base/desktop-libs"

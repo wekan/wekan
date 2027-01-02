@@ -11,7 +11,7 @@ name: Windows single EXE
 # main.js, start-wekan.bat and wekan-vfs.cjs, about thirty files. The other
 # ~39,000 stay inside the EXE and are read from it in the server process by
 # releases/single-exe/wekan-vfs.cjs, which node.exe preloads. Persistent data
-# stays in a real wekan-files/ directory beside the EXE, so the EXE and its data
+# stays in a real files/ directory beside the EXE, so the EXE and its data
 # can be moved together and a newer version never touches them.
 #
 # It used to be packed with Enigma Virtual Box, whose virtual filesystem served
@@ -329,24 +329,25 @@ jobs:
           }
 
           # The first run unpacks ~700 MB before WeKan even starts.
-          $env:WRITABLE_PATH = "$pwd\smoke-data"
+          $env:WRITABLE_PATH = "$pwd\smoke-data\files"
+          New-Item -ItemType Directory -Force -Path $env:WRITABLE_PATH | Out-Null
           Start-Once 'first' 240
-          if (-not (Test-Path 'smoke/wekan-app/start-wekan.bat' -PathType Leaf)) {
+          if (-not (Test-Path 'smoke-data/files/cache/wekan-app/start-wekan.bat' -PathType Leaf)) {
             throw 'The first run did not unpack the bundle into wekan-app.'
           }
 
           # The point of the whole design: the bundle stays in the EXE. A change
           # that quietly went back to unpacking everything would still pass the
           # two start checks above, so count what actually reached the disk.
-          $unpacked = (Get-ChildItem smoke/wekan-app -Recurse -File).Count
+          $unpacked = (Get-ChildItem smoke-data/files/cache/wekan-app -Recurse -File).Count
           Write-Host "unpacked $unpacked files into wekan-app"
           if ($unpacked -gt 200) {
             throw "The EXE unpacked $unpacked files; it should unpack only the executables, the native addons and a few loader files. The rest must be served from inside the EXE."
           }
           foreach ($served in @('programs/server/boot.js',
                                 'programs/server/packages/webapp.js')) {
-            if (Test-Path "smoke/wekan-app/$served") {
-              throw "smoke/wekan-app/$served is on disk; it should be read from inside the EXE."
+            if (Test-Path "smoke-data/files/cache/wekan-app/$served") {
+              throw "smoke-data/files/cache/wekan-app/$served is on disk; it should be read from inside the EXE."
             }
           }
 

@@ -9,7 +9,7 @@
 // isomorphic-git's own HTTP client is not used. The clone is made in a
 // temporary directory that is removed afterwards, whatever happens.
 import fs from 'fs';
-import os from 'os';
+const { dataPath } = require('./runtimePaths');
 import path from 'path';
 import crypto from 'crypto';
 import { Random } from 'meteor/random';
@@ -72,7 +72,7 @@ async function treeFiles(dir, oid, prefix = '') {
  */
 export async function readGithubWiki({ owner, repo, token, host = 'https://github.com' }) {
   const origin = new URL(host).origin;
-  const dir = path.join(process.env.WRITABLE_PATH || os.tmpdir(), 'wekan-wiki-import', Random.id());
+  const dir = path.join(dataPath('tmp/wiki-imports'), Random.id());
   await fs.promises.mkdir(dir, { recursive: true });
   try {
     try {

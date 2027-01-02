@@ -79,10 +79,11 @@ const NISCU_MARKER = '/var/journal';                           // presence ⇒ n
 const OLD_MONGO    = '/var/wiredTigerDb';                       // MongoDB 3.0 data dir
 const FILES_DIR    = '/var/files';                             // WRITABLE_PATH
 const SQLITE_DIR   = path.join(FILES_DIR, 'db');               // FerretDB SQLite dir
-const STATE_DIR    = '/var/ferretdb';                          // FerretDB process state (state.json)
-const MARKER       = '/var/.migration-to-ferretdb-done';       // FerretDB migration done
+const STATE_DIR    = path.join(FILES_DIR, 'run', 'ferretdb');                          // FerretDB process state (state.json)
+const LEGACY_MARKER = '/var/.migration-to-ferretdb-done';
+const MARKER       = path.join(FILES_DIR, 'db', '.migration-to-ferretdb-done');       // FerretDB migration done
 const STATUS_FILE  = path.join(SQLITE_DIR, 'migration-status.json');
-const MIGRATE_LOG  = '/var/migration-mongod.log';
+const MIGRATE_LOG  = path.join(FILES_DIR, 'logs', 'migration-mongod.log');
 
 // Ports (loopback inside the grain).
 const APP_PORT  = process.env.PORT || '4000';                  // behind sandstorm-http-bridge
@@ -101,7 +102,10 @@ const FERRET_OPLOG  = process.env.WEKAN_FERRETDB_OPLOG === 'true';
 const REPL_SET_NAME = process.env.WEKAN_FERRETDB_REPL_SET || 'rs0';
 
 function ensureDirs() {
-  for (const d of [FILES_DIR, SQLITE_DIR, STATE_DIR,
+  process.env.WRITABLE_PATH = FILES_DIR;
+  const tmp = path.join(FILES_DIR, 'tmp');
+  process.env.TMPDIR = process.env.TEMP = process.env.TMP = tmp;
+  for (const d of [FILES_DIR, SQLITE_DIR, STATE_DIR, tmp, path.join(FILES_DIR, 'logs'),
                    path.join(FILES_DIR, 'attachments'),
                    path.join(FILES_DIR, 'avatars')]) {
     fs.mkdirSync(d, { recursive: true });
@@ -260,7 +264,7 @@ async function migrateNiscuToMongo3() {
   spawnSync(...cpuExec(NISCUD,
     ['--fork', '--port', NISCU_PORT, '--dbpath', NISCU_DBPATH, '--noauth',
      '--bind_ip', '127.0.0.1', '--nohttpinterface', '--noprealloc',
-     '--logpath', '/var/niscu.log']),
+     '--logpath', path.join(FILES_DIR, 'logs', 'niscu.log')]),
     { stdio: 'inherit', env: process.env });
   fs.mkdirSync(OLD_MONGO, { recursive: true });
   spawnSync(...cpuExec(MONGOD3,
@@ -357,7 +361,7 @@ function migrateMongo3ToFerret() {
 }
 
 async function migrateIfNeeded() {
-  if (fs.existsSync(MARKER)) return;                     // already on FerretDB
+  if (fs.existsSync(MARKER) || fs.existsSync(LEGACY_MARKER)) return;                     // already on FerretDB
   if (haveNiscuData() && !haveMongo3Data()) {
     markStartup('niscu-migration-start');
     await migrateNiscuToMongo3();                        // → produces /var/wiredTigerDb
@@ -457,7 +461,7 @@ ensureDirs();
 markStartup('directories-ready');
 // Show the please-wait page on APP_PORT from the very start so the grain is never an
 // unframable connection-refused error, whether this launch migrates data or not.
-const willMigrate = !fs.existsSync(MARKER) && (haveNiscuData() || haveMongo3Data());
+const willMigrate = !(fs.existsSync(MARKER) || fs.existsSync(LEGACY_MARKER)) && (haveNiscuData() || haveMongo3Data());
 startBridge(willMigrate ? 'WeKan is migrating your data…' : 'WeKan is starting…');
 markStartup('migration-check-start');
 migrateIfNeeded()

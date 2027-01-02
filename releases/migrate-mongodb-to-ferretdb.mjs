@@ -910,7 +910,13 @@ async function run() {
       state.product = s.productName.trim();
       console.log('[migrate] Using product name from Admin Panel settings:', state.product);
       // Cache it so the snap maintenance page can show it when both databases are stopped.
-      try { if (process.env.SNAP_COMMON) fs.writeFileSync(process.env.SNAP_COMMON + '/.productname.txt', state.product + '\n'); } catch {}
+      if (process.env.SNAP_COMMON) {
+        try {
+          const cache = (process.env.WRITABLE_PATH || process.env.SNAP_COMMON + '/files') + '/cache';
+          fs.mkdirSync(cache, { recursive: true });
+          fs.writeFileSync(cache + '/product-name.txt', state.product + '\n');
+        } catch {}
+      }
     }
   } catch (e) { /* keep default product name */ }
 

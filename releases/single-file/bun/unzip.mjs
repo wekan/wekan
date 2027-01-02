@@ -129,7 +129,7 @@ export function extractZip(buf, root, { strip = '', skip = () => false } = {}) {
     if (strip.endsWith('/bundle')) {
       const prefix = strip.slice(0, -'bundle'.length);
       if (name === prefix || name === prefix + 'README.txt' ||
-          name === prefix + 'wekan-files/' || name.startsWith(prefix + 'scripts/')) continue;
+          name.startsWith(prefix + 'files/') || name.startsWith(prefix + 'wekan-files/') || name.startsWith(prefix + 'scripts/')) continue;
       for (const gui of ['WeKanDesktop', 'WeKanDesktop.exe']) {
         if (name === prefix + gui) name = strip + '/' + gui;
       }

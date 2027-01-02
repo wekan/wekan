@@ -39,6 +39,7 @@ REM Files layout: <files>\attachments, <files>\avatars, <files>\db (FerretDB SQL
 set "FILES=%WRITABLE_PATH%\files"
 REM The single-EXE launcher sets WRITABLE_PATH directly to its portable
 REM wekan-files directory. Do not append another files component.
+for %%I in ("%WRITABLE_PATH%") do if /I "%%~nxI"=="files" set "FILES=%WRITABLE_PATH%"
 for %%I in ("%WRITABLE_PATH%") do if /I "%%~nxI"=="wekan-files" set "FILES=%WRITABLE_PATH%"
 if not defined FERRETDB_SQLITE_DIR set "FERRETDB_SQLITE_DIR=%FILES%\db"
 if not defined PORT set "PORT=8080"

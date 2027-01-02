@@ -6,13 +6,13 @@
 //   1. verified SQLite recovery while the database is at rest
 //      (sqlite-recovery.mjs, run by this same executable);
 //   2. a requested restore (restore.cjs);
-//   3. FerretDB, from its verified copy in wekan-files/bin;
+//   3. FerretDB, from its verified copy in files/bin;
 //   4. the recovery page, while a recovery is still being finished;
 //   5. WeKan's server, this executable again in its server role;
 //   6. when WeKan exits: FerretDB is stopped and both start again 3 s later.
 //
 // Ctrl-C, SIGTERM, `wekan stop` and the menu's Stop end both and remove
-// wekan-files/run/wekan.pid.
+// files/run/wekan.pid.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -240,7 +240,7 @@ async function runStack(ctx, layout, { log = console.log, once = false } = {}) {
   return 0;
 }
 
-/** Starts `wekan start` detached, logging to wekan-files/logs/wekan.log. */
+/** Starts `wekan start` detached, logging to files/logs/wekan.log. */
 function startBackground(ctx, layout) {
   prepareDirs(layout);
   rotateLog(layout.logFile);

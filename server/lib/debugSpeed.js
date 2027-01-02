@@ -10,7 +10,9 @@ import { appendFileSync } from 'node:fs';
 import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
 
 const ENABLED = process.env.DEBUGSPEED === 'true';
-const LOG_FILE = process.env.DEBUGSPEED_LOG_FILE || '';
+const { dataPath } = require('./runtimePaths');
+const LOG_FILE = ENABLED && process.env.DEBUGSPEED_LOG_FILE
+  ? dataPath(process.env.DEBUGSPEED_LOG_FILE) : '';
 const SLOW_MS = Math.max(1, Number.parseInt(process.env.DEBUGSPEED_SLOW_MS || '250', 10));
 const SAMPLE_MS = Math.max(5000, Number.parseInt(process.env.DEBUGSPEED_SAMPLE_MS || '30000', 10));
 

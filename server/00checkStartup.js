@@ -1,6 +1,6 @@
 import '../models/users';
 const fs = require('fs');
-const os = require('os');
+const { configureTemp } = require('./lib/runtimePaths');
 
 let errors = [];
 if (!process.env.WRITABLE_PATH) {
@@ -8,11 +8,11 @@ if (!process.env.WRITABLE_PATH) {
 } else {
   try {
     fs.accessSync(process.env.WRITABLE_PATH, fs.constants.W_OK);
+    // os.tmpdir() and subprocesses must use the writable volume too.
+    configureTemp();
   } catch (err) {
-    const userInfo = os.userInfo();
     errors.push("can't write to " + process.env.WRITABLE_PATH, err);
     errors.push("the path of WRITABLE_PATH (" + process.env.WRITABLE_PATH + ") must be writable !!!");
-    errors.push("username: " + userInfo["username"] + " - uid: " + userInfo["uid"] + " - gid: " + userInfo["gid"]);
   }
 }
 

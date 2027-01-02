@@ -207,7 +207,7 @@ test('the route, the method and the page are wired to it', () => {
   const route = read('server/routes/importUpload.js');
   assert.match(route, /WebApp\.handlers\.use\('\/api\/import\/upload'/);
   assert.match(route, /getUserIdFromRequest\(req\)/);
-  assert.match(route, /assertImportEnabled\(\)/);
+  assert.match(route, /assertImportEnabled\(userId, require\(.*transferPolicy.*\)\.importKind\(source\)\)/);
   assert.match(route, /importLimitBytes\(/);
   assert.match(read('server/imports.js'), /import '\/server\/routes\/importUpload';/);
   const importJs = read('models/import.js');

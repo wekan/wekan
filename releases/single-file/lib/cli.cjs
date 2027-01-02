@@ -11,7 +11,7 @@
 //   wekan use <version>    another version, newer or older
 //   wekan backup
 //   wekan autostart install | remove | status
-//   wekan set PORT 8080    a setting in wekan-files/wekan.env
+//   wekan set PORT 8080    a setting in files/wekan.env
 //
 // Everything the menu does is one of these commands, so an administrator
 // without a terminal menu (ssh, a script, Task Scheduler) can do all of it.
@@ -39,11 +39,11 @@ const HELP = `Usage: wekan [command]
   versions                versions that can be installed
   update                  update to the newest version
   use <version>           change to another version, newer or older
-  backup                  back up wekan-files to wekan-files/backup/<date_time>
+  backup                  back up files to files/backup/<date_time>
   autostart install|remove|status
                           run WeKan automatically at boot
-  log                     the last lines of wekan-files/logs/wekan.log
-  set <KEY> <value>       a setting in wekan-files/wekan.env (e.g. PORT 8080)
+  log                     the last lines of files/logs/wekan.log
+  set <KEY> <value>       a setting in files/wekan.env (e.g. PORT 8080)
   help                    this text
 `;
 
@@ -130,7 +130,7 @@ async function changeTo(c, version, out, { confirm = async () => true } = {}) {
     }
     if (!(await confirm(`Change from ${c.manifest.version} to ${version}?`))) return 1;
     file = await releases.download(rel, c.layout, { log: out });
-  } else if (!(await confirm(`Change from ${c.manifest.version} to ${version} (kept in wekan-files/versions)?`))) {
+  } else if (!(await confirm(`Change from ${c.manifest.version} to ${version} (kept in files/versions)?`))) {
     return 1;
   }
   const wasRunning = !!status.running(c.layout);

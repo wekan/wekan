@@ -7,9 +7,12 @@ set -euo pipefail
 WEKAN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FERRET_DIR="$WEKAN_DIR/.tools/w/FerretDB"
 STAMP="$(date +%Y-%m-%d_%H-%M-%S)"
-LOG_DIR="${DEBUGSPEED_LOG_DIR:-$WEKAN_DIR/.tools/log/debug-speed/$STAMP}"
+export WRITABLE_PATH="${WRITABLE_PATH:-$WEKAN_DIR/.tools/debug-speed-files}"
+case "$WRITABLE_PATH" in */files|files|*/wekan-files|wekan-files) FILES="$WRITABLE_PATH" ;; *) FILES="$WRITABLE_PATH/files" ;; esac
+LOG_DIR="$FILES/logs/debug-speed/$STAMP"
+export DEBUGSPEED_LOG_DIR="$LOG_DIR"
 FERRET_PORT="${DEBUGSPEED_FERRETDB_PORT:-37017}"
-FERRET_STATE="${DEBUGSPEED_FERRETDB_STATE:-$FERRET_DIR/state-debug-speed}"
+FERRET_STATE="${DEBUGSPEED_FERRETDB_STATE:-$FILES/db}"
 
 FERRET_PID=''
 WATCH_PID=''

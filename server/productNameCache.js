@@ -21,29 +21,27 @@ import Settings from '/models/settings';
 // name the moment it changes, so WeKan writes it: once at startup and again
 // whenever the setting changes.
 //
-// $SNAP_COMMON is the snap's writable directory. Source/debug and container
-// launchers use WRITABLE_PATH for the same pre-database page cache; Sandstorm
-// provides neither and writes nothing.
-const CACHE_DIR = process.env.SNAP_COMMON || process.env.WRITABLE_PATH || '';
-const CACHE_FILE = CACHE_DIR ? path.join(CACHE_DIR, '.productname.txt') : '';
+const { dataPath } = require('./lib/runtimePaths');
 
 let lastWritten = null;
 
 export function writeProductNameCache(productName) {
-  if (!CACHE_FILE) return false;
+  if (!process.env.WRITABLE_PATH) return false;
   const name = typeof productName === 'string' ? productName.trim() : '';
   // An empty product name means "no branding set", and the pages fall back to
   // WeKan on their own. Writing an empty file would make them show nothing.
   if (!name) return false;
   if (name === lastWritten) return false;
   try {
-    fs.writeFileSync(CACHE_FILE, `${name}\n`, 'utf8');
+    const file = dataPath('cache/product-name.txt');
+    fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(file, `${name}\n`, 'utf8');
     lastWritten = name;
     return true;
   } catch (error) {
     // Best effort by design: a read-only or full $SNAP_COMMON must never stop
     // WeKan from starting, and the pages have their fallback.
-    console.warn('[product-name-cache] could not write', CACHE_FILE, '-', error.message);
+    console.warn('[product-name-cache] could not write cache/product-name.txt -', error.message);
     return false;
   }
 }

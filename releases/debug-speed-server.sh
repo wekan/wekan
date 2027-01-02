@@ -40,7 +40,10 @@ if [ ! -x "$METEOR_BIN" ]; then
 fi
 
 STAMP="$(date +%Y-%m-%d_%H-%M-%S)"
-LOG_DIR="${DEBUGSPEED_LOG_DIR:-$WEKAN_DIR/.tools/log/debug-speed/$STAMP}"
+export WRITABLE_PATH="${WRITABLE_PATH:-$WEKAN_DIR/.tools/debug-speed-files}"
+case "$WRITABLE_PATH" in */files|files|*/wekan-files|wekan-files) FILES="$WRITABLE_PATH" ;; *) FILES="$WRITABLE_PATH/files" ;; esac
+LOG_DIR="$FILES/logs/debug-speed/$STAMP"
+export DEBUGSPEED_LOG_DIR="$LOG_DIR"
 mkdir -p "$LOG_DIR"
 FERRET_PID=''
 BRIDGE_PID=''
@@ -87,7 +90,7 @@ cleanup() {
 
 start_migration_dashboard() {
   local product=WeKan
-  local cache="$WRITABLE_PATH/.productname.txt"
+  local cache="$FILES/cache/product-name.txt"
   if [ -s "$cache" ]; then
     IFS= read -r product <"$cache" || product=WeKan
     [ -n "$product" ] || product=WeKan
@@ -158,7 +161,6 @@ export DEBUG=true
 export ROOT_URL="http://localhost:$WEKAN_PORT"
 export PORT="$WEKAN_PORT"
 export DDP_TRANSPORT=sockjs
-export WRITABLE_PATH="${WRITABLE_PATH:-$WEKAN_DIR/.tools/debug-speed-files}"
 export WITH_API=true
 export DEBUGSPEED_LOG_FILE="$LOG_DIR/wekan-debugspeed.jsonl"
 : >"$DEBUGSPEED_LOG_FILE"
@@ -171,7 +173,7 @@ if [ "$DB_CHOICE" = ferretdb ]; then
     exit 1
   fi
   FERRET_PORT="${DEBUGSPEED_FERRETDB_PORT:-37017}"
-  FERRET_STATE="${DEBUGSPEED_FERRETDB_STATE:-$FERRET_DIR/state-debug-speed}"
+  FERRET_STATE="${DEBUGSPEED_FERRETDB_STATE:-$FILES/db}"
   mkdir -p "$FERRET_STATE"
   echo 'Building FerretDB from .tools/w/FerretDB ...'
   "$FERRET_DIR/build.sh" build 2>&1 | tee "$LOG_DIR/ferretdb-build.log"
@@ -213,7 +215,7 @@ WEKAN_GROUP=$STARTED_GROUP
 # The watcher is part of the supervised session. It samples host pressure and
 # relevant process resource use, while DEBUGSPEED inside WeKan and FerretDB
 # records application/query timings in their own logs.
-FERRET_STATE="${FERRET_STATE:-$WRITABLE_PATH}"
+FERRET_STATE="${FERRET_STATE:-$FILES/db}"
 export DEBUGSPEED_WATCH_PATH="$FERRET_STATE"
 start_isolated "$WEKAN_DIR/releases/debug-speed-watch.sh" \
   >"$LOG_DIR/resources.tsv" 2>&1

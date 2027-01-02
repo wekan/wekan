@@ -349,7 +349,10 @@ with patch.object(ctypes, 'WinDLL', return_value=dll, create=True):
     assert.match(launcher, /programs\\\\server/,
       'the directory main.js chdir()s into must be created for real');
     assert.match(launcher, /L"%ls\\\\wekan-files", dir/,
-      'the portable data directory must be named wekan-files, beside the EXE');
+      'reuse the legacy directory beside the EXE');
+    assert.match(launcher, /L"%ls\\\\files", dir/);
+    assert.match(launcher, /L"%ls\\\\cache", data/);
+    assert.match(launcher, /L"%ls\\\\wekan-app", cache/);
     assert.match(launcher, /GetEnvironmentVariableW\(L"WRITABLE_PATH", data, PATHBUF\)/,
       "an administrator's explicit WRITABLE_PATH must remain authoritative");
   });

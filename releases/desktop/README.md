@@ -71,14 +71,14 @@ retains `--web-settings` for installations without a graphical desktop.
 
 Each ZIP extracts to a folder named after the download. Open WeKanDesktop
 there or use the command in `scripts/` for a headless server. Both use the
-adjacent `wekan-files/` directory. When upgrading an earlier ZIP, keep a
+adjacent `files/` directory. When upgrading an earlier ZIP, keep a
 backup and set `WRITABLE_PATH` to the old absolute `bundle/data` path to
 reuse it. Keep the old directory until you have verified your data. The Mac app uses
 `~/Library/Application Support/WeKan`. Set `WRITABLE_PATH` to override it.
 Bun starts its own FerretDB with SQLite unless you supply `MONGO_URL`.
 Open **Storage** to copy file paths or open the containing folders. If a folder
 does not exist yet, the nearest existing parent opens. The Bun single file
-uses `wekan-files` beside the executable by default. Its database is
+uses `files` beside the executable by default. Its database is
 `db/wekan.sqlite` and its uploads are in `attachments` and `avatars`.
 The same paths appear under **Admin Panel → Version** for administrators.
 Paths shown inside containers refer to the container filesystem.

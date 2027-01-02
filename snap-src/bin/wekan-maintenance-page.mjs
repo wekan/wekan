@@ -11,14 +11,16 @@ import fs from 'node:fs';
 
 const PORT = parseInt(process.env.PORT || '80', 10);
 // Product name for the heading. Prefer the Admin Panel product name (settings.productName) if
-// one is set: it is cached to $SNAP_COMMON/.productname.txt while a database IS running (by
+// one is set: it is cached to $SNAP_COMMON/files/cache/product-name.txt while a database IS running (by
 // wekan-control on normal startup and by the migration importers), so it is still available
 // here in maintenance mode when BOTH MongoDB and FerretDB may be stopped. Order:
 // PRODUCT_NAME env -> cached file -> "WeKan".
 function resolveProduct() {
   let p = process.env.PRODUCT_NAME;
   if (!p) {
-    try { p = fs.readFileSync((process.env.SNAP_COMMON || '') + '/.productname.txt', 'utf8').trim(); } catch {}
+    const data = process.env.WRITABLE_PATH || (process.env.SNAP_COMMON || '') + '/files';
+    try { p = fs.readFileSync(data + '/cache/product-name.txt', 'utf8').trim(); } catch {}
+    if (!p) try { p = fs.readFileSync((process.env.SNAP_COMMON || '') + '/.productname.txt', 'utf8').trim(); } catch {}
   }
   return (p || 'WeKan').replace(/[<>&]/g, '').slice(0, 80);
 }

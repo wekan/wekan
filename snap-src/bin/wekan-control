@@ -712,12 +712,13 @@ elif [ "true" != "${DISABLE_MONGODB}" ]; then
     echo "MongoDB replica set primary is ready."
 fi
 
-# Cache the Admin Panel product name to $SNAP_COMMON/.productname.txt while the database is up,
+# Cache the Admin Panel product name to $WRITABLE_PATH/cache/product-name.txt while the database is up,
 # so the maintenance page can show a custom product name later when BOTH databases are stopped.
 # Best-effort; only overwrite when a non-empty name is returned (otherwise keep the last known).
 _pn="$("$DB_EVAL" product-name "$DB_URL" 2>/dev/null | head -n1)"
 if [ -n "$_pn" ]; then
-    printf '%s\n' "$_pn" > "$SNAP_COMMON/.productname.txt" 2>/dev/null || true
+    mkdir -p "$WRITABLE_PATH/cache" &&
+      printf '%s\n' "$_pn" > "$WRITABLE_PATH/cache/product-name.txt" 2>/dev/null || true
 fi
 
 # #6492: if a data recovery is in progress (ferretdb-control wrote this marker during a

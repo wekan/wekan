@@ -2,7 +2,7 @@
 
 // FerretDB is the one file a single-file WeKan has to put on disk: it is a
 // program of its own, and an operating system starts a program only from a
-// real file. It is copied ONCE to wekan-files/bin/ferretdb-<sha256 prefix>,
+// real file. It is copied ONCE to files/bin/ferretdb-<sha256 prefix>,
 // checked against the checksum recorded when the executable was built
 // (single-file.json), and reused until a different version needs a different
 // file. An older copy is removed once a newer one is in place.

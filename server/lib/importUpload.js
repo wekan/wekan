@@ -2,7 +2,7 @@
 // Server-only: an Import page upload received a part at a time and written to
 // the local disk, never held whole in memory. The browser POSTs the chosen
 // file's bytes to /api/import/upload/:source (server/routes/importUpload.js);
-// this module writes them under <WRITABLE_PATH>/import-uploads, refusing
+// this module writes them under <WRITABLE_PATH>/tmp/import-uploads, refusing
 //   - before the first byte, a Content-Length over the administrator's limit
 //     (Admin Panel: largest import, `importMaxMegabytes`; none set means no
 //     limit) or over the free disk space (server/lib/importDiskSpace.js);
@@ -21,7 +21,7 @@ const UPLOAD_TTL_MS = 60 * 60 * 1000;
 const uploads = new Map();
 
 function uploadDir(env = process.env) {
-  return path.join(env.WRITABLE_PATH || path.join(require('os').tmpdir(), 'wekan'), 'import-uploads');
+  return require('./runtimePaths').dataPath('tmp/import-uploads', env);
 }
 
 // Stream `req` to a new file. Resolves { uploadId, size, file }.

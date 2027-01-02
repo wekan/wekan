@@ -40,7 +40,7 @@
  * implementation was wrong, so the mounting is ours now, in JavaScript, where
  * it is tested against a real bundle.
  *
- * Persistent data is unaffected: it stays in a real "wekan-files" directory
+ * Persistent data is unaffected: it stays in a real "files" directory
  * beside the EXE, so the EXE and its data can be moved together, and unpacking
  * a newer version never touches them.
  */
@@ -271,7 +271,8 @@ int wmain(void) {
   wchar_t bat_path[PATHBUF];
   wchar_t system_dir[PATHBUF];
   wchar_t command[PATHBUF * 3];
-  wchar_t data[PATHBUF];
+  wchar_t data[PATHBUF], cache[PATHBUF];
+  DWORD data_length;
   wchar_t version[TRAILER_VERSION_SIZE + 1];
   wchar_t want_hex[SHA256_SIZE * 2 + 1];
   wchar_t got_hex[SHA256_SIZE * 2 + 1];
@@ -332,9 +333,33 @@ int wmain(void) {
   MultiByteToWideChar(CP_ACP, 0, narrow_version, -1, version,
                       TRAILER_VERSION_SIZE + 1);
 
-  _snwprintf_s(app_dir, PATHBUF, _TRUNCATE, L"%ls\\wekan-app", dir);
+  /* Resolve writable storage before extracting anything. Reuse an existing
+   * portable database even when an upgrade supplies an empty files folder. */
+  data_length = GetEnvironmentVariableW(L"WRITABLE_PATH", data, PATHBUF);
+  if (!data_length) {
+    if (_snwprintf_s(data, PATHBUF, _TRUNCATE, L"%ls\\wekan-files", dir) < 0)
+      return complain(L"data path is too long", ERROR_FILENAME_EXCED_RANGE);
+    if (GetFileAttributesW(data) == INVALID_FILE_ATTRIBUTES)
+      _snwprintf_s(data, PATHBUF, _TRUNCATE, L"%ls\\files", dir);
+  } else if (data_length >= PATHBUF) {
+    return complain(L"WRITABLE_PATH is too long", ERROR_FILENAME_EXCED_RANGE);
+  }
+  data_length = GetFullPathNameW(data, PATHBUF, cache, NULL);
+  if (!data_length || data_length >= PATHBUF - 64 || wcschr(cache, L'%'))
+    return complain(L"invalid writable directory", ERROR_INVALID_NAME);
+  wcscpy_s(data, PATHBUF, cache);
+  if (!SetEnvironmentVariableW(L"WRITABLE_PATH", data))
+    return complain(L"cannot set WRITABLE_PATH", GetLastError());
+  if (!CreateDirectoryW(data, NULL) && GetLastError() != ERROR_ALREADY_EXISTS)
+    return complain(L"cannot create writable directory", GetLastError());
+  _snwprintf_s(cache, PATHBUF, _TRUNCATE, L"%ls\\cache", data);
+  if (!CreateDirectoryW(cache, NULL) && GetLastError() != ERROR_ALREADY_EXISTS)
+    return complain(L"cannot create cache", GetLastError());
+  if (GetFileAttributesW(cache) & FILE_ATTRIBUTE_REPARSE_POINT)
+    return complain(L"unsafe cache directory", ERROR_INVALID_NAME);
+  _snwprintf_s(app_dir, PATHBUF, _TRUNCATE, L"%ls\\wekan-app", cache);
   _snwprintf_s(bat_path, PATHBUF, _TRUNCATE, L"%ls\\start-wekan.bat", app_dir);
-  _snwprintf_s(zip_path, PATHBUF, _TRUNCATE, L"%ls\\wekan-bundle.zip", dir);
+  _snwprintf_s(zip_path, PATHBUF, _TRUNCATE, L"%ls\\wekan-bundle.zip", cache);
 
   if (!(stamp_matches(app_dir, version) && real_files_present(app_dir))) {
     /*
@@ -412,11 +437,6 @@ int wmain(void) {
   }
 
   /*
-   * By default WeKan's persistent files and its SQLite database go in a real
-   * "wekan-files" directory beside the EXE, so the EXE and its data move
-   * together. An administrator's explicit WRITABLE_PATH wins.
-   */
-  /*
    * How wekan-vfs.cjs finds the archive: this EXE, the payload's place in it,
    * and the directory the archive is mounted at. A bundle started any other
    * way sees none of these and loads the file as a no-op.
@@ -432,13 +452,6 @@ int wmain(void) {
   _snwprintf_s(command, _countof(command), _TRUNCATE, L"%llu",
                (unsigned long long)payload_size);
   SetEnvironmentVariableW(L"WEKAN_VFS_LENGTH", command);
-
-  if (!GetEnvironmentVariableW(L"WRITABLE_PATH", data, PATHBUF)) {
-    _snwprintf_s(data, PATHBUF, _TRUNCATE, L"%ls\\wekan-files", dir);
-    if (!SetEnvironmentVariableW(L"WRITABLE_PATH", data)) {
-      return complain(L"cannot set WRITABLE_PATH", GetLastError());
-    }
-  }
 
   _snwprintf_s(command, _countof(command), _TRUNCATE,
                L"cmd.exe /D /S /C \"\"%ls\"\"", bat_path);

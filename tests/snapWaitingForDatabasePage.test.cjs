@@ -174,7 +174,7 @@ test('WeKan keeps that file current, so the name is not the last restart\'s', ()
   // snap is not restarted before the next outage. WeKan is the only thing that
   // knows the moment it changes, so WeKan writes it.
   const cache = read('server/productNameCache.js');
-  assert.ok(/process\.env\.SNAP_COMMON/.test(cache) && /\.productname\.txt/.test(cache),
+  assert.ok(/process\.env\.WRITABLE_PATH/.test(cache) && /cache\/product-name\.txt/.test(cache),
     'the same file the page reads');
   assert.ok(/observeChanges\(/.test(cache), 'updated when the setting changes, not only at startup');
   assert.ok(/if \(!name\) return false;/.test(cache),

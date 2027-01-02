@@ -23,6 +23,7 @@ that by providing one-click installation on various platforms.
 
 - WeKan ® is used in [most countries of the world](https://snapcraft.io/wekan).
 - WeKan ® largest user has 30k users using WeKan ® in their company.
+- The language menu offers 245 choices across 172 languages, including regional variants.
 - WeKan ® has been [translated](https://app.transifex.com/wekan/) into 234 locale catalogs;
   234 have non-English text for over 90% of source keys. This measures text coverage,
   not translation quality; language review and remaining translations are ongoing.
@@ -57,6 +58,14 @@ that by providing one-click installation on various platforms.
     on some Linux kernels from 6.19 to 7.0.13. See the [database matrix](https://wekan.fi/docs/Databases/Supported/).
 - [Features](https://wekan.fi/docs/Features/):
   - Real-time user interface
+  - [Large boards](https://wekan.fi/docs/Features/Admin-Panel/Problems/Large-Boards/)
+    (upcoming release). By default, boards with more than 500 active cards load
+    cards on demand. On desktop, scroll across columns or down swimlanes to
+    load nearby lists. Each regular list shows a moving window of up to 30
+    cards, prefetches ahead and releases old cards as you scroll.
+    In a local Chromium test with MongoDB, a single list of 100,000 cards
+    opened in 2.66 seconds. [Test and measurements](https://wekan.fi/docs/Features/Admin-Panel/Problems/Large-Boards/#scrolling-through-one-long-list).
+  - [Recent features by release](https://wekan.fi/docs/Features/Newest-Features/)
   - [Help button](https://wekan.fi/docs/Features/Help-Button/): a ? at every feature place - board views, sidebar, Board and Member Settings,
     card sections, Admin Panel panes - shows What is it? and How it works? in your own language
   - All Boards page, Drag drop reorder with one or Multi-Selection:
@@ -65,6 +74,12 @@ that by providing one-click installation on various platforms.
     - Add Board / Import ([all import and export formats](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/External-Tools/)):
       the tools are under the same headings as on the import page, a company's or a platform's products under its name
       - WeKan JSON and .zip
+      - Choose a workspace for a batch of boards. Import multiple [GitHub repositories](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/GitHub/)
+        and rerun the import to fill gaps while keeping local edits.
+      - Import [Hacker News](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/Hacker-News/) discussions with nested replies and
+        [Confluence Cloud](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/Confluence/) pages or database entries as cards. Sync page text with List Sync.
+      - Turn [RSS and Atom](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/Website/#rss-and-atom-feeds) entries into cards, download podcast episodes and
+        export lists as RSS.
       - 37signals: Fizzy, Basecamp
       - Atlassian: Trello (JSON, and a .zip of many boards with their files), Jira
       - Google: Takeout (Tasks, Keep, Mail, Calendar, Chat), Tasks, Keep
@@ -86,7 +101,7 @@ that by providing one-click installation on various platforms.
       - Large files are streamed to disk, within its free space or the Admin Panel limit
       - Import many boards at once: several export files, or a .zip of them, each its own board;
         One board per project splits an export of a whole app into a board per project
-  - Change Color: Board theme and background image, Swimlane, List, Card
+  - Colors and backgrounds for boards, swimlanes, lists, cards and labels
     - Overrides: 1 Admin Panel, 2 Board Settings, 3 Member Settings
   - Professional services (PSA), from the user menu:
     - [Workload and capacity](https://wekan.fi/docs/Features/Workload/): each person's hours against their working time across boards,
@@ -122,6 +137,8 @@ that by providing one-click installation on various platforms.
           Admin Panel / Problems when a file changed behind WeKan's back
         - The [card details width](https://wekan.fi/docs/Features/Cards/Card-Details-Width/) is remembered per user, and an admin
           sets the default as a percentage of the browser window
+        - [Whiteboards](https://wekan.fi/docs/Features/Cards/Whiteboard/) from Apple Freeform and Confluence Whiteboard PDFs
+        - Drag locations on a card to reorder the stops on its route.
         - Kanban and Scrum flow fields: Blocked, Class of service, MoSCoW priority, WSJF score
       - List policies, Definition of Ready, commitment point, WIP limit per person,
         lists split into Doing and Done
@@ -140,10 +157,13 @@ that by providing one-click installation on various platforms.
       - Communication and code: Email, Chat, Version Control,
         [Website](https://wekan.fi/docs/Features/Board-Sidebar/Board-Settings/Import-Export/Website/): the board as a website, which a public board can show at its own address instead of the kanban,
         [Shop](https://wekan.fi/docs/Features/Board-Header/Board-Views/Shop/): the products on the cards as a web shop - cart, checkout, orders as cards, Budget and billing's payment methods - which a public board can show instead of the kanban
+      - [Table](https://wekan.fi/docs/Features/Board-Header/Board-Views/Table-View/) fits columns to the page. Board and site admins can save column widths and row heights for everyone.
+      - [Calendar](https://wekan.fi/docs/Features/Board-Header/Board-Views/Calendar/) includes a year view, file exports and private calendar subscriptions.
+      - History displays Markdown links and emoji. Version Control history includes custom field names and values.
       - The charts and reports each have PDF and Excel export
    - Right Sidebar / Board Settings:
     - Rules: like IFTTT like Trello Butler
-      - Lists view for Rules
+      - Lists, Bots and History views for Rules
       - Workflow view: like Jira Workflows
       - Blocks: like Scratch or Jira AutoBlocks, shows same IFTTT Rules
       - Import / Export IFTTT Rules; import n8n, Node-RED and Trello Butler; import / export Wrike workflows
@@ -204,6 +224,7 @@ that by providing one-click installation on various platforms.
     - Storage: MongoDB GridFS, Filesystem, S3/MinIO, Azure Blob, Google Cloud
     - Database migration
   - Problems
+    - [Schedule maintenance jobs](https://wekan.fi/docs/Features/Admin-Panel/Problems/Scheduled-Jobs/), pause individual jobs and review incidents and backups by date.
     - Summary
     - Security
     - Delete: Optional enable permanent delete.
@@ -216,11 +237,49 @@ that by providing one-click installation on various platforms.
       - [Webhooks](https://wekan.fi/docs/Features/Admin-Panel/Problems/Webhooks/): every webhook, its board or Global, the user who added it and what it sends, tokens hidden
 - [Platforms](https://wekan.fi/install/):
   - Windows/Mac/Linux bundle .zip
+    - Open WeKanDesktop in the extracted folder to choose a language,
+      locate stored data and check launch errors and exit codes in the logs.
   - Linux [Snap](https://snapcraft.io/wekan): Automatic updates
   - Linux AppImage
   - Docker, Kubernetes
   - [SaaS](https://wekan.fi/saas/): Free with App or Paid with Admin Panel
     - [Commercial Support](https://wekan.fi/commercial-support/)
+
+## Portable installation and writable data
+
+Set `WRITABLE_PATH` to the **files directory itself**, for example
+`/srv/wekan_14.32/files` or `C:\WeKan\files`. A portable release has this layout
+(the actual folder name follows the archive name).
+
+```text
+wekan_VERSION/
+  WeKanDesktop            (WeKanDesktop.exe on Windows)
+  README.txt
+  scripts/                command-line launchers
+  bundle/                 application and runtime
+  files/                  WRITABLE_PATH
+    db/                   local FerretDB SQLite database
+    attachments/          card files
+    avatars/              profile pictures
+    private/              import recovery key
+    backup/               local snapshots
+    logs/                 application logs
+    run/                  process state
+    cache/                reusable runtime files
+    tmp/                  temporary uploads and exports
+```
+
+Only create data under `WRITABLE_PATH`. Keep the program and scripts usable
+on a read-only volume. Create subdirectories as needed. Standalone binaries
+can embed the program and scripts. They use the same data layout and may
+also create `bin/`, `versions/` and `wekan.env` inside `files/`.
+
+Snap uses `$SNAP_COMMON/files` and Sandstorm uses `/var/files`. Older
+configurations that specify a parent such as `/data` use `/data/files`.
+Portable launchers reuse an existing `wekan-files/` beside the program
+unless you set `WRITABLE_PATH` explicitly. Stop WeKan before moving data.
+Keep the entire data directory together, including private keys. Never
+append another `files/` to a path that already ends in `files`.
 
 ## Docker Containers
 

@@ -37,7 +37,10 @@ const FILES_DIR = process.env.WRITABLE_PATH || '/var/files';
 const SQLITE_DIR = path.join(FILES_DIR, 'db');
 const STATUS_FILE = path.join(SQLITE_DIR, 'migration-status.json');
 const MARKER =
-  process.env.SANDSTORM_MIGRATION_MARKER || '/var/.migration-to-ferretdb-done';
+  process.env.SANDSTORM_MIGRATION_MARKER ||
+  (fs.existsSync(path.join(SQLITE_DIR, '.migration-to-ferretdb-done'))
+    ? path.join(SQLITE_DIR, '.migration-to-ferretdb-done')
+    : '/var/.migration-to-ferretdb-done');
 
 // Recursive size of a directory in bytes; tolerant of a missing dir or files
 // that vanish mid-walk (returns what it could sum).

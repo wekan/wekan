@@ -188,7 +188,7 @@ def extract_aot_bundle(archive_path, bundle_path):
                     raise ValueError('Bun release archive contains a path outside bundle/')
                 if path.parts and path.parts[0] == Path(archive_path).stem:
                     path = PurePosixPath(*path.parts[1:])
-                    if not path.parts or path.parts[0] in ('README.txt', 'scripts', 'wekan-files'):
+                    if not path.parts or path.parts[0] in ('README.txt', 'scripts', 'files', 'wekan-files'):
                         continue
                     if str(path) in DESKTOP:
                         path = PurePosixPath('bundle') / path

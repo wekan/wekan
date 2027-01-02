@@ -60,7 +60,7 @@ assert.match(server, /FERRETDB_INDEX_MIGRATION_STATUS_FILE="\$LOG_DIR\/index-mig
 assert.match(server, /MIGRATION_STATUS_FILE="\$FERRETDB_INDEX_MIGRATION_STATUS_FILE"/);
 assert.match(server, /migration-dashboard\.log/);
 assert.match(server, /stop_migration_dashboard/);
-assert.match(server, /\.productname\.txt/);
+assert.match(server, /cache\/product-name\.txt/);
 assert.ok(
   server.indexOf('wait_for_ferretdb\n') < server.indexOf('start_isolated "$METEOR_BIN" run'),
   'FerretDB must accept connections before Meteor starts',
@@ -76,7 +76,7 @@ assert.ok(
 assert.match(ferretOnly, /export DEBUGSPEED=true/);
 assert.match(ferretOnly, /export FERRETDB_HANDLER=sqlite/);
 assert.match(ferretOnly, /DEBUGSPEED_FERRETDB_PORT:-37017/);
-assert.match(ferretOnly, /DEBUGSPEED_FERRETDB_STATE:-\$FERRET_DIR\/state-debug-speed/);
+assert.match(ferretOnly, /DEBUGSPEED_FERRETDB_STATE:-\$FILES\/db/);
 assert.match(ferretOnly, /DEBUGSPEED_FERRETDB_LOG_LEVEL:-info/);
 assert.match(ferretOnly, /debug-speed-watch\.sh/);
 assert.match(ferretOnly, /stop_process "\$WATCH_PID" "\$WATCH_GROUP"/);

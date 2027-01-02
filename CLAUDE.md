@@ -397,6 +397,42 @@ keys retain their local human or machine/LLM translations, and nothing restored 
 filled is pushed to Transifex as if it were human. Wrong-language values are corrected
 directly after the merge.
 
+## Portable installation and writable data
+
+Set `WRITABLE_PATH` to the **files directory itself**, for example
+`/srv/wekan_14.32/files` or `C:\WeKan\files`. A portable release has this layout
+(the actual folder name follows the archive name).
+
+```text
+wekan_VERSION/
+  WeKanDesktop            (WeKanDesktop.exe on Windows)
+  README.txt
+  scripts/                command-line launchers
+  bundle/                 application and runtime
+  files/                  WRITABLE_PATH
+    db/                   local FerretDB SQLite database
+    attachments/          card files
+    avatars/              profile pictures
+    private/              import recovery key
+    backup/               local snapshots
+    logs/                 application logs
+    run/                  process state
+    cache/                reusable runtime files
+    tmp/                  temporary uploads and exports
+```
+
+Only create data under `WRITABLE_PATH`. Keep the program and scripts usable
+on a read-only volume. Create subdirectories as needed. Standalone binaries
+can embed the program and scripts. They use the same data layout and may
+also create `bin/`, `versions/` and `wekan.env` inside `files/`.
+
+Snap uses `$SNAP_COMMON/files` and Sandstorm uses `/var/files`. Older
+configurations that specify a parent such as `/data` use `/data/files`.
+Portable launchers reuse an existing `wekan-files/` beside the program
+unless you set `WRITABLE_PATH` explicitly. Stop WeKan before moving data.
+Keep the entire data directory together, including private keys. Never
+append another `files/` to a path that already ends in `files`.
+
 ## General practices (from .tools/log/v10/Claude.txt)
 
 - **[maintainer only]** Commit as `Lauri Ojansivu <x@xet7.org>`, with **no**

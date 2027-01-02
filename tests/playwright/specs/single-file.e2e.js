@@ -5,7 +5,7 @@
  * the one executable, its server code read from the archive inside it.
  *
  * Runs only when WEKAN_SINGLE_FILE_FILES names that executable's
- * wekan-files directory (the single-file workflow and a local run set it);
+ * files directory (the single-file workflow and a local run set it);
  * otherwise every test is skipped, so the ordinary suite is unaffected.
  *
  * What it proves that the rest of the suite cannot, because there the server
@@ -13,7 +13,7 @@
  *  - the sign-in page renders, so the client bundle was served from inside
  *    the executable;
  *  - a file uploaded through the card's attachment popup is written to
- *    wekan-files/attachments on the real disk. Writing it goes through
+ *    files/attachments on the real disk. Writing it goes through
  *    fs.WriteStream, which Node.js 26.11.1 breaks while a virtual file system
  *    is mounted (releases/single-file/lib/vfsWorkarounds.cjs);
  *  - downloading it returns exactly the bytes that were uploaded.
@@ -35,7 +35,7 @@ test.describe('Single-file WeKan', () => {
     await expect(page.locator('#at-pwd-form, form.at-pwd-form, .at-form').first()).toBeVisible({ timeout: 30_000 });
   });
 
-  test('an attachment uploaded in the card popup lands in wekan-files and downloads intact', async ({ boardPage, board }) => {
+  test('an attachment uploaded in the card popup lands in files and downloads intact', async ({ boardPage, board }) => {
     const bp = new BoardPage(boardPage);
     const cp = new CardPage(boardPage);
     const [listA] = board.listIds;

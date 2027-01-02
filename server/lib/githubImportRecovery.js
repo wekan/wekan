@@ -1,34 +1,46 @@
 // Server-only. The published job contains a random reference, never a secret.
-// Snap revisions share SNAP_COMMON. Other deployments can mount the same
-// private directory on every worker or use the service account's home.
+// All workers share the private key on the writable data volume.
 const { createCipheriv, createDecipheriv, randomBytes, randomUUID } = require('node:crypto');
 const fs = require('node:fs/promises');
-const os = require('node:os');
 const path = require('node:path');
 
-// A grain has no service account home. Its private key belongs under
-// WRITABLE_PATH, separate from the attachments and avatars directories.
-function defaultKeyDirectory() {
-  if (process.env.SANDSTORM === '1') {
-    const root = process.env.WRITABLE_PATH;
-    if (!root || !path.isAbsolute(root)) {
-      throw new Error('Sandstorm import recovery requires an absolute WRITABLE_PATH');
-    }
-    return path.join(root, '.wekan');
+const { dataPath } = require('./runtimePaths');
+
+async function legacyKey() {
+  const env = process.env;
+  if (env.SANDSTORM === '1') return;
+  const home = env.SNAP_COMMON || env.HOME || env.USERPROFILE;
+  const legacy = env.WEKAN_IMPORT_KEY_DIR || (home && path.join(home, '.wekan'));
+  if (!legacy) return;
+  try {
+    return await fs.readFile(path.join(legacy, 'github-import.key'));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
   }
-  return process.env.WEKAN_IMPORT_KEY_DIR ||
-    path.join(process.env.SNAP_COMMON || os.homedir(), '.wekan');
 }
 
 // Resolve the directory only when saving or restoring a remembered token.
 // The module is loaded at startup, even on servers that never import GitHub.
 async function installationKey(dir, create) {
-  if (dir === undefined) dir = defaultKeyDirectory();
+  const useLegacy = dir === undefined;
+  if (useLegacy) {
+    if (process.env.SANDSTORM === '1' && !path.isAbsolute(process.env.WRITABLE_PATH || '')) {
+      throw new Error('Sandstorm import recovery requires an absolute WRITABLE_PATH');
+    }
+    dir = dataPath('private');
+    const key = dataPath('private/github-import.key');
+    try {
+      return await fs.readFile(key);
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  }
   const file = path.join(dir, 'github-import.key');
-  if (create) {
+  const previous = useLegacy && await legacyKey();
+  if (create || previous) {
     await fs.mkdir(dir, { recursive: true, mode: 0o700 });
     try {
-      await fs.writeFile(file, randomBytes(32), { flag: 'wx', mode: 0o600 });
+      await fs.writeFile(file, previous || randomBytes(32), { flag: 'wx', mode: 0o600 });
     } catch (error) {
       if (error.code !== 'EEXIST') throw error;
     }

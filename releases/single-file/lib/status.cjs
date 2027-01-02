@@ -1,6 +1,6 @@
 'use strict';
 
-// Is WeKan running, where, and since when: wekan-files/run/wekan.pid, written
+// Is WeKan running, where, and since when: files/run/wekan.pid, written
 // by `start` and removed when it stops, plus a look at the address itself.
 
 const fs = require('node:fs');

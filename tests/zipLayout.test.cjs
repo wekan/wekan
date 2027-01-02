@@ -27,11 +27,14 @@ test('portable ZIP keeps one desktop and a working CLI, then restores the build 
       const unpacked = path.join(cwd, 'unpacked');
       assert.deepEqual(fs.readdirSync(unpacked), [root]);
       const dir = path.join(unpacked, root);
-      assert.deepEqual(fs.readdirSync(dir).sort(), ['README.txt', 'WeKanDesktop', 'bundle', 'scripts', 'wekan-files']);
+      assert.deepEqual(fs.readdirSync(dir).sort(), ['README.txt', 'WeKanDesktop', 'bundle', 'files', 'scripts']);
       assert.ok(!fs.existsSync(path.join(dir, 'bundle/WeKanDesktop')));
       const cli = path.join(dir, 'scripts/start-wekan.sh');
       assert.equal(execFileSync(cli, ['one two'], { cwd, env: { PATH: process.env.PATH }, encoding: 'utf8' }).trim(),
-        path.join(dir, 'wekan-files') + '|1|one two');
+        path.join(dir, 'files') + '|1|one two');
+      fs.mkdirSync(path.join(dir, 'wekan-files'));
+      assert.equal(execFileSync(cli, [], { cwd, env: { PATH: process.env.PATH }, encoding: 'utf8' }).trim(),
+        path.join(dir, 'wekan-files') + '|1|');
       const restore = path.join(tools, 'restore-bundle.sh');
       run('sh', restore, zip, unpacked);
       run('sh', restore, 'legacy.zip', unpacked);
@@ -71,7 +74,7 @@ test('BSD packaging collects ports libraries and launches from a relocated ZIP',
     const moved = path.join(dir, 'WeKanDesktop');
     fs.renameSync(gui, moved);
     const out = execFileSync(moved, ['--test'], { env: { PATH: process.env.PATH }, encoding: 'utf8' });
-    assert.equal(out.trim(), path.join(dir, 'wekan-files') + '|' + libs + '|--test');
+    assert.equal(out.trim(), path.join(dir, 'files') + '|' + libs + '|--test');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 

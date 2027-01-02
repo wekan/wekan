@@ -33,7 +33,7 @@ def extras(bundle, name):
 Keep this folder together. The bundle directory contains the application runtime.
 
 Command line: {command}
-Data: wekan-files (database, attachments, avatars and settings)
+Data: files (database, attachments, avatars and settings)
 Use the Storage tab to find the configured paths. Back up your data before
 upgrading. Keep existing data outside any directory you replace during upgrades.
 ''', 0o644
@@ -41,7 +41,8 @@ upgrading. Keep existing data outside any directory you replace during upgrades.
         launch = 'node "%~dp0..\\bundle\\main.js"' if plain else f'call "%~dp0..\\bundle\\{start}"'
         script = f"""@echo off
 setlocal
-if not defined WRITABLE_PATH set "WRITABLE_PATH=%~dp0..\\wekan-files"
+if not defined WRITABLE_PATH if exist "%~dp0..\\wekan-files\\" set "WRITABLE_PATH=%~dp0..\\wekan-files"
+if not defined WRITABLE_PATH set "WRITABLE_PATH=%~dp0..\\files"
 set "WEKAN_NO_UI=1"
 {launch} %*
 exit /b %errorlevel%
@@ -51,7 +52,8 @@ exit /b %errorlevel%
         script = f"""#!/bin/sh
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-export WRITABLE_PATH="${{WRITABLE_PATH:-$root/wekan-files}}" WEKAN_NO_UI=1
+if [ -z "${{WRITABLE_PATH:-}}" ] && [ -d "$root/wekan-files" ]; then WRITABLE_PATH="$root/wekan-files"; fi
+export WRITABLE_PATH="${{WRITABLE_PATH:-$root/files}}" WEKAN_NO_UI=1
 exec {launch} "$@"
 """
     yield command, script, 0o755
@@ -61,7 +63,7 @@ exec {launch} "$@"
 
 def add_front(archive, bundle, name):
     prefix = name[:-4] + '/'
-    for member, content, mode in [('wekan-files/', '', 0o755), *extras(bundle, name)]:
+    for member, content, mode in [('files/', '', 0o755), *extras(bundle, name)]:
         entry = zipfile.ZipInfo(prefix + member)
         entry.create_system = 3
         entry.external_attr = ((0o040000 if member.endswith('/') else 0o100000) | mode) << 16
@@ -90,7 +92,7 @@ def pack(output, links=False):
     root.mkdir()
     created = []
     try:
-        (root / 'wekan-files').mkdir()
+        (root / 'files').mkdir()
         (root / 'scripts').mkdir()
         for member, content, mode in extras(bundle, output.name):
             dest = root / member
@@ -121,7 +123,7 @@ def pack(output, links=False):
             (root / 'bundle').rename(bundle)
         for file in created:
             file.unlink(missing_ok=True)
-        for sub in ('scripts', 'wekan-files'):
+        for sub in ('scripts', 'files'):
             folder = root / sub
             if folder.exists():
                 folder.rmdir()

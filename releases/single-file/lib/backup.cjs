@@ -1,7 +1,7 @@
 'use strict';
 
 // "Backup": a copy of everything WeKan keeps - the database, attachments,
-// avatars and wekan.env - in wekan-files/backup/YYYY-MM-DD_HH-MM-SS, local
+// avatars and wekan.env - in files/backup/YYYY-MM-DD_HH-MM-SS, local
 // time. A running WeKan is stopped for the copy and started again after it,
 // because a SQLite database copied while FerretDB writes to it is not a
 // backup anyone can rely on.
@@ -11,7 +11,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-// What a backup holds, relative to wekan-files. bin, logs, run, versions and
+// What a backup holds, relative to files. bin, logs, run, versions and
 // earlier backups are not data.
 const BACKUP_PARTS = ['db', 'attachments', 'avatars', 'wekan.env'];
 

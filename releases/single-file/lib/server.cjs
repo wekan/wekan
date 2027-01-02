@@ -13,7 +13,7 @@
 // exists: chdir() into the VFS fails with ENOTDIR. So the working directory is
 // made VIRTUAL instead: process.cwd() answers the bundle's programs/server,
 // which is what path.resolve() and Node's VFS routing of relative fs paths
-// both ask, while the process's real working directory stays wekan-files.
+// both ask, while the process's real working directory stays files.
 // program.json is passed as an absolute path, which is all boot.js needs to
 // find every other server file.
 

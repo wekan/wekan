@@ -136,9 +136,10 @@ function getConfiguration(settings, env, data) {
 }
 
 function dataPath() {
+  if (process.env.WRITABLE_PATH) return path.resolve(process.env.WRITABLE_PATH);
   const fallback = process.platform === 'darwin' && fs.existsSync(path.join(__dirname, 'bundle')) ?
     path.join(os.homedir(), 'Library', 'Application Support', 'WeKan') : path.join(__dirname, 'data');
-  return process.env.WRITABLE_PATH || fallback;
+  return fallback;
 }
 
 async function launch() {

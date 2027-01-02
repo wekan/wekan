@@ -114,6 +114,9 @@ test('WEKAN_DB and the .ferretdb-default marker choose the backend; anything els
   // value read from the environment is not repeated in it.
   assert.throws(() => wantFerret({ WEKAN_DB: 'postgres' }, false), e => !/postgres/.test(e.message));
   assert.equal(sqliteDir({}), '/data/files/db');
+  assert.equal(sqliteDir({ WRITABLE_PATH: '/data/files/' }), '/data/files/db');
+  assert.equal(sqliteDir({ WRITABLE_PATH: 'files' }), 'files/db');
+  assert.equal(sqliteDir({ WRITABLE_PATH: '/srv/wekan-files' }), '/srv/wekan-files/db');
   assert.equal(sqliteDir({ WRITABLE_PATH: '/srv/files' }), '/srv/files/db');
   assert.equal(sqliteDir({ WRITABLE_PATH: '/srv' }), '/srv/files/db');
   assert.equal(sqliteDir({ FERRETDB_SQLITE_DIR: '/x' }), '/x');

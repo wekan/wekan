@@ -406,10 +406,10 @@ jobs:
             exe="$1"
             cleanup() {
               "$exe" stop || true
-              if [ -f wekan-files/logs/wekan.log ]; then
-                tail -n 100 wekan-files/logs/wekan.log
+              if [ -f files/logs/wekan.log ]; then
+                tail -n 100 files/logs/wekan.log
               fi
-              rm -rf wekan-files
+              rm -rf files
             }
             trap cleanup EXIT
             "$exe" version
@@ -448,10 +448,10 @@ jobs:
           "$EXE" status
           if [ "$code" != 200 ]; then
             echo "::error::$TARGET: WeKan did not answer HTTP 200 within 6 minutes."
-            tail -n 200 wekan-files/logs/wekan.log || true
+            tail -n 200 files/logs/wekan.log || true
             exit 1
           fi
-          ls wekan-files wekan-files/bin
+          ls files files/bin
           echo "WeKan answered HTTP 200 from the $TARGET single file."
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -467,7 +467,7 @@ jobs:
           EXE: ${{ steps.what.outputs.exe }}
         run: |
           set -euo pipefail
-          files="$(dirname "$EXE")/wekan-files"
+          files="$(dirname "$EXE")/files"
           cd src/tests/playwright
           npm ci
           npx playwright install --with-deps chromium
@@ -486,7 +486,7 @@ jobs:
           cd "$(dirname "$EXE")"
           "$EXE" stop || true
           "$EXE" status || true
-          [ -f wekan-files/logs/wekan.log ] && tail -n 60 wekan-files/logs/wekan.log || true
+          [ -f files/logs/wekan.log ] && tail -n 60 files/logs/wekan.log || true
           mkdir -p ok
           cp "$EXE.sha256sum" "ok/$TARGET"
 

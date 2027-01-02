@@ -4,15 +4,15 @@
 //
 // The versions on offer are the GitHub releases of wekan/wekan that carry a
 // single file for THIS platform (wekan-<version>-<target>-single-file[.exe]),
-// plus the versions already kept in wekan-files/versions, which work offline.
+// plus the versions already kept in files/versions, which work offline.
 //
 // Changing version, step by step:
-//   1. download the release's file and its .sha256sum to wekan-files/versions,
+//   1. download the release's file and its .sha256sum to files/versions,
 //      and refuse it unless the checksum matches;
-//   2. back up wekan-files (backup.cjs) - a database a newer WeKan has
+//   2. back up files (backup.cjs) - a database a newer WeKan has
 //      migrated may not open in an older one, so going back needs the backup;
 //   3. stop a running WeKan;
-//   4. keep the current executable as wekan-files/versions/wekan-<version>,
+//   4. keep the current executable as files/versions/wekan-<version>,
 //      and move the new one to the executable's own name. Renaming a running
 //      executable is allowed on Windows too, deleting it is not, so it is
 //      renamed;
@@ -83,7 +83,7 @@ async function fetchReleases(target, { fetchImpl = fetch, pages = 3 } = {}) {
   return releasesFor(all, target);
 }
 
-/** Versions kept in wekan-files/versions, newest first. */
+/** Versions kept in files/versions, newest first. */
 function keptVersions(layout, target, fsImpl = fs) {
   const exe = isWindowsTarget(target) ? '.exe' : '';
   // wekan-<version><exe>, read literally rather than through a built pattern.
@@ -152,7 +152,7 @@ async function download(release, layout, { fetchImpl = fetch, log = () => {} } =
 
 /**
  * Puts `newFile` in place of the executable, keeping the current one as
- * wekan-files/versions/wekan-<currentVersion>.
+ * files/versions/wekan-<currentVersion>.
  */
 function install({ layout, newFile, currentVersion, target, fsImpl = fs }) {
   const exe = isWindowsTarget(target) ? '.exe' : '';

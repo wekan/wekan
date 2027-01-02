@@ -55,7 +55,8 @@ function sqliteDir(env = process.env) {
   return fs.existsSync(guess) ? guess : null;
 }
 const paths = () => ({ filesRoot: filesRoot(), writablePath: writablePath(), sqliteDir: sqliteDir() });
-const defaultTarget = () => path.join(writablePath(), 'continuous-backup');
+const { dataPath } = require('./lib/runtimePaths');
+const defaultTarget = () => path.join(filesRoot(), 'continuous-backup');
 
 // A failure of the unattended stream, as one summarised row in Admin Panel /
 // Problems (server/lib/eventLogFold.js).
@@ -74,10 +75,13 @@ function backupManager() {
   return manager;
 }
 
-async function savedSettings() {
+async function savedSettings(forDisplay = false) {
   const saved = await ContinuousBackupSettings.findOneAsync('settings');
   const { _id, updatedAt, updatedBy, ...settings } = saved || {};
-  return { ...DEFAULTS, target: defaultTarget(), ...settings };
+  const result = { ...DEFAULTS, target: defaultTarget(), ...settings };
+  // Leave old destinations visible so the administrator can correct them.
+  if (!forDisplay) dataPath(result.target);
+  return result;
 }
 
 async function requireSiteAdmin(userId) {
@@ -139,7 +143,7 @@ async function becomeOnlyWriter() {
 Meteor.methods({
   async 'continuousBackup.getSettings'() {
     await requireSiteAdmin(this.userId);
-    const settings = await savedSettings();
+    const settings = await savedSettings(true);
     const available = await backupManager().availability(settings);
     return { settings, defaults: { ...DEFAULTS, target: defaultTarget() }, paths: paths(),
       available: { oplog: available.oplog, sqliteFiles: available.sqliteFiles.map(f => path.basename(f)),
@@ -150,7 +154,10 @@ Meteor.methods({
     check(input, Object);
     await requireSiteAdmin(this.userId);
     let settings;
-    try { settings = validateSettings(input, { sources: readDirectories(paths()), defaultTarget: defaultTarget() }); }
+    try {
+      settings = validateSettings(input, { sources: readDirectories(paths()), defaultTarget: defaultTarget() });
+      dataPath(settings.target);
+    }
     catch (error) { throw new Meteor.Error('invalid-continuous-backup-settings', error.message); }
     // A key that cannot be read, or is not this stream's, is refused before
     // anything is saved.

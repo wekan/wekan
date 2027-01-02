@@ -2,7 +2,7 @@
 
 // Single-file WeKan (docs/Platforms/Single-File.md, releases/single-file/):
 // one executable per platform, Node.js with WeKan and FerretDB inside it as a
-// virtual file system, its data in wekan-files beside it, and a menu.
+// virtual file system, its data in files beside it, and a menu.
 //
 // Pure parts are tested as functions. The whole thing is then tested for real
 // on this machine: a single executable is BUILT from a small stand-in bundle
@@ -187,12 +187,12 @@ test('single-file startup stops the server if bundled FerretDB exits unexpectedl
 
 // --- where files go --------------------------------------------------------
 
-test('WRITABLE_PATH: "files" keeps its old rule exactly, "wekan-files" is a files root too', () => {
-  for (const p of ['/snap/wekan/common/files', 'C:\\w\\files', '/x/wekan-files', 'C:\\x\\wekan-files', 'wekan-files']) {
+test('WRITABLE_PATH: recognize files and legacy wekan-files as complete directory names', () => {
+  for (const p of ['/snap/wekan/common/files', 'C:\\w\\files', '/x/wekan-files', 'C:\\x\\wekan-files', 'wekan-files', '/data/files/', 'files', '/x/wekan-files/']) {
     assert.equal(isFilesRoot(p), true, p);
   }
   // Negative: none of these may change where an existing install's files are.
-  for (const p of ['/data', '/srv/my-files', '/data/files/', 'files', '/x/wekan-files/', '/wekan-filesx', '', undefined]) {
+  for (const p of ['/data', '/srv/my-files', '/wekan-filesx', '', undefined]) {
     assert.equal(isFilesRoot(p), false, String(p));
   }
 });
@@ -216,18 +216,18 @@ test('every place that derives the files root asks filesRoot.js (negative: no co
   assert.deepEqual(offenders, []);
 });
 
-test('the layout: wekan-files beside the executable, every part inside it, on POSIX and Windows', () => {
+test('the layout: files beside the executable, every part inside it, on POSIX and Windows', () => {
   const l = layout({ exePath: '/opt/wekan/wekan-12.40-amd64-single-file', env: {}, pathImpl: path.posix });
-  assert.equal(l.writable, '/opt/wekan/wekan-files');
-  assert.equal(l.files, '/opt/wekan/wekan-files');
-  assert.equal(l.attachments, '/opt/wekan/wekan-files/attachments');
-  assert.equal(l.db, '/opt/wekan/wekan-files/db');
-  assert.equal(l.bin, '/opt/wekan/wekan-files/bin');
-  assert.equal(l.backup, '/opt/wekan/wekan-files/backup');
-  assert.equal(l.envFile, '/opt/wekan/wekan-files/wekan.env');
+  assert.equal(l.writable, '/opt/wekan/files');
+  assert.equal(l.files, '/opt/wekan/files');
+  assert.equal(l.attachments, '/opt/wekan/files/attachments');
+  assert.equal(l.db, '/opt/wekan/files/db');
+  assert.equal(l.bin, '/opt/wekan/files/bin');
+  assert.equal(l.backup, '/opt/wekan/files/backup');
+  assert.equal(l.envFile, '/opt/wekan/files/wekan.env');
   const w = layout({ exePath: 'C:\\Users\\a\\WeKan\\wekan.exe', env: {}, pathImpl: path.win32 });
-  assert.equal(w.files, 'C:\\Users\\a\\WeKan\\wekan-files');
-  assert.equal(w.avatars, 'C:\\Users\\a\\WeKan\\wekan-files\\avatars');
+  assert.equal(w.files, 'C:\\Users\\a\\WeKan\\files');
+  assert.equal(w.avatars, 'C:\\Users\\a\\WeKan\\files\\avatars');
   // An explicit WRITABLE_PATH wins; one that is not a files root gets /files,
   // as everywhere else in WeKan.
   assert.equal(layout({ exePath: '/opt/w/x', env: { WRITABLE_PATH: '/data' }, pathImpl: path.posix }).files, '/data/files');
@@ -271,7 +271,7 @@ test('the environment: start-wekan.sh\'s defaults, wekan.env over them, the real
   assert.equal(cfg.env.MONGO_URL, 'mongodb://127.0.0.1:27017/wekan');
   assert.equal(cfg.env.WITH_API, 'true', 'exports need the API');
   assert.equal(cfg.env.CARDS_LOADING, 'auto');
-  assert.equal(cfg.env.WRITABLE_PATH, '/opt/w/wekan-files');
+  assert.equal(cfg.env.WRITABLE_PATH, '/opt/w/files');
   assert.equal(cfg.env.WEKAN_PACKAGING, 'wekan-12.40-amd64-single-file', 'Admin Panel / Version names it');
   assert.equal(cfg.env.METEOR_REACTIVITY_ORDER, 'polling');
   assert.equal(cfg.env.METEOR_POLLING_INTERVAL_MS, '30000');
@@ -346,7 +346,7 @@ test('a restore from a missing source keeps the request and the live database (n
 
 // --- FerretDB: the one extracted file ----------------------------------------
 
-test('FerretDB is copied once to wekan-files/bin, verified, reused, and an older copy removed', () => {
+test('FerretDB is copied once to files/bin, verified, reused, and an older copy removed', () => {
   const dir = tmp('sf-ferret-');
   try {
     const app = path.join(dir, 'app');
@@ -369,8 +369,8 @@ test('FerretDB is copied once to wekan-files/bin, verified, reused, and an older
     assert.throws(() => ferret.ensureFerretdb({ appRoot: app, manifest, binDir: bin, platform: 'linux' }), /does not match its checksum/);
     assert.deepEqual(fs.readdirSync(bin), [], 'nothing unverified is left behind');
     assert.equal(ferret.ferretdbFileName(manifest, 'win32').endsWith('.exe'), true);
-    assert.deepEqual(ferret.ferretdbArgs('C:\\w\\wekan-files\\db', '127.0.0.1:27017').slice(0, 3),
-      ['--handler=sqlite', '--sqlite-url=file:C:/w/wekan-files/db/', '--listen-addr=127.0.0.1:27017']);
+    assert.deepEqual(ferret.ferretdbArgs('C:\\w\\files\\db', '127.0.0.1:27017').slice(0, 3),
+      ['--handler=sqlite', '--sqlite-url=file:C:/w/files/db/', '--listen-addr=127.0.0.1:27017']);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -378,7 +378,7 @@ test('FerretDB is copied once to wekan-files/bin, verified, reused, and an older
 
 // --- backup -----------------------------------------------------------------
 
-test('a backup is wekan-files/backup/YYYY-MM-DD_HH-MM-SS with the data and nothing else', () => {
+test('a backup is files/backup/YYYY-MM-DD_HH-MM-SS with the data and nothing else', () => {
   const dir = tmp('sf-backup-');
   try {
     const l = layout({ exePath: path.join(dir, 'wekan'), env: {} });
@@ -493,7 +493,7 @@ test('a download is installed only when its checksum matches (negative: a wrong 
 // --- autostart ---------------------------------------------------------------
 
 test('autostart: each method starts "<executable> start", and removing takes away only its own entry', () => {
-  const spec = { exePath: '/opt/my wekan/wekan', workDir: '/opt/my wekan/wekan-files', logFile: '/opt/my wekan/wekan-files/logs/wekan.log' };
+  const spec = { exePath: '/opt/my wekan/wekan', workDir: '/opt/my wekan/files', logFile: '/opt/my wekan/files/logs/wekan.log' };
   const unit = autostart.systemdUnit({ ...spec, user: 'wekan' });
   assert.match(unit, /^ExecStart="\/opt\/my wekan\/wekan" start$/m);
   assert.match(unit, /^User=wekan$/m);
@@ -503,7 +503,7 @@ test('autostart: each method starts "<executable> start", and removing takes awa
   assert.match(plist, /<string>\/A&amp;B\/wekan<\/string>\s*<string>start<\/string>/);
   assert.match(plist, /<key>RunAtLoad<\/key>\s*<true\/>/);
   const line = autostart.cronLine(spec);
-  assert.match(line, /^@reboot cd '\/opt\/my wekan\/wekan-files' && '\/opt\/my wekan\/wekan' start >> /);
+  assert.match(line, /^@reboot cd '\/opt\/my wekan\/files' && '\/opt\/my wekan\/wekan' start >> /);
   const others = 'MAILTO=a\n0 1 * * * backup.sh\n';
   const withIt = autostart.crontabWith(others, spec.exePath, line);
   assert.equal(withIt, `${others}${line}\n`);
@@ -543,7 +543,7 @@ test('version info has what Admin Panel / Version shows, as text lines', () => {
   for (const want of [/WeKan version\s+: 12\.40/, /Package\s+: single-file/, /OS type\s+: Linux/, /OS uptime\s+: 1 days, 1 hours, 1 minutes, 1 seconds/,
     /OS total memory\s+: 8\.0 GiB/, /OS CPU count\s+: 2 x CPU X/, /Node\.js version\s+: 26\.11\.1/, /Meteor version\s+: 3\.6/,
     /WeKan server\s+: running, pid 42, for 1 minutes, 5 seconds/, /FerretDB version\s+: v1\.94\.0/, /Storage engine\s+: SQLite/,
-    /WRITABLE_PATH\s+: \/nowhere\/wekan-files/]) {
+    /WRITABLE_PATH\s+: \/nowhere\/files/]) {
     assert.match(text, want);
   }
 });
@@ -780,21 +780,21 @@ test('build, start, status, version, menu and stop a real single executable', {
 
     let r = sh('--settings');
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stdout, /Desktop .*wekan-files/);
+    assert.match(r.stdout, /Desktop .*files/);
     r = sh('help');
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /autostart install\|remove\|status/);
     const port = await freePort();
     r = sh('set', 'PORT', String(port));
     assert.match(r.stdout, new RegExp(`PORT=${port}`));
-    assert.match(fs.readFileSync(path.join(dir, 'wekan-files', 'wekan.env'), 'utf8'), new RegExp(`^PORT=${port}$`, 'm'));
+    assert.match(fs.readFileSync(path.join(dir, 'files', 'wekan.env'), 'utf8'), new RegExp(`^PORT=${port}$`, 'm'));
 
     r = sh('version');
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /WeKan version\s+: 0\.0/);
     assert.match(r.stdout, /FerretDB version\s+: v0\.0\.0-stand-in/, 'FerretDB was extracted and run');
     assert.match(r.stdout, /Meteor version\s+: 3\.6-test/);
-    assert.equal(fs.readdirSync(path.join(dir, 'wekan-files', 'bin')).length, 1, 'FerretDB is the one extracted file');
+    assert.equal(fs.readdirSync(path.join(dir, 'files', 'bin')).length, 1, 'FerretDB is the one extracted file');
 
     r = sh('start', '--background');
     assert.equal(r.status, 0, r.stderr);
@@ -807,20 +807,20 @@ test('build, start, status, version, menu and stop a real single executable', {
         answer = null;
       }
     }
-    const log = () => { try { return fs.readFileSync(path.join(dir, 'wekan-files', 'logs', 'wekan.log'), 'utf8'); } catch (e) { return ''; } };
+    const log = () => { try { return fs.readFileSync(path.join(dir, 'files', 'logs', 'wekan.log'), 'utf8'); } catch (e) { return ''; } };
     assert.ok(answer, `the server answered\n${log()}`);
     assert.match(answer.cwd, /bundle[\\/]programs[\\/]server$/, 'process.cwd() is the bundle\'s server directory');
     assert.equal(answer.program, 'stand-in', 'a RELATIVE read found program.json inside the archive');
     assert.match(answer.argv2, /program\.json$/);
     assert.equal(answer.written, 8 * 70000, 'a multi-chunk write stream wrote everything (fs.writev)');
     assert.equal(answer.packaging, 'wekan-0.0-amd64-single-file');
-    assert.equal(fs.statSync(path.join(dir, 'wekan-files', 'attachments', 'probe.bin')).size, 8 * 70000,
-      'WRITABLE_PATH is wekan-files, and attachments are directly in it');
+    assert.equal(fs.statSync(path.join(dir, 'files', 'attachments', 'probe.bin')).size, 8 * 70000,
+      'WRITABLE_PATH is files, and attachments are directly in it');
 
     r = sh('status');
     assert.match(r.stdout, /Status:\s+running since/);
     assert.match(r.stdout, /answers HTTP 200/);
-    // Negative: a second WeKan on the same wekan-files is refused.
+    // Negative: a second WeKan on the same files is refused.
     r = sh('start');
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /already running/);
@@ -836,12 +836,12 @@ test('build, start, status, version, menu and stop a real single executable', {
 
     r = sh('backup');
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stdout, /Backed up .*attachments.* to .*wekan-files[\\/]backup[\\/]\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d/);
+    assert.match(r.stdout, /Backed up .*attachments.* to .*files[\\/]backup[\\/]\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d/);
     assert.match(r.stdout, /Started WeKan again/);
 
     r = sh('stop');
     assert.match(r.stdout, /Stopped\./);
-    assert.equal(fs.existsSync(path.join(dir, 'wekan-files', 'run', 'wekan.pid')), false);
+    assert.equal(fs.existsSync(path.join(dir, 'files', 'run', 'wekan.pid')), false);
     r = sh('status');
     assert.match(r.stdout, /Status:\s+stopped/);
   } finally {
@@ -1055,9 +1055,9 @@ test('single-file staging retries a published bundle download and reports failur
   assert.match(result.stdout, /Failed to download the published wekan-13\.52-win64\.zip and its checksum/);
 });
 
-test('the docs say what is extracted, where wekan-files is, and what each menu entry does', () => {
+test('the docs say what is extracted, where files is, and what each menu entry does', () => {
   const doc = read('.tools/w/wekan.fi/docs/Platforms/Single-File.md');
-  for (const want of ['wekan-files/attachments', 'wekan-files/db', 'wekan-files/bin', 'wekan-files/backup', 'WRITABLE_PATH',
+  for (const want of ['files/attachments', 'files/db', 'files/bin', 'files/backup', 'WRITABLE_PATH',
     'libatomic', 'Update to the newest version', 'Run automatically at boot', 'codesign']) {
     assert.ok(doc.includes(want), want);
   }

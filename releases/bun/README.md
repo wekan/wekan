@@ -9,7 +9,7 @@ missing archives/checksums. It does not create releases or move tags.
 Assets are `wekan-<version>-bun-<os>-<cpu>[-musl].zip`, with a matching
 `.sha256sum`. Each contains the ESM server and browser assets, its own Bun
 executable, native npm dependencies, launchers, and build provenance. FerretDB
-stores SQLite data under `wekan-files/db` by default. Set `WRITABLE_PATH` to
+stores SQLite data under `files/db` by default. Set `WRITABLE_PATH` to
 choose a different data directory. An explicit `MONGO_URL` skips FerretDB.
 Desktop targets include WeKanDesktop for settings, logs and process control.
 

@@ -110,8 +110,8 @@ export function mongoUrlFromFile(env, read = file => fs.readFileSync(file, 'utf8
 // "files" to WRITABLE_PATH unless it already ends with it (server/initializeDirs.js).
 export function sqliteDir(env) {
   if (env.FERRETDB_SQLITE_DIR) return env.FERRETDB_SQLITE_DIR;
-  const wp = env.WRITABLE_PATH || '/data';
-  return `${wp.endsWith('/files') ? wp : `${wp}/files`}/db`;
+  const wp = (env.WRITABLE_PATH || '/data').replace(/\/+$/, '');
+  return `${/(?:^|\/)(?:wekan-)?files$/.test(wp) ? wp : `${wp}/files`}/db`;
 }
 
 // Whether to start the bundled FerretDB. Throws on a WEKAN_DB that is neither.
