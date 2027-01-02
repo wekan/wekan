@@ -5,12 +5,12 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v14.35 2027-01-02 WeKan ® release
 
 Sandstorm boards open again after the startup spinner.
 WeKan also retries a timed-out Sandstorm sign-in up to twice.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v14.35](CHANGELOG-big.md#v1435-2027-01-02-wekan--release)
 
 # v14.34 2027-01-02 WeKan ® release
 
@@ -53,10 +53,3 @@ and read the pinned Loong64 image index. Windows ARM64 gets more time to
 open the desktop window during packaging.
 
 [All changes in v14.31](CHANGELOG-big.md#v1431-2027-01-02-wekan--release)
-
-# v14.30 2027-01-02 WeKan ® release
-
-WeKanDesktop opens again on Linux systems where GTK
-development files caused a startup freeze.
-
-[All changes in v14.30](CHANGELOG-big.md#v1430-2027-01-02-wekan--release)

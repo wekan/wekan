@@ -97,7 +97,7 @@ the full list of tested versions and FerretDB backends.
 
 </details>
 
-# Upcoming WeKan ® release
+# v14.35 2027-01-02 WeKan ® release
 
 **In short:** Sandstorm boards open again after the startup spinner.
 WeKan also retries a timed-out Sandstorm sign-in up to twice.
