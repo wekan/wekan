@@ -9,7 +9,8 @@ make changes there.
 
 The musl AppImage can start WeKan on Ubuntu as well as Alpine.
 Desktop logs show failed launches and their exit codes. The Storage tab
-keeps paths and folder buttons visible on Windows.
+keeps paths and folder buttons visible on Windows. Windows ZIPs omit
+long build paths that caused password prompts during extraction.
 The Linux dashboard avoids incompatible desktop modules.
 WeKan icons identify the desktop window and Windows launchers. GNOME
 Files users can set the icon on a downloaded AppImage.

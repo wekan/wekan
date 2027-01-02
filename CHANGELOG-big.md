@@ -101,12 +101,24 @@ the full list of tested versions and FerretDB backends.
 
 **In short:** The musl AppImage can start WeKan on Ubuntu as well as Alpine.
 Desktop logs show failed launches and their exit codes. The Storage tab
-keeps paths and folder buttons visible on Windows.
+keeps paths and folder buttons visible on Windows. Windows ZIPs omit
+long build paths that caused password prompts during extraction.
 The Linux dashboard avoids incompatible desktop modules.
 WeKan icons identify the desktop window and Windows launchers. GNOME
 Files users can set the icon on a downloaded AppImage.
 
 This release improves desktop packaging:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b2051fa9df6c277605f634d9b41e234580a02e4c">Remove Windows build logs from ZIPs and report runtime launch errors</a>. Thanks to xet7.</summary>
+
+Windows packages omit the MSBuild tracking files that triggered password
+prompts in the Windows XP extraction wizard. The dashboard logs errors
+when Windows cannot start the database probe. The Win32 package targets
+32-bit x86. Its Node.js and FerretDB executables require newer Windows
+APIs than XP provides.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/c204e97d0e2c308657c953b152ff321de7c3a026">Start musl builds on Ubuntu and show startup errors in desktop logs</a>. Thanks to xet7.</summary>
