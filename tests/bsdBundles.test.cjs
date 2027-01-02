@@ -315,3 +315,34 @@ test('OpenBSD settings and server launches keep the JIT only on wxallowed mounts
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('OpenBSD builds and packages the native dashboard for both CPUs without requiring fpc', () => {
+  const builder = read('releases/desktop/build.sh');
+  const native = read('releases/desktop/build-openbsd.sh');
+  assert.match(builder, /openbsd-\*\)[^;]+bash build-openbsd\.sh "\$out" "\$work"/);
+  assert.doesNotMatch(builder, /pkg_add fpc/);
+  assert.ok(native.indexOf('signify -C') > 0 && native.indexOf('signify -C') < native.indexOf('tar -xzf'));
+  assert.match(native, /openbsd\.c -o "\$out\/WeKanDesktop" -lXaw -lXt -lX11/);
+  assert.match(native, /WeKanDesktop" --check/);
+  assert.match(workflow, /test -x bundle\/WeKanDesktop/);
+  assert.match(workflow, /wekan-\$version-\$TARGET\/WeKanDesktop/);
+  const dir = fs.mkdtempSync(path.join(ROOT, '.tools/tmp/openbsd-zip-'));
+  try {
+    const bundle = path.join(dir, 'bundle');
+    fs.mkdirSync(bundle);
+    fs.writeFileSync(path.join(bundle, 'main.js'), '');
+    fs.writeFileSync(path.join(bundle, 'start-wekan.sh'), '#!/bin/sh\necho "$WRITABLE_PATH"\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(bundle, 'WeKanDesktop'), '#!/bin/sh\nexec "$(dirname "$0")/scripts/start-wekan.sh"\n', { mode: 0o755 });
+    for (const { target } of targets.filter(t => t.os === 'openbsd')) {
+      const root = 'wekan-14.35-' + target;
+      const zip = root + '.zip';
+      execFileSync('python3', [path.join(ROOT, 'releases/zip_layout.py'), zip], { cwd: dir });
+      execFileSync('unzip', ['-q', zip], { cwd: dir });
+      const folder = path.join(dir, root);
+      assert.match(fs.readFileSync(path.join(folder, 'README.txt'), 'utf8'), /WeKanDesktop in X11/);
+      const data = execFileSync(path.join(folder, 'WeKanDesktop'), [], { encoding: 'utf8', env: { PATH: process.env.PATH } });
+      assert.equal(data.trim(), path.join(fs.realpathSync(folder), 'files'));
+      assert.ok(!fs.existsSync(path.join(folder, 'bundle/WeKanDesktop')));
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

@@ -35,7 +35,10 @@ if [[ -n ${PLATFORM:-} && -n ${IMAGE:-} && "$widget" = gtk2 && ${WEKAN_DESKTOP_T
 fi
 case "$target" in
   freebsd-*) compiler+=(-Fl/usr/local/lib); pkg install -y fpc gtk2 || { echo "::warning::Free Pascal/LCL unavailable on $target"; exit 0; } ;;
-  openbsd-*) compiler+=(-Fl/usr/local/lib); pkg_add fpc gtk+2 && command -v fpc >/dev/null || { echo "::warning::Free Pascal/LCL unavailable on $target"; exit 0; } ;;
+  openbsd-*)
+    # There is no Free Pascal package for these OpenBSD release targets.
+    bash build-openbsd.sh "$out" "$work"
+    exit 0 ;;
   netbsd-*) pkgin -y install fpc gtk2+ || { echo "::warning::Free Pascal/LCL unavailable on $target"; exit 0; } ;;
 esac
 if [[ ${GITHUB_ACTIONS:-} = true ]]; then

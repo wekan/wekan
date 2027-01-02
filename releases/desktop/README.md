@@ -7,6 +7,20 @@ shared memory for the dashboard and keeps data under its persistent
 `.wekan` directory.
 Set `WEKAN_NO_UI=1` to run the server without a window.
 
+### OpenBSD amd64 and arm64
+
+Run \`./WeKanDesktop\` from the extracted directory in an X11 session.
+The OpenBSD dashboard uses the Athena widgets in the OpenBSD X sets.
+It starts the bundled server and shows its output. Choose **Open** when
+the server is ready. You can edit the browser address above the log.
+**Stop** stops this server, **Start** restarts it and **Exit** shuts it
+down before closing the window.
+
+**Settings** stops the server and opens its local settings page. Use the
+URL printed in the log if no browser opens. On a headless installation
+run \`./scripts/start-wekan.sh\` directly. Both paths use the same files
+directory and honor \`WRITABLE_PATH\`.
+
 ### Linux musl startup
 
 The musl ZIP and AppImage include Alpine's loader and Node libraries in

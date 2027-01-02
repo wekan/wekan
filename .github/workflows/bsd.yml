@@ -256,8 +256,16 @@ jobs:
           version="${TAG#v}"
           zip="wekan-${version}-${TARGET}.zip"
           python3 releases/check-telemetry.py --bundle bundle
+          if [ "$MATRIX_OS" = openbsd ]; then
+            test -x bundle/WeKanDesktop || { echo "::error::Missing OpenBSD WeKanDesktop"; exit 1; }
+          fi
           python3 releases/zip_layout.py "$zip"
           unzip -l "$zip" > zip-listing.txt
+          if [ "$MATRIX_OS" = openbsd ]; then
+            unzip -Z1 "$zip" "wekan-$version-$TARGET/WeKanDesktop" | grep -Fxq "wekan-$version-$TARGET/WeKanDesktop" || {
+              echo "::error::$zip has no top-level WeKanDesktop."; exit 1;
+            }
+          fi
           for want in bundle/main.js bundle/node bundle/ferretdb bundle/start-wekan.sh; do
             grep -q "/$want$" zip-listing.txt || { echo "::error::$zip has no $want."; exit 1; }
           done

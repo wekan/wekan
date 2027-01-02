@@ -275,9 +275,15 @@ function openBrowser(url) {
     process.platform === 'win32' ? 'rundll32.exe' :
     process.platform === 'android' || process.env.PREFIX?.includes('com.termux') ? 'termux-open-url' : 'xdg-open';
   const args = process.platform === 'win32' ? ['url.dll,FileProtocolHandler', url] : [url];
-  const browser = spawn(command, args, { stdio: 'ignore' });
-  browser.on('error', () => {});
-  browser.unref();
+  const commands = process.platform === 'openbsd' ? [command, 'firefox', 'chrome'] : [command];
+  function tryBrowser(index) {
+    const browser = spawn(commands[index], args, { stdio: 'ignore' });
+    browser.on('error', error => {
+      if (error.code === 'ENOENT' && index + 1 < commands.length) tryBrowser(index + 1);
+    });
+    browser.unref();
+  }
+  tryBrowser(0);
 }
 
 function browserSettings({ data = dataPath(), open = openBrowser, service = null, releaseDir = __dirname,
@@ -396,7 +402,10 @@ async function main() {
     const desktop = bundleDirectory() === __dirname ?
       (fs.existsSync(local) || !fs.existsSync(path.join(__dirname, '..', 'scripts')) ? local : path.join(__dirname, '..', executable)) :
       path.join(__dirname, '..', 'MacOS', 'WeKan');
-    const child = spawn(desktop, [], { stdio: 'inherit' });
+    // The portable CLI sets WEKAN_NO_UI for normal starts. An explicit
+    // desktop request on OpenBSD must still open the X11 dashboard.
+    const child = spawn(desktop, [], { stdio: 'inherit',
+      env: process.platform === 'openbsd' ? { ...process.env, WEKAN_NO_UI: '0' } : process.env });
     child.on('error', error => { console.error(error.message); process.exitCode = 1; });
     child.on('exit', code => { process.exitCode = code ?? 1; });
     return;
