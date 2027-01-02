@@ -34,7 +34,9 @@ import {
   pickDefaultLabelColor,
 } from '/models/lib/quickAddCardLabel';
 import { LABEL_COLORS } from '/models/metadata/colors';
-import { isLazyCards, BoardListCardCounts, windowCountId } from '/client/lib/lazyCards';
+import { CardScroller } from '/client/lib/cardScroller';
+import { WINDOW } from '/models/lib/cardViewport';
+import { isLazyCards, BoardListCardCounts, BoardCardWindows, windowCountId } from '/client/lib/lazyCards';
 import {
   shouldShowLoadMoreSpinner,
   renderableCardsSelector,
@@ -118,6 +120,7 @@ function closeCardWindow(cardId) {
 
 Template.listBody.onCreated(function () {
   // for infinite scrolling
+  this.scroller = new CardScroller();
   this.cardlimit = new ReactiveVar(InfiniteScrollIter);
 
   this.openForm = (options) => {
@@ -581,6 +584,8 @@ Template.listBody.helpers({
     }));
   },
 
+  spaceBefore() { return Template.instance().scroller.before.get(); },
+  spaceAfter() { return Template.instance().scroller.after.get(); },
   cardsWithLimit(swimlaneId) {
     const tpl = Template.instance();
     const limit = tpl.cardlimit.get();
@@ -647,7 +652,7 @@ Template.listBody.helpers({
     );
     const mongoSelector = Filter.mongoSelector(selector);
     // Lazy card loading: the board publication ships no cards, so subscribe to
-    // just this list/swimlane window (grows with `limit` as the user scrolls)
+    // just this list/swimlane window (moves as the user scrolls)
     // plus its reactive total count. Default mode keeps everything in minimongo
     // already, so these subscriptions are skipped.
     // #6927: the board's archived swimlane ids, so the first swimlane does not
@@ -655,16 +660,27 @@ Template.listBody.helpers({
     // tiny document per board; identical subscriptions are shared.
     if (list.boardId) tpl.subscribe('boardArchivedSwimlaneIds', list.boardId);
     if (list.boardId && isLazyCards(list.boardId)) {
-      tpl.subscribe('boardCardsWindow', list.boardId, mongoSelector, sortBy, limit);
-      tpl.subscribe(
-        'boardListCardCount',
-        // The selector is part of the count document's id: without it a filter
-        // change re-subscribed under the SAME id and could keep the previous
-        // filter's count (see models/lib/cardsLoading.js).
-        windowCountId(list._id, swimlaneId, mongoSelector),
-        list.boardId,
-        mongoSelector,
-      );
+      const countId = windowCountId(list._id, swimlaneId, mongoSelector);
+      tpl.subscribe('boardListCardCount', countId, list.boardId, mongoSelector);
+      const total = BoardListCardCounts.findOne(countId)?.count;
+      const key = JSON.stringify([list.boardId, countId, sortBy, sortByLabelOrder, sortByVotes]);
+      const { offset, windowId } = tpl.scroller.request(key, total);
+      tpl.subscribe('boardCardsWindow', list.boardId, mongoSelector, sortBy, WINDOW, offset, windowId);
+      const ids = tpl.scroller.render(BoardCardWindows.findOne(windowId)?.ids, (start, id) => {
+        tpl.subscribe('boardCardsWindow', list.boardId, mongoSelector, sortBy, WINDOW, start, id);
+      });
+      if (!ids.length) return [];
+      const docs = Cards.find({ $and: [
+        renderableCardsSelector(mongoSelector), { _id: { $in: ids } },
+      ] }).fetch();
+      const byId = new Map(docs.map(card => [card._id, card]));
+      const cards = ids.map(id => byId.get(id)).filter(Boolean);
+      if (sortByVotes) return sortCardsByVotes(cards);
+      if (sortByLabelOrder) {
+        const board = ReactiveCache.getBoard(list.boardId);
+        return require('/models/lib/labelOrder').sortCardsByLabelOrder(cards, board?.labels || []);
+      }
+      return cards;
     }
     if (sortByLabelOrder) {
       const cards = ReactiveCache.getCards(renderableCardsSelector(mongoSelector), { sort: sortBy, limit });
@@ -694,6 +710,9 @@ Template.listBody.helpers({
     const list = Template.currentData();
     const limit = tpl.cardlimit.get();
 
+    if (isLazyCards(list.boardId) && !require('/models/lib/linkedList').isLinkedList(list)) {
+      return false;
+    }
     // The same selector and sort cardsWithLimit renders with, so "how many cards
     // are on screen" is measured against what is actually on screen. The two used
     // to be built in different places from different sources, which is how the
@@ -1802,4 +1821,11 @@ Template.spinnerList.onCreated(function () {
 
     return bottomViewPosition > spinnerViewPosition;
   };
+});
+
+Template.listBody.onRendered(function() {
+  this.scroller.mount(this.find('.list-body'));
+});
+Template.listBody.onDestroyed(function() {
+  this.scroller.destroy();
 });

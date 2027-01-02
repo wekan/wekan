@@ -15,8 +15,8 @@ test('the limited card window refreshes snapshots instead of live-observing', ()
   const end = source.indexOf('// The window\'s comments', start);
   const child = source.slice(start, end);
 
-  assert.match(child, /\{ sort: sortOpt, limit: lim \},\s*false/);
-  assert.doesNotMatch(child, /\{ sort: sortOpt, limit: lim \},\s*true/);
+  assert.match(child, /\{ sort: sortOpt, skip: offset, limit: lim \},\s*false/);
+  assert.doesNotMatch(child, /\{ sort: sortOpt, skip: offset, limit: lim \},\s*true/);
   assert.match(child, /publication\.added\('cards', _id, fields\)/);
   assert.match(child, /publication\.changed\('cards', card\._id, card\.fields\)/);
   assert.match(child, /publication\.removed\('cards', cardId\)/);
@@ -39,5 +39,5 @@ test('the client re-subscribes with limit, filter and sort changes', () => {
     path.resolve(__dirname, '../client/components/lists/listBody.js'),
     'utf8',
   );
-  assert.match(client, /subscribe\('boardCardsWindow', list\.boardId, mongoSelector, sortBy, limit\)/);
+  assert.match(client, /subscribe\('boardCardsWindow', list\.boardId, mongoSelector, sortBy, WINDOW, offset, windowId\)/);
 });

@@ -124,7 +124,7 @@ test.describe('#6745 large board: load only what is visible', () => {
   });
 
   test('an opened card gets its comments with text and its reactions, and closes fast', async ({ loggedInPage: page }) => {
-    const minicard = page.locator(`#js-list-${board.listIds[1]} .js-minicard`, { hasText: 'Card 2-3' });
+    const minicard = page.locator(`#js-list-${board.listIds[1]} .js-minicard`, { hasText: /Card 2-3\b/ });
     await minicard.waitFor({ state: 'visible', timeout: 20_000 });
     const cardId = db.findCardIdByTitle({ boardId: board.boardId, title: 'Card 2-3' });
     const minicards = await page.locator('.js-minicard').count();
@@ -152,7 +152,7 @@ test.describe('#6745 large board: load only what is visible', () => {
 
   test('a card edited or moved elsewhere still updates the window (negative)', async ({ loggedInPage: page }) => {
     const list = page.locator(`#js-list-${board.listIds[0]}`);
-    await expect(list.locator('.js-minicard', { hasText: 'Card 1-2' })).toBeVisible({ timeout: 20_000 });
+    await expect(list.locator('.js-minicard', { hasText: /Card 1-2\b/ })).toBeVisible({ timeout: 20_000 });
 
     // A field the membership observer no longer watches (the title) still
     // reaches the minicard: the window watches its own cards' every field.
@@ -161,6 +161,6 @@ test.describe('#6745 large board: load only what is visible', () => {
 
     // A card moved to another list leaves this list's window.
     db.updateOne('cards', { boardId: board.boardId, title: 'Card 1-3' }, { $set: { listId: board.listIds[2] } });
-    await expect(list.locator('.js-minicard', { hasText: 'Card 1-3' })).toHaveCount(0, { timeout: 20_000 });
+    await expect(list.locator('.js-minicard', { hasText: /Card 1-3\b/ })).toHaveCount(0, { timeout: 20_000 });
   });
 });

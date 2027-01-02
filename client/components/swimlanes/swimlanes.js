@@ -1,3 +1,5 @@
+import { lazyListCardCount } from '/client/lib/lazyCards';
+import { observeBoardArea, renderBoardArea } from '/client/lib/boardViewport';
 import { titlesFromComposer } from '/client/components/forms/multilineTitleChoice';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { setSortableOptions } from '/client/lib/sortableOptions';
@@ -782,6 +784,7 @@ Template.swimlane.helpers({
   },
   lists() {
     const swimlane = this;
+    if (!renderBoardArea(swimlane.boardId)) return [];
     // #6902: with the shared list header row every swimlane shows all of the
     // board's lists (sharedListRow.js); nothing is written to the lists.
     if (hasSharedListRow(ReactiveCache.getBoard(swimlane.boardId))) {
@@ -868,8 +871,8 @@ Template.swimlane.helpers({
     if (Filter.hideEmpty.isSelected()) {
       // Pass the current swimlane ID so we only count cards belonging to
       // this swimlane (not cards in other swimlanes that happen to match).
-      const cards = list.cards(this._id);
-      if (cards.length === 0) {
+      const count = lazyListCardCount(list, this._id) ?? list.cards(this._id).length;
+      if (count === 0) {
         return false;
       }
     }
@@ -1136,8 +1139,8 @@ Template.listsGroup.helpers({
       }
     }
     if (Filter.hideEmpty.isSelected()) {
-      const cards = list.cards();
-      if (cards.length === 0) {
+      const count = lazyListCardCount(list, undefined) ?? list.cards().length;
+      if (count === 0) {
         return false;
       }
     }
@@ -1348,3 +1351,5 @@ Template.linkListPopup.events({
     }
   },
 });
+
+observeBoardArea(Template.swimlane, true);

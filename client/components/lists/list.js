@@ -1,3 +1,4 @@
+import { observeBoardArea, renderBoardArea } from '/client/lib/boardViewport';
 import { getEventPageX } from '/client/lib/pointerPosition';
 import { resolveContainerSwimlaneId } from '/client/lib/containerSwimlane';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -223,6 +224,7 @@ function saveListWidth(list, width) {
   }
 }
 
+observeBoardArea(Template.list);
 Template.list.onCreated(function () {
   this.newCardFormIsVisible = new ReactiveVar(true);
 
@@ -707,6 +709,9 @@ function resolveContainerSwimlaneIdFromView(view, list) {
 }
 
 Template.list.helpers({
+  renderListContents() {
+    return renderBoardArea(this.boardId);
+  },
   listWidth() {
     return effectiveListWidth(Template.currentData());
   },

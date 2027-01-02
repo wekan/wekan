@@ -4,6 +4,9 @@ import { Utils } from '/client/lib/utils';
 import { listCardsSelector } from '/models/lib/swimlaneFilter';
 const { windowCountId: windowCountIdImpl, resolveCardsLoadingMode } = require('/models/lib/cardsLoading');
 
+// Ordered ids for one window, independent of other subscriptions to cards.
+export const BoardCardWindows = new Mongo.Collection('boardCardWindows');
+
 // Client-only mirror of the server `boardListCardCounts` docs published by the
 // 'boardListCardCount' publication (one doc per list/swimlane window, holding
 // the total card count so the board knows whether more cards remain to scroll

@@ -15,6 +15,8 @@ template(name="listBody")
             if $eq type "currency"
               +viewer
                 = formattedCurrencyCustomFieldValue(value)
+      if spaceBefore
+        .card-window-space(style="height:{{spaceBefore}}px;" aria-hidden="true")
       each (cardsWithLimit (idOrNull containerSwimlaneId))
         a.minicard-wrapper.js-minicard(href=originRelativeUrl
           tabindex="0"
@@ -25,6 +27,8 @@ template(name="listBody")
             .materialCheckBox.multi-selection-checkbox.js-toggle-multi-selection(
               class="{{#if MultiSelection.isSelected _id}}is-checked{{/if}}")
           +minicard(this)
+      if spaceAfter
+        .card-window-space(style="height:{{spaceAfter}}px;" aria-hidden="true")
       if (showSpinner (idOrNull containerSwimlaneId))
         +spinnerList
       if canSeeAddCard

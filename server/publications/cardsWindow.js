@@ -33,17 +33,12 @@ const {
 } = require('/models/lib/cardsLoading');
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Lazy (windowed) card loading — used only when CARDS_LOADING=lazy / Admin Panel
-// Features → "Card loading" = lazy. See server/cards-loading.js.
-//
-// In lazy mode the `board` publication does NOT ship every card. Instead each
-// list (per swimlane) subscribes to `boardCardsWindow` for just the cards it is
-// about to render (the infinite-scroll window), and to `boardListCardCount` for
-// the total count so it knows whether to show the "load more" spinner. As the
-// user scrolls the client raises the limit and re-subscribes, streaming in more
-// cards on demand. Default mode ('all') never touches these and is unchanged.
-// ─────────────────────────────────────────────────────────────────────────────
+// In lazy mode (including large boards in auto mode) the board publication
+// omits cards. Visible list bodies request an ordered slice and a live count
+// for sizing the scrollbar. Older clients and sidebar searches can still
+// request a prefix by omitting the offset and window id.
 
+const { validOffset, WINDOW } = require('/models/lib/cardViewport');
 const MAX_WINDOW = 5000; // hard cap on how many cards one list window may request
 
 // The fields a window's membership observer needs to know a card's place: its
@@ -61,7 +56,7 @@ async function boardVisibleTo(userId, boardId) {
 // Publish the cards of ONE list/swimlane window (client passes the exact selector
 // it renders with — listId/swimlane/filter — which we AND with the board scope),
 // plus each card's comments, attachments, checklists and checklist items.
-publishComposite('boardCardsWindow', function(boardId, cardSelector, sort, limit) {
+publishComposite('boardCardsWindow', function(boardId, cardSelector, sort, limit, offset = 0, windowId) {
   // Same as the `board` publication: a bad argument from a client must end the
   // subscription, not the server process. A falsy return publishes nothing.
   // `Match.Any` marks each argument as checked for audit-argument-checks (which
@@ -70,10 +65,14 @@ publishComposite('boardCardsWindow', function(boardId, cardSelector, sort, limit
   check(cardSelector, Match.Any);
   check(sort, Match.Any);
   check(limit, Match.Any);
+  check(offset, Match.Any);
+  check(windowId, Match.Any);
   if (!Match.test(boardId, String) || !boardId) return;
   if (!Match.test(cardSelector, Object)) return;
   if (!Match.test(sort, Match.OneOf(Object, null, undefined))) return;
-  if (!Match.test(limit, Number)) return;
+  if (!Match.test(limit, Number) || !validOffset(offset)) return;
+  if (windowId !== undefined && (typeof windowId !== 'string' ||
+      !/^[a-zA-Z0-9]{17}$/.test(windowId) || limit !== WINDOW)) return;
 
   const userId = this.userId;
   const publication = this;
@@ -115,7 +114,7 @@ publishComposite('boardCardsWindow', function(boardId, cardSelector, sort, limit
   // attachments, checklists and checklist items with ONE cursor each
   // ({ cardId: { $in: ids } }) instead of one live cursor PER card — the same N+1
   // that pinned FerretDB CPU on big boards in eager mode (#6480). These are
-  // recomputed whenever the client re-subscribes (scroll grows `limit`, or the
+  // recomputed whenever the client re-subscribes (scroll changes the offset, or the
   // filter/sort changes), which is how the window stays current. A card ADDED to
   // the live cards cursor after subscribe still renders (its minicard); its
   // comments/checklists refresh on the next re-subscribe — and when the card is
@@ -133,7 +132,7 @@ publishComposite('boardCardsWindow', function(boardId, cardSelector, sort, limit
     if (!ids) {
       ids = ReactiveCache.getCards(
         windowSel(board),
-        { sort: sortOpt, limit: lim, fields: { _id: 1 } },
+        { sort: sortOpt, skip: offset, limit: lim, fields: { _id: 1 } },
         false,
       ).then(cards => (cards || []).map(c => c._id));
       windowIdsByBoard.set(board, ids);
@@ -177,6 +176,7 @@ publishComposite('boardCardsWindow', function(boardId, cardSelector, sort, limit
           let contentHandle;
           let contentIds = '';
           let cards = [];
+          let publishedIds;
 
           // Every field of the cards IN the window, by id: a title, label or
           // date edit re-reads the window. Re-made only when the set of ids
@@ -215,7 +215,7 @@ publishComposite('boardCardsWindow', function(boardId, cardSelector, sort, limit
                 refreshQueued = false;
                 const next = (await ReactiveCache.getCards(
                   windowSel(board),
-                  { sort: sortOpt, limit: lim },
+                  { sort: sortOpt, skip: offset, limit: lim },
                   false,
                 )) || [];
                 if (stopped) return;
@@ -231,6 +231,19 @@ publishComposite('boardCardsWindow', function(boardId, cardSelector, sort, limit
                 for (const cardId of diff.removed) {
                   publication.removed('cards', cardId);
                 }
+                // Other subscriptions (open card, search, another tab) may
+                // also supply cards. Publish the exact ordered membership so
+                // those cards cannot displace a row in this window.
+                if (windowId) {
+                  const ids = next.map(card => card._id);
+                  if (!publishedIds) {
+                    publication.added('boardCardWindows', windowId, { ids });
+                  } else if (ids.length !== publishedIds.length ||
+                      ids.some((id, i) => id !== publishedIds[i])) {
+                    publication.changed('boardCardWindows', windowId, { ids });
+                  }
+                  publishedIds = ids;
+                }
                 cards = next;
                 await watchWindowContent(cards.map(card => card._id));
               }
@@ -239,12 +252,14 @@ publishComposite('boardCardsWindow', function(boardId, cardSelector, sort, limit
             }
           };
 
-          await refresh();
           publication.onStop(() => {
             stopped = true;
             if (observerHandle) observerHandle.stop();
             if (contentHandle) contentHandle.stop();
           });
+
+          await refresh();
+          if (stopped) return null;
 
           // Observe the unrestricted selector, not the sorted/limited cursor
           // that stalls on FerretDB. Any matching card change asks refresh() to
