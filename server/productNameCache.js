@@ -20,7 +20,7 @@ import Settings from '/models/settings';
 // has never been restarted since. WeKan itself is the only thing that knows the
 // name the moment it changes, so WeKan writes it: once at startup and again
 // whenever the setting changes.
-//
+
 const { dataPath } = require('./lib/runtimePaths');
 
 let lastWritten = null;
@@ -39,27 +39,23 @@ export function writeProductNameCache(productName) {
     lastWritten = name;
     return true;
   } catch (error) {
-    // Best effort by design: a read-only or full $SNAP_COMMON must never stop
+    // Best effort by design: a read-only or full data volume must never stop
     // WeKan from starting, and the pages have their fallback.
     console.warn('[product-name-cache] could not write cache/product-name.txt -', error.message);
     return false;
   }
 }
 
-if (CACHE_FILE) {
+if (process.env.WRITABLE_PATH) {
   Meteor.startup(async () => {
     try {
-      const setting = await Settings.findOneAsync();
-      writeProductNameCache(setting && setting.productName);
+      // The initial added callback also covers the name at startup.
+      await Settings.find({}, { fields: { productName: 1 } }).observeChangesAsync({
+        added(_id, fields) { writeProductNameCache(fields && fields.productName); },
+        changed(_id, fields) { writeProductNameCache(fields && fields.productName); },
+      });
     } catch (error) {
-      console.warn('[product-name-cache] could not read the setting at startup -', error.message);
+      console.warn('[product-name-cache] could not observe the product name -', error.message);
     }
-    // Same shape as server/lib/customHeadRender.js, which keeps the <title> in
-    // step with this setting: the Admin Panel writes the settings document, so
-    // the change arrives here without a restart.
-    Settings.find({}, { fields: { productName: 1 } }).observeChanges({
-      added(_id, fields) { writeProductNameCache(fields && fields.productName); },
-      changed(_id, fields) { writeProductNameCache(fields && fields.productName); },
-    });
   });
 }

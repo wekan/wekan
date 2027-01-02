@@ -176,7 +176,7 @@ test('WeKan keeps that file current, so the name is not the last restart\'s', ()
   const cache = read('server/productNameCache.js');
   assert.ok(/process\.env\.WRITABLE_PATH/.test(cache) && /cache\/product-name\.txt/.test(cache),
     'the same file the page reads');
-  assert.ok(/observeChanges\(/.test(cache), 'updated when the setting changes, not only at startup');
+  assert.ok(/observeChangesAsync\(/.test(cache), 'updated when the setting changes, not only at startup');
   assert.ok(/if \(!name\) return false;/.test(cache),
     'an empty product name is not written - the pages fall back to WeKan themselves');
   assert.ok(/catch \(error\)/.test(cache),
