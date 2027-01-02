@@ -105,9 +105,20 @@ keeps paths and folder buttons visible on Windows. Windows ZIPs omit
 long build paths that caused password prompts during extraction.
 The Linux dashboard avoids incompatible desktop modules.
 WeKan icons identify the desktop window and Windows launchers. GNOME
-Files users can set the icon on a downloaded AppImage.
+Files users can set the icon on a downloaded AppImage. OpenBSD bundles
+can start from a home directory without changing mount permissions.
 
 This release improves desktop packaging:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/afc378901007317a08252a5e550a105752444a68">Preserve OpenBSD executable notes and start without JIT on restricted mounts</a>. Thanks to xet7.</summary>
+
+The single-file build keeps the OpenBSD identification note separate
+from the application archive. It requires the updated OpenBSD Node.js
+runtime. ZIP bundles retain JIT on wxallowed filesystems. In JIT-less
+mode the status check uses Node's HTTP client without WebAssembly.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/b2051fa9df6c277605f634d9b41e234580a02e4c">Remove Windows build logs from ZIPs and report runtime launch errors</a>. Thanks to xet7.</summary>

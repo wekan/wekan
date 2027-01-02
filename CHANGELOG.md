@@ -13,7 +13,8 @@ keeps paths and folder buttons visible on Windows. Windows ZIPs omit
 long build paths that caused password prompts during extraction.
 The Linux dashboard avoids incompatible desktop modules.
 WeKan icons identify the desktop window and Windows launchers. GNOME
-Files users can set the icon on a downloaded AppImage.
+Files users can set the icon on a downloaded AppImage. OpenBSD bundles
+can start from a home directory without changing mount permissions.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
